@@ -16,6 +16,7 @@ Er läuft komplett auf **GitHub Actions**, kostenlos. Ein Server oder Cloudflare
 | `src/worker.js` | Das Programm (Daten holen, bewerten, Mail bauen). |
 | `daten/gesehen.json` | Liste der schon gemeldeten Bekanntmachungen (pflegt der Agent selbst). |
 | `daten/treffer.json` | Die Treffer der letzten 45 Tage für die Desktop-App (pflegt der Agent selbst). |
+| `web-app/` | **Auftragsmanager als Web-App** für Handy und alle Rechner (Cloudflare). Anleitung: [web-app/README.md](web-app/README.md) |
 | `desktop-app/` | **Auftragsmanager**: Programm für deinen Computer zum Bearbeiten der Treffer. Anleitung: [desktop-app/README.md](desktop-app/README.md) |
 
 ## Quellen

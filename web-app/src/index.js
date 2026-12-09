@@ -1,0 +1,294 @@
+// =====================================================================
+//  Auftragsmanager (Web-App) – Cloudflare Worker
+//  - liefert die App-Oberfläche aus public/ aus
+//  - /api/... : Daten in der D1-Datenbank (nur nach Login)
+//  - holt die Treffer des Ausschreibungs-Agenten aus daten/treffer.json
+//  Geheimnis APP_PASSWORT (im Cloudflare-Dashboard eintragen) = Login-Passwort
+// =====================================================================
+
+const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
+const SITZUNG_TAGE = 120;
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS treffer (id TEXT PRIMARY KEY, daten TEXT NOT NULL, gefunden TEXT, eigen INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS bearbeitung (id TEXT PRIMARY KEY, status TEXT DEFAULT 'Neu', notiz TEXT DEFAULT '',
+     grund TEXT DEFAULT '', wiedervorlage TEXT DEFAULT '', gelesen INTEGER DEFAULT 0, auftragswert TEXT DEFAULT '',
+     verlauf TEXT DEFAULT '[]', geaendert TEXT)`,
+  `CREATE TABLE IF NOT EXISTS bueros (id TEXT PRIMARY KEY, name TEXT, ansprechpartner TEXT DEFAULT '',
+     mail TEXT DEFAULT '', telefon TEXT DEFAULT '', web TEXT DEFAULT '', strasse TEXT DEFAULT '', ort TEXT DEFAULT '',
+     leistung TEXT DEFAULT '', bezug TEXT DEFAULT '', quelle TEXT DEFAULT '', quelle_url TEXT DEFAULT '',
+     status TEXT DEFAULT 'Neu', angeschrieben TEXT DEFAULT '', wiedervorlage TEXT DEFAULT '', notiz TEXT DEFAULT '',
+     herkunft TEXT DEFAULT '[]', verlauf TEXT DEFAULT '[]', angelegt TEXT)`,
+  `CREATE TABLE IF NOT EXISTS einstellungen (schluessel TEXT PRIMARY KEY, wert TEXT)`,
+  `CREATE TABLE IF NOT EXISTS anmeldeversuche (ip TEXT, zeit INTEGER)`,
+];
+let schemaFertig = false;
+
+const BUERO_FELDER = ["name", "ansprechpartner", "mail", "telefon", "web", "strasse", "ort", "leistung", "bezug",
+  "quelle", "quelle_url", "status", "angeschrieben", "wiedervorlage", "notiz"];
+const BEARB_FELDER = ["status", "notiz", "grund", "wiedervorlage", "gelesen", "auftragswert"];
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    try {
+      await schema(env);
+      return await api(request, env, url);
+    } catch (e) {
+      return json({ fehler: String((e && e.message) || e) }, 500);
+    }
+  },
+
+  // Mo–Fr nach dem Agenten-Lauf automatisch die neuen Treffer übernehmen
+  async scheduled(event, env, ctx) {
+    await schema(env);
+    ctx.waitUntil(trefferHolen(env));
+  },
+};
+
+async function schema(env) {
+  if (schemaFertig) return;
+  await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s)));
+  schemaFertig = true;
+}
+
+// ---------------------------------------------------------------------
+//  API
+// ---------------------------------------------------------------------
+async function api(request, env, url) {
+  const pfad = url.pathname.replace(/^\/api/, "");
+  const m = request.method;
+
+  if (pfad === "/login" && m === "POST") return login(request, env);
+  if (pfad === "/logout" && m === "POST") return json({ ok: true }, 200, { "Set-Cookie": cookie("", 0) });
+
+  if (!(await angemeldet(request, env))) return json({ fehler: "nicht angemeldet" }, 401);
+  const body = m === "GET" || m === "DELETE" ? null : await request.json().catch(() => ({}));
+
+  if (pfad === "/alles" && m === "GET") return json(await alles(env));
+  if (pfad === "/treffer/holen" && m === "POST") return json(await trefferHolen(env));
+
+  let r;
+  if ((r = pfad.match(/^\/bearbeitung\/(.+)$/)) && m === "PUT") return json(await bearbeite(env, dec(r[1]), body));
+  if (pfad === "/eigen" && m === "POST") return json(await eigenerAuftrag(env, body));
+  if ((r = pfad.match(/^\/eigen\/(.+)$/)) && m === "DELETE") {
+    const id = dec(r[1]);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM treffer WHERE id=? AND eigen=1").bind(id),
+      env.DB.prepare("DELETE FROM bearbeitung WHERE id=?").bind(id),
+    ]);
+    return json({ ok: true });
+  }
+  if (pfad === "/bueros" && m === "POST") return json(await bueroListe(env, body.bueros || []));
+  if ((r = pfad.match(/^\/buero\/(.+)$/))) {
+    const id = dec(r[1]);
+    if (m === "PUT") return json(await bueroAendern(env, id, body));
+    if (m === "DELETE") {
+      await env.DB.prepare("DELETE FROM bueros WHERE id=?").bind(id).run();
+      return json({ ok: true });
+    }
+  }
+  if (pfad === "/einstellungen" && m === "PUT") {
+    await env.DB.batch(Object.entries(body || {}).map(([k, v]) =>
+      env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES (?,?)").bind(k, String(v ?? ""))));
+    return json({ ok: true });
+  }
+  return json({ fehler: "unbekannt" }, 404);
+}
+
+const dec = (s) => decodeURIComponent(s);
+const jetzt = () => new Date().toISOString();
+const zeitDE = () => new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
+
+function json(daten, status = 200, kopf = {}) {
+  return new Response(JSON.stringify(daten), {
+    status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...kopf },
+  });
+}
+
+async function alles(env) {
+  const [t, b, e] = await env.DB.batch([
+    env.DB.prepare(`SELECT t.id, t.daten, t.eigen, b.status, b.notiz, b.grund, b.wiedervorlage, b.gelesen,
+                           b.auftragswert, b.verlauf
+                    FROM treffer t LEFT JOIN bearbeitung b ON b.id = t.id`),
+    env.DB.prepare("SELECT * FROM bueros"),
+    env.DB.prepare("SELECT * FROM einstellungen"),
+  ]);
+  const treffer = t.results.map((r) => ({
+    ...JSON.parse(r.daten), id: r.id, eigen: !!r.eigen, status: r.status || "Neu", notiz: r.notiz || "",
+    grund: r.grund || "", wiedervorlage: r.wiedervorlage || "", gelesen: !!r.gelesen,
+    auftragswert: r.auftragswert || "", verlauf: JSON.parse(r.verlauf || "[]"),
+  }));
+  const bueros = b.results.map((r) => ({ ...r, herkunft: JSON.parse(r.herkunft || "[]"), verlauf: JSON.parse(r.verlauf || "[]") }));
+  const einstellungen = Object.fromEntries(e.results.map((r) => [r.schluessel, r.wert]));
+  return { treffer, bueros, einstellungen };
+}
+
+async function bearbeite(env, id, body) {
+  const felder = Object.fromEntries(Object.entries(body || {}).filter(([k]) => BEARB_FELDER.includes(k)));
+  const alt = await env.DB.prepare("SELECT verlauf FROM bearbeitung WHERE id=?").bind(id).first();
+  if (!alt) await env.DB.prepare("INSERT INTO bearbeitung (id) VALUES (?)").bind(id).run();
+  if (body && body.verlauf_eintrag) {
+    const v = JSON.parse((alt && alt.verlauf) || "[]");
+    v.push([zeitDE(), String(body.verlauf_eintrag).slice(0, 300)]);
+    felder.verlauf = JSON.stringify(v);
+  }
+  felder.geaendert = jetzt();
+  const k = Object.keys(felder);
+  await env.DB.prepare(`UPDATE bearbeitung SET ${k.map((x) => x + "=?").join(", ")} WHERE id=?`)
+    .bind(...k.map((x) => felder[x]), id).run();
+  return { ok: true, verlauf: felder.verlauf ? JSON.parse(felder.verlauf) : undefined };
+}
+
+async function eigenerAuftrag(env, t) {
+  const id = "eigen|" + crypto.randomUUID().slice(0, 12);
+  const daten = { ...t, id, fachgebiet: t.fachgebiet || "eigen", gefunden: new Date().toISOString().slice(0, 10),
+    art: "Eigener Auftrag", quelle: "selbst eingetragen" };
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO treffer (id, daten, gefunden, eigen) VALUES (?,?,?,1)").bind(id, JSON.stringify(daten), daten.gefunden),
+    env.DB.prepare("INSERT INTO bearbeitung (id, status, gelesen) VALUES (?, 'Interessant', 1)").bind(id),
+  ]);
+  return { ok: true, id };
+}
+
+export function bueroId(name) {
+  let t = String(name || "").toLowerCase().replace(/[^a-z0-9äöüß]+/g, " ");
+  t = t.replace(/\b(gmbh|mbh|co|kg|ag|ug|haftungsbeschränkt|partg|mbb|gbr|ohg|e k|ek|ingenieurgesellschaft)\b/g, " ");
+  return t.replace(/\s+/g, " ").trim();
+}
+
+// Büros anlegen/ergänzen (Import, Gewinner aus Zuschlägen, neues Büro). Leere Felder überschreiben nichts.
+async function bueroListe(env, liste) {
+  const vorhanden = new Map((await env.DB.prepare("SELECT id, herkunft FROM bueros").all()).results.map((r) => [r.id, r]));
+  const stmts = [];
+  let neu = 0;
+  for (const b of liste) {
+    const id = bueroId(b.name);
+    if (!id) continue;
+    const her = b.herkunft ? [b.herkunft] : [];
+    const alt = vorhanden.get(id);
+    if (!alt) {
+      neu++;
+      vorhanden.set(id, { id, herkunft: JSON.stringify(her) });
+      const f = BUERO_FELDER.filter((k) => b[k]);
+      stmts.push(env.DB.prepare(`INSERT INTO bueros (id, herkunft, angelegt${f.map((k) => ", " + k).join("")})
+                                 VALUES (?, ?, ?${f.map(() => ", ?").join("")})`)
+        .bind(id, JSON.stringify(her), jetzt().slice(0, 10), ...f.map((k) => String(b[k]))));
+    } else {
+      const h = JSON.parse(alt.herkunft || "[]");
+      if (b.herkunft && !h.some((x) => x.id === b.herkunft.id)) h.push(b.herkunft);
+      alt.herkunft = JSON.stringify(h);
+      const f = BUERO_FELDER.filter((k) => b[k] && k !== "status");
+      stmts.push(env.DB.prepare(`UPDATE bueros SET herkunft=?${f.map((k) => `, ${k}=COALESCE(NULLIF(${k},''), ?)`).join("")} WHERE id=?`)
+        .bind(alt.herkunft, ...f.map((k) => String(b[k])), id));
+    }
+  }
+  for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+  return { ok: true, neu, gesamt: liste.length };
+}
+
+async function bueroAendern(env, id, body) {
+  const felder = Object.fromEntries(Object.entries(body || {}).filter(([k]) => BUERO_FELDER.includes(k)));
+  if (body && body.verlauf_eintrag) {
+    const alt = await env.DB.prepare("SELECT verlauf FROM bueros WHERE id=?").bind(id).first();
+    const v = JSON.parse((alt && alt.verlauf) || "[]");
+    v.push([zeitDE(), String(body.verlauf_eintrag).slice(0, 300)]);
+    felder.verlauf = JSON.stringify(v);
+  }
+  const k = Object.keys(felder);
+  if (k.length) await env.DB.prepare(`UPDATE bueros SET ${k.map((x) => x + "=?").join(", ")} WHERE id=?`)
+    .bind(...k.map((x) => felder[x]), id).run();
+  return { ok: true };
+}
+
+// Treffer des Agenten übernehmen, Gewinner aus Zuschlägen als Büros merken
+async function trefferHolen(env) {
+  const kopf = { "User-Agent": "Auftragsmanager" };
+  let url = TREFFER_URL + "?t=" + Date.now();
+  if (env.GITHUB_TOKEN) {
+    url = "https://api.github.com/repos/mobertoritz/ausschreibungs-agent/contents/daten/treffer.json?ref=main";
+    kopf.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
+    kopf.Accept = "application/vnd.github.raw+json";
+  }
+  const r = await fetch(url, { headers: kopf });
+  if (!r.ok) throw new Error(`Trefferdatei nicht erreichbar (HTTP ${r.status})`);
+  const liste = (await r.json()).treffer || [];
+  const vorhanden = new Set((await env.DB.prepare("SELECT id FROM treffer").all()).results.map((x) => x.id));
+  const stmts = [];
+  let neu = 0;
+  for (const t of liste) {
+    if (!t.id) continue;
+    if (!vorhanden.has(t.id)) neu++;
+    stmts.push(env.DB.prepare(`INSERT INTO treffer (id, daten, gefunden) VALUES (?,?,?)
+                               ON CONFLICT(id) DO UPDATE SET daten=excluded.daten`).bind(t.id, JSON.stringify(t), t.gefunden || ""));
+  }
+  for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+  const fach = { bim: "BIM", heizlast: "Heizlast", entwaesserung: "Entwässerung" };
+  const bueros = [];
+  for (const t of liste) {
+    if (t.art !== "Zuschlag" || !t.gewinner) continue;
+    const namen = t.gewinner.split(";").map((n) => n.trim()).filter(Boolean);
+    for (const name of namen) bueros.push({
+      name, mail: namen.length === 1 ? t.mailGewinner || "" : "", leistung: fach[t.fachgebiet] || "",
+      bezug: `Sie haben den Zuschlag für „${t.titel}“ erhalten, herzlichen Glückwunsch. Bei Projekten dieser Art biete ich Unterstützung an`,
+      quelle: `Zuschlagsbekanntmachung ${t.quelle || ""}`.trim(), quelle_url: t.link || "",
+      herkunft: { id: t.id, titel: t.titel, fachgebiet: t.fachgebiet, auftraggeber: t.auftraggeber || "" },
+    });
+  }
+  if (bueros.length) await bueroListe(env, bueros);
+  await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('stand', ?)").bind(zeitDE()).run();
+  return { ok: true, neu, gesamt: liste.length };
+}
+
+// ---------------------------------------------------------------------
+//  Login: ein Passwort (Geheimnis APP_PASSWORT), signiertes Cookie
+// ---------------------------------------------------------------------
+async function schluessel(env) {
+  const roh = new TextEncoder().encode("auftragsmanager|" + env.APP_PASSWORT);
+  return crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", roh), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+function cookie(wert, sekunden) {
+  return `sitzung=${wert}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${sekunden}`;
+}
+
+async function angemeldet(request, env) {
+  if (!env.APP_PASSWORT) return false;
+  // Browser: Cookie "sitzung"; Android-App: Header "Authorization: Bearer <token>"
+  const bearer = (request.headers.get("Authorization") || "").match(/^Bearer\s+(\S+)$/i);
+  const c = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)sitzung=([^;]+)/);
+  const wert = bearer ? bearer[1] : c ? c[1] : "";
+  if (!wert) return false;
+  const [ablauf, sig] = wert.split(".");
+  if (!ablauf || !sig || Number(ablauf) < Date.now()) return false;
+  const erwartet = b64(await crypto.subtle.sign("HMAC", await schluessel(env), new TextEncoder().encode(ablauf)));
+  return erwartet === sig;
+}
+
+async function login(request, env) {
+  if (!env.APP_PASSWORT) return json({ fehler: "Es ist noch kein Passwort eingerichtet (Geheimnis APP_PASSWORT im Cloudflare-Dashboard)." }, 503);
+  await schema(env);
+  const ip = request.headers.get("CF-Connecting-IP") || "?";
+  const seit = Date.now() - 15 * 60 * 1000;
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM anmeldeversuche WHERE ip=? AND zeit>?").bind(ip, seit).first();
+  if (n && n.n >= 8) return json({ fehler: "Zu viele Versuche. Bitte 15 Minuten warten." }, 429);
+  const { passwort } = await request.json().catch(() => ({}));
+  const a = new TextEncoder().encode(String(passwort || ""));
+  const b = new TextEncoder().encode(env.APP_PASSWORT);
+  let gleich = a.length === b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) gleich = gleich && a[i] === b[i];
+  if (!gleich) {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO anmeldeversuche VALUES (?,?)").bind(ip, Date.now()),
+      env.DB.prepare("DELETE FROM anmeldeversuche WHERE zeit<?").bind(seit),
+    ]);
+    return json({ fehler: "Passwort falsch." }, 401);
+  }
+  const ablauf = String(Date.now() + SITZUNG_TAGE * 864e5);
+  const sig = b64(await crypto.subtle.sign("HMAC", await schluessel(env), new TextEncoder().encode(ablauf)));
+  const token = `${ablauf}.${sig}`;
+  return json({ ok: true, token, gueltig_bis: new Date(Number(ablauf)).toISOString() }, 200,
+    { "Set-Cookie": cookie(token, SITZUNG_TAGE * 86400) });
+}

@@ -1,0 +1,12 @@
+// Auftragsmanager Web-App auf Cloudflare (kostenloser Tarif reicht)
+{
+  "name": "auftragsmanager",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Datenbank: wird beim ersten Deploy automatisch angelegt
+  "d1_databases": [{ "binding": "DB", "database_name": "auftragsmanager" }],
+  // Mo–Fr 6:30 UTC (nach dem Agenten): neue Treffer übernehmen
+  "triggers": { "crons": ["30 6 * * 1-5"] },
+  "observability": { "enabled": true }
+}

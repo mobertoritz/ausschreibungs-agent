@@ -1,0 +1,50 @@
+# Auftragsmanager als Web-App (Handy + alle Rechner)
+
+Dieselben Funktionen wie das Windows-Programm, aber im Browser und mit **einer gemeinsamen Datenbank**: Was du am Handy änderst, siehst du sofort am PC. Auf Android lässt sie sich wie eine normale App auf den Startbildschirm legen.
+
+Sie läuft kostenlos auf **Cloudflare** (Workers + D1-Datenbank). Geschützt ist sie mit deinem eigenen Passwort.
+
+## Einrichten (einmalig, ca. 10 Minuten, ohne Terminal)
+
+### 1. Projekt bei Cloudflare anlegen
+1. Im Cloudflare-Dashboard links **Workers & Pages** öffnen, dann **Create** (bzw. „Erstellen“).
+2. **Import a repository** (Git-Repository importieren) wählen, bei GitHub anmelden, falls gefragt, und das Repository **ausschreibungs-agent** auswählen.
+3. Einstellungen:
+   - **Project name:** `auftragsmanager` (genau so)
+   - **Build command:** `node bauen.mjs`
+   - **Deploy command:** `npx wrangler deploy` (steht meist schon da)
+   - Unter **Advanced settings → Root directory / Path:** `web-app`
+4. **Deploy** klicken und 1–2 Minuten warten, bis der Build grün ist. Die Datenbank wird dabei automatisch angelegt.
+
+### 2. Dein Passwort festlegen
+1. Im neuen Worker **auftragsmanager** auf **Settings → Variables and Secrets → Add**.
+2. Typ **Secret**, Name `APP_PASSWORT`, Wert: ein Passwort deiner Wahl (lang, z. B. drei Wörter mit Zahlen). **Deploy/Save**.
+
+### 3. Öffnen
+Oben im Worker steht die Adresse, etwa `https://auftragsmanager.DEINNAME.workers.dev`. Öffnen, Passwort eingeben, dann oben auf **⟳** tippen: Die Treffer werden geladen.
+
+Danach im Menü **⋮ → Einstellungen** deine PLZ und Absenderdaten eintragen.
+
+### 4. Aufs Handy
+Die Adresse am Handy in **Chrome** öffnen, anmelden, dann Menü **⋮ → App installieren** (oder „Zum Startbildschirm hinzufügen“). Fertig, das Symbol liegt auf dem Startbildschirm.
+
+Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App installieren**.
+
+## Was sie kann
+
+- **Heute:** fällige Wiedervorlagen, Fristen der nächsten 7 Tage, laufende Projekte, Nachfassen, Kennzahlen.
+- **Aufträge:** alle Treffer mit Status, Wiedervorlage, Auftragswert, Notizen, Gründen für „passt nicht“. Antippen öffnet die Details; nach 👍/👎 springt sie zum nächsten Treffer.
+- **Pipeline:** Interessant → Angefragt → Angebot → Gewonnen → In Arbeit → Abgeschlossen, mit ◀ ▶ weiterschieben.
+- **Büros:** Gewinner aus Zuschlägen und importierte Listen (CSV). Briefe einzeln oder als Serienbrief für die gefilterte Liste (Drucken oder als PDF speichern). Erstkontakt nur per Brief, Mail erst nach Antwort.
+- Filter nach Fachgebiet, Bundesland, Umkreis um deine PLZ, Sortierung nach PLZ, Entfernung, Frist usw.
+- Kalender-Export (.ics), Excel-Export (CSV), „Feedback für Claude kopieren“.
+- Neue Treffer holt sie Mo–Fr morgens automatisch (nach dem Agenten), sonst Knopf **⟳**.
+
+## Gut zu wissen
+
+- **Passwort ändern:** im Dashboard den Wert von `APP_PASSWORT` ändern. Danach sind alle Geräte abgemeldet.
+- **Kosten:** 0 €. Der kostenlose Cloudflare-Tarif reicht für eine Person bei Weitem.
+- **Repository privat machen:** Dann im Worker zusätzlich ein Secret `GITHUB_TOKEN` anlegen (Lese-Schlüssel, Anleitung in `desktop-app/README.md`), damit die Treffer weiter geladen werden.
+- **Windows-Programm:** läuft weiter, hat aber eine eigene Datenbank auf dem PC. Für gemeinsame Daten die Web-App nutzen.
+- **Für die Android-App** (eigener Thread) gibt es dieselbe Schnittstelle: siehe `API.md`.
+- Ortsdaten: GeoNames (geonames.org), CC BY 4.0.
