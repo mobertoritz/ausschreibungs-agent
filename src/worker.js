@@ -128,7 +128,8 @@ export async function lauf(env, { senden, speichern }) {
     }
 
     // Bewerten
-    const bewertet = alle.map((n) => bewerte(n, R)).filter((t) => t.punkte >= R.SCHWELLE_MAIL && t.kategorie);
+    const bewertet = alle.map((n) => bewerte(n, R)).filter((t) => t.punkte >= R.SCHWELLE_MAIL && t.kategorie)
+      .filter((t) => !(t.art !== "Zuschlag" && t.frist && t.frist < tag)); // Frist schon abgelaufen
 
     // Gleiche Bekanntmachung aus mehreren Quellen zusammenfassen
     const zusammen = new Map();
@@ -371,7 +372,7 @@ export function parseRss(xml) {
       ort: "",
       nuts: [],
       cpv: [],
-      frist: frist ? frist[1] : "",
+      frist: frist ? frist[1].split(".").reverse().join("-") : "", // als JJJJ-MM-TT
       art: "Ausschreibung",
       mailAuftraggeber: ersteMail(beschreibung),
       link,
@@ -448,7 +449,7 @@ export function ocdsNormalisieren(r) {
     titel: t.title || (lots[0] && lots[0].title) || "(ohne Titel)",
     beschreibung: [t.description, ...lots.map((l) => `${l.title || ""} ${l.description || ""}`)].filter(Boolean).join("\n"),
     auftraggeber: buyer.name || "",
-    ort: [adr.postalCode, adr.locality, adr.region].filter(Boolean).join(" "),
+    ort: [adr.postalCode, adr.locality].filter(Boolean).join(" "),
     nuts: [...nuts],
     cpv: [...cpv],
     frist: ((t.tenderPeriod && t.tenderPeriod.endDate) || "").slice(0, 10),
@@ -530,30 +531,85 @@ function abschnitte(treffer, R) {
 }
 
 // Eine Mail mit einem Abschnitt pro Fachgebiet
+const MAX_ZUM_PRUEFEN = 15; // mehr "Zum Prüfen"-Treffer stehen nur in der App/Vorschau
+const FARBEN = ["#2b6cb0", "#c05621", "#2f855a", "#6b46c1"];
+
+function restTage(frist, heute) {
+  if (!frist) return null;
+  const f = Date.parse(frist.slice(0, 10) + "T23:59:59Z");
+  return Number.isNaN(f) ? null : Math.floor((f - heute.getTime()) / 864e5);
+}
+const datumKurz = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join(".") : "");
+const badge = (text, bg, fg = "#fff") =>
+  `<span style="display:inline-block;padding:1px 7px;margin:0 4px 2px 0;border-radius:10px;background:${bg};color:${fg};font-size:12px;white-space:nowrap">${text}</span>`;
+
+function sortiere(liste) {
+  return [...liste].sort((a, b) => b.punkte - a.punkte || (a.frist || "9999").localeCompare(b.frist || "9999"));
+}
+
 export function baueGesamtMail(teile, protokoll, heute) {
-  const farbe = ["#2b6cb0", "#c05621", "#2f855a", "#6b46c1"];
-  let h = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">
-<h2 style="margin:0 0 6px">Ausschreibungen vom ${datumDE(heute)}</h2>
-<p style="margin:0 0 20px;color:#666">${teile.map((t) => `<b>${esc(t.R.PROFIL)}</b>: ${t.neu.length} neu`).join(" &nbsp;·&nbsp; ")}</p>`;
-  teile.forEach((t, i) => { h += baueAbschnitt(t.neu, t.R, farbe[i % farbe.length]); });
-  h += `<p style="color:#999;font-size:12px;margin-top:24px">${protokoll.map(esc).join("<br>")}</p></div>`;
+  const fehler = protokoll.filter((z) => /FEHLER/.test(z));
+  let h = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;max-width:760px">
+<h2 style="margin:0 0 10px">Ausschreibungen vom ${datumDE(heute)}</h2>`;
+  if (fehler.length) {
+    h += `<div style="background:#fff5f5;border:1px solid #feb2b2;color:#9b2c2c;padding:8px 12px;border-radius:4px;margin-bottom:12px">
+<b>Achtung, nicht alle Quellen konnten gelesen werden:</b><br>${fehler.map(esc).join("<br>")}</div>`;
+  }
+  // Übersicht
+  h += `<table cellpadding="6" cellspacing="0" style="border-collapse:collapse;margin-bottom:8px;font-size:13px">
+<tr style="background:#edf2f7"><th align="left">Fachgebiet</th><th>Top</th><th>Zum Prüfen</th><th>Zuschläge</th><th>Frist ≤ 7 Tage</th></tr>`;
+  teile.forEach((t, i) => {
+    const [top, pruefen, zu] = abschnitte(t.neu, t.R).map(([, l]) => l.length);
+    const eilig = t.neu.filter((x) => x.art !== "Zuschlag" && (restTage(x.frist, heute) ?? 99) <= 7).length;
+    h += `<tr style="border-bottom:1px solid #e2e8f0"><td><span style="color:${FARBEN[i % 4]};font-weight:bold">■</span> ${esc(t.R.PROFIL)}</td>
+<td align="center"><b>${top || "–"}</b></td><td align="center">${pruefen || "–"}</td><td align="center">${zu || "–"}</td><td align="center" style="color:${eilig ? "#c53030" : "#999"}">${eilig || "–"}</td></tr>`;
+  });
+  h += `</table>`;
+  teile.forEach((t, i) => { h += baueAbschnitt(t.neu, t.R, FARBEN[i % 4], heute); });
+  h += `<p style="color:#999;font-size:12px;margin-top:28px;border-top:1px solid #e2e8f0;padding-top:8px">${protokoll.map(esc).join("<br>")}</p></div>`;
   return h;
 }
 
-function baueAbschnitt(treffer, R, farbe) {
-  let h = `<h2 style="margin:28px 0 4px;padding:6px 10px;background:${farbe};color:#fff;border-radius:4px;font-size:18px">${esc(R.PROFIL)} (${treffer.length})</h2>`;
-  if (!treffer.length) return h + `<p style="color:#666">Heute nichts Neues.</p>`;
-  for (const [titel, liste] of abschnitte(treffer, R)) {
-    if (!liste.length) continue;
-    h += `<h3 style="border-bottom:2px solid ${farbe};padding-bottom:4px;margin-top:18px">${titel} (${liste.length})</h3>`;
-    for (const t of liste) {
-      h += `<div style="margin:0 0 14px">
-<a href="${esc(t.link)}" style="font-weight:bold;color:${farbe}">${esc(t.titel)}</a><br>
-<span>${esc(t.auftraggeber || "Auftraggeber unbekannt")}${t.ort ? " · " + esc(t.ort) : ""}</span><br>
-<span style="color:#666">${esc(t.kategorie)} · ${t.punkte} Punkte · ${esc(t.art)}${t.frist ? " · Frist " + esc(t.frist) : ""}${t.gewinner ? " · Gewinner: " + esc(t.gewinner) : ""} · ${esc(t.quelle)}</span><br>
-<span style="color:#999;font-size:12px">Gefunden: ${esc(t.gruende.join(", "))}</span>${entwurfKnopf(t, R)}
-</div>`;
+function karte(t, R, farbe, heute) {
+  const rest = restTage(t.frist, heute);
+  let frist = "";
+  if (t.frist) {
+    const txt = `Frist ${datumKurz(t.frist)}${rest != null ? ` · noch ${rest} ${rest === 1 ? "Tag" : "Tage"}` : ""}`;
+    frist = badge(txt, rest != null && rest <= 7 ? "#c53030" : "#4a5568");
+  }
+  return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px;border-left:4px solid ${farbe};background:#f7fafc"><tr><td style="padding:8px 12px">
+<a href="${esc(t.link)}" style="font-weight:bold;color:${farbe};text-decoration:none">${esc(t.titel)}</a>
+<div style="color:#4a5568;margin:2px 0 4px">${esc(t.auftraggeber || "Auftraggeber unbekannt")}${t.ort ? " · " + esc(t.ort) : ""}</div>
+<div>${badge(t.punkte + " Punkte", farbe)}${frist}${t.art === "Vorinformation" ? badge("Vorinformation", "#d69e2e") : ""}${badge(esc(t.kategorie), "#e2e8f0", "#2d3748")}<span style="color:#a0aec0;font-size:12px">${esc(t.quelle)}</span></div>
+<div style="color:#a0aec0;font-size:12px;margin-top:3px">Gefunden: ${esc(t.gruende.join(", "))}</div>${entwurfKnopf(t, R)}
+</td></tr></table>`;
+}
+
+function baueAbschnitt(treffer, R, farbe, heute = new Date()) {
+  let h = `<h2 style="margin:26px 0 8px;padding:6px 10px;background:${farbe};color:#fff;border-radius:4px;font-size:17px">${esc(R.PROFIL)} (${treffer.length})</h2>`;
+  if (!treffer.length) return h + `<p style="color:#718096;margin:0 0 8px">Heute nichts Neues.</p>`;
+  const [[, top], [, pruefen], [, zuschlaege]] = abschnitte(treffer, R);
+  if (top.length) {
+    h += `<h3 style="margin:14px 0 6px;font-size:15px">Top-Treffer (${top.length})</h3>`;
+    for (const t of sortiere(top)) h += karte(t, R, farbe, heute);
+  }
+  if (pruefen.length) {
+    h += `<h3 style="margin:14px 0 6px;font-size:15px">Zum Prüfen (${pruefen.length})</h3>`;
+    const liste = sortiere(pruefen);
+    for (const t of liste.slice(0, MAX_ZUM_PRUEFEN)) h += karte(t, R, "#718096", heute);
+    if (liste.length > MAX_ZUM_PRUEFEN)
+      h += `<p style="color:#718096;font-size:13px">+ ${liste.length - MAX_ZUM_PRUEFEN} weitere mit weniger Punkten (vollständige Liste in der Desktop-App)</p>`;
+  }
+  if (zuschlaege.length) {
+    h += `<h3 style="margin:14px 0 6px;font-size:15px">Zuschläge – Gewinner für Unteraufträge ansprechen (${zuschlaege.length})</h3>
+<table width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:13px">`;
+    for (const t of sortiere(zuschlaege)) {
+      h += `<tr style="border-bottom:1px solid #e2e8f0;vertical-align:top"><td>
+<a href="${esc(t.link)}" style="color:${farbe};font-weight:bold;text-decoration:none">${esc(t.titel)}</a><br>
+<span style="color:#4a5568">${esc(t.auftraggeber || "")}</span> · <span style="color:#a0aec0">${t.punkte} Punkte</span></td>
+<td width="38%">Gewinner: <b>${esc(t.gewinner || "nicht angegeben")}</b>${entwurfKnopf(t, R)}</td></tr>`;
     }
+    h += `</table>`;
   }
   return h;
 }
