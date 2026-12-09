@@ -121,6 +121,7 @@ async function laden() {
   await ortsdaten();
   S.treffer.forEach(ableiten);
   S.bueros.forEach(bueroAbleiten);
+  await aufgabenLaden();
 }
 
 async function ortsdaten() {
@@ -224,10 +225,10 @@ function render() {
       <button id="menue" title="Menü">⋮</button>
     </header>
     <nav class="reiter">
-      ${[["heute", "Heute"], ["auftraege", "Aufträge"], ["pipeline", "Pipeline"], ["bueros", "Büros"], ["geld", "Geld"]]
-        .map(([k, t]) => `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${t}${k === "heute" && n ? `<span class="zahl">${n}</span>` : ""}</button>`).join("")}
+      ${[["heute", "Heute"], ["todos", "To-dos"], ["auftraege", "Aufträge"], ["pipeline", "Pipeline"], ["bueros", "Büros"], ["geld", "Geld"]]
+        .map(([k, t]) => `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${t}${k === "heute" && n ? `<span class="zahl">${n}</span>` : ""}${k === "todos" && aHeuteZahl() ? `<span class="zahl blau">${aHeuteZahl()}</span>` : ""}</button>`).join("")}
     </nav>
-    ${S.reiter === "heute" || S.reiter === "geld" ? "" : `
+    ${S.reiter === "heute" || S.reiter === "todos" || S.reiter === "geld" ? "" : `
     <div class="filter">
       <input type="search" id="suche" placeholder="Suchen …" value="${esc(S.suche)}">
       ${S.reiter === "auftraege" ? `<select id="ansicht">${ANSICHTEN.map((a) => `<option ${a === S.ansicht ? "selected" : ""}>${a}</option>`).join("")}</select>
@@ -255,6 +256,7 @@ function inhalt() {
   if (S.reiter === "heute") el.innerHTML = heuteHtml(), heuteBinden();
   else if (S.reiter === "auftraege") auftraege(el);
   else if (S.reiter === "pipeline") pipeline(el);
+  else if (S.reiter === "todos") aufgaben(el);
   else if (S.reiter === "geld") geld(el);
   else bueros(el);
 }
@@ -269,6 +271,8 @@ function heuteHtml() {
     return m ? Math.round((h - new Date(+m[3], +m[2] - 1, +m[1])) / 864e5) : 0;
   };
   const bereiche = [
+    ["To-dos für heute", aOffen().filter((a) => aFaellig(a) && aFaellig(a) <= h)
+      .sort((a, b) => a.prioritaet - b.prioritaet), "t"],
     ["Wiedervorlagen fällig", offen.filter((d) => d.wvfaellig), "a"],
     ["Fristen in den nächsten 7 Tagen", offen.filter((d) => d.fristbald).sort((a, b) => a.frist_d - b.frist_d), "a"],
     ["Laufende Projekte", S.treffer.filter((d) => PROJEKT.has(d.status)), "a"],
@@ -296,7 +300,9 @@ function heuteHtml() {
   return `<h2 style="margin:4px 0 12px">Heute, ${wt}</h2>
     <div class="kacheln">${kacheln.map(([t, z, a, rot]) => `<div class="kachel ${rot && z ? "rot" : ""}" ${a ? `data-a="${a}"` : ""}><b>${z}</b><span>${t}</span></div>`).join("")}</div>
     <div class="bereiche">${bereiche.map(([t, l, art]) => `<div class="karte bereich"><h3>${t} (${l.length})</h3>
-      ${l.length ? l.slice(0, 8).map((x) => art === "a"
+      ${l.length ? l.slice(0, 8).map((x) => art === "t"
+        ? `<div class="zeile" data-todo="1">${esc(x.titel)} <span class="meta">${x.projekt ? "· # " + esc(x.projekt) : ""}${aFaellig(x) < h ? " · überfällig" : ""}</span></div>`
+        : art === "a"
         ? `<div class="zeile" data-t="${esc(x.id)}">${esc(x.titel)} <span class="meta">· ${esc(x.auftraggeber || "")}${x.frist_d && t.startsWith("Fristen") ? " · Frist " + de(x.frist_d) : x.wv_d ? " · WV " + de(x.wv_d) : " · " + esc(x.status)}</span></div>`
         : `<div class="zeile" data-b="${esc(x.id)}">${esc(x.name)} <span class="meta">· ${esc(x.status)} · WV ${de(x.wv_d)}</span></div>`).join("")
         + (l.length > 8 ? `<div class="meta">… und ${l.length - 8} weitere</div>` : "")
@@ -307,6 +313,7 @@ function heuteBinden() {
   document.querySelectorAll(".kachel[data-a]").forEach((k) => k.onclick = () => { S.ansicht = k.dataset.a; S.reiter = "auftraege"; render(); });
   document.querySelectorAll(".zeile[data-t]").forEach((z) => z.onclick = () => zeigeTreffer(z.dataset.t));
   document.querySelectorAll(".zeile[data-b]").forEach((z) => z.onclick = () => zeigeBuero(z.dataset.b));
+  document.querySelectorAll(".zeile[data-todo]").forEach((z) => z.onclick = () => { S.reiter = "todos"; S.aAnsicht = "heute"; localStorage.setItem("reiter", "todos"); render(); });
 }
 function zeigeTreffer(id) { S.ansicht = "Alle"; S.suche = ""; S.reiter = "auftraege"; S.aktuell = id; detailVerlauf(); render(); }
 function zeigeBuero(id) { S.bStatus = "Alle"; S.suche = ""; S.reiter = "bueros"; S.bAktuell = id; detailVerlauf(); render(); }

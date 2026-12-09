@@ -28,6 +28,10 @@ Status: Neu, Interessant, Angefragt, Angebot abgegeben, Gewonnen, In Arbeit, Abg
 - `PUT /api/buero/{id}` `{felder…, verlauf_eintrag?}`; `DELETE /api/buero/{id}`
 - `PUT /api/einstellungen` `{schluessel: wert}`
 
+## To-dos
+- `GET /api/aufgaben` → `{aufgaben:[{id, titel, notiz, projekt, faellig (JJJJ-MM-TT oder ""), prioritaet (1 hoch … 4 normal), wiederholung ("", taeglich, werktags, woechentlich, monatlich, jaehrlich), erledigt (0/1), erledigt_am, bezug, reihenfolge, angelegt, geaendert}]}`
+- `POST /api/aufgaben` `{titel, …}` → `{ok, aufgabe}` (neu); `PUT /api/aufgabe/{id}` `{felder…}` → `{ok, aufgabe}`; `DELETE /api/aufgabe/{id}`
+- Wiederkehrende Aufgabe abhaken = `faellig` auf den nächsten Termin setzen (nicht `erledigt`).
 ## Buchhaltung (Reiter „Geld“)
 - `GET /api/buchungen` → `{"buchungen":[...]}`
 - `POST /api/buchungen` `{"buchungen":[{…}]}` → `{ok, neu, geaendert, ids}` (anlegen oder ändern; ohne `id` wird eine Buchung mit gleicher Rechnungsnummer in Art+Bereich bzw. ohne Nummer mit gleichem Datum+Partner+Betrag wiedererkannt, Import doppelt ausführen schadet also nicht)

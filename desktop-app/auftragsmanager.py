@@ -28,7 +28,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk, filedialog
 
 APP_NAME = "Auftragsmanager"
-VERSION = "1.1"
+VERSION = "1.2"
 REPO = "mobertoritz/ausschreibungs-agent"
 STANDARD_URL = f"https://raw.githubusercontent.com/{REPO}/main/daten/treffer.json"
 VERSION_URL = f"https://raw.githubusercontent.com/{REPO}/main/desktop-app/VERSION"
@@ -518,6 +518,7 @@ class App(tk.Tk):
 
     # --- Aufbau ---
     def _bauen(self):
+        self._rad_einrichten()
         menue = tk.Menu(self)
         datei = tk.Menu(menue, tearoff=False)
         datei.add_command(label="Neue Treffer holen", command=self.treffer_holen, accelerator="F5")
@@ -613,8 +614,12 @@ class App(tk.Tk):
         self.reiter.add(self.pipeline_rahmen, text="  Pipeline  ")
         self.buero_rahmen = ttk.PanedWindow(self.reiter, orient="horizontal")
         self.reiter.add(self.buero_rahmen, text="  Büros & Akquise  ")
-        self.heute_rahmen = ttk.Frame(self.reiter, padding=10)
+        self.heute_rahmen = ttk.Frame(self.reiter)
         self.reiter.insert(0, self.heute_rahmen, text="  Heute  ")
+        self.grund = ttk.Style(self).lookup("TFrame", "background") or FARBE["hell"]
+        h_aussen, self.heute_innen, _ = self._scrollbereich(self.heute_rahmen, bg=self.grund)
+        self.heute_innen.configure(padx=10, pady=10)
+        h_aussen.pack(fill="both", expand=True)
         self.reiter.bind("<<NotebookTabChanged>>", lambda e: self.reiter_gewechselt())
         self._bueros_bauen(self.buero_rahmen)
 
@@ -649,8 +654,9 @@ class App(tk.Tk):
         self.baum.bind("<Button-3>", self.kontextmenue)
         teil.add(links, weight=3)
 
-        rechts = ttk.Frame(teil, padding=(12, 0, 0, 0))
-        teil.add(rechts, weight=2)
+        r_aussen, rechts, _ = self._scrollbereich(teil, bg=self.grund)
+        rechts.configure(padx=12)
+        teil.add(r_aussen, weight=2)
         self._details(rechts)
         # Detailbereich rechts mindestens 560 Pixel breit
         self.after(150, lambda: teil.sashpos(0, max(450, teil.winfo_width() - 580)))
@@ -731,7 +737,8 @@ class App(tk.Tk):
         ttk.Label(p, text="Beschreibung, Gründe für die Punkte, Verlauf", style="Klein.TLabel").pack(anchor="w")
         bf = ttk.Frame(p)
         bf.pack(fill="both", expand=True)
-        self.t_beschr = tk.Text(bf, wrap="word", relief="flat", bg=FARBE["hell"], padx=8, pady=6, font=self.schrift)
+        self.t_beschr = tk.Text(bf, wrap="word", relief="flat", bg=FARBE["hell"], padx=8, pady=6, font=self.schrift,
+                                height=16)
         sb = ttk.Scrollbar(bf, orient="vertical", command=self.t_beschr.yview)
         self.t_beschr.configure(yscrollcommand=sb.set, state="disabled")
         self.t_beschr.pack(side="left", fill="both", expand=True)
@@ -1167,23 +1174,67 @@ class App(tk.Tk):
                           "Neue Treffer kommen in die Pipeline, sobald du sie als „Interessant“ markierst.",
                   style="Klein.TLabel").grid(row=2, column=0, columnspan=len(PIPELINE), sticky="w", pady=(6, 0))
 
-    def _scrollbereich(self, eltern):
-        aussen = tk.Frame(eltern, bg=FARBE["hell"])
-        leinwand = tk.Canvas(aussen, bg=FARBE["hell"], highlightthickness=0, width=200)
+    def _scrollbereich(self, eltern, bg=FARBE["hell"]):
+        aussen = tk.Frame(eltern, bg=bg)
+        leinwand = tk.Canvas(aussen, bg=bg, highlightthickness=0, width=200, yscrollincrement=20)
+        leinwand.rollbar = True  # Mausrad scrollt diesen Bereich (siehe _rad)
         sb = ttk.Scrollbar(aussen, orient="vertical", command=leinwand.yview)
-        innen = tk.Frame(leinwand, bg=FARBE["hell"])
+        innen = tk.Frame(leinwand, bg=bg)
         fenster = leinwand.create_window((0, 0), window=innen, anchor="nw")
         innen.bind("<Configure>", lambda e: leinwand.configure(scrollregion=leinwand.bbox("all")))
         leinwand.bind("<Configure>", lambda e: leinwand.itemconfigure(fenster, width=e.width))
         leinwand.configure(yscrollcommand=sb.set)
         leinwand.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
-        rad = lambda e: leinwand.yview_scroll(int(-e.delta / 120) or (-1 if e.num == 4 else 1), "units")  # noqa: E731
-        for w in (leinwand, innen):
-            w.bind("<MouseWheel>", rad)
-            w.bind("<Button-4>", rad)
-            w.bind("<Button-5>", rad)
         return aussen, innen, leinwand
+
+    # --- Mausrad und Touchpad: scrollt immer den Bereich unter dem Mauszeiger ---
+    def _rad_einrichten(self):
+        self._rad_rest = 0
+        # Eigene Bindungen der Tk-Klassen abschalten, sonst wird doppelt gescrollt oder
+        # eine Auswahlliste ändert beim Darüberscrollen ihren Wert
+        for klasse in ("Treeview", "Text", "Canvas", "TCombobox"):
+            for ereignis in ("<MouseWheel>", "<Shift-MouseWheel>", "<Button-4>", "<Button-5>",
+                             "<Shift-Button-4>", "<Shift-Button-5>"):
+                self.unbind_class(klasse, ereignis)
+        self.bind_all("<MouseWheel>", self._rad)
+        self.bind_all("<Shift-MouseWheel>", lambda e: self._rad(e, quer=True))
+        self.bind_all("<Button-4>", self._rad)
+        self.bind_all("<Button-5>", self._rad)
+        self.bind_all("<Shift-Button-4>", lambda e: self._rad(e, quer=True))
+        self.bind_all("<Shift-Button-5>", lambda e: self._rad(e, quer=True))
+
+    @staticmethod
+    def _rollbar(w, quer):
+        try:
+            klasse = w.winfo_class()
+            if klasse not in ("Treeview", "Text") and not (klasse == "Canvas" and getattr(w, "rollbar", False)):
+                return False
+            a, b = w.xview() if quer else w.yview()
+            return a > 0 or b < 1
+        except (tk.TclError, AttributeError, ValueError):
+            return False
+
+    def _rad(self, e, quer=False):
+        if e.num in (4, 5):  # Linux
+            schritte = -3 if e.num == 4 else 3
+        else:
+            # Windows: 120 pro Rasterstufe, Touchpads schicken kleinere Werte -> aufsammeln
+            self._rad_rest += e.delta if sys.platform != "darwin" else e.delta * 40
+            n = int(self._rad_rest / 40)
+            self._rad_rest -= n * 40
+            schritte = -n
+        try:
+            w = self.winfo_containing(e.x_root, e.y_root)
+        except (KeyError, tk.TclError):
+            return None  # z. B. aufgeklappte Auswahlliste: die scrollt selbst
+        while w is not None:
+            if self._rollbar(w, quer):
+                if schritte:
+                    (w.xview_scroll if quer else w.yview_scroll)(schritte, "units")
+                return "break"
+            w = w.master
+        return None
 
     def _karte(self, spalte, leinwand, d, i):
         dringend = d["fristbald"] or d["wvfaellig"]
@@ -1216,7 +1267,6 @@ class App(tk.Tk):
         for x in [karte] + w:
             x.bind("<Button-1>", lambda e: self.zeige_in_liste(d["id"]))
             x.bind("<Button-3>", lambda e: self._status_menue(d["id"]).tk_popup(e.x_root, e.y_root))
-            x.bind("<MouseWheel>", lambda e: leinwand.yview_scroll(int(-e.delta / 120) or 1, "units"))
 
     def zeige_in_liste(self, tid):
         self.ansicht.set("Alle")
@@ -1238,7 +1288,7 @@ class App(tk.Tk):
 
     # --- Heute (Startseite) ---
     def heute_zeigen(self):
-        p = self.heute_rahmen
+        p = self.heute_innen
         for w in p.winfo_children():
             w.destroy()
         heute = date.today()
@@ -1350,8 +1400,9 @@ class App(tk.Tk):
         self.b_baum.tag_configure("gut", foreground=FARBE["gruen"])
         self.b_baum.bind("<<TreeviewSelect>>", lambda e: self.buero_auswahl())
 
-        r = ttk.Frame(teil, padding=(12, 0, 0, 0))
-        teil.add(r, weight=2)
+        r_aussen, r, _ = self._scrollbereich(teil, bg=self.grund)
+        r.configure(padx=12)
+        teil.add(r_aussen, weight=2)
         self.b_titel = ttk.Label(r, text="Links ein Büro wählen", font=(self.schrift[0], 14, "bold"), wraplength=460)
         self.b_titel.pack(anchor="w")
         form = ttk.Frame(r)
@@ -2076,6 +2127,8 @@ def selbsttest():
         app.after(300, lambda: app.reiter.select(2))
         app.after(600, lambda: app.reiter.select(3))
         app.after(900, lambda: app.reiter.select(1))
+        app.after(1000, lambda: app._rad(type("E", (), {"num": 0, "delta": -120, "x_root": app.baum.winfo_rootx() + 20,
+                                                         "y_root": app.baum.winfo_rooty() + 40})()))
         app.after(1200, app.eigener_auftrag)
         app.after(2500, app.destroy)
         app.mainloop()
