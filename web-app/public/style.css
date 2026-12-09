@@ -467,3 +467,4 @@ table.tasten td:first-child { white-space: nowrap; width: 1%; padding-right: 18p
   .z-text { flex-basis: calc(100% - 140px); white-space: normal; }
   .z-zeit { width: auto; }
 }
+.k-zzeile span:first-child { white-space: nowrap; }
