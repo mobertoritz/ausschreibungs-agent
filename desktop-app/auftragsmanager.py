@@ -43,17 +43,58 @@ PIPELINE = ["Interessant", "Angefragt", "Angebot abgegeben", "Gewonnen", "In Arb
 # Schnell-Gründe für "Passt nicht" (helfen Claude beim Nachschärfen der Regeln)
 GRUENDE = ["Bauleistung / Lieferung, keine Planung", "Falsches Fachgebiet", "Zu groß / Generalplanung",
            "Zu weit weg", "Nur Wartung / Betrieb", "Frist zu knapp", "Schon bekannt / doppelt"]
-BUERO_STATUS = ["Neu", "Anschreiben geplant", "Angeschrieben", "Antwort erhalten", "Zusammenarbeit", "Kein Interesse"]
-STANDARD_AKQUISE = {
-    "betreff": "Unterstützung für Ihr Büro: {leistung}",
-    "text": ("Sehr geehrte Damen und Herren,\n\n"
-             "{anlass}"
-             "ich unterstütze Planungsbüros als freier Partner bei {leistung}. "
-             "Ich arbeite zuverlässig, schnell und kann kurzfristig Kapazitäten übernehmen, "
-             "wenn bei Ihnen Spitzen anfallen.\n\n"
-             "Hätten Sie Interesse an einem kurzen Telefonat, ob eine Zusammenarbeit passen könnte?\n\n"
-             "Mit freundlichen Grüßen\n{name}\n{telefon}"),
-    "leistung": "BIM-/CAD-Datenarbeit, Heizlastberechnungen und Entwässerungsgesuchen",
+# Akquise läuft per Brief: E-Mail-Werbung an Firmen ohne vorherige Einwilligung ist unzulässig (UWG § 7).
+BUERO_STATUS = ["Neu", "Brief geplant", "Brief geschickt", "2. Brief geschickt", "Antwort erhalten", "Kunde",
+                "Kein Interesse / Sperre"]
+BUERO_AKTIV = {"Antwort erhalten", "Kunde"}  # nur hier darf per E-Mail geschrieben werden
+LEISTUNGEN = ["Entwässerung", "Heizlast", "BIM"]
+AUSTRAGEN = "Sie möchten keine weiteren Schreiben von mir? Eine kurze Nachricht genügt, dann nehme ich Sie aus meiner Liste."
+BRIEF_VORLAGEN = {
+    "Entwässerung": {
+        "betreff": "Entwässerungsanträge als Zuarbeit – schnell, prüffähig, zum Festpreis",
+        "text": ("Sehr geehrte Damen und Herren,\n\n{bezug}"
+                 "ich bin technischer Zeichner und Systemplaner und erstelle für Planungsbüros Entwässerungsgesuche "
+                 "nach DIN 1986-100 und DIN EN 12056: Lagepläne und Grundrisse der Grundstücksentwässerung, Schnitte, "
+                 "Bemessung der Leitungen, Überflutungs- und Rückhaltenachweis sowie die Formulare der jeweiligen Stadt.\n\n"
+                 "Sie geben mir Ihre Pläne (DWG, PDF oder IFC), ich liefere die fertigen Unterlagen zur Unterschrift durch "
+                 "Ihren Bauvorlageberechtigten. Typisch innerhalb von [X] Arbeitstagen, zum Festpreis ab [Y] € netto für "
+                 "ein Einfamilienhaus.\n\n"
+                 "Das lohnt sich für Sie, wenn Entwässerungsanträge bei Ihnen Zeit binden, die im Entwurf fehlt, oder wenn "
+                 "Spitzen abgefangen werden müssen.\n\n"
+                 "Ein Beispielplan liegt bei. Wenn es passt, melden Sie sich gern per Mail an {mail} oder unter {telefon}. "
+                 "Ich schicke Ihnen dann ein Angebot für Ihr nächstes Projekt."),
+    },
+    "Heizlast": {
+        "betreff": "Raumweise Heizlast nach DIN EN 12831 als externe Zuarbeit",
+        "text": ("Sehr geehrte Damen und Herren,\n\n{bezug}"
+                 "ich bin technischer Zeichner und Systemplaner und rechne für TGA-Büros die raumweise Heizlast nach "
+                 "DIN EN 12831-1 aus Grundrissen, Schnitten und Bauteilaufbauten. Auf Wunsch kommen Heizflächenauslegung, "
+                 "hydraulischer Abgleich und das Zeichnen von TGA-Plänen in CAD oder im BIM-Modell dazu.\n\n"
+                 "Sie bekommen eine nachvollziehbare Berechnung mit allen Randbedingungen als PDF, damit Ihr Projektleiter "
+                 "sie prüfen und übernehmen kann.\n\n"
+                 "Gerade in den Leistungsphasen 3 und 5 entlastet das Ihr Team, ohne dass Sie jemanden einstellen müssen. "
+                 "Abrechnung pro Projekt oder nach Stunden.\n\n"
+                 "Ein anonymisiertes Beispiel liegt bei. Wenn es passt, erreichen Sie mich unter {mail} oder {telefon}."),
+    },
+    "BIM": {
+        "betreff": "Attribute, Positionsnummern und Ortskennzeichnung im BIM-Modell – als Zuarbeit",
+        "text": ("Sehr geehrte Damen und Herren,\n\n{bezug}"
+                 "bei öffentlichen Auftraggebern wie dem BLB NRW stecken in BIM-Projekten viele Stunden Datenpflege: "
+                 "Attribute nach AIA befüllen und prüfen, Positionsnummern vergeben, Ortskennzeichnung (OKS) einpflegen, "
+                 "Listen ein- und auslesen.\n\n"
+                 "Genau diese Arbeit übernehme ich als technischer Zeichner und Systemplaner. Zuletzt habe ich für ein "
+                 "BLB-NRW-Projekt Leuchten mit Positionsnummern und Ortskennzeichnung im Modell versehen. Ich liefere "
+                 "geprüfte Modelle mit Prüfprotokoll zurück.\n\n"
+                 "Sie sparen damit teure Architekten- und Ingenieurstunden für Routinearbeit und halten die AIA-Termine.\n\n"
+                 "Wenn es passt, melden Sie sich unter {mail} oder {telefon}. Ich zeige Ihnen gern in 15 Minuten am "
+                 "Bildschirm, wie das bei Ihnen aussehen könnte."),
+    },
+}
+ANTWORT_MAIL = {
+    "betreff": "Re: Ihre Nachricht – Zusammenarbeit",
+    "text": ("Guten Tag,\n\ndanke für Ihre Rückmeldung. Damit ich Ihnen ein Angebot machen kann, schicken Sie mir bitte:\n"
+             "- die Pläne (DWG, PDF oder IFC),\n- Stadt/Netzbetreiber (Entwässerung) bzw. Gebäudeart und Standort (Heizlast),\n"
+             "- Ihren Wunschtermin.\n\nSie bekommen das Angebot innerhalb von 24 Stunden.\n\nViele Grüße\n{name}\n{telefon}"),
 }
 ANSICHTEN = ["Offene", "Alle", "Laufende Projekte", "Frist in 7 Tagen", "Wiedervorlage fällig", "Ungelesen"] + STATUS
 
@@ -98,6 +139,10 @@ class Speicher:
         for spalte, typ in (("auftragswert", "TEXT DEFAULT ''"), ("verlauf", "TEXT DEFAULT '[]'")):
             if spalte not in vorhanden:
                 self.db.execute(f"ALTER TABLE bearbeitung ADD COLUMN {spalte} {typ}")
+        vorhanden = {r["name"] for r in self.db.execute("PRAGMA table_info(bueros)")}
+        for spalte in ("strasse", "leistung", "bezug", "quelle", "quelle_url"):
+            if spalte not in vorhanden:
+                self.db.execute(f"ALTER TABLE bueros ADD COLUMN {spalte} TEXT DEFAULT ''")
         self.db.commit()
         self.sichern()
 
@@ -398,6 +443,22 @@ class Orte:
                 p = self.namen[kandidat]
                 return (p, *self.plz[p])
         return None
+
+
+def rtf_text(t):
+    """Text für RTF maskieren (Umlaute als Unicode, Zeilen als Absätze)"""
+    out = []
+    for ch in str(t or ""):
+        if ch in "\\{}":
+            out.append("\\" + ch)
+        elif ch == "\n":
+            out.append("\\par ")
+        elif ord(ch) > 127:
+            code = ord(ch)
+            out.append(f"\\u{code if code < 32768 else code - 65536}?")
+        else:
+            out.append(ch)
+    return "".join(out)
 
 
 def entfernung_km(a, b):
@@ -1183,7 +1244,7 @@ class App(tk.Tk):
             ("Laufende Projekte", [d for d in self.daten if d["status"] in PROJEKT], "auftrag"),
             ("Nachfassen? (Anfrage/Angebot seit 14+ Tagen ohne Wiedervorlage)", warten, "auftrag"),
             ("Büros: Wiedervorlage fällig",
-             [b for b in bueros if b["wv_d"] and b["wv_d"] <= heute and b["status"] not in ("Kein Interesse",)], "buero"),
+             [b for b in bueros if b["wv_d"] and b["wv_d"] <= heute and b["status"] != "Kein Interesse / Sperre"], "buero"),
             ("Neue Treffer, noch nicht angesehen", [d for d in self.daten if not d["gelesen"]][:15], "auftrag"),
         ]
         for n, (titel, liste, art) in enumerate(bereiche):
@@ -1219,7 +1280,7 @@ class App(tk.Tk):
             ("Erfolgsquote", f"{round(100 * len(gewonnen) / len(entschieden))} %" if entschieden else "–"),
             ("Wert in der Pipeline", euro(pipeline_wert) or "–"),
             ("Wert gewonnene Aufträge", euro(projekt_wert) or "–"),
-            ("Büros angeschrieben", str(sum(1 for b in bueros if b["status"] not in ("Neu", "Anschreiben geplant")))),
+            ("Büros angeschrieben", str(sum(1 for b in bueros if b["status"] not in ("Neu", "Brief geplant")))),
         ]
         leiste = ttk.Frame(p)
         leiste.grid(row=5, column=0, columnspan=2, sticky="w", pady=(10, 0))
@@ -1250,22 +1311,24 @@ class App(tk.Tk):
         kopf.pack(fill="x", pady=(4, 6))
         ttk.Button(kopf, text="+ Büro anlegen", command=self.buero_neu).pack(side="left")
         ttk.Button(kopf, text="Liste importieren (CSV) …", command=self.bueros_import).pack(side="left", padx=6)
-        ttk.Button(kopf, text="Akquise-Vorlage bearbeiten …", command=self.akquise_vorlage).pack(side="left")
+        ttk.Button(kopf, text="Briefvorlagen …", command=self.brief_vorlagen).pack(side="left")
+        ttk.Button(kopf, text="Briefe für die Liste …", command=self.briefe_liste).pack(side="left", padx=6)
         ttk.Label(kopf, text="  Status").pack(side="left")
         self.b_filter = tk.StringVar(value="Alle")
         cb = ttk.Combobox(kopf, textvariable=self.b_filter, values=["Alle"] + BUERO_STATUS, state="readonly", width=18)
         cb.pack(side="left", padx=4)
         cb.bind("<<ComboboxSelected>>", lambda e: self.bueros_zeigen())
-        ttk.Label(kopf, text="Die Suche, Bundesland und Umkreis oben gelten auch hier.",
-                  style="Klein.TLabel").pack(side="left", padx=8)
-        spalten = [("name", "Büro", 260), ("plz", "PLZ", 55), ("ort", "Ort", 120), ("km", "km", 45),
-                   ("anzahl", "Zuschläge", 70), ("fach", "Fachgebiete", 150), ("status", "Status", 130),
+        ttk.Label(links, text="Erstkontakt nur per Brief: E-Mail-Werbung ohne Einwilligung ist unzulässig. "
+                              "Per Mail erst, wenn das Büro geantwortet hat. Filter oben gelten auch hier.",
+                  style="Klein.TLabel").pack(anchor="w", pady=(0, 4))
+        spalten = [("name", "Büro", 250), ("plz", "PLZ", 55), ("ort", "Ort", 110), ("km", "km", 45),
+                   ("leistung", "Leistung", 140), ("anzahl", "Zuschläge", 70), ("status", "Status", 130),
                    ("angeschrieben", "Angeschrieben", 95), ("wv", "Wiedervorl.", 85)]
         self.b_baum = ttk.Treeview(links, columns=[x[0] for x in spalten], show="headings", selectmode="browse")
         self.b_sort = ("anzahl", True)
         for k, t, b in spalten:
             self.b_baum.heading(k, text=t, command=lambda k=k: self._buero_sortiere(k))
-            self.b_baum.column(k, width=b, stretch=k in ("name", "fach"), anchor="center" if k in ("km", "anzahl") else "w")
+            self.b_baum.column(k, width=b, stretch=k in ("name", "leistung"), anchor="center" if k in ("km", "anzahl") else "w")
         sb = ttk.Scrollbar(links, orient="vertical", command=self.b_baum.yview)
         self.b_baum.configure(yscrollcommand=sb.set)
         self.b_baum.pack(side="left", fill="both", expand=True)
@@ -1282,34 +1345,43 @@ class App(tk.Tk):
         form = ttk.Frame(r)
         form.pack(fill="x", pady=6)
         self.b_vars = {}
-        for i, (k, t) in enumerate([("name", "Name"), ("ansprechpartner", "Ansprechpartner"), ("mail", "E-Mail"),
-                                    ("telefon", "Telefon"), ("web", "Website"), ("ort", "Ort (PLZ Ort)")]):
+        for i, (k, t) in enumerate([("name", "Name"), ("strasse", "Straße"), ("ort", "PLZ und Ort"),
+                                    ("leistung", "Passende Leistung"), ("bezug", "Bezug für den Brief"),
+                                    ("telefon", "Telefon"), ("web", "Website"), ("mail", "E-Mail"),
+                                    ("ansprechpartner", "Ansprechpartner")]):
             ttk.Label(form, text=t).grid(row=i, column=0, sticky="w", pady=2)
             v = tk.StringVar()
             e = ttk.Entry(form, textvariable=v)
             e.grid(row=i, column=1, columnspan=3, sticky="we", padx=6, pady=2)
             e.bind("<FocusOut>", lambda ev: self.buero_speichern())
             self.b_vars[k] = v
-        ttk.Label(form, text="Status").grid(row=6, column=0, sticky="w", pady=2)
+        R = 9
+        ttk.Label(form, text="Status").grid(row=R, column=0, sticky="w", pady=2)
         self.b_vars["status"] = tk.StringVar()
         cs = ttk.Combobox(form, textvariable=self.b_vars["status"], values=BUERO_STATUS, state="readonly", width=20)
-        cs.grid(row=6, column=1, sticky="w", padx=6)
+        cs.grid(row=R, column=1, sticky="w", padx=6)
         cs.bind("<<ComboboxSelected>>", lambda e: self.buero_speichern())
-        ttk.Label(form, text="Wiedervorlage").grid(row=6, column=2, sticky="w", padx=(10, 0))
+        ttk.Label(form, text="Wiedervorlage").grid(row=R, column=2, sticky="w", padx=(10, 0))
         self.b_vars["wiedervorlage"] = tk.StringVar()
         ew = ttk.Entry(form, textvariable=self.b_vars["wiedervorlage"], width=12)
-        ew.grid(row=6, column=3, sticky="w", padx=6)
+        ew.grid(row=R, column=3, sticky="w", padx=6)
         ew.bind("<FocusOut>", lambda e: self.buero_speichern())
-        ttk.Label(form, text="Notizen").grid(row=7, column=0, sticky="nw", pady=(4, 0))
-        self.b_notiz = tk.Text(form, height=5, wrap="word", relief="solid", borderwidth=1, font=self.schrift)
-        self.b_notiz.grid(row=7, column=1, columnspan=3, sticky="we", padx=6, pady=(4, 0))
+        ttk.Label(form, text="Notizen").grid(row=R + 1, column=0, sticky="nw", pady=(4, 0))
+        self.b_notiz = tk.Text(form, height=4, wrap="word", relief="solid", borderwidth=1, font=self.schrift)
+        self.b_notiz.grid(row=R + 1, column=1, columnspan=3, sticky="we", padx=6, pady=(4, 0))
         self.b_notiz.bind("<FocusOut>", lambda e: self.buero_speichern())
         form.columnconfigure(1, weight=1)
         k = ttk.Frame(r)
         k.pack(fill="x", pady=4)
-        ttk.Button(k, text="✉ Anschreiben (Entwurf)", style="Akzent.TButton", command=self.buero_anschreiben).pack(side="left")
-        ttk.Button(k, text="Website", command=lambda: self._buero_web(False)).pack(side="left", padx=4)
-        ttk.Button(k, text="Im Web suchen", command=lambda: self._buero_web(True)).pack(side="left")
+        mb = ttk.Menubutton(k, text="✉ Brief erstellen ▾", style="Akzent.TButton")
+        bm = tk.Menu(mb, tearoff=False)
+        for l in LEISTUNGEN:
+            bm.add_command(label=f"Brief {l}", command=lambda l=l: self.brief_einzeln(l))
+        mb["menu"] = bm
+        mb.pack(side="left")
+        ttk.Button(k, text="Antwort-Mail", command=self.buero_mail).pack(side="left", padx=4)
+        ttk.Button(k, text="Website", command=lambda: self._buero_web(False)).pack(side="left")
+        ttk.Button(k, text="Im Web suchen", command=lambda: self._buero_web(True)).pack(side="left", padx=4)
         ttk.Button(k, text="Löschen", command=self.buero_entfernen).pack(side="right")
         ttk.Label(r, text="Woher bekannt und Verlauf", style="Klein.TLabel").pack(anchor="w", pady=(6, 0))
         self.b_info = tk.Text(r, wrap="word", relief="flat", bg=FARBE["hell"], padx=8, pady=6, font=self.schrift, height=10)
@@ -1328,6 +1400,7 @@ class App(tk.Tk):
             b["wv_d"] = als_datum(b.get("wiedervorlage"))
             b["anzahl"] = len(b["herkunft"])
             b["fach"] = ", ".join(sorted({FACHGEBIETE.get(h.get("fachgebiet"), "") for h in b["herkunft"]} - {""}))
+            b["leistung_alle"] = ", ".join(x for x in [b.get("leistung") or "", b["fach"]] if x)
         return self.buero_daten
 
     def bueros_zeigen(self):
@@ -1342,7 +1415,7 @@ class App(tk.Tk):
                 continue
             if umkreis.endswith("km") and (b["km"] is None or b["km"] > int(umkreis.split()[0])):
                 continue
-            if q and not all(w in " ".join(str(b.get(k, "")) for k in ("name", "ort", "notiz", "fach", "plz")).lower()
+            if q and not all(w in " ".join(str(b.get(k, "")) for k in ("name", "ort", "notiz", "leistung_alle", "plz")).lower()
                              for w in q.split()):
                 continue
             liste.append(b)
@@ -1351,11 +1424,11 @@ class App(tk.Tk):
         self.b_baum.delete(*self.b_baum.get_children())
         heute = date.today()
         for b in liste:
-            tag = ("aus" if b["status"] == "Kein Interesse" else "faellig" if b["wv_d"] and b["wv_d"] <= heute
-                   else "gut" if b["status"] in ("Antwort erhalten", "Zusammenarbeit") else "")
+            tag = ("aus" if b["status"] == "Kein Interesse / Sperre" else "faellig" if b["wv_d"] and b["wv_d"] <= heute
+                   else "gut" if b["status"] in BUERO_AKTIV else "")
             self.b_baum.insert("", "end", iid=b["id"], tags=[tag] if tag else [], values=(
-                b["name"], b["plz"], b["ortname"], "" if b["km"] is None else b["km"], b["anzahl"] or "", b["fach"],
-                b["status"], de(als_datum(b.get("angeschrieben"))), de(b["wv_d"])))
+                b["name"], b["plz"], b["ortname"], "" if b["km"] is None else b["km"], b["leistung_alle"],
+                b["anzahl"] or "", b["status"], de(als_datum(b.get("angeschrieben"))), de(b["wv_d"])))
         if self.b_aktuell and self.b_baum.exists(self.b_aktuell):
             self.b_baum.selection_set(self.b_aktuell)
             self.b_baum.see(self.b_aktuell)
@@ -1391,7 +1464,9 @@ class App(tk.Tk):
                 f"• {h.get('titel', '')} ({h.get('auftraggeber', '')}, {FACHGEBIETE.get(h.get('fachgebiet'), '')})"
                 for h in b["herkunft"])
         if b.get("angeschrieben"):
-            text += f"\n\nAngeschrieben am {de(als_datum(b['angeschrieben']))}"
+            text += f"\n\nZuletzt angeschrieben am {de(als_datum(b['angeschrieben']))}"
+        if b.get("quelle"):
+            text += f"\n\nQuelle der Adresse: {b['quelle']} {b.get('quelle_url', '')}"
         if b["verlauf"]:
             text += "\n\nVerlauf:\n" + "\n".join(f"{z}  {t}" for z, t in reversed(b["verlauf"]))
         self.b_info.configure(state="normal")
@@ -1411,7 +1486,7 @@ class App(tk.Tk):
         if neu == alt:
             return
         schritt = f"Status: {alt['status']} → {neu['status']}" if neu["status"] != alt["status"] else None
-        if neu["status"] == "Angeschrieben" and alt["status"] != "Angeschrieben" and not b.get("angeschrieben"):
+        if neu["status"] in ("Brief geschickt", "2. Brief geschickt") and neu["status"] != alt["status"]:
             neu["angeschrieben"] = date.today().isoformat()
         self.speicher.buero_aendern(b["id"], verlauf_eintrag=schritt, **neu)
         self.bueros_zeigen()
@@ -1432,8 +1507,9 @@ class App(tk.Tk):
         r = ttk.Frame(dlg, padding=14)
         r.pack(fill="both", expand=True)
         vs = {}
-        for i, (k, t) in enumerate([("name", "Name *"), ("ansprechpartner", "Ansprechpartner"), ("mail", "E-Mail"),
-                                    ("telefon", "Telefon"), ("web", "Website"), ("ort", "PLZ und Ort")]):
+        for i, (k, t) in enumerate([("name", "Name *"), ("strasse", "Straße"), ("ort", "PLZ und Ort"),
+                                    ("leistung", "Passende Leistung"), ("telefon", "Telefon"), ("web", "Website"),
+                                    ("mail", "E-Mail"), ("ansprechpartner", "Ansprechpartner")]):
             ttk.Label(r, text=t).grid(row=i, column=0, sticky="w", pady=3)
             vs[k] = tk.StringVar()
             ttk.Entry(r, textvariable=vs[k], width=45).grid(row=i, column=1, pady=3)
@@ -1448,7 +1524,7 @@ class App(tk.Tk):
             dlg.destroy()
             self.zeige_buero(bid)
 
-        ttk.Button(r, text="Anlegen", style="Akzent.TButton", command=ok).grid(row=7, column=1, sticky="e", pady=(10, 0))
+        ttk.Button(r, text="Anlegen", style="Akzent.TButton", command=ok).grid(row=9, column=1, sticky="e", pady=(10, 0))
 
     def buero_entfernen(self):
         b = self._buero()
@@ -1474,9 +1550,17 @@ class App(tk.Tk):
                 continue
             mail = t.get("mailGewinner") or ((t.get("entwurf") or {}).get("an") or "")
             for name in [n.strip() for n in t["gewinner"].split(";") if n.strip()]:
-                self.speicher.buero_merken(name, mail if ";" not in t["gewinner"] else "", "",
+                neu = self.speicher.buero_merken(name, mail if ";" not in t["gewinner"] else "", "",
                                            {"id": t["id"], "titel": t.get("titel", ""), "fachgebiet": t.get("fachgebiet"),
                                             "auftraggeber": t.get("auftraggeber", "")})
+                if neu:
+                    self.speicher.buero_aendern(self.speicher.buero_id(name), **{
+                        "bezug": f"Sie haben den Zuschlag für „{t.get('titel', '')}“ erhalten, herzlichen Glückwunsch. "
+                                 "Bei Projekten dieser Art biete ich Unterstützung an",
+                        "leistung": {"bim": "BIM", "heizlast": "Heizlast", "entwaesserung": "Entwässerung"}.get(
+                            t.get("fachgebiet"), ""),
+                        "quelle": f"Zuschlagsbekanntmachung {t.get('quelle', '')}".strip(),
+                        "quelle_url": t.get("link", "")})
 
     def bueros_import(self):
         pfad = filedialog.askopenfilename(filetypes=[("CSV-Datei", "*.csv"), ("Alle Dateien", "*.*")])
@@ -1502,87 +1586,212 @@ class App(tk.Tk):
             name = spalte(z, "name", "firma", "büro", "buero", "unternehmen")
             if not name:
                 continue
-            ort = " ".join(x for x in [spalte(z, "plz", "postleitzahl"), spalte(z, "ort", "stadt")] if x)
+            ort = " ".join(x for x in [spalte(z, "plz", "postleitzahl"), z.get("ort") or spalte(z, "stadt", "ort")] if x)
             if self.speicher.buero_merken(name, spalte(z, "mail"), ort):
                 neu += 1
             bid = self.speicher.buero_id(name)
-            extra = {k: v for k, v in (("telefon", spalte(z, "telefon", "tel")), ("web", spalte(z, "web", "internet", "url")),
-                                       ("ansprechpartner", spalte(z, "ansprech", "kontakt"))) if v}
+            notiz = spalte(z, "notiz", "bemerkung")
+            if spalte(z, "adresse_geprueft", "geprüft").lower() == "nein":
+                notiz = "Adresse vor dem Brief im Impressum prüfen. " + notiz
+            vorhanden = next((b for b in self.speicher.bueros() if b["id"] == bid), {})
+            extra = {k: v for k, v in (("telefon", spalte(z, "telefon", "tel")), ("web", spalte(z, "website", "web", "internet")),
+                                       ("ansprechpartner", spalte(z, "ansprech", "kontakt")),
+                                       ("strasse", spalte(z, "strasse", "straße", "adresse")),
+                                       ("leistung", spalte(z, "leistung")), ("quelle", z.get("quelle", "")),
+                                       ("quelle_url", spalte(z, "quelle_url")),
+                                       ("notiz", notiz if not vorhanden.get("notiz") else "")) if v}
             self.speicher.buero_aendern(bid, **extra)
         messagebox.showinfo(APP_NAME, f"{neu} neue Büros übernommen ({len(zeilen)} Zeilen gelesen).\n\n"
-                                      "Erkannte Spalten: Name/Firma, E-Mail, Telefon, Website, PLZ, Ort, Ansprechpartner.")
+                                      "Erkannte Spalten: Name/Firma, Straße, PLZ, Ort, Leistung, Telefon, Website, E-Mail, "
+                                      "Quelle, Notiz.")
         self.bueros_zeigen()
 
-    def _akquise(self):
+    def _vorlagen(self):
         try:
-            v = json.loads(self.speicher.hole("akquise_vorlage") or "{}")
+            eigene = json.loads(self.speicher.hole("brief_vorlagen") or "{}")
         except ValueError:
-            v = {}
-        return {**STANDARD_AKQUISE, **v}
+            eigene = {}
+        return {l: {**BRIEF_VORLAGEN[l], **eigene.get(l, {})} for l in LEISTUNGEN}
 
-    def akquise_vorlage(self):
-        v = self._akquise()
+    def brief_vorlagen(self):
+        v = self._vorlagen()
         dlg = tk.Toplevel(self)
-        dlg.title("Akquise-Vorlage")
+        dlg.title("Briefvorlagen")
         dlg.transient(self)
         dlg.grab_set()
         r = ttk.Frame(dlg, padding=14)
         r.pack(fill="both", expand=True)
-        ttk.Label(r, text="Platzhalter: {firma} {ansprechpartner} {anlass} {leistung} {name} {telefon}. "
-                          "{anlass} wird bei Büros aus Zuschlägen automatisch gefüllt.",
-                  style="Klein.TLabel", wraplength=620).pack(anchor="w")
-        ttk.Label(r, text="Leistung (kurz)").pack(anchor="w", pady=(8, 0))
-        lv = tk.StringVar(value=v["leistung"])
-        ttk.Entry(r, textvariable=lv, width=80).pack(fill="x")
-        ttk.Label(r, text="Betreff").pack(anchor="w", pady=(8, 0))
-        bv = tk.StringVar(value=v["betreff"])
-        ttk.Entry(r, textvariable=bv, width=80).pack(fill="x")
-        ttk.Label(r, text="Text").pack(anchor="w", pady=(8, 0))
-        t = tk.Text(r, height=14, width=80, wrap="word", relief="solid", borderwidth=1, font=self.schrift)
-        t.pack(fill="both", expand=True)
-        t.insert("1.0", v["text"])
+        ttk.Label(r, text="Platzhalter: {bezug} (Satz zum Anlass, aus dem Feld „Bezug“ des Büros), {mail}, {telefon}, "
+                          "{name}, {web}, {firma}, {ort}. In [eckigen Klammern] stehen Stellen, die du einmal "
+                          "selbst ausfüllen solltest. Der Austragen-Satz wird automatisch unten angefügt.",
+                  style="Klein.TLabel", wraplength=700).pack(anchor="w")
+        nb = ttk.Notebook(r)
+        nb.pack(fill="both", expand=True, pady=8)
+        felder = {}
+        for l in LEISTUNGEN:
+            f = ttk.Frame(nb, padding=8)
+            nb.add(f, text=l)
+            ttk.Label(f, text="Betreff").pack(anchor="w")
+            bv = tk.StringVar(value=v[l]["betreff"])
+            ttk.Entry(f, textvariable=bv, width=90).pack(fill="x")
+            ttk.Label(f, text="Text").pack(anchor="w", pady=(8, 0))
+            t = tk.Text(f, height=18, width=90, wrap="word", relief="solid", borderwidth=1, font=self.schrift)
+            t.pack(fill="both", expand=True)
+            t.insert("1.0", v[l]["text"])
+            felder[l] = (bv, t)
 
         def ok():
-            self.speicher.setze("akquise_vorlage", json.dumps(
-                {"leistung": lv.get(), "betreff": bv.get(), "text": t.get("1.0", "end").rstrip()}, ensure_ascii=False))
+            self.speicher.setze("brief_vorlagen", json.dumps(
+                {l: {"betreff": bv.get(), "text": t.get("1.0", "end").rstrip()} for l, (bv, t) in felder.items()},
+                ensure_ascii=False))
             dlg.destroy()
 
-        k = ttk.Frame(r)
-        k.pack(fill="x", pady=(8, 0))
-        ttk.Button(k, text="Speichern", style="Akzent.TButton", command=ok).pack(side="right")
-        ttk.Button(k, text="Standard wiederherstellen",
-                   command=lambda: (t.delete("1.0", "end"), t.insert("1.0", STANDARD_AKQUISE["text"]),
-                                    bv.set(STANDARD_AKQUISE["betreff"]), lv.set(STANDARD_AKQUISE["leistung"]))
-                   ).pack(side="left")
+        def standard():
+            l = LEISTUNGEN[nb.index("current")]
+            bv, t = felder[l]
+            bv.set(BRIEF_VORLAGEN[l]["betreff"])
+            t.delete("1.0", "end")
+            t.insert("1.0", BRIEF_VORLAGEN[l]["text"])
 
-    def buero_anschreiben(self):
+        k = ttk.Frame(r)
+        k.pack(fill="x")
+        ttk.Button(k, text="Speichern", style="Akzent.TButton", command=ok).pack(side="right")
+        ttk.Button(k, text="Diesen Reiter auf Standard zurücksetzen", command=standard).pack(side="left")
+
+    def _absender(self):
+        h = self.speicher.hole
+        return {"name": h("sig_name") or "[Dein Name]", "firma": h("sig_firma"), "strasse": h("sig_strasse"),
+                "ort": h("sig_ort"), "telefon": h("sig_tel") or "[Telefon]", "mail": h("sig_mail") or "[E-Mail]",
+                "web": h("sig_web")}
+
+    def _leistung_fuer(self, b):
+        """Passende Briefvorlage für ein Büro: Feld Leistung, sonst Fachgebiet aus Zuschlägen, sonst Filter oben"""
+        text = f"{b.get('leistung', '')} {b.get('fach', '')} {self.fach.get()}".lower()
+        for l, w in (("Entwässerung", "entw"), ("Heizlast", "heiz"), ("BIM", "bim")):
+            if w in text:
+                return l
+        return None
+
+    def _brief(self, b, leistung):
+        """Ein Brief als RTF-Abschnitt (öffnet in Word/LibreOffice/WordPad)"""
+        a = self._absender()
+        v = self._vorlagen()[leistung]
+        bezug = (b.get("bezug") or "").strip()
+        if bezug and not bezug.endswith((".", "!")):
+            bezug += "."
+        werte = {**a, "bezug": (bezug + "\n\n" if bezug else ""), "firma": b["name"], "ort": b.get("ortname", "")}
+        fuell = lambda x: re.sub(r"\{(\w+)\}", lambda m: str(werte.get(m.group(1), m.group(0))), x)  # noqa: E731
+        absender_zeile = " · ".join(x for x in [a["firma"] or a["name"], a["strasse"], a["ort"]] if x)
+        gruss = "\n".join(x for x in ["Mit freundlichen Grüßen", "", "", a["name"], a["firma"],
+                                      " · ".join(y for y in [a["strasse"], a["ort"]] if y),
+                                      " · ".join(y for y in [a["telefon"], a["mail"], a["web"]] if y)] if x is not None)
+        datenschutz = ""
+        if b.get("quelle"):
+            datenschutz = (f"Ihre Geschäftsadresse habe ich aus öffentlichen Quellen ({b['quelle']}). "
+                           "Ich nutze sie nur, um Ihnen dieses Angebot zu schicken.")
+        r = lambda t: rtf_text(t)  # noqa: E731
+        teile = [
+            r"\par\par\par\fs16 " + r(absender_zeile) + r"\fs22\par\par ",
+            r(b["name"]) + r"\par " + r("Geschäftsleitung") + r"\par " + r(b.get("strasse", "")) + r"\par "
+            + r(b.get("ort", "")) + r"\par\par\par ",
+            r"\qr " + r(f"{a['ort'].split(' ', 1)[-1] if a['ort'] else ''}{', ' if a['ort'] else ''}{de(date.today())}")
+            + r"\par\ql\par ",
+            r"\b " + r(fuell(v["betreff"])) + r"\b0\par\par ",
+            r(fuell(v["text"])) + r"\par\par ",
+            r(gruss) + r"\par\par ",
+            r"\fs16\i " + r(AUSTRAGEN) + (r"\par " + r(datenschutz) if datenschutz else "") + r"\i0\fs22 ",
+        ]
+        return "".join(teile)
+
+    def _briefe_speichern(self, liste):
+        """liste = [(büro, leistung)] -> eine RTF-Datei, jeder Brief auf eigener Seite"""
+        name = "brief" if len(liste) == 1 else f"briefe-{len(liste)}"
+        vorschlag = re.sub(r"[^\w\-]+", "_", liste[0][0]["name"])[:40] if len(liste) == 1 else date.today().isoformat()
+        ordner = self.speicher.ordner / "Briefe"
+        ordner.mkdir(exist_ok=True)
+        pfad = filedialog.asksaveasfilename(initialdir=str(ordner), initialfile=f"{name}-{vorschlag}.rtf",
+                                            defaultextension=".rtf", filetypes=[("Word/RTF", "*.rtf")])
+        if not pfad:
+            return False
+        kopf = (r"{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0 Arial;}}\paperw11906\paperh16838"
+                r"\margl1700\margr1300\margt1300\margb1100\f0\fs22 ")
+        inhalt = r"\page ".join(self._brief(b, l) for b, l in liste)
+        with open(pfad, "w", encoding="ascii") as f:
+            f.write(kopf + inhalt + "}")
+        oeffnen(pfad)
+        return True
+
+    def brief_einzeln(self, leistung):
         b = self._buero()
         if not b:
             return
         self.buero_speichern()
         b = self._buero() or b
-        v = self._akquise()
-        anlass = ""
-        if b["herkunft"]:
-            h = b["herkunft"][-1]
-            anlass = (f"herzlichen Glückwunsch zum Zuschlag für „{h.get('titel', '')}“"
-                      f"{' (' + h['auftraggeber'] + ')' if h.get('auftraggeber') else ''}.\n\n")
-        werte = {"firma": b["name"], "ansprechpartner": b.get("ansprechpartner", ""), "anlass": anlass,
-                 "leistung": v["leistung"], "name": self.speicher.hole("sig_name") or "DEIN NAME",
-                 "telefon": self.speicher.hole("sig_tel")}
-        fuell = lambda x: re.sub(r"\{(\w+)\}", lambda m: str(werte.get(m.group(1), m.group(0))), x)  # noqa: E731
-        text = fuell(v["text"])
-        if b.get("ansprechpartner"):
-            text = text.replace("Sehr geehrte Damen und Herren,", f"Guten Tag {b['ansprechpartner']},", 1)
-        oeffnen(f"mailto:{urllib.parse.quote(b.get('mail', ''))}?subject={urllib.parse.quote(fuell(v['betreff']))}"
-                f"&body={urllib.parse.quote(text)}")
-        if messagebox.askyesno(APP_NAME, "Entwurf geöffnet. Wenn du die Mail abgeschickt hast:\n\n"
-                                         "Status auf „Angeschrieben“ setzen und Wiedervorlage in 2 Wochen?"):
-            self.speicher.buero_aendern(b["id"], verlauf_eintrag=f"Angeschrieben ({b.get('mail') or 'ohne Adresse'})",
-                                        status="Angeschrieben", angeschrieben=date.today().isoformat(),
-                                        wiedervorlage=(date.today() + timedelta(days=14)).isoformat())
+        if b["status"] == "Kein Interesse / Sperre":
+            messagebox.showwarning(APP_NAME, "Dieses Büro möchte keine Post mehr (Sperre).")
+            return
+        if not b.get("strasse") or not b.get("ort"):
+            messagebox.showwarning(APP_NAME, "Für einen Brief fehlen Straße oder PLZ/Ort. Bitte zuerst eintragen "
+                                             "(z. B. aus dem Impressum der Website).")
+            return
+        if not self._briefe_speichern([(b, leistung)]):
+            return
+        if messagebox.askyesno(APP_NAME, "Brief erstellt und geöffnet. Prüfen, drucken, verschicken.\n\n"
+                                         "Status auf „Brief geschickt“ setzen und Wiedervorlage in 4 Wochen?"):
+            self._brief_vermerken(b, leistung)
             self.bueros_zeigen()
             self.buero_auswahl()
+
+    def _brief_vermerken(self, b, leistung):
+        status = "2. Brief geschickt" if b["status"] in ("Brief geschickt", "2. Brief geschickt") else "Brief geschickt"
+        self.speicher.buero_aendern(b["id"], verlauf_eintrag=f"{status} ({leistung})", status=status,
+                                    angeschrieben=date.today().isoformat(),
+                                    wiedervorlage=(date.today() + timedelta(days=28)).isoformat())
+
+    def briefe_liste(self):
+        """Serienbrief für alle angezeigten Büros mit Status Neu oder Brief geplant"""
+        self.bueros_zeigen()
+        sichtbar = [self._buero(i) for i in self.b_baum.get_children()]
+        kandidaten = [b for b in sichtbar if b and b["status"] in ("Neu", "Brief geplant")]
+        ohne_adresse = [b for b in kandidaten if not b.get("strasse") or not b.get("ort")]
+        ohne_leistung = [b for b in kandidaten if b not in ohne_adresse and not self._leistung_fuer(b)]
+        liste = [(b, self._leistung_fuer(b)) for b in kandidaten if b not in ohne_adresse and b not in ohne_leistung]
+        if not liste:
+            messagebox.showinfo(APP_NAME, "Keine passenden Büros in der aktuellen Liste. Es werden nur Büros mit "
+                                          "Status „Neu“ oder „Brief geplant“, mit Adresse und mit erkennbarer "
+                                          "Leistung genommen. Tipp: oben nach Region filtern.")
+            return
+        hinweis = ""
+        if ohne_adresse:
+            hinweis += f"\n{len(ohne_adresse)} ohne vollständige Adresse werden übersprungen."
+        if ohne_leistung:
+            hinweis += f"\n{len(ohne_leistung)} ohne erkennbare Leistung werden übersprungen (Feld „Passende Leistung“)."
+        if not messagebox.askyesno(APP_NAME, f"{len(liste)} Briefe in einer Datei erstellen (je Brief eine Seite)?"
+                                             f"{hinweis}"):
+            return
+        if not self._briefe_speichern(liste):
+            return
+        if messagebox.askyesno(APP_NAME, f"{len(liste)} Briefe erstellt.\n\nAlle auf „Brief geschickt“ setzen "
+                                         "(Wiedervorlage in 4 Wochen)? Erst bestätigen, wenn du sie wirklich verschickst."):
+            for b, l in liste:
+                self._brief_vermerken(b, l)
+            self.bueros_zeigen()
+
+    def buero_mail(self):
+        b = self._buero()
+        if not b:
+            return
+        if b["status"] not in BUERO_AKTIV and not messagebox.askyesno(
+                APP_NAME, "Dieses Büro hat noch nicht geantwortet. Werbe-Mails ohne Einwilligung sind unzulässig; "
+                          "für den Erstkontakt bitte einen Brief nehmen.\n\nTrotzdem eine Mail öffnen "
+                          "(z. B. weil ihr schon in Kontakt seid)?"):
+            return
+        a = self._absender()
+        text = re.sub(r"\{(\w+)\}", lambda m: str(a.get(m.group(1), "")), ANTWORT_MAIL["text"])
+        if b.get("ansprechpartner"):
+            text = text.replace("Guten Tag,", f"Guten Tag {b['ansprechpartner']},", 1)
+        oeffnen(f"mailto:{urllib.parse.quote(b.get('mail', ''))}?subject={urllib.parse.quote(ANTWORT_MAIL['betreff'])}"
+                f"&body={urllib.parse.quote(text)}")
 
     # --- Kalender ---
     def ics_export(self):
@@ -1788,8 +1997,13 @@ class App(tk.Tk):
         r.pack(fill="both", expand=True)
         eintraege = [
             ("standort_plz", "Dein Standort (Postleitzahl, für Umkreis-Filter und Entfernung)", ""),
-            ("sig_name", "Dein Name (für Anfrage-Entwürfe)", ""),
-            ("sig_tel", "Deine Telefonnummer (für Anfrage-Entwürfe)", ""),
+            ("sig_name", "Dein Name (für Briefe und Entwürfe)", ""),
+            ("sig_firma", "Firmenname (z. B. BIM und CUT)", ""),
+            ("sig_strasse", "Deine Straße und Hausnummer (Briefabsender)", ""),
+            ("sig_ort", "Deine PLZ und Ort (Briefabsender)", ""),
+            ("sig_tel", "Deine Telefonnummer", ""),
+            ("sig_mail", "Deine E-Mail-Adresse", ""),
+            ("sig_web", "Deine Website", ""),
             ("token", "GitHub-Zugriffsschlüssel (nur nötig, wenn das Repository privat ist)", ""),
             ("url", "Adresse der Trefferdatei (normalerweise nicht ändern)", STANDARD_URL),
         ]
@@ -1800,7 +2014,7 @@ class App(tk.Tk):
             ttk.Entry(r, textvariable=vars_[k], width=70, show="•" if k == "token" else "").grid(
                 row=2 * i + 1, column=0, sticky="we")
         ttk.Label(r, text="Alles wird nur auf diesem Computer gespeichert.", style="Klein.TLabel").grid(
-            row=10, column=0, sticky="w", pady=(10, 0))
+            row=40, column=0, sticky="w", pady=(10, 0))
 
         def ok():
             for k, v in vars_.items():
@@ -1809,7 +2023,7 @@ class App(tk.Tk):
             self.neu_laden()
 
         k = ttk.Frame(r)
-        k.grid(row=11, column=0, sticky="e", pady=(10, 0))
+        k.grid(row=41, column=0, sticky="e", pady=(10, 0))
         ttk.Button(k, text="Abbrechen", command=dlg.destroy).pack(side="right")
         ttk.Button(k, text="Speichern", style="Akzent.TButton", command=ok).pack(side="right", padx=6)
 
@@ -1824,8 +2038,9 @@ class App(tk.Tk):
             "PIPELINE: alles, was du verfolgst, als Spalten von „Interessant“ bis „Abgeschlossen“. "
             "Mit ◀ ▶ weiterschieben.\n\n"
             "BÜROS & AKQUISE: Büros, die Zuschläge gewonnen haben, landen automatisch hier. "
-            "Eigene Listen per CSV importieren. „Anschreiben“ öffnet einen Entwurf in deinem Mailprogramm, "
-            "du sendest selbst.\n\n"
+            "Eigene Listen per CSV importieren. „Brief erstellen“ macht einen fertigen Brief (Word/RTF) aus deiner "
+            "Vorlage, „Briefe für die Liste“ einen Serienbrief für alle gefilterten Büros. Erstkontakt nur per "
+            "Brief, E-Mail erst nach einer Antwort.\n\n"
             "Filter oben (Fachgebiet, Bundesland, Umkreis um deine PLZ) gelten überall. "
             "Deine PLZ trägst du unter Datei → Einstellungen ein.\n\n"
             "Feedback: Datei → „Feedback für Claude kopieren“ und in den Chat einfügen, dann werden die "
