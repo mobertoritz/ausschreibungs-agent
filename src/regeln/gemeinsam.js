@@ -55,6 +55,11 @@ export const GEMEINSAM = {
   // Wie viele Tage zurück bei TED gesucht wird (Doppelte filtert der Speicher)
   tedTageZurueck: 3,
 
+  // Knopf "Anfrage-Entwurf öffnen" in der Morgen-Mail.
+  // Aus: Werbe-Mails an Firmen ohne vorherige Einwilligung sind nach
+  // UWG § 7 unzulässig (auch zwischen Firmen). Briefe/Anrufe über die App.
+  mailEntwuerfe: false,
+
   // Deine Signatur unter den Anfrage-Entwürfen
   // (Name und Telefon erst eintragen, wenn das Repository privat ist)
   absender: {

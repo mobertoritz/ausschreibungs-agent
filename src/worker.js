@@ -581,7 +581,7 @@ function karte(t, R, farbe, heute) {
 <a href="${esc(t.link)}" style="font-weight:bold;color:${farbe};text-decoration:none">${esc(t.titel)}</a>
 <div style="color:#4a5568;margin:2px 0 4px">${esc(t.auftraggeber || "Auftraggeber unbekannt")}${t.ort ? " · " + esc(t.ort) : ""}</div>
 <div>${badge(t.punkte + " Punkte", farbe)}${frist}${t.art === "Vorinformation" ? badge("Vorinformation", "#d69e2e") : ""}${badge(esc(t.kategorie), "#e2e8f0", "#2d3748")}<span style="color:#a0aec0;font-size:12px">${esc(t.quelle)}</span></div>
-<div style="color:#a0aec0;font-size:12px;margin-top:3px">Gefunden: ${esc(t.gruende.join(", "))}</div>${entwurfKnopf(t, R)}
+<div style="color:#a0aec0;font-size:12px;margin-top:3px">Gefunden: ${esc(t.gruende.join(", "))}</div>${GEMEINSAM.mailEntwuerfe ? entwurfKnopf(t, R) : ""}
 </td></tr></table>`;
 }
 
@@ -601,13 +601,13 @@ function baueAbschnitt(treffer, R, farbe, heute = new Date()) {
       h += `<p style="color:#718096;font-size:13px">+ ${liste.length - MAX_ZUM_PRUEFEN} weitere mit weniger Punkten (vollständige Liste in der Desktop-App)</p>`;
   }
   if (zuschlaege.length) {
-    h += `<h3 style="margin:14px 0 6px;font-size:15px">Zuschläge – Gewinner für Unteraufträge ansprechen (${zuschlaege.length})</h3>
+    h += `<h3 style="margin:14px 0 6px;font-size:15px">Zuschläge – Gewinner für Unteraufträge ansprechen (${zuschlaege.length})</h3>${GEMEINSAM.mailEntwuerfe ? "" : `<p style="color:#718096;font-size:12px;margin:0 0 6px">Bitte per Brief oder Anruf, nicht per Werbe-Mail (ohne Einwilligung unzulässig, UWG § 7). Briefvorlagen in der Desktop-App.</p>`}
 <table width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:13px">`;
     for (const t of sortiere(zuschlaege)) {
       h += `<tr style="border-bottom:1px solid #e2e8f0;vertical-align:top"><td>
 <a href="${esc(t.link)}" style="color:${farbe};font-weight:bold;text-decoration:none">${esc(t.titel)}</a><br>
 <span style="color:#4a5568">${esc(t.auftraggeber || "")}</span> · <span style="color:#a0aec0">${t.punkte} Punkte</span></td>
-<td width="38%">Gewinner: <b>${esc(t.gewinner || "nicht angegeben")}</b>${entwurfKnopf(t, R)}</td></tr>`;
+<td width="38%">Gewinner: <b>${esc(t.gewinner || "nicht angegeben")}</b>${GEMEINSAM.mailEntwuerfe ? entwurfKnopf(t, R) : ""}</td></tr>`;
     }
     h += `</table>`;
   }
