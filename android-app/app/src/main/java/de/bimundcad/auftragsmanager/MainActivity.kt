@@ -148,7 +148,9 @@ fun AppOberflaeche(m: AppModel) {
                     selected = reiter == nr,
                     onClick = { reiter = nr },
                     icon = icon,
-                    label = { Text(name, fontSize = 10.sp, maxLines = 1, softWrap = false) },
+                    // 6 Reiter: Beschriftung nur beim gewählten, sonst wird sie abgeschnitten
+                    alwaysShowLabel = false,
+                    label = { Text(name, fontSize = 11.sp, maxLines = 1, softWrap = false) },
                 )
                 punkt(0, "Heute") { Icon(Icons.Filled.Home, "Heute") }
                 punkt(5, "To-dos") { Icon(Icons.Filled.CheckCircle, "To-dos") }

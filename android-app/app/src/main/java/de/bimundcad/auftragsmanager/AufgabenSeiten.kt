@@ -132,7 +132,7 @@ fun AufgabenSeite(m: AppModel, onAufgabe: (String) -> Unit) {
         )
         OutlinedTextField(
             eingabe, { eingabe = it },
-            placeholder = { Text("Neue Aufgabe, z. B. „Angebot schicken morgen !1 #Akquise“", fontSize = 13.sp) },
+            placeholder = { Text("Aufgabe hinzufügen …", fontSize = 14.sp) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { anlegen() }),
