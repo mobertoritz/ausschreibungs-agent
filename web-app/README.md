@@ -33,6 +33,7 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 ## Was sie kann
 
 - **Heute:** fällige Wiedervorlagen, Fristen der nächsten 7 Tage, laufende Projekte, Nachfassen, Kennzahlen.
+- **To-dos (wie Todoist):** Aufgaben mit Fälligkeit, Priorität P1–P4, Projekten und Wiederholung; Ansichten Heute, Eingang, Demnächst, Erledigt. Schnelleingabe versteht z. B. „Angebot Müller morgen p1 #Akquise“ oder „Belege sortieren jeden montag“. Abhaken mit Rückgängig. Taste Q = neue Aufgabe.
 - **Aufträge:** alle Treffer mit Status, Wiedervorlage, Auftragswert, Notizen, Gründen für „passt nicht“. Antippen öffnet die Details; nach 👍/👎 springt sie zum nächsten Treffer.
 - **Pipeline:** Interessant → Angefragt → Angebot → Gewonnen → In Arbeit → Abgeschlossen, mit ◀ ▶ weiterschieben.
 - **Büros:** Gewinner aus Zuschlägen und importierte Listen (CSV). Briefe einzeln oder als Serienbrief für die gefilterte Liste (Drucken oder als PDF speichern). Erstkontakt nur per Brief, Mail erst nach Antwort.

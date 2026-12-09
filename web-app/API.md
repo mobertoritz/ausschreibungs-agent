@@ -28,6 +28,11 @@ Status: Neu, Interessant, Angefragt, Angebot abgegeben, Gewonnen, In Arbeit, Abg
 - `PUT /api/buero/{id}` `{felder…, verlauf_eintrag?}`; `DELETE /api/buero/{id}`
 - `PUT /api/einstellungen` `{schluessel: wert}`
 
+## To-dos
+- `GET /api/aufgaben` → `{aufgaben:[{id, titel, notiz, projekt, faellig (JJJJ-MM-TT oder ""), prioritaet (1 hoch … 4 normal), wiederholung ("", taeglich, werktags, woechentlich, monatlich, jaehrlich), erledigt (0/1), erledigt_am, bezug, reihenfolge, angelegt, geaendert}]}`
+- `POST /api/aufgaben` `{titel, …}` → `{ok, aufgabe}` (neu); `PUT /api/aufgabe/{id}` `{felder…}` → `{ok, aufgabe}`; `DELETE /api/aufgabe/{id}`
+- Wiederkehrende Aufgabe abhaken = `faellig` auf den nächsten Termin setzen (nicht `erledigt`).
+
 ## Sonstiges
 - `GET /plz.json` (öffentlich): `{plz: [lat, lon, ort, bundesland]}` aus GeoNames (CC BY 4.0).
 - Akquise: Erstkontakt zu Büros nur per Brief, E-Mail erst nach Antwort (UWG § 7).

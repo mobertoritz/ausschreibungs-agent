@@ -111,3 +111,54 @@ main { padding: 12px 14px 90px; }
 /* Login */
 .login { max-width: 360px; margin: 12vh auto; padding: 24px; }
 .login h1 { font-size: 22px; margin-top: 0; }
+
+/* To-dos (Reiter wie Todoist) */
+.reiter .zahl.blau { background: var(--akzent); }
+.a-layout { display: grid; grid-template-columns: 220px 1fr; gap: 18px; max-width: 1100px; margin: 0 auto; }
+.a-seite { position: sticky; top: 104px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
+.a-nav { display: flex; align-items: center; justify-content: space-between; border: 0; background: none; text-align: left;
+  padding: 7px 10px; border-radius: 7px; cursor: pointer; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a-nav:hover { background: #e9edf2; }
+.a-nav.an { background: var(--akzent-hell); color: var(--akzent); font-weight: 600; }
+.a-nav span { font-size: 12px; color: var(--text2); margin-left: 8px; }
+.a-titel { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: var(--text2); padding: 14px 10px 4px; }
+.a-plus { border: 0; background: none; cursor: pointer; color: var(--text2); font-size: 16px; padding: 0 4px; }
+.a-haupt { min-width: 0; }
+.a-kopf { margin: 4px 0 12px; font-size: 21px; }
+.a-kopf small { font-size: 13px; font-weight: 400; color: var(--text2); margin-left: 6px; }
+.a-eingabe { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.a-eingabe input { flex: 1 1 240px; padding: 9px 11px; border: 1px solid var(--rand); border-radius: 8px; background: var(--weiss); }
+.a-eingabe input:focus { outline: 2px solid var(--akzent-hell); border-color: var(--akzent); }
+.a-vorschau { flex-basis: 100%; display: flex; gap: 5px; flex-wrap: wrap; min-height: 0; }
+.a-gruppe { margin-bottom: 16px; }
+.a-gruppe h3 { font-size: 14px; margin: 0 0 4px; padding-bottom: 5px; border-bottom: 1px solid var(--rand); }
+.a-gruppe h3 span { color: var(--text2); font-weight: 400; font-size: 12px; }
+.a-gruppe.rot h3 { color: var(--rot); }
+.a-zeile { display: flex; gap: 10px; align-items: flex-start; padding: 9px 4px; border-bottom: 1px solid #eef1f4; transition: opacity .25s; }
+.a-zeile.weg { opacity: 0; }
+.a-zeile.fertig .a-t { text-decoration: line-through; color: var(--grau); }
+.a-haken { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--p); background: color-mix(in srgb, var(--p) 10%, white);
+  cursor: pointer; color: #fff; font-size: 12px; line-height: 1; padding: 0; }
+.a-haken:hover { background: color-mix(in srgb, var(--p) 35%, white); }
+.a-zeile.fertig .a-haken { background: var(--grau); border-color: var(--grau); }
+.a-text { flex: 1; min-width: 0; cursor: pointer; }
+.a-t { word-wrap: break-word; }
+.a-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text2); margin-top: 2px; }
+.a-meta:empty { display: none; }
+.a-meta .rot { color: var(--rot); } .a-meta .gruen { color: var(--gruen); }
+.a-leer { text-align: center; color: var(--text2); padding: 40px 10px; }
+.a-feld { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--text2); margin-bottom: 10px; flex: 1 1 160px; }
+.a-feld input, .a-feld textarea, .a-feld select { padding: 7px 9px; border: 1px solid var(--rand); border-radius: 8px; color: var(--text); font-size: 15px; }
+.a-reihe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.a-undo { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; border-radius: 10px;
+  padding: 10px 14px; display: flex; gap: 14px; align-items: center; z-index: 70; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.a-undo[hidden] { display: none; }
+.a-undo button { background: none; border: 0; color: #9ec5ff; font-weight: 600; cursor: pointer; }
+@media (max-width: 900px) {
+  .a-layout { display: block; }
+  .a-seite { position: static; flex-direction: row; overflow-x: auto; gap: 6px; margin: -2px 0 12px; padding-bottom: 4px; }
+  .a-nav { flex: none; border: 1px solid var(--rand); background: var(--weiss); border-radius: 16px; padding: 5px 11px; }
+  .a-titel { display: none; }
+  .a-haken { width: 24px; height: 24px; }
+  .a-zeile { padding: 11px 2px; }
+}

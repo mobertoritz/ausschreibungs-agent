@@ -21,11 +21,18 @@ const SCHEMA = [
      herkunft TEXT DEFAULT '[]', verlauf TEXT DEFAULT '[]', angelegt TEXT)`,
   `CREATE TABLE IF NOT EXISTS einstellungen (schluessel TEXT PRIMARY KEY, wert TEXT)`,
   `CREATE TABLE IF NOT EXISTS anmeldeversuche (ip TEXT, zeit INTEGER)`,
+  // To-dos (wie Todoist): Projekt, Fälligkeit, Priorität 1 (hoch) bis 4, Wiederholung
+  `CREATE TABLE IF NOT EXISTS aufgaben (id TEXT PRIMARY KEY, titel TEXT DEFAULT '', notiz TEXT DEFAULT '',
+     projekt TEXT DEFAULT '', faellig TEXT DEFAULT '', prioritaet INTEGER DEFAULT 4, wiederholung TEXT DEFAULT '',
+     erledigt INTEGER DEFAULT 0, erledigt_am TEXT DEFAULT '', bezug TEXT DEFAULT '', reihenfolge REAL DEFAULT 0,
+     angelegt TEXT, geaendert TEXT)`,
 ];
 let schemaFertig = false;
 
 const BUERO_FELDER = ["name", "ansprechpartner", "mail", "telefon", "web", "strasse", "ort", "leistung", "bezug",
   "quelle", "quelle_url", "status", "angeschrieben", "wiedervorlage", "notiz"];
+const AUFGABE_FELDER = ["titel", "notiz", "projekt", "faellig", "prioritaet", "wiederholung", "erledigt", "erledigt_am",
+  "bezug", "reihenfolge"];
 const BEARB_FELDER = ["status", "notiz", "grund", "wiedervorlage", "gelesen", "auftragswert"];
 
 export default {
@@ -86,6 +93,18 @@ async function api(request, env, url) {
     if (m === "PUT") return json(await bueroAendern(env, id, body));
     if (m === "DELETE") {
       await env.DB.prepare("DELETE FROM bueros WHERE id=?").bind(id).run();
+      return json({ ok: true });
+    }
+  }
+  if (pfad === "/aufgaben" && m === "GET") {
+    return json({ aufgaben: (await env.DB.prepare("SELECT * FROM aufgaben ORDER BY erledigt, faellig, prioritaet, reihenfolge").all()).results });
+  }
+  if (pfad === "/aufgaben" && m === "POST") return json(await aufgabeSpeichern(env, "", body));
+  if ((r = pfad.match(/^\/aufgabe\/(.+)$/))) {
+    const id = dec(r[1]);
+    if (m === "PUT") return json(await aufgabeSpeichern(env, id, body));
+    if (m === "DELETE") {
+      await env.DB.prepare("DELETE FROM aufgaben WHERE id=?").bind(id).run();
       return json({ ok: true });
     }
   }
@@ -200,6 +219,31 @@ async function bueroAendern(env, id, body) {
   if (k.length) await env.DB.prepare(`UPDATE bueros SET ${k.map((x) => x + "=?").join(", ")} WHERE id=?`)
     .bind(...k.map((x) => felder[x]), id).run();
   return { ok: true };
+}
+
+// Aufgabe anlegen (ohne id) oder ändern. Gibt die gespeicherte Aufgabe zurück.
+async function aufgabeSpeichern(env, id, body) {
+  const f = {};
+  for (const k of AUFGABE_FELDER) {
+    if (!(k in (body || {})) || body[k] == null) continue;
+    f[k] = k === "prioritaet" ? Math.min(4, Math.max(1, parseInt(body[k], 10) || 4))
+      : k === "erledigt" ? (body[k] ? 1 : 0)
+      : k === "reihenfolge" ? Number(body[k]) || 0
+      : String(body[k]).slice(0, k === "notiz" ? 5000 : 500);
+  }
+  f.geaendert = jetzt();
+  const vorhanden = id && (await env.DB.prepare("SELECT id FROM aufgaben WHERE id=?").bind(id).first());
+  if (vorhanden) {
+    const k = Object.keys(f);
+    await env.DB.prepare(`UPDATE aufgaben SET ${k.map((x) => x + "=?").join(", ")} WHERE id=?`).bind(...k.map((x) => f[x]), id).run();
+  } else {
+    id = id || "a|" + crypto.randomUUID().slice(0, 13);
+    f.angelegt = f.geaendert;
+    if (!("reihenfolge" in f)) f.reihenfolge = Date.now();
+    const k = Object.keys(f);
+    await env.DB.prepare(`INSERT INTO aufgaben (id, ${k.join(", ")}) VALUES (?${", ?".repeat(k.length)})`).bind(id, ...k.map((x) => f[x])).run();
+  }
+  return { ok: true, aufgabe: await env.DB.prepare("SELECT * FROM aufgaben WHERE id=?").bind(id).first() };
 }
 
 // Treffer des Agenten übernehmen, Gewinner aus Zuschlägen als Büros merken
