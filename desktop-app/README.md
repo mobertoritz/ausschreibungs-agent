@@ -13,15 +13,27 @@ Ein kleines Programm für deinen Computer, in dem du alle Treffer des Ausschreib
 
 Neue Version: einfach die neue `Auftragsmanager.exe` herunterladen und die alte ersetzen. Deine Daten bleiben erhalten.
 
-## So arbeitest du damit
+## Was das Programm kann
 
-- Beim Start holt das Programm automatisch die neuen Treffer (Knopf **Neue Treffer holen** oder Taste **F5**).
-- **Fett** = noch nicht angesehen. **Rot** = Frist oder Wiedervorlage in den nächsten 7 Tagen. **Grau** = erledigt.
-- Oben die Kacheln (Ungelesen, Offen, Frist ≤ 7 Tage, …) anklicken, um nur diese zu sehen.
-- Eintrag anklicken: rechts **Status**, **Wiedervorlage** (Knöpfe +3 Tage / +1 Woche / +2 Wochen) und **Notizen**. Wird automatisch gespeichert.
-- **Doppelklick** öffnet die Bekanntmachung im Browser.
-- **Anfrage-Entwurf öffnen** (bei Zuschlägen und Vorinformationen) öffnet dein Mailprogramm mit fertigem Text. Du prüfst und sendest selbst.
-- **+ Eigener Auftrag**: Anfragen, die nicht vom Agenten kommen (z. B. per Telefon), kannst du hier selbst eintragen.
+Oben vier Reiter:
+
+| Reiter | Wozu |
+|---|---|
+| **Heute** | Deine Startseite: fällige Wiedervorlagen, Fristen der nächsten 7 Tage, laufende Projekte, Anfragen zum Nachfassen, neue Treffer und ein paar Zahlen (Erfolgsquote, Wert in der Pipeline). Klick auf eine Zeile öffnet den Eintrag. |
+| **Aufträge** | Alle Treffer als Liste. **Fett** = neu, **rot** = Frist/Wiedervorlage in 7 Tagen, **grau** = erledigt, **grün** = gewonnen/in Arbeit. Rechts Status, Wiedervorlage, Auftragswert, Notizen. Wird automatisch gespeichert, jede Änderung steht im Verlauf. |
+| **Pipeline** | Alles, was du verfolgst, als Spalten: Interessant → Angefragt → Angebot abgegeben → Gewonnen → In Arbeit → Abgeschlossen. Mit ◀ ▶ weiterschieben, oben je Spalte die Summe der Auftragswerte. |
+| **Büros & Akquise** | Büros, die Zuschläge gewonnen haben, kommen automatisch hierher (mögliche Auftraggeber für Sub-Aufträge). Eigene Listen per CSV importieren. **Anschreiben** öffnet einen Entwurf mit deiner Akquise-Vorlage in deinem Mailprogramm; du sendest selbst. Danach Status „Angeschrieben“ und Wiedervorlage in 2 Wochen. |
+
+**Filter** (gelten in allen Reitern): Fachgebiet, Suche, Bundesland und **Umkreis** um deinen Standort (50 bis 500 km). Deine Postleitzahl trägst du unter **Datei → Einstellungen** ein. Spalten wie **PLZ**, **Ort** oder **km** anklicken sortiert danach, so kannst du Region für Region abarbeiten.
+
+**Schnell sichten** (in der Liste): **I** = interessant, **N** = passt nicht (Grund tippen oder aus „Grund ▾“ wählen, Enter), **A** = angefragt, **Enter** = Bekanntmachung öffnen, **Rechtsklick** = Status wählen. Danach springt die Auswahl zum nächsten Eintrag.
+
+Weitere Kniffe:
+- **Anfrage-Entwurf öffnen** (bei Zuschlägen und Vorinformationen) öffnet dein Mailprogramm mit fertigem Text. Danach fragt das Programm, ob es den Status auf „Angefragt“ setzen soll.
+- **+ Eigener Auftrag**: Anfragen, die nicht vom Agenten kommen (z. B. per Telefon), selbst eintragen. So hast du alle Projekte an einem Ort.
+- **Datei → Fristen und Wiedervorlagen in den Kalender**: erzeugt eine .ics-Datei für Outlook oder Google Kalender (mit Erinnerung am Vortag).
+- **Datei → Liste als Excel-Datei speichern**: aktuelle Ansicht als CSV.
+- Das Programm sagt Bescheid, wenn es eine neue Version gibt (Knopf „Neue Version“ oben rechts).
 
 ### Feedback für bessere Treffer
 
@@ -29,12 +41,13 @@ Passt ein Treffer nicht: Status **Passt nicht** und kurz den Grund eintragen (z.
 
 ### Einstellungen (Datei → Einstellungen)
 
+- **Dein Standort (PLZ)**: für den Umkreis-Filter und die Entfernung in km.
 - **Dein Name / Telefonnummer**: werden in die Anfrage-Entwürfe eingesetzt. Bleiben nur auf deinem Computer.
 - **GitHub-Zugriffsschlüssel**: erst nötig, wenn das Repository privat ist (Anleitung unten).
 
 ### Sichern
 
-**Datei → Datenordner öffnen** und `auftraege.db` ab und zu kopieren (z. B. auf einen USB-Stick oder in die Cloud). **Datei → Liste als Excel-Datei speichern** exportiert die aktuelle Ansicht.
+Das Programm legt jeden Tag automatisch eine Kopie im Unterordner `Sicherungen` an (die letzten 14 Tage). Für mehr Sicherheit: **Datei → Datenordner öffnen** und `auftraege.db` ab und zu woanders hin kopieren (USB-Stick, Cloud). **Datei → Liste als Excel-Datei speichern** exportiert die aktuelle Ansicht.
 
 ## Wenn das Repository privat wird
 
@@ -50,3 +63,7 @@ Python 3.10 oder neuer von python.org installieren, dann im Ordner `desktop-app`
 ## Woher kommen die Daten?
 
 Der Agent schreibt bei jedem Lauf zusätzlich `daten/treffer.json` (nur öffentliche Angaben aus den Bekanntmachungen, die letzten 45 Tage). Das Programm übernimmt daraus alle neuen Einträge in seine eigene Datenbank und behält sie dort dauerhaft.
+
+## Ortsdaten
+
+Für PLZ, Bundesland und Entfernungen lädt das Programm beim ersten Start einmalig die Postleitzahlen-Liste von [GeoNames](https://www.geonames.org) (Lizenz CC BY 4.0) und speichert sie im Datenordner (`plz-orte.json`).

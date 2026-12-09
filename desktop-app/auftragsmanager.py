@@ -7,29 +7,55 @@
 #  - braucht nur Python 3.10+ (keine Zusatzpakete) oder die fertige .exe
 # =====================================================================
 import csv
+import hashlib
+import io
 import json
+import math
 import os
+import re
 import sqlite3
 import subprocess
 import sys
+import threading
 import tkinter as tk
 import urllib.parse
 import urllib.request
 import uuid
 import webbrowser
+import zipfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from tkinter import messagebox, ttk, filedialog
 
 APP_NAME = "Auftragsmanager"
-VERSION = "1.0"
+VERSION = "1.1"
 REPO = "mobertoritz/ausschreibungs-agent"
 STANDARD_URL = f"https://raw.githubusercontent.com/{REPO}/main/daten/treffer.json"
+VERSION_URL = f"https://raw.githubusercontent.com/{REPO}/main/desktop-app/VERSION"
+DOWNLOAD_URL = f"https://github.com/{REPO}/releases/tag/app"
 
-STATUS = ["Neu", "Interessant", "Angefragt", "Angebot abgegeben", "Gewonnen", "Verloren", "Passt nicht"]
-ERLEDIGT = {"Gewonnen", "Verloren", "Passt nicht"}
+STATUS = ["Neu", "Interessant", "Angefragt", "Angebot abgegeben", "Gewonnen", "In Arbeit", "Abgeschlossen",
+          "Verloren", "Passt nicht"]
+ERLEDIGT = {"Abgeschlossen", "Verloren", "Passt nicht"}
+PROJEKT = {"Gewonnen", "In Arbeit"}  # laufende Projekte
 FACHGEBIETE = {"bim": "BIM/CAD", "heizlast": "Heizlast/TGA", "entwaesserung": "Entwässerung", "eigen": "Eigene"}
-ANSICHTEN = ["Offene", "Alle", "Frist in 7 Tagen", "Wiedervorlage fällig", "Ungelesen"] + STATUS
+PIPELINE = ["Interessant", "Angefragt", "Angebot abgegeben", "Gewonnen", "In Arbeit", "Abgeschlossen"]
+# Schnell-Gründe für "Passt nicht" (helfen Claude beim Nachschärfen der Regeln)
+GRUENDE = ["Bauleistung / Lieferung, keine Planung", "Falsches Fachgebiet", "Zu groß / Generalplanung",
+           "Zu weit weg", "Nur Wartung / Betrieb", "Frist zu knapp", "Schon bekannt / doppelt"]
+BUERO_STATUS = ["Neu", "Anschreiben geplant", "Angeschrieben", "Antwort erhalten", "Zusammenarbeit", "Kein Interesse"]
+STANDARD_AKQUISE = {
+    "betreff": "Unterstützung für Ihr Büro: {leistung}",
+    "text": ("Sehr geehrte Damen und Herren,\n\n"
+             "{anlass}"
+             "ich unterstütze Planungsbüros als freier Partner bei {leistung}. "
+             "Ich arbeite zuverlässig, schnell und kann kurzfristig Kapazitäten übernehmen, "
+             "wenn bei Ihnen Spitzen anfallen.\n\n"
+             "Hätten Sie Interesse an einem kurzen Telefonat, ob eine Zusammenarbeit passen könnte?\n\n"
+             "Mit freundlichen Grüßen\n{name}\n{telefon}"),
+    "leistung": "BIM-/CAD-Datenarbeit, Heizlastberechnungen und Entwässerungsgesuchen",
+}
+ANSICHTEN = ["Offene", "Alle", "Laufende Projekte", "Frist in 7 Tagen", "Wiedervorlage fällig", "Ungelesen"] + STATUS
 
 FARBE = {"akzent": "#2b6cb0", "rot": "#c53030", "grau": "#8a8a8a", "gruen": "#2f855a", "hell": "#f4f6f9"}
 
@@ -60,9 +86,38 @@ class Speicher:
               grund TEXT DEFAULT '', wiedervorlage TEXT DEFAULT '', gelesen INTEGER DEFAULT 0,
               geaendert TEXT);
             CREATE TABLE IF NOT EXISTS einstellungen (schluessel TEXT PRIMARY KEY, wert TEXT);
+            CREATE TABLE IF NOT EXISTS bueros (
+              id TEXT PRIMARY KEY, name TEXT, ansprechpartner TEXT DEFAULT '', mail TEXT DEFAULT '',
+              telefon TEXT DEFAULT '', web TEXT DEFAULT '', ort TEXT DEFAULT '', status TEXT DEFAULT 'Neu',
+              angeschrieben TEXT DEFAULT '', wiedervorlage TEXT DEFAULT '', notiz TEXT DEFAULT '',
+              herkunft TEXT DEFAULT '[]', verlauf TEXT DEFAULT '[]', angelegt TEXT);
             """
         )
+        # neuere Spalten in ältere Datenbanken nachtragen
+        vorhanden = {r["name"] for r in self.db.execute("PRAGMA table_info(bearbeitung)")}
+        for spalte, typ in (("auftragswert", "TEXT DEFAULT ''"), ("verlauf", "TEXT DEFAULT '[]'")):
+            if spalte not in vorhanden:
+                self.db.execute(f"ALTER TABLE bearbeitung ADD COLUMN {spalte} {typ}")
         self.db.commit()
+        self.sichern()
+
+    def sichern(self):
+        """Einmal am Tag eine Kopie der Datenbank in 'Sicherungen' ablegen, die letzten 14 behalten."""
+        ordner = self.ordner / "Sicherungen"
+        ordner.mkdir(exist_ok=True)
+        ziel = ordner / f"auftraege-{date.today().isoformat()}.db"
+        if not ziel.exists():
+            try:
+                kopie = sqlite3.connect(ziel)
+                self.db.backup(kopie)
+                kopie.close()
+            except Exception:
+                pass
+        for alt in sorted(ordner.glob("auftraege-*.db"))[:-14]:
+            try:
+                alt.unlink()
+            except OSError:
+                pass
 
     # Einstellungen
     def hole(self, k, standard=""):
@@ -109,7 +164,8 @@ class Speicher:
         self.db.commit()
 
     def alle(self):
-        sql = """SELECT t.id, t.daten, t.eigen, b.status, b.notiz, b.grund, b.wiedervorlage, b.gelesen
+        sql = """SELECT t.id, t.daten, t.eigen, b.status, b.notiz, b.grund, b.wiedervorlage, b.gelesen,
+                        b.auftragswert, b.verlauf
                  FROM treffer t LEFT JOIN bearbeitung b ON b.id = t.id"""
         out = []
         for r in self.db.execute(sql):
@@ -117,12 +173,70 @@ class Speicher:
             d.update(
                 id=r["id"], eigen=bool(r["eigen"]), status=r["status"] or "Neu", notiz=r["notiz"] or "",
                 grund=r["grund"] or "", wiedervorlage=r["wiedervorlage"] or "", gelesen=bool(r["gelesen"]),
+                auftragswert=r["auftragswert"] or "", verlauf=json.loads(r["verlauf"] or "[]"),
             )
             out.append(d)
         return out
 
-    def bearbeite(self, tid, **felder):
+    # Büros (Kontakte für Sub-Aufträge und Kaltakquise)
+    @staticmethod
+    def buero_id(name):
+        t = re.sub(r"[^a-z0-9äöüß]+", " ", (name or "").lower())
+        t = re.sub(r"\b(gmbh|mbh|co|kg|ag|ug|haftungsbeschränkt|partg|mbb|gbr|ohg|e k|ek|ingenieurgesellschaft)\b", " ", t)
+        return re.sub(r"\s+", " ", t).strip()
+
+    def buero_merken(self, name, mail="", ort="", herkunft=None):
+        """Büro anlegen oder ergänzen. herkunft = {"id":…, "titel":…, "fachgebiet":…}. Gibt True zurück, wenn neu."""
+        bid = self.buero_id(name)
+        if not bid:
+            return False
+        r = self.db.execute("SELECT * FROM bueros WHERE id=?", (bid,)).fetchone()
+        if not r:
+            self.db.execute("INSERT INTO bueros (id, name, mail, ort, herkunft, angelegt) VALUES (?,?,?,?,?,?)",
+                            (bid, name.strip(), mail or "", ort or "", json.dumps([herkunft] if herkunft else [],
+                                                                                  ensure_ascii=False),
+                             date.today().isoformat()))
+            self.db.commit()
+            return True
+        her = json.loads(r["herkunft"] or "[]")
+        if herkunft and not any(h.get("id") == herkunft.get("id") for h in her):
+            her.append(herkunft)
+        self.db.execute("UPDATE bueros SET herkunft=?, mail=COALESCE(NULLIF(mail,''),?), ort=COALESCE(NULLIF(ort,''),?) "
+                        "WHERE id=?", (json.dumps(her, ensure_ascii=False), mail or "", ort or "", bid))
+        self.db.commit()
+        return False
+
+    def bueros(self):
+        out = []
+        for r in self.db.execute("SELECT * FROM bueros"):
+            d = dict(r)
+            d["herkunft"] = json.loads(d["herkunft"] or "[]")
+            d["verlauf"] = json.loads(d["verlauf"] or "[]")
+            out.append(d)
+        return out
+
+    def buero_aendern(self, bid, verlauf_eintrag=None, **felder):
+        if verlauf_eintrag:
+            r = self.db.execute("SELECT verlauf FROM bueros WHERE id=?", (bid,)).fetchone()
+            liste = json.loads((r and r["verlauf"]) or "[]")
+            liste.append([datetime.now().strftime("%d.%m.%Y %H:%M"), verlauf_eintrag])
+            felder["verlauf"] = json.dumps(liste, ensure_ascii=False)
+        if felder:
+            sets = ", ".join(f"{k}=?" for k in felder)
+            self.db.execute(f"UPDATE bueros SET {sets} WHERE id=?", (*felder.values(), bid))
+            self.db.commit()
+
+    def buero_loeschen(self, bid):
+        self.db.execute("DELETE FROM bueros WHERE id=?", (bid,))
+        self.db.commit()
+
+    def bearbeite(self, tid, verlauf_eintrag=None, **felder):
         self.db.execute("INSERT OR IGNORE INTO bearbeitung (id) VALUES (?)", (tid,))
+        if verlauf_eintrag:
+            r = self.db.execute("SELECT verlauf FROM bearbeitung WHERE id=?", (tid,)).fetchone()
+            liste = json.loads((r and r["verlauf"]) or "[]")
+            liste.append([datetime.now().strftime("%d.%m.%Y %H:%M"), verlauf_eintrag])
+            felder["verlauf"] = json.dumps(liste, ensure_ascii=False)
         felder["geaendert"] = datetime.now().isoformat(timespec="seconds")
         sets = ", ".join(f"{k}=?" for k in felder)
         self.db.execute(f"UPDATE bearbeitung SET {sets} WHERE id=?", (*felder.values(), tid))
@@ -145,6 +259,40 @@ def als_datum(s):
 
 def de(d):
     return d.strftime("%d.%m.%Y") if d else ""
+
+
+def als_euro(s):
+    """'12.500', '12500,50 €', '12 T€' -> 12500.0 oder None"""
+    t = (s or "").lower().replace("€", "").replace("eur", "").replace(" ", "").strip()
+    faktor = 1
+    if t.endswith("t") or t.endswith("tsd"):
+        faktor, t = 1000, t.rstrip("tsd")
+    if "," in t:
+        t = t.replace(".", "").replace(",", ".")
+    elif t.count(".") >= 1 and len(t.split(".")[-1]) == 3:
+        t = t.replace(".", "")
+    try:
+        return float(t) * faktor
+    except ValueError:
+        return None
+
+
+def euro(betrag):
+    return f"{betrag:,.0f} €".replace(",", ".") if betrag else ""
+
+
+def tage_text(d):
+    if not d:
+        return ""
+    n = (d - date.today()).days
+    return "heute" if n == 0 else "morgen" if n == 1 else f"in {n} Tagen" if n > 0 else f"vor {-n} Tagen"
+
+
+def version_neuer(neu, alt):
+    try:
+        return tuple(int(x) for x in neu.strip().split(".")) > tuple(int(x) for x in alt.split("."))
+    except ValueError:
+        return False
 
 
 def oeffnen(ziel):
@@ -177,6 +325,89 @@ def lade_treffer(url, token=""):
 
 
 # ---------------------------------------------------------------------
+#  Orte und Entfernungen (Postleitzahlen-Daten von GeoNames, CC BY 4.0,
+#  werden beim ersten Start einmalig heruntergeladen)
+# ---------------------------------------------------------------------
+GEONAMES_URL = "https://download.geonames.org/export/zip/DE.zip"
+
+
+class Orte:
+    def __init__(self, ordner: Path):
+        self.datei = ordner / "plz-orte.json"
+        self.plz = {}     # "50667" -> [lat, lon, ort, bundesland]
+        self.namen = {}   # "köln" -> "50667"
+        if self.datei.exists():
+            try:
+                self._index(json.loads(self.datei.read_text(encoding="utf-8")))
+            except Exception:
+                self.plz = {}
+
+    @property
+    def bereit(self):
+        return bool(self.plz)
+
+    def _index(self, plz):
+        self.plz = plz
+        self.namen = {}
+        for k in sorted(plz):
+            name = self._norm(plz[k][2])
+            self.namen.setdefault(name, k)
+            self.namen.setdefault(name.split(" ")[0], k)
+
+    @staticmethod
+    def _norm(t):
+        t = (t or "").lower().strip()
+        t = re.sub(r"\(.*?\)|,.*$", "", t)
+        return re.sub(r"\s+", " ", t.replace("-", " ")).strip()
+
+    def herunterladen(self):
+        req = urllib.request.Request(GEONAMES_URL, headers={"User-Agent": APP_NAME})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            daten = r.read()
+        self.aus_zip(daten)
+
+    def aus_zip(self, daten):
+        with zipfile.ZipFile(io.BytesIO(daten)) as z:
+            text = z.read("DE.txt").decode("utf-8")
+        self.aus_text(text)
+
+    def aus_text(self, text):
+        plz = {}
+        for zeile in text.splitlines():
+            f = zeile.split("\t")
+            if len(f) < 11 or not f[1].isdigit():
+                continue
+            if f[1] not in plz:
+                plz[f[1]] = [round(float(f[9]), 4), round(float(f[10]), 4), f[2], f[3]]
+        if plz:
+            self.datei.write_text(json.dumps(plz, ensure_ascii=False), encoding="utf-8")
+            self._index(plz)
+
+    def finde(self, ort_text):
+        """'50667 Köln NRW' oder 'Köln' -> (plz, lat, lon, ort, bundesland) oder None"""
+        t = ort_text or ""
+        m = re.search(r"\b(\d{5})\b", t)
+        if m and m.group(1) in self.plz:
+            p = m.group(1)
+            return (p, *self.plz[p])
+        if m:
+            return (m.group(1), None, None, "", "")
+        name = self._norm(re.sub(r"\d+", "", t))
+        for kandidat in (name, name.split(" ")[0] if name else ""):
+            if kandidat and kandidat in self.namen:
+                p = self.namen[kandidat]
+                return (p, *self.plz[p])
+        return None
+
+
+def entfernung_km(a, b):
+    """Luftlinie zwischen zwei (lat, lon)"""
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(h))
+
+
+# ---------------------------------------------------------------------
 #  Programmfenster
 # ---------------------------------------------------------------------
 class App(tk.Tk):
@@ -184,8 +415,14 @@ class App(tk.Tk):
         super().__init__()
         self.selbsttest = selbsttest
         self.speicher = Speicher(datenordner())
+        self.orte = Orte(self.speicher.ordner)
+        self._abruf = None  # laufender Abruf im Hintergrund
+        self.neue_version = ""
         self.title(f"{APP_NAME} – Ausschreibungen und Aufträge")
-        self.geometry(self.speicher.hole("fenster", "1400x820"))
+        gespeichert = self.speicher.hole("fenster")
+        self.geometry(gespeichert or "1500x900")
+        if not gespeichert and sys.platform.startswith("win"):
+            self.state("zoomed")  # beim ersten Start bildschirmfüllend
         self.minsize(1000, 600)
         self.protocol("WM_DELETE_WINDOW", self.beenden)
         self._stil()
@@ -214,6 +451,7 @@ class App(tk.Tk):
         s.configure("Treeview", rowheight=28)
         s.map("Treeview", background=[("selected", "#cfe0f5")], foreground=[("selected", "#000")])
         s.configure("Klein.TLabel", foreground="#555")
+        s.configure("Link.TLabel", foreground=FARBE["akzent"])
         s.configure("Akzent.TButton", font=(basis[0], 10, "bold"))
         self.schrift = basis
 
@@ -226,6 +464,7 @@ class App(tk.Tk):
         datei.add_separator()
         datei.add_command(label="Feedback für Claude kopieren", command=self.feedback_kopieren)
         datei.add_command(label="Liste als Excel-Datei (CSV) speichern …", command=self.csv_export)
+        datei.add_command(label="Fristen und Wiedervorlagen in den Kalender (.ics) …", command=self.ics_export)
         datei.add_command(label="Datenordner öffnen", command=lambda: oeffnen(str(self.speicher.ordner)))
         datei.add_separator()
         datei.add_command(label="Einstellungen …", command=self.einstellungen)
@@ -234,6 +473,8 @@ class App(tk.Tk):
         menue.add_cascade(label="Datei", menu=datei)
         hilfe = tk.Menu(menue, tearoff=False)
         hilfe.add_command(label="Kurzanleitung", command=self.anleitung)
+        hilfe.add_command(label="Tastenkürzel", command=self.tastenkuerzel)
+        hilfe.add_command(label="Neueste Version herunterladen", command=lambda: oeffnen(DOWNLOAD_URL))
         menue.add_cascade(label="Hilfe", menu=hilfe)
         self.config(menu=menue)
         self.bind("<F5>", lambda e: self.treffer_holen())
@@ -249,58 +490,86 @@ class App(tk.Tk):
         self.ansicht = tk.StringVar(value="Offene")
         cb = ttk.Combobox(leiste, textvariable=self.ansicht, values=ANSICHTEN, state="readonly", width=20)
         cb.pack(side="left", padx=(4, 12))
-        cb.bind("<<ComboboxSelected>>", lambda e: self.liste_zeigen())
-        ttk.Label(leiste, text="Fachgebiet").pack(side="left")
+        cb.bind("<<ComboboxSelected>>", lambda e: self.filter_geaendert())
+        leiste2 = ttk.Frame(self, padding=(10, 0, 10, 8))
+        leiste2.pack(fill="x")
+        ttk.Label(leiste2, text="Filter:  Fachgebiet").pack(side="left")
         self.fach = tk.StringVar(value="Alle")
-        cb2 = ttk.Combobox(leiste, textvariable=self.fach, values=["Alle"] + list(FACHGEBIETE.values()),
+        cb2 = ttk.Combobox(leiste2, textvariable=self.fach, values=["Alle"] + list(FACHGEBIETE.values()),
                            state="readonly", width=14)
         cb2.pack(side="left", padx=(4, 12))
-        cb2.bind("<<ComboboxSelected>>", lambda e: self.liste_zeigen())
-        ttk.Label(leiste, text="Suche").pack(side="left")
+        cb2.bind("<<ComboboxSelected>>", lambda e: self.filter_geaendert())
+        ttk.Label(leiste2, text="Suche").pack(side="left")
         self.suche = tk.StringVar()
-        self.suche.trace_add("write", lambda *a: self.liste_zeigen())
-        self.suche_feld = ttk.Entry(leiste, textvariable=self.suche, width=28)
-        self.suche_feld.pack(side="left", padx=4)
+        self.suche.trace_add("write", lambda *a: self.filter_geaendert())
+        self.suche_feld = ttk.Entry(leiste2, textvariable=self.suche, width=24)
+        self.suche_feld.pack(side="left", padx=(4, 12))
+        ttk.Label(leiste2, text="Bundesland").pack(side="left")
+        self.land = tk.StringVar(value="Alle")
+        self.c_land = ttk.Combobox(leiste2, textvariable=self.land, values=["Alle"], state="readonly", width=20)
+        self.c_land.pack(side="left", padx=(4, 12))
+        self.c_land.bind("<<ComboboxSelected>>", lambda e: self.filter_geaendert())
+        ttk.Label(leiste2, text="Umkreis").pack(side="left")
+        self.umkreis = tk.StringVar(value="ganz Deutschland")
+        cu = ttk.Combobox(leiste2, textvariable=self.umkreis, state="readonly", width=16,
+                          values=["ganz Deutschland", "50 km", "100 km", "150 km", "200 km", "300 km", "500 km"])
+        cu.pack(side="left", padx=4)
+        cu.bind("<<ComboboxSelected>>", lambda e: self.filter_geaendert())
+        ttk.Button(leiste2, text="Filter zurücksetzen", command=self.filter_zuruecksetzen).pack(side="left", padx=8)
+        self.b_update = ttk.Button(leiste, text="⬆ Neue Version", command=lambda: oeffnen(DOWNLOAD_URL))
 
         # Kacheln mit Zahlen (wie ein kleines Dashboard)
         self.kacheln = ttk.Frame(self, padding=(10, 0, 10, 6))
         self.kacheln.pack(fill="x")
         self.kachel_vars = {}
+        self.kachel_zahl = {}
         for name, ansicht in [("Ungelesen", "Ungelesen"), ("Offen", "Offene"), ("Frist ≤ 7 Tage", "Frist in 7 Tagen"),
                               ("Wiedervorlage fällig", "Wiedervorlage fällig"), ("Angefragt", "Angefragt"),
-                              ("Angebot abgegeben", "Angebot abgegeben"), ("Gewonnen", "Gewonnen")]:
+                              ("Angebot abgegeben", "Angebot abgegeben"), ("Laufende Projekte", "Laufende Projekte")]:
             v = tk.StringVar(value="0")
             self.kachel_vars[name] = v
             f = tk.Frame(self.kacheln, bg=FARBE["hell"], padx=12, pady=4, cursor="hand2")
             f.pack(side="left", padx=(0, 8))
             z = tk.Label(f, textvariable=v, bg=FARBE["hell"], fg=FARBE["akzent"], font=(self.schrift[0], 15, "bold"))
             z.pack(anchor="w")
+            self.kachel_zahl[name] = z
             t = tk.Label(f, text=name, bg=FARBE["hell"], fg="#555")
             t.pack(anchor="w")
             for w in (f, z, t):
-                w.bind("<Button-1>", lambda e, a=ansicht: (self.ansicht.set(a), self.liste_zeigen()))
+                w.bind("<Button-1>", lambda e, a=ansicht: self.ansicht_waehlen(a))
 
         # Statuszeile (vor dem Hauptbereich packen, damit sie nie abgeschnitten wird)
         self.statuszeile = tk.StringVar(value="")
         ttk.Label(self, textvariable=self.statuszeile, style="Klein.TLabel", padding=(10, 2, 10, 6)).pack(
             side="bottom", fill="x")
 
-        # Hauptbereich: Liste links, Details rechts
-        teil = ttk.PanedWindow(self, orient="horizontal")
-        teil.pack(fill="both", expand=True, padx=10, pady=(0, 6))
+        # Hauptbereich mit zwei Reitern: Liste (mit Details) und Pipeline (Kanban)
+        self.reiter = ttk.Notebook(self)
+        self.reiter.pack(fill="both", expand=True, padx=10, pady=(0, 6))
+        teil = ttk.PanedWindow(self.reiter, orient="horizontal")
+        self.reiter.add(teil, text="  Aufträge  ")
+        self.pipeline_rahmen = ttk.Frame(self.reiter, padding=6)
+        self.reiter.add(self.pipeline_rahmen, text="  Pipeline  ")
+        self.buero_rahmen = ttk.PanedWindow(self.reiter, orient="horizontal")
+        self.reiter.add(self.buero_rahmen, text="  Büros & Akquise  ")
+        self.heute_rahmen = ttk.Frame(self.reiter, padding=10)
+        self.reiter.insert(0, self.heute_rahmen, text="  Heute  ")
+        self.reiter.bind("<<NotebookTabChanged>>", lambda e: self.reiter_gewechselt())
+        self._bueros_bauen(self.buero_rahmen)
 
         links = ttk.Frame(teil)
-        spalten = [("top", "★", 30), ("punkte", "Pkt", 45), ("fach", "Fachgebiet", 100), ("art", "Art", 115),
-                   ("titel", "Titel", 360), ("auftraggeber", "Auftraggeber", 180), ("frist", "Frist", 85),
+        spalten = [("top", "★", 30), ("punkte", "Pkt", 45), ("fach", "Fachgebiet", 100), ("art", "Art", 105),
+                   ("titel", "Titel", 340), ("auftraggeber", "Auftraggeber", 170), ("plz", "PLZ", 55),
+                   ("ort", "Ort", 110), ("km", "km", 45), ("frist", "Frist", 85),
                    ("status", "Status", 115), ("wv", "Wiedervorl.", 85), ("gefunden", "Gefunden", 85)]
         self.baum = ttk.Treeview(links, columns=[s[0] for s in spalten], show="headings", selectmode="browse")
         sortschl = {"top": "top", "punkte": "punkte", "fach": "fachgebiet", "art": "art", "titel": "titel",
-                    "auftraggeber": "auftraggeber", "frist": "frist_sort", "status": "status_nr",
+                    "auftraggeber": "auftraggeber", "plz": "plz", "ort": "ortname", "km": "km", "frist": "frist_sort", "status": "status_nr",
                     "wv": "wv_sort", "gefunden": "gefunden_sort"}
         for key, text, breite in spalten:
             self.baum.heading(key, text=text, command=lambda k=sortschl[key]: self.sortiere(k))
             self.baum.column(key, width=breite, stretch=key in ("titel", "auftraggeber"),
-                             anchor="center" if key in ("top", "punkte") else "w")
+                             anchor="center" if key in ("top", "punkte", "km") else "w")
         sb = ttk.Scrollbar(links, orient="vertical", command=self.baum.yview)
         self.baum.configure(yscrollcommand=sb.set)
         self.baum.pack(side="left", fill="both", expand=True)
@@ -311,11 +580,20 @@ class App(tk.Tk):
         self.baum.tag_configure("gewonnen", foreground=FARBE["gruen"])
         self.baum.bind("<<TreeviewSelect>>", self.auswahl)
         self.baum.bind("<Double-1>", lambda e: self.link_oeffnen())
+        self.baum.bind("<Return>", lambda e: self.link_oeffnen())
+        # Schnell-Sichtung wie im Mailprogramm: Taste drücken, nächster Eintrag kommt
+        for taste, status in (("i", "Interessant"), ("n", "Passt nicht"), ("a", "Angefragt"), ("g", "Gewonnen")):
+            self.baum.bind(f"<KeyPress-{taste}>", lambda e, st=status: self.schnell_status(st))
+            self.baum.bind(f"<KeyPress-{taste.upper()}>", lambda e, st=status: self.schnell_status(st))
+        self.baum.bind("<Button-3>", self.kontextmenue)
         teil.add(links, weight=3)
 
         rechts = ttk.Frame(teil, padding=(12, 0, 0, 0))
         teil.add(rechts, weight=2)
         self._details(rechts)
+        # Detailbereich rechts mindestens 560 Pixel breit
+        self.after(150, lambda: teil.sashpos(0, max(450, teil.winfo_width() - 580)))
+        self.after(150, lambda: self.buero_rahmen.sashpos(0, max(450, self.buero_rahmen.winfo_width() - 560)))
 
     def _details(self, p):
         self.d_titel = ttk.Label(p, text="Links einen Eintrag wählen", wraplength=480, justify="left",
@@ -341,33 +619,55 @@ class App(tk.Tk):
         self.c_status = ttk.Combobox(rahmen, textvariable=self.v_status, values=STATUS, state="readonly", width=20)
         self.c_status.grid(row=0, column=1, sticky="w", padx=6, pady=2)
         self.c_status.bind("<<ComboboxSelected>>", lambda e: self.speichern())
-        ttk.Label(rahmen, text="Wiedervorlage").grid(row=0, column=2, sticky="w", padx=(12, 0))
+        schnell1 = ttk.Frame(rahmen)
+        schnell1.grid(row=0, column=2, columnspan=2, sticky="w")
+        self.b_gut = ttk.Button(schnell1, text="Interessant", command=lambda: self.schnell_status("Interessant"))
+        self.b_gut.pack(side="left")
+        self.b_schlecht = ttk.Button(schnell1, text="Passt nicht", command=lambda: self.schnell_status("Passt nicht"))
+        self.b_schlecht.pack(side="left", padx=4)
+
+        ttk.Label(rahmen, text="Wiedervorlage").grid(row=1, column=0, sticky="w", pady=(6, 0))
         self.v_wv = tk.StringVar()
         e_wv = ttk.Entry(rahmen, textvariable=self.v_wv, width=12)
-        e_wv.grid(row=0, column=3, sticky="w", padx=6)
+        e_wv.grid(row=1, column=1, sticky="w", padx=6, pady=(6, 0))
         e_wv.bind("<FocusOut>", lambda e: self.speichern())
         e_wv.bind("<Return>", lambda e: self.speichern())
         schnell = ttk.Frame(rahmen)
-        schnell.grid(row=1, column=2, columnspan=2, sticky="w", padx=(12, 0))
+        schnell.grid(row=1, column=2, columnspan=2, sticky="w", pady=(6, 0))
         for text, tage in (("+3 T", 3), ("+1 W", 7), ("+2 W", 14), ("weg", None)):
             ttk.Button(schnell, text=text, width=5, command=lambda t=tage: self.wv_setzen(t)).pack(side="left", padx=1)
-        ttk.Label(rahmen, text="Warum passt es nicht?").grid(row=2, column=0, sticky="w", pady=(6, 0))
+
+        ttk.Label(rahmen, text="Auftragswert (€)").grid(row=2, column=0, sticky="w", pady=(6, 0))
+        self.v_wert = tk.StringVar()
+        self.e_wert = ttk.Entry(rahmen, textvariable=self.v_wert, width=12)
+        self.e_wert.grid(row=2, column=1, sticky="w", padx=6, pady=(6, 0))
+        self.e_wert.bind("<FocusOut>", lambda e: self.speichern())
+        self.e_wert.bind("<Return>", lambda e: self.speichern())
+
+        ttk.Label(rahmen, text="Passt nicht, weil").grid(row=3, column=0, sticky="w", pady=(6, 0))
         self.v_grund = tk.StringVar()
         self.e_grund = ttk.Entry(rahmen, textvariable=self.v_grund)
-        self.e_grund.grid(row=2, column=1, columnspan=3, sticky="we", padx=6, pady=(6, 0))
+        self.e_grund.grid(row=3, column=1, columnspan=2, sticky="we", padx=6, pady=(6, 0))
         self.e_grund.bind("<FocusOut>", lambda e: self.speichern())
-        ttk.Label(rahmen, text="Notizen").grid(row=3, column=0, sticky="nw", pady=(6, 0))
-        self.t_notiz = tk.Text(rahmen, height=6, wrap="word", relief="solid", borderwidth=1, font=self.schrift)
-        self.t_notiz.grid(row=3, column=1, columnspan=3, sticky="we", padx=6, pady=(6, 0))
+        self.e_grund.bind("<Return>", lambda e: self.speichern())
+        self.m_grund = ttk.Menubutton(rahmen, text="Grund ▾")
+        gm = tk.Menu(self.m_grund, tearoff=False)
+        for g in GRUENDE:
+            gm.add_command(label=g, command=lambda g=g: self.grund_waehlen(g))
+        self.m_grund["menu"] = gm
+        self.m_grund.grid(row=3, column=3, sticky="w", pady=(6, 0))
+
+        ttk.Label(rahmen, text="Notizen").grid(row=4, column=0, sticky="nw", pady=(6, 0))
+        self.t_notiz = tk.Text(rahmen, height=5, wrap="word", relief="solid", borderwidth=1, font=self.schrift)
+        self.t_notiz.grid(row=4, column=1, columnspan=3, sticky="we", padx=6, pady=(6, 0))
         self.t_notiz.bind("<FocusOut>", lambda e: self.speichern())
-        rahmen.columnconfigure(1, weight=1)
-        rahmen.columnconfigure(3, weight=1)
+        rahmen.columnconfigure(2, weight=1)
         self.v_gespeichert = tk.StringVar()
-        ttk.Label(rahmen, textvariable=self.v_gespeichert, style="Klein.TLabel").grid(row=4, column=1, sticky="w",
+        ttk.Label(rahmen, textvariable=self.v_gespeichert, style="Klein.TLabel").grid(row=5, column=1, sticky="w",
                                                                                      padx=6, pady=(4, 0))
         self.b_loeschen = ttk.Button(rahmen, text="Eigenen Auftrag löschen", command=self.eigenen_loeschen)
 
-        ttk.Label(p, text="Beschreibung und Gründe für die Punkte", style="Klein.TLabel").pack(anchor="w")
+        ttk.Label(p, text="Beschreibung, Gründe für die Punkte, Verlauf", style="Klein.TLabel").pack(anchor="w")
         bf = ttk.Frame(p)
         bf.pack(fill="both", expand=True)
         self.t_beschr = tk.Text(bf, wrap="word", relief="flat", bg=FARBE["hell"], padx=8, pady=6, font=self.schrift)
@@ -379,7 +679,8 @@ class App(tk.Tk):
 
     def _details_aktiv(self, an):
         zustand = "normal" if an else "disabled"
-        for w in (self.b_link, self.b_mail, self.b_kopie, self.e_grund):
+        for w in (self.b_link, self.b_mail, self.b_kopie, self.e_grund, self.e_wert, self.b_gut, self.b_schlecht,
+                  self.m_grund):
             w.configure(state=zustand)
         self.c_status.configure(state="readonly" if an else "disabled")
         self.t_notiz.configure(state=zustand)
@@ -387,15 +688,38 @@ class App(tk.Tk):
     # --- Daten ---
     def neu_laden(self):
         self.daten = self.speicher.alle()
+        h = self.orte.finde(self.speicher.hole("standort_plz"))
+        self.heimat = h[1:3] if h and h[1] is not None else None
         for d in self.daten:
             self._ableiten(d)
+        laender = sorted({d["bundesland"] for d in self.daten if d["bundesland"]})
+        self.c_land.configure(values=["Alle"] + laender)
         self.kacheln_aktualisieren()
         self.liste_zeigen()
+        self.reiter_gewechselt()
 
-    @staticmethod
-    def _ableiten(d):
+    def filter_zuruecksetzen(self):
+        self.fach.set("Alle")
+        self.land.set("Alle")
+        self.umkreis.set("ganz Deutschland")
+        self.suche.set("")
+        self.filter_geaendert()
+
+    def filter_geaendert(self):
+        self.liste_zeigen()
+        if self.reiter.index("current") in (2, 3):
+            self.reiter_gewechselt()
+
+    def _ableiten(self, d):
         """Hilfswerte für Anzeige, Sortierung und Filter berechnen"""
         heute = date.today()
+        if "geo" not in d:
+            d["geo"] = self.orte.finde(d.get("ort")) or self.orte.finde(d.get("auftraggeber")) or ()
+        g = d["geo"]
+        d["plz"] = g[0] if g else ""
+        d["bundesland"] = g[4] if g else ""
+        d["ortname"] = (g[3] if g and g[3] else re.sub(r"^\d{5}\s*", "", d.get("ort", "")).strip())
+        d["km"] = (round(entfernung_km(self.heimat, g[1:3])) if self.heimat and g and g[1] is not None else None)
         f = als_datum(d.get("frist"))
         w = als_datum(d.get("wiedervorlage"))
         d["frist_d"], d["wv_d"] = f, w
@@ -412,30 +736,50 @@ class App(tk.Tk):
         self.kachel_vars["Offen"].set(z(lambda d: d["status"] not in ERLEDIGT))
         self.kachel_vars["Frist ≤ 7 Tage"].set(z(lambda d: d["fristbald"]))
         self.kachel_vars["Wiedervorlage fällig"].set(z(lambda d: d["wvfaellig"]))
-        for s in ("Angefragt", "Angebot abgegeben", "Gewonnen"):
+        for s in ("Angefragt", "Angebot abgegeben"):
             self.kachel_vars[s].set(z(lambda d, s=s: d["status"] == s))
+        self.kachel_vars["Laufende Projekte"].set(z(lambda d: d["status"] in PROJEKT))
+        # dringende Kacheln rot hervorheben
+        for name in ("Frist ≤ 7 Tage", "Wiedervorlage fällig"):
+            self.kachel_zahl[name].configure(fg=FARBE["rot"] if self.kachel_vars[name].get() != "0" else FARBE["akzent"])
 
     def gefiltert(self):
-        a, f, q = self.ansicht.get(), self.fach.get(), self.suche.get().strip().lower()
         for d in self.daten:
+            if not self.passt_filter(d):
+                continue
+            yield d
+
+    def passt_filter(self, d, mit_ansicht=True):
+        """Fachgebiet, Suche, Bundesland, Umkreis (und Ansicht) prüfen"""
+        a, f, q = self.ansicht.get(), self.fach.get(), self.suche.get().strip().lower()
+        land, umkreis = self.land.get(), self.umkreis.get()
+        if True:
             if f != "Alle" and FACHGEBIETE.get(d.get("fachgebiet"), "") != f:
-                continue
-            if a == "Offene" and d["status"] in ERLEDIGT:
-                continue
-            if a == "Frist in 7 Tagen" and not d["fristbald"]:
-                continue
-            if a == "Wiedervorlage fällig" and not d["wvfaellig"]:
-                continue
-            if a == "Ungelesen" and d["gelesen"]:
-                continue
-            if a in STATUS and d["status"] != a:
-                continue
+                return False
+            if land != "Alle" and d["bundesland"] != land:
+                return False
+            if umkreis.endswith("km") and (d["km"] is None or d["km"] > int(umkreis.split()[0])):
+                return False
             if q:
                 heu = " ".join(str(d.get(k, "")) for k in ("titel", "auftraggeber", "ort", "gewinner", "notiz",
-                                                            "beschreibung", "kategorie")).lower()
+                                                            "beschreibung", "kategorie", "plz")).lower()
                 if not all(w in heu for w in q.split()):
-                    continue
-            yield d
+                    return False
+            if not mit_ansicht:
+                return True
+            if a == "Laufende Projekte" and d["status"] not in PROJEKT:
+                return False
+            if a == "Offene" and d["status"] in ERLEDIGT:
+                return False
+            if a == "Frist in 7 Tagen" and not d["fristbald"]:
+                return False
+            if a == "Wiedervorlage fällig" and not d["wvfaellig"]:
+                return False
+            if a == "Ungelesen" and d["gelesen"]:
+                return False
+            if a in STATUS and d["status"] != a:
+                return False
+        return True
 
     def sortiere(self, schl):
         alt, rueck = self.sortierung
@@ -444,26 +788,27 @@ class App(tk.Tk):
 
     @staticmethod
     def _sortwert(v):
+        if v is None:
+            return (2, 0, "")
         if isinstance(v, bool):
             v = int(v)
         if isinstance(v, (int, float)):
             return (0, v, "")
         return (1, 0, str(v or "").lower())
 
-    @staticmethod
-    def _zeile(d):
+    def _zeile(self, d):
         tags = []
         if not d["gelesen"]:
             tags.append("ungelesen")
-        if d["status"] == "Gewonnen":
+        if d["status"] in PROJEKT or d["status"] == "Abgeschlossen":
             tags.append("gewonnen")
         elif d["status"] in ERLEDIGT:
             tags.append("erledigt")
         elif d["fristbald"] or d["wvfaellig"]:
             tags.append("frist")
         werte = ("★" if d.get("top") else "", d.get("punkte", ""), FACHGEBIETE.get(d.get("fachgebiet"), ""),
-                 d.get("art", ""), d.get("titel", ""), d.get("auftraggeber", ""),
-                 de(d["frist_d"]) or d.get("frist", ""), d["status"], de(d["wv_d"]), de(als_datum(d.get("gefunden"))))
+                 d.get("art", ""), d.get("titel", ""), d.get("auftraggeber", ""), d["plz"], d["ortname"],
+                 "" if d["km"] is None else d["km"], de(d["frist_d"]) or d.get("frist", ""), d["status"], de(d["wv_d"]), de(als_datum(d.get("gefunden"))))
         return werte, tags
 
     def liste_zeigen(self):
@@ -496,15 +841,21 @@ class App(tk.Tk):
             return
         self._details_aktiv(True)
         self.d_titel.configure(text=d.get("titel", ""))
+        lage = " · ".join(x for x in [d["bundesland"], f"{d['km']} km von dir" if d["km"] is not None else ""] if x)
         zeilen = [
-            f"{d.get('auftraggeber', '')}  {d.get('ort', '')}".strip(),
+            f"{d.get('auftraggeber', '')}  {d.get('ort', '')}".strip() + (f"   ({lage})" if lage else ""),
             " · ".join(x for x in [FACHGEBIETE.get(d.get("fachgebiet"), ""), d.get("art", ""), d.get("kategorie", ""),
                                    f"{d.get('punkte')} Punkte" if d.get("punkte") not in (None, "") else ""] if x),
-            ("Frist: " + (de(d["frist_d"]) or d.get("frist", ""))) if d.get("frist") else "Frist: keine Angabe",
+            (f"Frist: {de(d['frist_d']) or d.get('frist', '')}  ({tage_text(d['frist_d'])})" if d["frist_d"]
+             else f"Frist: {d.get('frist')}" if d.get("frist") else "Frist: keine Angabe"),
         ]
         if d.get("gewinner"):
             zeilen.append("Gewinner: " + d["gewinner"])
         zeilen.append(f"Quelle: {d.get('quelle', '')}   ·   gefunden am {de(als_datum(d.get('gefunden')))}")
+        auch = sorted({FACHGEBIETE.get(x.get("fachgebiet"), "") for x in self.daten
+                       if x["id"] != d["id"] and x.get("titel") == d.get("titel")} - {""})
+        if auch:
+            zeilen.append("Auch gefunden unter: " + ", ".join(auch))
         self.d_info.configure(text="\n".join(z for z in zeilen if z))
         e = d.get("entwurf")
         self.b_mail.configure(state="normal" if e else "disabled")
@@ -513,11 +864,12 @@ class App(tk.Tk):
         self.v_status.set(d["status"])
         self.v_wv.set(de(d["wv_d"]))
         self.v_grund.set(d["grund"])
+        self.v_wert.set(d.get("auftragswert", ""))
         self.t_notiz.delete("1.0", "end")
         self.t_notiz.insert("1.0", d["notiz"])
         self.v_gespeichert.set("")
         if d.get("eigen"):
-            self.b_loeschen.grid(row=4, column=3, sticky="e", pady=(4, 0))
+            self.b_loeschen.grid(row=5, column=3, sticky="e", pady=(4, 0))
         else:
             self.b_loeschen.grid_remove()
         text = d.get("beschreibung", "") or "(keine Beschreibung)"
@@ -527,6 +879,8 @@ class App(tk.Tk):
             text += "\n\nCPV: " + ", ".join(d["cpv"])
         if e:
             text += f"\n\nAnfrage-Entwurf an: {e.get('an') or '(Adresse fehlt, bitte selbst eintragen)'}"
+        if d.get("verlauf"):
+            text += "\n\nVerlauf:\n" + "\n".join(f"{z}  {t}" for z, t in reversed(d["verlauf"]))
         self.t_beschr.configure(state="normal")
         self.t_beschr.delete("1.0", "end")
         self.t_beschr.insert("1.0", text)
@@ -549,16 +903,37 @@ class App(tk.Tk):
             if not still:
                 messagebox.showwarning(APP_NAME, "Wiedervorlage bitte als TT.MM.JJJJ eingeben, z. B. 15.01.2027.")
             return
+        wert_text = self.v_wert.get().strip()
+        if wert_text and als_euro(wert_text) is None:
+            if not still:
+                messagebox.showwarning(APP_NAME, "Auftragswert bitte als Zahl eingeben, z. B. 4500 oder 12.000.")
+            return
         neu = dict(status=self.v_status.get() or "Neu", notiz=self.t_notiz.get("1.0", "end").rstrip(),
-                   grund=self.v_grund.get().strip(), wiedervorlage=wv.isoformat() if wv else "")
+                   grund=self.v_grund.get().strip(), wiedervorlage=wv.isoformat() if wv else "",
+                   auftragswert=wert_text)
         alt = dict(status=d["status"], notiz=d["notiz"], grund=d["grund"],
-                   wiedervorlage=d["wv_d"].isoformat() if d["wv_d"] else "")
+                   wiedervorlage=d["wv_d"].isoformat() if d["wv_d"] else "", auftragswert=d.get("auftragswert", ""))
         if neu == alt:
             return
-        self.speicher.bearbeite(d["id"], **neu)
-        self.v_gespeichert.set("✓ gespeichert " + datetime.now().strftime("%H:%M"))
+        self._schreiben(d, neu, alt)
         if neu["status"] == "Passt nicht" and not neu["grund"] and not still:
             self.e_grund.focus_set()
+
+    def _schreiben(self, d, neu, alt):
+        """Änderungen speichern, Verlauf ergänzen, Liste/Kacheln/Pipeline aktualisieren"""
+        schritte = []
+        if neu.get("status", alt.get("status")) != alt.get("status"):
+            schritte.append(f"Status: {alt.get('status')} → {neu['status']}")
+        if neu.get("wiedervorlage", alt.get("wiedervorlage")) != alt.get("wiedervorlage"):
+            schritte.append("Wiedervorlage: " + (de(als_datum(neu["wiedervorlage"])) or "entfernt"))
+        if neu.get("auftragswert", alt.get("auftragswert")) != alt.get("auftragswert"):
+            schritte.append("Auftragswert: " + (euro(als_euro(neu["auftragswert"])) or "entfernt"))
+        if neu.get("grund") and neu.get("grund") != alt.get("grund"):
+            schritte.append("Grund: " + neu["grund"])
+        self.speicher.bearbeite(d["id"], verlauf_eintrag="; ".join(schritte) or None, **neu)
+        if schritte:
+            d.setdefault("verlauf", []).append([datetime.now().strftime("%d.%m.%Y %H:%M"), "; ".join(schritte)])
+        self.v_gespeichert.set("✓ gespeichert " + datetime.now().strftime("%H:%M"))
         # Eintrag im Speicher und in der Liste direkt aktualisieren (ohne alles neu zu laden)
         d.update(neu)
         self._ableiten(d)
@@ -566,6 +941,81 @@ class App(tk.Tk):
             werte, tags = self._zeile(d)
             self.baum.item(d["id"], values=werte, tags=tags)
         self.kacheln_aktualisieren()
+        if self.reiter.index("current") == 2:
+            self.pipeline_zeigen()
+
+    def status_setzen(self, tid, status, grund=None):
+        """Status ändern, z. B. aus Schnell-Sichtung oder Pipeline"""
+        d = self.eintrag(tid)
+        if not d or d["status"] == status and grund is None:
+            return
+        if tid == self.aktuell:
+            self.speichern(still=True)
+        neu = {"status": status}
+        if grund is not None:
+            neu["grund"] = grund
+        alt = {"status": d["status"], "grund": d["grund"]}
+        self._schreiben(d, neu, alt)
+        if tid == self.aktuell:
+            self.v_status.set(d["status"])
+            self.v_grund.set(d["grund"])
+
+    def schnell_status(self, status):
+        """Status setzen und zum nächsten Eintrag springen (Sichtung wie im Posteingang)"""
+        if not self.aktuell:
+            return "break"
+        tid = self.aktuell
+        naechster = self.baum.next(tid) or self.baum.prev(tid)
+        self.status_setzen(tid, status)
+        if status == "Passt nicht":
+            # Grund gleich abfragen, ohne die Hand von der Tastatur zu nehmen
+            self.auswahl()
+            self.e_grund.focus_set()
+            self.e_grund.bind("<Return>", lambda e, n=naechster: self._weiter(n), add=False)
+            return "break"
+        self._weiter(naechster)
+        return "break"
+
+    def _weiter(self, naechster):
+        self.speichern(still=True)
+        self.e_grund.bind("<Return>", lambda e: self.speichern())
+        if naechster and self.baum.exists(naechster):
+            self.baum.selection_set(naechster)
+            self.baum.focus(naechster)
+            self.baum.see(naechster)
+            self.baum.focus_set()
+
+    def grund_waehlen(self, g):
+        if not self.aktuell:
+            return
+        alt = self.v_grund.get().strip()
+        self.v_grund.set(g if not alt or alt in GRUENDE else f"{alt}; {g}")
+        if self.v_status.get() != "Passt nicht":
+            self.v_status.set("Passt nicht")
+        self.speichern()
+
+    def kontextmenue(self, e):
+        zeile = self.baum.identify_row(e.y)
+        if not zeile:
+            return
+        self.baum.selection_set(zeile)
+        self.baum.focus(zeile)
+        self._status_menue(zeile).tk_popup(e.x_root, e.y_root)
+
+    def _status_menue(self, tid):
+        m = tk.Menu(self, tearoff=False)
+        d = self.eintrag(tid) or {}
+        m.add_command(label="Bekanntmachung öffnen", command=lambda: d.get("link") and oeffnen(d["link"]))
+        m.add_separator()
+        for st in STATUS:
+            m.add_command(label=("✓ " if d.get("status") == st else "    ") + st,
+                          command=lambda st=st: self.status_setzen(tid, st))
+        return m
+
+    def ansicht_waehlen(self, ansicht):
+        self.ansicht.set(ansicht)
+        self.reiter.select(1)
+        self.liste_zeigen()
 
     def wv_setzen(self, tage):
         if not self.aktuell:
@@ -614,26 +1064,628 @@ class App(tk.Tk):
         self.clipboard_append(f"An: {e['an']}\nBetreff: {e['betreff']}\n\n{e['text']}")
         self.v_gespeichert.set("✓ Entwurf in die Zwischenablage kopiert")
 
+
+    # --- Pipeline (Kanban) ---
+    def pipeline_zeigen(self):
+        if self.reiter.index("current") != 2:
+            return
+        p = self.pipeline_rahmen
+        for w in p.winfo_children():
+            w.destroy()
+        for i, st in enumerate(PIPELINE):
+            p.columnconfigure(i, weight=1, uniform="spalte")
+            karten = [d for d in self.daten if d["status"] == st and self.passt_filter(d, mit_ansicht=False)]
+            karten.sort(key=lambda d: (d["wv_sort"], d["frist_sort"]))
+            summe = sum(als_euro(d.get("auftragswert")) or 0 for d in karten)
+            kopf = tk.Frame(p, bg=FARBE["gruen"] if st in PROJEKT or st == "Abgeschlossen" else FARBE["akzent"],
+                            padx=8, pady=6)
+            kopf.grid(row=0, column=i, sticky="we", padx=4)
+            tk.Label(kopf, text=f"{st}  ({len(karten)})", bg=kopf["bg"], fg="white",
+                     font=(self.schrift[0], 11, "bold")).pack(anchor="w")
+            tk.Label(kopf, text=euro(summe) or " ", bg=kopf["bg"], fg="white").pack(anchor="w")
+            aussen, spalte, leinwand = self._scrollbereich(p)
+            aussen.grid(row=1, column=i, sticky="nsew", padx=4, pady=(4, 0))
+            for d in karten:
+                self._karte(spalte, leinwand, d, i)
+            if not karten:
+                tk.Label(spalte, text="(leer)", bg=FARBE["hell"], fg="#999").pack(pady=10)
+        p.rowconfigure(1, weight=1)
+        ttk.Label(p, text="Karte anklicken = in der Liste öffnen · ◀ ▶ = Status verschieben · Rechtsklick = Status wählen. "
+                          "Neue Treffer kommen in die Pipeline, sobald du sie als „Interessant“ markierst.",
+                  style="Klein.TLabel").grid(row=2, column=0, columnspan=len(PIPELINE), sticky="w", pady=(6, 0))
+
+    def _scrollbereich(self, eltern):
+        aussen = tk.Frame(eltern, bg=FARBE["hell"])
+        leinwand = tk.Canvas(aussen, bg=FARBE["hell"], highlightthickness=0, width=200)
+        sb = ttk.Scrollbar(aussen, orient="vertical", command=leinwand.yview)
+        innen = tk.Frame(leinwand, bg=FARBE["hell"])
+        fenster = leinwand.create_window((0, 0), window=innen, anchor="nw")
+        innen.bind("<Configure>", lambda e: leinwand.configure(scrollregion=leinwand.bbox("all")))
+        leinwand.bind("<Configure>", lambda e: leinwand.itemconfigure(fenster, width=e.width))
+        leinwand.configure(yscrollcommand=sb.set)
+        leinwand.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        rad = lambda e: leinwand.yview_scroll(int(-e.delta / 120) or (-1 if e.num == 4 else 1), "units")  # noqa: E731
+        for w in (leinwand, innen):
+            w.bind("<MouseWheel>", rad)
+            w.bind("<Button-4>", rad)
+            w.bind("<Button-5>", rad)
+        return aussen, innen, leinwand
+
+    def _karte(self, spalte, leinwand, d, i):
+        dringend = d["fristbald"] or d["wvfaellig"]
+        karte = tk.Frame(spalte, bg="white", highlightbackground=FARBE["rot"] if dringend else "#d5dbe3",
+                         highlightthickness=2 if dringend else 1, padx=8, pady=6, cursor="hand2")
+        karte.pack(fill="x", padx=4, pady=4)
+        titel = d.get("titel", "")
+        w = [tk.Label(karte, text=titel[:110] + ("…" if len(titel) > 110 else ""), bg="white", justify="left",
+                      wraplength=220, anchor="w", font=(self.schrift[0], 10, "bold"))]
+        zeilen = [d.get("auftraggeber", "")[:60], FACHGEBIETE.get(d.get("fachgebiet"), "")]
+        if d["frist_d"]:
+            zeilen.append(f"Frist {de(d['frist_d'])} ({tage_text(d['frist_d'])})")
+        if d["wv_d"]:
+            zeilen.append(f"Wiedervorlage {de(d['wv_d'])}")
+        if als_euro(d.get("auftragswert")):
+            zeilen.append(euro(als_euro(d["auftragswert"])))
+        w.append(tk.Label(karte, text="\n".join(z for z in zeilen if z), bg="white", fg=FARBE["rot"] if dringend else "#555",
+                          justify="left", anchor="w", wraplength=220))
+        for x in w:
+            x.pack(fill="x")
+        karte.bind("<Configure>", lambda e: [x.configure(wraplength=max(120, e.width - 24)) for x in w], add="+")
+        leiste = tk.Frame(karte, bg="white")
+        leiste.pack(fill="x", pady=(4, 0))
+        if i > 0:
+            ttk.Button(leiste, text="◀", width=3,
+                       command=lambda: self.status_setzen(d["id"], PIPELINE[i - 1])).pack(side="left")
+        if i < len(PIPELINE) - 1:
+            ttk.Button(leiste, text="▶", width=3,
+                       command=lambda: self.status_setzen(d["id"], PIPELINE[i + 1])).pack(side="right")
+        for x in [karte] + w:
+            x.bind("<Button-1>", lambda e: self.zeige_in_liste(d["id"]))
+            x.bind("<Button-3>", lambda e: self._status_menue(d["id"]).tk_popup(e.x_root, e.y_root))
+            x.bind("<MouseWheel>", lambda e: leinwand.yview_scroll(int(-e.delta / 120) or 1, "units"))
+
+    def zeige_in_liste(self, tid):
+        self.ansicht.set("Alle")
+        self.suche.set("")
+        self.reiter.select(1)
+        self.aktuell = tid
+        self.liste_zeigen()
+        self.auswahl()
+        self.baum.focus_set()
+
+    def reiter_gewechselt(self):
+        i = self.reiter.index("current")
+        if i == 0:
+            self.heute_zeigen()
+        elif i == 2:
+            self.pipeline_zeigen()
+        elif i == 3:
+            self.bueros_zeigen()
+
+    # --- Heute (Startseite) ---
+    def heute_zeigen(self):
+        p = self.heute_rahmen
+        for w in p.winfo_children():
+            w.destroy()
+        heute = date.today()
+        wochentag = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"][heute.weekday()]
+        ttk.Label(p, text=f"Guten Tag! Heute ist {wochentag}, {de(heute)}.",
+                  font=(self.schrift[0], 16, "bold")).grid(row=0, column=0, columnspan=2, sticky="w")
+        offen = [d for d in self.daten if d["status"] not in ERLEDIGT]
+        bueros = getattr(self, "buero_daten", None) or self._bueros_laden()
+        warten = [d for d in offen if d["status"] in ("Angefragt", "Angebot abgegeben") and self._tage_seit(d) >= 14
+                  and not d["wv_d"]]
+        bereiche = [
+            ("Wiedervorlagen fällig", [d for d in offen if d["wvfaellig"]], "auftrag"),
+            ("Fristen in den nächsten 7 Tagen", sorted([d for d in offen if d["fristbald"]], key=lambda d: d["frist_sort"]),
+             "auftrag"),
+            ("Laufende Projekte", [d for d in self.daten if d["status"] in PROJEKT], "auftrag"),
+            ("Nachfassen? (Anfrage/Angebot seit 14+ Tagen ohne Wiedervorlage)", warten, "auftrag"),
+            ("Büros: Wiedervorlage fällig",
+             [b for b in bueros if b["wv_d"] and b["wv_d"] <= heute and b["status"] not in ("Kein Interesse",)], "buero"),
+            ("Neue Treffer, noch nicht angesehen", [d for d in self.daten if not d["gelesen"]][:15], "auftrag"),
+        ]
+        for n, (titel, liste, art) in enumerate(bereiche):
+            r, c = 1 + n // 2, n % 2
+            box = ttk.LabelFrame(p, text=f"{titel}  ({len(liste)})", padding=8)
+            box.grid(row=r, column=c, sticky="nsew", padx=6, pady=6)
+            if not liste:
+                ttk.Label(box, text="Nichts zu tun.", style="Klein.TLabel").pack(anchor="w")
+            for d in liste[:8]:
+                if art == "auftrag":
+                    zusatz = (f"Frist {de(d['frist_d'])}" if titel.startswith("Fristen") and d["frist_d"]
+                              else f"WV {de(d['wv_d'])}" if d["wv_d"] else d["status"])
+                    text = f"• {d.get('titel', '')[:70]}  –  {d.get('auftraggeber', '')[:30]}  ({zusatz})"
+                    ziel = (lambda tid=d["id"]: self.zeige_in_liste(tid))
+                else:
+                    text = f"• {d['name'][:60]}  –  {d['status']}  (WV {de(d['wv_d'])})"
+                    ziel = (lambda bid=d["id"]: self.zeige_buero(bid))
+                lab = ttk.Label(box, text=text, style="Link.TLabel", cursor="hand2", anchor="w")
+                lab.pack(anchor="w", fill="x")
+                lab.bind("<Button-1>", lambda e, z=ziel: z())
+            if len(liste) > 8:
+                ttk.Label(box, text=f"… und {len(liste) - 8} weitere", style="Klein.TLabel").pack(anchor="w")
+        # Zahlen
+        monat = heute.strftime("%Y-%m")
+        gewonnen = [d for d in self.daten if d["status"] in PROJEKT or d["status"] == "Abgeschlossen"]
+        entschieden = gewonnen + [d for d in self.daten if d["status"] == "Verloren"]
+        pipeline_wert = sum(als_euro(d.get("auftragswert")) or 0 for d in self.daten
+                            if d["status"] in ("Interessant", "Angefragt", "Angebot abgegeben"))
+        projekt_wert = sum(als_euro(d.get("auftragswert")) or 0 for d in gewonnen)
+        zahlen = [
+            ("Neue Treffer diesen Monat", str(sum(1 for d in self.daten if str(d.get("gefunden", "")).startswith(monat)))),
+            ("Anfragen / Angebote offen", str(sum(1 for d in self.daten if d["status"] in ("Angefragt", "Angebot abgegeben")))),
+            ("Erfolgsquote", f"{round(100 * len(gewonnen) / len(entschieden))} %" if entschieden else "–"),
+            ("Wert in der Pipeline", euro(pipeline_wert) or "–"),
+            ("Wert gewonnene Aufträge", euro(projekt_wert) or "–"),
+            ("Büros angeschrieben", str(sum(1 for b in bueros if b["status"] not in ("Neu", "Anschreiben geplant")))),
+        ]
+        leiste = ttk.Frame(p)
+        leiste.grid(row=5, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        for name, wert in zahlen:
+            f = tk.Frame(leiste, bg=FARBE["hell"], padx=14, pady=6)
+            f.pack(side="left", padx=(0, 8))
+            tk.Label(f, text=wert, bg=FARBE["hell"], fg=FARBE["akzent"], font=(self.schrift[0], 15, "bold")).pack(anchor="w")
+            tk.Label(f, text=name, bg=FARBE["hell"], fg="#555").pack(anchor="w")
+        p.columnconfigure(0, weight=1, uniform="h")
+        p.columnconfigure(1, weight=1, uniform="h")
+
+    @staticmethod
+    def _tage_seit(d):
+        """Tage seit der letzten Statusänderung"""
+        for zeit, text in reversed(d.get("verlauf") or []):
+            if text.startswith("Status"):
+                try:
+                    return (datetime.now() - datetime.strptime(zeit, "%d.%m.%Y %H:%M")).days
+                except ValueError:
+                    break
+        return 0
+
+    # --- Büros & Akquise ---
+    def _bueros_bauen(self, teil):
+        links = ttk.Frame(teil)
+        teil.add(links, weight=3)
+        kopf = ttk.Frame(links)
+        kopf.pack(fill="x", pady=(4, 6))
+        ttk.Button(kopf, text="+ Büro anlegen", command=self.buero_neu).pack(side="left")
+        ttk.Button(kopf, text="Liste importieren (CSV) …", command=self.bueros_import).pack(side="left", padx=6)
+        ttk.Button(kopf, text="Akquise-Vorlage bearbeiten …", command=self.akquise_vorlage).pack(side="left")
+        ttk.Label(kopf, text="  Status").pack(side="left")
+        self.b_filter = tk.StringVar(value="Alle")
+        cb = ttk.Combobox(kopf, textvariable=self.b_filter, values=["Alle"] + BUERO_STATUS, state="readonly", width=18)
+        cb.pack(side="left", padx=4)
+        cb.bind("<<ComboboxSelected>>", lambda e: self.bueros_zeigen())
+        ttk.Label(kopf, text="Die Suche, Bundesland und Umkreis oben gelten auch hier.",
+                  style="Klein.TLabel").pack(side="left", padx=8)
+        spalten = [("name", "Büro", 260), ("plz", "PLZ", 55), ("ort", "Ort", 120), ("km", "km", 45),
+                   ("anzahl", "Zuschläge", 70), ("fach", "Fachgebiete", 150), ("status", "Status", 130),
+                   ("angeschrieben", "Angeschrieben", 95), ("wv", "Wiedervorl.", 85)]
+        self.b_baum = ttk.Treeview(links, columns=[x[0] for x in spalten], show="headings", selectmode="browse")
+        self.b_sort = ("anzahl", True)
+        for k, t, b in spalten:
+            self.b_baum.heading(k, text=t, command=lambda k=k: self._buero_sortiere(k))
+            self.b_baum.column(k, width=b, stretch=k in ("name", "fach"), anchor="center" if k in ("km", "anzahl") else "w")
+        sb = ttk.Scrollbar(links, orient="vertical", command=self.b_baum.yview)
+        self.b_baum.configure(yscrollcommand=sb.set)
+        self.b_baum.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.b_baum.tag_configure("faellig", foreground=FARBE["rot"])
+        self.b_baum.tag_configure("aus", foreground=FARBE["grau"])
+        self.b_baum.tag_configure("gut", foreground=FARBE["gruen"])
+        self.b_baum.bind("<<TreeviewSelect>>", lambda e: self.buero_auswahl())
+
+        r = ttk.Frame(teil, padding=(12, 0, 0, 0))
+        teil.add(r, weight=2)
+        self.b_titel = ttk.Label(r, text="Links ein Büro wählen", font=(self.schrift[0], 14, "bold"), wraplength=460)
+        self.b_titel.pack(anchor="w")
+        form = ttk.Frame(r)
+        form.pack(fill="x", pady=6)
+        self.b_vars = {}
+        for i, (k, t) in enumerate([("name", "Name"), ("ansprechpartner", "Ansprechpartner"), ("mail", "E-Mail"),
+                                    ("telefon", "Telefon"), ("web", "Website"), ("ort", "Ort (PLZ Ort)")]):
+            ttk.Label(form, text=t).grid(row=i, column=0, sticky="w", pady=2)
+            v = tk.StringVar()
+            e = ttk.Entry(form, textvariable=v)
+            e.grid(row=i, column=1, columnspan=3, sticky="we", padx=6, pady=2)
+            e.bind("<FocusOut>", lambda ev: self.buero_speichern())
+            self.b_vars[k] = v
+        ttk.Label(form, text="Status").grid(row=6, column=0, sticky="w", pady=2)
+        self.b_vars["status"] = tk.StringVar()
+        cs = ttk.Combobox(form, textvariable=self.b_vars["status"], values=BUERO_STATUS, state="readonly", width=20)
+        cs.grid(row=6, column=1, sticky="w", padx=6)
+        cs.bind("<<ComboboxSelected>>", lambda e: self.buero_speichern())
+        ttk.Label(form, text="Wiedervorlage").grid(row=6, column=2, sticky="w", padx=(10, 0))
+        self.b_vars["wiedervorlage"] = tk.StringVar()
+        ew = ttk.Entry(form, textvariable=self.b_vars["wiedervorlage"], width=12)
+        ew.grid(row=6, column=3, sticky="w", padx=6)
+        ew.bind("<FocusOut>", lambda e: self.buero_speichern())
+        ttk.Label(form, text="Notizen").grid(row=7, column=0, sticky="nw", pady=(4, 0))
+        self.b_notiz = tk.Text(form, height=5, wrap="word", relief="solid", borderwidth=1, font=self.schrift)
+        self.b_notiz.grid(row=7, column=1, columnspan=3, sticky="we", padx=6, pady=(4, 0))
+        self.b_notiz.bind("<FocusOut>", lambda e: self.buero_speichern())
+        form.columnconfigure(1, weight=1)
+        k = ttk.Frame(r)
+        k.pack(fill="x", pady=4)
+        ttk.Button(k, text="✉ Anschreiben (Entwurf)", style="Akzent.TButton", command=self.buero_anschreiben).pack(side="left")
+        ttk.Button(k, text="Website", command=lambda: self._buero_web(False)).pack(side="left", padx=4)
+        ttk.Button(k, text="Im Web suchen", command=lambda: self._buero_web(True)).pack(side="left")
+        ttk.Button(k, text="Löschen", command=self.buero_entfernen).pack(side="right")
+        ttk.Label(r, text="Woher bekannt und Verlauf", style="Klein.TLabel").pack(anchor="w", pady=(6, 0))
+        self.b_info = tk.Text(r, wrap="word", relief="flat", bg=FARBE["hell"], padx=8, pady=6, font=self.schrift, height=10)
+        self.b_info.pack(fill="both", expand=True)
+        self.b_info.configure(state="disabled")
+        self.b_aktuell = None
+
+    def _bueros_laden(self):
+        self.buero_daten = self.speicher.bueros()
+        for b in self.buero_daten:
+            g = self.orte.finde(b.get("ort")) if b.get("ort") else None
+            b["plz"] = g[0] if g else ""
+            b["bundesland"] = g[4] if g else ""
+            b["ortname"] = g[3] if g and g[3] else re.sub(r"^\d{5}\s*", "", b.get("ort", ""))
+            b["km"] = round(entfernung_km(self.heimat, g[1:3])) if self.heimat and g and g[1] is not None else None
+            b["wv_d"] = als_datum(b.get("wiedervorlage"))
+            b["anzahl"] = len(b["herkunft"])
+            b["fach"] = ", ".join(sorted({FACHGEBIETE.get(h.get("fachgebiet"), "") for h in b["herkunft"]} - {""}))
+        return self.buero_daten
+
+    def bueros_zeigen(self):
+        self._bueros_laden()
+        f, q = self.b_filter.get(), self.suche.get().strip().lower()
+        land, umkreis = self.land.get(), self.umkreis.get()
+        liste = []
+        for b in self.buero_daten:
+            if f != "Alle" and b["status"] != f:
+                continue
+            if land != "Alle" and b["bundesland"] != land:
+                continue
+            if umkreis.endswith("km") and (b["km"] is None or b["km"] > int(umkreis.split()[0])):
+                continue
+            if q and not all(w in " ".join(str(b.get(k, "")) for k in ("name", "ort", "notiz", "fach", "plz")).lower()
+                             for w in q.split()):
+                continue
+            liste.append(b)
+        k, rueck = self.b_sort
+        liste.sort(key=lambda b: self._sortwert(b.get(k)), reverse=rueck)
+        self.b_baum.delete(*self.b_baum.get_children())
+        heute = date.today()
+        for b in liste:
+            tag = ("aus" if b["status"] == "Kein Interesse" else "faellig" if b["wv_d"] and b["wv_d"] <= heute
+                   else "gut" if b["status"] in ("Antwort erhalten", "Zusammenarbeit") else "")
+            self.b_baum.insert("", "end", iid=b["id"], tags=[tag] if tag else [], values=(
+                b["name"], b["plz"], b["ortname"], "" if b["km"] is None else b["km"], b["anzahl"] or "", b["fach"],
+                b["status"], de(als_datum(b.get("angeschrieben"))), de(b["wv_d"])))
+        if self.b_aktuell and self.b_baum.exists(self.b_aktuell):
+            self.b_baum.selection_set(self.b_aktuell)
+            self.b_baum.see(self.b_aktuell)
+        self.statuszeile.set(f"{len(liste)} von {len(self.buero_daten)} Büros angezeigt")
+
+    def _buero_sortiere(self, k):
+        alt, rueck = self.b_sort
+        self.b_sort = (k, not rueck if alt == k else k == "anzahl")
+        self.bueros_zeigen()
+
+    def _buero(self, bid=None):
+        bid = bid or self.b_aktuell
+        return next((b for b in getattr(self, "buero_daten", []) if b["id"] == bid), None)
+
+    def buero_auswahl(self):
+        sel = self.b_baum.selection()
+        if not sel:
+            return
+        if self.b_aktuell and self.b_aktuell != sel[0]:
+            self.buero_speichern()
+        self.b_aktuell = sel[0]
+        b = self._buero()
+        if not b:
+            return
+        self.b_titel.configure(text=b["name"])
+        for k, v in self.b_vars.items():
+            v.set(de(b["wv_d"]) if k == "wiedervorlage" else b.get(k, "") or "")
+        self.b_notiz.delete("1.0", "end")
+        self.b_notiz.insert("1.0", b.get("notiz", ""))
+        text = ""
+        if b["herkunft"]:
+            text += "Bekannt aus Zuschlägen:\n" + "\n".join(
+                f"• {h.get('titel', '')} ({h.get('auftraggeber', '')}, {FACHGEBIETE.get(h.get('fachgebiet'), '')})"
+                for h in b["herkunft"])
+        if b.get("angeschrieben"):
+            text += f"\n\nAngeschrieben am {de(als_datum(b['angeschrieben']))}"
+        if b["verlauf"]:
+            text += "\n\nVerlauf:\n" + "\n".join(f"{z}  {t}" for z, t in reversed(b["verlauf"]))
+        self.b_info.configure(state="normal")
+        self.b_info.delete("1.0", "end")
+        self.b_info.insert("1.0", text.strip() or "Selbst angelegt.")
+        self.b_info.configure(state="disabled")
+
+    def buero_speichern(self):
+        b = self._buero()
+        if not b:
+            return
+        neu = {k: v.get().strip() for k, v in self.b_vars.items()}
+        wv = als_datum(neu["wiedervorlage"])
+        neu["wiedervorlage"] = wv.isoformat() if wv else ""
+        neu["notiz"] = self.b_notiz.get("1.0", "end").rstrip()
+        alt = {k: b.get(k, "") or "" for k in neu}
+        if neu == alt:
+            return
+        schritt = f"Status: {alt['status']} → {neu['status']}" if neu["status"] != alt["status"] else None
+        if neu["status"] == "Angeschrieben" and alt["status"] != "Angeschrieben" and not b.get("angeschrieben"):
+            neu["angeschrieben"] = date.today().isoformat()
+        self.speicher.buero_aendern(b["id"], verlauf_eintrag=schritt, **neu)
+        self.bueros_zeigen()
+
+    def zeige_buero(self, bid):
+        self.b_filter.set("Alle")
+        self.suche.set("")
+        self.reiter.select(3)
+        self.b_aktuell = bid
+        self.bueros_zeigen()
+        self.buero_auswahl()
+
+    def buero_neu(self):
+        dlg = tk.Toplevel(self)
+        dlg.title("Büro anlegen")
+        dlg.transient(self)
+        dlg.grab_set()
+        r = ttk.Frame(dlg, padding=14)
+        r.pack(fill="both", expand=True)
+        vs = {}
+        for i, (k, t) in enumerate([("name", "Name *"), ("ansprechpartner", "Ansprechpartner"), ("mail", "E-Mail"),
+                                    ("telefon", "Telefon"), ("web", "Website"), ("ort", "PLZ und Ort")]):
+            ttk.Label(r, text=t).grid(row=i, column=0, sticky="w", pady=3)
+            vs[k] = tk.StringVar()
+            ttk.Entry(r, textvariable=vs[k], width=45).grid(row=i, column=1, pady=3)
+
+        def ok():
+            name = vs["name"].get().strip()
+            if not name:
+                return
+            self.speicher.buero_merken(name, vs["mail"].get().strip(), vs["ort"].get().strip())
+            bid = self.speicher.buero_id(name)
+            self.speicher.buero_aendern(bid, **{k: v.get().strip() for k, v in vs.items() if k not in ("name",)})
+            dlg.destroy()
+            self.zeige_buero(bid)
+
+        ttk.Button(r, text="Anlegen", style="Akzent.TButton", command=ok).grid(row=7, column=1, sticky="e", pady=(10, 0))
+
+    def buero_entfernen(self):
+        b = self._buero()
+        if b and messagebox.askyesno(APP_NAME, f"„{b['name']}“ wirklich löschen?"):
+            self.speicher.buero_loeschen(b["id"])
+            self.b_aktuell = None
+            self.bueros_zeigen()
+
+    def _buero_web(self, suchen):
+        b = self._buero()
+        if not b:
+            return
+        if not suchen and b.get("web"):
+            w = b["web"]
+            oeffnen(w if w.startswith("http") else "https://" + w)
+        else:
+            oeffnen("https://www.google.com/search?q=" + urllib.parse.quote(f"{b['name']} {b.get('ortname', '')} Kontakt"))
+
+    def buero_aus_treffern(self, liste):
+        """Gewinner aus Zuschlägen als Büros merken (Kandidaten für Sub-Aufträge)"""
+        for t in liste:
+            if t.get("art") != "Zuschlag" or not t.get("gewinner"):
+                continue
+            mail = t.get("mailGewinner") or ((t.get("entwurf") or {}).get("an") or "")
+            for name in [n.strip() for n in t["gewinner"].split(";") if n.strip()]:
+                self.speicher.buero_merken(name, mail if ";" not in t["gewinner"] else "", "",
+                                           {"id": t["id"], "titel": t.get("titel", ""), "fachgebiet": t.get("fachgebiet"),
+                                            "auftraggeber": t.get("auftraggeber", "")})
+
+    def bueros_import(self):
+        pfad = filedialog.askopenfilename(filetypes=[("CSV-Datei", "*.csv"), ("Alle Dateien", "*.*")])
+        if not pfad:
+            return
+        roh = open(pfad, "rb").read()
+        try:
+            text = roh.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = roh.decode("cp1252")
+        trenner = ";" if text.count(";") >= text.count(",") else ","
+        zeilen = list(csv.DictReader(io.StringIO(text), delimiter=trenner))
+        if not zeilen:
+            messagebox.showinfo(APP_NAME, "Keine Zeilen gefunden.")
+            return
+        def spalte(z, *namen):
+            for k, v in z.items():
+                if k and any(n in k.lower() for n in namen):
+                    return (v or "").strip()
+            return ""
+        neu = 0
+        for z in zeilen:
+            name = spalte(z, "name", "firma", "büro", "buero", "unternehmen")
+            if not name:
+                continue
+            ort = " ".join(x for x in [spalte(z, "plz", "postleitzahl"), spalte(z, "ort", "stadt")] if x)
+            if self.speicher.buero_merken(name, spalte(z, "mail"), ort):
+                neu += 1
+            bid = self.speicher.buero_id(name)
+            extra = {k: v for k, v in (("telefon", spalte(z, "telefon", "tel")), ("web", spalte(z, "web", "internet", "url")),
+                                       ("ansprechpartner", spalte(z, "ansprech", "kontakt"))) if v}
+            self.speicher.buero_aendern(bid, **extra)
+        messagebox.showinfo(APP_NAME, f"{neu} neue Büros übernommen ({len(zeilen)} Zeilen gelesen).\n\n"
+                                      "Erkannte Spalten: Name/Firma, E-Mail, Telefon, Website, PLZ, Ort, Ansprechpartner.")
+        self.bueros_zeigen()
+
+    def _akquise(self):
+        try:
+            v = json.loads(self.speicher.hole("akquise_vorlage") or "{}")
+        except ValueError:
+            v = {}
+        return {**STANDARD_AKQUISE, **v}
+
+    def akquise_vorlage(self):
+        v = self._akquise()
+        dlg = tk.Toplevel(self)
+        dlg.title("Akquise-Vorlage")
+        dlg.transient(self)
+        dlg.grab_set()
+        r = ttk.Frame(dlg, padding=14)
+        r.pack(fill="both", expand=True)
+        ttk.Label(r, text="Platzhalter: {firma} {ansprechpartner} {anlass} {leistung} {name} {telefon}. "
+                          "{anlass} wird bei Büros aus Zuschlägen automatisch gefüllt.",
+                  style="Klein.TLabel", wraplength=620).pack(anchor="w")
+        ttk.Label(r, text="Leistung (kurz)").pack(anchor="w", pady=(8, 0))
+        lv = tk.StringVar(value=v["leistung"])
+        ttk.Entry(r, textvariable=lv, width=80).pack(fill="x")
+        ttk.Label(r, text="Betreff").pack(anchor="w", pady=(8, 0))
+        bv = tk.StringVar(value=v["betreff"])
+        ttk.Entry(r, textvariable=bv, width=80).pack(fill="x")
+        ttk.Label(r, text="Text").pack(anchor="w", pady=(8, 0))
+        t = tk.Text(r, height=14, width=80, wrap="word", relief="solid", borderwidth=1, font=self.schrift)
+        t.pack(fill="both", expand=True)
+        t.insert("1.0", v["text"])
+
+        def ok():
+            self.speicher.setze("akquise_vorlage", json.dumps(
+                {"leistung": lv.get(), "betreff": bv.get(), "text": t.get("1.0", "end").rstrip()}, ensure_ascii=False))
+            dlg.destroy()
+
+        k = ttk.Frame(r)
+        k.pack(fill="x", pady=(8, 0))
+        ttk.Button(k, text="Speichern", style="Akzent.TButton", command=ok).pack(side="right")
+        ttk.Button(k, text="Standard wiederherstellen",
+                   command=lambda: (t.delete("1.0", "end"), t.insert("1.0", STANDARD_AKQUISE["text"]),
+                                    bv.set(STANDARD_AKQUISE["betreff"]), lv.set(STANDARD_AKQUISE["leistung"]))
+                   ).pack(side="left")
+
+    def buero_anschreiben(self):
+        b = self._buero()
+        if not b:
+            return
+        self.buero_speichern()
+        b = self._buero() or b
+        v = self._akquise()
+        anlass = ""
+        if b["herkunft"]:
+            h = b["herkunft"][-1]
+            anlass = (f"herzlichen Glückwunsch zum Zuschlag für „{h.get('titel', '')}“"
+                      f"{' (' + h['auftraggeber'] + ')' if h.get('auftraggeber') else ''}.\n\n")
+        werte = {"firma": b["name"], "ansprechpartner": b.get("ansprechpartner", ""), "anlass": anlass,
+                 "leistung": v["leistung"], "name": self.speicher.hole("sig_name") or "DEIN NAME",
+                 "telefon": self.speicher.hole("sig_tel")}
+        fuell = lambda x: re.sub(r"\{(\w+)\}", lambda m: str(werte.get(m.group(1), m.group(0))), x)  # noqa: E731
+        text = fuell(v["text"])
+        if b.get("ansprechpartner"):
+            text = text.replace("Sehr geehrte Damen und Herren,", f"Guten Tag {b['ansprechpartner']},", 1)
+        oeffnen(f"mailto:{urllib.parse.quote(b.get('mail', ''))}?subject={urllib.parse.quote(fuell(v['betreff']))}"
+                f"&body={urllib.parse.quote(text)}")
+        if messagebox.askyesno(APP_NAME, "Entwurf geöffnet. Wenn du die Mail abgeschickt hast:\n\n"
+                                         "Status auf „Angeschrieben“ setzen und Wiedervorlage in 2 Wochen?"):
+            self.speicher.buero_aendern(b["id"], verlauf_eintrag=f"Angeschrieben ({b.get('mail') or 'ohne Adresse'})",
+                                        status="Angeschrieben", angeschrieben=date.today().isoformat(),
+                                        wiedervorlage=(date.today() + timedelta(days=14)).isoformat())
+            self.bueros_zeigen()
+            self.buero_auswahl()
+
+    # --- Kalender ---
+    def ics_export(self):
+        termine = []
+        for d in self.daten:
+            if d["status"] in ERLEDIGT:
+                continue
+            if d["frist_d"] and d["frist_d"] >= date.today():
+                termine.append((d["frist_d"], f"Frist: {d.get('titel', '')}", d))
+            if d["wv_d"]:
+                termine.append((d["wv_d"], f"Wiedervorlage: {d.get('titel', '')}", d))
+        if not termine:
+            messagebox.showinfo(APP_NAME, "Keine offenen Fristen oder Wiedervorlagen.")
+            return
+        pfad = filedialog.asksaveasfilename(defaultextension=".ics", initialfile="auftraege-termine.ics",
+                                            filetypes=[("Kalender", "*.ics")])
+        if not pfad:
+            return
+        esc = lambda t: str(t).replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")  # noqa: E731
+        stempel = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+        z = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:-//{APP_NAME}//DE", "CALSCALE:GREGORIAN"]
+        for tag, titel, d in termine:
+            uid = hashlib.md5(f"{d['id']}|{titel}".encode()).hexdigest()[:16] + "@auftragsmanager"
+            z += ["BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stempel}",
+                  f"DTSTART;VALUE=DATE:{tag.strftime('%Y%m%d')}",
+                  f"DTEND;VALUE=DATE:{(tag + timedelta(days=1)).strftime('%Y%m%d')}",
+                  f"SUMMARY:{esc(titel[:150])}",
+                  f"DESCRIPTION:{esc((d.get('auftraggeber', '') + chr(10) + d.get('link', '') + chr(10) + d.get('notiz', '')).strip())}",
+                  "BEGIN:VALARM", "TRIGGER:-PT15H", "ACTION:DISPLAY", f"DESCRIPTION:{esc(titel[:150])}", "END:VALARM",
+                  "END:VEVENT"]
+        z.append("END:VCALENDAR")
+        with open(pfad, "w", encoding="utf-8", newline="") as f:
+            f.write("\r\n".join(z) + "\r\n")
+        if messagebox.askyesno(APP_NAME, f"{len(termine)} Termine gespeichert.\n\nJetzt öffnen (z. B. in Outlook importieren)?"):
+            oeffnen(pfad)
+
+    def tastenkuerzel(self):
+        messagebox.showinfo(APP_NAME, (
+            "In der Liste:\n\n"
+            "↑ ↓        Eintrag wechseln\n"
+            "I              Interessant (und weiter zum nächsten)\n"
+            "N             Passt nicht, Grund tippen, Enter = weiter\n"
+            "A              Angefragt\n"
+            "G             Gewonnen\n"
+            "Enter       Bekanntmachung öffnen\n"
+            "Rechtsklick  Status wählen\n\n"
+            "Überall:\n\n"
+            "F5            Neue Treffer holen\n"
+            "Strg+F      Suche"))
+
     # --- Treffer holen ---
     def treffer_holen(self):
+        """Treffer (und beim ersten Mal die Ortsdaten) im Hintergrund holen, Fenster bleibt bedienbar"""
+        if self._abruf and self._abruf.is_alive():
+            return
         self.statuszeile.set("Hole neue Treffer von GitHub …")
-        self.update_idletasks()
-        try:
-            liste, stand = lade_treffer(self.speicher.hole("url", STANDARD_URL), self.speicher.hole("token"))
-        except Exception as e:
-            fehler = str(e)
+        url, token = self.speicher.hole("url", STANDARD_URL), self.speicher.hole("token")
+        ergebnis = {}
+
+        def arbeit():
+            try:
+                ergebnis["treffer"] = lade_treffer(url, token)
+            except Exception as e:  # noqa: BLE001
+                ergebnis["fehler"] = str(e)
+            try:
+                req = urllib.request.Request(VERSION_URL, headers={"User-Agent": APP_NAME})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    ergebnis["version"] = r.read().decode("utf-8").strip()
+            except Exception:
+                pass
+            if not self.orte.bereit:
+                try:
+                    self.orte.herunterladen()
+                    ergebnis["orte"] = True
+                except Exception:
+                    pass
+
+        self._abruf = threading.Thread(target=arbeit, daemon=True)
+        self._abruf.start()
+        self.after(200, lambda: self._abruf_fertig(ergebnis))
+
+    def _abruf_fertig(self, ergebnis):
+        if self._abruf.is_alive():
+            self.after(200, lambda: self._abruf_fertig(ergebnis))
+            return
+        if version_neuer(ergebnis.get("version", ""), VERSION):
+            self.neue_version = ergebnis["version"]
+            self.b_update.pack(side="right")
+        if "fehler" in ergebnis:
+            fehler = ergebnis["fehler"]
             if "404" in fehler:
                 fehler += ("\n\nDie Trefferdatei gibt es noch nicht. Sie entsteht beim nächsten Lauf des Agenten "
                            "(oder auf GitHub unter Actions → Run workflow → Modus „nachladen“). "
                            "Ist das Repository privat, unter Datei → Einstellungen einen Zugriffsschlüssel eintragen.")
-            self.statuszeile.set("Abruf fehlgeschlagen.")
+            self.neu_laden()
+            self.statuszeile.set("Abruf fehlgeschlagen.   ·   " + self.statuszeile.get())
             messagebox.showwarning(APP_NAME, f"Neue Treffer konnten nicht geholt werden:\n\n{fehler}\n\n"
                                              "Deine gespeicherten Einträge sind alle noch da.")
-            self.liste_zeigen()
             return
+        liste, _stand = ergebnis["treffer"]
         neu = self.speicher.uebernehme(liste)
-        stand_txt = datetime.now().strftime("%d.%m.%Y %H:%M")
-        self.speicher.setze("stand", stand_txt)
+        self.speicher.setze("stand", datetime.now().strftime("%d.%m.%Y %H:%M"))
+        self.buero_aus_treffern(liste)
         self.neu_laden()
         self.statuszeile.set(f"{neu} neue Treffer übernommen ({len(liste)} in der Datei).   ·   " + self.statuszeile.get())
 
@@ -735,6 +1787,7 @@ class App(tk.Tk):
         r = ttk.Frame(dlg, padding=14)
         r.pack(fill="both", expand=True)
         eintraege = [
+            ("standort_plz", "Dein Standort (Postleitzahl, für Umkreis-Filter und Entfernung)", ""),
             ("sig_name", "Dein Name (für Anfrage-Entwürfe)", ""),
             ("sig_tel", "Deine Telefonnummer (für Anfrage-Entwürfe)", ""),
             ("token", "GitHub-Zugriffsschlüssel (nur nötig, wenn das Repository privat ist)", ""),
@@ -753,6 +1806,7 @@ class App(tk.Tk):
             for k, v in vars_.items():
                 self.speicher.setze(k, v.get().strip())
             dlg.destroy()
+            self.neu_laden()
 
         k = ttk.Frame(r)
         k.grid(row=11, column=0, sticky="e", pady=(10, 0))
@@ -762,16 +1816,23 @@ class App(tk.Tk):
     def anleitung(self):
         messagebox.showinfo(f"{APP_NAME} {VERSION}", (
             "So arbeitest du damit:\n\n"
-            "1. Beim Start holt das Programm automatisch die neuen Treffer (oder F5).\n"
-            "2. Fett = noch nicht angesehen. Rot = Frist oder Wiedervorlage innerhalb von 7 Tagen.\n"
-            "3. Eintrag anklicken, rechts Status, Wiedervorlage und Notizen pflegen. "
-            "Das wird automatisch gespeichert.\n"
-            "4. Doppelklick öffnet die Bekanntmachung im Browser.\n"
-            "5. „Anfrage-Entwurf öffnen“ öffnet dein Mailprogramm. Du prüfst und sendest selbst.\n"
-            "6. Passt ein Treffer nicht: Status „Passt nicht“ und kurz den Grund eintragen. "
-            "Datei → „Feedback für Claude kopieren“ und in den Chat einfügen, dann werden die Regeln angepasst.\n\n"
+            "HEUTE: deine Startseite. Was ist fällig, welche Fristen laufen ab, laufende Projekte, "
+            "wo solltest du nachfassen. Ein Klick auf eine Zeile öffnet den Eintrag.\n\n"
+            "AUFTRÄGE: alle Treffer. Fett = neu, rot = Frist/Wiedervorlage in 7 Tagen. Rechts Status, "
+            "Wiedervorlage, Auftragswert und Notizen pflegen, wird automatisch gespeichert. "
+            "Schnell sichten: Taste I = interessant, N = passt nicht (Grund tippen, Enter).\n\n"
+            "PIPELINE: alles, was du verfolgst, als Spalten von „Interessant“ bis „Abgeschlossen“. "
+            "Mit ◀ ▶ weiterschieben.\n\n"
+            "BÜROS & AKQUISE: Büros, die Zuschläge gewonnen haben, landen automatisch hier. "
+            "Eigene Listen per CSV importieren. „Anschreiben“ öffnet einen Entwurf in deinem Mailprogramm, "
+            "du sendest selbst.\n\n"
+            "Filter oben (Fachgebiet, Bundesland, Umkreis um deine PLZ) gelten überall. "
+            "Deine PLZ trägst du unter Datei → Einstellungen ein.\n\n"
+            "Feedback: Datei → „Feedback für Claude kopieren“ und in den Chat einfügen, dann werden die "
+            "Suchregeln besser.\n\n"
             f"Deine Daten liegen in:\n{self.speicher.ordner}\n"
-            "(Datei auftraege.db, gern ab und zu sichern.)"))
+            "Täglich wird automatisch eine Sicherung im Unterordner „Sicherungen“ angelegt.\n\n"
+            "Ortsdaten: GeoNames (geonames.org), CC BY 4.0."))
 
     def beenden(self):
         self.speichern(still=True)
@@ -785,8 +1846,11 @@ def selbsttest():
         app = App(selbsttest=True)
         fehler = []
         app.report_callback_exception = lambda *a: (fehler.append(a), app.destroy())
-        app.after(500, app.eigener_auftrag)
-        app.after(1500, app.destroy)
+        app.after(300, lambda: app.reiter.select(2))
+        app.after(600, lambda: app.reiter.select(3))
+        app.after(900, lambda: app.reiter.select(1))
+        app.after(1200, app.eigener_auftrag)
+        app.after(2500, app.destroy)
         app.mainloop()
         sys.exit(2 if fehler else 0)
     except SystemExit:
