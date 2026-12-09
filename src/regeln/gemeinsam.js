@@ -28,7 +28,7 @@ export const GEMEINSAM = {
   jobs: {
     wo: "Köln",          // Mittelpunkt der Suche
     umkreis: 100,        // km
-    tageZurueck: 7,      // nur Anzeigen der letzten X Tage
+    tageZurueck: 14,     // nur Anzeigen der letzten X Tage (Doppelte filtert der Speicher)
     // Personalvermittler/Zeitarbeit raus (sie vergeben keine Aufträge)
     arbeitgeberMinus: [
       "personal", "zeitarbeit", "arbeitnehmerüberlassung", "recruit", "consult gmbh",

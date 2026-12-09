@@ -77,7 +77,7 @@ export default {
   schwelleTop: 8,
 
   // Suchbegriffe für Stellenanzeigen (Büros mit Personalbedarf)
-  jobSuche: ["BIM-Modellierer", "BIM Konstrukteur", "Technischer Systemplaner", "Bauzeichner BIM", "CAD-Zeichner Revit"],
+  jobSuche: ["BIM", "Bauzeichner", "Technischer Systemplaner", "CAD Konstrukteur Bau", "Revit"],
 
   // Diese Begriffe gehen als Suchfilter an TED (EU-Amtsblatt)
   tedSuche: [

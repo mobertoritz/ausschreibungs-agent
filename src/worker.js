@@ -317,6 +317,10 @@ async function holeJobs(R) {
         holeJobs.gemeldet = true;
         console.log("Jobbörse Antwort-Aufbau:", JSON.stringify(data).slice(0, 600));
       }
+      if (roh.length && !holeJobs.beispiel) {
+        holeJobs.beispiel = true;
+        console.log("Jobbörse Beispiel-Eintrag:", JSON.stringify(roh[0]).slice(0, 600));
+      }
       for (const j of roh) {
         const refnr = j.refnr || j.referenznummer;
         if (!refnr || out.has(refnr)) continue;

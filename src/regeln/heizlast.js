@@ -77,7 +77,7 @@ export default {
   schwelleTop: 9,
 
   // Suchbegriffe für Stellenanzeigen (Büros mit Personalbedarf)
-  jobSuche: ["Technischer Systemplaner Versorgungstechnik", "TGA-Planer Heizung", "Planer Heizung Lüftung Sanitär", "Heizlastberechnung"],
+  jobSuche: ["Technischer Systemplaner", "TGA Planer", "Versorgungstechnik", "Heizung Planer", "Energieberater"],
 
   // Diese Begriffe gehen als Suchfilter an TED (EU-Amtsblatt)
   tedSuche: [
