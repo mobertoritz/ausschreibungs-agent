@@ -121,7 +121,8 @@ async function laden() {
   await ortsdaten();
   S.treffer.forEach(ableiten);
   S.bueros.forEach(bueroAbleiten);
-  await aufgabenLaden();
+  await Promise.all([aufgabenLaden(), window.zeitenLaden ? zeitenLaden() : null,
+    window.geldLaden ? geldLaden().catch(() => {}) : null]);
 }
 
 async function ortsdaten() {
@@ -214,23 +215,41 @@ function sortiert(liste) {
 // ---------------------------------------------------------------------
 //  Oberfläche
 // ---------------------------------------------------------------------
+const REITER = [
+  ["Arbeit", [["heute", "Übersicht", "home"], ["todos", "To-dos", "check"], ["kalender", "Kalender", "kalender"]]],
+  ["Akquise", [["auftraege", "Aufträge", "inbox"], ["pipeline", "Pipeline", "spalten"], ["bueros", "Büros", "gebaeude"]]],
+  ["Büro", [["zeit", "Zeiterfassung", "uhr"], ["geld", "Geld", "euro"]]],
+];
+const REITER_NAME = Object.fromEntries(REITER.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 function render() {
   const n = S.treffer.filter((d) => d.wvfaellig || d.fristbald).length;
   const laender = [...new Set([...S.treffer, ...S.bueros].map((x) => x.land).filter(Boolean))].sort();
+  const zahl = (k) => k === "heute" && n ? `<span class="zahl">${n}</span>`
+    : k === "todos" && aHeuteZahl() ? `<span class="zahl blau">${aHeuteZahl()}</span>`
+    : k === "auftraege" && S.treffer.some((d) => !d.gelesen) ? `<span class="zahl grau">${S.treffer.filter((d) => !d.gelesen).length}</span>` : "";
+  const i = window.ICON || {};
   $("#app").innerHTML = `
     <header class="kopf">
-      <h1>Auftragsmanager</h1>
-      <button id="holen" title="Neue Treffer holen">⟳</button>
-      <button id="plus" title="Eigener Auftrag">＋</button>
-      <button id="menue" title="Menü">⋮</button>
+      <h1>${esc(REITER_NAME[S.reiter] || "Auftragsmanager")}</h1>
+      <button id="suchen" class="suchknopf" title="Alles durchsuchen (Strg+K)">${i.suche || "🔍"}<span>Suchen oder Befehl …</span><kbd>Strg K</kbd></button>
+      <span id="uhr-mini"></span>
+      <button id="glocke" class="ikon" title="Erinnerungen">${i.glocke || "🔔"}<span class="zahl" hidden></span></button>
+      <button id="holen" class="ikon" title="Neue Treffer holen">${i.sync || "⟳"}</button>
+      <button id="plus" class="ikon haupt" title="Neu …">${i.plus || "＋"}</button>
+      <button id="menue" class="ikon" title="Menü">${i.mehr || "⋮"}</button>
     </header>
     <nav class="reiter">
-      ${[["heute", "Heute"], ["todos", "To-dos"], ["auftraege", "Aufträge"], ["pipeline", "Pipeline"], ["bueros", "Büros"], ["geld", "Geld"]]
-        .map(([k, t]) => `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${t}${k === "heute" && n ? `<span class="zahl">${n}</span>` : ""}${k === "todos" && aHeuteZahl() ? `<span class="zahl blau">${aHeuteZahl()}</span>` : ""}</button>`).join("")}
+      <div class="marke"><img src="/icon-192.png" alt=""><div><b>Auftragsmanager</b><small>BIM und CAD</small></div></div>
+      ${REITER.map(([g, l]) => `<div class="r-gruppe">${g}</div>` + l.map(([k, t, ic]) =>
+        `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${i[ic] || ""}<span class="r-text">${t}</span>${zahl(k)}</button>`).join("")).join("")}
+      <div class="r-fuss">
+        <button id="thema" title="Hell / Dunkel (Strg+Shift+L)">${i.mond || "◐"}<span class="r-text">Darstellung</span></button>
+        <button id="tasten" title="Tastenkürzel (?)">${i.tastatur || "⌨"}<span class="r-text">Tastenkürzel</span></button>
+      </div>
     </nav>
-    ${S.reiter === "heute" || S.reiter === "todos" || S.reiter === "geld" ? "" : `
+    ${["heute", "todos", "geld", "kalender", "zeit"].includes(S.reiter) ? "" : `
     <div class="filter">
-      <input type="search" id="suche" placeholder="Suchen …" value="${esc(S.suche)}">
+      <input type="search" id="suche" placeholder="Liste filtern …" value="${esc(S.suche)}">
       ${S.reiter === "auftraege" ? `<select id="ansicht">${ANSICHTEN.map((a) => `<option ${a === S.ansicht ? "selected" : ""}>${a}</option>`).join("")}</select>
         <select id="sort">${Object.entries(SORT).map(([k, v]) => `<option value="${k}" ${k === S.sort ? "selected" : ""}>Sortierung: ${v[2]}</option>`).join("")}</select>` : ""}
       ${S.reiter === "bueros" ? `<select id="bstatus"><option>Alle</option>${BUERO_STATUS.map((a) => `<option ${a === S.bStatus ? "selected" : ""}>${a}</option>`).join("")}</select>` : ""}
@@ -240,9 +259,10 @@ function render() {
       ${S.umkreis && !S.heimat ? `<span class="klein">Für den Umkreis im Menü unter Einstellungen deine PLZ eintragen.</span>` : ""}
     </div>`}
     <main id="inhalt"></main>`;
-  document.querySelectorAll(".reiter button").forEach((b) => b.onclick = () => { S.reiter = b.dataset.r; localStorage.setItem("reiter", S.reiter); render(); });
+  document.querySelectorAll(".reiter button[data-r]").forEach((b) => b.onclick = () => geheZu(b.dataset.r));
   $("#holen").onclick = holen;
-  $("#plus").onclick = eigenerAuftrag;
+  $("#plus").onclick = (e) => (window.neuMenue ? neuMenue(e) : eigenerAuftrag());
+  if (window.kopfBinden) kopfBinden();
   $("#menue").onclick = menue;
   const bind = (id, k) => { const el = $("#" + id); if (el) el.onchange = () => { S[k] = el.value; S.grenze = 60; inhalt(); }; };
   bind("ansicht", "ansicht"); bind("sort", "sort"); bind("fach", "fach"); bind("land", "land"); bind("bstatus", "bStatus");
@@ -251,6 +271,7 @@ function render() {
   inhalt();
 }
 
+function geheZu(r) { S.reiter = r; localStorage.setItem("reiter", r); render(); window.scrollTo(0, 0); }
 function inhalt() {
   const el = $("#inhalt");
   if (S.reiter === "heute") el.innerHTML = heuteHtml(), heuteBinden();
@@ -258,6 +279,8 @@ function inhalt() {
   else if (S.reiter === "pipeline") pipeline(el);
   else if (S.reiter === "todos") aufgaben(el);
   else if (S.reiter === "geld") geld(el);
+  else if (S.reiter === "kalender") kalender(el);
+  else if (S.reiter === "zeit") zeiterfassung(el);
   else bueros(el);
 }
 
@@ -296,9 +319,20 @@ function heuteHtml() {
     ["Wert gewonnene Aufträge", euro(summe(gewonnen)) || "–"],
     ["Büros angeschrieben", S.bueros.filter((b) => !["Neu", "Brief geplant"].includes(b.status)).length],
   ];
+  if (window.Z && Z.zeiten.length) {
+    const ws = wocheStart(0);
+    kacheln.splice(5, 0, ["Stunden diese Woche", zStd(Z.zeiten.filter((z) => new Date(z.beginn) >= ws).reduce((s, z) => s + zMin(z), 0)), "", false, "zeit"]);
+  }
+  if (window.G && G.buchungen) {
+    const offenR = G.buchungen.filter((b) => b.art === "einnahme" && b.status === "offen");
+    if (offenR.length) kacheln.splice(6, 0, ["Offene Rechnungen", euro(offenR.reduce((s, b) => s + b.betrag, 0)), "", false, "geld"]);
+  }
   const wt = h.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
-  return `<h2 style="margin:4px 0 12px">Heute, ${wt}</h2>
-    <div class="kacheln">${kacheln.map(([t, z, a, rot]) => `<div class="kachel ${rot && z ? "rot" : ""}" ${a ? `data-a="${a}"` : ""}><b>${z}</b><span>${t}</span></div>`).join("")}</div>
+  const std = new Date().getHours();
+  const gruss = std < 11 ? "Guten Morgen" : std < 18 ? "Hallo" : "Guten Abend";
+  const name = String(S.einst.sig_name || "").split(" ")[0];
+  return `<div class="h-kopf"><h2>${gruss}${name ? ", " + esc(name) : ""}</h2><span class="meta">${wt}</span></div>
+    <div class="kacheln">${kacheln.map(([t, z, a, rot, r]) => `<div class="kachel ${rot && z ? "rot" : ""}" ${a ? `data-a="${a}"` : ""} ${r ? `data-r="${r}"` : ""}><b>${z}</b><span>${t}</span></div>`).join("")}</div>
     <div class="bereiche">${bereiche.map(([t, l, art]) => `<div class="karte bereich"><h3>${t} (${l.length})</h3>
       ${l.length ? l.slice(0, 8).map((x) => art === "t"
         ? `<div class="zeile" data-todo="1">${esc(x.titel)} <span class="meta">${x.projekt ? "· # " + esc(x.projekt) : ""}${aFaellig(x) < h ? " · überfällig" : ""}</span></div>`
@@ -311,6 +345,7 @@ function heuteHtml() {
 }
 function heuteBinden() {
   document.querySelectorAll(".kachel[data-a]").forEach((k) => k.onclick = () => { S.ansicht = k.dataset.a; S.reiter = "auftraege"; render(); });
+  document.querySelectorAll(".kachel[data-r]").forEach((k) => k.onclick = () => geheZu(k.dataset.r));
   document.querySelectorAll(".zeile[data-t]").forEach((z) => z.onclick = () => zeigeTreffer(z.dataset.t));
   document.querySelectorAll(".zeile[data-b]").forEach((z) => z.onclick = () => zeigeBuero(z.dataset.b));
   document.querySelectorAll(".zeile[data-todo]").forEach((z) => z.onclick = () => { S.reiter = "todos"; S.aAnsicht = "heute"; localStorage.setItem("reiter", "todos"); render(); });
@@ -379,6 +414,8 @@ function detail() {
       ${d.link ? `<button class="btn haupt" id="link">Bekanntmachung öffnen</button>` : ""}
       ${e ? `<button class="btn" id="entwurf">Anfrage-Entwurf</button>` : ""}
       ${d.gewinner ? `<button class="btn" id="zumbuero">Gewinner-Büro</button>` : ""}
+      <button class="btn" id="alstodo" title="Aufgabe zu diesem Auftrag anlegen">＋ To-do</button>
+      <button class="btn" id="zeitlos" title="Zeiterfassung für diesen Auftrag starten">⏱ Zeit starten</button>
     </div>
     <div class="reihe">
       <div class="feld"><label>Status</label><select id="status">${STATUS.map((s) => `<option ${s === d.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
@@ -429,6 +466,8 @@ function detail() {
       ändern({ status: "Angefragt", wiedervorlage: iso(plusTage(7)) }, `Status: ${d.status} → Angefragt`).then(detail);
     }
   };
+  $("#alstodo").onclick = () => window.todoZu && todoZu(d.titel, "t:" + d.id);
+  $("#zeitlos").onclick = () => window.zeitStarten && zeitStarten({ projekt: d.titel.slice(0, 80), bezug: "t:" + d.id });
   $("#status").onchange = (ev) => statusSetzen(ev.target.value, false);
   $("#gut").onclick = () => statusSetzen("Interessant", true);
   $("#schlecht").onclick = async () => { await statusSetzen("Passt nicht", false); $("#grund") && $("#grund").focus(); };
@@ -557,6 +596,7 @@ function bDetail() {
       <button class="btn" id="bmail">Antwort-Mail</button>
       ${b.web ? `<button class="btn" id="bweb">Website</button>` : ""}
       <button class="btn" id="bsuche">Im Web suchen</button>
+      <button class="btn" id="btodo">＋ To-do</button>
       ${b.telefon ? `<a class="btn" href="tel:${esc(b.telefon.replace(/[^\d+]/g, ""))}">Anrufen</a>` : ""}
     </div>
     ${BFELDER.map(([k, t]) => `<div class="feld"><label>${t}</label><input data-k="${k}" value="${esc(b[k] || "")}"></div>`).join("")}
@@ -586,6 +626,7 @@ function bDetail() {
     mailto(b.mail, "Re: Ihre Nachricht – Zusammenarbeit", `Guten Tag${b.ansprechpartner ? " " + b.ansprechpartner : ""},\n\ndanke für Ihre Rückmeldung. Damit ich Ihnen ein Angebot machen kann, schicken Sie mir bitte:\n- die Pläne (DWG, PDF oder IFC),\n- Stadt/Netzbetreiber (Entwässerung) bzw. Gebäudeart und Standort (Heizlast),\n- Ihren Wunschtermin.\n\nSie bekommen das Angebot innerhalb von 24 Stunden.\n\nViele Grüße\n${a.name}\n${a.telefon}`);
   };
   if ($("#bweb")) $("#bweb").onclick = () => oeffnen(/^https?:/.test(b.web) ? b.web : "https://" + b.web);
+  $("#btodo").onclick = () => window.todoZu && todoZu("Nachfassen: " + b.name, "b:" + b.id);
   $("#bsuche").onclick = () => oeffnen("https://www.google.com/search?q=" + encodeURIComponent(`${b.name} ${b.ortname || ""} Impressum`));
   $("#bloeschen").onclick = async () => {
     if (!confirm(`„${b.name}“ wirklich löschen?`)) return;
@@ -874,7 +915,8 @@ async function start() {
   try { await laden(); }
   catch (e) { if (!/anmelden/i.test(e.message)) $("#app").innerHTML = `<p class="laden">Fehler: ${esc(e.message)}</p>`; return; }
   render();
+  if (window.nachStart) nachStart();
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-start();
+// start() wird am Ende von pro.js aufgerufen, wenn alle Teile geladen sind

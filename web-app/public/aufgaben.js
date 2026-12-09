@@ -195,6 +195,7 @@ function aZeile(a) {
         ${a.notiz ? `<span title="${esc(a.notiz.slice(0, 200))}">📝</span>` : ""}
         ${a.prioritaet < 4 ? `<span style="color:${farbe}">${pt}</span>` : ""}
         ${a.projekt && !S.aAnsicht.startsWith("p:") ? `<span># ${esc(a.projekt)}</span>` : ""}
+        ${a.bezug ? `<span class="a-bezug" data-bezug="${esc(a.bezug)}" title="Zugehörigen Eintrag öffnen">↗ ${a.bezug.startsWith("b:") ? "Büro" : "Auftrag"}</span>` : ""}
         ${a.erledigt && a.erledigt_am ? `<span>erledigt ${de(datum(a.erledigt_am))}</span>` : ""}
       </div>
     </div>
@@ -235,7 +236,11 @@ function aBinden(box) {
   box.querySelectorAll(".a-zeile").forEach((z) => {
     const a = S.aufgaben.find((x) => x.id === z.dataset.id);
     $(".a-haken", z).onclick = (e) => { e.stopPropagation(); aAbhaken(a, z); };
-    $(".a-text", z).onclick = () => aBearbeiten(a);
+    $(".a-text", z).onclick = (e) => {
+      const bz = e.target.closest("[data-bezug]");
+      if (bz) { const v = bz.dataset.bezug; return v.startsWith("b:") ? zeigeBuero(v.slice(2)) : zeigeTreffer(v.slice(2)); }
+      aBearbeiten(a);
+    };
   });
 }
 
@@ -273,7 +278,7 @@ function aRueckgaengig(text, id, vorher) {
 
 function aBearbeiten(a) {
   const prj = aProjekte();
-  const hg = dialog(`<h2>Aufgabe</h2>
+  const hg = dialog(`<h2>${a.id ? "Aufgabe" : "Neue Aufgabe"}</h2>
     <label class="a-feld">Titel<input id="af-titel" value="${esc(a.titel)}"></label>
     <label class="a-feld">Notiz<textarea id="af-notiz" rows="4">${esc(a.notiz || "")}</textarea></label>
     <div class="a-feld">Fällig
@@ -288,7 +293,7 @@ function aBearbeiten(a) {
     </div>
     <div class="a-reihe" style="margin-top:14px">
       <button class="btn haupt" id="af-ok">Speichern</button><button class="btn" id="zu">Abbrechen</button>
-      <span style="flex:1"></span><button class="btn" id="af-loeschen" style="color:var(--rot)">Löschen</button>
+      <span style="flex:1"></span>${a.id ? `<button class="btn" id="af-loeschen" style="color:var(--rot)">Löschen</button>` : ""}
     </div>`, (hg) => {
     hg.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => {
       const d = b.dataset.d;
@@ -300,11 +305,12 @@ function aBearbeiten(a) {
       await aSpeichern(a.id, {
         titel, notiz: $("#af-notiz", hg).value, faellig: $("#af-faellig", hg).value,
         prioritaet: +$("#af-prio", hg).value, projekt: $("#af-projekt", hg).value.trim().replace(/^#/, ""),
-        wiederholung: $("#af-wdh", hg).value,
+        wiederholung: $("#af-wdh", hg).value, ...(a.bezug ? { bezug: a.bezug } : {}),
       });
       hg.remove(); aNeu();
+      if (!a.id) toast("To-do angelegt");
     };
-    $("#af-loeschen", hg).onclick = async () => {
+    if ($("#af-loeschen", hg)) $("#af-loeschen", hg).onclick = async () => {
       if (!confirm("Aufgabe löschen?")) return;
       await speichere("/aufgabe/" + encodeURIComponent(a.id), "DELETE");
       S.aufgaben = S.aufgaben.filter((x) => x.id !== a.id);
@@ -322,7 +328,8 @@ function aNeu() { const el = $("#inhalt"); if (el && S.reiter === "todos") aufga
 function aZahlAktualisieren() {
   const b = document.querySelector('.reiter button[data-r="todos"]'); if (!b) return;
   const n = aHeuteZahl();
-  b.innerHTML = "To-dos" + (n ? `<span class="zahl blau">${n}</span>` : "");
+  b.querySelectorAll(".zahl").forEach((z) => z.remove());
+  if (n) b.insertAdjacentHTML("beforeend", `<span class="zahl blau">${n}</span>`);
   document.querySelectorAll(".a-nav").forEach((x) => {
     if (x.dataset.v === "heute") x.innerHTML = "📅 Heute" + (n ? `<span>${n}</span>` : "");
   });

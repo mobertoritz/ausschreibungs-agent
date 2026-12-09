@@ -31,6 +31,10 @@ const SCHEMA = [
      datum TEXT DEFAULT '', bezahlt_am TEXT DEFAULT '', nummer TEXT DEFAULT '', partner TEXT DEFAULT '',
      beschreibung TEXT DEFAULT '', kategorie TEXT DEFAULT '', betrag REAL DEFAULT 0, ust REAL DEFAULT 0,
      status TEXT DEFAULT 'offen', notiz TEXT DEFAULT '', beleg TEXT DEFAULT '', angelegt TEXT, geaendert TEXT)`,
+  // Zeiterfassung: laufende Uhr = Eintrag ohne ende. bezug = Treffer-ID ("t:…") oder Büro-ID ("b:…")
+  `CREATE TABLE IF NOT EXISTS zeiten (id TEXT PRIMARY KEY, beginn TEXT DEFAULT '', ende TEXT DEFAULT '',
+     minuten REAL DEFAULT 0, projekt TEXT DEFAULT '', beschreibung TEXT DEFAULT '', bezug TEXT DEFAULT '',
+     bereich TEXT DEFAULT 'planung', stundensatz REAL DEFAULT 0, abgerechnet TEXT DEFAULT '', angelegt TEXT, geaendert TEXT)`,
 ];
 let schemaFertig = false;
 
@@ -40,6 +44,7 @@ const AUFGABE_FELDER = ["titel", "notiz", "projekt", "faellig", "prioritaet", "w
   "bezug", "reihenfolge"];
 const BUCHUNG_FELDER = ["art", "bereich", "datum", "bezahlt_am", "nummer", "partner", "beschreibung", "kategorie",
   "betrag", "ust", "status", "notiz", "beleg"];
+const ZEIT_FELDER = ["beginn", "ende", "minuten", "projekt", "beschreibung", "bezug", "bereich", "stundensatz", "abgerechnet"];
 const BEARB_FELDER = ["status", "notiz", "grund", "wiedervorlage", "gelesen", "auftragswert"];
 
 export default {
@@ -124,6 +129,18 @@ async function api(request, env, url) {
     if (m === "PUT") return json(await buchungenSpeichern(env, [{ ...body, id }]));
     if (m === "DELETE") {
       await env.DB.prepare("DELETE FROM buchungen WHERE id=?").bind(id).run();
+      return json({ ok: true });
+    }
+  }
+  if (pfad === "/zeiten" && m === "GET") {
+    return json({ zeiten: (await env.DB.prepare("SELECT * FROM zeiten ORDER BY beginn DESC").all()).results });
+  }
+  if (pfad === "/zeiten" && m === "POST") return json(await zeitSpeichern(env, "", body));
+  if ((r = pfad.match(/^\/zeit\/(.+)$/))) {
+    const id = dec(r[1]);
+    if (m === "PUT") return json(await zeitSpeichern(env, id, body));
+    if (m === "DELETE") {
+      await env.DB.prepare("DELETE FROM zeiten WHERE id=?").bind(id).run();
       return json({ ok: true });
     }
   }
@@ -263,6 +280,28 @@ async function aufgabeSpeichern(env, id, body) {
     await env.DB.prepare(`INSERT INTO aufgaben (id, ${k.join(", ")}) VALUES (?${", ?".repeat(k.length)})`).bind(id, ...k.map((x) => f[x])).run();
   }
   return { ok: true, aufgabe: await env.DB.prepare("SELECT * FROM aufgaben WHERE id=?").bind(id).first() };
+}
+
+// Zeiteintrag anlegen (ohne id) oder ändern. Gibt den gespeicherten Eintrag zurück.
+async function zeitSpeichern(env, id, body) {
+  const f = {};
+  for (const k of ZEIT_FELDER) {
+    if (!(k in (body || {})) || body[k] == null) continue;
+    f[k] = k === "minuten" || k === "stundensatz" ? Math.max(0, Number(body[k]) || 0) : String(body[k]).slice(0, 2000);
+  }
+  f.geaendert = jetzt();
+  const vorhanden = id && (await env.DB.prepare("SELECT id FROM zeiten WHERE id=?").bind(id).first());
+  if (vorhanden) {
+    const k = Object.keys(f);
+    await env.DB.prepare(`UPDATE zeiten SET ${k.map((x) => x + "=?").join(", ")} WHERE id=?`).bind(...k.map((x) => f[x]), id).run();
+  } else {
+    id = id || "z|" + crypto.randomUUID().slice(0, 13);
+    f.angelegt = f.geaendert;
+    if (!f.beginn) f.beginn = f.geaendert;
+    const k = Object.keys(f);
+    await env.DB.prepare(`INSERT INTO zeiten (id, ${k.join(", ")}) VALUES (?${", ?".repeat(k.length)})`).bind(id, ...k.map((x) => f[x])).run();
+  }
+  return { ok: true, zeit: await env.DB.prepare("SELECT * FROM zeiten WHERE id=?").bind(id).first() };
 }
 
 // Buchungen anlegen oder ändern (auch Sammel-Import). Ohne id: neue Buchung.
