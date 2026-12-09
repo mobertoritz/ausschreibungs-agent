@@ -82,9 +82,11 @@ EOF2
   tippe "+ Ausgabe" || { for i in 1 2 3 4; do adb shell input swipe $((B / 2)) $((H * 3 / 10)) $((B / 2)) $((H * 8 / 10)) 300; done; tippe "+ Ausgabe"; } || fehler "Knopf + Ausgabe"
   sleep 2
   feld 1 && adb shell input text "Handytest"
+  adb shell input keyevent KEYCODE_BACK; sleep 1
   feld 4 && adb shell input text "12,50"
-  adb shell input keyevent KEYCODE_BACK
+  adb shell input keyevent KEYCODE_BACK; sleep 1
   foto 15-ausgabe 1
+  adb shell input swipe $((B / 2)) $((H * 8 / 10)) $((B / 2)) $((H * 2 / 10)) 300; sleep 1
   tippe "Speichern" || fehler "Speichern der Ausgabe"
   sleep 4
   curl -s $S/api/buchungen -H "Authorization: Bearer $TOKEN" > buch2.json

@@ -150,14 +150,14 @@ fun AppOberflaeche(m: AppModel) {
                         selected = reiter == nr,
                         onClick = { reiter = nr },
                         icon = { Icon(icon, contentDescription = name) },
-                        label = { Text(name) },
+                        label = { Text(name, fontSize = 11.sp, maxLines = 1, softWrap = false) },
                     )
                 }
                 NavigationBarItem(
                     selected = reiter == 4,
                     onClick = { reiter = 4 },
                     icon = { Text("€", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
-                    label = { Text("Geld") },
+                    label = { Text("Geld", fontSize = 11.sp, maxLines = 1) },
                 )
             }
         },

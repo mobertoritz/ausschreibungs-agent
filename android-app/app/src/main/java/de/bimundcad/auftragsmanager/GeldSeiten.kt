@@ -93,7 +93,7 @@ fun GeldSeite(m: AppModel, onBuchung: (id: String?, art: String) -> Unit) {
                     Auswahl(if (nz) "zahlung" else "rechnung", listOf("rechnung", "zahlung"),
                         anzeige = { if (it == "zahlung") "nach Zahlungseingang" else "nach Rechnungsdatum" }) { m.geldBasisSetzen(it == "zahlung") }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                     Button(onClick = { onBuchung(null, "einnahme") }) { Text("+ Rechnung") }
                     OutlinedButton(onClick = { onBuchung(null, "ausgabe") }) { Text("+ Ausgabe") }
                     TextButton(onClick = { drucken(c as Activity, euerHtml(alle, jahr), "EÜR $jahr") }) { Text("EÜR $jahr") }
@@ -185,7 +185,7 @@ private fun MonatsBalken(liste: List<Buchung>, nachZahlung: Boolean) {
             proMonat.forEach { werte ->
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
                     val gesamt = werte.values.sum()
-                    if (gesamt > 0) Text(kurz(gesamt), fontSize = 8.sp, color = Grau, maxLines = 1, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    if (gesamt > 0) Text(kurz(gesamt), fontSize = 8.sp, color = Grau, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.CenterHorizontally))
                     werte.entries.reversed().forEach { (k, v) ->
                         if (v > 0) Box(
                             Modifier.fillMaxWidth().height((110 * v / max).dp.coerceAtLeast(2.dp))
@@ -206,7 +206,7 @@ private fun MonatsBalken(liste: List<Buchung>, nachZahlung: Boolean) {
     }
 }
 
-private fun kurz(v: Double) = if (v >= 1000) String.format(java.util.Locale.GERMANY, "%.1f T€", v / 1000) else "${v.toInt()} €"
+private fun kurz(v: Double) = if (v >= 1000) String.format(java.util.Locale.GERMANY, "%.1fT", v / 1000) else "${v.toInt()}"
 
 @Composable
 private fun KuKarte(umsatz: Double, vorjahr: Double, jahr: Int) {
