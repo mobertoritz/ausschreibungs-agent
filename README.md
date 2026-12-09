@@ -73,10 +73,7 @@ Jeder Eintrag zeigt Link, Auftraggeber, Kategorie, Punkte, Frist, Quelle und die
 
 ## Anfrage-Entwürfe
 
-Bei **Zuschlägen** und **Vorinformationen** steht ein Knopf **„Anfrage-Entwurf öffnen“**. Ein Klick öffnet dein Mailprogramm mit Empfänger, Betreff und Text. Du prüfst und sendest selbst, der Agent verschickt nichts an Dritte.
-
-- Die Mustertexte stehen in der Datei des Fachgebiets (`vorlagen`), die Signatur in `gemeinsam.js` (`absender`). Namen und Telefonnummer erst eintragen, wenn das Repository privat ist.
-- Bei echten Ausschreibungen gibt es keinen Entwurf: Angebote und Fragen laufen dort über die Vergabeplattform.
+Der Knopf „Anfrage-Entwurf öffnen“ ist **ausgeschaltet** (`mailEntwuerfe: false` in `src/regeln/gemeinsam.js`). Werbe-Mails an Firmen ohne deren vorherige Einwilligung sind nach UWG § 7 unzulässig, auch zwischen Firmen. Gewinner von Zuschlägen sprichst du besser per Brief oder Anruf an, Vorlagen dafür gibt es in der Desktop-App. Bei echten Ausschreibungen laufen Angebote und Fragen ohnehin über die Vergabeplattform.
 
 ## Heizlast: gut zu wissen
 
