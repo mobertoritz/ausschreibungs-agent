@@ -314,7 +314,7 @@ fun AuftragDetail(m: AppModel, id: String, onBuero: (String) -> Unit, onWeg: () 
                 entwurfText()?.let { (e, text) -> kopieren(c, "An: ${e.an}\nBetreff: ${e.betreff}\n\n$text", "Entwurf kopiert") }
             }) { Text("Entwurf kopieren") }
             TextButton(onClick = {
-                val a = m.aufgabeSpeichern(Aufgabe(id = "", titel = t.titel.take(80), projekt = "Aufträge", bezug = id,
+                val a = m.aufgabeSpeichern(Aufgabe(id = "", titel = t.titel.take(80), projekt = "Aufträge", bezug = "t:$id",
                     faellig = LocalDate.now().plusDays(1).toString(), prioritaet = 2))
                 onAufgabe(a.id)
             }) { Text("+ To-do") }

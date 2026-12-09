@@ -253,9 +253,14 @@ fun AufgabeSeite(m: AppModel, id: String, onAuftrag: (String) -> Unit, onWeg: ()
         if (projekte.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             projekte.filter { it != projekt }.forEach { p -> TextButton(onClick = { projekt = p }) { Text("# $p", fontSize = 13.sp) } }
         }
-        if (a.bezug.isNotEmpty() && m.eintrag(a.bezug) != null) {
-            TextButton(onClick = { onAuftrag(a.bezug) }) { Text("Zum Auftrag: ${m.eintrag(a.bezug)!!.titel}", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        // Bezug wie in der Web-App: "t:<Treffer-ID>" oder "b:<Büro-ID>" (alte App-Version: nur die Treffer-ID)
+        val tid = if (a.bezug.startsWith("t:")) a.bezug.drop(2) else a.bezug
+        val auftrag = m.eintrag(tid)
+        val buero = if (a.bezug.startsWith("b:")) m.buero(a.bezug.drop(2)) else null
+        if (auftrag != null) TextButton(onClick = { onAuftrag(auftrag.id) }) {
+            Text("Zum Auftrag: ${auftrag.titel}", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (buero != null) Text("Gehört zum Büro: ${buero.name}", fontSize = 13.sp, color = Grau, modifier = Modifier.padding(top = 6.dp))
         if (a.erledigt && a.erledigtAm.isNotEmpty()) Text("Erledigt am ${de(alsDatum(a.erledigtAm))}", color = Grau, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { texteSpeichern(); onWeg() }) { Text("Fertig") }
