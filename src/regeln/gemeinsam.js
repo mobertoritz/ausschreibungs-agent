@@ -33,7 +33,12 @@ export const GEMEINSAM = {
     arbeitgeberMinus: [
       "personal", "zeitarbeit", "arbeitnehmerüberlassung", "recruit", "consult gmbh",
       "\\bhays\\b", "brunel", "ferchau", "randstad", "adecco", "manpower", "dis ag",
-      "gulp", "orizon", "jobactive", "headhunt", "akkurat", "talent",
+      "gulp", "orizon", "jobactive", "headhunt", "akkurat", "talent", "hrxperts",
+      "\\bhr\\b", "jobs gmbh", "engineering people", "solcom",
+      // Behörden stellen Personal ein, vergeben aber keine freien Unteraufträge
+      "^stadt\\b", "stadtverwaltung", "^land\\b", "landtag", "^kreis\\b", "kreisverwaltung",
+      "gemeinde", "bezirksregierung", "landesbetrieb", "bundesamt", "bundesanstalt",
+      "städtisches", "landschaftsverband", "ministerium", "universität", "hochschule",
     ],
   },
 

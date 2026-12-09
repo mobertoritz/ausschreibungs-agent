@@ -313,14 +313,6 @@ async function holeJobs(R) {
       if (!res.ok) throw new Error(versuche.join(" | "));
       const data = await res.json();
       const roh = data.ergebnisliste || data.stellenangebote || data.stellenAngebote || data.ergebnisse || [];
-      if (!roh.length && !holeJobs.gemeldet) {
-        holeJobs.gemeldet = true;
-        console.log("Jobbörse Antwort-Aufbau:", JSON.stringify(data).slice(0, 600));
-      }
-      if (roh.length && !holeJobs.beispiel) {
-        holeJobs.beispiel = true;
-        console.log("Jobbörse Beispiel-Eintrag:", JSON.stringify(roh[0]).slice(0, 2500));
-      }
       for (const j of roh) {
         const refnr = j.refnr || j.referenznummer || j.stellenangebotsId || j.id;
         if (!refnr || out.has(refnr)) continue;

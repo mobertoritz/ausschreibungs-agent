@@ -59,7 +59,8 @@ export default {
     woerter: [
       "bim-management", "bim-manager", "bim-gesamtkoordination",
       "bim-gesamtkoordinator", "bim-koordination", "bim-koordinator",
-      "informationsmanagement", "bim-beratung",
+      "informationsmanagement", "bim-beratung", "bim manager", "bim-projektleiter",
+      "bim projektleiter", "bim-koordinator", "bim koordinator", "bim-management",
     ],
   },
 
