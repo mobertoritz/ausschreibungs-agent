@@ -21,6 +21,10 @@ Er läuft komplett auf **GitHub Actions**, kostenlos. Ein Server oder Cloudflare
 
 ## Quellen
 
+**Stand 09.12.2026:** Offene Ausschreibungen sind ausgeblendet (`arten` in `src/regeln/gemeinsam.js`). Die Mail zeigt nur **Zuschläge** (Gewinner-Büros/GUs) und **Stellenanzeigen** von Büros und Firmen, die Planer/Zeichner suchen.
+
+- **Jobbörse der Bundesagentur für Arbeit** (öffentliche Such-API): Stellenanzeigen im Umkreis von 100 km um Köln, Personalvermittler und Behörden werden aussortiert. Suchbegriffe je Fachgebiet in `jobSuche`.
+
 - **TED** (EU-Amtsblatt, EU-weite Ausschreibungen aus Deutschland), offizielle Such-API.
 - **service.bund.de** (Bundesbehörden, auch BImA), RSS-Feed.
 - **oeffentlichevergabe.de** (zentraler Bekanntmachungsservice, auch Länder und Kommunen), täglicher Open-Data-Export.
