@@ -15,6 +15,8 @@ Er läuft komplett auf **GitHub Actions**, kostenlos. Ein Server oder Cloudflare
 | `.github/workflows/agent.yml` | Wann er läuft, welche Quellen und Profile aktiv sind. |
 | `src/worker.js` | Das Programm (Daten holen, bewerten, Mail bauen). |
 | `daten/gesehen.json` | Liste der schon gemeldeten Bekanntmachungen (pflegt der Agent selbst). |
+| `daten/treffer.json` | Die Treffer der letzten 45 Tage für die Desktop-App (pflegt der Agent selbst). |
+| `desktop-app/` | **Auftragsmanager**: Programm für deinen Computer zum Bearbeiten der Treffer. Anleitung: [desktop-app/README.md](desktop-app/README.md) |
 
 ## Quellen
 
@@ -49,6 +51,7 @@ Geheimnisse sind auch bei einem öffentlichen Repository für niemanden sichtbar
    - Unter **Agent starten** steht pro Quelle, wie viele Bekanntmachungen geprüft wurden oder welcher Fehler kam. Diese Zeilen bitte an Claude schicken.
    - Unten bei **Artifacts** kannst du `vorschau` herunterladen (ZIP mit der Mail als HTML-Datei).
 4. Wenn alles passt: nochmal **Run workflow** mit Modus **senden**. Dann kommen die Mails.
+5. Modus **nachladen** (optional): holt alle aktuell passenden Bekanntmachungen, auch schon gemeldete, nur in `daten/treffer.json` für die Desktop-App. Keine Mail.
 
 Ab jetzt läuft er automatisch Mo–Fr gegen 6 Uhr (Sommer 7 Uhr; GitHub startet manchmal etwas später).
 
