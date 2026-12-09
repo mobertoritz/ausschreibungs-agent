@@ -111,3 +111,67 @@ main { padding: 12px 14px 90px; }
 /* Login */
 .login { max-width: 360px; margin: 12vh auto; padding: 24px; }
 .login h1 { font-size: 22px; margin-top: 0; }
+
+/* Geld / Buchhaltung */
+.geld-leiste { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.geld-leiste select { padding: 7px 9px; border: 1px solid var(--rand); border-radius: 8px; background: var(--weiss); }
+.segment { display: inline-flex; border: 1px solid var(--rand); border-radius: 8px; overflow: hidden; background: var(--weiss); }
+.segment button { border: 0; background: none; padding: 7px 11px; cursor: pointer; color: var(--text2); display: inline-flex; align-items: center; gap: 5px; }
+.segment button + button { border-left: 1px solid var(--rand); }
+.segment button.an { background: var(--akzent-hell); color: var(--akzent); font-weight: 600; }
+.punkt { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.kachel b { font-variant-numeric: tabular-nums; }
+.diagramme { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.diagramm { padding: 12px 14px; }
+.diagramm.breit { grid-column: 1 / -1; }
+.diagramm h3 { font-size: 15px; margin: 0 0 4px; }
+.legende { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+.legende .linie { display: inline-block; width: 16px; height: 2px; background: #257de0; margin-right: 5px; vertical-align: 3px; }
+.legende .linie.grau { background: repeating-linear-gradient(90deg, #9aa5b1 0 4px, transparent 4px 7px); }
+.g-svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.g-svg .gitter { stroke: #edf0f3; stroke-width: 1; }
+.g-svg .basis { stroke: #b8c0c8; stroke-width: 1; }
+.g-svg .ax { font-size: 11px; fill: var(--text2); }
+.g-svg .wert { font-size: 12px; fill: var(--text); font-weight: 600; }
+.g-svg .kurve { fill: none; stroke: #257de0; stroke-width: 2; stroke-linejoin: round; }
+.g-svg .kurve.grau { stroke: #9aa5b1; stroke-dasharray: 4 3; }
+.g-svg .kpunkt { fill: #257de0; stroke: #fff; stroke-width: 2; }
+.g-tip { position: fixed; z-index: 80; background: var(--weiss); border: 1px solid var(--rand); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.14);
+  padding: 7px 10px; font-size: 13px; pointer-events: none; font-variant-numeric: tabular-nums; }
+.hbalken { display: grid; gap: 6px; margin-top: 6px; }
+.hzeile { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; gap: 8px; align-items: center; font-size: 13px; }
+.hname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hspur { height: 14px; }
+.hfuell { height: 100%; display: flex; gap: 2px; min-width: 3px; }
+.hfuell span { display: block; height: 100%; }
+.hfuell span:last-child { border-radius: 0 4px 4px 0; }
+.hwert { font-variant-numeric: tabular-nums; color: var(--text2); text-align: right; min-width: 64px; }
+.g-tab { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.g-tab td, .g-tab th { padding: 4px 6px; border-bottom: 1px solid var(--hell); text-align: left; }
+.g-tab .z { text-align: right; }
+.g-tab tr.fett td { font-weight: 700; border-top: 2px solid var(--rand); }
+.ku-zahl b { font-size: 22px; color: var(--text); }
+.ku-spur { position: relative; height: 12px; background: var(--hell); border-radius: 6px; margin: 10px 0 4px; }
+.ku-fuell { height: 100%; border-radius: 6px; background: var(--gruen); }
+.ku-fuell.gelb { background: #d69e2e; } .ku-fuell.rot { background: var(--rot); }
+.ku-marke { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text2); }
+.ku-skala { display: flex; justify-content: space-between; font-size: 11px; color: var(--text2); }
+.ku-skala span:nth-child(2) { margin-left: auto; margin-right: 8%; }
+.ku-text { font-size: 14px; margin: 8px 0 4px; }
+.ku-text.rot { color: var(--rot); } .ku-text.gruen { color: var(--gruen); } .ku-text.gelb { color: #975a16; }
+.g-liste .g-zeile { display: flex; gap: 10px; align-items: center; padding: 8px 4px; border-top: 1px solid var(--hell); cursor: pointer; }
+.g-zeile:hover { background: var(--hell); }
+.g-zeile.erledigt { opacity: .5; text-decoration: line-through; }
+.g-zeile .streifen { width: 4px; align-self: stretch; border-radius: 2px; flex: 0 0 4px; }
+.g-haupt { flex: 1; min-width: 0; }
+.g-haupt .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-rechts { text-align: right; }
+.g-rechts .betrag { font-weight: 600; font-variant-numeric: tabular-nums; }
+.g-rechts .chip { cursor: pointer; }
+.eur-block h3 { font-size: 15px; margin: 16px 0 4px; }
+.fahrt { padding: 10px 12px; margin-bottom: 10px; }
+.monate { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
+.monate label { font-size: 12px; color: var(--text2); display: flex; flex-direction: column; }
+.monate input { padding: 5px 6px; border: 1px solid var(--rand); border-radius: 6px; width: 100%; }
+@media (max-width: 600px) { .diagramme { grid-template-columns: 1fr; } .geld-leiste .segment { order: 5; } }
+@media print { .knoepfe { display: none; } }

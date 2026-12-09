@@ -36,6 +36,7 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 - **Aufträge:** alle Treffer mit Status, Wiedervorlage, Auftragswert, Notizen, Gründen für „passt nicht“. Antippen öffnet die Details; nach 👍/👎 springt sie zum nächsten Treffer.
 - **Pipeline:** Interessant → Angefragt → Angebot → Gewonnen → In Arbeit → Abgeschlossen, mit ◀ ▶ weiterschieben.
 - **Büros:** Gewinner aus Zuschlägen und importierte Listen (CSV). Briefe einzeln oder als Serienbrief für die gefilterte Liste (Drucken oder als PDF speichern). Erstkontakt nur per Brief, Mail erst nach Antwort.
+- **Geld:** einfache Buchhaltung, getrennt nach **Planung & Zeichnen** (freiberuflich) und **Boulder-Training** (Kleingewerbe). Rechnungen und Ausgaben erfassen, offene Rechnungen mit einem Tipp als bezahlt markieren, Diagramme (Einnahmen pro Monat, aufgelaufen übers Jahr mit Vorjahr, Kunden, Ausgaben nach Art), Anzeige der Kleinunternehmer-Grenze, **Fahrtkosten- und Homeoffice-Rechner** aus Arbeitstagen, **EÜR-Übersicht je Bereich** zum Drucken, CSV-Import und -Export für Excel. Keine Steuerberatung.
 - Filter nach Fachgebiet, Bundesland, Umkreis um deine PLZ, Sortierung nach PLZ, Entfernung, Frist usw.
 - Kalender-Export (.ics), Excel-Export (CSV), „Feedback für Claude kopieren“.
 - Neue Treffer holt sie Mo–Fr morgens automatisch (nach dem Agenten), sonst Knopf **⟳**.

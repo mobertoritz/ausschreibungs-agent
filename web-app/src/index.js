@@ -21,11 +21,18 @@ const SCHEMA = [
      herkunft TEXT DEFAULT '[]', verlauf TEXT DEFAULT '[]', angelegt TEXT)`,
   `CREATE TABLE IF NOT EXISTS einstellungen (schluessel TEXT PRIMARY KEY, wert TEXT)`,
   `CREATE TABLE IF NOT EXISTS anmeldeversuche (ip TEXT, zeit INTEGER)`,
+  // Buchhaltung: Einnahmen (Rechnungen) und Ausgaben, getrennt nach Bereich
+  `CREATE TABLE IF NOT EXISTS buchungen (id TEXT PRIMARY KEY, art TEXT DEFAULT 'einnahme', bereich TEXT DEFAULT 'planung',
+     datum TEXT DEFAULT '', bezahlt_am TEXT DEFAULT '', nummer TEXT DEFAULT '', partner TEXT DEFAULT '',
+     beschreibung TEXT DEFAULT '', kategorie TEXT DEFAULT '', betrag REAL DEFAULT 0, ust REAL DEFAULT 0,
+     status TEXT DEFAULT 'offen', notiz TEXT DEFAULT '', beleg TEXT DEFAULT '', angelegt TEXT, geaendert TEXT)`,
 ];
 let schemaFertig = false;
 
 const BUERO_FELDER = ["name", "ansprechpartner", "mail", "telefon", "web", "strasse", "ort", "leistung", "bezug",
   "quelle", "quelle_url", "status", "angeschrieben", "wiedervorlage", "notiz"];
+const BUCHUNG_FELDER = ["art", "bereich", "datum", "bezahlt_am", "nummer", "partner", "beschreibung", "kategorie",
+  "betrag", "ust", "status", "notiz", "beleg"];
 const BEARB_FELDER = ["status", "notiz", "grund", "wiedervorlage", "gelesen", "auftragswert"];
 
 export default {
@@ -86,6 +93,18 @@ async function api(request, env, url) {
     if (m === "PUT") return json(await bueroAendern(env, id, body));
     if (m === "DELETE") {
       await env.DB.prepare("DELETE FROM bueros WHERE id=?").bind(id).run();
+      return json({ ok: true });
+    }
+  }
+  if (pfad === "/buchungen" && m === "GET") {
+    return json({ buchungen: (await env.DB.prepare("SELECT * FROM buchungen ORDER BY datum").all()).results });
+  }
+  if (pfad === "/buchungen" && m === "POST") return json(await buchungenSpeichern(env, body.buchungen || []));
+  if ((r = pfad.match(/^\/buchung\/(.+)$/))) {
+    const id = dec(r[1]);
+    if (m === "PUT") return json(await buchungenSpeichern(env, [{ ...body, id }]));
+    if (m === "DELETE") {
+      await env.DB.prepare("DELETE FROM buchungen WHERE id=?").bind(id).run();
       return json({ ok: true });
     }
   }
@@ -200,6 +219,47 @@ async function bueroAendern(env, id, body) {
   if (k.length) await env.DB.prepare(`UPDATE bueros SET ${k.map((x) => x + "=?").join(", ")} WHERE id=?`)
     .bind(...k.map((x) => felder[x]), id).run();
   return { ok: true };
+}
+
+// Buchungen anlegen oder ändern (auch Sammel-Import). Ohne id: neue Buchung.
+// Gleiche Rechnungsnummer im selben Bereich = dieselbe Rechnung (Import doppelt ausführen schadet nicht).
+function buchungSauber(b) {
+  const f = {};
+  for (const k of BUCHUNG_FELDER) if (k in b && b[k] != null) f[k] = k === "betrag" || k === "ust" ? Number(b[k]) || 0 : String(b[k]).slice(0, 2000);
+  if ("art" in f && !["einnahme", "ausgabe"].includes(f.art)) f.art = "einnahme";
+  return f;
+}
+async function buchungenSpeichern(env, liste) {
+  // Wiedererkennen: Rechnungsnummer je Art und Bereich, ohne Nummer an Datum + Partner + Betrag
+  const schl = (x) => x.nummer ? `${x.art || "einnahme"}|${x.bereich || "planung"}|${x.nummer}`
+    : `${x.art || "einnahme"}|${x.datum || ""}|${x.partner || ""}|${Number(x.betrag) || 0}`;
+  const alle = (await env.DB.prepare("SELECT id, art, bereich, nummer, datum, partner, betrag FROM buchungen").all()).results;
+  const ids = new Set(alle.map((x) => x.id));
+  const nachNummer = new Map(alle.map((x) => [schl(x), x.id]));
+  const stmts = [], ergebnis = [];
+  let neu = 0, geaendert = 0;
+  for (const b of liste) {
+    const f = buchungSauber(b || {});
+    let id = b && b.id ? String(b.id) : "";
+    if (!id && (f.nummer || f.datum)) id = nachNummer.get(schl(f)) || "";
+    f.geaendert = jetzt();
+    if (id && ids.has(id)) {
+      geaendert++;
+      const k = Object.keys(f);
+      stmts.push(env.DB.prepare(`UPDATE buchungen SET ${k.map((x) => x + "=?").join(", ")} WHERE id=?`).bind(...k.map((x) => f[x]), id));
+    } else {
+      neu++;
+      id = id || "b|" + crypto.randomUUID().slice(0, 13);
+      ids.add(id);
+      nachNummer.set(schl(f), id);
+      f.angelegt = f.geaendert;
+      const k = Object.keys(f);
+      stmts.push(env.DB.prepare(`INSERT INTO buchungen (id, ${k.join(", ")}) VALUES (?${", ?".repeat(k.length)})`).bind(id, ...k.map((x) => f[x])));
+    }
+    ergebnis.push(id);
+  }
+  for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+  return { ok: true, neu, geaendert, ids: ergebnis };
 }
 
 // Treffer des Agenten übernehmen, Gewinner aus Zuschlägen als Büros merken
