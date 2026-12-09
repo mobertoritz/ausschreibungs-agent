@@ -9,13 +9,14 @@ compatibility_date = "2026-12-01"
 [triggers]
 crons = ["0 5 * * 1-5"]
 
-# Speicher für "schon gemeldet" (Schritt 4 der Anleitung erzeugt die id)
+# Speicher für "schon gemeldet". Ohne id legt Cloudflare ihn beim ersten
+# Hochladen automatisch an und verwendet ihn danach immer wieder.
 [[kv_namespaces]]
 binding = "SEEN"
-id = "HIER_DIE_KV_ID_EINTRAGEN"
 
 [vars]
-MAIL_AN  = "deine-adresse@beispiel.de"   # dieselbe Adresse wie dein Resend-Konto
+# MAIL_AN (deine Adresse) steht NICHT hier, sondern als Geheimnis bei
+# Cloudflare, damit sie nicht öffentlich auf GitHub steht.
 MAIL_VON = "Ausschreibungs-Agent <onboarding@resend.dev>"
 # Quellen: ted, bund, oev  (oev = oeffentlichevergabe.de, braucht Workers Paid)
 QUELLEN  = "ted,bund"

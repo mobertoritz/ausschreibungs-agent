@@ -25,67 +25,51 @@ Deine Domain liegt bei Strato, nicht bei Cloudflare. Den Mailversand von Cloudfl
 
 ---
 
-## Schritt für Schritt
+## Schritt für Schritt (ohne Terminal)
 
-### 1. Node.js installieren (einmalig)
-Lade auf https://nodejs.org die **LTS-Version** herunter und installiere sie mit den Standardeinstellungen.
+Der Code liegt auf GitHub im Repository `ausschreibungs-agent`. Cloudflare holt ihn sich von dort und lädt jede Änderung automatisch hoch.
 
-### 2. Ordner vorbereiten
-Lade den Ordner `ausschreibungs-worker` herunter (oder die ZIP-Datei und entpacke sie), z. B. nach `C:\ausschreibungs-worker`.
-Öffne darin ein Terminal: Im Windows-Explorer in den Ordner gehen, oben in die Adresszeile `cmd` tippen, Enter.
-
-### 3. Bei Cloudflare anmelden
-```
-npx wrangler login
-```
-Beim ersten Mal fragt es, ob `wrangler` installiert werden soll: mit `y` bestätigen. Es öffnet sich der Browser, dort „Allow“ klicken.
-
-### 4. Speicher anlegen
-```
-npx wrangler kv namespace create SEEN
-```
-Die Ausgabe enthält eine Zeile mit `id = "..."` (lange Zeichenkette). Diese id in `wrangler.toml` bei `HIER_DIE_KV_ID_EINTRAGEN` einsetzen (Datei mit dem Editor öffnen).
-
-### 5. Resend einrichten
+### 1. Resend einrichten (Mailversand)
 1. Auf https://resend.com kostenlos registrieren, mit der Mailadresse, an die die Zusammenfassung gehen soll.
-2. Links **API Keys → Create API Key**, Name z. B. „Ausschreibungen“, Berechtigung „Sending access“. Den Schlüssel (beginnt mit `re_`) kopieren. Er wird nur einmal angezeigt.
+2. Links **API Keys → Create API Key**, Name z. B. „Ausschreibungen“, Berechtigung „Sending access“. Den Schlüssel (beginnt mit `re_`) kopieren und kurz in einer Notiz zwischenspeichern. Er wird nur einmal angezeigt.
 
-### 6. Adresse eintragen
-In `wrangler.toml` bei `MAIL_AN` die Adresse deines Resend-Kontos eintragen. `MAIL_VON` bleibt, wie es ist.
+### 2. Cloudflare mit GitHub verbinden
+1. Im Cloudflare-Dashboard links **Workers & Pages** öffnen.
+2. **Create application** klicken, dann **GitHub** wählen (beim ersten Mal bei GitHub anmelden und Cloudflare den Zugriff erlauben).
+3. Das Repository `ausschreibungs-agent` auswählen.
+4. Den Projektnamen auf `ausschreibungs-agent` lassen (muss genau so heißen), sonst nichts ändern, **Save and Deploy** klicken.
+5. Warten, bis der Build grün ist (1–2 Minuten).
 
-### 7. Hochladen
-```
-npx wrangler deploy
-```
-Danach hinterlegst du zwei geheime Werte (sie stehen dann nur verschlüsselt bei Cloudflare, nicht in den Dateien):
-```
-npx wrangler secret put RESEND_API_KEY
-```
-Den Resend-Schlüssel aus Schritt 5 einfügen, Enter.
-```
-npx wrangler secret put RUN_KEY
-```
-Ein beliebiges langes Wort als Passwort für die Vorschau eintippen, Enter.
+### 3. Geheime Werte eintragen
+Im Worker `ausschreibungs-agent` auf **Settings → Variables and Secrets → Add** gehen und drei Einträge anlegen, jeweils Typ **Secret**:
 
-### 8. Testen
-`wrangler deploy` hat eine Adresse ausgegeben, etwa `https://ausschreibungs-agent.DEINNAME.workers.dev`. Im Browser öffnen:
+| Name | Wert |
+|---|---|
+| `RESEND_API_KEY` | der Schlüssel aus Schritt 1 |
+| `MAIL_AN` | deine Mailadresse (dieselbe wie bei Resend) |
+| `RUN_KEY` | ein beliebiges langes Wort, dein Passwort für die Vorschau |
+
+Mit **Deploy** bzw. **Save** bestätigen.
+
+### 4. Testen
+Oben im Worker steht seine Adresse, etwa `https://ausschreibungs-agent.DEINNAME.workers.dev`. Im Browser öffnen:
 
 - **Vorschau** (keine Mail, nichts wird gespeichert):
   `https://ausschreibungs-agent.DEINNAME.workers.dev/vorschau?key=DEIN_RUN_KEY`
 - **Echter Lauf mit Mail:**
   `https://ausschreibungs-agent.DEINNAME.workers.dev/senden?key=DEIN_RUN_KEY`
 
-Unten in der Vorschau steht pro Quelle, wie viele Bekanntmachungen geprüft wurden oder welcher Fehler kam. Wenn dort „FEHLER“ steht, schick mir die Zeile, dann passe ich den Code an.
+Unten in der Vorschau steht pro Quelle, wie viele Bekanntmachungen geprüft wurden oder welcher Fehler kam. Schick mir diese Zeilen, dann passe ich den Code an. Die Änderung geht über GitHub automatisch online.
 
-Ab jetzt läuft der Agent automatisch. Logs siehst du im Dashboard unter **Workers & Pages → ausschreibungs-agent → Logs**.
+Ab jetzt läuft der Agent automatisch Mo–Fr morgens. Logs: im Worker unter **Logs**.
 
----
+**Falls der Build in Schritt 2 rot wird:** Klick auf den fehlgeschlagenen Build, kopier die letzten Zeilen und schick sie mir.
 
 ## Später anpassen
 
-- **Stichwörter/Punkte ändern:** die Regel-Dateien (`src/regeln-bim.js`, `src/regeln-heizlast.js`) bearbeiten, dann wieder `npx wrangler deploy`.
+- **Stichwörter/Punkte ändern:** Sag mir einfach, was du ändern willst. Oder bearbeite die Regel-Dateien (`src/regeln-bim.js`, `src/regeln-heizlast.js`) direkt auf GitHub (Datei öffnen, Stift-Symbol, „Commit changes“). Cloudflare übernimmt die Änderung automatisch.
 - **Zu viele / zu wenige Treffer:** `SCHWELLE_MAIL` in der jeweiligen Regel-Datei hoch- bzw. runtersetzen.
-- **oeffentlichevergabe.de einschalten:** Im Dashboard Workers Paid buchen, in `wrangler.toml` `QUELLEN = "ted,bund,oev"`, dann `npx wrangler deploy`.
+- **oeffentlichevergabe.de einschalten:** Im Dashboard Workers Paid buchen, in `wrangler.toml` `QUELLEN = "ted,bund,oev"`.
 - **Nur ein Profil:** in `wrangler.toml` z. B. `PROFILE = "heizlast"`.
 - **Heizlast-Treffer:** Große Projekte schreiben die Heizlast selten einzeln aus, sie steckt in der „TGA-Planung“ oder „Fachplanung Heizung/HLS“. Deshalb sucht das Profil auch danach. Am wertvollsten sind die **Zuschläge**: Das Büro, das die TGA-Planung gewonnen hat, ist dein möglicher Auftraggeber für die Heizlastberechnungen.
 - **Keine Mail an leeren Tagen:** `LEERE_MAIL = "nein"`.
@@ -103,7 +87,7 @@ Jeder Eintrag zeigt Link, Auftraggeber, Kategorie, Punkte, Frist, Quelle und wel
 
 Bei **Zuschlägen** (Mail an das Gewinner-Büro, Angebot als Subunternehmer) und **Vorinformationen** (Interesse beim Auftraggeber anmelden) steht in der Mail ein Knopf **„Anfrage-Entwurf öffnen“**. Ein Klick öffnet dein Mailprogramm mit Empfänger, Betreff und Text. Du prüfst und sendest selbst, der Agent verschickt nichts.
 
-- Die Texte und deine Signatur stehen unten in die Regel-Dateien (`src/regeln-bim.js`, `src/regeln-heizlast.js`) (`ABSENDER`, `VORLAGEN`). Trag dort deinen Namen und deine Telefonnummer ein.
+- Die Texte und deine Signatur stehen unten in die Regel-Dateien (`src/regeln-bim.js`, `src/regeln-heizlast.js`) (`ABSENDER`, `VORLAGEN`). Trag dort deinen Namen und deine Telefonnummer ein, sobald das Repository privat ist.
 - Bei echten Ausschreibungen gibt es keinen Entwurf, weil Angebote und Fragen dort über die Vergabeplattform laufen müssen.
 - Der Knopf öffnet das Mailprogramm, das auf deinem Gerät als Standard eingestellt ist (z. B. Outlook, Thunderbird oder Mail auf dem Handy).
 
