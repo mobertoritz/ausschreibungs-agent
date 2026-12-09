@@ -63,7 +63,10 @@ import java.time.LocalDate
 // ======================= Heute =======================
 
 @Composable
-fun HeuteSeite(m: AppModel, onAuftrag: (String) -> Unit, onBuero: (String) -> Unit, onEinstellungen: () -> Unit) {
+fun HeuteSeite(
+    m: AppModel, onAuftrag: (String) -> Unit, onBuero: (String) -> Unit, onEinstellungen: () -> Unit,
+    onAufgabe: (String) -> Unit = {}, onTodos: () -> Unit = {},
+) {
     val t = m.treffer
     val offen = t.filter { !it.erledigt }
     val heute = LocalDate.now()
@@ -117,6 +120,11 @@ fun HeuteSeite(m: AppModel, onAuftrag: (String) -> Unit, onBuero: (String) -> Un
             items(liste.take(10), key = { titel + it.id }) { x -> TrefferKarte(m, x, zusatz(x)) { onAuftrag(x.id) } }
             if (liste.size > 10) item { Text("… und ${liste.size - 10} weitere unter „Aufträge“", color = Grau, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp)) }
         }
+        val todos = m.aufgaben.filter { it.heute }.sortedWith(compareBy({ it.faelligD }, { it.prioritaet }))
+        item { Abschnitt("To-dos für heute", todos.size) }
+        if (todos.isEmpty()) item { Text("Nichts zu tun.", color = Grau, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp)) }
+        items(todos.take(10), key = { "a" + it.id }) { a -> AufgabeZeile(m, a) { onAufgabe(a.id) } }
+        if (todos.size > 10) item { TextButton(onClick = onTodos) { Text("… alle ${todos.size} unter „To-dos“") } }
         bereich("Wiedervorlagen fällig", offen.filter { it.wvFaellig })
         bereich("Fristen in den nächsten 7 Tagen", offen.filter { it.fristBald }.sortedBy { it.fristDatum })
         bereich("Laufende Projekte", t.filter { it.status in K.PROJEKT })
@@ -232,7 +240,7 @@ fun EigenerAuftragDialog(m: AppModel, onFertig: (String?) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AuftragDetail(m: AppModel, id: String, onBuero: (String) -> Unit, onWeg: () -> Unit) {
+fun AuftragDetail(m: AppModel, id: String, onBuero: (String) -> Unit, onWeg: () -> Unit, onAufgabe: (String) -> Unit = {}) {
     val t = m.eintrag(id)
     val c = LocalContext.current
     if (t == null) {
@@ -305,6 +313,11 @@ fun AuftragDetail(m: AppModel, id: String, onBuero: (String) -> Unit, onWeg: () 
             if (t.entwurf != null) TextButton(onClick = {
                 entwurfText()?.let { (e, text) -> kopieren(c, "An: ${e.an}\nBetreff: ${e.betreff}\n\n$text", "Entwurf kopiert") }
             }) { Text("Entwurf kopieren") }
+            TextButton(onClick = {
+                val a = m.aufgabeSpeichern(Aufgabe(id = "", titel = t.titel.take(80), projekt = "Aufträge", bezug = id,
+                    faellig = LocalDate.now().plusDays(1).toString(), prioritaet = 2))
+                onAufgabe(a.id)
+            }) { Text("+ To-do") }
             if (t.gewinner.isNotEmpty()) {
                 val bid = bueroId(t.gewinner.split(";")[0])
                 if (m.buero(bid) != null) OutlinedButton(onClick = { onBuero(bid) }) { Text("Gewinner-Büro") }

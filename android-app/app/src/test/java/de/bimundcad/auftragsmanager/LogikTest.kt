@@ -141,4 +141,37 @@ class LogikTest {
         assertTrue(html.contains(eur(900.0)))
         assertTrue(html.contains(eur(300.0)))
     }
+
+    @Test fun schnellEingabeWieTodoist() {
+        val h = LocalDate.of(2026, 12, 9) // Mittwoch
+        val a = schnellEingabe("Angebot Müller schicken morgen !1 #Akquise", h)
+        assertEquals("Angebot Müller schicken", a.titel)
+        assertEquals("2026-12-10", a.faellig)
+        assertEquals(1, a.prioritaet)
+        assertEquals("Akquise", a.projekt)
+        assertEquals("2026-12-11", schnellEingabe("Rechnung schreiben freitag", h).faellig)
+        assertEquals("2026-12-24", schnellEingabe("Geschenke 24.12.", h).faellig)
+        assertEquals("2027-01-05", schnellEingabe("Steuer 5.1.", h).faellig)
+        val w = schnellEingabe("Belege sortieren jeden monat", h)
+        assertEquals("monatlich", w.wiederholung); assertEquals("2026-12-09", w.faellig)
+        // "so" und "do" mitten im Satz sind keine Wochentage
+        val s = schnellEingabe("Pläne so ablegen", h)
+        assertEquals("Pläne so ablegen", s.titel); assertEquals("", s.faellig)
+        assertEquals("2026-12-10", schnellEingabe("Anruf am do", h).faellig)
+    }
+
+    @Test fun wiederholung() {
+        val heute = LocalDate.now()
+        assertEquals(heute.plusWeeks(1), naechsterTermin(heute, "woechentlich"))
+        assertTrue(!naechsterTermin(heute.minusDays(10), "taeglich").isBefore(heute))
+        val n = naechsterTermin(heute, "werktags")
+        assertTrue(n.dayOfWeek.value <= 5)
+    }
+
+    @Test fun aufgabeVomServer() {
+        val a = Aufgabe.aus(JSONObject("""{"id":"a|1","titel":"X","prioritaet":1,"erledigt":0,"faellig":"2020-01-01","reihenfolge":17}"""))
+        assertEquals(1, a.prioritaet)
+        assertTrue(a.ueberfaellig)
+        assertEquals(a, Aufgabe.aus(a.json()))
+    }
 }
