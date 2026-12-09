@@ -23,6 +23,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import urllib.error
 import urllib.request
 import webbrowser
 from pathlib import Path
@@ -222,11 +223,29 @@ h1{font-size:20px;margin:0 0 8px}p{color:#94a3b8}button{background:#3b82f6;color
 
 
 def erreichbar(url: str) -> bool:
+    """Nur echte Netzprobleme zählen; jede Antwort des Servers (auch 403/500) heißt: erreichbar."""
+    req = urllib.request.Request(url + "/manifest.webmanifest", headers={"User-Agent": f"Auftragsmanager/{VERSION} (Windows)"})
     try:
-        urllib.request.urlopen(url + "/manifest.webmanifest", timeout=6)
+        urllib.request.urlopen(req, timeout=8)
+        return True
+    except urllib.error.HTTPError:
         return True
     except Exception:  # noqa: BLE001
         return False
+
+
+def bildschirm():
+    """Arbeitsbereich (ohne Taskleiste) in Pixeln, sonst None."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        r = wintypes.RECT()
+        ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)  # SPI_GETWORKAREA
+        return r.right - r.left, r.bottom - r.top
+    except Exception:  # noqa: BLE001
+        return None
 
 
 # ---------------------------------------------------------------------
@@ -274,11 +293,16 @@ def main():
     if "--url" in sys.argv:  # für Tests: andere Adresse
         start_url = sys.argv[sys.argv.index("--url") + 1]
     f = fenster_laden()
+    b = bildschirm()
+    if b:  # nie größer als der Bildschirm, gespeicherte Position nur, wenn sie sichtbar ist
+        f["breite"], f["hoehe"] = min(f["breite"], b[0] - 20), min(f["hoehe"], b[1] - 20)
+        if f.get("x") is not None and not (0 <= f["x"] < b[0] - 100 and 0 <= f.get("y", 0) < b[1] - 100):
+            f.pop("x", None); f.pop("y", None)
     api = Api()
     kw = {"html": OFFLINE_HTML.replace("%URL%", start_url)} if not erreichbar(url) and "--url" not in sys.argv else {"url": start_url}
     w = webview.create_window(
         "Auftragsmanager", width=f["breite"], height=f["hoehe"], x=f.get("x"), y=f.get("y"),
-        min_size=(860, 560), js_api=api, text_select=True, background_color="#0f172a", **kw)
+        min_size=(760, 520), js_api=api, text_select=True, background_color="#0f172a", **kw)
     api.fenster = w
     w.events.closing += lambda: fenster_speichern(w)
     w.events.loaded += lambda: kontextmenue_einschalten(w)
