@@ -225,10 +225,10 @@ function render() {
       <button id="menue" title="Menü">⋮</button>
     </header>
     <nav class="reiter">
-      ${[["heute", "Heute"], ["todos", "To-dos"], ["auftraege", "Aufträge"], ["pipeline", "Pipeline"], ["bueros", "Büros"]]
+      ${[["heute", "Heute"], ["todos", "To-dos"], ["auftraege", "Aufträge"], ["pipeline", "Pipeline"], ["bueros", "Büros"], ["geld", "Geld"]]
         .map(([k, t]) => `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${t}${k === "heute" && n ? `<span class="zahl">${n}</span>` : ""}${k === "todos" && aHeuteZahl() ? `<span class="zahl blau">${aHeuteZahl()}</span>` : ""}</button>`).join("")}
     </nav>
-    ${S.reiter === "heute" || S.reiter === "todos" ? "" : `
+    ${S.reiter === "heute" || S.reiter === "todos" || S.reiter === "geld" ? "" : `
     <div class="filter">
       <input type="search" id="suche" placeholder="Suchen …" value="${esc(S.suche)}">
       ${S.reiter === "auftraege" ? `<select id="ansicht">${ANSICHTEN.map((a) => `<option ${a === S.ansicht ? "selected" : ""}>${a}</option>`).join("")}</select>
@@ -257,6 +257,7 @@ function inhalt() {
   else if (S.reiter === "auftraege") auftraege(el);
   else if (S.reiter === "pipeline") pipeline(el);
   else if (S.reiter === "todos") aufgaben(el);
+  else if (S.reiter === "geld") geld(el);
   else bueros(el);
 }
 
