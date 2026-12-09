@@ -180,8 +180,9 @@ def lade_treffer(url, token=""):
 #  Programmfenster
 # ---------------------------------------------------------------------
 class App(tk.Tk):
-    def __init__(self):
+    def __init__(self, selbsttest=False):
         super().__init__()
+        self.selbsttest = selbsttest
         self.speicher = Speicher(datenordner())
         self.title(f"{APP_NAME} – Ausschreibungen und Aufträge")
         self.geometry(self.speicher.hole("fenster", "1400x820"))
@@ -193,7 +194,8 @@ class App(tk.Tk):
         self.sortierung = ("gefunden_sort", True)  # neueste und beste zuerst
         self._bauen()
         self.neu_laden()
-        self.after(300, self.treffer_holen)
+        if not selbsttest:
+            self.after(300, self.treffer_holen)
 
     # --- Aussehen ---
     def _stil(self):
@@ -777,5 +779,23 @@ class App(tk.Tk):
         self.destroy()
 
 
+def selbsttest():
+    """Startet das Fenster kurz und beendet es wieder (für den automatischen Test beim Bauen)."""
+    try:
+        app = App(selbsttest=True)
+        fehler = []
+        app.report_callback_exception = lambda *a: (fehler.append(a), app.destroy())
+        app.after(500, app.eigener_auftrag)
+        app.after(1500, app.destroy)
+        app.mainloop()
+        sys.exit(2 if fehler else 0)
+    except SystemExit:
+        raise
+    except Exception:
+        sys.exit(1)
+
+
 if __name__ == "__main__":
+    if "--selbsttest" in sys.argv:
+        selbsttest()
     App().mainloop()

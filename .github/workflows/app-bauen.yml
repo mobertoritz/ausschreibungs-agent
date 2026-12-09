@@ -29,6 +29,13 @@ jobs:
       - name: Auftragsmanager.exe bauen
         run: pyinstaller --onefile --windowed --name Auftragsmanager --collect-data sv_ttk desktop-app/auftragsmanager.py
 
+      - name: Selbsttest (Programm startet und schließt sich wieder)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist/Auftragsmanager.exe -ArgumentList "--selbsttest" -Wait -PassThru
+          Write-Host "Exit-Code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { exit 1 }
+
       - name: Unter Releases ablegen
         if: github.event_name != 'pull_request'
         env:
