@@ -24,6 +24,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="false"
+        android:networkSecurityConfig="@xml/netzwerk"
         android:theme="@style/Theme.Auftragsmanager">
         <activity
             android:name=".MainActivity"

@@ -212,11 +212,9 @@ data class Treffer(
     fun tageSeitStatus(): Long {
         for (e in verlauf.asReversed()) {
             if (e.size >= 2 && e[1].startsWith("Status")) {
-                return runCatching {
-                    java.time.temporal.ChronoUnit.DAYS.between(
-                        LocalDateTime.parse(e[0], DE_ZEIT), LocalDateTime.now()
-                    )
-                }.getOrDefault(0L)
+                // "09.12.2026 14:05" (App/Desktop) oder "09.12.2026, 14:05" (Server)
+                val d = alsDatum(e[0]) ?: return 0L
+                return java.time.temporal.ChronoUnit.DAYS.between(d, LocalDate.now())
             }
         }
         return 0L

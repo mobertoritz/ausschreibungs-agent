@@ -171,3 +171,5 @@ fun Kachel(zahl: String, text: String, farbe: Color = Akzent, modifier: Modifier
         Text(text, fontSize = 12.sp, color = Color(0xFF555555), maxLines = 2)
     }
 }
+
+fun wartenText(n: Int) = if (n == 1) "1 Änderung wartet auf Übertragung" else "$n Änderungen warten auf Übertragung"

@@ -76,6 +76,7 @@ fun BueroKarte(m: AppModel, b: Buero, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BuerosSeite(m: AppModel, onBuero: (String) -> Unit, onVorlagen: () -> Unit) {
     val c = LocalContext.current
@@ -110,7 +111,7 @@ fun BuerosSeite(m: AppModel, onBuero: (String) -> Unit, onVorlagen: () -> Unit) 
                 if (m.heimat != null) Auswahl(m.umkreis.toString(), listOf("0", "25", "50", "100", "200", "500"),
                     anzeige = { if (it == "0") "Überall" else "≤ $it km" }) { m.umkreis = it.toInt() }
             }
-            Row(Modifier.padding(horizontal = 6.dp)) {
+            FlowRow(Modifier.padding(horizontal = 6.dp)) {
                 TextButton(onClick = {
                     val kandidaten = liste.filter { it.status == "Neu" || it.status == "Brief geplant" }
                     serie = kandidaten.mapNotNull { b ->

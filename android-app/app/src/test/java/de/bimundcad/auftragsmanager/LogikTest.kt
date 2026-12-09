@@ -99,4 +99,11 @@ class LogikTest {
         val km = entfernungKm(o.plz("45127")!!, o.plz("49074")!!)
         assertTrue(km in 90.0..140.0)
     }
+
+    @Test fun nachfassenMitServerZeitformat() {
+        val vor20 = LocalDate.now().minusDays(20)
+        val text = "%02d.%02d.%d, 10:00".format(vor20.dayOfMonth, vor20.monthValue, vor20.year)
+        val t = Treffer(id = "x", status = "Angefragt", verlauf = listOf(listOf(text, "Status: Neu → Angefragt")))
+        assertEquals(20L, t.tageSeitStatus())
+    }
 }

@@ -81,7 +81,7 @@ fun HeuteSeite(m: AppModel, onAuftrag: (String) -> Unit, onBuero: (String) -> Un
                 val quelle = if (m.mitServer) (if (m.angemeldet) "Gemeinsame Daten (Server)" else "Server: nicht angemeldet")
                 else "Nur auf diesem Handy"
                 Text(
-                    "$quelle · Stand ${m.stand.ifEmpty { "–" }}" + (if (m.warteschlange.isNotEmpty()) " · ${m.warteschlange.size} Änderungen warten auf Übertragung" else ""),
+                    "$quelle · Stand ${m.stand.ifEmpty { "–" }}" + (if (m.warteschlange.isNotEmpty()) " · " + wartenText(m.warteschlange.size) else ""),
                     fontSize = 12.sp, color = Grau
                 )
                 if (m.neueVersion != null) {
@@ -443,8 +443,9 @@ fun PipelineSeite(m: AppModel, onAuftrag: (String) -> Unit) {
                 val karten = m.treffer.filter { it.status == spalte && m.passtFilter(it, mitAnsicht = false) }
                     .sortedBy { it.wvDatum ?: it.fristDatum ?: LocalDate.MAX }
                 val summe = karten.sumOf { alsEuro(it.auftragswert) ?: 0.0 }
+                val breite = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.82f).coerceAtMost(300f).dp
                 Column(
-                    Modifier.width(270.dp).fillMaxHeight().padding(horizontal = 4.dp)
+                    Modifier.width(breite).fillMaxHeight().padding(horizontal = 4.dp)
                         .background(Hell, RoundedCornerShape(8.dp)).padding(6.dp)
                 ) {
                     Text("$spalte (${karten.size})", fontWeight = FontWeight.Bold, color = statusFarbe(spalte))

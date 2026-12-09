@@ -83,6 +83,24 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - run: pip install pillow
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Web-App-Server lokal starten (gleicher Server wie bei Cloudflare)
+        run: |
+          # web-app/ aus main nehmen; solange sie dort noch nicht ist, aus dem Branch der Web-App
+          if [ ! -d web-app ]; then
+            git fetch --depth=1 origin claude/project-thread-lm4euq && git checkout FETCH_HEAD -- web-app || true
+          fi
+          if [ ! -f web-app/wrangler.jsonc ]; then echo "Keine Web-App gefunden, Server-Test entfällt"; exit 0; fi
+          cd web-app
+          node bauen.mjs || true
+          echo "APP_PASSWORT=test123" > .dev.vars
+          nohup npx --yes wrangler@4 dev --port 8787 --ip 0.0.0.0 > ../wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8787/ && break; sleep 2; done
+          T=$(curl -s -X POST http://127.0.0.1:8787/api/login -H 'content-type: application/json' -d '{"passwort":"test123"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+          curl -s -X POST http://127.0.0.1:8787/api/treffer/holen -H "Authorization: Bearer $T" -H 'content-type: application/json' -d '{}'; echo
+          echo "SERVER_TEST=1" >> "$GITHUB_ENV"
       - name: Emulator starten und App durchklicken
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -91,7 +109,12 @@ jobs:
           arch: x86_64
           disable-animations: true
           working-directory: android-app
-          script: ./pruefen.sh
+          script: |
+            ./pruefen.sh
+            if [ -n "${SERVER_TEST:-}" ]; then ./pruefen-server.sh; fi
+      - name: Server-Protokoll
+        if: always()
+        run: tail -n 60 wrangler.log || true
       - name: Bildschirmfotos
         if: always()
         uses: actions/upload-artifact@v4

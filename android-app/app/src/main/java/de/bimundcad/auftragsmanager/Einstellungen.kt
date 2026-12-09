@@ -79,7 +79,7 @@ fun EinstellungenSeite(m: AppModel, onVorlagen: () -> Unit) {
             if (m.mitServer) OutlinedButton(onClick = { m.serverEntfernen(); adresse = "" }) { Text("Server trennen") }
         }
         if (m.warteschlange.isNotEmpty()) Text(
-            "${m.warteschlange.size} Änderungen warten auf Übertragung.", fontSize = 12.sp, color = Grau,
+            wartenText(m.warteschlange.size) + ".", fontSize = 12.sp, color = Grau,
             modifier = Modifier.padding(top = 4.dp)
         )
 
