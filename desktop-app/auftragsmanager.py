@@ -1106,6 +1106,18 @@ class App(tk.Tk):
         e = self._entwurf()
         if not e:
             return
+        d0 = self.eintrag(self.aktuell)
+        if d0 and d0.get("art") == "Zuschlag" and d0.get("gewinner"):
+            antwort = messagebox.askyesnocancel(
+                APP_NAME, "Werbe-Mails an Firmen ohne vorherige Einwilligung sind unzulässig. Für den Erstkontakt "
+                          "mit dem Gewinner-Büro ist ein Brief der sichere Weg.\n\n"
+                          "Ja = Büro unter „Büros & Akquise“ öffnen und dort einen Brief erstellen\n"
+                          "Nein = trotzdem Mail-Entwurf öffnen (z. B. weil ihr euch schon kennt)")
+            if antwort is None:
+                return
+            if antwort:
+                self.zeige_buero(self.speicher.buero_id(d0["gewinner"].split(";")[0]))
+                return
         href = (f"mailto:{urllib.parse.quote(e['an'])}?subject={urllib.parse.quote(e['betreff'])}"
                 f"&body={urllib.parse.quote(e['text'])}")
         oeffnen(href)
