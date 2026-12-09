@@ -1,0 +1,33 @@
+name: webspace-bilder ansehen
+
+# Nur lesen: sucht Bilder auf dem Strato-Webspace (außer /bimundcad/) und
+# schreibt eine Liste plus kleine Vorschaubilder (Base64) ins Log.
+on:
+  workflow_dispatch:
+
+jobs:
+  ansehen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Werkzeuge installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp imagemagick
+      - name: Bilder herunterladen (nur lesen)
+        env:
+          HOST: ${{ secrets.STRATO_SFTP_HOST }}
+          BENUTZER: ${{ secrets.STRATO_SFTP_BENUTZER }}
+          PASSWORT: ${{ secrets.STRATO_SFTP_PASSWORT }}
+        run: |
+          mkdir -p bilder
+          lftp -e "set sftp:auto-confirm yes; ls -la; mirror --verbose --exclude bimundcad/ --include-glob *.jpg --include-glob *.jpeg --include-glob *.png --include-glob *.webp --include-glob *.JPG --include-glob *.PNG --include-glob *.JPEG . bilder/; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+      - name: Liste und Vorschau
+        run: |
+          cd bilder
+          find . -type f | while read f; do echo "BILDINFO:$f:$(identify -format '%wx%h' "$f[0]" 2>/dev/null):$(stat -c %s "$f")"; done
+          i=0
+          find . -type f -size +15k | head -60 | while read f; do
+            i=$((i+1))
+            convert "$f[0]" -resize 360x360\> -quality 60 /tmp/v.jpg 2>/dev/null || continue
+            echo "VORSCHAU-START:$f"
+            base64 -w 0 /tmp/v.jpg; echo
+            echo "VORSCHAU-ENDE"
+          done
