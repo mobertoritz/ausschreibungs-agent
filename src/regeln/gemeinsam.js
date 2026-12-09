@@ -1,0 +1,66 @@
+// =====================================================================
+//  GEMEINSAME REGELN – gelten für ALLE Fachgebiete.
+//  Die Fach-Stichwörter stehen in den Dateien daneben
+//  (bim.js, heizlast.js, entwaesserung.js).
+//  Keine KI: Jede Bekanntmachung bekommt Punkte für gefundene Wörter.
+//  Groß-/Kleinschreibung ist egal. \\b davor/dahinter = nur ganzes Wort.
+// =====================================================================
+
+// Großprojekt-Wörter (Fachgebiete können sie als Bonus nutzen)
+export const GROSSPROJEKT = [
+  "neubau", "mehrfamilienhaus", "mehrfamilienhäuser", "wohnanlage",
+  "wohnungen", "wohnungsbau", "quartier", "\\bschule\\b", "schulzentrum",
+  "gesamtschule", "gymnasium", "\\bkita\\b", "kindertages", "sporthalle",
+  "turnhalle", "verwaltungsgebäude", "rathaus", "feuerwehr", "krankenhaus",
+  "pflegeheim", "studierendenwohnheim", "wohnheim", "baugebiet",
+  "gewerbegebiet", "parkplatz", "betriebshof"
+];
+
+export const GEMEINSAM = {
+  // Bonus-Punkte für Auftraggeber und Region (gilt für alle Fachgebiete)
+  bonus: [
+    { grund: "Wunsch-Auftraggeber", punkte: 3, woerter: [
+        "bau- und liegenschaftsbetrieb", "\\bblb\\b",
+        "bundesanstalt für immobilienaufgaben", "\\bbima\\b", "liegenschaft",
+        "gebäudemanagement", "immobilienmanagement", "hochbauamt",
+        "landesbetrieb", "wohnungsbaugesellschaft", "wohnungsgesellschaft",
+        "wohnungsgenossenschaft", "bauverein", "stadtentwässerung",
+        "entwässerungsbetrieb", "abwasserbetrieb"
+      ] },
+    { grund: "NRW", punkte: 2, woerter: [
+        "\\bnordrhein-westfalen\\b", "\\bnrw\\b", "\\bdüsseldorf\\b",
+        "\\bköln\\b", "\\bdortmund\\b", "\\bessen\\b", "\\bduisburg\\b",
+        "\\bbochum\\b", "\\bwuppertal\\b", "\\bbielefeld\\b", "\\bbonn\\b",
+        "\\bmünster\\b", "\\baachen\\b", "\\bgelsenkirchen\\b",
+        "\\bmönchengladbach\\b", "\\bkrefeld\\b", "\\boberhausen\\b",
+        "\\bhagen\\b", "\\bhamm\\b", "\\bpaderborn\\b", "\\bsiegen\\b",
+        "\\bdetmold\\b", "\\barnsberg\\b"
+      ] },
+  ],
+
+  // Abzug für Bau-, Liefer- und Betriebsleistungen (dort wird gebaut, nicht geplant)
+  minusPunkte: -4,
+  minus: [
+    "lieferung", "wartung", "montage", "bauarbeiten", "bauleistung", "rohbau",
+    "abbruch", "reinigung", "winterdienst", "catering", "fahrzeug", "möbel",
+    "gerüst", "dachdecker", "malerarbeiten", "estrich", "\\bfenster",
+    "installationsarbeiten", "\\bgewerk\\b"
+  ],
+
+  // CPV-Codes für Bauarbeiten und Waren geben Abzug (45… = Bauarbeiten,
+  // 3…/4… = Waren, 90… = Reinigung/Abwasserbetrieb)
+  cpvMinus: ["03", "09", "1", "3", "4", "90"],
+  cpvMinusPunkte: -6,
+
+  // Wie viele Tage zurück bei TED gesucht wird (Doppelte filtert der Speicher)
+  tedTageZurueck: 3,
+
+  // Deine Signatur unter den Anfrage-Entwürfen
+  // (Name und Telefon erst eintragen, wenn das Repository privat ist)
+  absender: {
+    name: "DEIN NAME",
+    firma: "BIM und CUT",
+    web: "https://bimundcut.de",
+    telefon: "DEINE TELEFONNUMMER",
+  },
+};

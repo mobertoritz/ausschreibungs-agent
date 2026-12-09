@@ -1,6 +1,6 @@
 # Ausschreibungs-Agent
 
-Sucht Montag bis Freitag morgens neue öffentliche Ausschreibungen und schickt **drei Mails**: BIM/CAD-Datenarbeit (bimundcut.de), Heizlast/TGA (heizlast-profi.de) und Entwässerungsgesuche. Er nutzt **keine KI**: Er vergibt Punkte für Stichwörter, Auftraggeber, Region (NRW) und CPV-Codes. Was schon gemeldet wurde, merkt er sich in `daten/gesehen.json`, damit nichts doppelt kommt.
+Sucht Montag bis Freitag morgens neue öffentliche Ausschreibungen und schickt **eine Mail** mit drei Abschnitten: BIM/CAD-Datenarbeit (bimundcut.de), Heizlast/TGA (heizlast-profi.de) und Entwässerungsgesuche. Er nutzt **keine KI**: Er vergibt Punkte für Stichwörter, Auftraggeber, Region (NRW) und CPV-Codes. Was schon gemeldet wurde, merkt er sich in `daten/gesehen.json`, damit nichts doppelt kommt.
 
 Er läuft komplett auf **GitHub Actions**, kostenlos. Ein Server oder Cloudflare ist nicht nötig.
 
@@ -8,9 +8,10 @@ Er läuft komplett auf **GitHub Actions**, kostenlos. Ein Server oder Cloudflare
 
 | Datei | Wozu |
 |---|---|
-| `src/regeln-bim.js` | **Stellschrauben BIM/CAD:** Stichwörter, Punkte, Wunsch-Auftraggeber, CPV-Codes, Schwellen, Mustertexte für Anfragen. |
-| `src/regeln-heizlast.js` | **Stellschrauben Heizlast/TGA**, gleicher Aufbau. |
-| `src/regeln-entwaesserung.js` | **Stellschrauben Entwässerung**, gleicher Aufbau. |
+| `src/regeln/gemeinsam.js` | **Gilt für alle Fachgebiete:** NRW-Städte, Wunsch-Auftraggeber, Abzüge für Bau-/Lieferleistungen, deine Signatur. |
+| `src/regeln/bim.js` | **BIM/CAD:** Stichwörter, CPV-Codes, Schwellen, Mustertexte. |
+| `src/regeln/heizlast.js` | **Heizlast/TGA**, gleicher Aufbau. |
+| `src/regeln/entwaesserung.js` | **Entwässerung**, gleicher Aufbau. |
 | `.github/workflows/agent.yml` | Wann er läuft, welche Quellen und Profile aktiv sind. |
 | `src/worker.js` | Das Programm (Daten holen, bewerten, Mail bauen). |
 | `daten/gesehen.json` | Liste der schon gemeldeten Bekanntmachungen (pflegt der Agent selbst). |
@@ -55,9 +56,10 @@ Ab jetzt läuft er automatisch Mo–Fr gegen 6 Uhr (Sommer 7 Uhr; GitHub startet
 
 ## Später anpassen
 
-- **Stichwörter/Punkte:** Claude sagen, was geändert werden soll. Oder selbst die Regel-Datei auf GitHub öffnen, Stift-Symbol, ändern, **Commit changes**. Gilt ab dem nächsten Lauf.
-- **Zu viele / zu wenige Treffer:** `SCHWELLE_MAIL` in der Regel-Datei hoch- bzw. runtersetzen.
-- **Quelle oder Profil abschalten:** in `.github/workflows/agent.yml` bei `QUELLEN` bzw. `PROFILE`.
+- **Stichwörter/Punkte:** Claude sagen, was geändert werden soll. Oder selbst die Datei in `src/regeln/` auf GitHub öffnen, Stift-Symbol, ändern, **Commit changes**. Gilt ab dem nächsten Lauf.
+- **Zu viele / zu wenige Treffer:** `schwelleMail` in der Datei des Fachgebiets hoch- bzw. runtersetzen.
+- **Quelle oder Fachgebiet abschalten:** in `.github/workflows/agent.yml` bei `QUELLEN` bzw. `PROFILE`.
+- **Wieder eine Mail pro Fachgebiet:** dort `MAIL_EINZELN: "ja"` ergänzen.
 - **Keine Mail an leeren Tagen:** dort `LEERE_MAIL: "nein"`.
 - **Uhrzeit:** `cron` in `agent.yml` (Zeit in UTC, eine Stunde früher als deutsche Winterzeit).
 
@@ -73,7 +75,7 @@ Jeder Eintrag zeigt Link, Auftraggeber, Kategorie, Punkte, Frist, Quelle und die
 
 Bei **Zuschlägen** und **Vorinformationen** steht ein Knopf **„Anfrage-Entwurf öffnen“**. Ein Klick öffnet dein Mailprogramm mit Empfänger, Betreff und Text. Du prüfst und sendest selbst, der Agent verschickt nichts an Dritte.
 
-- Texte und Signatur stehen unten in den Regel-Dateien (`ABSENDER`, `VORLAGEN`). Namen und Telefonnummer erst eintragen, wenn das Repository privat ist.
+- Die Mustertexte stehen in der Datei des Fachgebiets (`vorlagen`), die Signatur in `gemeinsam.js` (`absender`). Namen und Telefonnummer erst eintragen, wenn das Repository privat ist.
 - Bei echten Ausschreibungen gibt es keinen Entwurf: Angebote und Fragen laufen dort über die Vergabeplattform.
 
 ## Heizlast: gut zu wissen

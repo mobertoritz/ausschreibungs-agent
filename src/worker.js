@@ -3,17 +3,40 @@
 //  der Export unten erlaubt alternativ auch Cloudflare Workers)
 //  - holt täglich neue Bekanntmachungen (TED, service.bund.de,
 //    oeffentlichevergabe.de)
-//  - bewertet sie nach festen Regeln aus regeln-bim.js / regeln-heizlast.js (keine KI)
+//  - bewertet sie nach festen Regeln aus src/regeln/ (keine KI)
 //  - merkt sich gemeldete Treffer im KV-Speicher (keine Doppelmeldungen)
 //  - schickt eine Zusammenfassung per Mail
 // =====================================================================
-import * as BIM from "./regeln-bim.js";
-import * as HEIZLAST from "./regeln-heizlast.js";
-import * as ENTWAESSERUNG from "./regeln-entwaesserung.js";
+import { GEMEINSAM } from "./regeln/gemeinsam.js";
+import bim from "./regeln/bim.js";
+import heizlast from "./regeln/heizlast.js";
+import entwaesserung from "./regeln/entwaesserung.js";
 
-// Suchprofile: jedes hat eigene Regeln und bekommt eine eigene Mail.
-// Welche aktiv sind, steht in wrangler.toml bei PROFILE.
-const PROFILE = { bim: BIM, heizlast: HEIZLAST, entwaesserung: ENTWAESSERUNG };
+// Neues Fachgebiet: Datei in src/regeln/ anlegen, oben importieren, hier eintragen
+const FACHGEBIETE = [bim, heizlast, entwaesserung];
+
+// Aus gemeinsamen Regeln + Fachgebiet ein vollständiges Regelwerk bauen
+function regelwerk(f, G) {
+  return {
+    PROFIL: f.name,
+    GRUPPEN: f.stichwoerter,
+    BONUS: [...(f.bonus || []), ...G.bonus],
+    MINUS: { punkte: G.minusPunkte, woerter: [...G.minus, ...(f.minus || [])] },
+    PFLICHT: f.pflicht || [],
+    CPV: f.cpv || [],
+    CPV_PUNKTE: f.cpvPunkte ?? 2,
+    CPV_MINUS: G.cpvMinus,
+    CPV_MINUS_PUNKTE: G.cpvMinusPunkte,
+    SCHWELLE_TOP: f.schwelleTop,
+    SCHWELLE_MAIL: f.schwelleMail,
+    TED_SUCHBEGRIFFE: f.tedSuche,
+    TED_TAGE_ZURUECK: G.tedTageZurueck,
+    ABSENDER: { ...G.absender, ...(f.absender || {}) },
+    VORLAGEN: f.vorlagen || {},
+  };
+}
+// Fachgebiete: welche aktiv sind, steht im Workflow bei PROFILE (leer = alle)
+const PROFILE = Object.fromEntries(FACHGEBIETE.map((f) => [f.id, regelwerk(f, GEMEINSAM)]));
 
 const TED_URL = "https://api.ted.europa.eu/v3/notices/search";
 const BUND_RSS =
@@ -53,7 +76,7 @@ export default {
 // ---------------------------------------------------------------------
 export async function lauf(env, { senden, speichern }) {
   const quellen = (env.QUELLEN || "ted,bund,oev").split(",").map((s) => s.trim());
-  const profile = (env.PROFILE || "bim,heizlast,entwaesserung").split(",").map((s) => s.trim()).filter((p) => PROFILE[p]);
+  const profile = (env.PROFILE || Object.keys(PROFILE).join(",")).split(",").map((s) => s.trim()).filter((p) => PROFILE[p]);
   const heute = new Date();
   const namen = { ted: "TED (EU)", bund: "service.bund.de", oev: "oeffentlichevergabe.de" };
   const fehlertext = (e) => String(e && e.message ? e.message : e).slice(0, 200);
@@ -87,19 +110,20 @@ export async function lauf(env, { senden, speichern }) {
     try { gesehen = (await env.SEEN.get(KV_KEY, "json")) || {}; } catch (_) { gesehen = {}; }
   }
   const tag = heute.toISOString().slice(0, 10);
-  const ergebnis = { anzahl: 0, html: "", mailStatus: "", treffer: {}, protokoll: [] };
+
+  const tedProtokoll = [];
+  const teile = []; // je Fachgebiet: { pid, R, neu, schluessel }
 
   for (const pid of profile) {
     const R = PROFILE[pid];
-    const protokoll = [...protokollGemeinsam];
     let alle = [...gemeinsam];
     if (quellen.includes("ted")) {
       try {
         const liste = await holeTED(heute, R);
-        protokoll.unshift(`${namen.ted}: ${liste.length} Bekanntmachungen geprüft`);
+        tedProtokoll.push(`${namen.ted} (${R.PROFIL}): ${liste.length} Bekanntmachungen geprüft`);
         alle = alle.concat(liste);
       } catch (e) {
-        protokoll.unshift(`${namen.ted}: FEHLER – ${fehlertext(e)}`);
+        tedProtokoll.push(`${namen.ted} (${R.PROFIL}): FEHLER – ${fehlertext(e)}`);
       }
     }
 
@@ -121,38 +145,43 @@ export async function lauf(env, { senden, speichern }) {
       }
     }
 
-    // Schon gemeldete herausfiltern (jedes Profil merkt sich seine eigenen)
+    // Schon gemeldete herausfiltern (jedes Fachgebiet merkt sich seine eigenen)
     const schluessel = (t) => [...t.ids, titelSchluessel(t)].map((k) => `${pid}|${k}`);
     const neu = [...zusammen.values()].filter((t) => !schluessel(t).some((k) => gesehen[k]));
     neu.sort((a, b) => b.punkte - a.punkte);
-
-    const html = baueMail(neu, protokoll, heute, R);
-    const text = baueText(neu, protokoll, R);
-    let mailStatus = `${R.PROFIL}: keine Mail verschickt.`;
-
-    if (senden && (neu.length > 0 || env.LEERE_MAIL !== "nein")) {
-      try {
-        await sendeMail(env, {
-          subject: `${R.PROFIL}-Ausschreibungen: ${neu.length} neue Treffer (${datumDE(heute)})`,
-          html,
-          text,
-        });
-        mailStatus = `${R.PROFIL}: Mail verschickt.`;
-        if (speichern) for (const t of neu) for (const k of schluessel(t)) gesehen[k] = tag;
-      } catch (e) {
-        mailStatus = `${R.PROFIL}: Mail-FEHLER: ${e && e.code ? e.code + " " : ""}${fehlertext(e)}`;
-      }
-    } else if (speichern && senden) {
-      for (const t of neu) for (const k of schluessel(t)) gesehen[k] = tag;
-    }
-
-    console.log(`[${R.PROFIL}]`, protokoll.join(" | "), `| neu: ${neu.length} | ${mailStatus}`);
-    ergebnis.anzahl += neu.length;
-    ergebnis.html += html + `<hr style="margin:32px 0">`;
-    ergebnis.mailStatus += mailStatus + " ";
-    ergebnis.treffer[pid] = neu;
-    ergebnis.protokoll.push(...protokoll.map((z) => `[${R.PROFIL}] ${z}`));
+    teile.push({ pid, R, neu, schluessel });
   }
+
+  const protokoll = [...tedProtokoll, ...protokollGemeinsam];
+  const anzahl = teile.reduce((n, t) => n + t.neu.length, 0);
+  const merken = (liste) => { for (const t of liste) for (const tr of t.neu) for (const k of t.schluessel(tr)) gesehen[k] = tag; };
+  const fertigeMails = env.MAIL_EINZELN === "ja"
+    ? teile.map((t) => ({ teile: [t], betreff: `${t.R.PROFIL}-Ausschreibungen: ${t.neu.length} neue Treffer (${datumDE(heute)})` }))
+    : [{ teile, betreff: `Ausschreibungen ${datumDE(heute)}: ` + teile.map((t) => `${t.R.PROFIL} ${t.neu.length}`).join(" · ") }];
+
+  let mailStatus = "Keine Mail verschickt.";
+  let html = "";
+  for (const m of fertigeMails) {
+    const summe = m.teile.reduce((n, t) => n + t.neu.length, 0);
+    const mHtml = baueGesamtMail(m.teile, protokoll, heute);
+    const mText = m.teile.map((t) => `##### ${t.R.PROFIL} (${t.neu.length}) #####\n` + baueText(t.neu, t.R)).join("\n\n") + "\n\n" + protokoll.join("\n");
+    html += mHtml;
+    if (!senden) continue;
+    if (summe === 0 && env.LEERE_MAIL === "nein") { mailStatus = "Keine neuen Treffer, keine Mail."; continue; }
+    try {
+      await sendeMail(env, { subject: m.betreff, html: mHtml, text: mText });
+      mailStatus = "Mail verschickt.";
+      if (speichern) merken(m.teile);
+    } catch (e) {
+      mailStatus = `Mail-FEHLER: ${e && e.code ? e.code + " " : ""}${fehlertext(e)}`;
+    }
+  }
+
+  console.log(protokoll.join(" | "), `| neu: ${anzahl} | ${mailStatus}`);
+  const ergebnis = {
+    anzahl, html, mailStatus, protokoll,
+    treffer: Object.fromEntries(teile.map((t) => [t.pid, t.neu])),
+  };
 
   if (speichern && env.SEEN) {
     const grenze = new Date(heute.getTime() - MERKEN_TAGE * 864e5).toISOString().slice(0, 10);
@@ -500,24 +529,32 @@ function abschnitte(treffer, R) {
   ];
 }
 
-export function baueMail(treffer, protokoll, heute, R) {
+// Eine Mail mit einem Abschnitt pro Fachgebiet
+export function baueGesamtMail(teile, protokoll, heute) {
+  const farbe = ["#2b6cb0", "#c05621", "#2f855a", "#6b46c1"];
   let h = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">
-<h2 style="margin:0 0 4px">${esc(R.PROFIL)}: Ausschreibungen vom ${datumDE(heute)}</h2>
-<p style="margin:0 0 16px;color:#666">${treffer.length} neue Treffer nach deinen Regeln.</p>`;
+<h2 style="margin:0 0 6px">Ausschreibungen vom ${datumDE(heute)}</h2>
+<p style="margin:0 0 20px;color:#666">${teile.map((t) => `<b>${esc(t.R.PROFIL)}</b>: ${t.neu.length} neu`).join(" &nbsp;·&nbsp; ")}</p>`;
+  teile.forEach((t, i) => { h += baueAbschnitt(t.neu, t.R, farbe[i % farbe.length]); });
+  h += `<p style="color:#999;font-size:12px;margin-top:24px">${protokoll.map(esc).join("<br>")}</p></div>`;
+  return h;
+}
+
+function baueAbschnitt(treffer, R, farbe) {
+  let h = `<h2 style="margin:28px 0 4px;padding:6px 10px;background:${farbe};color:#fff;border-radius:4px;font-size:18px">${esc(R.PROFIL)} (${treffer.length})</h2>`;
+  if (!treffer.length) return h + `<p style="color:#666">Heute nichts Neues.</p>`;
   for (const [titel, liste] of abschnitte(treffer, R)) {
     if (!liste.length) continue;
-    h += `<h3 style="border-bottom:2px solid #2b6cb0;padding-bottom:4px">${titel} (${liste.length})</h3>`;
+    h += `<h3 style="border-bottom:2px solid ${farbe};padding-bottom:4px;margin-top:18px">${titel} (${liste.length})</h3>`;
     for (const t of liste) {
       h += `<div style="margin:0 0 14px">
-<a href="${esc(t.link)}" style="font-weight:bold;color:#2b6cb0">${esc(t.titel)}</a><br>
+<a href="${esc(t.link)}" style="font-weight:bold;color:${farbe}">${esc(t.titel)}</a><br>
 <span>${esc(t.auftraggeber || "Auftraggeber unbekannt")}${t.ort ? " · " + esc(t.ort) : ""}</span><br>
 <span style="color:#666">${esc(t.kategorie)} · ${t.punkte} Punkte · ${esc(t.art)}${t.frist ? " · Frist " + esc(t.frist) : ""}${t.gewinner ? " · Gewinner: " + esc(t.gewinner) : ""} · ${esc(t.quelle)}</span><br>
 <span style="color:#999;font-size:12px">Gefunden: ${esc(t.gruende.join(", "))}</span>${entwurfKnopf(t, R)}
 </div>`;
     }
   }
-  if (!treffer.length) h += `<p>Heute nichts Neues. Der Agent läuft.</p>`;
-  h += `<p style="color:#999;font-size:12px;margin-top:24px">${protokoll.map(esc).join("<br>")}</p></div>`;
   return h;
 }
 
@@ -535,14 +572,14 @@ export function entwurfKnopf(t, R) {
   return `<br><a href="${esc(href)}" style="display:inline-block;margin-top:6px;padding:5px 10px;background:#2b6cb0;color:#fff;border-radius:4px;text-decoration:none;font-size:13px">Anfrage-Entwurf öffnen</a> <span style="color:#999;font-size:12px">${hinweis}</span>`;
 }
 
-function baueText(treffer, protokoll, R) {
+function baueText(treffer, R) {
   let s = "";
   for (const [titel, liste] of abschnitte(treffer, R)) {
     if (!liste.length) continue;
     s += `\n== ${titel} ==\n`;
     for (const t of liste) s += `\n${t.titel}\n${t.auftraggeber} ${t.ort}\n${t.kategorie}, ${t.punkte} Punkte, ${t.art}${t.frist ? ", Frist " + t.frist : ""}\n${t.link}\n`;
   }
-  return (s || "Heute nichts Neues.\n") + "\n" + protokoll.join("\n");
+  return s || "Heute nichts Neues.\n";
 }
 
 function tagDavor(d, n) { return new Date(d.getTime() - n * 864e5).toISOString().slice(0, 10); }

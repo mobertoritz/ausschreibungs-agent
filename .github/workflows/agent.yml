@@ -38,7 +38,8 @@ jobs:
           MAIL_VON: "Ausschreibungs-Agent <onboarding@resend.dev>"
           # Quellen: ted, bund, oev (oeffentlichevergabe.de)
           QUELLEN: "ted,bund,oev"
-          # Suchprofile: bim, heizlast, entwaesserung (je eine eigene Mail)
+          # Fachgebiete: bim, heizlast, entwaesserung (alle in einer Mail;
+          # MAIL_EINZELN: "ja" = eine Mail pro Fachgebiet)
           PROFILE: "bim,heizlast,entwaesserung"
           # "nein" = keine Mail an Tagen ohne Treffer
           LEERE_MAIL: "ja"

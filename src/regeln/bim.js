@@ -1,0 +1,107 @@
+// =====================================================================
+//  FACHGEBIET BIM/CAD – Stichwörter und Vorlagen.
+//  Gemeinsame Regeln (NRW, Auftraggeber, Abzüge, Absender): gemeinsam.js
+// =====================================================================
+
+export default {
+  id: "bim",
+  name: "BIM/CAD",
+
+  // Stichwort-Gruppen = Kategorien in der Mail (Reihenfolge = Vorrang).
+  // "punkte" gilt pro gefundenem Wort, höchstens 3 Wörter je Gruppe zählen.
+  stichwoerter: [
+    {
+      name: "BIM-Datenarbeit (Attribute, OKS, Positionen)",
+      punkte: 4,
+      woerter: [
+        "ortskennzeichnung", "\\boks\\b", "positionsnummer",
+        "anlagenkennzeichnung", "\\baks\\b", "attribuierung", "attributierung",
+        "attribute", "datenpflege", "datenaufbereitung", "raumbuch",
+        "bestandsdaten", "\\bcafm\\b", "\\bifc\\b", "modellprüfung",
+        "modellpruefung", "gebäudedaten", "anlagendaten"
+      ],
+    },
+    {
+      name: "BIM-Management (AIA, BAP, Koordination)",
+      punkte: 3,
+      woerter: [
+        "bim-abwicklungsplan", "abwicklungsplan", "\\bbap\\b", "\\baia\\b",
+        "informationsanforderungen", "bim-management", "bim-manager",
+        "bim-koordination", "bim-gesamtkoordination", "bim-beratung",
+        "bim-gesamtkoordinator", "bim-koordinator"
+      ],
+    },
+    {
+      name: "BIM allgemein",
+      punkte: 3,
+      woerter: [
+        "\\bbim\\b", "building information model", "digitaler zwilling",
+        "digital twin", "openbim", "\\brevit\\b"
+      ],
+    },
+    {
+      name: "CAD / Bestandsdokumentation",
+      punkte: 2,
+      woerter: [
+        "\\bcad\\b", "bestandspläne", "bestandsplaene",
+        "bestandsdokumentation", "bestandserfassung", "planaktualisierung",
+        "revisionspläne", "revisionsunterlagen", "as-built",
+        "digitalisierung von plänen", "aufmaß", "aufmass", "gebäudeaufnahme",
+        "laserscan"
+      ],
+    },
+  ],
+
+  // Zusätzliche Abzüge nur für dieses Fachgebiet
+  minus: [
+    "tiefbau", "elektroinstallation", "heizungsinstallation"
+  ],
+
+  // Passende CPV-Codes (Anfang reicht) geben Bonus
+  cpv: ["71240","71250","7132","71321","71330","71356","71541","723","7224","79999100"],
+  cpvPunkte: 2,
+
+  // Ab wie vielen Punkten: "Zum Prüfen" bzw. "Top-Treffer"
+  schwelleMail: 5,
+  schwelleTop: 8,
+
+  // Diese Begriffe gehen als Suchfilter an TED (EU-Amtsblatt)
+  tedSuche: [
+    "BIM", "\"Building Information Modeling\"", "Ortskennzeichnung",
+    "Anlagenkennzeichnung", "Bestandsdokumentation", "CAFM", "IFC",
+    "Datenaufbereitung", "Bestandspläne", "\"BIM-Management\""
+  ],
+
+  // Anfrage-Entwürfe (Knopf in der Mail). Du sendest selbst.
+  // Platzhalter: {titel} {auftraggeber} {gewinner} {link} {frist}
+  vorlagen: {
+    Zuschlag: {
+      betreff: "Unterstützung bei BIM-Datenarbeit: {titel}",
+      text: `Sehr geehrte Damen und Herren,
+
+herzlichen Glückwunsch zum Zuschlag für „{titel}“ ({auftraggeber}).
+
+Bei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).
+
+Falls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.
+
+Bekanntmachung: {link}
+
+Mit freundlichen Grüßen`,
+    },
+    Vorinformation: {
+      betreff: "Interesse an: {titel}",
+      text: `Sehr geehrte Damen und Herren,
+
+mit Interesse habe ich Ihre Vorinformation „{titel}“ gelesen.
+
+Ich bin spezialisiert auf BIM- und CAD-Datenarbeit: Attribute in BIM-Modellen, Positionsnummern, Ortskennzeichnung (OKS), Bestandsdaten. Referenz u. a. BLB NRW.
+
+Gern nehme ich an der späteren Vergabe teil. Bitte berücksichtigen Sie mich, falls Sie Unternehmen zur Angebotsabgabe auffordern.
+
+Bekanntmachung: {link}
+
+Mit freundlichen Grüßen`,
+    },
+  },
+};
