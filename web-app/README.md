@@ -34,6 +34,9 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 
 - **Heute:** fällige Wiedervorlagen, Fristen der nächsten 7 Tage, laufende Projekte, Nachfassen, Kennzahlen.
 - **To-dos (wie Todoist):** Aufgaben mit Fälligkeit, Priorität P1–P4, Projekten und Wiederholung; Ansichten Heute, Eingang, Demnächst, Erledigt. Schnelleingabe versteht z. B. „Angebot Müller morgen p1 #Akquise“ oder „Belege sortieren jeden montag“. Abhaken mit Rückgängig. Taste Q = neue Aufgabe.
+- **Kalender:** Monatsansicht mit Fristen, Wiedervorlagen, Büro-Nachfassen, To-dos, erwarteten Zahlungen und erfassten Stunden. To-dos und Wiedervorlagen per Ziehen verschieben, Doppelklick = neues To-do.
+- **Zeiterfassung:** Uhr starten/stoppen (auch direkt aus einem Auftrag, Taste T), Zeiten nachtragen, Wochenübersicht, Stunden je Projekt und daraus eine offene Rechnung im Reiter Geld anlegen.
+- **Bedienung:** Seitenleiste am PC, Suche über alles mit Strg+K, Hell/Dunkel, Tastenkürzel (?), Glocke mit Erinnerungen. Läuft auch als Windows-Programm (desktop-app/auftragsmanager2.py → Auftragsmanager.exe).
 - **Aufträge:** alle Treffer mit Status, Wiedervorlage, Auftragswert, Notizen, Gründen für „passt nicht“. Antippen öffnet die Details; nach 👍/👎 springt sie zum nächsten Treffer.
 - **Pipeline:** Interessant → Angefragt → Angebot → Gewonnen → In Arbeit → Abgeschlossen, mit ◀ ▶ weiterschieben.
 - **Büros:** Gewinner aus Zuschlägen und importierte Listen (CSV). Briefe einzeln oder als Serienbrief für die gefilterte Liste (Drucken oder als PDF speichern). Erstkontakt nur per Brief, Mail erst nach Antwort.

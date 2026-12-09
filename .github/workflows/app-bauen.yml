@@ -1,7 +1,8 @@
 name: Desktop-App bauen
 
-# Baut aus desktop-app/auftragsmanager.py eine Windows-Datei (Auftragsmanager.exe)
-# und legt sie unter "Releases" zum Herunterladen ab.
+# Baut die Windows-Programme und legt sie unter "Releases" (Tag "app") ab:
+#  - Auftragsmanager.exe       Version 2: eigenes Fenster um die Web-App (gleiche Daten wie Handy)
+#  - Auftragsmanager-1.x.exe   alte Version ohne Server (nur lokal), als Reserve
 on:
   push:
     branches: [main]
@@ -24,17 +25,33 @@ jobs:
           python-version: "3.12"
 
       - name: Werkzeuge installieren
-        run: pip install pyinstaller sv-ttk
+        run: pip install pyinstaller pywebview pillow sv-ttk
 
-      - name: Auftragsmanager.exe bauen
-        run: pyinstaller --onefile --windowed --name Auftragsmanager --collect-data sv_ttk desktop-app/auftragsmanager.py
+      - name: Auftragsmanager.exe (Version 2) bauen
+        run: pyinstaller --onefile --windowed --name Auftragsmanager --icon web-app/public/icon-512.png --collect-all webview desktop-app/auftragsmanager2.py
 
-      - name: Selbsttest (Programm startet und schließt sich wieder)
+      - name: Alte Version 1.x bauen (Reserve)
+        run: pyinstaller --onefile --windowed --name Auftragsmanager-1.x --icon web-app/public/icon-512.png --collect-data sv_ttk desktop-app/auftragsmanager.py
+
+      - name: Selbsttest (ohne Fenster)
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath dist/Auftragsmanager.exe -ArgumentList "--selbsttest" -Wait -PassThru
-          Write-Host "Exit-Code: $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { exit 1 }
+          foreach ($exe in "dist/Auftragsmanager.exe", "dist/Auftragsmanager-1.x.exe") {
+            $p = Start-Process -FilePath $exe -ArgumentList "--selbsttest" -Wait -PassThru
+            Write-Host "$exe Exit-Code: $($p.ExitCode)"
+            if ($p.ExitCode -ne 0) { exit 1 }
+          }
+
+      - name: Testlauf mit Fenster (lädt die Web-App, Bildschirmfoto ins Log)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $p = Start-Process -FilePath dist/Auftragsmanager.exe -ArgumentList "--testlauf","25" -PassThru
+          Start-Sleep -Seconds 18
+          python -c "from PIL import ImageGrab; import base64, io; b = io.BytesIO(); ImageGrab.grab().convert('RGB').save(b, 'JPEG', quality=60); d = base64.b64encode(b.getvalue()).decode(); [print('BILD:exe:%d:%s' % (i // 6000, d[i:i+6000])) for i in range(0, len(d), 6000)]"
+          $p | Wait-Process -Timeout 40 -ErrorAction SilentlyContinue
+          $f = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "Auftragsmanager/testlauf.txt"
+          if (Test-Path $f) { Write-Host "Seite im Fenster:"; Get-Content $f } else { Write-Host "Kein Testergebnis gefunden" }
 
       - name: Unter Releases ablegen
         if: github.event_name != 'pull_request'
@@ -42,11 +59,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          gh release view app >/dev/null 2>&1 || gh release create app --title "Auftragsmanager (Desktop-App)" --notes "Auftragsmanager.exe herunterladen und doppelklicken. Anleitung: desktop-app/README.md"
-          gh release upload app dist/Auftragsmanager.exe --clobber
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Auftragsmanager (Windows)" --notes "Auftragsmanager.exe herunterladen und doppelklicken. Anleitung: desktop-app/README.md"
+          gh release upload app dist/Auftragsmanager.exe dist/Auftragsmanager-1.x.exe --clobber
 
       - name: Zusätzlich als Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Auftragsmanager-Windows
-          path: dist/Auftragsmanager.exe
+          path: dist/*.exe

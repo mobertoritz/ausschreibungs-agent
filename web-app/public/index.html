@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2b6cb0">
+<meta name="theme-color" content="#ffffff">
+<script>
+  // Hell/Dunkel sofort setzen, damit nichts aufblitzt
+  (function () { var t = localStorage.getItem("thema") || "system";
+    if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dunkel" : "hell";
+    document.documentElement.dataset.thema = t; })();
+</script>
 <title>Auftragsmanager</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
@@ -18,5 +24,8 @@
 <script src="/app.js" defer></script>
 <script src="/aufgaben.js" defer></script>
 <script src="/geld.js" defer></script>
+<script src="/zeit.js" defer></script>
+<script src="/kalender.js" defer></script>
+<script src="/pro.js" defer></script>
 </body>
 </html>

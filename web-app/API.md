@@ -40,6 +40,12 @@ Status: Neu, Interessant, Angefragt, Angebot abgegeben, Gewonnen, In Arbeit, Abg
 **Buchung**: `id`, `art` (einnahme|ausgabe), `bereich` (planung = Planung & Zeichnen, freiberuflich | training = Boulder-Training, Kleingewerbe), `datum` (Rechnungs-/Belegdatum YYYY-MM-DD), `bezahlt_am`, `nummer`, `partner` (Kunde/Lieferant), `beschreibung`, `kategorie` (bei Ausgaben), `betrag` (Zahl, Rechnungsbetrag), `ust` (darin enthaltene USt, bei Kleinunternehmer 0), `status` (offen|bezahlt|storniert), `notiz`, `beleg`, `angelegt`, `geaendert`.
 Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus erzeugte Ausgaben haben die Nummer `FAHRT-Jahr-Monat-n`.
 
+## Zeiterfassung
+- `GET /api/zeiten` → `{zeiten:[{id, beginn (ISO-Zeit UTC), ende ("" = Uhr läuft noch), minuten, projekt, beschreibung, bezug ("t:<Treffer-ID>" | "b:<Büro-ID>" | ""), bereich (planung|training), stundensatz, abgerechnet ("" oder Buchungs-ID), angelegt, geaendert}]}` (neueste zuerst)
+- `POST /api/zeiten` `{beginn?, …}` → `{ok, zeit}` (Uhr starten = ohne `ende`); `PUT /api/zeit/{id}` `{ende, minuten, …}` → `{ok, zeit}` (stoppen); `DELETE /api/zeit/{id}`
+- Höchstens ein Eintrag sollte ohne `ende` sein (laufende Uhr). Einstellung `stundensatz` = Standard-Stundensatz.
+- To-dos können über `bezug` ("t:…"/"b:…") an einen Treffer oder ein Büro gehängt werden.
+
 ## Sonstiges
 - `GET /plz.json` (öffentlich): `{plz: [lat, lon, ort, bundesland]}` aus GeoNames (CC BY 4.0).
 - Akquise: Erstkontakt zu Büros nur per Brief, E-Mail erst nach Antwort (UWG § 7).

@@ -1,8 +1,25 @@
-# Auftragsmanager (Desktop-Programm)
+# Auftragsmanager für Windows (Version 2)
 
-Ein kleines Programm für deinen Computer, in dem du alle Treffer des Ausschreibungs-Agenten übersichtlich durchgehst und bearbeitest: Status, Notizen, Wiedervorlage, Fristen, Anfrage-Entwürfe.
+Ein eigenes Windows-Programm für deine Arbeit: Treffer des Ausschreibungs-Agenten, Pipeline, Büros und Akquise-Briefe, To-dos, **Kalender**, **Zeiterfassung** und **Geld**. Es zeigt **dieselben Daten wie die App auf dem Handy** (Server: auftragsmanager.eisbach-moritz.workers.dev). Was du am Rechner änderst, siehst du sofort auf dem Handy und umgekehrt.
 
-**Wichtig:** Deine Notizen und Status bleiben **nur auf deinem Computer** (Ordner `Dokumente\Auftragsmanager`, Datei `auftraege.db`). Ins Internet bzw. ins Repository geht davon nichts. Das Programm **liest** nur die Treffer von GitHub.
+## Starten (Windows, ohne Installation)
+
+1. **https://github.com/mobertoritz/ausschreibungs-agent/releases/tag/app** öffnen und unter „Assets“ **Auftragsmanager.exe** herunterladen.
+2. Doppelklicken. Kommt „Der Computer wurde durch Windows geschützt“: **Weitere Informationen → Trotzdem ausführen** (die Datei ist nicht von einer Firma signiert).
+3. Einmal mit deinem App-Passwort anmelden. Das Programm bleibt angemeldet.
+4. Beim ersten Start legt es ein Symbol im **Startmenü** und auf dem **Desktop** an. Hattest du die alte Version 1.x, fragt es, ob deine alten Notizen, Status und Büros auf den Server übernommen werden sollen.
+
+Neue Funktionen der Oberfläche kommen automatisch (sie liegen auf dem Server). Die .exe selbst musst du nur selten ersetzen.
+
+**Bedienung:** `Strg+K` sucht über alles (Aufträge, Büros, To-dos, Rechnungen) und führt Befehle aus. `Q` neue Aufgabe, `T` Zeiterfassung starten/stoppen, `?` zeigt alle Tastenkürzel. Unten links Hell/Dunkel. Die Glocke oben zeigt fällige To-dos, Wiedervorlagen, Fristen und offene Rechnungen; das Programm meldet sie auch als Windows-Hinweis (einmal am Tag).
+
+Braucht Internet und Microsoft Edge WebView2 (ist bei Windows 10/11 dabei). Andere Serveradresse: in `Dokumente\Auftragsmanager\server.txt` eintragen.
+
+---
+
+# Alte Version 1.x (nur lokal, Reserve)
+
+Unter Releases liegt weiterhin **Auftragsmanager-1.x.exe**: das alte Programm ohne Server, Daten nur auf diesem Computer (`Dokumente\Auftragsmanager\auftraege.db`). Die Beschreibung unten gilt für diese alte Version.
 
 ## Starten (Windows, ohne Installation)
 
