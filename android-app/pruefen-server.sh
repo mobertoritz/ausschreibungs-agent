@@ -99,5 +99,43 @@ EOF2
   foto 16-geld-danach 2
   echo "GELD OK"
 fi
+
+# To-dos (nur wenn der Server sie kennt): am Handy anlegen und abhaken, am "PC" eine anlegen
+if curl -s -o /dev/null -w "%{http_code}" $S/api/aufgaben -H "Authorization: Bearer $TOKEN" | grep -q 200; then
+  curl -s -X POST $S/api/aufgaben -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+    -d '{"titel":"Vom PC: Steuerberater anrufen","faellig":"'"$(date +%F)"'","prioritaet":1,"projekt":"Buchhaltung"}'; echo
+  tippe "To-dos" || fehler "Reiter To-dos"
+  tippe "Aktualisieren" || true
+  sleep 6
+  feld 1 || fehler "Schnelleingabe"
+  adb shell input text "Angebot%sMueller%sschicken%sheute%s!2%s#Akquise"
+  sleep 1
+  foto 17-todo-eingabe 1
+  adb shell input keyevent KEYCODE_ENTER
+  sleep 2
+  adb shell input keyevent KEYCODE_BACK
+  foto 18-todos 3
+  curl -s $S/api/aufgaben -H "Authorization: Bearer $TOKEN" > auf.json
+  python3 - <<'EOF2' || fehler "To-do vom Handy nicht auf dem Server"
+import json, datetime
+l = {x["titel"]: x for x in json.load(open("auf.json"))["aufgaben"]}
+print("Server-To-dos:", list(l))
+a = l["Angebot Mueller schicken"]
+assert a["prioritaet"] == 2 and a["projekt"] == "Akquise" and a["faellig"] == datetime.date.today().isoformat(), a
+assert "Vom PC: Steuerberater anrufen" in l
+EOF2
+  tippe "Abhaken" erstes || fehler "Haken"
+  sleep 4
+  curl -s $S/api/aufgaben -H "Authorization: Bearer $TOKEN" > auf2.json
+  python3 - <<'EOF2' || fehler "Abhaken vom Handy nicht auf dem Server"
+import json
+l = json.load(open("auf2.json"))["aufgaben"]
+e = [x["titel"] for x in l if x["erledigt"]]
+print("Erledigt am Server:", e)
+assert e
+EOF2
+  foto 19-todos-erledigt 2
+  echo "TODOS OK"
+fi
 laeuft "Server-Test"
 echo "SERVER OK"

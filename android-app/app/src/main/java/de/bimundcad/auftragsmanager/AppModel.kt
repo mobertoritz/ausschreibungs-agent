@@ -42,6 +42,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var buchungen by mutableStateOf(listOf<Buchung>()); private set
     /** null = noch nicht geprüft, false = Server hat (noch) keine Buchhaltung */
     var geldAmServer by mutableStateOf<Boolean?>(null); private set
+    var aufgaben by mutableStateOf(listOf<Aufgabe>()); private set
+    var aufgabenAmServer by mutableStateOf<Boolean?>(null); private set
 
     // --- Verbindung ---
     var server by mutableStateOf(prefs.getString("server", "") ?: ""); private set
@@ -67,6 +69,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var geldBereich by mutableStateOf("alle")
     var geldNachZahlung by mutableStateOf(prefs.getBoolean("geld_zahlung", false))
     var geldListe by mutableStateOf("einnahme")
+    var todoAnsicht by mutableStateOf("Heute")
 
     private val geoCache = HashMap<String, Geo?>()
 
@@ -92,6 +95,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 treffer = (0 until t.length()).map { Treffer.aus(t.getJSONObject(it)) }
                 bueros = (0 until b.length()).map { Buero.aus(b.getJSONObject(it)) }
                 buchungen = (0 until g.length()).map { Buchung.aus(g.getJSONObject(it)) }
+                val a = o.optJSONArray("aufgaben") ?: JSONArray()
+                aufgaben = (0 until a.length()).map { Aufgabe.aus(a.getJSONObject(it)) }
                 warteschlange = (0 until w.length()).map { Op.aus(w.getJSONObject(it)) }
                 einst = e.keys().asSequence().associateWith { e.s(it) }
                 stand = o.s("stand")
@@ -106,6 +111,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         o.put("bueros", JSONArray().apply { bueros.forEach { put(it.json()) } })
         o.put("warteschlange", JSONArray().apply { warteschlange.forEach { put(it.json()) } })
         o.put("buchungen", JSONArray().apply { buchungen.forEach { put(it.json()) } })
+        o.put("aufgaben", JSONArray().apply { aufgaben.forEach { put(it.json()) } })
         o.put("einstellungen", JSONObject(einst))
         o.put("stand", stand)
         val tmp = File(datei.path + ".tmp")
@@ -162,6 +168,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         bueros = (0 until b.length()).map { Buero.aus(b.getJSONObject(it)) }
         einst = e.keys().asSequence().associateWith { e.s(it) }
         buchungenHolen()
+        aufgabenHolen()
         stand = jetztText()
         geoCache.clear()
         speichern()
@@ -231,6 +238,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private suspend fun warteschlangeSenden(): Boolean {
         if (!angemeldet) return false
         if (geldAmServer == null && warteschlange.any { istGeldOp(it) }) geldPruefen()
+        if (aufgabenAmServer == null && warteschlange.any { istAufgabeOp(it) }) aufgabenPruefen()
         val zurueck = mutableListOf<Op>()   // Buchungen, die der Server noch nicht annehmen kann
         try {
             return schlangeAbarbeiten(zurueck)
@@ -243,12 +251,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun istGeldOp(op: Op) = op.pfad.startsWith("/api/buchung")
+    private fun istAufgabeOp(op: Op) = op.pfad.startsWith("/api/aufgabe")
 
     private suspend fun schlangeAbarbeiten(zurueck: MutableList<Op>): Boolean {
         val umbenannt = HashMap<String, String>()
         while (warteschlange.isNotEmpty()) {
             var op = warteschlange.first()
-            if (istGeldOp(op) && geldAmServer != true) {
+            if ((istGeldOp(op) && geldAmServer != true) || (istAufgabeOp(op) && aufgabenAmServer != true)) {
                 zurueck.add(op); warteschlange = warteschlange.drop(1); continue
             }
             umbenannt.forEach { (alt, neu) -> op = op.copy(pfad = op.pfad.replace(Api.pfad(alt), Api.pfad(neu))) }
@@ -311,6 +320,62 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val geloescht = warteschlange.filter { istGeldOp(it) && it.methode == "DELETE" }.map { it.pfad }.toSet()
         buchungen = (vomServer.map { lokal[it.id] ?: it } + lokal.values.filter { l -> vomServer.none { it.id == l.id } })
             .filter { "/api/buchung/${Api.pfad(it.id)}" !in geloescht }
+    }
+
+    // ================= To-dos =================
+
+    private suspend fun aufgabenPruefen(): JSONArray? {
+        return try {
+            val o = JSONObject(Api.anfrage("${Api.basis(server)}/api/aufgaben", token = token))
+            aufgabenAmServer = true
+            o.optJSONArray("aufgaben") ?: JSONArray()
+        } catch (e: ApiFehler) {
+            if (e.code == 404) aufgabenAmServer = false else throw e
+            null
+        }
+    }
+
+    private suspend fun aufgabenHolen() {
+        val a = aufgabenPruefen() ?: return
+        val pfade = warteschlange.filter { istAufgabeOp(it) }
+        val wartend = pfade.map { it.pfad }.toSet()
+        val geloescht = pfade.filter { it.methode == "DELETE" }.map { it.pfad }.toSet()
+        val lokal = aufgaben.filter { aufgabePfad(it.id) in wartend }.associateBy { it.id }
+        val vomServer = (0 until a.length()).map { Aufgabe.aus(a.getJSONObject(it)) }
+        aufgaben = (vomServer.map { lokal[it.id] ?: it } + lokal.values.filter { l -> vomServer.none { it.id == l.id } })
+            .filter { aufgabePfad(it.id) !in geloescht }
+    }
+
+    private fun aufgabePfad(id: String) = "/api/aufgabe/${Api.pfad(id)}"
+
+    fun aufgabe(id: String?): Aufgabe? = aufgaben.firstOrNull { it.id == id }
+
+    fun aufgabeSpeichern(a: Aufgabe): Aufgabe {
+        val jetzt = java.time.Instant.now().toString()
+        val n = if (a.id.isEmpty()) a.copy(id = "a|a" + java.util.UUID.randomUUID().toString().take(12), angelegt = jetzt,
+            reihenfolge = if (a.reihenfolge == 0.0) System.currentTimeMillis().toDouble() else a.reihenfolge) else a
+        val fertig = n.copy(geaendert = jetzt)
+        aufgaben = if (aufgaben.any { it.id == fertig.id }) aufgaben.map { if (it.id == fertig.id) fertig else it } else aufgaben + fertig
+        einreihen(Op("PUT", aufgabePfad(fertig.id), fertig.felder().toString()))
+        return fertig
+    }
+
+    /** Abhaken: wiederkehrende Aufgaben rücken auf den nächsten Termin, andere gelten als erledigt. */
+    fun abhaken(id: String) {
+        val a = aufgabe(id) ?: return
+        if (a.wiederholung.isNotEmpty() && !a.erledigt) {
+            aufgabeSpeichern(a.copy(faellig = naechsterTermin(a.faelligD ?: LocalDate.now(), a.wiederholung).toString()))
+            meldung = "Nächster Termin: ${de(naechsterTermin(a.faelligD ?: LocalDate.now(), a.wiederholung))}"
+        } else {
+            aufgabeSpeichern(a.copy(erledigt = !a.erledigt, erledigtAm = if (a.erledigt) "" else LocalDate.now().toString()))
+        }
+    }
+
+    fun aufgabeLoeschen(id: String) {
+        aufgaben = aufgaben.filterNot { it.id == id }
+        val pfad = aufgabePfad(id)
+        warteschlange = warteschlange.filterNot { it.pfad == pfad }
+        einreihen(Op("DELETE", pfad))
     }
 
     fun buchung(id: String?): Buchung? = buchungen.firstOrNull { it.id == id }

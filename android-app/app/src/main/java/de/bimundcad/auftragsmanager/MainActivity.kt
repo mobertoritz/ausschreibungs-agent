@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
@@ -75,6 +76,7 @@ sealed class Seite {
     data object Einstellungen : Seite()
     data object Vorlagen : Seite()
     data class BuchungS(val id: String?, val art: String) : Seite()
+    data class AufgabeS(val id: String) : Seite()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -102,7 +104,8 @@ fun AppOberflaeche(m: AppModel) {
         Seite.Einstellungen -> "Einstellungen"
         Seite.Vorlagen -> "Briefvorlagen"
         is Seite.BuchungS -> if (oben.art == "einnahme") "Rechnung" else "Ausgabe"
-        null -> listOf("Heute", "Aufträge", "Pipeline", "Büros & Akquise", "Geld")[reiter]
+        is Seite.AufgabeS -> "Aufgabe"
+        null -> listOf("Heute", "Aufträge", "Pipeline", "Büros & Akquise", "Geld", "To-dos")[reiter]
     }
 
     Scaffold(
@@ -139,44 +142,42 @@ fun AppOberflaeche(m: AppModel) {
         },
         bottomBar = {
             if (oben == null) NavigationBar {
-                val punkte = listOf(
-                    Triple("Heute", Icons.Filled.Home, 0),
-                    Triple("Aufträge", Icons.AutoMirrored.Filled.List, 1),
-                    Triple("Pipeline", Icons.Filled.DateRange, 2),
-                    Triple("Büros", Icons.Filled.AccountBox, 3),
+                // Reihenfolge in der Leiste: Heute, To-dos, Aufträge, Pipeline, Büros, Geld
+                @Composable
+                fun punkt(nr: Int, name: String, icon: @Composable () -> Unit) = NavigationBarItem(
+                    selected = reiter == nr,
+                    onClick = { reiter = nr },
+                    icon = icon,
+                    label = { Text(name, fontSize = 10.sp, maxLines = 1, softWrap = false) },
                 )
-                punkte.forEach { (name, icon, nr) ->
-                    NavigationBarItem(
-                        selected = reiter == nr,
-                        onClick = { reiter = nr },
-                        icon = { Icon(icon, contentDescription = name) },
-                        label = { Text(name, fontSize = 11.sp, maxLines = 1, softWrap = false) },
-                    )
-                }
-                NavigationBarItem(
-                    selected = reiter == 4,
-                    onClick = { reiter = 4 },
-                    icon = { Text("€", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
-                    label = { Text("Geld", fontSize = 11.sp, maxLines = 1) },
-                )
+                punkt(0, "Heute") { Icon(Icons.Filled.Home, "Heute") }
+                punkt(5, "To-dos") { Icon(Icons.Filled.CheckCircle, "To-dos") }
+                punkt(1, "Aufträge") { Icon(Icons.AutoMirrored.Filled.List, "Aufträge") }
+                punkt(2, "Pipeline") { Icon(Icons.Filled.DateRange, "Pipeline") }
+                punkt(3, "Büros") { Icon(Icons.Filled.AccountBox, "Büros") }
+                punkt(4, "Geld") { Text("€", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { innen ->
         Box(Modifier.padding(innen).fillMaxSize()) {
             when (oben) {
-                is Seite.Auftrag -> AuftragDetail(m, oben.id, onBuero = { zeige(Seite.BueroSeite(it)) }, onWeg = { zurueck() })
+                is Seite.Auftrag -> AuftragDetail(m, oben.id, onBuero = { zeige(Seite.BueroSeite(it)) }, onWeg = { zurueck() },
+                    onAufgabe = { zeige(Seite.AufgabeS(it)) })
                 is Seite.BueroSeite -> BueroDetail(m, oben.id, onAuftrag = { zeige(Seite.Auftrag(it)) }, onWeg = { zurueck() },
                     onVorlagen = { zeige(Seite.Vorlagen) })
                 Seite.Einstellungen -> EinstellungenSeite(m, onVorlagen = { zeige(Seite.Vorlagen) })
                 Seite.Vorlagen -> VorlagenSeite(m)
                 is Seite.BuchungS -> BuchungSeite(m, oben.id, oben.art, onWeg = { zurueck() })
+                is Seite.AufgabeS -> AufgabeSeite(m, oben.id, onAuftrag = { zeige(Seite.Auftrag(it)) }, onWeg = { zurueck() })
                 null -> when (reiter) {
                     0 -> HeuteSeite(m, onAuftrag = { zeige(Seite.Auftrag(it)) }, onBuero = { zeige(Seite.BueroSeite(it)) },
+                        onAufgabe = { zeige(Seite.AufgabeS(it)) }, onTodos = { reiter = 5 },
                         onEinstellungen = { zeige(Seite.Einstellungen) })
                     1 -> AuftraegeSeite(m, onAuftrag = { zeige(Seite.Auftrag(it)) })
                     2 -> PipelineSeite(m, onAuftrag = { zeige(Seite.Auftrag(it)) })
                     4 -> GeldSeite(m, onBuchung = { id, art -> zeige(Seite.BuchungS(id, art)) })
+                    5 -> AufgabenSeite(m, onAufgabe = { zeige(Seite.AufgabeS(it)) })
                     else -> BuerosSeite(m, onBuero = { zeige(Seite.BueroSeite(it)) }, onVorlagen = { zeige(Seite.Vorlagen) })
                 }
             }
