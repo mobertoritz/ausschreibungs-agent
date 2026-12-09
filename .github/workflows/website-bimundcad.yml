@@ -1,0 +1,30 @@
+name: website-bimundcad hochladen
+
+# Lädt den Ordner website-bimundcad/ per SFTP auf den Strato-Webspace,
+# in den Unterordner /bimundcad/ (vorhandene Dateien daneben bleiben unberührt).
+on:
+  push:
+    branches: [main]
+    paths: ["website-bimundcad/**"]
+  workflow_dispatch:
+
+concurrency: website-bimundcad
+
+jobs:
+  hochladen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: lftp installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp
+      - name: Per SFTP hochladen
+        env:
+          HOST: ${{ secrets.STRATO_SFTP_HOST }}
+          BENUTZER: ${{ secrets.STRATO_SFTP_BENUTZER }}
+          PASSWORT: ${{ secrets.STRATO_SFTP_PASSWORT }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$BENUTZER" ] || [ -z "$PASSWORT" ]; then
+            echo "Secrets STRATO_SFTP_HOST, STRATO_SFTP_BENUTZER und STRATO_SFTP_PASSWORT fehlen."; exit 1
+          fi
+          lftp -e "set sftp:auto-confirm yes; set net:max-retries 2; mkdir -p -f bimundcad; mirror -R --verbose --exclude-glob README.md website-bimundcad/ bimundcad/; ls bimundcad; bye" \
+               -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
