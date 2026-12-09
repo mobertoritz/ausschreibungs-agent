@@ -432,13 +432,20 @@ fun GrundDialog(vorher: String, onFertig: (String?) -> Unit) {
 
 // ======================= Pipeline =======================
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PipelineSeite(m: AppModel, onAuftrag: (String) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         FilterLeiste(m, mitAnsicht = false, mitSortierung = false)
         Text("Mit ◀ ▶ in die nächste Spalte schieben. Seitlich wischen für weitere Spalten.", fontSize = 12.sp, color = Grau,
             modifier = Modifier.padding(horizontal = 12.dp))
-        LazyRow(Modifier.fillMaxSize().padding(top = 6.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+        val zustand = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyRow(
+            Modifier.fillMaxSize().padding(top = 6.dp),
+            state = zustand,
+            // Spalten rasten beim Wischen ein, statt halb stehen zu bleiben
+            flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(zustand),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
             items(K.PIPELINE, key = { it }) { spalte ->
                 val karten = m.treffer.filter { it.status == spalte && m.passtFilter(it, mitAnsicht = false) }
                     .sortedBy { it.wvDatum ?: it.fristDatum ?: LocalDate.MAX }
