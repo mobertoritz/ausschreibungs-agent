@@ -64,7 +64,6 @@ export const BONUS = [
       "\\bkrefeld\\b", "\\boberhausen\\b", "\\bhagen\\b", "\\bhamm\\b",
       "\\bpaderborn\\b", "\\bsiegen\\b", "\\bdetmold\\b", "\\barnsberg\\b" ] },
 ];
-export const NRW_NUTS = "DEA";
 
 // Minus: Bau- und Lieferleistungen (dort wird gebaut, nicht geplant)
 export const MINUS = {
@@ -73,9 +72,22 @@ export const MINUS = {
     "lieferung", "wartung", "instandhaltung", "installationsarbeiten",
     "heizungsinstallation", "montage", "rohbau", "bauleistung", "reinigung",
     "austausch der", "erneuerung der heizung", "fernwärmeleitung",
-    "kommunale wärmeplanung", "winterdienst",
+    "kommunale wärmeplanung", "winterdienst", "bauarbeiten", "installateurarbeiten",
+    "estrich", "fenster", "dämmarbeiten", "tiefbau", "metallbau", "stahlbau",
+    "elektrotechnikinstallation", "pv-anlage", "photovoltaik", "\\blos \\d+\\b",
+    "\\blos-nr", "gewerk",
   ],
 };
+
+// PFLICHT: Mindestens eines dieser Wörter muss vorkommen (oder ein CPV-Code
+// 71… = Planungsleistung), sonst wird die Bekanntmachung verworfen.
+// So fallen reine Bau-Lose wie "Los 9 HLS" heraus.
+export const PFLICHT = [
+  "planung", "planer", "ingenieur", "heizlast", "12831", "\\bhoai\\b",
+  "leistungsphase", "\\blph\\b", "anlagengruppe", "technische ausrüstung",
+  "technischen ausrüstung", "berechnung", "nachweis", "energieberatung",
+  "konzept", "gutachten",
+];
 
 export const CPV = [
   "71321200", // Planung von Heizungsanlagen
@@ -85,6 +97,12 @@ export const CPV = [
   "71240",    // Architektur-, Ingenieur- und Planungsleistungen
 ];
 export const CPV_PUNKTE = 3;
+
+// CPV-Codes für Bauarbeiten und Lieferungen geben Abzug (außer ein
+// passender CPV oben trifft auch). 45… = Bauarbeiten, 3…/4… = Waren.
+export const CPV_MINUS = ["03", "09", "1", "3", "4"];
+export const CPV_MINUS_PUNKTE = -6;
+
 
 export const SCHWELLE_TOP = 9;
 export const SCHWELLE_MAIL = 5;

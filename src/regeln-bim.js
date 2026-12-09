@@ -18,8 +18,8 @@ export const GRUPPEN = [
     punkte: 4,
     woerter: [
       "ortskennzeichnung", "\\boks\\b", "positionsnummer", "anlagenkennzeichnung",
-      "\\baks\\b", "attribuierung", "attributierung", "attribute", "merkmale",
-      "datenpflege", "datenaufbereitung", "datenerfassung", "datenmodell",
+      "\\baks\\b", "attribuierung", "attributierung", "attribute",
+      "datenpflege", "datenaufbereitung",
       "raumbuch", "bestandsdaten", "\\bcafm\\b", "\\bifc\\b", "modellprüfung",
       "modellpruefung", "gebäudedaten", "anlagendaten",
     ],
@@ -69,9 +69,6 @@ export const BONUS = [
       "\\bpaderborn\\b", "\\bsiegen\\b", "\\bdetmold\\b", "\\barnsberg\\b" ] },
 ];
 
-// NUTS-Regionalcode für NRW (z. B. DEA23 = Köln). Zählt wie der Bonus "NRW".
-export const NRW_NUTS = "DEA";
-
 // Minus-Punkte für Dinge, die nach Bauleistung/Lieferung klingen.
 export const MINUS = {
   punkte: -3,
@@ -98,9 +95,14 @@ export const CPV = [
 ];
 export const CPV_PUNKTE = 2;
 
+// CPV-Codes für Bauarbeiten und Lieferungen geben Abzug (außer ein
+// passender CPV oben trifft auch). 45… = Bauarbeiten, 3…/4… = Waren.
+export const CPV_MINUS = ["03", "09", "1", "3", "4"];
+export const CPV_MINUS_PUNKTE = -6;
+
 // Ab wie vielen Punkten kommt etwas in die Mail?
 export const SCHWELLE_TOP = 8;    // "Top-Treffer"
-export const SCHWELLE_MAIL = 4;   // "Zum Prüfen"
+export const SCHWELLE_MAIL = 5;   // "Zum Prüfen"
 // Ohne mindestens ein Stichwort aus GRUPPEN kommt nichts in die Mail,
 // auch wenn CPV und Bonus allein die Schwelle erreichen.
 

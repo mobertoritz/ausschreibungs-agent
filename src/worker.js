@@ -171,13 +171,14 @@ function kompiliere(R) {
     GRUPPEN_RX: R.GRUPPEN.map((g) => ({ ...g, rx: g.woerter.map((w) => [w, rx(w)]) })),
     BONUS_RX: R.BONUS.map((b) => ({ ...b, rx: b.woerter.map((w) => [w, rx(w)]) })),
     MINUS_RX: R.MINUS.woerter.map((w) => [w, rx(w)]),
+    PFLICHT_RX: (R.PFLICHT || []).map(rx),
   });
   return KOMPILIERT.get(R);
 }
 const sauber = (w) => w.replace(/\\b/g, "");
 
 export function bewerte(n, R) {
-  const { GRUPPEN_RX, BONUS_RX, MINUS_RX } = kompiliere(R);
+  const { GRUPPEN_RX, BONUS_RX, MINUS_RX, PFLICHT_RX } = kompiliere(R);
   const text = `${n.titel}\n${n.beschreibung || ""}`;
   const ortText = `${n.auftraggeber || ""}\n${n.ort || ""}\n${n.titel}`;
   let punkte = 0;
@@ -194,8 +195,6 @@ export function bewerte(n, R) {
   }
   for (const b of BONUS_RX) {
     let hit = b.rx.find(([, r]) => r.test(ortText));
-    if (!hit && b.grund === "NRW" && (n.nuts || []).some((c) => String(c).toUpperCase().startsWith(R.NRW_NUTS)))
-      hit = ["NUTS " + R.NRW_NUTS];
     if (hit) { punkte += b.punkte; gruende.push(`${b.grund} (${sauber(hit[0])})`); }
   }
   const minus = MINUS_RX.filter(([, r]) => r.test(text)).map(([w]) => sauber(w));
@@ -203,6 +202,16 @@ export function bewerte(n, R) {
 
   const cpvHit = (n.cpv || []).find((c) => R.CPV.some((p) => String(c).startsWith(p)));
   if (cpvHit) { punkte += R.CPV_PUNKTE; gruende.push(`CPV ${cpvHit}`); }
+
+  // CPV für Bauarbeiten/Lieferungen (z. B. 45… = Bauarbeiten) -> Abzug
+  const cpvMinus = (n.cpv || []).find((c) => (R.CPV_MINUS || []).some((p) => String(c).startsWith(p)));
+  if (cpvMinus && !cpvHit) { punkte += R.CPV_MINUS_PUNKTE || -6; gruende.push(`minus: CPV ${cpvMinus}`); }
+
+  // Pflicht: mindestens ein Wort, das nach Planung/Dienstleistung klingt
+  if (PFLICHT_RX.length) {
+    const ok = PFLICHT_RX.some((r) => r.test(text)) || (n.cpv || []).some((c) => String(c).startsWith("71"));
+    if (!ok) return { ...n, punkte: -99, gruende, kategorie: null, ids: [...(n.ids || [])] };
+  }
 
   return { ...n, punkte, gruende, kategorie: besteGruppe, ids: [...(n.ids || [])] };
 }
@@ -286,7 +295,8 @@ function tedNormalisieren(n) {
   return {
     quelle: "TED",
     ids: ["ted:" + nr],
-    titel: sprachwert(n["notice-title"]) || "(ohne Titel)",
+    // TED setzt "Deutschland – <CPV-Bezeichnung> – " vor den Titel: abschneiden
+    titel: sprachwert(n["notice-title"]).replace(/^Deutschland\s*[–-]\s*[^–]+[–]\s*/, "") || "(ohne Titel)",
     beschreibung: sprachwert(n["description-proc"]),
     auftraggeber: sprachwert(n["buyer-name"]),
     ort: sprachwert(n["buyer-city"]),
