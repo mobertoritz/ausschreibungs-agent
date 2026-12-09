@@ -38,8 +38,8 @@ jobs:
           MAIL_VON: "Ausschreibungs-Agent <onboarding@resend.dev>"
           # Quellen: ted, bund, oev (oeffentlichevergabe.de)
           QUELLEN: "ted,bund,oev"
-          # Suchprofile: bim, heizlast (je eine eigene Mail)
-          PROFILE: "bim,heizlast"
+          # Suchprofile: bim, heizlast, entwaesserung (je eine eigene Mail)
+          PROFILE: "bim,heizlast,entwaesserung"
           # "nein" = keine Mail an Tagen ohne Treffer
           LEERE_MAIL: "ja"
         run: node scripts/run.mjs ${{ inputs.modus == 'vorschau' && 'vorschau' || '' }}

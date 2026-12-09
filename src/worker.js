@@ -9,10 +9,11 @@
 // =====================================================================
 import * as BIM from "./regeln-bim.js";
 import * as HEIZLAST from "./regeln-heizlast.js";
+import * as ENTWAESSERUNG from "./regeln-entwaesserung.js";
 
 // Suchprofile: jedes hat eigene Regeln und bekommt eine eigene Mail.
 // Welche aktiv sind, steht in wrangler.toml bei PROFILE.
-const PROFILE = { bim: BIM, heizlast: HEIZLAST };
+const PROFILE = { bim: BIM, heizlast: HEIZLAST, entwaesserung: ENTWAESSERUNG };
 
 const TED_URL = "https://api.ted.europa.eu/v3/notices/search";
 const BUND_RSS =
@@ -52,7 +53,7 @@ export default {
 // ---------------------------------------------------------------------
 export async function lauf(env, { senden, speichern }) {
   const quellen = (env.QUELLEN || "ted,bund,oev").split(",").map((s) => s.trim());
-  const profile = (env.PROFILE || "bim,heizlast").split(",").map((s) => s.trim()).filter((p) => PROFILE[p]);
+  const profile = (env.PROFILE || "bim,heizlast,entwaesserung").split(",").map((s) => s.trim()).filter((p) => PROFILE[p]);
   const heute = new Date();
   const namen = { ted: "TED (EU)", bund: "service.bund.de", oev: "oeffentlichevergabe.de" };
   const fehlertext = (e) => String(e && e.message ? e.message : e).slice(0, 200);

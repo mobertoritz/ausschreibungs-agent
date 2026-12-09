@@ -1,6 +1,6 @@
 # Ausschreibungs-Agent
 
-Sucht Montag bis Freitag morgens neue öffentliche Ausschreibungen und schickt **zwei Mails**: eine für BIM/CAD-Datenarbeit (bimundcut.de) und eine für Heizlast/TGA (heizlast-profi.de). Er nutzt **keine KI**: Er vergibt Punkte für Stichwörter, Auftraggeber, Region (NRW) und CPV-Codes. Was schon gemeldet wurde, merkt er sich in `daten/gesehen.json`, damit nichts doppelt kommt.
+Sucht Montag bis Freitag morgens neue öffentliche Ausschreibungen und schickt **drei Mails**: BIM/CAD-Datenarbeit (bimundcut.de), Heizlast/TGA (heizlast-profi.de) und Entwässerungsgesuche. Er nutzt **keine KI**: Er vergibt Punkte für Stichwörter, Auftraggeber, Region (NRW) und CPV-Codes. Was schon gemeldet wurde, merkt er sich in `daten/gesehen.json`, damit nichts doppelt kommt.
 
 Er läuft komplett auf **GitHub Actions**, kostenlos. Ein Server oder Cloudflare ist nicht nötig.
 
@@ -10,6 +10,7 @@ Er läuft komplett auf **GitHub Actions**, kostenlos. Ein Server oder Cloudflare
 |---|---|
 | `src/regeln-bim.js` | **Stellschrauben BIM/CAD:** Stichwörter, Punkte, Wunsch-Auftraggeber, CPV-Codes, Schwellen, Mustertexte für Anfragen. |
 | `src/regeln-heizlast.js` | **Stellschrauben Heizlast/TGA**, gleicher Aufbau. |
+| `src/regeln-entwaesserung.js` | **Stellschrauben Entwässerung**, gleicher Aufbau. |
 | `.github/workflows/agent.yml` | Wann er läuft, welche Quellen und Profile aktiv sind. |
 | `src/worker.js` | Das Programm (Daten holen, bewerten, Mail bauen). |
 | `daten/gesehen.json` | Liste der schon gemeldeten Bekanntmachungen (pflegt der Agent selbst). |
