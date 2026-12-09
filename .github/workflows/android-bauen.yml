@@ -1,0 +1,123 @@
+name: Android-App bauen
+
+# Baut aus android-app/ die Android-App (Auftragsmanager.apk) und legt sie
+# unter "Releases" (Tag "android") zum Herunterladen aufs Handy ab.
+on:
+  push:
+    branches: [main]
+    paths: ["android-app/**", ".github/workflows/android-bauen.yml"]
+  pull_request:
+    paths: ["android-app/**", ".github/workflows/android-bauen.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # damit die .apk unter Releases abgelegt werden kann
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Eigener Signaturschlüssel (falls als Secret eingerichtet)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/eigen.jks"
+            echo "KEYSTORE_PFAD=$RUNNER_TEMP/eigen.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Tests (Rechenlogik, CSV-Import, Treffer-Datei)
+        run: gradle --no-daemon testDebugUnitTest
+
+      - name: App bauen
+        env:
+          KEYSTORE_PASSWORT: ${{ secrets.ANDROID_KEYSTORE_PASSWORT }}
+          KEY_PASSWORT: ${{ secrets.ANDROID_KEYSTORE_PASSWORT }}
+        run: |
+          [ -n "$KEYSTORE_PASSWORT" ] || unset KEYSTORE_PASSWORT KEY_PASSWORT
+          gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk Auftragsmanager.apk
+          ls -la Auftragsmanager.apk
+
+      - name: Unter Releases ablegen
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --title "Auftragsmanager (Android-App)" --notes "Auf dem Handy Auftragsmanager.apk antippen und installieren. Anleitung: android-app/README.md"
+          gh release upload android Auftragsmanager.apk --clobber
+
+      - name: Zusätzlich als Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Auftragsmanager-Android
+          path: android-app/Auftragsmanager.apk
+
+  pruefen:
+    # App im Android-Emulator starten, durch alle Reiter klicken, Bildschirmfotos machen
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Auftragsmanager-Android
+          path: android-app
+      - name: KVM für den Emulator freischalten
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: pip install pillow
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Web-App-Server lokal starten (gleicher Server wie bei Cloudflare)
+        run: |
+          # web-app/ aus main nehmen; solange sie dort noch nicht ist, aus dem Branch der Web-App
+          if [ ! -d web-app ]; then
+            git fetch --depth=1 origin claude/project-thread-lm4euq && git checkout FETCH_HEAD -- web-app || true
+          fi
+          if [ ! -f web-app/wrangler.jsonc ]; then echo "Keine Web-App gefunden, Server-Test entfällt"; exit 0; fi
+          cd web-app
+          node bauen.mjs || true
+          echo "APP_PASSWORT=test123" > .dev.vars
+          nohup npx --yes wrangler@4 dev --port 8787 --ip 0.0.0.0 > ../wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8787/ && break; sleep 2; done
+          T=$(curl -s -X POST http://127.0.0.1:8787/api/login -H 'content-type: application/json' -d '{"passwort":"test123"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+          curl -s -X POST http://127.0.0.1:8787/api/treffer/holen -H "Authorization: Bearer $T" -H 'content-type: application/json' -d '{}'; echo
+          echo "SERVER_TEST=1" >> "$GITHUB_ENV"
+      - name: Emulator starten und App durchklicken
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          working-directory: android-app
+          script: |
+            ./pruefen.sh
+            if [ -n "${SERVER_TEST:-}" ]; then ./pruefen-server.sh; fi
+      - name: Server-Protokoll
+        if: always()
+        run: tail -n 60 wrangler.log || true
+      - name: Bildschirmfotos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bildschirmfotos
+          path: android-app/screens/
