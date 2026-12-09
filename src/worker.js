@@ -288,7 +288,10 @@ function titelSchluessel(t) {
 //  Auf eine Stellenanzeige darf man sich melden (Kontakt ist erwünscht).
 //  Doku: https://github.com/bundesAPI/jobsuche-api
 // ---------------------------------------------------------------------
-const JOBS_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs";
+const JOBS_URLS = [
+  "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs",
+  "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs",
+];
 async function holeJobs(R) {
   const J = GEMEINSAM.jobs || {};
   const out = new Map();
@@ -299,20 +302,26 @@ async function holeJobs(R) {
         veroeffentlichtseit: String(J.tageZurueck || 7), angebotsart: String(angebotsart),
         size: "100", page: "1",
       });
-      const res = await fetch(`${JOBS_URL}?${q}`, { headers: { "X-API-Key": "jobboerse-jobsuche", accept: "application/json" } });
-      if (res.status === 404 || res.status === 204) continue;
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      let res;
+      const versuche = [];
+      for (const url of JOBS_URLS) {
+        res = await fetch(`${url}?${q}`, { headers: { "X-API-Key": "jobboerse-jobsuche", accept: "application/json" } });
+        if (res.ok || res.status === 204) break;
+        versuche.push(`${url.includes("v6") ? "v6" : "v4"}: HTTP ${res.status} ${(await res.text()).slice(0, 80)}`);
+      }
+      if (res.status === 204) continue;
+      if (!res.ok) throw new Error(versuche.join(" | "));
       const data = await res.json();
-      for (const j of data.stellenangebote || []) {
+      for (const j of data.stellenangebote || data.stellenAngebote || data.ergebnisse || []) {
         const refnr = j.refnr || j.referenznummer;
         if (!refnr || out.has(refnr)) continue;
-        const o = j.arbeitsort || {};
+        const o = j.arbeitsort || (Array.isArray(j.arbeitsorte) ? j.arbeitsorte[0] : null) || {};
         out.set(refnr, {
           quelle: "Jobbörse",
           ids: ["job:" + refnr],
-          titel: j.titel || j.beruf || "(ohne Titel)",
+          titel: j.titel || j.stellenangebotsTitel || j.beruf || "(ohne Titel)",
           beschreibung: [j.beruf, j.titel].filter(Boolean).join(" "),
-          auftraggeber: j.arbeitgeber || "",
+          auftraggeber: (typeof j.arbeitgeber === "object" ? j.arbeitgeber && j.arbeitgeber.name : j.arbeitgeber) || j.arbeitgeberName || "",
           ort: [o.plz, o.ort].filter(Boolean).join(" "),
           nuts: [], cpv: [],
           frist: "",
