@@ -1,5 +1,6 @@
 // =====================================================================
-//  Ausschreibungs-Agent für Cloudflare Workers
+//  Ausschreibungs-Agent (läuft über GitHub Actions: scripts/run.mjs;
+//  der Export unten erlaubt alternativ auch Cloudflare Workers)
 //  - holt täglich neue Bekanntmachungen (TED, service.bund.de,
 //    oeffentlichevergabe.de)
 //  - bewertet sie nach festen Regeln aus regeln-bim.js / regeln-heizlast.js (keine KI)
@@ -351,8 +352,6 @@ function entities(s) {
 // ---------------------------------------------------------------------
 //  Quelle 3: oeffentlichevergabe.de, täglicher Open-Data-Export (OCDS, ZIP)
 //  Doku: https://oeffentlichevergabe.de/documentation/swagger-ui/opendata/index.html
-//  Hinweis: Der Export ist groß. Auf dem kostenlosen Workers-Plan (10 ms
-//  Rechenzeit) reicht das meist nicht -> siehe Anleitung.
 // ---------------------------------------------------------------------
 async function holeOEV(tag) {
   const url = `${OEV_URL}?pubDay=${tag}&format=ocds.zip`;
