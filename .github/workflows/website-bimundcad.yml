@@ -26,5 +26,5 @@ jobs:
           if [ -z "$HOST" ] || [ -z "$BENUTZER" ] || [ -z "$PASSWORT" ]; then
             echo "Secrets STRATO_SFTP_HOST, STRATO_SFTP_BENUTZER und STRATO_SFTP_PASSWORT fehlen."; exit 1
           fi
-          lftp -e "set sftp:auto-confirm yes; set net:max-retries 2; mkdir -p -f bimundcad; mirror -R --verbose --exclude-glob README.md website-bimundcad/ bimundcad/; ls bimundcad; bye" \
+          lftp -e "set sftp:auto-confirm yes; set net:max-retries 2; mkdir -p -f bimundcad; mirror -R --delete --verbose --exclude-glob README.md website-bimundcad/ bimundcad/; ls bimundcad; bye" \
                -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
