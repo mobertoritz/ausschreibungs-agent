@@ -55,5 +55,47 @@ print("Server-Status:", t["status"], "| Verlauf:", t["verlauf"][-2:])
 assert t["status"] == "Gewonnen", t["status"]
 EOF
 foto 12-pipeline-gewonnen 2
+
+# Buchhaltung (nur wenn der Server sie kennt): Rechnung am "PC" anlegen, am Handy als bezahlt markieren
+if curl -s -o /dev/null -w "%{http_code}" $S/api/buchungen -H "Authorization: Bearer $TOKEN" | grep -q 200; then
+  curl -s -X POST $S/api/buchungen -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+    -d '{"buchungen":[{"art":"einnahme","bereich":"planung","datum":"'"$(date +%Y)"'-01-15","nummer":"T-001","partner":"Testkunde vom PC","betrag":1250,"status":"offen"},
+                       {"art":"einnahme","bereich":"training","datum":"'"$(date +%Y)"'-02-03","nummer":"#99","partner":"Boulderhalle Test","betrag":320,"status":"bezahlt","bezahlt_am":"'"$(date +%Y)"'-02-10"},
+                       {"art":"ausgabe","bereich":"planung","datum":"'"$(date +%Y)"'-02-20","partner":"Softwarehaus","kategorie":"Software & Lizenzen","betrag":89,"status":"bezahlt"}]}'; echo
+  tippe "Geld" || fehler "Reiter Geld"
+  tippe "Aktualisieren" || true
+  sleep 6
+  foto 13-geld 2
+  read -r B H < <(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1 | tr x " ")
+  for i in 1 2 3; do adb shell input swipe $((B / 2)) $((H * 8 / 10)) $((B / 2)) $((H * 2 / 10)) 300; sleep 1; done
+  foto 14-geld-liste 2
+  tippe "offen · bezahlt?" || tippe "überfällig · bezahlt?" || fehler "Offene Rechnung in der App nicht gefunden"
+  sleep 4
+  curl -s $S/api/buchungen -H "Authorization: Bearer $TOKEN" > buch.json
+  python3 - <<'EOF2' || fehler "Bezahlt-Markierung vom Handy nicht auf dem Server"
+import json
+b = {x["nummer"]: x for x in json.load(open("buch.json"))["buchungen"]}["T-001"]
+print("Server-Buchung:", b["status"], b["bezahlt_am"])
+assert b["status"] == "bezahlt" and b["bezahlt_am"], b
+EOF2
+  # neue Ausgabe am Handy anlegen
+  tippe "+ Ausgabe" || { for i in 1 2 3 4; do adb shell input swipe $((B / 2)) $((H * 3 / 10)) $((B / 2)) $((H * 8 / 10)) 300; done; tippe "+ Ausgabe"; } || fehler "Knopf + Ausgabe"
+  sleep 2
+  feld 1 && adb shell input text "Handytest"
+  feld 4 && adb shell input text "12,50"
+  adb shell input keyevent KEYCODE_BACK
+  foto 15-ausgabe 1
+  tippe "Speichern" || fehler "Speichern der Ausgabe"
+  sleep 4
+  curl -s $S/api/buchungen -H "Authorization: Bearer $TOKEN" > buch2.json
+  python3 - <<'EOF2' || fehler "Ausgabe vom Handy nicht auf dem Server"
+import json
+l = [x for x in json.load(open("buch2.json"))["buchungen"] if x["partner"] == "Handytest"]
+print("Server-Ausgabe:", l)
+assert l and abs(float(l[0]["betrag"]) - 12.5) < 0.01 and l[0]["art"] == "ausgabe"
+EOF2
+  foto 16-geld-danach 2
+  echo "GELD OK"
+fi
 laeuft "Server-Test"
 echo "SERVER OK"

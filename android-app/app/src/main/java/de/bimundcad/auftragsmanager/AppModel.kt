@@ -39,6 +39,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var warteschlange by mutableStateOf(listOf<Op>()); private set
     var stand by mutableStateOf(""); private set
     var orte by mutableStateOf(Orte(emptyMap())); private set
+    var buchungen by mutableStateOf(listOf<Buchung>()); private set
+    /** null = noch nicht geprüft, false = Server hat (noch) keine Buchhaltung */
+    var geldAmServer by mutableStateOf<Boolean?>(null); private set
 
     // --- Verbindung ---
     var server by mutableStateOf(prefs.getString("server", "") ?: ""); private set
@@ -60,6 +63,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var sortierung by mutableStateOf("Neueste")
     var bueroFilter by mutableStateOf("Alle")
     var bueroSuche by mutableStateOf("")
+    var geldJahr by mutableStateOf(LocalDate.now().year)
+    var geldBereich by mutableStateOf("alle")
+    var geldNachZahlung by mutableStateOf(prefs.getBoolean("geld_zahlung", false))
+    var geldListe by mutableStateOf("einnahme")
 
     private val geoCache = HashMap<String, Geo?>()
 
@@ -81,8 +88,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val b = o.optJSONArray("bueros") ?: JSONArray()
                 val w = o.optJSONArray("warteschlange") ?: JSONArray()
                 val e = o.optJSONObject("einstellungen") ?: JSONObject()
+                val g = o.optJSONArray("buchungen") ?: JSONArray()
                 treffer = (0 until t.length()).map { Treffer.aus(t.getJSONObject(it)) }
                 bueros = (0 until b.length()).map { Buero.aus(b.getJSONObject(it)) }
+                buchungen = (0 until g.length()).map { Buchung.aus(g.getJSONObject(it)) }
                 warteschlange = (0 until w.length()).map { Op.aus(w.getJSONObject(it)) }
                 einst = e.keys().asSequence().associateWith { e.s(it) }
                 stand = o.s("stand")
@@ -96,6 +105,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         o.put("treffer", JSONArray().apply { treffer.forEach { put(it.json()) } })
         o.put("bueros", JSONArray().apply { bueros.forEach { put(it.json()) } })
         o.put("warteschlange", JSONArray().apply { warteschlange.forEach { put(it.json()) } })
+        o.put("buchungen", JSONArray().apply { buchungen.forEach { put(it.json()) } })
         o.put("einstellungen", JSONObject(einst))
         o.put("stand", stand)
         val tmp = File(datei.path + ".tmp")
@@ -151,6 +161,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         treffer = (0 until t.length()).map { Treffer.aus(t.getJSONObject(it)) }
         bueros = (0 until b.length()).map { Buero.aus(b.getJSONObject(it)) }
         einst = e.keys().asSequence().associateWith { e.s(it) }
+        buchungenHolen()
         stand = jetztText()
         geoCache.clear()
         speichern()
@@ -219,9 +230,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Wartende Änderungen zum Server schicken. true = alles gesendet. */
     private suspend fun warteschlangeSenden(): Boolean {
         if (!angemeldet) return false
+        if (geldAmServer == null && warteschlange.any { istGeldOp(it) }) geldPruefen()
+        val zurueck = mutableListOf<Op>()   // Buchungen, die der Server noch nicht annehmen kann
+        try {
+            return schlangeAbarbeiten(zurueck)
+        } finally {
+            if (zurueck.isNotEmpty()) {
+                warteschlange = zurueck + warteschlange
+                speichern()
+            }
+        }
+    }
+
+    private fun istGeldOp(op: Op) = op.pfad.startsWith("/api/buchung")
+
+    private suspend fun schlangeAbarbeiten(zurueck: MutableList<Op>): Boolean {
         val umbenannt = HashMap<String, String>()
         while (warteschlange.isNotEmpty()) {
             var op = warteschlange.first()
+            if (istGeldOp(op) && geldAmServer != true) {
+                zurueck.add(op); warteschlange = warteschlange.drop(1); continue
+            }
             umbenannt.forEach { (alt, neu) -> op = op.copy(pfad = op.pfad.replace(Api.pfad(alt), Api.pfad(neu))) }
             try {
                 val antwort = Api.senden(server, token, op)
@@ -257,6 +286,59 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
         speichern()
         return true
+    }
+
+    // ================= Buchhaltung =================
+
+    /** Prüft, ob der Server die Buchhaltung kennt. Gibt die Buchungen zurück (oder null). */
+    private suspend fun geldPruefen(): JSONArray? {
+        return try {
+            val o = JSONObject(Api.anfrage("${Api.basis(server)}/api/buchungen", token = token))
+            geldAmServer = true
+            o.optJSONArray("buchungen") ?: JSONArray()
+        } catch (e: ApiFehler) {
+            if (e.code == 404) geldAmServer = false else throw e
+            null
+        }
+    }
+
+    private suspend fun buchungenHolen() {
+        val a = geldPruefen() ?: return
+        // eigene, noch nicht übertragene Buchungen behalten
+        val wartend = warteschlange.filter { istGeldOp(it) }.map { it.pfad }.toSet()
+        val lokal = buchungen.filter { "/api/buchung/${Api.pfad(it.id)}" in wartend }.associateBy { it.id }
+        val vomServer = (0 until a.length()).map { Buchung.aus(a.getJSONObject(it)) }
+        val geloescht = warteschlange.filter { istGeldOp(it) && it.methode == "DELETE" }.map { it.pfad }.toSet()
+        buchungen = (vomServer.map { lokal[it.id] ?: it } + lokal.values.filter { l -> vomServer.none { it.id == l.id } })
+            .filter { "/api/buchung/${Api.pfad(it.id)}" !in geloescht }
+    }
+
+    fun buchung(id: String?): Buchung? = buchungen.firstOrNull { it.id == id }
+
+    /** Neu anlegen (id leer) oder ändern. Der Server nimmt die ID der App an (PUT legt auch neu an). */
+    fun buchungSpeichern(b: Buchung): Buchung {
+        val n = if (b.id.isEmpty()) b.copy(id = "b|a" + java.util.UUID.randomUUID().toString().take(12), angelegt = java.time.Instant.now().toString()) else b
+        val fertig = n.copy(geaendert = java.time.Instant.now().toString())
+        buchungen = if (buchungen.any { it.id == fertig.id }) buchungen.map { if (it.id == fertig.id) fertig else it } else buchungen + fertig
+        einreihen(Op("PUT", "/api/buchung/${Api.pfad(fertig.id)}", fertig.felder().toString()))
+        return fertig
+    }
+
+    fun buchungLoeschen(id: String) {
+        buchungen = buchungen.filterNot { it.id == id }
+        val pfad = "/api/buchung/${Api.pfad(id)}"
+        warteschlange = warteschlange.filterNot { it.pfad == pfad }
+        einreihen(Op("DELETE", pfad))
+    }
+
+    fun bezahlt(id: String, am: String = LocalDate.now().toString()) {
+        val b = buchung(id) ?: return
+        buchungSpeichern(b.copy(status = "bezahlt", bezahltAm = am))
+    }
+
+    fun geldBasisSetzen(nachZahlung: Boolean) {
+        geldNachZahlung = nachZahlung
+        prefs.edit().putBoolean("geld_zahlung", nachZahlung).apply()
     }
 
     // ================= Aufträge bearbeiten =================
