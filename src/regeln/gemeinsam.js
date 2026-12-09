@@ -17,6 +17,26 @@ export const GROSSPROJEKT = [
 ];
 
 export const GEMEINSAM = {
+  // Welche Arten von Treffern in die Mail kommen:
+  //   "Zuschlag"       = vergebene Aufträge, Gewinner (Büro/GU) ansprechen
+  //   "Stellenanzeige" = Büros/Firmen, die gerade Leute suchen (Kontakt erwünscht)
+  //   "Ausschreibung", "Vorinformation" = offene Vergaben (Angebot über Portal)
+  // Offene Ausschreibungen sind vorerst aus (Mo, 09.12.2026).
+  arten: ["Zuschlag", "Stellenanzeige"],
+
+  // Stellenanzeigen (Jobbörse der Bundesagentur für Arbeit)
+  jobs: {
+    wo: "Köln",          // Mittelpunkt der Suche
+    umkreis: 100,        // km
+    tageZurueck: 7,      // nur Anzeigen der letzten X Tage
+    // Personalvermittler/Zeitarbeit raus (sie vergeben keine Aufträge)
+    arbeitgeberMinus: [
+      "personal", "zeitarbeit", "arbeitnehmerüberlassung", "recruit", "consult gmbh",
+      "\\bhays\\b", "brunel", "ferchau", "randstad", "adecco", "manpower", "dis ag",
+      "gulp", "orizon", "jobactive", "headhunt", "akkurat", "talent",
+    ],
+  },
+
   // Bonus-Punkte für Auftraggeber und Region (gilt für alle Fachgebiete)
   bonus: [
     { grund: "Wunsch-Auftraggeber", punkte: 3, woerter: [

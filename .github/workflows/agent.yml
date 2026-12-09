@@ -36,8 +36,8 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_AN: ${{ secrets.MAIL_AN }}
           MAIL_VON: "Ausschreibungs-Agent <onboarding@resend.dev>"
-          # Quellen: ted, bund, oev (oeffentlichevergabe.de)
-          QUELLEN: "ted,bund,oev"
+          # Quellen: ted, oev (oeffentlichevergabe.de), jobs (Jobbörse), bund (nur offene Ausschreibungen)
+          QUELLEN: "ted,oev,jobs"
           # Fachgebiete: bim, heizlast, entwaesserung (alle in einer Mail;
           # MAIL_EINZELN: "ja" = eine Mail pro Fachgebiet)
           PROFILE: "bim,heizlast,entwaesserung"

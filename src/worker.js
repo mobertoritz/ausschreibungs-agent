@@ -31,6 +31,7 @@ function regelwerk(f, G) {
     SCHWELLE_TOP: f.schwelleTop,
     SCHWELLE_MAIL: f.schwelleMail,
     TED_SUCHBEGRIFFE: f.tedSuche,
+    JOB_SUCHE: f.jobSuche || [],
     TED_TAGE_ZURUECK: G.tedTageZurueck,
     ABSENDER: { ...G.absender, ...(f.absender || {}) },
     VORLAGEN: f.vorlagen || {},
@@ -79,7 +80,7 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
   const quellen = (env.QUELLEN || "ted,bund,oev").split(",").map((s) => s.trim());
   const profile = (env.PROFILE || Object.keys(PROFILE).join(",")).split(",").map((s) => s.trim()).filter((p) => PROFILE[p]);
   const heute = new Date();
-  const namen = { ted: "TED (EU)", bund: "service.bund.de", oev: "oeffentlichevergabe.de" };
+  const namen = { jobs: "Jobbörse (Arbeitsagentur)", ted: "TED (EU)", bund: "service.bund.de", oev: "oeffentlichevergabe.de" };
   const fehlertext = (e) => String(e && e.message ? e.message : e).slice(0, 200);
 
   // Quellen, die für alle Profile gleich sind, nur einmal holen
@@ -127,9 +128,20 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
         tedProtokoll.push(`${namen.ted} (${R.PROFIL}): FEHLER – ${fehlertext(e)}`);
       }
     }
+    if (quellen.includes("jobs") && R.JOB_SUCHE.length) {
+      try {
+        const liste = await holeJobs(R);
+        tedProtokoll.push(`${namen.jobs} (${R.PROFIL}): ${liste.length} Stellenanzeigen geprüft`);
+        alle = alle.concat(liste);
+      } catch (e) {
+        tedProtokoll.push(`${namen.jobs} (${R.PROFIL}): FEHLER – ${fehlertext(e)}`);
+      }
+    }
 
     // Bewerten
-    const bewertet = alle.map((n) => bewerte(n, R)).filter((t) => t.punkte >= R.SCHWELLE_MAIL && t.kategorie)
+    const arten = GEMEINSAM.arten || ["Ausschreibung", "Vorinformation", "Zuschlag", "Stellenanzeige"];
+    const bewertet = alle.filter((n) => arten.includes(n.art))
+      .map((n) => bewerte(n, R)).filter((t) => t.punkte >= R.SCHWELLE_MAIL && t.kategorie)
       .filter((t) => !(t.art !== "Zuschlag" && t.frist && t.frist < tag)); // Frist schon abgelaufen
 
     // Gleiche Bekanntmachung aus mehreren Quellen zusammenfassen
@@ -198,6 +210,7 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
 //  Bewertung nach festen Regeln
 // ---------------------------------------------------------------------
 const rx = (w) => new RegExp(w, "iu");
+const ARBEITGEBER_MINUS_RX = ((GEMEINSAM.jobs && GEMEINSAM.jobs.arbeitgeberMinus) || []).map((w) => new RegExp(w, "iu"));
 const KOMPILIERT = new Map();
 function kompiliere(R) {
   if (!KOMPILIERT.has(R)) KOMPILIERT.set(R, {
@@ -236,6 +249,12 @@ export function bewerte(n, R) {
     const rolle = ROLLEN_RX.filter(([, r]) => r.test(text)).map(([w]) => sauber(w));
     if (rolle.length) { punkte += R.ROLLEN_MINUS.punkte; gruende.push(`minus Rolle: ${rolle.join(", ")}`); }
   }
+  if (n.art === "Stellenanzeige") {
+    // Treffer der gezielten Stellensuche: kleiner Bonus; Personalvermittler raus
+    punkte += 2; gruende.push(`Stellensuche „${n.suchbegriff}“`);
+    if (ARBEITGEBER_MINUS_RX.some((r) => r.test(n.auftraggeber || "")))
+      return { ...n, punkte: -99, gruende, kategorie: null, ids: [...(n.ids || [])] };
+  }
   const minus = MINUS_RX.filter(([, r]) => r.test(text)).map(([w]) => sauber(w));
   if (minus.length) { punkte += R.MINUS.punkte; gruende.push(`minus: ${minus.join(", ")}`); }
 
@@ -263,6 +282,52 @@ function titelSchluessel(t) {
 //  Quelle 1: TED (EU-Amtsblatt), Suche per API, ohne Schlüssel
 //  Doku: https://docs.ted.europa.eu/api/latest/index.html
 // ---------------------------------------------------------------------
+// ---------------------------------------------------------------------
+//  Quelle: Jobbörse der Bundesagentur für Arbeit (öffentliche Such-API)
+//  Büros und Firmen, die Planer/Zeichner suchen, haben Arbeit übrig.
+//  Auf eine Stellenanzeige darf man sich melden (Kontakt ist erwünscht).
+//  Doku: https://github.com/bundesAPI/jobsuche-api
+// ---------------------------------------------------------------------
+const JOBS_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs";
+async function holeJobs(R) {
+  const J = GEMEINSAM.jobs || {};
+  const out = new Map();
+  for (const begriff of R.JOB_SUCHE) {
+    for (const angebotsart of [1, 2]) { // 1 = Anstellung, 2 = Selbstständigkeit/freie Mitarbeit
+      const q = new URLSearchParams({
+        was: begriff, wo: J.wo || "Köln", umkreis: String(J.umkreis || 100),
+        veroeffentlichtseit: String(J.tageZurueck || 7), angebotsart: String(angebotsart),
+        size: "100", page: "1",
+      });
+      const res = await fetch(`${JOBS_URL}?${q}`, { headers: { "X-API-Key": "jobboerse-jobsuche", accept: "application/json" } });
+      if (res.status === 404 || res.status === 204) continue;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      for (const j of data.stellenangebote || []) {
+        const refnr = j.refnr || j.referenznummer;
+        if (!refnr || out.has(refnr)) continue;
+        const o = j.arbeitsort || {};
+        out.set(refnr, {
+          quelle: "Jobbörse",
+          ids: ["job:" + refnr],
+          titel: j.titel || j.beruf || "(ohne Titel)",
+          beschreibung: [j.beruf, j.titel].filter(Boolean).join(" "),
+          auftraggeber: j.arbeitgeber || "",
+          ort: [o.plz, o.ort].filter(Boolean).join(" "),
+          nuts: [], cpv: [],
+          frist: "",
+          art: "Stellenanzeige",
+          freiberuflich: angebotsart === 2,
+          suchbegriff: begriff,
+          veroeffentlicht: (j.aktuelleVeroeffentlichungsdatum || "").slice(0, 10),
+          link: j.externeUrl || `https://www.arbeitsagentur.de/jobsuche/jobdetail/${encodeURIComponent(refnr)}`,
+        });
+      }
+    }
+  }
+  return [...out.values()];
+}
+
 async function holeTED(heute, R) {
   const ab = new Date(heute.getTime() - R.TED_TAGE_ZURUECK * 864e5)
     .toISOString().slice(0, 10).replace(/-/g, "");
@@ -530,11 +595,12 @@ async function sendeMail(env, { subject, html, text }) {
 const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function abschnitte(treffer, R) {
-  const ausschr = treffer.filter((t) => t.art !== "Zuschlag");
+  const ausschr = treffer.filter((t) => t.art === "Ausschreibung" || t.art === "Vorinformation");
   return [
     ["Top-Treffer", ausschr.filter((t) => t.punkte >= R.SCHWELLE_TOP)],
     ["Zum Prüfen", ausschr.filter((t) => t.punkte < R.SCHWELLE_TOP)],
     ["Zuschläge (Gewinner für Sub-Aufträge ansprechen)", treffer.filter((t) => t.art === "Zuschlag")],
+    ["Stellenanzeigen (Büros mit Personalbedarf)", treffer.filter((t) => t.art === "Stellenanzeige")],
   ];
 }
 
@@ -565,12 +631,12 @@ export function baueGesamtMail(teile, protokoll, heute) {
   }
   // Übersicht
   h += `<table cellpadding="6" cellspacing="0" style="border-collapse:collapse;margin-bottom:8px;font-size:13px">
-<tr style="background:#edf2f7"><th align="left">Fachgebiet</th><th>Top</th><th>Zum Prüfen</th><th>Zuschläge</th><th>Frist ≤ 7 Tage</th></tr>`;
+<tr style="background:#edf2f7"><th align="left">Fachgebiet</th><th>Top</th><th>Zum Prüfen</th><th>Zuschläge</th><th>Stellen</th><th>Frist ≤ 7 Tage</th></tr>`;
   teile.forEach((t, i) => {
-    const [top, pruefen, zu] = abschnitte(t.neu, t.R).map(([, l]) => l.length);
-    const eilig = t.neu.filter((x) => x.art !== "Zuschlag" && (restTage(x.frist, heute) ?? 99) <= 7).length;
+    const [top, pruefen, zu, st] = abschnitte(t.neu, t.R).map(([, l]) => l.length);
+    const eilig = t.neu.filter((x) => (x.art === "Ausschreibung" || x.art === "Vorinformation") && (restTage(x.frist, heute) ?? 99) <= 7).length;
     h += `<tr style="border-bottom:1px solid #e2e8f0"><td><span style="color:${FARBEN[i % 4]};font-weight:bold">■</span> ${esc(t.R.PROFIL)}</td>
-<td align="center"><b>${top || "–"}</b></td><td align="center">${pruefen || "–"}</td><td align="center">${zu || "–"}</td><td align="center" style="color:${eilig ? "#c53030" : "#999"}">${eilig || "–"}</td></tr>`;
+<td align="center"><b>${top || "–"}</b></td><td align="center">${pruefen || "–"}</td><td align="center">${zu || "–"}</td><td align="center">${st || "–"}</td><td align="center" style="color:${eilig ? "#c53030" : "#999"}">${eilig || "–"}</td></tr>`;
   });
   h += `</table>`;
   teile.forEach((t, i) => { h += baueAbschnitt(t.neu, t.R, FARBEN[i % 4], heute); });
@@ -596,7 +662,7 @@ function karte(t, R, farbe, heute) {
 function baueAbschnitt(treffer, R, farbe, heute = new Date()) {
   let h = `<h2 style="margin:26px 0 8px;padding:6px 10px;background:${farbe};color:#fff;border-radius:4px;font-size:17px">${esc(R.PROFIL)} (${treffer.length})</h2>`;
   if (!treffer.length) return h + `<p style="color:#718096;margin:0 0 8px">Heute nichts Neues.</p>`;
-  const [[, top], [, pruefen], [, zuschlaege]] = abschnitte(treffer, R);
+  const [[, top], [, pruefen], [, zuschlaege], [, jobs]] = abschnitte(treffer, R);
   if (top.length) {
     h += `<h3 style="margin:14px 0 6px;font-size:15px">Top-Treffer (${top.length})</h3>`;
     for (const t of sortiere(top)) h += karte(t, R, farbe, heute);
@@ -616,6 +682,17 @@ function baueAbschnitt(treffer, R, farbe, heute = new Date()) {
 <a href="${esc(t.link)}" style="color:${farbe};font-weight:bold;text-decoration:none">${esc(t.titel)}</a><br>
 <span style="color:#4a5568">${esc(t.auftraggeber || "")}</span> · <span style="color:#a0aec0">${t.punkte} Punkte</span></td>
 <td width="38%">Gewinner: <b>${esc(t.gewinner || "nicht angegeben")}</b>${GEMEINSAM.mailEntwuerfe ? entwurfKnopf(t, R) : ""}</td></tr>`;
+    }
+    h += `</table>`;
+  }
+  if (jobs.length) {
+    h += `<h3 style="margin:14px 0 6px;font-size:15px">Stellenanzeigen – Büros mit Personalbedarf (${jobs.length})</h3>
+<p style="color:#718096;font-size:12px;margin:0 0 6px">Wer Leute sucht, hat Arbeit übrig. Auf eine Anzeige darfst du dich melden, auch mit dem Angebot freier Mitarbeit.</p>
+<table width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:13px">`;
+    for (const t of sortiere(jobs)) {
+      h += `<tr style="border-bottom:1px solid #e2e8f0;vertical-align:top"><td>
+<a href="${esc(t.link)}" style="color:${farbe};font-weight:bold;text-decoration:none">${esc(t.titel)}</a>${t.freiberuflich ? " " + badge("freie Mitarbeit", "#2f855a") : ""}<br>
+<b>${esc(t.auftraggeber || "Arbeitgeber unbekannt")}</b>${t.ort ? " · " + esc(t.ort) : ""} · <span style="color:#a0aec0">${t.punkte} Punkte${t.veroeffentlicht ? " · seit " + datumKurz(t.veroeffentlicht) : ""}</span></td></tr>`;
     }
     h += `</table>`;
   }

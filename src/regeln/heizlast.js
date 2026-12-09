@@ -76,6 +76,9 @@ export default {
   schwelleMail: 5,
   schwelleTop: 9,
 
+  // Suchbegriffe für Stellenanzeigen (Büros mit Personalbedarf)
+  jobSuche: ["Technischer Systemplaner Versorgungstechnik", "TGA-Planer Heizung", "Planer Heizung Lüftung Sanitär", "Heizlastberechnung"],
+
   // Diese Begriffe gehen als Suchfilter an TED (EU-Amtsblatt)
   tedSuche: [
     "Heizlast", "Heizlastberechnung", "\"DIN EN 12831\"",

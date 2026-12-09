@@ -89,6 +89,9 @@ export default {
   schwelleMail: 5,
   schwelleTop: 9,
 
+  // Suchbegriffe für Stellenanzeigen (Büros mit Personalbedarf)
+  jobSuche: ["Bauzeichner Tiefbau", "Entwässerungsplanung", "Technischer Systemplaner Sanitär", "Planer Siedlungswasserwirtschaft"],
+
   // Diese Begriffe gehen als Suchfilter an TED (EU-Amtsblatt)
   tedSuche: [
     "Entwässerung", "Grundstücksentwässerung", "Entwässerungsantrag",
