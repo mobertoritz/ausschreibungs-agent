@@ -1,0 +1,18 @@
+// Service Worker: App-Oberfläche zwischenspeichern, damit sie schnell startet.
+// Daten (/api/) werden nie zwischengespeichert.
+const CACHE = "auftragsmanager-v1";
+const DATEIEN = ["/", "/index.html", "/app.js", "/style.css", "/manifest.webmanifest", "/icon-192.png"];
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN))); self.skipWaiting(); });
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))));
+  self.clients.claim();
+});
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.pathname.startsWith("/api/") || url.origin !== location.origin) return;
+  // Netz zuerst (immer aktuelle Version), bei Funkloch aus dem Zwischenspeicher
+  e.respondWith(fetch(e.request).then((r) => {
+    if (r.ok) { const k = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, k)); }
+    return r;
+  }).catch(() => caches.match(e.request).then((r) => r || caches.match("/"))));
+});

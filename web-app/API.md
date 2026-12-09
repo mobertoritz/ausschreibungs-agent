@@ -1,0 +1,33 @@
+# API des Auftragsmanagers (Cloudflare Worker + D1)
+
+Basis-URL: `https://auftragsmanager.<subdomain>.workers.dev` (steht nach dem Einrichten im Cloudflare-Dashboard).
+
+## Login
+- `POST /api/login` mit `{"passwort":"..."}` (ein Passwort = Secret `APP_PASSWORT`; ein Feld `benutzer` wird ignoriert)
+  - 200 `{"ok":true,"token":"<ablauf>.<sig>","gueltig_bis":"ISO"}` (120 Tage), setzt zusätzlich Cookie `sitzung`
+  - 401 `{"fehler":"Passwort falsch."}`, 429 nach 8 Fehlversuchen in 15 min, 503 wenn kein Passwort eingerichtet
+- Danach jede Anfrage mit `Authorization: Bearer <token>` (oder Cookie). 401 = neu einloggen.
+- `POST /api/logout` löscht das Cookie.
+
+## Lesen
+`GET /api/alles` → `{"treffer":[...],"bueros":[...],"einstellungen":{...}}`. Kein Delta-Abruf: Datenmenge klein, immer alles holen. Konflikte: letzte Änderung gewinnt (pro Feld).
+
+**Treffer**: `id`, `fachgebiet` (bim|heizlast|entwaesserung|eigen), `fachgebietName`, `gefunden` (YYYY-MM-DD), `titel`, `auftraggeber`, `ort`, `art` (Ausschreibung|Vorinformation|Zuschlag|Eigener Auftrag), `kategorie`, `punkte`, `top`, `frist` (YYYY-MM-DD, DD.MM.YYYY oder ""), `gewinner`, `mailGewinner`, `mailAuftraggeber`, `quelle`, `link`, `gruende[]`, `cpv[]`, `beschreibung`, `entwurf` ({an,betreff,text} oder null), `eigen` (bool), und die Bearbeitung: `status`, `notiz`, `grund`, `wiedervorlage` (YYYY-MM-DD|""), `gelesen` (bool), `auftragswert` (Text, z. B. "12.500"), `verlauf` ([[zeit, text], …]).
+
+Status: Neu, Interessant, Angefragt, Angebot abgegeben, Gewonnen, In Arbeit, Abgeschlossen, Verloren, Passt nicht. Pipeline-Spalten = Interessant … Abgeschlossen (nur über `status`).
+
+**Büros**: `id` (normalisierter Name), `name`, `ansprechpartner`, `mail`, `telefon`, `web`, `strasse`, `ort` ("PLZ Ort"), `leistung`, `bezug`, `quelle`, `quelle_url`, `status` (Neu, Brief geplant, Brief geschickt, 2. Brief geschickt, Antwort erhalten, Kunde, Kein Interesse / Sperre), `angeschrieben`, `wiedervorlage`, `notiz`, `herkunft` ([{id,titel,fachgebiet,auftraggeber}]), `verlauf`, `angelegt`.
+
+**Einstellungen** (Text): `standort_plz`, `sig_name`, `sig_firma`, `sig_strasse`, `sig_ort`, `sig_tel`, `sig_mail`, `sig_web`, `brief_vorlagen` (JSON-Text), `stand` (letzter Abruf).
+
+## Schreiben
+- `PUT /api/bearbeitung/{id urlencoded}` `{status?, notiz?, grund?, wiedervorlage?, gelesen? (0/1), auftragswert?, verlauf_eintrag?}` → `{ok, verlauf?}`
+- `POST /api/eigen` `{titel, auftraggeber, ort, frist, link, beschreibung, fachgebiet}` → `{ok, id}`; `DELETE /api/eigen/{id}`
+- `POST /api/treffer/holen` → `{ok, neu, gesamt}` (holt daten/treffer.json, legt Gewinner als Büros an; läuft auch automatisch Mo–Fr 6:30 UTC)
+- `POST /api/bueros` `{"bueros":[{name, …}]}` → `{ok, neu, gesamt}` (anlegen/ergänzen; leere Felder überschreiben nichts)
+- `PUT /api/buero/{id}` `{felder…, verlauf_eintrag?}`; `DELETE /api/buero/{id}`
+- `PUT /api/einstellungen` `{schluessel: wert}`
+
+## Sonstiges
+- `GET /plz.json` (öffentlich): `{plz: [lat, lon, ort, bundesland]}` aus GeoNames (CC BY 4.0).
+- Akquise: Erstkontakt zu Büros nur per Brief, E-Mail erst nach Antwort (UWG § 7).
