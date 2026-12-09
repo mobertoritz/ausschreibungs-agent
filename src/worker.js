@@ -23,6 +23,7 @@ function regelwerk(f, G) {
     BONUS: [...(f.bonus || []), ...G.bonus],
     MINUS: { punkte: G.minusPunkte, woerter: [...G.minus, ...(f.minus || [])] },
     PFLICHT: f.pflicht || [],
+    ROLLEN_MINUS: f.rollenMinus || null,
     CPV: f.cpv || [],
     CPV_PUNKTE: f.cpvPunkte ?? 2,
     CPV_MINUS: G.cpvMinus,
@@ -204,13 +205,14 @@ function kompiliere(R) {
     BONUS_RX: R.BONUS.map((b) => ({ ...b, rx: b.woerter.map((w) => [w, rx(w)]) })),
     MINUS_RX: R.MINUS.woerter.map((w) => [w, rx(w)]),
     PFLICHT_RX: (R.PFLICHT || []).map(rx),
+    ROLLEN_RX: ((R.ROLLEN_MINUS && R.ROLLEN_MINUS.woerter) || []).map((w) => [w, rx(w)]),
   });
   return KOMPILIERT.get(R);
 }
 const sauber = (w) => w.replace(/\\b/g, "");
 
 export function bewerte(n, R) {
-  const { GRUPPEN_RX, BONUS_RX, MINUS_RX, PFLICHT_RX } = kompiliere(R);
+  const { GRUPPEN_RX, BONUS_RX, MINUS_RX, PFLICHT_RX, ROLLEN_RX } = kompiliere(R);
   const text = `${n.titel}\n${n.beschreibung || ""}`;
   const ortText = `${n.auftraggeber || ""}\n${n.ort || ""}\n${n.titel}`;
   let punkte = 0;
@@ -228,6 +230,11 @@ export function bewerte(n, R) {
   for (const b of BONUS_RX) {
     let hit = b.rx.find(([, r]) => r.test(ortText));
     if (hit) { punkte += b.punkte; gruende.push(`${b.grund} (${sauber(hit[0])})`); }
+  }
+  // Rollen, die nicht gewünscht sind (nur bei Ausschreibungen, nicht bei Zuschlägen)
+  if (n.art !== "Zuschlag") {
+    const rolle = ROLLEN_RX.filter(([, r]) => r.test(text)).map(([w]) => sauber(w));
+    if (rolle.length) { punkte += R.ROLLEN_MINUS.punkte; gruende.push(`minus Rolle: ${rolle.join(", ")}`); }
   }
   const minus = MINUS_RX.filter(([, r]) => r.test(text)).map(([w]) => sauber(w));
   if (minus.length) { punkte += R.MINUS.punkte; gruende.push(`minus: ${minus.join(", ")}`); }

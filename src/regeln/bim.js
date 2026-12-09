@@ -22,13 +22,11 @@ export default {
       ],
     },
     {
-      name: "BIM-Management (AIA, BAP, Koordination)",
+      name: "BIM-Dokumente (AIA, BAP)",
       punkte: 3,
       woerter: [
         "bim-abwicklungsplan", "abwicklungsplan", "\\bbap\\b", "\\baia\\b",
-        "informationsanforderungen", "bim-management", "bim-manager",
-        "bim-koordination", "bim-gesamtkoordination", "bim-beratung",
-        "bim-gesamtkoordinator", "bim-koordinator"
+        "informationsanforderungen"
       ],
     },
     {
@@ -51,6 +49,19 @@ export default {
       ],
     },
   ],
+
+  // Rollen, die du NICHT übernehmen willst (BIM-Manager, Gesamtkoordination).
+  // Abzug nur bei Ausschreibungen/Vorinformationen. Bei Zuschlägen bleibt der
+  // Treffer drin: Wer so einen Auftrag gewonnen hat, braucht oft Hilfe bei der
+  // Datenarbeit (Attribute, OKS, Positionsnummern).
+  rollenMinus: {
+    punkte: -10,
+    woerter: [
+      "bim-management", "bim-manager", "bim-gesamtkoordination",
+      "bim-gesamtkoordinator", "bim-koordination", "bim-koordinator",
+      "informationsmanagement", "bim-beratung",
+    ],
+  },
 
   // Zusätzliche Abzüge nur für dieses Fachgebiet
   minus: [
