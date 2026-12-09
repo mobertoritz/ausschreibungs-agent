@@ -92,6 +92,10 @@ jobs:
           if [ ! -d web-app ]; then
             git fetch --depth=1 origin claude/project-thread-lm4euq && git checkout FETCH_HEAD -- web-app || true
           fi
+          # Buchhaltung: solange sie noch nicht in main ist, die Web-App aus deren Branch nehmen
+          if ! grep -q "/buchungen" web-app/src/index.js 2>/dev/null; then
+            git fetch --depth=1 origin claude/project-thread-s4r0kf && git checkout FETCH_HEAD -- web-app || true
+          fi
           if [ ! -f web-app/wrangler.jsonc ]; then echo "Keine Web-App gefunden, Server-Test entfällt"; exit 0; fi
           cd web-app
           node bauen.mjs || true

@@ -106,4 +106,39 @@ class LogikTest {
         val t = Treffer(id = "x", status = "Angefragt", verlauf = listOf(listOf(text, "Status: Neu → Angefragt")))
         assertEquals(20L, t.tageSeitStatus())
     }
+
+    @Test fun buchungVomServer() {
+        val b = Buchung.aus(JSONObject("""{"id":"b|1","art":"einnahme","bereich":"training","datum":"2026-03-05","bezahlt_am":"2026-04-02","nummer":"#12","partner":"Halle","betrag":450,"ust":0,"status":"bezahlt"}"""))
+        assertEquals(450.0, b.betrag, 0.001)
+        assertTrue(b.imJahr(2026, false))
+        assertEquals("2026-04-02", b.stichtag(true))
+        assertEquals(b, Buchung.aus(b.json()))
+        val offen = b.copy(status = "offen", bezahltAm = "")
+        assertFalse(offen.imJahr(2026, true))
+        assertFalse(b.copy(status = "storniert").imJahr(2026, false))
+    }
+
+    @Test fun rechnungsnummer() {
+        val l = listOf(Buchung("a", nummer = "2026-009"), Buchung("b", nummer = "2026-010"), Buchung("c", bereich = "training", nummer = "#12"))
+        assertEquals("2026-011", naechsteNummer(l, "planung"))
+        assertEquals("#13", naechsteNummer(l, "training"))
+    }
+
+    @Test fun kleinunternehmer() {
+        assertEquals(0, kuHinweis(10000.0, 2026).first)
+        assertEquals(1, kuHinweis(21000.0, 2026).first)
+        assertEquals(2, kuHinweis(26000.0, 2026).first)
+    }
+
+    @Test fun euerTrenntBereiche() {
+        val l = listOf(
+            Buchung("1", bereich = "planung", datum = "2026-02-01", bezahltAm = "2026-02-10", status = "bezahlt", betrag = 1000.0),
+            Buchung("2", bereich = "training", datum = "2026-02-01", bezahltAm = "2026-02-10", status = "bezahlt", betrag = 300.0),
+            Buchung("3", art = "ausgabe", bereich = "planung", datum = "2026-03-01", status = "bezahlt", betrag = 100.0, kategorie = "Software & Lizenzen"),
+        )
+        val html = euerHtml(l, 2026)
+        assertTrue(html.contains("Software &amp; Lizenzen"))
+        assertTrue(html.contains(eur(900.0)))
+        assertTrue(html.contains(eur(300.0)))
+    }
 }

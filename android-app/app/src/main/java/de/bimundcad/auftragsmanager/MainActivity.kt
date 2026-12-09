@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 
 val Akzent = Color(0xFF2B6CB0)
 val Rot = Color(0xFFC53030)
@@ -72,6 +74,7 @@ sealed class Seite {
     data class BueroSeite(val id: String) : Seite()
     data object Einstellungen : Seite()
     data object Vorlagen : Seite()
+    data class BuchungS(val id: String?, val art: String) : Seite()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,7 +101,8 @@ fun AppOberflaeche(m: AppModel) {
         is Seite.BueroSeite -> m.buero(oben.id)?.name ?: "Büro"
         Seite.Einstellungen -> "Einstellungen"
         Seite.Vorlagen -> "Briefvorlagen"
-        null -> listOf("Heute", "Aufträge", "Pipeline", "Büros & Akquise")[reiter]
+        is Seite.BuchungS -> if (oben.art == "einnahme") "Rechnung" else "Ausgabe"
+        null -> listOf("Heute", "Aufträge", "Pipeline", "Büros & Akquise", "Geld")[reiter]
     }
 
     Scaffold(
@@ -146,9 +150,15 @@ fun AppOberflaeche(m: AppModel) {
                         selected = reiter == nr,
                         onClick = { reiter = nr },
                         icon = { Icon(icon, contentDescription = name) },
-                        label = { Text(name) },
+                        label = { Text(name, fontSize = 11.sp, maxLines = 1, softWrap = false) },
                     )
                 }
+                NavigationBarItem(
+                    selected = reiter == 4,
+                    onClick = { reiter = 4 },
+                    icon = { Text("€", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
+                    label = { Text("Geld", fontSize = 11.sp, maxLines = 1) },
+                )
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -160,11 +170,13 @@ fun AppOberflaeche(m: AppModel) {
                     onVorlagen = { zeige(Seite.Vorlagen) })
                 Seite.Einstellungen -> EinstellungenSeite(m, onVorlagen = { zeige(Seite.Vorlagen) })
                 Seite.Vorlagen -> VorlagenSeite(m)
+                is Seite.BuchungS -> BuchungSeite(m, oben.id, oben.art, onWeg = { zurueck() })
                 null -> when (reiter) {
                     0 -> HeuteSeite(m, onAuftrag = { zeige(Seite.Auftrag(it)) }, onBuero = { zeige(Seite.BueroSeite(it)) },
                         onEinstellungen = { zeige(Seite.Einstellungen) })
                     1 -> AuftraegeSeite(m, onAuftrag = { zeige(Seite.Auftrag(it)) })
                     2 -> PipelineSeite(m, onAuftrag = { zeige(Seite.Auftrag(it)) })
+                    4 -> GeldSeite(m, onBuchung = { id, art -> zeige(Seite.BuchungS(id, art)) })
                     else -> BuerosSeite(m, onBuero = { zeige(Seite.BueroSeite(it)) }, onVorlagen = { zeige(Seite.Vorlagen) })
                 }
             }
