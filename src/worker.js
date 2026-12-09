@@ -1,0 +1,539 @@
+// =====================================================================
+//  Ausschreibungs-Agent für Cloudflare Workers
+//  - holt täglich neue Bekanntmachungen (TED, service.bund.de,
+//    oeffentlichevergabe.de)
+//  - bewertet sie nach festen Regeln aus regeln-bim.js / regeln-heizlast.js (keine KI)
+//  - merkt sich gemeldete Treffer im KV-Speicher (keine Doppelmeldungen)
+//  - schickt eine Zusammenfassung per Mail
+// =====================================================================
+import * as BIM from "./regeln-bim.js";
+import * as HEIZLAST from "./regeln-heizlast.js";
+
+// Suchprofile: jedes hat eigene Regeln und bekommt eine eigene Mail.
+// Welche aktiv sind, steht in wrangler.toml bei PROFILE.
+const PROFILE = { bim: BIM, heizlast: HEIZLAST };
+
+const TED_URL = "https://api.ted.europa.eu/v3/notices/search";
+const BUND_RSS =
+  "https://www.service.bund.de/Content/Globals/Functions/RSSFeed/RSSGenerator_Ausschreibungen.xml";
+const OEV_URL = "https://oeffentlichevergabe.de/api/notice-exports";
+const KV_KEY = "gesehen";
+const MERKEN_TAGE = 120;
+
+export default {
+  // Zeitgesteuerter Lauf (Cron in wrangler.toml)
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(lauf(env, { senden: true, speichern: true }));
+  },
+
+  // Manueller Aufruf im Browser:
+  //   /vorschau?key=DEIN_RUN_KEY  -> zeigt die Mail im Browser, speichert nichts
+  //   /senden?key=DEIN_RUN_KEY    -> echter Lauf mit Mail
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!env.RUN_KEY || url.searchParams.get("key") !== env.RUN_KEY) {
+      return new Response("Nicht gefunden", { status: 404 });
+    }
+    if (url.pathname === "/vorschau") {
+      const r = await lauf(env, { senden: false, speichern: false });
+      return new Response(r.html, { headers: { "content-type": "text/html; charset=utf-8" } });
+    }
+    if (url.pathname === "/senden") {
+      const r = await lauf(env, { senden: true, speichern: true });
+      return new Response(`Fertig. ${r.anzahl} Treffer gemeldet. ${r.mailStatus}`, {
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    }
+    return new Response("Nicht gefunden", { status: 404 });
+  },
+};
+
+// ---------------------------------------------------------------------
+export async function lauf(env, { senden, speichern }) {
+  const quellen = (env.QUELLEN || "ted,bund,oev").split(",").map((s) => s.trim());
+  const profile = (env.PROFILE || "bim,heizlast").split(",").map((s) => s.trim()).filter((p) => PROFILE[p]);
+  const heute = new Date();
+  const namen = { ted: "TED (EU)", bund: "service.bund.de", oev: "oeffentlichevergabe.de" };
+  const fehlertext = (e) => String(e && e.message ? e.message : e).slice(0, 200);
+
+  // Quellen, die für alle Profile gleich sind, nur einmal holen
+  const gemeinsam = [];
+  const protokollGemeinsam = [];
+  const jobs = {
+    bund: () => holeBund(),
+    // montags auch Freitag + Samstag nachholen (Lauf ist nur Mo–Fr)
+    oev: async () => {
+      const tage = heute.getUTCDay() === 1 ? 3 : 1;
+      let l = [];
+      for (let i = 1; i <= tage; i++) l = l.concat(await holeOEV(tagDavor(heute, i)));
+      return l;
+    },
+  };
+  for (const q of quellen) {
+    if (!jobs[q]) continue;
+    try {
+      const liste = await jobs[q]();
+      protokollGemeinsam.push(`${namen[q]}: ${liste.length} Bekanntmachungen geprüft`);
+      gemeinsam.push(...liste);
+    } catch (e) {
+      protokollGemeinsam.push(`${namen[q]}: FEHLER – ${fehlertext(e)}`);
+    }
+  }
+
+  let gesehen = {};
+  if (env.SEEN) {
+    try { gesehen = (await env.SEEN.get(KV_KEY, "json")) || {}; } catch (_) { gesehen = {}; }
+  }
+  const tag = heute.toISOString().slice(0, 10);
+  const ergebnis = { anzahl: 0, html: "", mailStatus: "", treffer: {}, protokoll: [] };
+
+  for (const pid of profile) {
+    const R = PROFILE[pid];
+    const protokoll = [...protokollGemeinsam];
+    let alle = [...gemeinsam];
+    if (quellen.includes("ted")) {
+      try {
+        const liste = await holeTED(heute, R);
+        protokoll.unshift(`${namen.ted}: ${liste.length} Bekanntmachungen geprüft`);
+        alle = alle.concat(liste);
+      } catch (e) {
+        protokoll.unshift(`${namen.ted}: FEHLER – ${fehlertext(e)}`);
+      }
+    }
+
+    // Bewerten
+    const bewertet = alle.map((n) => bewerte(n, R)).filter((t) => t.punkte >= R.SCHWELLE_MAIL && t.kategorie);
+
+    // Gleiche Bekanntmachung aus mehreren Quellen zusammenfassen
+    const zusammen = new Map();
+    for (const t of bewertet) {
+      const k = titelSchluessel(t);
+      const alt = zusammen.get(k);
+      if (!alt) zusammen.set(k, t);
+      else {
+        if (!alt.quelle.includes(t.quelle)) alt.quelle += " + " + t.quelle;
+        if (!alt.frist && t.frist) alt.frist = t.frist;
+        if (!alt.mailAuftraggeber && t.mailAuftraggeber) alt.mailAuftraggeber = t.mailAuftraggeber;
+        if (!alt.mailGewinner && t.mailGewinner) alt.mailGewinner = t.mailGewinner;
+        alt.ids.push(...t.ids);
+      }
+    }
+
+    // Schon gemeldete herausfiltern (jedes Profil merkt sich seine eigenen)
+    const schluessel = (t) => [...t.ids, titelSchluessel(t)].map((k) => `${pid}|${k}`);
+    const neu = [...zusammen.values()].filter((t) => !schluessel(t).some((k) => gesehen[k]));
+    neu.sort((a, b) => b.punkte - a.punkte);
+
+    const html = baueMail(neu, protokoll, heute, R);
+    const text = baueText(neu, protokoll, R);
+    let mailStatus = `${R.PROFIL}: keine Mail verschickt.`;
+
+    if (senden && (neu.length > 0 || env.LEERE_MAIL !== "nein")) {
+      try {
+        await sendeMail(env, {
+          subject: `${R.PROFIL}-Ausschreibungen: ${neu.length} neue Treffer (${datumDE(heute)})`,
+          html,
+          text,
+        });
+        mailStatus = `${R.PROFIL}: Mail verschickt.`;
+        if (speichern) for (const t of neu) for (const k of schluessel(t)) gesehen[k] = tag;
+      } catch (e) {
+        mailStatus = `${R.PROFIL}: Mail-FEHLER: ${e && e.code ? e.code + " " : ""}${fehlertext(e)}`;
+      }
+    } else if (speichern && senden) {
+      for (const t of neu) for (const k of schluessel(t)) gesehen[k] = tag;
+    }
+
+    console.log(`[${R.PROFIL}]`, protokoll.join(" | "), `| neu: ${neu.length} | ${mailStatus}`);
+    ergebnis.anzahl += neu.length;
+    ergebnis.html += html + `<hr style="margin:32px 0">`;
+    ergebnis.mailStatus += mailStatus + " ";
+    ergebnis.treffer[pid] = neu;
+    ergebnis.protokoll.push(...protokoll.map((z) => `[${R.PROFIL}] ${z}`));
+  }
+
+  if (speichern && env.SEEN) {
+    const grenze = new Date(heute.getTime() - MERKEN_TAGE * 864e5).toISOString().slice(0, 10);
+    for (const [k, v] of Object.entries(gesehen)) if (v < grenze) delete gesehen[k];
+    await env.SEEN.put(KV_KEY, JSON.stringify(gesehen)); // nur 1 Schreibvorgang pro Lauf
+  }
+  return ergebnis;
+}
+
+// ---------------------------------------------------------------------
+//  Bewertung nach festen Regeln
+// ---------------------------------------------------------------------
+const rx = (w) => new RegExp(w, "iu");
+const KOMPILIERT = new Map();
+function kompiliere(R) {
+  if (!KOMPILIERT.has(R)) KOMPILIERT.set(R, {
+    GRUPPEN_RX: R.GRUPPEN.map((g) => ({ ...g, rx: g.woerter.map((w) => [w, rx(w)]) })),
+    BONUS_RX: R.BONUS.map((b) => ({ ...b, rx: b.woerter.map((w) => [w, rx(w)]) })),
+    MINUS_RX: R.MINUS.woerter.map((w) => [w, rx(w)]),
+  });
+  return KOMPILIERT.get(R);
+}
+const sauber = (w) => w.replace(/\\b/g, "");
+
+export function bewerte(n, R) {
+  const { GRUPPEN_RX, BONUS_RX, MINUS_RX } = kompiliere(R);
+  const text = `${n.titel}\n${n.beschreibung || ""}`;
+  const ortText = `${n.auftraggeber || ""}\n${n.ort || ""}\n${n.titel}`;
+  let punkte = 0;
+  const gruende = [];
+  let besteGruppe = null;
+
+  for (const g of GRUPPEN_RX) {
+    const hits = g.rx.filter(([, r]) => r.test(text)).map(([w]) => sauber(w));
+    if (!hits.length) continue;
+    const p = Math.min(hits.length, 3) * g.punkte;
+    punkte += p;
+    gruende.push(...hits);
+    if (!besteGruppe) besteGruppe = g.name; // Kategorie = erste passende Gruppe (Reihenfolge in den Regeln)
+  }
+  for (const b of BONUS_RX) {
+    let hit = b.rx.find(([, r]) => r.test(ortText));
+    if (!hit && b.grund === "NRW" && (n.nuts || []).some((c) => String(c).toUpperCase().startsWith(R.NRW_NUTS)))
+      hit = ["NUTS " + R.NRW_NUTS];
+    if (hit) { punkte += b.punkte; gruende.push(`${b.grund} (${sauber(hit[0])})`); }
+  }
+  const minus = MINUS_RX.filter(([, r]) => r.test(text)).map(([w]) => sauber(w));
+  if (minus.length) { punkte += R.MINUS.punkte; gruende.push(`minus: ${minus.join(", ")}`); }
+
+  const cpvHit = (n.cpv || []).find((c) => R.CPV.some((p) => String(c).startsWith(p)));
+  if (cpvHit) { punkte += R.CPV_PUNKTE; gruende.push(`CPV ${cpvHit}`); }
+
+  return { ...n, punkte, gruende, kategorie: besteGruppe, ids: [...(n.ids || [])] };
+}
+
+function titelSchluessel(t) {
+  return "t:" + (t.art || "") + ":" + (t.titel || "").toLowerCase().replace(/[^a-z0-9äöüß]/g, "").slice(0, 80);
+}
+
+// ---------------------------------------------------------------------
+//  Quelle 1: TED (EU-Amtsblatt), Suche per API, ohne Schlüssel
+//  Doku: https://docs.ted.europa.eu/api/latest/index.html
+// ---------------------------------------------------------------------
+async function holeTED(heute, R) {
+  const ab = new Date(heute.getTime() - R.TED_TAGE_ZURUECK * 864e5)
+    .toISOString().slice(0, 10).replace(/-/g, "");
+  const ft = R.TED_SUCHBEGRIFFE.map((b) => `FT ~ (${b})`).join(" OR ");
+  const query = `buyer-country IN (DEU) AND publication-date >= ${ab} AND (${ft})`;
+  const felderVoll = [
+    "publication-number", "notice-type", "publication-date", "notice-title",
+    "buyer-name", "buyer-city", "place-of-performance", "classification-cpv",
+    "deadline-receipt-tender-date-lot", "description-proc", "winner-name",
+    "buyer-email", "winner-email",
+  ];
+  const felderMin = ["publication-number", "notice-type", "notice-title", "buyer-name", "classification-cpv"];
+
+  const ergebnisse = [];
+  let token = null;
+  let felder = felderVoll;
+  for (let seite = 0; seite < 5; seite++) {
+    const body = {
+      query, fields: felder, limit: 100, scope: "ALL",
+      paginationMode: "ITERATION", ...(token ? { iterationNextToken: token } : {}),
+    };
+    let res = await fetch(TED_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify(body),
+    });
+    // Falls TED ein Feld nicht kennt: einmal mit Minimal-Feldern probieren
+    if (res.status === 400 && felder === felderVoll) {
+      felder = felderMin;
+      res = await fetch(TED_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ ...body, fields: felder }),
+      });
+    }
+    if (!res.ok) throw new Error(`TED HTTP ${res.status}: ${(await res.text()).slice(0, 150)}`);
+    const data = await res.json();
+    const notices = data.notices || [];
+    for (const n of notices) ergebnisse.push(tedNormalisieren(n));
+    token = data.iterationNextToken;
+    if (!token || notices.length < 100) break;
+  }
+  return ergebnisse;
+}
+
+function sprachwert(v) {
+  // TED liefert mehrsprachige Felder als {deu: "...", eng: "..."} oder Listen
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  if (Array.isArray(v)) return v.map(sprachwert).filter(Boolean).join("; ");
+  if (typeof v === "object") {
+    for (const k of ["deu", "DEU", "de", "eng", "ENG", "en"]) if (v[k] != null) return sprachwert(v[k]);
+    const erster = Object.values(v)[0];
+    return sprachwert(erster);
+  }
+  return String(v);
+}
+const liste = (v) => (v == null ? [] : Array.isArray(v) ? v.flat(3).map(String) : [String(v)]);
+
+function ersteMail(v) {
+  const m = JSON.stringify(v == null ? "" : v).match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/);
+  return m ? m[0] : "";
+}
+
+function tedNormalisieren(n) {
+  const nr = sprachwert(n["publication-number"]);
+  const typ = sprachwert(n["notice-type"]).toLowerCase();
+  const fristen = liste(n["deadline-receipt-tender-date-lot"]).sort();
+  return {
+    quelle: "TED",
+    ids: ["ted:" + nr],
+    titel: sprachwert(n["notice-title"]) || "(ohne Titel)",
+    beschreibung: sprachwert(n["description-proc"]),
+    auftraggeber: sprachwert(n["buyer-name"]),
+    ort: sprachwert(n["buyer-city"]),
+    nuts: liste(n["place-of-performance"]),
+    cpv: liste(n["classification-cpv"]),
+    frist: fristen[0] ? fristen[0].slice(0, 10) : "",
+    art: typ.startsWith("can") ? "Zuschlag" : typ.startsWith("pin") ? "Vorinformation" : "Ausschreibung",
+    gewinner: sprachwert(n["winner-name"]),
+    mailAuftraggeber: ersteMail(n["buyer-email"]),
+    mailGewinner: ersteMail(n["winner-email"]),
+    link: `https://ted.europa.eu/de/notice/-/detail/${encodeURIComponent(nr)}`,
+  };
+}
+
+// ---------------------------------------------------------------------
+//  Quelle 2: service.bund.de (RSS, Bundesbehörden inkl. BImA)
+// ---------------------------------------------------------------------
+async function holeBund() {
+  const res = await fetch(BUND_RSS, { headers: { accept: "application/rss+xml, application/xml" } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const xml = await res.text();
+  return parseRss(xml);
+}
+
+export function parseRss(xml) {
+  const items = xml.match(/<item[\s>][\s\S]*?<\/item>/g) || [];
+  return items.map((it) => {
+    const tag = (n) => {
+      const m = it.match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`));
+      return m ? entities(m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")).trim() : "";
+    };
+    const beschreibung = tag("description").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const link = tag("link");
+    const ag = beschreibung.match(/(?:Vergabestelle|Auftraggeber)\s*:?\s*([^|;]{3,120})/i);
+    const frist = beschreibung.match(/(?:Angebotsfrist|Frist|Abgabefrist)[^0-9]{0,30}(\d{2}\.\d{2}\.\d{4})/i);
+    return {
+      quelle: "service.bund.de",
+      ids: ["bund:" + (tag("guid") || link)],
+      titel: tag("title") || "(ohne Titel)",
+      beschreibung,
+      auftraggeber: ag ? ag[1].trim() : "",
+      ort: "",
+      nuts: [],
+      cpv: [],
+      frist: frist ? frist[1] : "",
+      art: "Ausschreibung",
+      mailAuftraggeber: ersteMail(beschreibung),
+      link,
+    };
+  });
+}
+
+function entities(s) {
+  return s
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&([aou])uml;/gi, (_, v) => ({ a: "ä", o: "ö", u: "ü", A: "Ä", O: "Ö", U: "Ü" }[v]))
+    .replace(/&szlig;/g, "ß").replace(/&nbsp;/g, " ")
+    .replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+}
+
+// ---------------------------------------------------------------------
+//  Quelle 3: oeffentlichevergabe.de, täglicher Open-Data-Export (OCDS, ZIP)
+//  Doku: https://oeffentlichevergabe.de/documentation/swagger-ui/opendata/index.html
+//  Hinweis: Der Export ist groß. Auf dem kostenlosen Workers-Plan (10 ms
+//  Rechenzeit) reicht das meist nicht -> siehe Anleitung.
+// ---------------------------------------------------------------------
+async function holeOEV(tag) {
+  const url = `${OEV_URL}?pubDay=${tag}&format=ocds.zip`;
+  const res = await fetch(url);
+  if (res.status === 404) return []; // an dem Tag nichts veröffentlicht
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const zip = new Uint8Array(await res.arrayBuffer());
+  const out = [];
+  for (const datei of await entpackeZip(zip)) {
+    if (!/\.json$/i.test(datei.name)) continue;
+    for (const rel of ocdsReleases(datei.text)) out.push(ocdsNormalisieren(rel));
+  }
+  return out;
+}
+
+export function ocdsReleases(text) {
+  const raus = [];
+  const nimm = (o) => {
+    if (!o || typeof o !== "object") return;
+    if (Array.isArray(o)) return o.forEach(nimm);
+    if (Array.isArray(o.releases)) return o.releases.forEach(nimm);
+    if (Array.isArray(o.records)) return o.records.forEach((r) => nimm(r.compiledRelease || r.releases));
+    if (o.tender || o.ocid) raus.push(o);
+  };
+  try { nimm(JSON.parse(text)); }
+  catch (_) { // JSON Lines
+    for (const zeile of text.split("\n")) { if (zeile.trim()) try { nimm(JSON.parse(zeile)); } catch (_) {} }
+  }
+  return raus;
+}
+
+export function ocdsNormalisieren(r) {
+  const t = r.tender || {};
+  const parteien = r.parties || [];
+  const buyer = parteien.find((p) => (p.roles || []).includes("buyer")) || r.buyer || {};
+  const adr = buyer.address || {};
+  const cpv = new Set();
+  const nuts = new Set();
+  (function lauf(o) {
+    if (!o || typeof o !== "object") return;
+    if (Array.isArray(o)) return o.forEach(lauf);
+    if (o.id && /cpv/i.test(o.scheme || "")) cpv.add(String(o.id));
+    if (o.region && /^[A-Z]{2}[A-Z0-9]{0,3}$/.test(o.region)) nuts.add(o.region);
+    for (const v of Object.values(o)) if (v && typeof v === "object") lauf(v);
+  })({ t, adr, lots: t.lots, items: t.items, deliveryAddresses: t.deliveryAddresses });
+  const tags = (r.tag || []).join(",");
+  const uuid = (String(r.id || "").match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i) || [])[0];
+  const lieferanten = parteien.filter((p) => (p.roles || []).includes("supplier"));
+  const gewinner = lieferanten.map((p) => p.name).join("; ");
+  const lots = Array.isArray(t.lots) ? t.lots : [];
+  return {
+    quelle: "oeffentlichevergabe.de",
+    ids: ["oev:" + (r.id || r.ocid)],
+    titel: t.title || (lots[0] && lots[0].title) || "(ohne Titel)",
+    beschreibung: [t.description, ...lots.map((l) => `${l.title || ""} ${l.description || ""}`)].filter(Boolean).join("\n"),
+    auftraggeber: buyer.name || "",
+    ort: [adr.postalCode, adr.locality, adr.region].filter(Boolean).join(" "),
+    nuts: [...nuts],
+    cpv: [...cpv],
+    frist: ((t.tenderPeriod && t.tenderPeriod.endDate) || "").slice(0, 10),
+    art: /award|contract/.test(tags) ? "Zuschlag" : /planning/.test(tags) ? "Vorinformation" : "Ausschreibung",
+    gewinner,
+    mailAuftraggeber: ersteMail(buyer.contactPoint && buyer.contactPoint.email),
+    mailGewinner: ersteMail(lieferanten.map((p) => p.contactPoint && p.contactPoint.email)),
+    link: uuid ? `https://oeffentlichevergabe.de/ui/de/notice/${uuid}` : "https://oeffentlichevergabe.de/ui/de/search",
+  };
+}
+
+// Minimaler ZIP-Entpacker (ohne Zusatzpakete), nutzt DecompressionStream
+export async function entpackeZip(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("Keine gültige ZIP-Datei");
+  const anzahl = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const dateien = [];
+  const dec = new TextDecoder();
+  for (let i = 0; i < anzahl; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const methode = dv.getUint16(p + 10, true);
+    const gross = dv.getUint32(p + 20, true);
+    const nLen = dv.getUint16(p + 28, true), xLen = dv.getUint16(p + 30, true), cLen = dv.getUint16(p + 32, true);
+    const lokal = dv.getUint32(p + 42, true);
+    const name = dec.decode(buf.subarray(p + 46, p + 46 + nLen));
+    p += 46 + nLen + xLen + cLen;
+    if (name.endsWith("/")) continue;
+    const lnLen = dv.getUint16(lokal + 26, true), lxLen = dv.getUint16(lokal + 28, true);
+    const start = lokal + 30 + lnLen + lxLen;
+    const daten = buf.subarray(start, start + gross);
+    let bytes;
+    if (methode === 0) bytes = daten;
+    else if (methode === 8) {
+      const stream = new Blob([daten]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else continue;
+    dateien.push({ name, text: dec.decode(bytes) });
+  }
+  return dateien;
+}
+
+// ---------------------------------------------------------------------
+//  Mail
+//  Standard: Resend (resend.com, kostenlos bis 3.000 Mails/Monat).
+//  Ohne eigene Domain geht der Versand von onboarding@resend.dev
+//  an die Adresse, mit der du dich bei Resend angemeldet hast.
+//  Alternative: Cloudflare-Mailversand (nur wenn die Domain bei Cloudflare liegt).
+// ---------------------------------------------------------------------
+async function sendeMail(env, { subject, html, text }) {
+  if (env.RESEND_API_KEY) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        from: env.MAIL_VON || "Ausschreibungs-Agent <onboarding@resend.dev>",
+        to: [env.MAIL_AN], subject, html, text,
+      }),
+    });
+    if (!res.ok) throw new Error(`Resend HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return;
+  }
+  if (env.EMAIL) return env.EMAIL.send({ to: env.MAIL_AN, from: env.MAIL_VON, subject, html, text });
+  throw new Error("Kein Mailversand eingerichtet (RESEND_API_KEY fehlt)");
+}
+const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function abschnitte(treffer, R) {
+  const ausschr = treffer.filter((t) => t.art !== "Zuschlag");
+  return [
+    ["Top-Treffer", ausschr.filter((t) => t.punkte >= R.SCHWELLE_TOP)],
+    ["Zum Prüfen", ausschr.filter((t) => t.punkte < R.SCHWELLE_TOP)],
+    ["Zuschläge (Gewinner für Sub-Aufträge ansprechen)", treffer.filter((t) => t.art === "Zuschlag")],
+  ];
+}
+
+export function baueMail(treffer, protokoll, heute, R) {
+  let h = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">
+<h2 style="margin:0 0 4px">${esc(R.PROFIL)}: Ausschreibungen vom ${datumDE(heute)}</h2>
+<p style="margin:0 0 16px;color:#666">${treffer.length} neue Treffer nach deinen Regeln.</p>`;
+  for (const [titel, liste] of abschnitte(treffer, R)) {
+    if (!liste.length) continue;
+    h += `<h3 style="border-bottom:2px solid #2b6cb0;padding-bottom:4px">${titel} (${liste.length})</h3>`;
+    for (const t of liste) {
+      h += `<div style="margin:0 0 14px">
+<a href="${esc(t.link)}" style="font-weight:bold;color:#2b6cb0">${esc(t.titel)}</a><br>
+<span>${esc(t.auftraggeber || "Auftraggeber unbekannt")}${t.ort ? " · " + esc(t.ort) : ""}</span><br>
+<span style="color:#666">${esc(t.kategorie)} · ${t.punkte} Punkte · ${esc(t.art)}${t.frist ? " · Frist " + esc(t.frist) : ""}${t.gewinner ? " · Gewinner: " + esc(t.gewinner) : ""} · ${esc(t.quelle)}</span><br>
+<span style="color:#999;font-size:12px">Gefunden: ${esc(t.gruende.join(", "))}</span>${entwurfKnopf(t, R)}
+</div>`;
+    }
+  }
+  if (!treffer.length) h += `<p>Heute nichts Neues. Der Agent läuft.</p>`;
+  h += `<p style="color:#999;font-size:12px;margin-top:24px">${protokoll.map(esc).join("<br>")}</p></div>`;
+  return h;
+}
+
+// Knopf, der einen fertigen Entwurf im Mailprogramm öffnet (mailto-Link)
+export function entwurfKnopf(t, R) {
+  const v = R.VORLAGEN && R.VORLAGEN[t.art];
+  if (!v) return "";
+  const an = t.art === "Zuschlag" ? t.mailGewinner : t.mailAuftraggeber;
+  const fuell = (s) => s.replace(/\{(\w+)\}/g, (_, k) => (t[k] != null ? String(t[k]) : ""));
+  const a = R.ABSENDER || {};
+  const gruss = [a.name, a.firma, a.telefon, a.web].filter(Boolean).join("\n");
+  const href = `mailto:${encodeURIComponent(an || "")}?subject=${encodeURIComponent(fuell(v.betreff))}` +
+    `&body=${encodeURIComponent(fuell(v.text) + "\n" + gruss)}`;
+  const hinweis = an ? `an ${esc(an)}` : "Adresse fehlt, bitte selbst eintragen";
+  return `<br><a href="${esc(href)}" style="display:inline-block;margin-top:6px;padding:5px 10px;background:#2b6cb0;color:#fff;border-radius:4px;text-decoration:none;font-size:13px">Anfrage-Entwurf öffnen</a> <span style="color:#999;font-size:12px">${hinweis}</span>`;
+}
+
+function baueText(treffer, protokoll, R) {
+  let s = "";
+  for (const [titel, liste] of abschnitte(treffer, R)) {
+    if (!liste.length) continue;
+    s += `\n== ${titel} ==\n`;
+    for (const t of liste) s += `\n${t.titel}\n${t.auftraggeber} ${t.ort}\n${t.kategorie}, ${t.punkte} Punkte, ${t.art}${t.frist ? ", Frist " + t.frist : ""}\n${t.link}\n`;
+  }
+  return (s || "Heute nichts Neues.\n") + "\n" + protokoll.join("\n");
+}
+
+function tagDavor(d, n) { return new Date(d.getTime() - n * 864e5).toISOString().slice(0, 10); }
+function datumDE(d) { return d.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }); }

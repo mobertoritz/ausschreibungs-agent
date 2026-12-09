@@ -1,0 +1,29 @@
+# Einstellungen für den Ausschreibungs-Agenten
+name = "ausschreibungs-agent"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Wann läuft der Agent? Cloudflare rechnet in UTC (Weltzeit).
+# "0 5 * * 1-5" = Montag bis Freitag um 5:00 UTC = 6:00 Uhr deutscher Winterzeit
+# (im Sommer 7:00 Uhr). Für jeden Tag: "0 5 * * *"
+[triggers]
+crons = ["0 5 * * 1-5"]
+
+# Speicher für "schon gemeldet" (Schritt 4 der Anleitung erzeugt die id)
+[[kv_namespaces]]
+binding = "SEEN"
+id = "HIER_DIE_KV_ID_EINTRAGEN"
+
+[vars]
+MAIL_AN  = "deine-adresse@beispiel.de"   # dieselbe Adresse wie dein Resend-Konto
+MAIL_VON = "Ausschreibungs-Agent <onboarding@resend.dev>"
+# Quellen: ted, bund, oev  (oev = oeffentlichevergabe.de, braucht Workers Paid)
+QUELLEN  = "ted,bund"
+# Suchprofile: bim (regeln-bim.js), heizlast (regeln-heizlast.js). Jedes bekommt eine eigene Mail.
+PROFILE  = "bim,heizlast"
+# "nein" = keine Mail an Tagen ohne Treffer
+LEERE_MAIL = "ja"
+
+# Logs im Dashboard sehen
+[observability]
+enabled = true
