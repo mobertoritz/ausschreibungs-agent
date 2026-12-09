@@ -312,7 +312,12 @@ async function holeJobs(R) {
       if (res.status === 204) continue;
       if (!res.ok) throw new Error(versuche.join(" | "));
       const data = await res.json();
-      for (const j of data.stellenangebote || data.stellenAngebote || data.ergebnisse || []) {
+      const roh = data.stellenangebote || data.stellenAngebote || data.ergebnisse || data.results || data.jobs || [];
+      if (!roh.length && !holeJobs.gemeldet) {
+        holeJobs.gemeldet = true;
+        console.log("Jobbörse Antwort-Aufbau:", JSON.stringify(data).slice(0, 600));
+      }
+      for (const j of roh) {
         const refnr = j.refnr || j.referenznummer;
         if (!refnr || out.has(refnr)) continue;
         const o = j.arbeitsort || (Array.isArray(j.arbeitsorte) ? j.arbeitsorte[0] : null) || {};
