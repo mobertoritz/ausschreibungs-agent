@@ -319,11 +319,11 @@ function heuteHtml() {
     ["Wert gewonnene Aufträge", euro(summe(gewonnen)) || "–"],
     ["Büros angeschrieben", S.bueros.filter((b) => !["Neu", "Brief geplant"].includes(b.status)).length],
   ];
-  if (window.Z && Z.zeiten.length) {
+  if (typeof Z !== "undefined" && Z.zeiten.length) {
     const ws = wocheStart(0);
     kacheln.splice(5, 0, ["Stunden diese Woche", zStd(Z.zeiten.filter((z) => new Date(z.beginn) >= ws).reduce((s, z) => s + zMin(z), 0)), "", false, "zeit"]);
   }
-  if (window.G && G.buchungen) {
+  if (typeof G !== "undefined" && G.buchungen) {
     const offenR = G.buchungen.filter((b) => b.art === "einnahme" && b.status === "offen");
     if (offenR.length) kacheln.splice(6, 0, ["Offene Rechnungen", euro(offenR.reduce((s, b) => s + b.betrag, 0)), "", false, "geld"]);
   }

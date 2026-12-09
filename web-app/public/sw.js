@@ -1,6 +1,6 @@
 // Service Worker: App-Oberfläche zwischenspeichern, damit sie schnell startet.
 // Daten (/api/) werden nie zwischengespeichert.
-const CACHE = "auftragsmanager-v5";
+const CACHE = "auftragsmanager-v6";
 const DATEIEN = ["/", "/index.html", "/app.js", "/aufgaben.js", "/geld.js", "/zeit.js", "/kalender.js", "/pro.js", "/style.css", "/manifest.webmanifest", "/icon-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {

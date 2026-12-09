@@ -42,7 +42,7 @@ function kalender(el) {
   const reihenfolge = Object.keys(K_ARTEN);
   Object.values(nachTag).forEach((l) => l.sort((a, b) => reihenfolge.indexOf(a.art) - reihenfolge.indexOf(b.art) || (a.p || 4) - (b.p || 4)));
   const stunden = {};
-  for (const z of (window.Z && Z.zeiten) || []) { const k = iso(new Date(z.beginn)); stunden[k] = (stunden[k] || 0) + zMin(z); }
+  for (const z of (typeof Z !== "undefined" && Z.zeiten) || []) { const k = iso(new Date(z.beginn)); stunden[k] = (stunden[k] || 0) + zMin(z); }
   const ueberfaellig = termine.filter((x) => x.tag < iso(h) && ["todo", "wv", "buero"].includes(x.art)).length;
   const sichtbar = tage.slice(35).every((d) => d.getMonth() !== m.getMonth()) ? 35 : 42;
 
@@ -98,7 +98,7 @@ function kalender(el) {
 function kAgenda(nachTag, stunden) {
   const box = $("#k-agenda"); if (!box) return;
   const d = datum(K.tag), l = nachTag[K.tag] || [];
-  const zeiten = ((window.Z && Z.zeiten) || []).filter((z) => iso(new Date(z.beginn)) === K.tag);
+  const zeiten = ((typeof Z !== "undefined" && Z.zeiten) || []).filter((z) => iso(new Date(z.beginn)) === K.tag);
   box.innerHTML = `<div class="k-akopf"><div><b>${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}</b><div class="meta">${tageText(d)}</div></div>
       <button class="btn klein" id="k-plus">＋ To-do</button></div>
     ${l.map((x, i) => `<div class="k-azeile" data-i="${i}"><span class="k-strich" style="background:${K_ARTEN[x.art][1]}"></span><div><div>${esc(x.text)}</div><small>${esc(x.u)}</small></div></div>`).join("")
