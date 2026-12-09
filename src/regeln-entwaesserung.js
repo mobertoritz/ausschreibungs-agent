@@ -49,8 +49,7 @@ export const GRUPPEN = [
     name: "Bauantrag / Freianlagen",
     punkte: 2,
     woerter: [
-      "bauantrag", "genehmigungsplanung", "freianlagenplanung", "freianlagen",
-      "außenanlagen", "entwässerung",
+      "bauantrag", "genehmigungsplanung", "freianlagenplanung", "entwässerung",
     ],
   },
 ];
@@ -86,7 +85,7 @@ export const MINUS = {
     "dichtheitsprüfung", "lieferung", "wartung", "montage", "bauarbeiten",
     "bauleistung", "rohbau", "erdarbeiten", "pflasterarbeiten", "straßenbau",
     "installationsarbeiten", "sanitärinstallation", "klärschlamm", "kläranlage",
-    "winterdienst", "reinigung", "\\blos \\d+\\b", "\\blos-nr", "gewerk",
+    "winterdienst", "reinigung", "selbstüberwachung", "dachdecker", "dacharbeiten", "\\blos \\d+\\b", "\\blos-nr", "gewerk",
   ],
 };
 
