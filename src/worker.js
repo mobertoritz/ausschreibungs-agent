@@ -312,32 +312,33 @@ async function holeJobs(R) {
       if (res.status === 204) continue;
       if (!res.ok) throw new Error(versuche.join(" | "));
       const data = await res.json();
-      const roh = data.stellenangebote || data.stellenAngebote || data.ergebnisse || data.results || data.jobs || [];
+      const roh = data.ergebnisliste || data.stellenangebote || data.stellenAngebote || data.ergebnisse || [];
       if (!roh.length && !holeJobs.gemeldet) {
         holeJobs.gemeldet = true;
         console.log("Jobbörse Antwort-Aufbau:", JSON.stringify(data).slice(0, 600));
       }
       if (roh.length && !holeJobs.beispiel) {
         holeJobs.beispiel = true;
-        console.log("Jobbörse Beispiel-Eintrag:", JSON.stringify(roh[0]).slice(0, 600));
+        console.log("Jobbörse Beispiel-Eintrag:", JSON.stringify(roh[0]).slice(0, 2500));
       }
       for (const j of roh) {
-        const refnr = j.refnr || j.referenznummer;
+        const refnr = j.refnr || j.referenznummer || j.stellenangebotsId || j.id;
         if (!refnr || out.has(refnr)) continue;
-        const o = j.arbeitsort || (Array.isArray(j.arbeitsorte) ? j.arbeitsorte[0] : null) || {};
+        const lok = Array.isArray(j.stellenlokationen) ? j.stellenlokationen[0] : null;
+        const o = j.arbeitsort || (lok && (lok.adresse || lok)) || {};
         out.set(refnr, {
           quelle: "Jobbörse",
           ids: ["job:" + refnr],
-          titel: j.titel || j.stellenangebotsTitel || j.beruf || "(ohne Titel)",
+          titel: j.stellenangebotsTitel || j.titel || j.beruf || "(ohne Titel)",
           beschreibung: [j.beruf, j.titel].filter(Boolean).join(" "),
-          auftraggeber: (typeof j.arbeitgeber === "object" ? j.arbeitgeber && j.arbeitgeber.name : j.arbeitgeber) || j.arbeitgeberName || "",
+          auftraggeber: (typeof j.arbeitgeber === "object" ? j.arbeitgeber && (j.arbeitgeber.name || j.arbeitgeber.firmenname) : j.arbeitgeber) || j.arbeitgeberName || j.firma || j.firmenname || "",
           ort: [o.plz, o.ort].filter(Boolean).join(" "),
           nuts: [], cpv: [],
           frist: "",
           art: "Stellenanzeige",
           freiberuflich: angebotsart === 2,
           suchbegriff: begriff,
-          veroeffentlicht: (j.aktuelleVeroeffentlichungsdatum || "").slice(0, 10),
+          veroeffentlicht: (j.aktuelleVeroeffentlichungsdatum || j.veroeffentlichungsdatum || j.datumErsteVeroeffentlichung || "").slice(0, 10),
           link: j.externeUrl || `https://www.arbeitsagentur.de/jobsuche/jobdetail/${encodeURIComponent(refnr)}`,
         });
       }
