@@ -1,0 +1,45 @@
+name: Desktop-App bauen
+
+# Baut aus desktop-app/auftragsmanager.py eine Windows-Datei (Auftragsmanager.exe)
+# und legt sie unter "Releases" zum Herunterladen ab.
+on:
+  push:
+    branches: [main]
+    paths: ["desktop-app/**", ".github/workflows/app-bauen.yml"]
+  pull_request:
+    paths: ["desktop-app/**", ".github/workflows/app-bauen.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # damit die .exe unter Releases abgelegt werden kann
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Werkzeuge installieren
+        run: pip install pyinstaller sv-ttk
+
+      - name: Auftragsmanager.exe bauen
+        run: pyinstaller --onefile --windowed --name Auftragsmanager --collect-data sv_ttk desktop-app/auftragsmanager.py
+
+      - name: Unter Releases ablegen
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Auftragsmanager (Desktop-App)" --notes "Auftragsmanager.exe herunterladen und doppelklicken. Anleitung: desktop-app/README.md"
+          gh release upload app dist/Auftragsmanager.exe --clobber
+
+      - name: Zusätzlich als Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Auftragsmanager-Windows
+          path: dist/Auftragsmanager.exe

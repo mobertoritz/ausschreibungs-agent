@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: "vorschau = nur anschauen, senden = Mail verschicken"
+        description: "vorschau = nur anschauen, senden = Mail verschicken, nachladen = alle aktuellen Treffer für die Desktop-App holen (ohne Mail)"
         type: choice
-        options: [vorschau, senden]
+        options: [vorschau, senden, nachladen]
         default: vorschau
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
           PROFILE: "bim,heizlast,entwaesserung"
           # "nein" = keine Mail an Tagen ohne Treffer
           LEERE_MAIL: "ja"
-        run: node scripts/run.mjs ${{ inputs.modus == 'vorschau' && 'vorschau' || '' }}
+        run: node scripts/run.mjs ${{ inputs.modus || 'senden' }}
 
       - name: Vorschau zum Herunterladen bereitstellen
         if: always()
@@ -53,12 +53,12 @@ jobs:
           path: vorschau.html
           if-no-files-found: ignore
 
-      - name: Liste "schon gemeldet" speichern
+      - name: Liste "schon gemeldet" und Treffer für die Desktop-App speichern
         if: success() && inputs.modus != 'vorschau'
         run: |
           git config user.name "ausschreibungs-agent"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add daten/gesehen.json 2>/dev/null || exit 0
+          for f in daten/gesehen.json daten/treffer.json; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet && exit 0
           git commit -m "Gemeldete Treffer gespeichert"
           git push

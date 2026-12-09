@@ -74,7 +74,7 @@ export default {
 };
 
 // ---------------------------------------------------------------------
-export async function lauf(env, { senden, speichern }) {
+export async function lauf(env, { senden, speichern, alleNeu = false }) {
   const quellen = (env.QUELLEN || "ted,bund,oev").split(",").map((s) => s.trim());
   const profile = (env.PROFILE || Object.keys(PROFILE).join(",")).split(",").map((s) => s.trim()).filter((p) => PROFILE[p]);
   const heute = new Date();
@@ -147,7 +147,8 @@ export async function lauf(env, { senden, speichern }) {
 
     // Schon gemeldete herausfiltern (jedes Fachgebiet merkt sich seine eigenen)
     const schluessel = (t) => [...t.ids, titelSchluessel(t)].map((k) => `${pid}|${k}`);
-    const neu = [...zusammen.values()].filter((t) => !schluessel(t).some((k) => gesehen[k]));
+    // alleNeu: auch schon gemeldete zurückgeben (zum Nachladen in die Desktop-App)
+    const neu = [...zusammen.values()].filter((t) => alleNeu || !schluessel(t).some((k) => gesehen[k]));
     neu.sort((a, b) => b.punkte - a.punkte);
     teile.push({ pid, R, neu, schluessel });
   }
@@ -559,17 +560,47 @@ function baueAbschnitt(treffer, R, farbe) {
 }
 
 // Knopf, der einen fertigen Entwurf im Mailprogramm öffnet (mailto-Link)
-export function entwurfKnopf(t, R) {
+// Fertiger Anfrage-Entwurf (Empfänger, Betreff, Text) oder null
+export function entwurfDaten(t, R) {
   const v = R.VORLAGEN && R.VORLAGEN[t.art];
-  if (!v) return "";
+  if (!v) return null;
   const an = t.art === "Zuschlag" ? t.mailGewinner : t.mailAuftraggeber;
   const fuell = (s) => s.replace(/\{(\w+)\}/g, (_, k) => (t[k] != null ? String(t[k]) : ""));
   const a = R.ABSENDER || {};
   const gruss = [a.name, a.firma, a.telefon, a.web].filter(Boolean).join("\n");
-  const href = `mailto:${encodeURIComponent(an || "")}?subject=${encodeURIComponent(fuell(v.betreff))}` +
-    `&body=${encodeURIComponent(fuell(v.text) + "\n" + gruss)}`;
-  const hinweis = an ? `an ${esc(an)}` : "Adresse fehlt, bitte selbst eintragen";
+  return { an: an || "", betreff: fuell(v.betreff), text: fuell(v.text) + "\n" + gruss };
+}
+
+// Knopf, der einen fertigen Entwurf im Mailprogramm öffnet (mailto-Link)
+export function entwurfKnopf(t, R) {
+  const e = entwurfDaten(t, R);
+  if (!e) return "";
+  const href = `mailto:${encodeURIComponent(e.an)}?subject=${encodeURIComponent(e.betreff)}` +
+    `&body=${encodeURIComponent(e.text)}`;
+  const hinweis = e.an ? `an ${esc(e.an)}` : "Adresse fehlt, bitte selbst eintragen";
   return `<br><a href="${esc(href)}" style="display:inline-block;margin-top:6px;padding:5px 10px;background:#2b6cb0;color:#fff;border-radius:4px;text-decoration:none;font-size:13px">Anfrage-Entwurf öffnen</a> <span style="color:#999;font-size:12px">${hinweis}</span>`;
+}
+
+// Treffer für die Desktop-App (daten/treffer.json): nur öffentliche Angaben
+export function trefferFuerApp(ergebnis, tag) {
+  const out = [];
+  for (const [pid, liste] of Object.entries(ergebnis.treffer)) {
+    const R = PROFILE[pid];
+    for (const t of liste) {
+      out.push({
+        id: `${pid}|${t.ids[0]}`,
+        fachgebiet: pid, fachgebietName: R.PROFIL, gefunden: tag,
+        titel: t.titel, auftraggeber: t.auftraggeber || "", ort: t.ort || "",
+        art: t.art, kategorie: t.kategorie || "", punkte: t.punkte,
+        top: t.punkte >= R.SCHWELLE_TOP, frist: t.frist || "",
+        gewinner: t.gewinner || "", quelle: t.quelle, link: t.link,
+        gruende: t.gruende || [], cpv: (t.cpv || []).slice(0, 10),
+        beschreibung: String(t.beschreibung || "").replace(/\s+/g, " ").trim().slice(0, 1500),
+        entwurf: entwurfDaten(t, R),
+      });
+    }
+  }
+  return out;
 }
 
 function baueText(treffer, R) {
