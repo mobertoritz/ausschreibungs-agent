@@ -28,5 +28,10 @@ if (!vorschau && (!env.RESEND_API_KEY || !env.MAIL_AN)) {
 const r = await lauf(env, { senden: !vorschau, speichern: !vorschau });
 fs.writeFileSync("vorschau.html", `<!doctype html><meta charset="utf-8">${r.html}`);
 console.log("\n" + r.protokoll.join("\n"));
+// Trefferliste ins Protokoll schreiben (zum Nachsehen auf GitHub unter "Agent starten")
+for (const [profil, liste] of Object.entries(r.treffer)) {
+  console.log(`\n--- Treffer ${profil} (${liste.length}) ---`);
+  for (const t of liste) console.log(`${String(t.punkte).padStart(3)} | ${t.art} | ${t.titel.slice(0, 100)} | ${(t.auftraggeber || "").slice(0, 50)} | ${t.gruende.join(", ").slice(0, 140)}`);
+}
 console.log(`\nNeue Treffer: ${r.anzahl}. ${r.mailStatus}`);
 if (/FEHLER/.test(r.mailStatus)) process.exit(1);
