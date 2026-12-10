@@ -512,3 +512,26 @@ button.phase.an span{color:var(--cyan)}
 .zeich .hopp{opacity:0;animation:hopp 7.2s infinite;animation-delay:calc(var(--i) * 1.2s - 7.2s)}
 @keyframes hopp{0%,15.5%{opacity:1}16.6%,100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.zeich .hopp{animation:none!important}.zeich .hopp:first-of-type{opacity:1}}
+/* ---------- Fachartikel ---------- */
+section.artikel{padding:88px 0 110px}
+.artikel-text{max-width:760px}
+.artikel-text h2{font-size:1.5rem;margin:48px 0 12px;padding-top:22px;border-top:1px solid var(--strich)}
+.artikel-text h3{font-size:1.15rem;margin:32px 0 8px}
+.artikel-text p,.artikel-text li{font-size:1.06rem}
+.artikel-text ul,.artikel-text ol{padding-left:22px}
+.artikel-text li{margin:6px 0}
+.artikel-text blockquote{margin:28px 0;padding:6px 0 6px 20px;border-left:3px solid var(--teal);color:var(--tusche);font-weight:500}
+.artikel-quellen{margin-top:56px;padding-top:22px;border-top:1px solid var(--strich)}
+.artikel-quellen h2{border:0;padding:0;margin:0 0 10px;font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--grau)}
+.artikel-quellen li{font-size:.92rem}
+.artikel-hinweis{font-size:.88rem!important;color:var(--grau)}
+.artikel-weitere{margin-top:64px}
+.artikel-weitere h2{font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--grau);border-top:1px solid var(--strich);padding-top:22px}
+.artikel-liste{list-style:none;padding:0!important;margin:0;border-top:1px solid var(--strich)}
+.artikel-liste li{margin:0!important;border-bottom:1px solid var(--strich)}
+.artikel-liste a{display:grid;gap:6px;padding:22px 0;text-decoration:none;color:var(--tusche);transition:padding .2s,color .2s}
+.artikel-liste a:hover{padding-left:12px;color:var(--teal)}
+.artikel-liste .mono{color:var(--grau)}
+.artikel-liste b{font-family:var(--titel);font-size:1.2rem;letter-spacing:-.02em}
+.artikel-liste.gross b{font-size:clamp(1.3rem,2.4vw,1.8rem)}
+.artikel-kurz{color:var(--grau);max-width:720px}

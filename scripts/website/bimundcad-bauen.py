@@ -161,7 +161,8 @@ def seite(datei, titel, beschr, inhalt, start=False):
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
+<link rel="alternate" type="application/rss+xml" title="BIM und CAD: Fachartikel" href="feed.xml">
 <script>document.documentElement.className='js'</script>
 </head>
 <body{' class="start"' if start else ''}>
@@ -178,7 +179,7 @@ def seite(datei, titel, beschr, inhalt, start=False):
 <footer class="fuss"><div class="fuss-linie"></div><div class="wrap">
 <div class="schriftfeld">
 <div><a class="logo" href="index.html">{logo(True)}</a><p>TGA-Planung, BIM-Datenarbeit und Entwässerungsgesuche. Moritz Eisbach, Wermelskirchen.</p></div>
-<div><h4>Leistungen</h4><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Zusammenarbeit</a></div>
+<div><h4>Leistungen</h4><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Zusammenarbeit</a><a href="fachartikel.html">Fachartikel</a></div>
 <div><h4>Kontakt</h4><a href="tel:{TEL}">{TEL_ANZ}</a><a href="mailto:{MAIL}">{MAIL}</a><a href="kontakt.html">Projekt anfragen</a></div>
 <div><h4>Büro</h4><p>Hasenpfad 63<br>42929 Wermelskirchen</p></div>
 </div>
@@ -379,7 +380,11 @@ seite("datenschutz.html", "Datenschutz | BIM und CAD", "Datenschutzerklärung vo
 <h2>5. Werbung per Post an Geschäftskunden</h2><p>Ich nutze öffentlich zugängliche Geschäftsadressen von Planungsbüros, um ihnen per Post meine Leistungen vorzustellen (Art. 6 Abs. 1 lit. f DSGVO). Sie können dem jederzeit formlos widersprechen, z. B. per E-Mail. Ich sende Ihnen dann keine weiteren Schreiben.</p>
 <h2>6. Ihre Rechte</h2><p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren, in NRW bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
 </div></section>''')
-seiten=["","tga-planung.html","bim-datenarbeit.html","entwaesserungsgesuche.html","planungsbueros.html","kontakt.html","impressum.html","datenschutz.html"]
+# FACHARTIKEL (Quelle: inhalte/fachartikel/*.md, siehe scripts/website/fachartikel.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fachartikel
+artikel_seiten = fachartikel.bauen(ZIEL, seite, held, cta)
+seiten=["","tga-planung.html","bim-datenarbeit.html","entwaesserungsgesuche.html","planungsbueros.html","kontakt.html","impressum.html","datenschutz.html"]+artikel_seiten
 open(os.path.join(ZIEL,"sitemap.xml"),"w",encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"<url><loc>https://bimundcad.de/{p}</loc></url>\n" for p in seiten)+"</urlset>\n")
 open(os.path.join(ZIEL,"robots.txt"),"w",encoding="utf-8").write("User-agent: *\nAllow: /\nSitemap: https://bimundcad.de/sitemap.xml\n")
 open(os.path.join(ZIEL,"google966658cb8f6c18d9.html"),"w",encoding="utf-8").write("google-site-verification: google966658cb8f6c18d9.html")
