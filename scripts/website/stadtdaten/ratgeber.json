@@ -1,0 +1,76 @@
+{
+ "richt": "<table class=\"rg-tab\"><thead><tr><th>Baualter</th><th>Anteil in {stadt}</th><th>grober Richtwert Heizlast</th></tr></thead><tbody>\n<tr><td>vor 1949</td><td>{a} %</td><td>120–180 W/m², unsaniert</td></tr>\n<tr><td>1949–1978</td><td>{b} %</td><td>100–150 W/m², unsaniert</td></tr>\n<tr><td>1979–2000</td><td>{c} %</td><td>60–100 W/m²</td></tr>\n<tr><td>ab 2001</td><td>{d} %</td><td>30–60 W/m²</td></tr>\n</tbody></table>\n<p class=\"rg-klein\">Die Richtwerte sind grobe Erfahrungswerte für die Orientierung und stark davon abhängig, was am Haus schon saniert wurde. Genau deshalb ersetzen sie keine Berechnung: Zwei Häuser gleichen Baujahrs können sich um den Faktor zwei unterscheiden. Anteile: Zensus 2022, Tabelle 3000G-1004.</p>",
+ "unterlagen": "<ul class=\"rg-liste\">\n<li><b>Grundrisse</b> aller beheizten Geschosse, gern als Foto oder Scan, Maße müssen lesbar sein</li>\n<li><b>Schnitt oder Ansichten</b>, falls vorhanden, sonst Raumhöhen und ein paar Fotos von außen</li>\n<li><b>Baujahr</b> und was seitdem gemacht wurde: Fenster, Dach, Fassade, Kellerdecke, jeweils mit Jahr</li>\n<li><b>Heizkörperliste</b> oder Fotos der Heizkörper, wenn die vorhandenen weiter genutzt werden sollen</li>\n<li>Falls vorhanden: <b>Energieausweis</b> oder alte Pläne vom Bauamt</li>\n</ul>\n<p>Sie laden alles über das Formular hoch, wir melden uns, wenn etwas fehlt. Ein Termin vor Ort ist nicht nötig.</p>",
+ "sektionen": {
+  "koeln": [
+   [
+    "Wärmeplanung in <em>Köln</em>: Fernwärme oder Wärmepumpe?",
+    "<p>Der Rat der Stadt Köln hat die erste <b>kommunale Wärmeplanung am 12. Mai 2026</b> beschlossen. Laut Stadt heizen rund 85 % der Kölner Gebäude noch fossil, vor allem mit Erdgas, und mehr als die Hälfte der Heizungen ist älter als 20 Jahre. In den nächsten zehn Jahren steht also in vielen Häusern ein Heizungstausch an.</p>\n<p>Der Plan teilt die Stadt grob ein: Dicht bebaute Gebiete wie die Innenstadt eignen sich eher für Fern- oder Nahwärme, andere Gebiete für dezentrale Lösungen wie die Wärmepumpe. Welche Einordnung für Ihre Straße gilt, zeigt die Karte im veröffentlichten Bericht der Stadt. Der Plan ist eine Orientierung, keine Pflicht zu einem bestimmten System.</p>\n<p>Für beide Wege brauchen Sie die Heizlast: Für die Wärmepumpe, damit sie richtig dimensioniert ist, und für einen Fernwärmeanschluss, weil sich die Anschlussleistung danach richtet.</p>\n<p class=\"rg-klein\">Quelle: <a href=\"https://www.stadt-koeln.de/politik-und-verwaltung/presseservice/kommunale-waermeplanung-koeln\" target=\"_blank\" rel=\"noopener\">Stadt Köln, Pressemitteilung zur kommunalen Wärmeplanung (13.05.2026)</a></p>"
+   ]
+  ],
+  "muenchen": [
+   [
+    "Wärmeplanung in <em>München</em>: Fernwärme oder Wärmepumpe?",
+    "<p>München ist bei der Wärmeplanung weit: Der Stadtrat hat den ersten Wärmeplan im Mai 2024 beschlossen, im November 2025 folgten Wärmesatzung und Umsetzungsstrategie, im April 2026 der Ergebnisbericht. Im Zielbild für 2045 soll Fernwärme rund 62 % und die Wärmepumpe rund 33 % der Wärmeversorgung tragen.</p>\n<p>Die Stadt unterscheidet <b>Wärmenetzgebiete</b>, <b>Prüfgebiete</b> und <b>Gebiete für dezentrale Versorgung</b>, etwa mit Grundwasser-, Erdwärme- oder Luftwärmepumpe. Die Karten mit Eignungsgebieten, Baualtersklassen und Wärmepumpen-Potenzialen finden Sie im Geoportal der Stadt (karten.muenchen.de/waermeplan). Der Plan ist laut Stadt unverbindlich: Niemand muss ein bestimmtes Heizsystem einbauen.</p>\n<p>Liegt Ihr Haus in einem Gebiet für Wärmepumpen, ist die raumweise Heizlast die Grundlage für die Auswahl. Bei Grundwasser- und Erdwärmepumpen bestimmt sie zusätzlich, wie groß Brunnen oder Sonde werden müssen. Im Fernwärmegebiet richtet sich die Anschlussleistung danach.</p>\n<p class=\"rg-klein\">Quelle: <a href=\"https://stadt.muenchen.de/infos/waermewende-muenchen.html\" target=\"_blank\" rel=\"noopener\">Landeshauptstadt München, Wärmewende München</a></p>"
+   ]
+  ],
+  "hannover": [
+   [
+    "Wärmeplanung in <em>Hannover</em>: Fernwärme oder Wärmepumpe?",
+    "<p>Hannover war früh dran: Der Rat hat die <b>kommunale Wärmeplanung am 27. März 2025</b> beschlossen, als erste Kommune in Niedersachsen hatte die Stadt ihre Planung an das Land übermittelt. Der Plan unterscheidet unter anderem Fernwärme-Satzungsgebiete, Erweiterungsgebiete, Prüfgebiete für Fern- und Nahwärme sowie Gebiete mit dezentraler Versorgung. Als erste große Maßnahme soll das Fernwärmesatzungsgebiet erweitert werden.</p>\n<p>Ob Ihr Haus eher für Fernwärme oder für eine Wärmepumpe in Frage kommt, zeigt die Karte der Wärmeversorgungsgebiete auf hannover.de. Gerade in den Gebieten mit dezentraler Versorgung ist die Wärmepumpe im Bestand die naheliegende Lösung.</p>\n<p>So oder so: Die Heizlast brauchen Sie für beide Wege. Sie bestimmt die Größe der Wärmepumpe und die Anschlussleistung bei der Fernwärme.</p>\n<p class=\"rg-klein\">Quelle: <a href=\"https://www.hannover.de/waermeplanung-lhh\" target=\"_blank\" rel=\"noopener\">Landeshauptstadt Hannover, Wärmeplanung Hannover</a></p>"
+   ]
+  ],
+  "wermelskirchen": [
+   [
+    "Wärmeplanung in <em>Wermelskirchen</em>",
+    "<p>Wermelskirchen erstellt gerade seine kommunale Wärmeplanung, ein Zwischenbericht ist auf der Seite der Stadt veröffentlicht. Für Städte unter 100.000 Einwohnern sieht das Wärmeplanungsgesetz den Plan bis Mitte 2028 vor. Bis dahin gilt: Ein großes Fernwärmenetz wie in Köln gibt es hier nicht, für die meisten Ein- und Zweifamilienhäuser ist die Wärmepumpe die naheliegende Lösung.</p>\n<p>Gerade bei den vielen älteren Häusern im Bergischen mit Schiefer, Fachwerk oder Bruchstein ist die Frage nicht ob, sondern wie groß. Eine zu groß gewählte Wärmepumpe taktet, eine zu kleine schafft die kalten Tage nicht. Die raumweise Heizlast nach DIN EN 12831 klärt das vorher.</p>\n<p class=\"rg-klein\">Quelle: <a href=\"https://www.wermelskirchen.de/fileadmin/user_upload/Stadtplanung/Kommunale_W%C3%A4rmeplanung/Kommunale_W%C3%A4rmeplanung_Zwischenbericht_Wermelskirchen__1__compressed.pdf\" target=\"_blank\" rel=\"noopener\">Stadt Wermelskirchen, Zwischenbericht kommunale Wärmeplanung</a></p>"
+   ],
+   [
+    "Auch für die Nachbarorte",
+    "<p>Von Wermelskirchen aus arbeiten wir für das ganze Bergische Land: <a href=\"heizlastberechnung-remscheid.html\">Remscheid</a>, <a href=\"heizlastberechnung-solingen.html\">Solingen</a>, <a href=\"heizlastberechnung-wuppertal.html\">Wuppertal</a>, <a href=\"heizlastberechnung-leverkusen.html\">Leverkusen</a>, <a href=\"heizlastberechnung-bergisch-gladbach.html\">Bergisch Gladbach</a> und <a href=\"heizlastberechnung-koeln.html\">Köln</a>. Weil wir digital aus Ihren Unterlagen rechnen, ist die Entfernung egal.</p>"
+   ]
+  ]
+ },
+ "faq": {
+  "koeln": [
+   [
+    "Ich wohne in einem Kölner Gebiet, das eher für Fernwärme vorgesehen ist. Brauche ich trotzdem eine Heizlastberechnung?",
+    "Ja, sinnvoll ist sie trotzdem. Der Netzbetreiber fragt beim Anschluss nach der benötigten Leistung, und die ergibt sich aus der Heizlast. Außerdem ist offen, wann das Netz in Ihrer Straße tatsächlich ankommt. Mit der Berechnung können Sie beide Wege vergleichen."
+   ],
+   [
+    "Lohnt sich eine Wärmepumpe in einem Kölner Nachkriegshaus?",
+    "Oft ja, wenn die Heizkörper groß genug sind oder einzelne Räume nachgerüstet werden. Die raumweise Berechnung zeigt genau, welche Räume kritisch sind. Häufig reichen wenige Änderungen statt einer Komplettsanierung."
+   ]
+  ],
+  "muenchen": [
+   [
+    "Was bringt mir die Heizlast bei einer Grundwasser-Wärmepumpe in München?",
+    "Die Heizlast bestimmt die Leistung der Wärmepumpe und damit, wie viel Wasser gefördert werden muss. Das ist wichtig für die Auslegung des Brunnens und für die wasserrechtliche Erlaubnis."
+   ],
+   [
+    "Mein Haus liegt in einem Münchner Prüfgebiet. Was jetzt?",
+    "Im Prüfgebiet ist noch nicht entschieden, ob ein Wärmenetz kommt. Mit einer Heizlastberechnung haben Sie die Grundlage, um eine Wärmepumpe jetzt zu planen oder später ein Fernwärmeangebot zu prüfen."
+   ]
+  ],
+  "hannover": [
+   [
+    "Mein Haus liegt im Fernwärme-Satzungsgebiet in Hannover. Was bringt mir die Heizlast?",
+    "Für den Anschluss brauchen Sie die benötigte Leistung, und die ergibt sich aus der Heizlast. Eine zu hoch angesetzte Anschlussleistung kann laufend höhere Grundpreise bedeuten."
+   ],
+   [
+    "Funktioniert eine Wärmepumpe in einem Hannoveraner Haus aus den 1950er oder 1960er Jahren?",
+    "Häufig ja. Entscheidend ist, ob die Heizkörper bei niedriger Vorlauftemperatur genug Wärme abgeben. Die raumweise Berechnung zeigt das für jeden Raum."
+   ]
+  ],
+  "wermelskirchen": [
+   [
+    "Gibt es in Wermelskirchen schon Gebiete für ein Wärmenetz?",
+    "Die Wärmeplanung der Stadt läuft noch, verbindliche Gebiete stehen noch nicht fest. Für die meisten Häuser ist deshalb die Wärmepumpe der realistische Weg. Mit der Heizlastberechnung sind Sie in beiden Fällen vorbereitet."
+   ],
+   [
+    "Mein Haus hat Bruchstein- oder Fachwerkwände, deren Aufbau ich nicht kenne. Geht das trotzdem?",
+    "Ja. Wir setzen die Bauteile nachvollziehbar nach Baualter und Bauweise an und schreiben die Annahmen in die Berechnung. Wenn Sie Fotos oder alte Pläne haben, wird es genauer."
+   ]
+  ]
+ }
+}
