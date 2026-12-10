@@ -5,6 +5,7 @@ Aufruf: python3 heizlast-ratgeber-links.py <ordner_vom_server> <zielordner> <rep
   Liegt im Zielordner schon eine geänderte Fassung (z. B. Schriften ersetzt), wird diese weiterbearbeitet.
 - Seiten ohne canonical (Rechner, Wärmepumpen, Energieausweis ...) bekommen einen canonical auf ihre eigene Adresse.
 - sitemap.xml bekommt die Ratgeber-Seiten dazu.
+- Veralteter GEG-2024-Hinweis (Absatz + FAQ) wird durch den Stand nach Gebäudemodernisierungsgesetz ersetzt.
 Wiederholbar: Seiten, die den Block schon haben, bleiben unverändert. Dateien aus dem Repo-Ordner werden nicht angefasst.
 """
 import glob, os, re, sys
@@ -37,13 +38,38 @@ def lesen(d):
     return open(p, encoding='utf-8', newline='').read()
 
 
-n_stadt = n_can = 0
+GEG_ALT = ('Seit dem <strong>GEG 2024 (Gebäudeenergiegesetz)</strong> ist die normgerechte Heizlastberechnung beim Einbau '
+           'neuer Wärmepumpen und Heizungsanlagen oft gesetzlich vorgeschrieben.')
+GEG_NEU = ('Seit dem 29. Juli 2026 gilt statt des GEG das <strong>Gebäudemodernisierungsgesetz (GModG)</strong>. Die normgerechte '
+           'Heizlastberechnung nach DIN EN 12831-1 bleibt die Grundlage, um Wärmepumpe und Heizflächen richtig auszulegen, und sie wird '
+           'für den hydraulischen Abgleich nach Verfahren B gebraucht, den die KfW für die Heizungsförderung verlangt.')
+FAQ_ALT = re.compile(r'Ja – seit dem GEG 2024 ist die Heizlastberechnung beim Einbau von Wärmepumpen in (.+?) und ganz Deutschland '
+                     r'häufig gesetzlich vorgeschrieben\. Für BAFA- und KfW-Förderung ist sie zwingend erforderlich\.')
+
+
+def faq_neu(m):
+    return ('Für die KfW-Heizungsförderung ist ein hydraulischer Abgleich Voraussetzung, und beim Abgleich nach Verfahren B wird die '
+            f'Heizlast raumweise berechnet. Auch ohne Förderung ist sie die Grundlage, damit die Wärmepumpe in {m.group(1)} richtig '
+            'dimensioniert ist. Die frühere Vorgabe aus dem GEG 2024 ist seit 29. Juli 2026 durch das '
+            '<a href="ratgeber-gebaeudemodernisierungsgesetz-2026.html">Gebäudemodernisierungsgesetz</a> ersetzt '
+            '(Quelle: <a href="https://www.kfw.de/inlandsfoerderung/Privatpersonen/Bestehende-Immobilie/F%C3%B6rderprodukte/'
+            'Heizungsf%C3%B6rderung-f%C3%BCr-Privatpersonen-Wohngeb%C3%A4ude-(458)/" rel="noopener" target="_blank">KfW 458</a>).')
+
+
+n_stadt = n_geg = n_can = 0
 for pfad in sorted(glob.glob(os.path.join(quelle, 'heizlastberechnung-*.html'))):
     d = os.path.basename(pfad)
     if d in im_repo:
         continue
     s = lesen(d)
+    vorher = s
+    s = s.replace(GEG_ALT, GEG_NEU)
+    s = FAQ_ALT.sub(faq_neu, s)
+    if s != vorher:
+        n_geg += 1
     if MARKE in s:
+        if s != vorher:
+            open(os.path.join(ziel, d), 'w', encoding='utf-8', newline='').write(s)
         continue
     # als eigener Abschnitt vor dem Block "In der Nähe" (<!-- REGION LINKS -->), sonst vor </main>
     pos = s.find('<!-- REGION LINKS -->')
@@ -74,4 +100,4 @@ if os.path.exists(sm):
     if neu:
         s = s.replace('</urlset>', neu + '</urlset>')
         open(os.path.join(ziel, 'sitemap.xml'), 'w', encoding='utf-8').write(s)
-print(f'Stadtseiten mit Ratgeber-Links: {n_stadt}, canonical ergänzt: {n_can}, sitemap ergänzt: {bool(os.path.exists(sm))}')
+print(f'Stadtseiten mit Ratgeber-Links: {n_stadt}, GEG-Text aktualisiert: {n_geg}, canonical ergänzt: {n_can}, sitemap ergänzt: {bool(os.path.exists(sm))}')
