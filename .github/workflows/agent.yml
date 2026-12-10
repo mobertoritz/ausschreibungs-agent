@@ -35,6 +35,9 @@ jobs:
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_AN: ${{ secrets.MAIL_AN }}
+          # KI-Vorsortierung (Cloudflare Workers AI). Ohne diese zwei Geheimnisse läuft alles wie bisher, nur ohne Noten.
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
           MAIL_VON: "Ausschreibungs-Agent <onboarding@resend.dev>"
           # Quellen: ted, oev (oeffentlichevergabe.de), jobs (Jobbörse), bund (nur offene Ausschreibungen)
           QUELLEN: "ted,oev,jobs"

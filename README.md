@@ -1,6 +1,6 @@
 # Ausschreibungs-Agent
 
-Sucht Montag bis Freitag morgens neue öffentliche Ausschreibungen und schickt **eine Mail** mit drei Abschnitten: BIM/CAD-Datenarbeit (bimundcut.de), Heizlast/TGA (heizlast-profi.de) und Entwässerungsgesuche. Er nutzt **keine KI**: Er vergibt Punkte für Stichwörter, Auftraggeber, Region (NRW) und CPV-Codes. Was schon gemeldet wurde, merkt er sich in `daten/gesehen.json`, damit nichts doppelt kommt.
+Sucht Montag bis Freitag morgens neue öffentliche Ausschreibungen und schickt **eine Mail** mit drei Abschnitten: BIM/CAD-Datenarbeit (bimundcad.de), Heizlast/TGA (heizlast-profi.de) und Entwässerungsgesuche. Er vergibt Punkte für Stichwörter, Auftraggeber, Region (NRW) und CPV-Codes. Zusätzlich liest eine **KI** (Cloudflare Workers AI) jeden Treffer und gibt ihm eine Note von 1 bis 5, das passende Fachgebiet und einen Satz Begründung (siehe „KI-Vorsortierung“ unten). Was schon gemeldet wurde, merkt er sich in `daten/gesehen.json`, damit nichts doppelt kommt.
 
 Er läuft komplett auf **GitHub Actions**, kostenlos. Ein Server oder Cloudflare ist nicht nötig.
 
@@ -12,6 +12,8 @@ Er läuft komplett auf **GitHub Actions**, kostenlos. Ein Server oder Cloudflare
 | `src/regeln/bim.js` | **BIM/CAD:** Stichwörter, CPV-Codes, Schwellen, Mustertexte. |
 | `src/regeln/heizlast.js` | **Heizlast/TGA**, gleicher Aufbau. |
 | `src/regeln/entwaesserung.js` | **Entwässerung**, gleicher Aufbau. |
+| `src/regeln/ki.js` | **KI-Vorsortierung:** was die KI über dich weiß, was passt und was nicht. |
+| `src/ki.js` | Das KI-Programm (für Agent und Web-App gemeinsam). |
 | `.github/workflows/agent.yml` | Wann er läuft, welche Quellen und Profile aktiv sind. |
 | `src/worker.js` | Das Programm (Daten holen, bewerten, Mail bauen). |
 | `daten/gesehen.json` | Liste der schon gemeldeten Bekanntmachungen (pflegt der Agent selbst). |
@@ -59,6 +61,36 @@ Geheimnisse sind auch bei einem öffentlichen Repository für niemanden sichtbar
 5. Modus **nachladen** (optional): holt alle aktuell passenden Bekanntmachungen, auch schon gemeldete, nur in `daten/treffer.json` für die Desktop-App. Keine Mail.
 
 Ab jetzt läuft er automatisch Mo–Fr gegen 6 Uhr (Sommer 7 Uhr; GitHub startet manchmal etwas später).
+
+---
+
+## KI-Vorsortierung einrichten (einmalig, ca. 5 Minuten)
+
+Die KI liest jeden Treffer und schreibt dazu: **Note 1–5** (5 = passt genau), **Fachgebiet** (BIM, Heizlast/TGA, Entwässerung oder keins) und **einen Satz, warum**. Bei guten Treffern schlägt sie außerdem einen persönlichen **ersten Satz für dein Anschreiben** vor. Sie verschickt nie etwas: Du prüfst und sendest selbst.
+
+Sichtbar ist das an drei Stellen:
+- **Morgen-Mail:** Sterne und Begründung unter jedem Treffer, beste Note zuerst, in der Übersicht die Spalte „KI 4–5 ★“.
+- **Web-App** (Reiter Aufträge): Sterne an jedem Treffer, Ansicht „KI: passt gut (4–5 ★)“, Sortierung „KI-Note“ und im Detail ein grüner Kasten mit Begründung und Einstiegssatz zum Kopieren. Im Menü ⋮ gibt es „KI-Noten nachholen“.
+- **daten/treffer.json:** Feld `ki` je Treffer (für Desktop- und Android-App).
+
+Kosten: Cloudflare schenkt jeden Tag 10.000 „Neuronen“. Ein Treffer braucht etwa 60, also reichen rund 150 Treffer am Tag. Ist das Kontingent alle, bleiben die restlichen Treffer einfach ohne Note und kommen am nächsten Tag dran.
+
+**Web-App:** braucht nichts, die KI ist dort schon eingebaut (Bindung `AI` in `web-app/wrangler.jsonc`). Die Web-App bewertet nach dem Abholen der Treffer alles, was noch keine Note hat.
+
+**Morgen-Mail:** Damit die Noten schon in der Mail stehen, braucht der Agent auf GitHub einen Schlüssel für Cloudflare:
+1. Im Cloudflare-Dashboard links **AI → Workers AI** öffnen, dort **Use REST API** wählen.
+2. **Create a Workers AI API Token** → Angaben so lassen → **Create API Token** → **Copy API Token**.
+3. Auf derselben Seite die **Account ID** kopieren.
+4. Auf GitHub in diesem Repository: **Settings → Secrets and variables → Actions → New repository secret**, zwei Geheimnisse anlegen:
+
+| Name | Wert |
+|---|---|
+| `CF_AI_TOKEN` | der Token aus Schritt 2 |
+| `CF_ACCOUNT_ID` | die Account ID aus Schritt 3 |
+
+Ohne die Geheimnisse läuft der Agent wie bisher, nur ohne Noten in der Mail (unten im Protokoll steht dann „KI-Vorsortierung: nicht eingerichtet“).
+
+**KI schätzt etwas falsch ein?** Claude sagen, z. B. „Kläranlagen sind nie was für mich“. Das kommt dann in `src/regeln/ki.js` unter `passtNicht`. Die Noten aus der Web-App („👎 Passt nicht, weil …“) helfen dabei.
 
 ---
 

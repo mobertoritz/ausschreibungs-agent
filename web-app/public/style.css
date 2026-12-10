@@ -470,3 +470,13 @@ table.tasten td:first-child { white-space: nowrap; width: 1%; padding-right: 18p
 .k-zzeile span:first-child { white-space: nowrap; }
 .chip.lila { color: #7c3aed; border-color: color-mix(in srgb, #7c3aed 35%, var(--weiss)); background: color-mix(in srgb, #7c3aed 9%, var(--weiss)); }
 .k-t.google { --f: #0891b2; }
+
+/* KI-Vorsortierung */
+.chip.gelb { color: #b7791f; border-color: color-mix(in srgb, #b7791f 35%, var(--weiss)); background: color-mix(in srgb, #b7791f 9%, var(--weiss)); }
+.kibox { margin: 10px 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--rand, #e2e8f0); background: var(--hell); display: grid; gap: 4px; font-size: 14px; }
+.kibox.gut { border-color: var(--gruen-rand); background: var(--gruen-hell); }
+.kibox.schwach { opacity: .75; }
+.kibox .sterne { color: #d69e2e; letter-spacing: 1px; }
+.kibox.gut .sterne { color: var(--gruen); }
+.kieinstieg { margin-top: 4px; font-style: italic; }
+.kieinstieg .btn { font-style: normal; margin-left: 6px; }

@@ -5,6 +5,8 @@
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // Datenbank: wird beim ersten Deploy automatisch angelegt
+  // KI (Workers AI) für die Vorsortierung der Treffer, kostenlos bis 10.000 Neuronen am Tag
+  "ai": { "binding": "AI" },
   "d1_databases": [{ "binding": "DB", "database_name": "auftragsmanager" }],
   // Mo–Fr 6:30 UTC (nach dem Agenten): neue Treffer übernehmen.
   // Wochentage als Namen, weil Cloudflare die Zahl 1 als Sonntag zählt.
