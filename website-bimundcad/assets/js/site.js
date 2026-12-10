@@ -1,36 +1,97 @@
 // BIM und CAD: kleine Helfer für alle Seiten (kein Tracking, keine Cookies)
 (function () {
   var d = document, w = window;
+  var ruhig = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   // Einblenden beim Scrollen
-  var ziele = d.querySelectorAll('main section:not(.buehne) .kopfzeile, .karte, .ablauf li, .zahlen > div, .gewerke > div, .phasen-band > div, .grafik, .fenster, .preise, .liste, .portrait, .cta h2, .cta p, .phase');
+  var ziele = d.querySelectorAll('.blattkopf, .index li, .projekt > div, .spez > div, .spalte, .ablauf li, .grafik, .person > div, .cta h2, .cta p, .cta .grossmail, .preise, .punkte, .zeich');
   if ('IntersectionObserver' in w) {
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         if (!e.isIntersecting) return;
-        var el = e.target, geschw = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
-        el.style.transitionDelay = Math.min(geschw, 8) * 70 + 'ms';
+        var el = e.target, nr = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+        el.style.transitionDelay = Math.min(nr, 6) * 70 + 'ms';
         el.classList.add('da'); io.unobserve(el);
       });
     }, { rootMargin: '0px 0px -8% 0px' });
-    ziele.forEach(function (el) { if (el.getBoundingClientRect().top > innerHeight * 0.92) { el.classList.add('zeige'); io.observe(el); } });
-  }
+    ziele.forEach(function (el) {
+      if (el.classList.contains('zeich')) { io.observe(el); return; }
+      if (el.getBoundingClientRect().top > innerHeight * 0.92) { el.classList.add('zeige'); io.observe(el); }
+      else el.classList.add('da');
+    });
+  } else ziele.forEach(function (el) { el.classList.add('da'); });
+
   // Kopfzeile auf der Startseite
   if (d.body.classList.contains('start')) {
     var f = function () { d.body.classList.toggle('gescrollt', scrollY > innerHeight * 0.6); };
     addEventListener('scroll', f, { passive: true }); f();
+    // Koordinaten wie im CAD
+    var bu = d.getElementById('buehne'), ko = d.getElementById('koord');
+    if (bu && ko) bu.addEventListener('pointermove', function (e) {
+      var r = bu.getBoundingClientRect();
+      var x = ((e.clientX - r.left) / r.width * 72).toFixed(3), y = ((1 - (e.clientY - r.top) / r.height) * 45).toFixed(3);
+      ko.textContent = 'X ' + x.replace('.', ',') + ' · Y ' + y.replace('.', ',') + ' · M 1:200';
+    }, { passive: true });
   }
+
   // Menü schließen nach Klick
   d.querySelectorAll('nav.menue a').forEach(function (a) { a.addEventListener('click', function () { var s = d.getElementById('menue-schalter'); if (s) s.checked = false; }); });
-  // Zahlen hochzählen
-  var zahlen = d.querySelectorAll('[data-zahl]');
-  if (zahlen.length && 'IntersectionObserver' in w) {
-    var zo = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (!e.isIntersecting) return; zo.unobserve(e.target);
-        var el = e.target, ziel = +el.dataset.zahl, rest = el.innerHTML.replace(/^\d+/, ''), t0 = performance.now();
-        (function s(t) { var k = Math.min(1, (t - t0) / 1200); el.innerHTML = Math.round(ziel * (1 - Math.pow(1 - k, 3))) + rest; if (k < 1) requestAnimationFrame(s); })(t0);
+
+  // Leuchtenplan: Bauteil anwählen, Eigenschaften lesen
+  d.querySelectorAll('.fenster[data-leuchten]').forEach(function (fe) {
+    var daten = JSON.parse(fe.getAttribute('data-leuchten'));
+    var lums = fe.querySelectorAll('.lum'), q = function (id) { return fe.querySelector('#' + id); };
+    var linie = q('lp-linie'), rahmen = q('lp-rahmen'), text = q('lp-text');
+    var akt = -1, nutzer = false, sichtbar = false;
+    function setze(dd, wert) { if (dd.textContent === wert) return; dd.textContent = wert; dd.classList.add('neu'); setTimeout(function () { dd.classList.remove('neu'); }, 500); }
+    function waehle(i) {
+      if (i === akt) return; akt = i;
+      var l = daten[i], x = l[0], y = l[1], links = x > 230;
+      lums.forEach(function (g, k) { g.classList.toggle('an', k === i); });
+      var lx = links ? x - 9 : x + 9, ex = links ? x - 46 : x + 46, rx = links ? x - 120 : x + 44;
+      linie.setAttribute('d', 'M' + lx + ' ' + (y - 9) + ' L' + ex + ' ' + (y - 34));
+      rahmen.setAttribute('x', rx); rahmen.setAttribute('y', y - 46);
+      text.setAttribute('x', rx + 7); text.setAttribute('y', y - 32); text.textContent = l[2];
+      rahmen.setAttribute('fill', l[4] ? '#0f8f80' : '#b3262b');
+      linie.setAttribute('stroke', l[4] ? '#5fd3c4' : '#ff8a8d');
+      setze(q('lp-nr'), l[2]); setze(q('lp-raum'), l[3]); setze(q('lp-oks'), l[4] || '–'); setze(q('lp-typ'), l[5]); setze(q('lp-p'), l[6]);
+      var p = q('lp-pruef');
+      p.className = l[4] ? 'ok' : 'nok'; p.textContent = l[4] ? '✓ vollständig' : '✕ OKS fehlt';
+    }
+    lums.forEach(function (g) {
+      var i = +g.getAttribute('data-i');
+      g.addEventListener('pointerenter', function () { nutzer = true; waehle(i); });
+      g.addEventListener('click', function () { nutzer = true; waehle(i); });
+    });
+    // Ohne Zutun langsam durchschalten, solange sichtbar
+    if (!ruhig && 'IntersectionObserver' in w) {
+      new IntersectionObserver(function (es) { sichtbar = es[0].isIntersecting; }).observe(fe);
+      var folge = [4, 1, 2, 5, 6, 7, 10, 8, 3], n = 0;
+      setInterval(function () { if (sichtbar && !nutzer) { n = (n + 1) % folge.length; waehle(folge[n]); } }, 1900);
+      fe.addEventListener('pointerleave', function () { setTimeout(function () { nutzer = false; }, 4000); });
+    }
+    akt = 4;
+  });
+
+  // Leistungsphasen auswählen (TGA-Seite): Anfrage-Betreff füllt sich
+  var ph = d.getElementById('phasen');
+  if (ph) {
+    var knopf = d.getElementById('phasen-knopf'), info = d.getElementById('phasen-text');
+    var spanne = function (a) { // [2,3,4,6] -> "2–4, 6"
+      var r = [], i = 0;
+      while (i < a.length) { var j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; r.push(j > i + 1 ? a[i] + '–' + a[j] : (j > i ? a[i] + ', ' + a[j] : '' + a[i])); i = j + 1; }
+      return r.join(', ');
+    };
+    ph.querySelectorAll('.phase').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var an = !b.classList.contains('an'); b.classList.toggle('an', an); b.setAttribute('aria-pressed', an);
+        var wahl = Array.prototype.map.call(ph.querySelectorAll('.phase.an'), function (x) { return +x.getAttribute('data-lph'); });
+        if (!wahl.length) { info.textContent = 'Phasen anklicken, die Sie brauchen'; knopf.href = 'kontakt.html'; knopf.textContent = 'Planung anfragen'; return; }
+        var s = spanne(wahl);
+        info.textContent = 'Gewählt: LPH ' + s;
+        knopf.textContent = 'LPH ' + s + ' anfragen';
+        knopf.href = 'mailto:info@bimundcad.de?subject=' + encodeURIComponent('Anfrage TGA-Planung LPH ' + s);
       });
-    }, { threshold: .6 });
-    zahlen.forEach(function (z) { zo.observe(z); });
+    });
   }
 })();

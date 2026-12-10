@@ -1,87 +1,142 @@
-import os, sys
+"""Erzeugt die HTML-Seiten von bimundcad.de.
+Aufruf: rm website-bimundcad/*.html && python3 scripts/website/bimundcad-bauen.py website-bimundcad
+Ton: von Fachmann zu Fachmann. Kunden sind Planungsbüros, Generalunternehmer und TGA-Firmen.
+Nichts erklären, was die kennen (z. B. was Leistungsphasen sind). Keine Wiederholungen zwischen Abschnitten."""
+import os, sys, json
 ZIEL = sys.argv[1]
 TEL_ANZ, TEL = "01525 2190276", "+4915252190276"
 MAIL = "info@bimundcad.de"
-MENUE = [("tga-planung.html","TGA-Planung"),("bim-datenarbeit.html","BIM-Datenarbeit"),("entwaesserungsgesuche.html","Entwässerungsgesuche"),("planungsbueros.html","Für Planungsbüros"),("leistungen.html","Leistungen")]
+STAND = "12/2026"
+MENUE = [("tga-planung.html","TGA-Planung"),("bim-datenarbeit.html","BIM-Daten"),("entwaesserungsgesuche.html","Entwässerung"),("planungsbueros.html","Zusammenarbeit")]
 
 def logo(hell=False):
     return '''<svg viewBox="0 0 176 32" role="img" aria-label="BIM und CAD"><rect x=".75" y=".75" width="30.5" height="30.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
 <path d="M7 22h8a3 3 0 0 0 3-3v-7" stroke="#e5484d" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M14 9h8a3 3 0 0 1 3 3v8" stroke="#3d7bf0" stroke-width="2.6" fill="none" stroke-linecap="round"/>
 <text x="42" y="22.5" font-family="Inter Tight,Inter,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" fill="currentColor" letter-spacing="-.4">BIM <tspan font-weight="400" fill-opacity=".55">und</tspan> CAD</text></svg>'''
 
-ICON = {
- "daten": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>',
- "wasser": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg>',
- "plan": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-5h6v5"/><path d="M12 4v4M16 13h4M4 13h4"/></svg>',
- "hand": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10"/><path d="M8 21h8"/></svg>',
- "rechnen": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/></svg>',
- "zeichnen": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>',
- "energie": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>',
- "info": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
-}
+PFEIL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h12M9 3l5 5-5 5"/></svg>'
+
+# ---------- Strichzeichnungen für den Leistungs-Index ----------
+def z(tag, attrs, extra=""):
+    return f'<{tag} class="z {extra}" pathLength="1" {attrs}/>'
+
+SKIZZE_TGA = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
+<path class="duenn" d="M0 62H260M0 112H260"/>
+{z("rect",'x="8" y="112" width="46" height="34"')}{z("circle",'cx="31" cy="129" r="11"')}
+{z("path",'d="M54 120H86V24" style="--f:#e5484d"',"farbe dick")}{z("path",'d="M54 136H98V30" style="--f:#3d7bf0"',"farbe dick")}
+{z("path",'d="M86 40H150M86 90H150" style="--f:#e5484d"',"farbe dick")}{z("path",'d="M98 50H150M98 100H150" style="--f:#3d7bf0"',"farbe dick")}
+{z("rect",'x="150" y="34" width="76" height="22"')}{z("rect",'x="150" y="84" width="76" height="22"')}
+{z("path",'d="M160 34v22M170 34v22M180 34v22M190 34v22M200 34v22M210 34v22M160 84v22M170 84v22M180 84v22M190 84v22M200 84v22M210 84v22"',"duenn")}
+<path class="fliess farbe dick" style="--f:#ffb3b5" d="M54 120H86V40H150"/><path class="fliess farbe dick" style="--f:#a8c6ff" d="M150 100H98V136H54"/>
+<text x="104" y="20">VL 55 / RL 45</text><text x="12" y="106">WP</text><text x="232" y="48">OG</text><text x="232" y="98">EG</text>
+</svg>'''
+
+def _bim():
+    q = ""
+    for j in range(3):
+        for i in range(4):
+            x, y = 14 + i*36, 34 + j*38
+            an = (i == 2 and j == 1)
+            q += z("rect", f'x="{x}" y="{y}" width="18" height="18"' + (' style="--f:#5fd3c4"' if an else ''), "farbe dick" if an else "")
+    return f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
+<path class="duenn gestr" d="M4 26H152V146H4Z"/>{q}
+{z("path",'d="M105 105L170 40" style="--f:#5fd3c4"',"farbe")}
+{z("rect",'x="168" y="22" width="86" height="22"')}<text x="176" y="37">L-02-015</text>
+{z("path",'d="M168 58H254M168 76H254M168 94H254M168 112H254M168 130H254"',"duenn")}
+<text x="170" y="70">OKS  G1.E02.R214</text><text x="170" y="88">TYP  LED-Panel</text><text x="170" y="106">P    34 W</text><text x="170" y="124">PRÜF ✓</text>
+</svg>'''
+SKIZZE_BIM = _bim()
+
+SKIZZE_ENTW = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
+{z("path",'d="M0 48H260"')}<path class="duenn" d="M6 54l-6 6M26 54l-6 6M46 54l-6 6M66 54l-6 6M86 54l-6 6M106 54l-6 6M126 54l-6 6M146 54l-6 6M166 54l-6 6M186 54l-6 6M206 54l-6 6M226 54l-6 6M246 54l-6 6"/>
+{z("path",'d="M10 48V18L36 4L62 18V48"')}
+{z("path",'d="M62 20H72V70H92" style="--f:#3d7bf0"',"farbe dick")}{z("rect",'x="92" y="60" width="58" height="22" style="--f:#3d7bf0"',"farbe gestr")}
+{z("path",'d="M36 48V96L204 118" style="--f:#a8713d"',"farbe dick")}
+{z("rect",'x="204" y="48" width="14" height="82"')}{z("path",'d="M218 122H234"',"dick")}{z("circle",'cx="246" cy="122" r="12"')}
+<path class="fliess farbe dick" style="--f:#e2c19e" d="M36 60V96L204 118"/>
+<text x="96" y="96">Rigole</text><text x="108" y="124">≥ 1,5 %</text><text x="230" y="146">Kanal</text><text x="190" y="42">KS</text>
+</svg>'''
+
+# ---------- Interaktiver Leuchtenplan ----------
+LEUCHTEN = [
+ (70,70,"L-02-011","2.14","G1.E02.R214","LED-Panel","34 W"),(130,70,"L-02-012","2.14","G1.E02.R214","LED-Panel","34 W"),(190,70,"L-02-013","2.14","G1.E02.R214","LED-Panel","34 W"),
+ (70,130,"L-02-014","2.14","G1.E02.R214","LED-Panel","34 W"),(130,130,"L-02-015","2.14","G1.E02.R214","LED-Panel","34 W"),(190,130,"L-02-016","2.14","G1.E02.R214","LED-Panel","34 W"),
+ (270,70,"L-02-021","2.15","G1.E02.R215","Downlight","18 W"),(270,130,"L-02-022","2.15","G1.E02.R215","Downlight","18 W"),
+ (70,200,"L-02-031","2.20","G1.E02.R220","Downlight","12 W"),(150,200,"L-02-032","2.20","G1.E02.R220","Downlight","12 W"),(230,200,"L-02-033","2.20","","Notleuchte","3 W"),(300,200,"L-02-034","2.20","G1.E02.R220","Downlight","12 W")]
+START_LEUCHTE = 4
 
 def modellfenster():
-    # Grundriss mit Leuchten, eine markiert
     lum = ""
-    pts = [(70,70),(130,70),(190,70),(70,130),(130,130),(190,130),(270,70),(270,130),(70,200),(150,200),(230,200),(300,200)]
-    for i,(x,y) in enumerate(pts):
-        sel = (i==4)
-        lum += f'<g><rect x="{x-9}" y="{y-9}" width="18" height="18" rx="3" fill="{"#0f8f80" if sel else "#1d3350"}" stroke="{"#5fd3c4" if sel else "#4d6a8c"}" stroke-width="1.5"/><circle cx="{x}" cy="{y}" r="4" fill="{"#fff" if sel else "#8fb3d9"}"/></g>'
-    return f'''<div class="fenster" aria-hidden="true">
-<div class="fenster-leiste"><i></i><i></i><i></i><span>Modell · Ebene 02 · Leuchten</span></div>
+    for i,(x,y,*_r) in enumerate(LEUCHTEN):
+        kl = "lum" + (" an" if i == START_LEUCHTE else "") + (" fehlt" if not _r[2] else "")
+        lum += f'<g class="{kl}" data-i="{i}" tabindex="-1"><rect x="{x-9}" y="{y-9}" width="18" height="18" rx="3"/><circle cx="{x}" cy="{y}" r="4"/></g>'
+    x,y,nr,raum,oks,typ,p = LEUCHTEN[START_LEUCHTE]
+    daten = json.dumps([[a[0],a[1],a[2],a[3],a[4],a[5],a[6]] for a in LEUCHTEN], ensure_ascii=False).replace('"','&quot;')
+    return f'''<div class="fenster" data-leuchten="{daten}">
+<div class="fenster-leiste"><i></i><i></i><i></i><span>Modell · Ebene 02 · Leuchten</span><span class="rechts" id="lp-zaehler">12 Bauteile</span></div>
 <div class="fenster-inhalt">
-<svg viewBox="0 0 360 260"><rect width="360" height="260" fill="#0b1626"/>
-<g stroke="#20344f" stroke-width="1">{"".join(f'<path d="M{x} 0V260"/>' for x in range(0,361,20))}{"".join(f'<path d="M0 {y}H360"/>' for y in range(0,261,20))}</g>
-<g fill="none" stroke="#9fb4cc" stroke-width="3"><rect x="30" y="30" width="300" height="205"/><path d="M230 30v130M30 165h150M210 165h120M230 165v0"/></g>
+<svg viewBox="0 0 360 260" aria-label="Grundriss mit Leuchten. Eine Leuchte anwählen, um ihre Eigenschaften zu sehen."><rect width="360" height="260" fill="#0b1626"/>
+<g stroke="#17283f" stroke-width="1">{"".join(f'<path d="M{x} 0V260"/>' for x in range(0,361,20))}{"".join(f'<path d="M0 {y}H360"/>' for y in range(0,261,20))}</g>
+<g fill="none" stroke="#9fb4cc" stroke-width="3"><rect x="30" y="30" width="300" height="205"/><path d="M230 30v130M30 165h150M210 165h120"/></g>
 <g fill="#5a7593" font-family="ui-monospace,Consolas,monospace" font-size="9"><text x="38" y="46">R 2.14 Büro</text><text x="238" y="46">R 2.15</text><text x="38" y="181">R 2.20 Flur</text></g>
 {lum}
-<g><path d="M139 121 L176 96" stroke="#5fd3c4" stroke-width="1.2"/><rect x="174" y="84" width="76" height="20" rx="4" fill="#0f8f80"/><text x="181" y="98" font-family="ui-monospace,Consolas,monospace" font-size="10" fill="#fff">L-02-014</text></g>
+<g class="marker" id="lp-marker" pointer-events="none"><path id="lp-linie" d="M{x+9} {y-9} L{x+46} {y-34}" stroke="#5fd3c4" stroke-width="1.2"/><rect id="lp-rahmen" x="{x+44}" y="{y-46}" width="76" height="20" rx="4" fill="#0f8f80"/><text id="lp-text" x="{x+51}" y="{y-32}" font-family="ui-monospace,Consolas,monospace" font-size="10" fill="#fff">{nr}</text></g>
 </svg>
 <div class="eigenschaften"><h4>Eigenschaften</h4><dl>
-<dt>Pos.-Nr.</dt><dd>L-02-014</dd><dt>Gebäude</dt><dd>G1</dd><dt>Geschoss</dt><dd>E02</dd><dt>Raum</dt><dd>2.14</dd><dt>OKS</dt><dd>G1.E02.R214</dd><dt>Typ</dt><dd>LED-Panel</dd><dt>Leistung</dt><dd>34 W</dd></dl>
-<div class="pruef">Datenprüfung <span class="ok">✓ vollständig</span><div class="balken"><b></b></div></div></div>
-</div></div>'''
+<dt>Pos.-Nr.</dt><dd id="lp-nr">{nr}</dd><dt>Geschoss</dt><dd>E02</dd><dt>Raum</dt><dd id="lp-raum">{raum}</dd><dt>OKS</dt><dd id="lp-oks">{oks}</dd><dt>Typ</dt><dd id="lp-typ">{typ}</dd><dt>Leistung</dt><dd id="lp-p">{p}</dd></dl>
+<div class="pruef">Datenprüfung <span class="ok" id="lp-pruef">✓ vollständig</span><div class="balken" style="--w:92%"><b></b></div><div style="margin-top:6px;color:#5a7593">11 von 12 Bauteilen vollständig</div></div></div>
+</div></div>
+<div class="fenster-fuss"><span>Leuchte anwählen</span><span>Beispielhafte Darstellung</span></div>'''
+
+def datentabelle():
+    tr = ""
+    for (_x,_y,nr,raum,oks,typ,p) in LEUCHTEN[3:11]:
+        cls = ' class="an"' if nr == LEUCHTEN[START_LEUCHTE][2] else ''
+        pr = '<td class="ok">✓</td>' if oks else '<td class="nok">OKS fehlt</td>'
+        tr += f"<tr{cls}><td>{nr}</td><td>{raum}</td><td>{oks or '–'}</td><td>{typ}</td>{pr}</tr>"
+    return f'''<figure class="grafik"><table class="datentab"><tr><th>Pos.-Nr.</th><th>Raum</th><th>OKS</th><th>Typ</th><th>Prüfung</th></tr>{tr}</table><figcaption>Auszug Bauteilliste mit Prüfspalte (Beispiel)</figcaption></figure>'''
 
 def entwaesserung_grafik():
     return '''<figure class="grafik"><svg viewBox="0 0 640 310" role="img" aria-label="Schema einer Grundstücksentwässerung mit Regenwasserversickerung und Schmutzwasseranschluss an den Kanal">
-<defs><pattern id="erde" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#f3eee6"/><circle cx="2" cy="3" r=".9" fill="#d9cdb8"/><circle cx="7" cy="8" r=".9" fill="#d9cdb8"/></pattern>
-<pattern id="kies" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#e5eef8"/><circle cx="4" cy="4" r="1.6" fill="#9fbbe0"/></pattern></defs>
-<rect x="0" y="0" width="640" height="150" fill="#ffffff"/>
+<defs><pattern id="erde" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#0d1a2c"/><circle cx="2" cy="3" r=".9" fill="#22344d"/><circle cx="7" cy="8" r=".9" fill="#22344d"/></pattern>
+<pattern id="kies" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#0f2440"/><circle cx="4" cy="4" r="1.6" fill="#3d7bf0"/></pattern></defs>
+<rect x="0" y="0" width="640" height="150" fill="#0b1626"/>
 <rect x="0" y="150" width="640" height="160" fill="url(#erde)"/>
-<path d="M0 150H640" stroke="#7a6a52" stroke-width="2"/>
-<path d="M0 138H640" stroke="#d64545" stroke-width="1.2" stroke-dasharray="6 5"/><text x="470" y="132" font-size="11" fill="#d64545" font-family="Segoe UI,Arial">Rückstauebene</text>
-<g fill="#fff" stroke="#13233a" stroke-width="2.2"><path d="M40 150V70L120 25L200 70V150Z"/><rect x="40" y="150" width="160" height="40" fill="#e9edf2"/></g>
-<rect x="72" y="100" width="26" height="30" fill="#dbe6f2" stroke="#13233a" stroke-width="1.5"/><rect x="142" y="100" width="26" height="30" fill="#dbe6f2" stroke="#13233a" stroke-width="1.5"/>
-<g fill="#2b6cb0" opacity=".55"><path d="M250 20l-4 9M270 30l-4 9M290 18l-4 9M230 40l-4 9"/></g>
-<g stroke="#2b6cb0" stroke-width="2" stroke-linecap="round"><path d="M250 20l-4 9M270 30l-4 9M290 18l-4 9M230 40l-4 9M310 34l-4 9"/></g>
-<path d="M200 72 H212 V168 H320" fill="none" stroke="#2b6cb0" stroke-width="5" stroke-linejoin="round"/>
-<rect x="320" y="160" width="120" height="44" fill="url(#kies)" stroke="#2b6cb0" stroke-width="1.6" stroke-dasharray="4 3"/>
-<text x="380" y="224" text-anchor="middle" font-size="12" fill="#2b6cb0" font-family="Segoe UI,Arial" font-weight="600">Rigole: Versickerung</text>
-<path d="M120 190 V258 H520" fill="none" stroke="#8a5a2b" stroke-width="5" stroke-linejoin="round"/>
-<rect x="510" y="150" width="22" height="118" fill="#fff" stroke="#13233a" stroke-width="2"/><text x="521" y="292" text-anchor="middle" font-size="11" fill="#13233a" font-family="Segoe UI,Arial">Kontrollschacht</text>
-<path d="M532 258 H585" stroke="#8a5a2b" stroke-width="5"/><circle cx="604" cy="262" r="20" fill="#fff" stroke="#13233a" stroke-width="2.2"/><text x="604" y="300" text-anchor="middle" font-size="11" fill="#13233a" font-family="Segoe UI,Arial">Kanal</text>
-<text x="214" y="250" font-size="12" fill="#8a5a2b" font-family="Segoe UI,Arial" font-weight="600">Schmutzwasser-Grundleitung</text>
-<text x="222" y="100" font-size="12" fill="#2b6cb0" font-family="Segoe UI,Arial" font-weight="600">Regenwasser</text>
+<path d="M0 150H640" stroke="#5a7593" stroke-width="2"/>
+<path d="M0 138H640" stroke="#ff6b6f" stroke-width="1.2" stroke-dasharray="6 5"/><text x="470" y="132" font-size="11" fill="#ff6b6f" font-family="ui-monospace,Consolas,monospace">Rückstauebene</text>
+<g fill="none" stroke="#9fb4cc" stroke-width="2.2"><path d="M40 150V70L120 25L200 70V150Z"/><rect x="40" y="150" width="160" height="40" fill="#132238"/></g>
+<rect x="72" y="100" width="26" height="30" fill="#1d3350" stroke="#9fb4cc" stroke-width="1.5"/><rect x="142" y="100" width="26" height="30" fill="#1d3350" stroke="#9fb4cc" stroke-width="1.5"/>
+<g fill="#6fa8ff" opacity=".55"><path d="M250 20l-4 9M270 30l-4 9M290 18l-4 9M230 40l-4 9"/></g>
+<g stroke="#6fa8ff" stroke-width="2" stroke-linecap="round"><path d="M250 20l-4 9M270 30l-4 9M290 18l-4 9M230 40l-4 9M310 34l-4 9"/></g>
+<path d="M200 72 H212 V168 H320" fill="none" stroke="#6fa8ff" stroke-width="5" stroke-linejoin="round"/>
+<rect x="320" y="160" width="120" height="44" fill="url(#kies)" stroke="#6fa8ff" stroke-width="1.6" stroke-dasharray="4 3"/>
+<text x="380" y="224" text-anchor="middle" font-size="12" fill="#6fa8ff" font-family="ui-monospace,Consolas,monospace" font-weight="600">Rigole: Versickerung</text>
+<path d="M120 190 V258 H520" fill="none" stroke="#c8894a" stroke-width="5" stroke-linejoin="round"/>
+<rect x="510" y="150" width="22" height="118" fill="none" stroke="#9fb4cc" stroke-width="2"/><text x="521" y="292" text-anchor="middle" font-size="11" fill="#9fb4cc" font-family="ui-monospace,Consolas,monospace">Kontrollschacht</text>
+<path d="M532 258 H585" stroke="#c8894a" stroke-width="5"/><circle cx="604" cy="262" r="20" fill="none" stroke="#9fb4cc" stroke-width="2.2"/><text x="604" y="300" text-anchor="middle" font-size="11" fill="#9fb4cc" font-family="ui-monospace,Consolas,monospace">Kanal</text>
+<text x="214" y="250" font-size="12" fill="#c8894a" font-family="ui-monospace,Consolas,monospace" font-weight="600">Schmutzwasser-Grundleitung</text>
+<text x="222" y="100" font-size="12" fill="#6fa8ff" font-family="ui-monospace,Consolas,monospace" font-weight="600">Regenwasser</text>
 </svg><figcaption>Schema: Regenwasser versickert auf dem Grundstück, Schmutzwasser geht über den Kontrollschacht in den Kanal.</figcaption></figure>'''
 
 
-def liste_grafik():
-    zeilen=[("L-02-012","2.12","G1.E02.R212","LED-Panel"),("L-02-013","2.13","G1.E02.R213","LED-Panel"),("L-02-014","2.14","G1.E02.R214","LED-Panel"),("L-02-015","2.15","G1.E02.R215","Downlight"),("L-02-016","2.20","G1.E02.R220","Downlight"),("L-02-017","2.20","G1.E02.R220","Notleuchte")]
-    tr="".join(f"<tr><td>{a}</td><td>{b}</td><td>{c}</td><td>{d}</td><td class=ok>✓</td></tr>" for a,b,c,d in zeilen)
-    return f'''<figure class="grafik"><table class="datentab"><tr><th>Pos.-Nr.</th><th>Raum</th><th>OKS</th><th>Typ</th><th>Prüfung</th></tr>{tr}</table><figcaption>Beispielhafte Auswertung aus dem Modell: jede Leuchte mit Positionsnummer, Raum und Ortskennzeichnung.</figcaption></figure>'''
 
 STRAENGE = '<svg class="straenge" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M0 22H520q14 0 14 14V58H1440" stroke="#e5484d"/><path pathLength="100" d="M0 32H560q14 0 14 14V64H1440" stroke="#3d7bf0"/><path pathLength="100" d="M0 42H860q12 0 12-12V12H1440" stroke="#1fae7a" opacity=".8"/><path pathLength="100" d="M0 52H300q10 0 10 10V70" stroke="#a8713d"/></svg>'
 
+LADER = f'''<div id="lader" role="status" aria-label="Seite wird geladen"><div class="lader-inhalt">
+<div class="lader-logo">{logo(True)}</div>
+<svg class="lader-rohr" viewBox="0 0 420 46" preserveAspectRatio="none" aria-hidden="true">
+<path class="bahn" d="M2 14H300q10 0 10 10v10q0 10 10 10H418"/><path class="bahn" d="M2 30H180q10 0 10-10V12q0-10 10-10H418"/>
+<path id="lader-vl" d="M2 14H300q10 0 10 10v10q0 10 10 10H418" stroke="#e5484d" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+<path id="lader-rl" d="M2 30H180q10 0 10-10V12q0-10 10-10H418" stroke="#3d7bf0" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
+<div class="lader-zeile mono"><span id="lader-text">Modell wird geladen</span><b id="lader-zahl">0 %</b></div>
+</div></div>
+<script>(function(){{var e=document.getElementById('lader-zahl'),a=document.getElementById('lader-vl'),b=document.getElementById('lader-rl');window.__lader={{ziel:.08,ist:0}};function f(){{var L=window.__lader;L.ist+=(Math.max(L.ziel,L.ist)-L.ist)*.12;if(L.ziel<.55)L.ziel+=.004;var p=Math.min(1,L.ist);e.textContent=Math.round(p*100)+' %';a.style.strokeDashoffset=100-p*100;b.style.strokeDashoffset=100-Math.min(1,p*1.08)*100;if(!L.fertig)requestAnimationFrame(f)}}f()}})()</script>'''
+
 def seite(datei, titel, beschr, inhalt, start=False):
-    import re as _re
     nav = "".join(f'<li><a href="{d}"{" aria-current=\"page\"" if d==datei else ""}>{n}</a></li>' for d,n in MENUE)
     nav += '<li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li>'
-    inhalt = _re.sub(r'(<section class="held[^"]*">)', lambda m: m.group(1)+STRAENGE, inhalt, count=1)
-    kopf_extra = ''
-    if start:
-        kopf_extra = '<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js">'
-    lader = LADER if start else ''
-    skripte = '<script src="assets/js/site.js" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
+    kopf_extra = '<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js">' if start else ''
+    skripte = '<script src="assets/js/site.js?v=4" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
     html = f'''<!DOCTYPE html>
 <html lang="de" class="ohne-js">
 <head>
@@ -96,11 +151,11 @@ def seite(datei, titel, beschr, inhalt, start=False):
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script>document.documentElement.className='js'</script>
 </head>
 <body{' class="start"' if start else ''}>
-{lader}
+{LADER if start else ''}
 <header class="kopf"><div class="wrap">
 <a class="logo" href="index.html">{logo()}</a>
 <input type="checkbox" id="menue-schalter" hidden>
@@ -112,12 +167,12 @@ def seite(datei, titel, beschr, inhalt, start=False):
 </main>
 <footer class="fuss"><div class="fuss-linie"></div><div class="wrap">
 <div class="schriftfeld">
-<div><a class="logo" href="index.html">{logo(True)}</a><p>TGA-Planung nach HOAI, BIM-Datenarbeit und Entwässerungsgesuche. Moritz Eisbach, Wermelskirchen.</p></div>
-<div><h4>Leistungen</h4><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Für Planungsbüros</a><a href="leistungen.html">Alle Leistungen</a></div>
+<div><a class="logo" href="index.html">{logo(True)}</a><p>TGA-Planung, BIM-Datenarbeit und Entwässerungsgesuche. Moritz Eisbach, Wermelskirchen.</p></div>
+<div><h4>Leistungen</h4><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Zusammenarbeit</a></div>
 <div><h4>Kontakt</h4><a href="tel:{TEL}">{TEL_ANZ}</a><a href="mailto:{MAIL}">{MAIL}</a><a href="kontakt.html">Projekt anfragen</a></div>
 <div><h4>Büro</h4><p>Hasenpfad 63<br>42929 Wermelskirchen</p></div>
 </div>
-<div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="datenschutz.html#cookies" class="rechtlink">Cookies: Diese Seite setzt keine Cookies</a></nav></div>
+<div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="datenschutz.html#cookies" class="rechtlink">Keine Cookies, kein Tracking</a></nav></div>
 </div></footer>
 {skripte}
 </body>
@@ -125,196 +180,180 @@ def seite(datei, titel, beschr, inhalt, start=False):
 '''
     open(os.path.join(ZIEL, datei), "w", encoding="utf-8").write(html)
 
-def held(eyebrow, h1, text, knopf=True, zweit=None):
-    k = '<a class="knopf" href="kontakt.html">Projekt anfragen</a>' if knopf else ''
-    if zweit: k += f'<a class="knopf zweit" href="{zweit[0]}">{zweit[1]}</a>'
-    return f'<section class="held klein"><div class="wrap"><span class="eyebrow">{eyebrow}</span><h1>{h1}</h1><p>{text}</p><div class="knopfreihe">{k}</div></div></section>'
+def blattkopf(nr, label, h2, lead="", rechts=""):
+    return f'''<div class="blattkopf{'' if lead else ' ohne-lead'}"><div class="bk-zeile mono"><span class="bk-nr">{nr}</span><span>{label}</span>{f'<span class="bk-rechts">{rechts}</span>' if rechts else ''}<i class="bk-tick l"></i><i class="bk-tick r"></i></div>
+<div class="bk-titel"><h2>{h2}</h2>{f'<p class="lead">{lead}</p>' if lead else ''}</div></div>'''
 
-def cta(h, t, knopf="Projekt anfragen"):
-    return f'''<section class="cta"><div class="wrap"><h2>{h}</h2><p>{t}</p><a class="knopf" href="kontakt.html">{knopf}</a>
-<div class="kontaktzeile">Telefon <a href="tel:{TEL}">{TEL_ANZ}</a> &nbsp;·&nbsp; E-Mail <a href="mailto:{MAIL}">{MAIL}</a></div></div></section>'''
+def schriftkopf(felder):
+    return '<div class="schriftkopf"><div class="wrap">' + "".join(f'<div>{a}<b>{b}</b></div>' for a,b in felder) + '</div></div>'
 
-def liste(items): return '<ul class="liste">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
+def held(eyebrow, h1, text, rechts="", knoepfe="", felder=None, klein=False):
+    return f'''<section class="held{' klein' if klein else ''}"><div class="wrap held-raster"><div><span class="eyebrow">{eyebrow}</span><h1>{h1}</h1><p>{text}</p>{f'<div class="knopfreihe">{knoepfe}</div>' if knoepfe else ''}</div>{f'<div>{rechts}</div>' if rechts else ''}</div>
+{STRAENGE}{schriftkopf(felder) if felder else ''}</section>'''
+
+def cta(h, t, betreff="Projektanfrage", label="Projekt anfragen"):
+    return f'''<section class="cta"><div class="wrap"><span class="mono">Kontakt</span><h2>{h}</h2><p>{t}</p>
+<a class="grossmail" href="mailto:{MAIL}?subject={betreff.replace(' ','%20')}">{MAIL}</a>
+<div class="kontaktzeile"><span>Telefon <a href="tel:{TEL}">{TEL_ANZ}</a></span><span><a href="kontakt.html">{label} →</a></span></div></div></section>'''
+
+def punkte(items): return '<ul class="punkte">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
+def spez(zeilen, gross=False): return f'<dl class="spez{" gross" if gross else ""}">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a,b in zeilen) + "</dl>"
 def ablauf(items): return '<ol class="ablauf">' + "".join(f"<li><b>{a}</b><span>{b}</span></li>" for a,b in items) + "</ol>"
-def kopf(eyebrow, h2, lead=""): return f'<div class="kopfzeile"><span class="eyebrow">{eyebrow}</span><h2>{h2}</h2>{f"<p class=lead>{lead}</p>" if lead else ""}</div>'
-_L = "".join(f"<span><b>{x}</b></span>" for x in ["Revit","AutoCAD","Linear","IFC","DWG","Excel","DIN 1986-100","DIN EN 12831","HOAI LPH 1–9"]) 
-LEISTE = f'<div class="leiste" aria-label="Werkzeuge und Normen"><div class="band">{_L}{_L}</div></div>'
 
-# START
-LADER = f'''<div id="lader" role="status" aria-label="Seite wird geladen"><div class="lader-inhalt">
-<div class="lader-logo">{logo(True)}</div>
-<svg class="lader-rohr" viewBox="0 0 420 46" preserveAspectRatio="none" aria-hidden="true">
-<path class="bahn" d="M2 14H300q10 0 10 10v10q0 10 10 10H418"/><path class="bahn" d="M2 30H180q10 0 10-10V12q0-10 10-10H418"/>
-<path id="lader-vl" d="M2 14H300q10 0 10 10v10q0 10 10 10H418" stroke="#e5484d" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
-<path id="lader-rl" d="M2 30H180q10 0 10-10V12q0-10 10-10H418" stroke="#3d7bf0" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
-<div class="lader-zeile mono"><span id="lader-text">Modell wird geladen</span><b id="lader-zahl">0 %</b></div>
-</div></div>
-<script>(function(){{var z=0,e=document.getElementById('lader-zahl'),a=document.getElementById('lader-vl'),b=document.getElementById('lader-rl');window.__lader={{ziel:.08,ist:0}};function f(){{var L=window.__lader;L.ist+=(Math.max(L.ziel,L.ist)-L.ist)*.12;if(L.ziel<.55)L.ziel+=.004;var p=Math.min(1,L.ist);e.textContent=Math.round(p*100)+' %';a.style.strokeDashoffset=100-p*100;b.style.strokeDashoffset=100-Math.min(1,p*1.08)*100;if(!L.fertig)requestAnimationFrame(f)}}f()}})()</script>'''
+KONDITIONEN = [
+ ("Standards","Ihre Vorlagen, Layer, Familien und Benennungen."),
+ ("Formate","RVT, IFC, DWG, PDF, XLSX."),
+ ("Software","Revit, AutoCAD, Linear."),
+ ("Abrechnung","Pauschal je Paket oder nach Aufwand, vorher schriftlich.<small>Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</small>"),
+ ("Termine","Der Liefertermin steht im Angebot. Für wiederkehrende Aufgaben ist eine Rahmenvereinbarung möglich."),
+ ("Vertraulichkeit","Pläne und Kundendaten gehen nicht an Dritte. NDA auf Wunsch."),
+]
 
-GEWERKE_START = [("#e5484d","Heizung","Wärmepumpen, Verteiler, Heizkreise, Heizlast nach DIN EN 12831"),("#1fae7a","Trinkwasser","Warm, kalt und Zirkulation, hygienisch und hydraulisch bemessen"),("#a8713d","Abwasser","Fall- und Grundleitungen bis zum Kanal, Regenwasser, Entwässerungsgesuch"),("#6fa8ff","Lüftung","Zentralen, Kanalnetz und Luftmengen für jeden Raum"),("#e2b51b","Abgestimmt","Sprinkler, medizinische Gase, Elektro: Kollisionen fallen im Modell auf, nicht auf der Baustelle")]
-gew_html = "".join(f'<div><i style="--f:{f}"></i><b>{n}</b><span>{t}</span></div>' for f,n,t in GEWERKE_START)
+# ================= START =================
 LEG = [("heizung","Heizung","#e5484d"),("sanitaer","Trinkwasser","#2ee59d"),("abwasser","Abwasser","#c8894a"),("lueftung","Lüftung","#6fa8ff"),("sprinkler","Sprinkler","#ff2e7e"),("medgas","Med. Gase","#ffd23d")]
 leg_html = "".join(f'<button type="button" data-gruppe="{g}" style="--f:{c}" aria-pressed="true"><i></i>{n}</button>' for g,n,c in LEG)
-PH_KURZ = [("1","Grundlagen"),("2","Vorplanung"),("3","Entwurf"),("4","Genehmigung"),("5","Ausführung"),("6","Vergabe vorbereiten"),("7","Vergabe"),("8","Bauüberwachung"),("9","Betreuung")]
-band = '<div class="phasen-band">'+"".join(f'<div><b>LPH {n}</b>{t}</div>' for n,t in PH_KURZ)+'</div>'
 
-seite("index.html", "TGA-Planung, BIM-Daten und Entwässerung | BIM und CAD",
- "Haustechnik-Planung nach HOAI (Leistungsphasen 1 bis 9), BIM-Datenarbeit und Entwässerungsgesuche in 5 Werktagen. Aus Wermelskirchen.",
+def ix(nr, href, titel, text, tags, bild):
+    return f'''<li><a href="{href}"><span class="ix-nr">{nr}</span><div class="ix-text"><h3>{titel}</h3><div class="tags">{"".join(f"<span>{t}</span>" for t in tags)}</div></div><p>{text}</p><div class="ix-bild">{bild}</div><span class="ix-pfeil">{PFEIL}</span></a></li>'''
+
+seite("index.html", "TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche | BIM und CAD",
+ "Fachplanung Heizung, Lüftung, Sanitär und Entwässerung (LPH 1–9), BIM-Datenarbeit als Zuarbeit und Entwässerungsgesuche in 5 Werktagen. Für Planungsbüros, GU und TGA-Firmen.",
  f'''<section class="buehne" id="buehne" aria-label="Interaktives Gebäudemodell" style="padding:0">
 <div id="modell"><div class="poster" role="img" aria-label="Krankenhaus-Modell mit sichtbaren Rohrleitungen"></div></div>
 <div id="labels" aria-hidden="true"></div>
 <div class="regler" id="regler"><div class="linie"></div><span class="marke l">Röntgen</span><span class="marke r">Volumen</span>
 <div class="griff ruhig-nicht" id="griff" role="slider" tabindex="0" aria-label="Zwischen Röntgenansicht und Volumenmodell wechseln" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></div></div>
 <div class="buehne-text"><div class="wrap"><div class="block">
-<span class="eyebrow einblenden">TGA-Planung · BIM-Datenarbeit · Entwässerung</span>
+<span class="eyebrow einblenden">Fachplanung HLS · Wermelskirchen</span>
 <h1 class="einblenden v1">Haustechnik, geplant bis in <em>jede Leitung.</em></h1>
-<p class="lead einblenden v2">Heizung, Lüftung, Sanitär und Entwässerung nach HOAI, Leistungsphasen 1 bis 9. Dazu Datenarbeit in BIM-Modellen und Entwässerungsgesuche in 5 Werktagen.</p>
-<div class="knopfreihe einblenden v3"><a class="knopf" href="kontakt.html">Projekt anfragen</a><a class="knopf zweit" href="#leistungen">Leistungen ansehen</a></div>
+<p class="lead einblenden v2">TGA-Planung, BIM-Datenarbeit und Entwässerungsgesuche. Für Planungsbüros, Generalunternehmer und TGA-Firmen.</p>
+<div class="knopfreihe einblenden v3"><a class="knopf" href="kontakt.html">Projekt anfragen</a><a class="knopf zweit" href="#leistungen">Leistungen</a></div>
 </div></div></div>
-<div class="modellinfo mono einblenden v4"><b>Beispielmodell Klinikum</b><br>3 Baukörper · 7 Geschosse · 6 Gewerke<br>Regler ziehen · Modell drehen</div>
+<div class="modellinfo mono einblenden v4"><b>Beispielmodell Klinikum</b><br>3 Baukörper · 7 Geschosse · 6 Gewerke<span class="koord" id="koord">X 0.000 · Y 0.000 · M 1:200</span></div>
 <div class="legende einblenden v4" id="legende"><span class="titel mono">Gewerke ein/aus</span>{leg_html}</div>
 </section>
-{LEISTE}
-<section class="dunkel"><div class="wrap">{kopf("Im Modell","Was in der Wand verschwindet, muss vorher stimmen.","Im fertigen Gebäude sieht man von der Haustechnik fast nichts. Im Modell sieht man alles: jede Leitung, jeden Kanal, jeden Konflikt. Genau dort plane ich.")}
-<div class="zahlen"><div><b data-zahl="9">9</b><span>Leistungsphasen nach HOAI, komplett oder einzeln</span></div><div><b data-zahl="5">5</b><span>Werktage für ein Entwässerungsgesuch</span></div><div><b data-zahl="7">7<small>Jahre</small></b><span>Planung, vorher selbst auf der Baustelle</span></div><div><b>3</b><span>Formate: Revit, IFC und DWG</span></div></div>
-<div class="gewerke" style="grid-template-columns:repeat(5,1fr)">{gew_html}</div>
+<div class="kennwerte" aria-label="Kennwerte"><div class="wrap">
+<div class="kw" style="--f:#e5484d"><b>LPH 1–9</b><span>HLS und Entwässerung, ganz oder in Teilen</span></div>
+<div class="kw" style="--f:#a8713d"><b>5 Werktage</b><span>für ein prüffähiges Entwässerungsgesuch</span></div>
+<div class="kw" style="--f:#5fd3c4"><b>RVT · IFC · DWG</b><span>Übergabe in Ihrem Format und Standard</span></div>
+<div class="kw" style="--f:#3d7bf0"><b>7 Jahre</b><span>Planung, davor Montage auf der Baustelle</span></div>
+</div></div>
+<section id="leistungen"><div class="wrap">{blattkopf("01","Leistungen","Planung, Daten, Genehmigung.","Drei Schwerpunkte. Einzeln beauftragbar oder als Paket für Ihr Projekt.","3 Positionen")}
+<ul class="index">
+{ix("01","tga-planung.html","TGA-Planung","Heizung, Lüftung, Sanitär und Entwässerung. Als Fachplaner für Ihr Projekt oder als Subplaner Ihres Büros.",["LPH 1–9","Heizlast","Rohrnetz","Strangschemata","LV"],SKIZZE_TGA)}
+{ix("02","bim-datenarbeit.html","BIM-Datenarbeit","Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung nach den Vorgaben Ihres Auftraggebers.",["RVT","IFC","Merkmallisten","OKS","Prüfprotokoll"],SKIZZE_BIM)}
+{ix("03","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Prüffähig in 5 Werktagen, ab 750 €.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
+</ul></div></section>
+<section class="grau"><div class="wrap">{blattkopf("02","Aus der Praxis","Leuchten mit Positionsnummer und OKS.","","Referenz")}
+<div class="projekt"><div>
+<p>Öffentlicher Bauherr in NRW: Alle Leuchten eines Gebäudes im Modell nummeriert und nach seinem Ortskennzeichnungsschlüssel attributiert. Planung, Ausschreibung und Betrieb arbeiten mit einem Datenstand.</p>
+<dl class="datenblatt"><dt>Bauherr</dt><dd>Öffentliche Hand, NRW</dd><dt>Bauteile</dt><dd>Leuchten, alle Geschosse</dd><dt>Leistung</dt><dd>Pos.-Nr., OKS, Attribute, Prüfung</dd><dt>Werkzeuge</dt><dd>Revit, IFC, Excel</dd></dl>
+</div><div>{modellfenster()}</div></div>
 </div></section>
-<section id="leistungen"><div class="wrap">{kopf("Leistungen","Was ich für Sie übernehme","Komplette Planung oder klar abgegrenzte Pakete, für Bauherren, Architekten und Planungsbüros.")}
-<div class="raster zwei-sp">
-<a class="karte" href="tga-planung.html"><span class="nummer">A</span><div class="icon">{ICON["plan"]}</div><h3>TGA-Planung nach HOAI</h3><p>Heizung, Lüftung, Sanitär und Entwässerung, Leistungsphasen 1 bis 9: von der Grundlagenermittlung über Rohrnetzberechnung und Ausführungsplanung bis zur Ausschreibung und Bauüberwachung.</p><span class="mehr">Zur TGA-Planung →</span></a>
-<a class="karte" href="bim-datenarbeit.html"><span class="nummer">B</span><div class="icon">{ICON["daten"]}</div><h3>BIM-Datenarbeit</h3><p>Attribute befüllen und auslesen, Positionsnummern vergeben, Ortskennzeichnung nach Ihrem Schlüssel, Modelle auf vollständige Daten prüfen. Für Hunderte oder Tausende Bauteile.</p><span class="mehr">Zur Datenarbeit →</span></a>
-<a class="karte" href="entwaesserungsgesuche.html"><span class="nummer">C</span><div class="icon">{ICON["wasser"]}</div><h3>Entwässerungsgesuche</h3><p>Komplette Antragsunterlagen für die Grundstücksentwässerung: Bemessung, Pläne, Überflutungsnachweis nach DIN 1986-100, Versickerung und Rückhaltung. Ab 750 €.</p><span class="mehr">Zum Entwässerungsgesuch →</span></a>
-<a class="karte" href="planungsbueros.html"><span class="nummer">D</span><div class="icon">{ICON["hand"]}</div><h3>Zuarbeit für Planungsbüros</h3><p>Die komplette TGA-Fachplanung als Subplaner oder einzelne Pakete: in Ihren Vorlagen und Formaten, zum festen Preis oder nach Stunden.</p><span class="mehr">So arbeiten wir zusammen →</span></a>
-</div></div></section>
-<section class="grau"><div class="wrap">{kopf("TGA-Planung","Von der ersten Skizze bis zur Abnahme.","Alle neun Leistungsphasen nach HOAI aus einer Hand. Oder nur die Phasen, die Sie wirklich brauchen.")}
-{band}
-<div class="knopfreihe"><a class="knopf" href="tga-planung.html">Leistungsphasen im Detail</a></div>
+<section class="dunkel"><div class="wrap">{blattkopf("03","Arbeitsweise","Ihre Standards. <em>Mein Aufwand.</em>","Sie behalten Projektleitung und Bauherrenkontakt. Ich liefere zu, so dass es ohne Nacharbeit in Ihr Projekt passt.")}
+{spez(KONDITIONEN)}
 </div></section>
-<section><div class="wrap zwei">
-<div>{kopf("Aus der Praxis","Leuchten mit Positionsnummer und Ortskennzeichnung")}
-<p>Für einen öffentlichen Auftraggeber in NRW habe ich die Leuchten eines Gebäudes im Modell mit Positionsnummern und Ortskennzeichnung nach dessen Schlüssel versehen. So konnten Planung, Ausschreibung und Betrieb mit denselben Daten arbeiten.</p>
-<p>Genau solche Aufgaben liegen mir: viele gleichartige Bauteile, klare Vorgaben, und am Ende muss jede Angabe stimmen.</p>
-<div class="knopfreihe"><a class="knopf zweit" href="bim-datenarbeit.html">Zur BIM-Datenarbeit</a></div></div>
-<div>{modellfenster()}</div>
-</div></section>
-<section class="grau"><div class="wrap">{kopf("Ablauf","So einfach geht es")}
-{ablauf([("Unterlagen schicken","Pläne, Modell oder Vorgaben per Mail oder Download-Link."),("Festes Angebot","Sie bekommen schnell Preis und Liefertermin."),("Bearbeitung","Ich arbeite in Ihren Vorlagen und Formaten."),("Prüfen und freigeben","Sie bekommen alles mit Änderungsliste zurück.")])}
-</div></section>
-<section><div class="wrap zwei oben">
-<div>{kopf("Über mich","Technischer Systemplaner für Haustechnik")}
-<p>Ich bin Moritz Eisbach, technischer Systemplaner für Heizung, Klima, Lüftung und Sanitär aus Wermelskirchen. Ich habe sieben Jahre Erfahrung in der Planung und die Anlagen, die ich plane, auch selbst auf der Baustelle gebaut. Deshalb funktionieren meine Pläne auch für die Monteure.</p>
-<div class="portrait"><div class="monogramm">ME</div><div><b>Moritz Eisbach</b><span>BIM und CAD · Wermelskirchen</span></div></div></div>
-<div class="karte" style="border:1px solid var(--strich);background:var(--weiss)"><h3>Außerdem im Angebot</h3>{liste(["Einzelne HKLS-Berechnungen ohne Gesamtplanung: Heizlast nach DIN EN 12831, Rohrnetz, Luftmengen","TGA-Zeichnungen in AutoCAD oder Revit","Energieberatung mit Partnern, auf Wunsch mit Blower-Door-Test"])}<a class="mehr" href="leistungen.html">Alle Leistungen →</a></div>
+<section><div class="wrap">{blattkopf("04","Person","Moritz Eisbach","","51,14° N · 7,22° O")}
+<div class="person"><div><div class="signatur"><div class="monogramm">ME</div><div><b>Technischer Systemplaner HKLS</b><span>BIM und CAD · Wermelskirchen</span></div></div></div>
+<div><p class="zitat">Sieben Jahre Planung, davor Montage. Ich plane nur, was ich <em>selbst gebaut</em> hätte.</p>
+<p class="klein-grau">Außerdem: Heizlast nach DIN EN 12831 und Rohrnetzberechnungen als Einzelleistung, TGA-Zeichnungen in AutoCAD oder Revit, Energieberatung mit Partnern.</p></div></div>
 </div></section>''' +
- cta("Haustechnik-Planung, Datenarbeit oder ein eiliger Entwässerungsantrag?", "Schicken Sie mir Ihre Unterlagen. Ich melde mich schnell mit einem Angebot."), start=True)
+ cta("Was liegt bei Ihnen auf dem Tisch?", "Pläne, Modell oder Leistungsbeschreibung schicken. Sie bekommen Preis und Liefertermin."), start=True)
 
-# TGA
-PH=[("1","Grundlagenermittlung","Bestand aufnehmen, Bedarf klären, Ziele und Budget festhalten"),("2","Vorplanung","Systemvarianten mit Kostenschätzung, z. B. Wärmepumpe oder Hybrid"),("3","Entwurfsplanung","Heizlast, Rohrnetzberechnung, Auslegung der Anlagen, Kostenberechnung"),("4","Genehmigungsplanung","Unterlagen für Behörden, z. B. Entwässerungsantrag"),("5","Ausführungsplanung","Grundrisse, Strangschemata, Schlitz- und Durchbruchspläne für die Montage"),("6","Vorbereitung der Vergabe","Leistungsverzeichnisse mit Mengen"),("7","Mitwirkung bei der Vergabe","Angebote prüfen und vergleichen, Vergabevorschlag"),("8","Objektüberwachung","Baustelle begleiten, Ausführung prüfen, Abnahme"),("9","Objektbetreuung","Mängel in der Gewährleistung verfolgen")]
-phasen_held='<div class="phasen" aria-hidden="true">'+"".join(f'<div class="phase"><b>LPH {n}</b><span>{t}</span></div>' for n,t,_ in PH)+'</div>'
-phasen_tab='<table class="preise phasentab"><tr><th>Phase</th><th>Was Sie bekommen</th></tr>'+"".join(f'<tr><td>{n} {t}</td><td>{w}</td></tr>' for n,t,w in PH)+'</table>'
-seite("tga-planung.html", "TGA-Planung Heizung, Lüftung, Sanitär | BIM und CAD",
- "Komplette Haustechnik-Planung nach HOAI, Leistungsphasen 1 bis 9: Heizlast, Rohrnetz, Ausführungsplanung, Ausschreibung, Bauüberwachung.",
- f'''<section class="held"><div class="wrap held-raster"><div><span class="eyebrow">TGA-Planung nach HOAI</span><h1>Heizung, Lüftung, Sanitär: <em>von der Idee bis zur Abnahme.</em></h1>
-<p>Sie bauen neu, sanieren oder stellen auf Wärmepumpe um und brauchen eine Haustechnik-Planung, die auf der Baustelle funktioniert? Ich plane Ihre Anlagen komplett nach HOAI, Leistungsphasen 1 bis 9. Die Anlagen, die ich plane, habe ich jahrelang auch selbst gebaut. Deshalb können Monteure mit meinen Plänen arbeiten.</p>
-<div class="knopfreihe"><a class="knopf" href="kontakt.html">Planung anfragen</a></div></div>{phasen_held}</div></section>
-{LEISTE}
-<section><div class="wrap">{kopf("Gewerke","Was ich plane")}<div class="raster zwei-sp">
-<div class="karte"><div class="icon">{ICON["energie"]}</div><h3>Heizung</h3><p>Wärmepumpen, Gas- und Hybridanlagen, Fußbodenheizung und Heizkörper, Heizlast nach DIN EN 12831, hydraulischer Abgleich.</p></div>
-<div class="karte"><div class="icon">{ICON["wasser"]}</div><h3>Sanitär</h3><p>Trinkwasser warm und kalt, Abwasser und Regenwasser.</p></div>
-<div class="karte"><div class="icon">{ICON["daten"]}</div><h3>Lüftung</h3><p>Kontrollierte Wohnraumlüftung und Lüftungsanlagen.</p></div>
-<div class="karte"><div class="icon">{ICON["zeichnen"]}</div><h3>Grundstücksentwässerung</h3><p>Inklusive Entwässerungsgesuch für die Stadt. <a href="entwaesserungsgesuche.html">Mehr zur Entwässerung</a></p></div>
-</div></div></section>
-<section class="grau"><div class="wrap">{kopf("Leistungsphasen","Alle neun Phasen oder nur die, die Sie brauchen","Viele Bauherren lassen die Phasen 1 bis 5 planen und geben die Umsetzung danach an den ausführenden Betrieb.")}{phasen_tab}</div></section>
-<section><div class="wrap zwei oben">
-<div>{kopf("Für wen","Für Bauherren, Architekten und Betriebe")}{liste(["Bauherren von Ein- und Mehrfamilienhäusern","Architekten, die einen Fachplaner für die Haustechnik brauchen","Bauträger und Wohnungsunternehmen","SHK-Betriebe, die eine fertige Planung für ihre Montage brauchen"])}</div>
-<div>{kopf("Ablauf","So starten wir")}{liste(["Sie schicken mir Pläne und eine kurze Beschreibung Ihres Vorhabens.","Wir klären am Telefon oder vor Ort, was Sie brauchen.","Sie bekommen ein schriftliches Angebot mit Leistungsphasen, Terminen und Honorar.","Ich plane, stimme mich mit Architekt und Gewerken ab und halte Sie auf dem Laufenden."])}</div>
-</div></section>
-<section class="grau"><div class="wrap raster zwei-sp">
-<div class="karte"><h3>Honorar</h3><p>Nach HOAI als Orientierung oder als Pauschale je Leistungsphase, vorher schriftlich vereinbart. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p></div>
-<div class="karte"><h3>Software</h3><p>Revit, AutoCAD und Linear. Übergabe als PDF, DWG oder IFC.</p></div>
-</div></section>''' +
- cta("Erzählen Sie mir von Ihrem Vorhaben", "Ich sage Ihnen, welche Leistungen Sie wirklich brauchen und was sie kosten.", "Planung anfragen"))
+# ================= TGA =================
+PH=[("1","Grundlagen"),("2","Vorplanung"),("3","Entwurf"),("4","Genehmigung"),("5","Ausführung"),("6","Vergabe vorb."),("7","Vergabe"),("8","Objektüberw."),("9","Betreuung")]
+phasen_held = '<div><div class="phasen" id="phasen" role="group" aria-label="Leistungsphasen auswählen">' + "".join(f'<button type="button" class="phase" data-lph="{n}" aria-pressed="false"><b>LPH {n}</b><span>{t}</span></button>' for n,t in PH) + '</div><div class="fenster-fuss"><span id="phasen-text">Phasen anklicken, die Sie brauchen</span><span>HOAI § 55</span></div></div>'
+GEW = [("#e5484d","Heizung","Heizlast nach DIN EN 12831, Wärmepumpen und Hybridanlagen, Flächenheizung, Rohrnetz, hydraulischer Abgleich"),
+       ("#6fa8ff","Lüftung","Luftmengen, Kanalnetz, Geräteauslegung, Wohnungslüftung nach DIN 1946-6"),
+       ("#1fae7a","Sanitär","Trinkwasser nach DIN 1988-300, Schmutz- und Regenwasser nach DIN EN 12056 und DIN 1986-100"),
+       ("#a8713d","Entwässerung","Grundleitungen, Versickerung, Rückhaltung, Überflutungsnachweis, Entwässerungsantrag")]
+gew_spez = '<dl class="spez">' + "".join(f'<div><dt><span style="display:inline-block;width:22px;height:3px;background:{f};vertical-align:middle;margin-right:12px"></span>{n}</dt><dd>{t}</dd></div>' for f,n,t in GEW) + '</dl>'
+LIEFER = [("#e5484d","LPH 1–3","Konzept",["Variantenvergleich","Heizlast, Rohrnetz, Luftmengen","Kostenberechnung nach DIN 276"]),
+          ("#3d7bf0","LPH 4–5","Genehmigung und Ausführung",["Entwässerungsantrag","Grundrisse, Strangschemata","Schlitz- und Durchbruchsplanung"]),
+          ("#1fae7a","LPH 6–7","Vergabe",["LV mit Mengen","Preisspiegel","Vergabevorschlag"]),
+          ("#a8713d","LPH 8–9","Bau und Gewährleistung",["Objektüberwachung","Abnahme","Mängelverfolgung"])]
+liefer = '<div class="vier">' + "".join(f'<div class="spalte" style="--f:{f}"><div class="sp-kopf"><i></i>{a}</div><h3>{b}</h3>{punkte(c)}</div>' for f,a,b,c in LIEFER) + '</div>'
+seite("tga-planung.html", "TGA-Planung Heizung, Lüftung, Sanitär, Entwässerung | BIM und CAD",
+ "Fachplanung HLS und Entwässerung, LPH 1–9 oder einzelne Phasen. Als Fachplaner oder Subplaner für Planungsbüros, GU und TGA-Firmen.",
+ held("TGA-Planung", "Heizung, Lüftung, Sanitär. <em>LPH 1–9.</em>",
+      "Als Fachplaner für Ihr Projekt oder als Subplaner Ihres Büros. Ganz oder in den Phasen, die bei Ihnen fehlen.",
+      rechts=phasen_held, knoepfe='<a class="knopf" id="phasen-knopf" href="kontakt.html">Planung anfragen</a>',
+      felder=[("Blatt","TGA-Planung"),("Gewerke","H · L · S · E"),("Leistungsphasen","1–9"),("Stand",STAND)]) +
+ f'''<section><div class="wrap">{blattkopf("01","Gewerke","Was ich plane.")}{gew_spez}</div></section>
+<section class="grau"><div class="wrap">{blattkopf("02","Ergebnisse","Was Sie bekommen.","Auszug. Den genauen Umfang legen wir im Angebot je Phase fest.")}{liefer}</div></section>
+<section class="dunkel eng"><div class="wrap">{blattkopf("03","Konditionen","Ohne Überraschungen.")}{spez([KONDITIONEN[0],KONDITIONEN[1],KONDITIONEN[2],("Honorar","Nach HOAI oder pauschal je Leistungsphase.<small>Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</small>")])}</div></section>''' +
+ cta("Welche Phasen fehlen Ihnen?", "Pläne und gewünschte Leistungsphasen schicken. Sie bekommen Honorar und Termine.", "Anfrage TGA-Planung", "Planung anfragen"))
 
-# BIM
+# ================= BIM =================
+BIM_UMFANG = [("Attribute befüllen","Merkmale nach Merkmalliste oder AIA: Hersteller, Typ, Leistung, Wartung, Brandschutz."),
+ ("Attribute auslesen","Bauteillisten als XLSX für Mengen, LV und Betrieb."),
+ ("Positionsnummern","Lückenlos und eindeutig, nach Ihrem Nummernkreis."),
+ ("Ortskennzeichnung","Gebäude, Geschoss, Raum. Nach dem Schlüssel des Bauherrn."),
+ ("Modellprüfung","Vollständigkeit und Schreibweise je Merkmal, mit Fehlerliste."),
+ ("Abgleich","Excel-Listen und Modell, in beide Richtungen.")]
 seite("bim-datenarbeit.html", "BIM-Datenarbeit: Attribute, Positionsnummern, OKS | BIM und CAD",
- "Ich befülle und prüfe Ihre Revit- und IFC-Modelle: Attribute, Positionsnummern, Ortskennzeichnung, Modellprüfung. Als Zuarbeit für Ihr Team.",
- f'''<section class="held"><div class="wrap held-raster"><div><span class="eyebrow">BIM-Datenarbeit</span><h1>Das Modell ist gezeichnet. <em>Jetzt fehlen die Daten.</em></h1>
-<p>Attribute, Positionsnummern, Raum- und Ortsangaben für Hunderte oder Tausende Bauteile: wichtig, aber wiederholend, und es bindet Ihr Team. Genau diese Arbeit übernehme ich.</p>
-<div class="knopfreihe"><a class="knopf" href="kontakt.html">Modell schicken</a></div></div>{modellfenster()}</div></section>
-<section><div class="wrap">{kopf("Leistungen","Was ich im Modell für Sie erledige")}
-<div class="raster">
-<div class="karte"><div class="icon">{ICON["daten"]}</div><h3>Attribute befüllen</h3><p>Merkmale nach den Vorgaben des Auftraggebers ins Modell eintragen, z. B. Hersteller, Typ, Leistung, Wartungsangaben.</p></div>
-<div class="karte"><div class="icon">{ICON["rechnen"]}</div><h3>Attribute auslesen</h3><p>Daten aus dem Modell als Liste ausgeben, z. B. für Mengen, Ausschreibung oder Betrieb.</p></div>
-<div class="karte"><div class="icon">{ICON["zeichnen"]}</div><h3>Positionsnummern und OKS</h3><p>Einheitliche, lückenlose Positionsnummern und Ortskennzeichnung mit Gebäude, Geschoss und Raum nach Ihrem Schlüssel.</p></div>
-<div class="karte"><div class="icon">{ICON["info"]}</div><h3>Modellprüfung</h3><p>Sind alle geforderten Daten vorhanden und richtig geschrieben? Sie bekommen eine Fehlerliste zum Abarbeiten.</p></div>
-<div class="karte"><div class="icon">{ICON["hand"]}</div><h3>Abgleich mit Listen</h3><p>Excel-Listen und Modell gegeneinander prüfen und angleichen, in beide Richtungen.</p></div>
-<div class="karte"><div class="icon">{ICON["energie"]}</div><h3>Kurzfristig</h3><p>Wenn eine Abgabe drängt, steige ich schnell ein. Ein Modellausschnitt reicht für die erste Einschätzung.</p></div>
-</div></div></section>
-<section class="grau"><div class="wrap zwei oben">
-<div>{kopf("Aus der Praxis","Leuchten für einen öffentlichen Auftraggeber")}<p>Für einen öffentlichen Auftraggeber in NRW habe ich die Leuchten eines Gebäudes im Modell mit Positionsnummern und Ortskennzeichnung nach dessen Schlüssel versehen. So konnten Planung, Ausschreibung und Betrieb mit denselben Daten arbeiten.</p>
-<ul class="chips"><li>Revit</li><li>IFC</li><li>Excel</li></ul></div>
-<div>{kopf("Ablauf","Wie wir zusammenarbeiten")}{liste(["Sie schicken mir das Modell und die Vorgaben (Merkmalliste, Schlüssel, Beispiel).","Ich prüfe den Umfang und mache Ihnen ein Angebot, pauschal oder nach Stunden.","Ich bearbeite das Modell und liefere eine Prüfliste mit, was geändert wurde.","Sie prüfen und geben frei."])}</div>
+ "Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung in Revit- und IFC-Modellen. Zuarbeit nach AIA und Merkmalliste Ihres Auftraggebers.",
+ held("BIM-Datenarbeit", "Das Modell steht. <em>Die Daten fehlen noch.</em>",
+      "Attribute, Positionsnummern, OKS und Modellprüfung als Zuarbeit für Ihr Team. Nach AIA und Merkmalliste Ihres Auftraggebers, auch bei vierstelligen Bauteilzahlen.",
+      rechts=modellfenster(), knoepfe='<a class="knopf" href="mailto:info@bimundcad.de?subject=Anfrage%20BIM-Datenarbeit">Modellausschnitt schicken</a>',
+      felder=[("Blatt","BIM-Datenarbeit"),("Formate","RVT · IFC · XLSX"),("Grundlage","AIA, Merkmalliste"),("Stand",STAND)]) +
+ f'''<section><div class="wrap">{blattkopf("01","Umfang","Was ich im Modell erledige.")}{spez(BIM_UMFANG)}</div></section>
+<section class="grau"><div class="wrap">{blattkopf("02","Übergabe","Nachvollziehbar, Bauteil für Bauteil.","Bearbeitetes Modell, Bauteilliste und Änderungsprotokoll. Fehlende Angaben stehen in der Prüfspalte, nicht in einer Mail.")}
+<div class="zwei"><div>{datentabelle()}</div><div>{spez([("Modell","RVT oder IFC, in Ihrer Struktur"),("Liste","XLSX mit allen geprüften Merkmalen"),("Protokoll","Was geändert wurde und was offen ist")])}<ul class="chips"><li>Revit</li><li>IFC</li><li>Excel</li></ul></div></div>
 </div></section>''' +
- cta("Sie haben ein Modell, in das viele Daten müssen?", "Schicken Sie mir einen Ausschnitt. Ich sage Ihnen, wie lange es dauert und was es kostet."))
+ cta("Viele Bauteile, wenig Zeit?", "Schicken Sie einen Modellausschnitt und die Vorgaben. Sie bekommen Aufwand und Termin.", "Anfrage BIM-Datenarbeit"))
 
-# ENTWAESSERUNG
+# ================= ENTWAESSERUNG =================
 seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM und CAD",
- "Entwässerungsantrag mit Bemessung, Überflutungsnachweis nach DIN 1986-100 und Versickerung. Ab 750 €, fertig in 5 Werktagen.",
- f'''<section class="held"><div class="wrap held-raster"><div><span class="eyebrow">Entwässerungsgesuche</span><h1>Komplett, prüffähig, <em>in 5 Werktagen.</em></h1>
-<p>Für Neubau, Umbau oder Nutzungsänderung verlangt die Stadt meist einen Entwässerungsantrag. Ich erstelle die kompletten Unterlagen, für Bauherren und als Zuarbeit für Architektur- und Planungsbüros.</p>
-<div class="knopfreihe"><a class="knopf" href="kontakt.html">Entwässerungsgesuch anfragen</a></div>
-<div class="held-fakten"><div><b>ab 750 €</b>Einfamilienhaus</div><div><b>ab 1.000 €</b>Mehrfamilienhaus</div><div><b>5 Werktage</b>Bearbeitung</div></div></div>
-<div>{entwaesserung_grafik()}</div></div></section>
-<section><div class="wrap zwei oben">
-<div>{kopf("Leistungsumfang","Was Sie bekommen")}{liste(["Bemessung der Schmutz- und Regenwasserleitungen im Gebäude und auf dem Grundstück","Lageplan, Grundrisse und Schnitte der Grundstücksentwässerung","Überflutungsnachweis nach DIN 1986-100","Auslegung von Versickerungsanlagen und Regenrückhaltung","Lösungen für Grundstücke ohne Kanalanschluss, z. B. Grau- und Schwarzwasser-Aufbereitung","Die ausgefüllten Formulare Ihrer Stadt und auf Wunsch die Einreichung"])}</div>
-<div>{kopf("Preise","Klare Festpreise")}<table class="preise"><tr><th>Gebäude</th><th>Preis</th></tr><tr><td>Einfamilienhaus</td><td>ab 750 €</td></tr><tr><td>Mehrfamilienhaus</td><td>ab 1.000 €</td></tr><tr><td>Gewerbe, größere Anlagen</td><td>nach Angebot</td></tr></table>
-<p class="klein-grau">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>
-<div class="hinweis"><b>Eilt es?</b> Mit 50 % Expresszuschlag geht es auch kurzfristig. Rufen Sie einfach an: <a href="tel:{TEL}">{TEL_ANZ}</a></div></div>
+ "Entwässerungsantrag mit Bemessung, Überflutungsnachweis nach DIN 1986-100, Versickerung und Rückhaltung. Ab 750 €, prüffähig in 5 Werktagen.",
+ held("Entwässerungsgesuche", "Prüffähig <em>in 5 Werktagen.</em>",
+      "Bemessung, Pläne und Nachweise für die Grundstücksentwässerung. Für Architekturbüros, Bauträger und Bauherren.",
+      rechts=entwaesserung_grafik(), knoepfe='<a class="knopf" href="mailto:info@bimundcad.de?subject=Anfrage%20Entw%C3%A4sserungsgesuch">Pläne schicken</a>',
+      felder=[("Blatt","Entwässerung"),("Norm","DIN 1986-100"),("Bearbeitung","5 Werktage"),("Preis","ab 750 €")]) +
+ f'''<section><div class="wrap">{blattkopf("01","Umfang und Preise","Alles für den Antrag.")}
+<div class="zwei"><div>{punkte(["Bemessung Schmutz- und Regenwasser, Gebäude und Grundstück","Lageplan, Grundrisse und Schnitte der Entwässerung","Überflutungsnachweis nach DIN 1986-100","Versickerung und Rückhaltung, Drosselabfluss","Ohne Kanalanschluss: Grau- und Schwarzwasseraufbereitung","Formulare der Kommune, auf Wunsch Einreichung"])}</div>
+<div><table class="preise"><tr><th>Objekt</th><th>Festpreis</th></tr><tr><td>Einfamilienhaus</td><td>ab 750 €</td></tr><tr><td>Mehrfamilienhaus</td><td>ab 1.000 €</td></tr><tr><td>Gewerbe, größere Anlagen</td><td>nach Angebot</td></tr></table>
+<p class="klein-grau">Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</p>
+<div class="hinweis"><b>Express:</b> mit 50 % Zuschlag kurzfristig. Anrufen: <a href="tel:{TEL}">{TEL_ANZ}</a></div></div></div>
 </div></section>
-<section class="grau"><div class="wrap">{kopf("Ablauf","Vom Plan zum fertigen Antrag")}
-{ablauf([("Pläne schicken","Grundrisse, Schnitte und Lageplan als PDF, DWG oder IFC."),("Festpreis-Angebot","Sie bekommen schnell ein verbindliches Angebot."),("5 Werktage","Danach liegen die Unterlagen vor. Bitte etwa 2 Wochen Vorlauf einplanen."),("Einreichen","Sie prüfen und unterschreiben, oder ich reiche für Sie ein.")])}
+<section class="grau"><div class="wrap">{blattkopf("02","Ablauf","Vom Plan zum Antrag.")}
+{ablauf([("Pläne","Grundrisse, Schnitte, Lageplan als PDF, DWG oder IFC."),("Festpreis","Verbindliches Angebot mit Termin."),("5 Werktage","Unterlagen liegen prüffähig vor."),("Einreichen","Sie unterschreiben, auf Wunsch reiche ich ein.")])}
 </div></section>''' +
- cta("Schicken Sie mir Ihre Pläne", "Sie bekommen schnell ein Festpreis-Angebot.", "Entwässerungsgesuch anfragen"))
+ cta("Antrag fällig?", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen"))
 
-# PLANUNGSBUEROS
-seite("planungsbueros.html", "Externe Zuarbeit für Planungsbüros | BIM und CAD",
- "Komplette TGA-Fachplanung als Subplaner oder Zuarbeit in Paketen: BIM-Datenarbeit, Entwässerungsgesuche, Berechnungen. Festpreis oder nach Stunden.",
- held("Für Planungsbüros","Sie planen. <em>Ich arbeite zu.</em>","Wenn gerade zu viel auf dem Tisch liegt, übernehme ich die komplette TGA-Fachplanung als Subplaner oder klar abgegrenzte Pakete. Sie behalten die Projektleitung und den Kontakt zum Bauherrn.") + LEISTE +
- f'''<section><div class="wrap zwei oben">
-<div>{kopf("Pakete","Typische Aufgaben")}{liste(["Komplette TGA-Fachplanung für Heizung, Lüftung und Sanitär, Leistungsphasen 1 bis 9 oder einzelne Phasen","Attribute, Positionsnummern und Ortskennzeichnung in Revit- oder IFC-Modellen","Prüfung, ob ein Modell die Datenvorgaben des Auftraggebers erfüllt","Entwässerungsgesuche zur Unterschrift durch Ihr Büro","Heizlast, Rohrnetz- und Luftmengenberechnungen","TGA-Zeichnungen nach Ihren Vorlagen"])}</div>
-<div>{kopf("Zusammenarbeit","So läuft es")}{liste(["<b>Ihre Standards:</b> Ich arbeite in Ihren Vorlagen, Layern und Benennungen.","<b>Ihre Formate:</b> DWG, PDF, Revit (RVT), IFC, Excel.","<b>Klare Preise:</b> pauschal pro Paket oder nach Stunden, vorher schriftlich vereinbart. Stundensatz auf Anfrage.","<b>Feste Termine:</b> Der Liefertermin steht im Angebot. Für wiederkehrende Aufgaben ist eine Rahmenvereinbarung möglich.","<b>Vertraulich:</b> Ihre Pläne und Kundendaten gehen nicht an Dritte. Auf Wunsch mit Geheimhaltungsvereinbarung."])}</div>
-</div></section>''' +
- cta("Was steht bei Ihnen an?", "Schreiben Sie mir kurz. Ich sage Ihnen ehrlich, ob es passt und wann ich es schaffe.", "Kontakt aufnehmen"))
+# ================= ZUSAMMENARBEIT =================
+PAKETE = [("#e5484d","Paket A","TGA-Fachplanung",["HLS und Entwässerung","LPH 1–9 oder einzelne Phasen","als Subplaner Ihres Büros"]),
+          ("#5fd3c4","Paket B","BIM-Datenarbeit",["Attribute und Positionsnummern","Ortskennzeichnung","Modellprüfung mit Fehlerliste"]),
+          ("#a8713d","Paket C","Entwässerungsgesuche",["zur Unterschrift durch Ihr Büro","prüffähig in 5 Werktagen","Festpreis"]),
+          ("#3d7bf0","Einzeln","Berechnungen und Pläne",["Heizlast nach DIN EN 12831","Rohrnetz, Luftmengen","TGA-Zeichnungen nach Ihren Vorlagen"])]
+pakete = '<div class="vier">' + "".join(f'<div class="spalte" style="--f:{f}"><div class="sp-kopf"><i></i>{a}</div><h3>{b}</h3>{punkte(c)}</div>' for f,a,b,c in PAKETE) + '</div>'
+seite("planungsbueros.html", "Zusammenarbeit mit Planungsbüros, GU und TGA-Firmen | BIM und CAD",
+ "TGA-Fachplanung als Subplaner, BIM-Datenarbeit und Entwässerungsgesuche als Zuarbeit. In Ihren Standards, pauschal oder nach Aufwand.",
+ held("Zusammenarbeit", "Sie behalten das Projekt. <em>Ich nehme Arbeit ab.</em>",
+      "Für Planungsbüros, Generalunternehmer und TGA-Firmen, wenn mehr auf dem Tisch liegt als Leute am Tisch sitzen.",
+      felder=[("Blatt","Zusammenarbeit"),("Rolle","Subplaner, Zuarbeit"),("Abrechnung","Pauschal oder Aufwand"),("Stand",STAND)], klein=True) +
+ f'''<section><div class="wrap">{blattkopf("01","Pakete","Was Sie abgeben können.")}{pakete}</div></section>
+<section class="dunkel"><div class="wrap">{blattkopf("02","Konditionen","Ihre Standards. <em>Mein Aufwand.</em>")}{spez(KONDITIONEN)}</div></section>''' +
+ cta("Was steht bei Ihnen an?", "Kurz schreiben, was ansteht. Sie bekommen eine ehrliche Einschätzung, ob und wann es passt.", "Anfrage Zusammenarbeit", "Kontakt aufnehmen"))
 
-# LEISTUNGEN
-seite("leistungen.html", "Leistungen: TGA-Planung, BIM-Daten, Entwässerung | BIM und CAD",
- "TGA-Planung nach HOAI, BIM-Datenarbeit, Entwässerungsgesuche, Heizlast nach DIN EN 12831, Rohrnetzberechnungen, TGA-Zeichnungen und Energieberatung.",
- held("Leistungen","Alle Leistungen <em>im Überblick</em>","Schwerpunkte sind die komplette TGA-Planung nach HOAI, Datenarbeit in BIM-Modellen und Entwässerungsgesuche. Dazu kommen einzelne Berechnungen und Zeichnungen für die Haustechnik.") +
- f'''<section><div class="wrap">{kopf("Schwerpunkte","Hier bin ich am stärksten")}<div class="raster">
-<a class="karte" href="tga-planung.html"><div class="icon">{ICON["plan"]}</div><h3>TGA-Planung nach HOAI</h3><p>Komplette Fachplanung für Heizung, Lüftung, Sanitär und Entwässerung, Leistungsphasen 1 bis 9. Auf Wunsch auch einzelne Phasen.</p><span class="mehr">Mehr erfahren →</span></a>
-<a class="karte" href="bim-datenarbeit.html"><div class="icon">{ICON["daten"]}</div><h3>BIM-Datenarbeit</h3><p>Attribute befüllen und auslesen, Positionsnummern, Ortskennzeichnung, Modellprüfung und Bauteillisten.</p><span class="mehr">Mehr erfahren →</span></a>
-<a class="karte" href="entwaesserungsgesuche.html"><div class="icon">{ICON["wasser"]}</div><h3>Entwässerungsgesuche</h3><p>Bemessung, Pläne, Versickerung, Rückhaltung, Überflutungsnachweis nach DIN 1986-100. Auch ohne Kanalanschluss.</p><span class="mehr">Mehr erfahren →</span></a>
-</div></div></section>
-<section class="grau"><div class="wrap">{kopf("Außerdem","Einzelleistungen ohne Gesamtplanung")}<div class="raster">
-<div class="karte"><div class="icon">{ICON["rechnen"]}</div><h3>Berechnungen</h3>{liste(["Heizlast nach DIN EN 12831","Heizkörper- und Fußbodenheizungsauslegung","Rohrnetz für Heizung, Trinkwasser und Abwasser","Rohrnetz und Luftmengen für Lüftung"])}</div>
-<div class="karte"><div class="icon">{ICON["zeichnen"]}</div><h3>Zeichnungen</h3><p>TGA-Pläne in AutoCAD oder als Modell in Revit, nach Ihren Vorlagen und Layerstrukturen.</p></div>
-<div class="karte"><div class="icon">{ICON["energie"]}</div><h3>Energieberatung</h3><p>Zusammen mit einem Energieberater und einem zertifizierten Sachverständigen für Gebäudetechnik. Auf Wunsch mit Blower-Door-Test.</p></div>
-</div></div></section>''' +
- cta("Passt Ihre Aufgabe dazu?", "Rufen Sie kurz an oder schicken Sie mir die Unterlagen."))
-
-# KONTAKT
+# ================= KONTAKT =================
 seite("kontakt.html", "Kontakt | BIM und CAD",
- "Projekt anfragen: Unterlagen schicken und schnell ein Angebot bekommen. Telefon 01525 2190276.",
- held("Kontakt","Projekt <em>anfragen</em>","Schicken Sie mir Ihre Unterlagen oder rufen Sie kurz an. Sie bekommen schnell ein Angebot.", knopf=False) +
- f'''<section><div class="wrap"><div class="raster zwei-sp">
-<div class="karte"><div class="icon">{ICON["hand"]}</div><h3>E-Mail</h3><p>Pläne und Modelle gern direkt als Anhang oder per Download-Link.</p><a class="knopf" href="mailto:{MAIL}?subject=Projektanfrage" style="align-self:flex-start">{MAIL}</a></div>
-<div class="karte"><div class="icon">{ICON["energie"]}</div><h3>Telefon</h3><p>Rufen Sie gern an. Wenn ich gerade nicht erreichbar bin, rufe ich zurück.</p><a class="knopf" href="tel:{TEL}" style="align-self:flex-start">{TEL_ANZ}</a></div>
-</div></div></section>
-<section class="grau"><div class="wrap">{kopf("Für ein schnelles Angebot","Was ich von Ihnen brauche")}<div class="raster">
-<div class="karte"><h3>Entwässerungsgesuch</h3><p>Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin.</p></div>
-<div class="karte"><h3>BIM-Datenarbeit</h3><p>Modell oder Ausschnitt, Merkmalliste bzw. Vorgaben des Auftraggebers, ungefähre Anzahl der Bauteile.</p></div>
-<div class="karte"><h3>Berechnungen und Zeichnungen</h3><p>Pläne, gewünschte Leistung, Format.</p></div>
-</div></div></section>''')
+ "Projekt anfragen: Unterlagen schicken, Preis und Liefertermin bekommen. Telefon 01525 2190276.",
+ held("Kontakt", "Projekt <em>anfragen.</em>", "Unterlagen schicken oder kurz anrufen. Sie bekommen Preis und Liefertermin.",
+      felder=[("Telefon",TEL_ANZ),("E-Mail",MAIL),("Büro","Wermelskirchen"),("Stand",STAND)], klein=True) +
+ f'''<section><div class="wrap">{blattkopf("01","Kontaktwege","Direkt, ohne Formular.")}
+{spez([("E-Mail",f'<a href="mailto:{MAIL}?subject=Projektanfrage">{MAIL}</a><small>Pläne und Modelle als Anhang oder Download-Link.</small>'),("Telefon",f'<a href="tel:{TEL}">{TEL_ANZ}</a><small>Wenn ich nicht rangehe, rufe ich zurück.</small>'),("Post","Hasenpfad 63, 42929 Wermelskirchen")], gross=True)}</div></section>
+<section class="grau"><div class="wrap">{blattkopf("02","Für ein schnelles Angebot","Was ich von Ihnen brauche.")}
+{spez([("TGA-Planung","Pläne, gewünschte Leistungsphasen, Terminrahmen."),("BIM-Datenarbeit","Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl."),("Entwässerung","Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin.")])}
+</div></section>''')
+
+# ================= LEISTUNGEN (alte Adresse, leitet weiter) =================
+open(os.path.join(ZIEL,"leistungen.html"),"w",encoding="utf-8").write('''<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Leistungen | BIM und CAD</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="https://bimundcad.de/#leistungen">
+<meta http-equiv="refresh" content="0; url=index.html#leistungen"></head>
+<body><p><a href="index.html#leistungen">Weiter zu den Leistungen</a></p></body></html>
+''')
 
 # IMPRESSUM
 seite("impressum.html", "Impressum | BIM und CAD", "Impressum von BIM und CAD, Moritz Eisbach, Wermelskirchen.",
@@ -336,7 +375,7 @@ seite("datenschutz.html", "Datenschutz | BIM und CAD", "Datenschutzerklärung vo
 <h2>5. Werbung per Post an Geschäftskunden</h2><p>Ich nutze öffentlich zugängliche Geschäftsadressen von Planungsbüros, um ihnen per Post meine Leistungen vorzustellen (Art. 6 Abs. 1 lit. f DSGVO). Sie können dem jederzeit formlos widersprechen, z. B. per E-Mail. Ich sende Ihnen dann keine weiteren Schreiben.</p>
 <h2>6. Ihre Rechte</h2><p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren, in NRW bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
 </div></section>''')
-seiten=["","tga-planung.html","bim-datenarbeit.html","entwaesserungsgesuche.html","planungsbueros.html","leistungen.html","kontakt.html","impressum.html","datenschutz.html"]
+seiten=["","tga-planung.html","bim-datenarbeit.html","entwaesserungsgesuche.html","planungsbueros.html","kontakt.html","impressum.html","datenschutz.html"]
 open(os.path.join(ZIEL,"sitemap.xml"),"w",encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"<url><loc>https://bimundcad.de/{p}</loc></url>\n" for p in seiten)+"</urlset>\n")
 open(os.path.join(ZIEL,"robots.txt"),"w",encoding="utf-8").write("User-agent: *\nAllow: /\nSitemap: https://bimundcad.de/sitemap.xml\n")
 open(os.path.join(ZIEL,"google966658cb8f6c18d9.html"),"w",encoding="utf-8").write("google-site-verification: google966658cb8f6c18d9.html")
