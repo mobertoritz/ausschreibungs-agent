@@ -37,7 +37,7 @@ Status: Neu, Interessant, Angefragt, Angebot abgegeben, Gewonnen, In Arbeit, Abg
 - `POST /api/buchungen` `{"buchungen":[{…}]}` → `{ok, neu, geaendert, ids}` (anlegen oder ändern; ohne `id` wird eine Buchung mit gleicher Rechnungsnummer in Art+Bereich bzw. ohne Nummer mit gleichem Datum+Partner+Betrag wiedererkannt, Import doppelt ausführen schadet also nicht)
 - `PUT /api/buchung/{id}` `{felder…}`; `DELETE /api/buchung/{id}`
 
-**Buchung**: `id`, `art` (einnahme|ausgabe), `bereich` (planung = Planung & Zeichnen, freiberuflich | training = Boulder-Training, Kleingewerbe), `datum` (Rechnungs-/Belegdatum YYYY-MM-DD), `bezahlt_am`, `nummer`, `partner` (Kunde/Lieferant), `beschreibung`, `kategorie` (bei Ausgaben), `betrag` (Zahl, Rechnungsbetrag), `ust` (darin enthaltene USt, bei Kleinunternehmer 0), `status` (offen|bezahlt|storniert), `notiz`, `beleg`, `angelegt`, `geaendert`.
+**Buchung**: `id`, `art` (einnahme|ausgabe), `bereich` (planung = Planung & Zeichnen, freiberuflich | training = Boulder-Training, Kleingewerbe), `datum` (Rechnungs-/Belegdatum YYYY-MM-DD), `bezahlt_am`, `nummer`, `partner` (Kunde/Lieferant), `beschreibung`, `kategorie` (bei Ausgaben), `betrag` (Zahl, Rechnungsbetrag), `ust` (darin enthaltene USt, bei Kleinunternehmer 0), `status` (offen|bezahlt|storniert), `notiz`, `beleg`, `aufteilung` (JSON-Text {"YYYY-MM": Betrag}, verteilt eine Rechnung auf Leistungsmonate; Ansicht „nach Leistungsmonat“), `angelegt`, `geaendert`.
 Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus erzeugte Ausgaben haben die Nummer `FAHRT-Jahr-Monat-n`.
 
 ## Zeiterfassung

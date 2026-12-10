@@ -31,14 +31,40 @@ async function geldLaden() {
   G.buchungen = d.buchungen.map((b) => ({ ...b, betrag: Number(b.betrag) || 0, ust: Number(b.ust) || 0 }));
 }
 
-// Welches Datum zählt? Rechnungsdatum (was hat die Arbeit gebracht) oder Zahlungseingang (EÜR, Zuflussprinzip)
+// Welches Datum zählt? Rechnungsdatum, Zahlungseingang (EÜR, Zuflussprinzip) oder Leistungsmonat
+// (Rechnungen über mehrere Monate werden laut Feld "aufteilung" {"YYYY-MM": Betrag} auf die Monate verteilt)
 function stichtag(b, basis = G.basis) {
+  if (b._monat) return b._monat + "-15";
   if (basis === "zahlung") return b.status === "bezahlt" ? (b.bezahlt_am || b.datum) : "";
   return b.datum;
 }
+function aufteilung(b) {
+  try { const a = JSON.parse(b.aufteilung || "{}"); return a && typeof a === "object" ? a : {}; } catch { return {}; }
+}
+function teile(b) {
+  const a = Object.entries(aufteilung(b)).filter(([m, v]) => /^\d{4}-\d{2}$/.test(m) && Number(v));
+  if (!a.length) return [b];
+  return a.map(([m, v]) => ({ ...b, betrag: Number(v), ust: 0, _monat: m }));
+}
 const zaehlt = (b) => b.status !== "storniert";
-function imJahr(liste, jahr, basis) {
-  return liste.filter((b) => zaehlt(b) && String(stichtag(b, basis)).startsWith(String(jahr)));
+function imJahr(liste, jahr, basis = G.basis) {
+  const l = basis === "leistung" ? liste.flatMap(teile) : liste;
+  return l.filter((b) => zaehlt(b) && String(stichtag(b, basis)).startsWith(String(jahr)));
+}
+const einmal = (l) => [...new Map(l.map((b) => [b.id, G.buchungen.find((x) => x.id === b.id) || b])).values()];
+// Aufteilung als Text: "01.2026: 800,50; 02.2026: 900"
+function aufteilungText(b) {
+  return Object.entries(aufteilung(b)).map(([m, v]) => `${m.slice(5)}.${m.slice(0, 4)}: ${String(v).replace(".", ",")}`).join("; ");
+}
+function aufteilungLesen(t) {
+  const a = {};
+  for (const teil of String(t || "").split(/[;|\n]+/)) {
+    const m = teil.match(/(\d{1,2})[.\/-](\d{4})\s*[:=]\s*([\d.,]+)/) || teil.match(/(\d{4})-(\d{2})\s*[:=]\s*([\d.,]+)/);
+    if (!m) continue;
+    const [j, mo] = m[1].length === 4 ? [m[1], m[2]] : [m[2], m[1]];
+    a[`${j}-${String(mo).padStart(2, "0")}`] = Math.round(zahl(m[3]) * 100) / 100;
+  }
+  return Object.keys(a).length ? JSON.stringify(a) : "";
 }
 const imBereich = (b) => G.bereich === "alle" || b.bereich === G.bereich;
 const summe = (l) => l.reduce((s, b) => s + b.betrag, 0);
@@ -71,7 +97,8 @@ async function geld(el) {
         .map(([k, t]) => `<button data-b="${k}" class="${G.bereich === k ? "an" : ""}">${k !== "alle" ? `<i class="punkt" style="background:${BEREICHE[k].farbe}"></i>` : ""}${t}</button>`).join("")}</div>
       <select id="g_basis" title="Welches Datum zählt">
         <option value="rechnung" ${G.basis === "rechnung" ? "selected" : ""}>nach Rechnungsdatum</option>
-        <option value="zahlung" ${G.basis === "zahlung" ? "selected" : ""}>nach Zahlungseingang</option></select>
+        <option value="zahlung" ${G.basis === "zahlung" ? "selected" : ""}>nach Zahlungseingang</option>
+        <option value="leistung" ${G.basis === "leistung" ? "selected" : ""}>nach Leistungsmonat</option></select>
       <span style="flex:1"></span>
       <button class="btn haupt" id="g_neu_ein">＋ Rechnung</button>
       <button class="btn" id="g_neu_aus">＋ Ausgabe</button>
@@ -79,9 +106,9 @@ async function geld(el) {
     </div>
 
     <div class="kacheln">
-      ${kachel(`Einnahmen ${G.jahr}`, eur(summe(einB)), vorjahrEin.length ? vergleich(summe(einB), summe(vorjahrEin), G.jahr - 1) : `${einB.length} Rechnungen`)}
+      ${kachel(`Einnahmen ${G.jahr}`, eur(summe(einB)), vorjahrEin.length ? vergleich(summe(einB), summe(vorjahrEin), G.jahr - 1) : `${einmal(einB).length} Rechnungen`)}
       ${G.bereich === "alle" ? Object.entries(BEREICHE).map(([k, v]) => kachel(`<i class="punkt" style="background:${v.farbe}"></i>${v.name}`, eur(summe(ein.filter((b) => b.bereich === k))),
-        `${ein.filter((b) => b.bereich === k).length} Rechnungen · ${v.form}`)).join("") : ""}
+        `${einmal(ein.filter((b) => b.bereich === k)).length} Rechnungen · ${v.form}`)).join("") : ""}
       ${kachel("Offene Rechnungen", eur(summe(offen)), offen.length ? `${offen.length} noch nicht bezahlt` : "alles bezahlt", offen.some((b) => ueberfaellig(b)) ? "rot" : "")}
       ${kachel(`Ausgaben ${G.jahr}`, eur(summe(ausB)), `${ausB.length} ${ausB.length === 1 ? "Beleg" : "Belege"}`)}
       ${kachel("Überschuss", eur(summe(einB) - summe(ausB)), "Einnahmen minus Ausgaben")}
@@ -105,7 +132,7 @@ async function geld(el) {
     <div class="karte" style="margin-top:12px;padding:12px 14px">
       <div class="reihe" style="align-items:center;margin-bottom:6px">
         <div class="segment" id="g_liste">
-          <button data-l="einnahme" class="${G.liste === "einnahme" ? "an" : ""}">Rechnungen (${einB.length})</button>
+          <button data-l="einnahme" class="${G.liste === "einnahme" ? "an" : ""}">Rechnungen (${einmal(einB).length})</button>
           <button data-l="ausgabe" class="${G.liste === "ausgabe" ? "an" : ""}">Ausgaben (${ausB.length})</button>
           <button data-l="offen" class="${G.liste === "offen" ? "an" : ""}">Offen (${offen.length})</button>
         </div>
@@ -293,7 +320,7 @@ function kuKarte(jahr, vorjahr) {
 //  Liste
 // ---------------------------------------------------------------------
 function tabelle(el, liste, haupt) {
-  const l = [...liste].sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
+  const l = einmal(liste).sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
   if (!l.length) { el.innerHTML = `<p class="meta">Keine Einträge.</p>`; return; }
   el.innerHTML = `<div class="g-liste">${l.map((b) => `
     <div class="g-zeile ${b.status === "storniert" ? "erledigt" : ""}" data-id="${esc(b.id)}">
@@ -351,6 +378,9 @@ function buchungDialog(b, haupt) {
       <div class="feld"><label>Status</label><select id="b_status">${["offen", "bezahlt", "storniert"].map((s) => `<option ${s === (b.status || "offen") ? "selected" : ""}>${s}</option>`).join("")}</select></div>
       <div class="feld"><label>Bezahlt am</label><input type="date" id="b_bezahlt" value="${esc(b.bezahlt_am || "")}"></div>
     </div>` : `<div class="feld"><label>Bezahlt am (leer = Belegdatum)</label><input type="date" id="b_bezahlt" value="${esc(b.bezahlt_am || "")}"></div>`}
+    ${ein ? `<div class="feld"><label>Aufteilung auf Leistungsmonate (optional, für Rechnungen über mehrere Monate)</label>
+      <input id="b_aufteilung" value="${esc(aufteilungText(b))}" placeholder="z. B. 01.2026: 900; 02.2026: 850,50; 03.2026: 920">
+      <div class="meta" id="b_auft_info"></div></div>` : ""}
     <div class="feld"><label>Beleg / Dateiname (optional)</label><input id="b_beleg" value="${esc(b.beleg || "")}" placeholder="z. B. Rechnung_2026-014.pdf"></div>
     <div class="feld"><label>Notiz</label><textarea id="b_notiz" style="min-height:60px">${esc(b.notiz || "")}</textarea></div>
     <div class="knoepfe"><button class="btn haupt" id="ok">Speichern</button><button class="btn" id="zu">Abbrechen</button>
@@ -362,7 +392,12 @@ function buchungDialog(b, haupt) {
         kategorie: ein ? "" : $("#b_kategorie", dd).value, betrag: zahl($("#b_betrag", dd).value), ust: zahl($("#b_ust", dd).value),
         status: ein ? $("#b_status", dd).value : "bezahlt", bezahlt_am: $("#b_bezahlt", dd).value,
         beleg: $("#b_beleg", dd).value.trim(), notiz: $("#b_notiz", dd).value.trim(),
+        aufteilung: ein ? aufteilungLesen($("#b_aufteilung", dd).value) : "",
       };
+      if (n.aufteilung) {
+        const s = Object.values(JSON.parse(n.aufteilung)).reduce((a, v) => a + v, 0);
+        if (Math.abs(s - n.betrag) > 0.05) return toast(`Die Monate ergeben ${eur(s)}, die Rechnung ${eur(n.betrag)}. Bitte angleichen.`, 5000);
+      }
       if (!n.datum) return toast("Bitte ein Datum eingeben");
       if (!n.betrag) return toast("Bitte einen Betrag eingeben");
       if (ein && n.status === "bezahlt" && !n.bezahlt_am) n.bezahlt_am = n.datum;
@@ -404,7 +439,7 @@ function geldMenue(ev, haupt) {
 
 const SPALTEN = [["art", "Art"], ["bereich", "Bereich"], ["datum", "Datum"], ["nummer", "Nummer"], ["partner", "Kunde/Lieferant"],
   ["beschreibung", "Beschreibung"], ["kategorie", "Kategorie"], ["betrag", "Betrag"], ["ust", "USt"], ["status", "Status"],
-  ["bezahlt_am", "Bezahlt am"], ["beleg", "Beleg"], ["notiz", "Notiz"]];
+  ["bezahlt_am", "Bezahlt am"], ["beleg", "Beleg"], ["notiz", "Notiz"], ["aufteilung", "Aufteilung"]];
 
 function geldExport() {
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -412,7 +447,7 @@ function geldExport() {
     .sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
   const wert = (b, k) => k === "betrag" || k === "ust" ? String(b[k] || 0).replace(".", ",")
     : k === "bereich" ? (BEREICHE[b[k]] || {}).kurz || b[k] : k === "art" ? (b[k] === "ausgabe" ? "Ausgabe" : "Einnahme")
-    : k === "datum" || k === "bezahlt_am" ? de(datum(b[k])) : b[k];
+    : k === "datum" || k === "bezahlt_am" ? de(datum(b[k])) : k === "aufteilung" ? aufteilungText(b) : b[k];
   download(`buchhaltung-${G.jahr}.csv`, "﻿" + SPALTEN.map((s) => s[1]).join(";") + "\n" + l.map((b) => SPALTEN.map(([k]) => q(wert(b, k))).join(";")).join("\n"), "text/csv;charset=utf-8");
 }
 
@@ -442,6 +477,7 @@ async function geldImport(datei, haupt) {
       nummer: sp(z, "nummer", "rechnungsnummer", "nr"), partner: sp(z, "kunde", "kunde/lieferant", "lieferant", "partner", "empfänger"),
       beschreibung: sp(z, "beschreibung", "leistung", "wofür", "text"), kategorie: sp(z, "kategorie"),
       betrag: zahl(sp(z, "betrag", "brutto", "summe", "gesamt")), ust: zahl(sp(z, "ust", "umsatzsteuer", "mwst")),
+      aufteilung: aufteilungLesen(sp(z, "aufteilung", "leistungsmonate")) || undefined,
       status, bezahlt_am: bezahlt, beleg: sp(z, "beleg", "datei"), notiz: sp(z, "notiz", "bemerkung"),
     };
   }).filter((b) => b.datum && b.betrag);
