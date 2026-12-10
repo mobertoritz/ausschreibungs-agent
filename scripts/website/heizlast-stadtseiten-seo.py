@@ -156,9 +156,11 @@ for d, x in seiten.items():
     # Prüfen
     for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', s, flags=re.S):
         json.loads(m.group(1))
-    for fehler in ('stadtseiten/', '../', '°C', ' im ' + land + '.', 'vor Ort</div>'):
+    for fehler in ('stadtseiten/', '../', ' im ' + land + '.', 'vor Ort</div>'):
         if fehler in s:
             sys.exit(f'{d}: noch "{fehler}" enthalten')
+    if re.search(r'Normaußentemperatur[^<]{0,40}-\d+ °C', s):
+        sys.exit(f'{d}: noch pauschale Normaußentemperatur enthalten')
     if f'<link rel="canonical" href="{url}"/>' not in s:
         sys.exit(f'{d}: canonical fehlt')
     if s != alt:
