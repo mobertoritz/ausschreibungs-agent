@@ -185,7 +185,7 @@ function vorsortieren(a, eigeneAdresse) {
   if (domain && von.endsWith("@" + domain) && !/formspree|noreply|no-reply/.test(von)) return "Eigene Mail";
   if (/mailer-daemon|postmaster@/.test(von)) return "Systemmail";
   const formular = /formspree/.test(von);
-  if (a._auto && !formular) return "Automatische Antwort";
+  if (a._auto && !formular) return "Automatisch versendet (Werbung oder Abwesenheitsnotiz)";
   if (a._liste && !formular) return "Newsletter / Werbung";
   return "";
 }
@@ -267,7 +267,9 @@ AUFGABE:
 4. angaben: aus Text und Anhangnamen herauslesen, was da ist (sonst leer/null). Wohnfläche in m².
 5. unterlagen: für JEDE Pflicht- und Wunsch-Unterlage einen Eintrag (name = Text aus der Liste) mit status vorhanden/fehlt/unklar. Anhangnamen wie "Grundriss_EG.pdf" zählen als vorhanden. Ein Foto oder PDF mit unklarem Namen = "unklar".
 6. rueckfragen: was das Büro noch wissen muss (kurz).
-7. antwort_betreff und antwort_text: Antwortentwurf an den Kunden auf Deutsch. Bei "ja"/"unklar": bedanken, kurz bestätigen, fehlende Pflicht-Unterlagen als Liste mit "- " erfragen, nächsten Schritt nennen. Bei "nein": höflich absagen. Bei "werbung": antwort_text leer lassen.
+7. antwort_betreff und antwort_text: Antwortentwurf an den Kunden auf Deutsch. Bei "ja"/"unklar": bedanken, kurz bestätigen, ALLE Fragen des Kunden (z. B. Preis, Dauer, Förderung) mit den FAKTEN beantworten, fehlende Pflicht-Unterlagen als Liste erfragen, nächsten Schritt nennen. Bei "nein": höflich absagen. Bei "werbung": antwort_text leer lassen.
+   Form: Anrede in eigener Zeile, dann Leerzeile. Absätze durch eine Leerzeile (\n\n) trennen. Jeder Listenpunkt in eigener Zeile mit "- ". Am Ende genau die SIGNATUR. Beispiel:
+   "Guten Tag Frau Muster,\n\nvielen Dank für Ihre Anfrage …\n\nDamit ich starten kann, fehlt mir noch:\n- …\n- …\n\nZum Preis: …\n\n<SIGNATUR>"
 Antworte nur mit JSON.`;
   const user = `Betreff: ${a.betreff}
 Von: ${a.von_name || ""} <${a.von_mail}>
@@ -323,6 +325,33 @@ function regelEntwurf(a, regeln, signatur) {
   };
 }
 
+// Was die KI übersieht, aus dem Text holen (Fläche, Baujahr, PLZ)
+export function angabenErgaenzen(g, text) {
+  const t = String(text || "");
+  const zahl = (v) => Number(String(v ?? "").replace(/\./g, "").replace(",", ".")) || 0;
+  if (!zahl(g.flaeche_m2)) {
+    const m = t.match(/(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{2,5}(?:,\d+)?)\s*(?:m²|m2|qm|quadratmeter)/i);
+    if (m) g.flaeche_m2 = zahl(m[1]);
+  } else g.flaeche_m2 = zahl(g.flaeche_m2);
+  if (!zahl(g.baujahr)) {
+    const m = t.match(/(?:baujahr|gebaut|errichtet|von|aus dem jahr)\D{0,12}((?:18|19|20)\d{2})/i);
+    if (m) g.baujahr = +m[1];
+  } else g.baujahr = zahl(g.baujahr);
+  if (!g.plz) { const m = t.match(/\b(\d{5})\s+[A-ZÄÖÜ][a-zäöüß]/); if (m) g.plz = m[1]; }
+  return g;
+}
+
+// Absätze retten, falls die KI alles in eine Zeile schreibt
+export function textFormen(t) {
+  t = String(t).replace(/\r\n/g, "\n").trim();
+  if (t.includes("\n\n")) return t;
+  return t
+    .replace(/^((?:Sehr geehrte|Guten Tag|Hallo)[^,\n]*,)\s*/i, "$1\n\n")
+    .replace(/\s+-\s+(?=[A-ZÄÖÜ])/g, "\n- ")
+    .replace(/(- [^\n]*?[.!?])\s+(?=[A-ZÄÖÜ])/g, "$1\n\n")
+    .replace(/\s*(Viele Grüße|Mit freundlichen Grüßen|Beste Grüße)/, "\n\n$1");
+}
+
 export async function anfragePruefen(env, id, { erzwingen = false } = {}) {
   const a = await env.DB.prepare("SELECT * FROM anfragen WHERE id=?").bind(id).first();
   if (!a) throw new Error("Anfrage nicht gefunden");
@@ -349,7 +378,8 @@ export async function anfragePruefen(env, id, { erzwingen = false } = {}) {
     }
   }
   if (!erg) erg = regelEntwurf(a, regeln, signatur);
-  erg.angaben = erg.angaben || {};
+  erg.angaben = angabenErgaenzen(erg.angaben || {}, a.text);
+  if (erg.antwort_text) erg.antwort_text = textFormen(erg.antwort_text);
   erg.schaetzung = schaetze(erg.angaben, regeln);
   erg.fehlt = (erg.unterlagen || []).filter((u) => u.status === "fehlt").map((u) => u.name);
   erg.modell = fehler ? "" : KI_MODELL;
