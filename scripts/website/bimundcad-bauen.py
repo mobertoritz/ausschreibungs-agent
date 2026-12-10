@@ -246,7 +246,7 @@ seite("index.html", "TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche | BIM u
 <div class="kw" style="--f:#e5484d"><b>LPH 1–9</b><span>HLS und Entwässerung, ganz oder in Teilen</span></div>
 <div class="kw" style="--f:#a8713d"><b>5 Werktage</b><span>für ein prüffähiges Entwässerungsgesuch</span></div>
 <div class="kw" style="--f:#5fd3c4"><b>RVT · IFC · DWG</b><span>Übergabe in Ihrem Format und Standard</span></div>
-<div class="kw" style="--f:#3d7bf0"><b>7 Jahre</b><span>Planung, davor Montage auf der Baustelle</span></div>
+<div class="kw" style="--f:#3d7bf0"><b>Pauschal</b><span>je Paket oder nach Aufwand, vorher schriftlich</span></div>
 </div></div>
 <section id="leistungen"><div class="wrap">{blattkopf("01","Leistungen","Planung, Daten, Genehmigung.","Drei Schwerpunkte. Einzeln beauftragbar oder als Paket für Ihr Projekt.","3 Positionen")}
 <ul class="index">
@@ -259,7 +259,7 @@ seite("index.html", "TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche | BIM u
 </div></section>
 <section><div class="wrap">{blattkopf("03","Person","Moritz Eisbach","","51,14° N · 7,22° O")}
 <div class="person"><div><div class="signatur"><div class="monogramm">ME</div><div><b>Technischer Systemplaner HKLS</b><span>BIM und CAD · Wermelskirchen</span></div></div></div>
-<div><p class="zitat">Sieben Jahre Planung, davor Montage. Ich plane nur, was ich <em>selbst gebaut</em> hätte.</p>
+<div><p class="zitat">Ein Plan ist fertig, wenn auf der Baustelle <em>niemand mehr nachfragen</em> muss.</p>
 <p class="klein-grau">Außerdem: Heizlast nach DIN EN 12831 und Rohrnetzberechnungen als Einzelleistung, TGA-Zeichnungen in AutoCAD oder Revit, Energieberatung mit Partnern.</p></div></div>
 </div></section>''' +
  cta("Was liegt bei Ihnen auf dem Tisch?", "Pläne, Modell oder Leistungsbeschreibung schicken. Sie bekommen Preis und Liefertermin."), start=True)
