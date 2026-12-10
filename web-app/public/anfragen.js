@@ -1,13 +1,17 @@
 // =====================================================================
 //  Auftragsmanager – Reiter "Anfragen"
-//  Mails aus dem Postfach (info@heizlast-profi.de) mit KI-Vorprüfung:
+//  Mails aus den Postfächern info@heizlast-profi.de und info@bimundcad.de mit KI-Vorprüfung:
 //  passt die Anfrage? welche Unterlagen fehlen? grobe Heizlast-Schätzung
 //  und ein Antwortentwurf. Gesendet wird nur nach "Freigeben und senden".
 //  Server-Teil: src/anfragen.js
 // =====================================================================
 "use strict";
 
-const AN = { liste: null, regeln: null, standard: null, postfach: {}, aktuell: null, filter: "Offen" };
+const AN = { liste: null, regeln: null, standard: null, postfach: {}, postfaecher: {}, aktuell: null, filter: "Offen", seite: "Alle" };
+// Welche Website (Postfach) eine Anfrage betrifft
+const AN_SEITE = { heizlast: "heizlast-profi.de", bim: "bimundcad.de" };
+const anSeite = (a) => (a && AN_SEITE[a.postfach] ? a.postfach : "heizlast");
+const anPf = (k) => (AN.postfaecher || {})[k] || (k === "heizlast" ? AN.postfach : {}) || {};
 const AN_OFFEN = new Set(["Neu", "Entwurf bereit"]);
 const AN_FILTER = {
   "Offen": (a) => AN_OFFEN.has(a.status),
@@ -23,6 +27,7 @@ async function anfragenLaden() {
   try {
     const r = await api("/anfragen");
     AN.liste = r.anfragen || []; AN.regeln = r.regeln; AN.standard = r.standard; AN.postfach = r.postfach || {};
+    AN.postfaecher = r.postfaecher || { heizlast: { ...AN.postfach, name: "heizlast-profi.de", env: "POST_", regeln: r.regeln, standard: r.standard } };
   } catch (e) { AN.liste = AN.liste || []; }
 }
 const anOffenZahl = () => (AN.liste || []).filter((a) => AN_OFFEN.has(a.status)).length;
@@ -32,20 +37,28 @@ const anDatum = (s) => s ? new Date(s).toLocaleString("de-DE", { day: "2-digit",
 async function anfragen(el) {
   if (!AN.liste) { el.innerHTML = `<p class="laden">Lade Anfragen …</p>`; await anfragenLaden(); }
   const p = AN.postfach;
-  const liste = AN.liste.filter(AN_FILTER[AN.filter] || (() => true));
-  const zahl = (f) => AN.liste.filter(AN_FILTER[f]).length;
+  const nachSeite = AN.liste.filter((a) => AN.seite === "Alle" || anSeite(a) === AN.seite);
+  const liste = nachSeite.filter(AN_FILTER[AN.filter] || (() => true));
+  const zahl = (f) => nachSeite.filter(AN_FILTER[f]).length;
+  const seitenZahl = (k) => AN.liste.filter((a) => (k === "Alle" || anSeite(a) === k) && AN_OFFEN.has(a.status)).length;
+  const fehlend = Object.keys(AN_SEITE).filter((k) => !anPf(k).eingerichtet);
   el.innerHTML = `
     <div class="an-kopf karte">
-      <div class="an-status">${p.eingerichtet
-        ? `📬 Postfach <b>${esc(p.adresse)}</b> · zuletzt geprüft ${esc(p.letzter_abruf || "noch nie")}${p.fehler ? `<div class="an-fehler">⚠ ${esc(p.fehler)}</div>` : ""}`
-        : `<b>Postfach noch nicht verbunden.</b> <span class="meta">Anleitung unter „Einrichten“.</span>`}
+      <div class="an-status">${Object.keys(AN_SEITE).map((k) => {
+        const q = anPf(k);
+        return q.eingerichtet
+          ? `<div>📬 <b>${esc(q.adresse)}</b> · zuletzt geprüft ${esc(q.letzter_abruf || "noch nie")}${q.fehler ? `<div class="an-fehler">⚠ ${esc(q.fehler)}</div>` : ""}</div>`
+          : `<div><b>${esc(AN_SEITE[k])}:</b> Postfach noch nicht verbunden. <a href="#" data-einrichten="${k}">Einrichten</a></div>`;
+      }).join("")}
         ${p.ki ? "" : `<div class="an-fehler">⚠ KI (Workers AI) ist nicht verbunden, Entwürfe kommen nur aus den Regeln.</div>`}</div>
       <div class="knoepfe">
-        ${p.eingerichtet ? `<button class="btn haupt" id="an-holen">Postfach jetzt prüfen</button>` : `<button class="btn haupt" id="an-einrichten">Einrichten</button>`}
+        ${p.eingerichtet ? `<button class="btn haupt" id="an-holen">Postfächer jetzt prüfen</button>` : `<button class="btn haupt" id="an-einrichten">Einrichten</button>`}
         <button class="btn" id="an-neu">＋ Anfrage einfügen</button>
         <button class="btn" id="an-regeln">Regeln für Antworten</button>
       </div>
-      <div class="an-filter">${Object.keys(AN_FILTER).map((f) =>
+      <div class="an-filter an-seiten">${["Alle", ...Object.keys(AN_SEITE)].map((k) =>
+        `<button class="btn klein ${k === AN.seite ? "an" : ""}" data-s="${k}">${k === "Alle" ? "Alle Websites" : AN_SEITE[k]} <span class="meta">${seitenZahl(k)} offen</span></button>`).join("")}</div>
+      <div class="an-filter an-status-filter">${Object.keys(AN_FILTER).map((f) =>
         `<button class="btn klein ${f === AN.filter ? "an" : ""}" data-f="${f}">${f} <span class="meta">${zahl(f)}</span></button>`).join("")}</div>
     </div>
     <div class="zwei"><div class="liste" id="an-liste"></div><div class="detail karte ${AN.aktuell ? "" : "leer"}" id="an-detail"></div></div>`;
@@ -55,11 +68,13 @@ async function anfragen(el) {
     const k = e.target.closest(".eintrag");
     if (k) { AN.aktuell = k.dataset.id; detailVerlauf(); anDetail(); anMarkiere(); }
   };
-  el.querySelectorAll(".an-filter button").forEach((b) => b.onclick = () => { AN.filter = b.dataset.f; anfragen(el); });
+  el.querySelectorAll(".an-status-filter button").forEach((b) => b.onclick = () => { AN.filter = b.dataset.f; anfragen(el); });
+  el.querySelectorAll(".an-seiten button").forEach((b) => b.onclick = () => { AN.seite = b.dataset.s; anfragen(el); });
+  el.querySelectorAll("[data-einrichten]").forEach((x) => x.onclick = (e) => { e.preventDefault(); anEinrichtenHilfe(x.dataset.einrichten); });
   const h = $("#an-holen"); if (h) h.onclick = anHolen;
-  const ei = $("#an-einrichten"); if (ei) ei.onclick = anEinrichtenHilfe;
+  const ei = $("#an-einrichten"); if (ei) ei.onclick = () => anEinrichtenHilfe(fehlend[0] || "heizlast");
   $("#an-neu").onclick = anNeuDialog;
-  $("#an-regeln").onclick = anRegelnDialog;
+  $("#an-regeln").onclick = () => anRegelnDialog();
   anDetail();
 }
 function anMarkiere() { document.querySelectorAll("#an-liste .eintrag").forEach((x) => x.classList.toggle("an", x.dataset.id === AN.aktuell)); }
@@ -69,6 +84,7 @@ function anKarte(a) {
   const amp = AMPEL[pr.passt];
   const fehlt = (pr.fehlt || []).length;
   const chips = [
+    `<span class="chip an-seite ${anSeite(a)}">${anSeite(a) === "bim" ? "BIM und CAD" : "Heizlast"}</span>`,
     amp && a.status !== "Aussortiert" ? `<span class="chip ${amp[0]}">${amp[1]}</span>` : "",
     `<span class="chip ${a.status === "Gesendet" ? "gruen" : a.status === "Entwurf bereit" ? "blau" : ""}">${esc(a.status)}</span>`,
     pr.art === "nachtrag" ? `<span class="chip lila">Nachtrag</span>` : "",
@@ -96,10 +112,18 @@ function anDetail() {
   const zeile = (k, v) => v || v === 0 ? `<tr><td>${k}</td><td>${esc(v)}</td></tr>` : "";
   const sym = { vorhanden: "✅", fehlt: "❌", unklar: "❔" };
   const gesendet = a.status === "Gesendet";
+  const seite = anSeite(a);
+  const pfA = anPf(seite);
+  const LEISTUNG = { tga: "TGA-Planung", bim: "BIM-Datenarbeit", entwaesserung: "Entwässerungsgesuch", heizlast: "Heizlast", sonstiges: "Sonstiges" };
+  const angabenZeilen = seite === "bim"
+    ? `${zeile("Leistung", LEISTUNG[ang.leistungsart] || ang.leistungsart)}${zeile("Projekt", ang.projekt)}${zeile("Gebäude", ang.gebaeudetyp)}
+       ${zeile("Ort", [ang.plz, ang.ort].filter(Boolean).join(" "))}${zeile("Umfang", ang.umfang)}${zeile("Termin", ang.termin)}${zeile("Formate", ang.formate)}`
+    : `${zeile("Gebäude", ang.gebaeudetyp)}${zeile("Baujahr", ang.baujahr)}${zeile("Wohnfläche", ang.flaeche_m2 ? ang.flaeche_m2 + " m²" : "")}
+       ${zeile("Geschosse", ang.geschosse)}${zeile("Dämmung", ang.daemmung)}${zeile("Ort", [ang.plz, ang.ort].filter(Boolean).join(" "))}${zeile("Anlass", ang.anlass)}`;
   el.innerHTML = `
     <button class="btn klein zurueck" id="zurueck">← Zurück zur Liste</button>
     <h2>${esc(a.von_name || a.von_mail)}</h2>
-    <div class="meta">${esc(a.von_mail)} · ${anDatum(a.eingang)} · ${a.quelle === "mail" ? "per Mail" : "von Hand eingefügt"}</div>
+    <div class="meta">${esc(a.von_mail)} · ${anDatum(a.eingang)} · ${a.quelle === "mail" ? "per Mail an " + esc(pfA.adresse || "info@" + AN_SEITE[seite]) : "von Hand eingefügt (" + AN_SEITE[seite] + ")"}</div>
     <div class="meta"><b>${esc(a.betreff || "(ohne Betreff)")}</b></div>
 
     <div class="an-block an-ampel ${amp ? amp[0] : ""}">
@@ -111,8 +135,7 @@ function anDetail() {
 
     <div class="an-raster">
       <div class="an-block"><h3>Angaben</h3><table class="g-tab">
-        ${zeile("Gebäude", ang.gebaeudetyp)}${zeile("Baujahr", ang.baujahr)}${zeile("Wohnfläche", ang.flaeche_m2 ? ang.flaeche_m2 + " m²" : "")}
-        ${zeile("Geschosse", ang.geschosse)}${zeile("Dämmung", ang.daemmung)}${zeile("Ort", [ang.plz, ang.ort].filter(Boolean).join(" "))}${zeile("Anlass", ang.anlass)}
+        ${angabenZeilen}
       </table></div>
       <div class="an-block"><h3>Unterlagen</h3>
         ${(pr.unterlagen || []).map((u) => `<div class="an-unterlage">${sym[u.status] || "❔"} ${esc(u.name)}</div>`).join("") || `<p class="meta">Noch nicht geprüft.</p>`}
@@ -127,7 +150,7 @@ function anDetail() {
       <div class="feld"><label>Betreff</label><input id="an-betreff" value="${esc(a.entwurf_betreff || "Re: " + (a.betreff || ""))}"></div>
       <div class="feld"><label>Text</label><textarea id="an-text" rows="14">${esc(a.entwurf_text || "")}</textarea></div>
       <div class="knoepfe">
-        <button class="btn haupt" id="an-senden" ${AN.postfach.eingerichtet ? "" : "disabled title=\"Erst das Postfach verbinden\""}>${gesendet ? "Nochmal senden" : "Freigeben und senden"}</button>
+        <button class="btn haupt" id="an-senden" ${pfA.eingerichtet ? "" : "disabled title=\"Erst das Postfach " + esc(AN_SEITE[seite]) + " verbinden\""}>${gesendet ? "Nochmal senden" : "Freigeben und senden"}</button>
         <button class="btn" id="an-mailprog" title="Entwurf in Thunderbird öffnen und dort selbst senden">Im Mailprogramm öffnen</button>
         <button class="btn" id="an-speichern">Entwurf speichern</button>
         ${AN.postfach.freigabe_an && !gesendet ? `<button class="btn" id="an-freigabe" title="Entwurf an ${esc(AN.postfach.freigabe_an)} mailen, Antwort mit SENDEN schickt ihn ab">Zur Freigabe mailen</button>` : ""}
@@ -188,7 +211,7 @@ function anDetail() {
     const w = wert();
     if (!w.text.trim()) return toast("Der Text ist leer.");
     dialog(`<h2>Antwort jetzt senden?</h2>
-      <p>Von <b>${esc(AN.postfach.adresse)}</b> an <b>${esc(w.an)}</b></p>
+      <p>Von <b>${esc(pfA.adresse)}</b> an <b>${esc(w.an)}</b></p>
       <p class="meta">Betreff: ${esc(w.betreff)}</p>
       <pre class="an-original" style="max-height:40vh">${esc(w.text)}</pre>
       <div class="knoepfe"><button class="btn haupt" id="an-ja">Ja, senden</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
@@ -204,12 +227,15 @@ function anDetail() {
     });
   };
   $("#an-auftrag").onclick = async () => {
+    const fach = seite === "bim" ? ({ tga: "heizlast", bim: "bim", entwaesserung: "entwaesserung" }[ang.leistungsart] || "bim") : "heizlast";
+    const art = seite === "bim" ? (LEISTUNG[ang.leistungsart] || "Anfrage bimundcad.de") : "Heizlast";
     const r = await speichere("/eigen", "POST", {
-      titel: `Heizlast: ${a.von_name || a.von_mail}${ang.ort ? " (" + ang.ort + ")" : ""}`,
+      titel: `${art}: ${a.von_name || a.von_mail}${ang.ort ? " (" + ang.ort + ")" : ""}`,
       auftraggeber: a.von_name || a.von_mail, ort: [ang.plz, ang.ort].filter(Boolean).join(" "), frist: "", link: "",
-      beschreibung: [pr.zusammenfassung, ang.baujahr ? "Baujahr " + ang.baujahr : "", ang.flaeche_m2 ? ang.flaeche_m2 + " m²" : "",
+      beschreibung: [pr.zusammenfassung, ang.projekt, ang.umfang, ang.termin ? "Termin " + ang.termin : "",
+        ang.baujahr ? "Baujahr " + ang.baujahr : "", ang.flaeche_m2 ? ang.flaeche_m2 + " m²" : "",
         "Mail: " + a.von_mail].filter(Boolean).join(" · "),
-      fachgebiet: "heizlast",
+      fachgebiet: fach,
     });
     await speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { verlauf_eintrag: "Als Auftrag übernommen" });
     await laden();
@@ -230,7 +256,7 @@ async function anHolen(e) {
   const b = e && e.target; if (b) { b.disabled = true; b.textContent = "Prüfe Postfach …"; }
   try {
     const r = await api("/anfragen/abholen", "POST", {});
-    toast(r.ok ? (r.neu ? `${r.neu} neue Mail${r.neu > 1 ? "s" : ""} geholt` : "Keine neuen Mails") : "Fehler: " + r.fehler, 4000);
+    toast((r.neu ? `${r.neu} neue Mail${r.neu > 1 ? "s" : ""} geholt` : r.ok ? "Keine neuen Mails" : "") + (r.fehler ? (r.neu ? " · " : "") + "Fehler: " + r.fehler : ""), 5000);
   } catch (err) { toast("Fehler: " + err.message, 5000); }
   await anfragenLaden(); anfragen($("#inhalt"));
 }
@@ -239,7 +265,9 @@ function anNeuDialog() {
   dialog(`<h2>Anfrage von Hand einfügen</h2>
     <p class="meta">Zum Beispiel aus WhatsApp, einem Telefonat oder einer Mail an eine andere Adresse. Die KI prüft sie wie eine Mail.</p>
     <div class="reihe"><div class="feld"><label>Name</label><input id="n-name"></div><div class="feld"><label>E-Mail</label><input id="n-mail" type="email"></div></div>
-    <div class="feld"><label>Betreff</label><input id="n-betreff" value="Anfrage Heizlastberechnung"></div>
+    <div class="feld"><label>Website / Leistung</label><select id="n-seite">${Object.keys(AN_SEITE).map((k) =>
+      `<option value="${k}" ${k === (AN.seite === "Alle" ? "heizlast" : AN.seite) ? "selected" : ""}>${AN_SEITE[k]}${k === "bim" ? " (TGA, BIM, Entwässerung)" : " (Heizlast)"}</option>`).join("")}</select></div>
+    <div class="feld"><label>Betreff</label><input id="n-betreff" value="Anfrage"></div>
     <div class="feld"><label>Text der Anfrage</label><textarea id="n-text" rows="8"></textarea></div>
     <div class="feld"><label>Vorhandene Unterlagen (Dateinamen, durch Komma getrennt)</label><input id="n-anh" placeholder="z. B. Grundriss EG.pdf, Schnitt.pdf"></div>
     <div class="knoepfe"><button class="btn haupt" id="n-ok">Prüfen lassen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
@@ -248,6 +276,7 @@ function anNeuDialog() {
       e.target.disabled = true; e.target.textContent = "KI prüft …";
       try {
         const r = await speichere("/anfragen", "POST", {
+          postfach: $("#n-seite", hg).value,
           von_name: $("#n-name", hg).value, von_mail: $("#n-mail", hg).value, betreff: $("#n-betreff", hg).value,
           text: $("#n-text", hg).value, anhaenge: $("#n-anh", hg).value.split(",").map((s) => s.trim()).filter(Boolean),
         });
@@ -270,18 +299,23 @@ const AN_REGEL_FELDER = [
   ["signatur", "Signatur unter jeder Antwort", "text"],
   ["ki_max_tag", "Höchstens so viele KI-Prüfungen pro Tag (kostenloser Rahmen)", "zahl"],
 ];
-async function anRegelnDialog() {
+async function anRegelnDialog(k) {
   if (!AN.regeln) await anfragenLaden();
-  const r = AN.regeln || {};
+  k = AN_SEITE[k] ? k : (AN.seite !== "Alle" ? AN.seite : "heizlast");
+  const q = anPf(k);
+  const r = q.regeln || (k === "heizlast" ? AN.regeln : {}) || {};
+  const felder = AN_REGEL_FELDER.filter(([f]) => k === "heizlast" || f !== "ki_max_tag");
   const feld = ([k, t, art]) => `<div class="feld"><label>${esc(t)}</label>${art === "liste"
     ? `<textarea data-k="${k}" data-art="liste" rows="${Math.min(8, Math.max(3, (r[k] || []).length + 1))}">${esc((r[k] || []).join("\n"))}</textarea>`
     : art === "zahl" ? `<input data-k="${k}" data-art="zahl" type="number" min="0" value="${esc(r[k])}">`
     : `<textarea data-k="${k}" data-art="text" rows="${k === "signatur" ? 3 : 2}">${esc(r[k] || "")}</textarea>`}</div>`;
   dialog(`<h2>Regeln für Anfragen und Antworten</h2>
-    <p class="meta">Pro Zeile ein Punkt. Die KI hält sich bei jeder neuen Anfrage an diese Regeln. Ältere Anfragen prüfst du mit „Neu prüfen“ nach.</p>
-    <div class="feld"><label>Entwürfe zur Freigabe mailen an (leer = nur in der App freigeben)</label><input id="r-freigabe" type="email" value="${esc(AN.postfach.freigabe_an || "")}"></div>
-    <div class="feld"><label>Absendername in der Mail (z. B. „Heizlast-Profi · Moritz …“)</label><input id="r-absender" value="${esc(AN.postfach.absender_name || "")}"></div>
-    ${AN_REGEL_FELDER.map(feld).join("")}
+    <div class="an-filter">${Object.keys(AN_SEITE).map((x) => `<button class="btn klein ${x === k ? "an" : ""}" data-rs="${x}">${AN_SEITE[x]}</button>`).join("")}</div>
+    <p class="meta">Regeln für <b>${AN_SEITE[k]}</b>${k === "bim" ? " (TGA-Planung, BIM-Datenarbeit, Entwässerung). Unterlagen mit Präfix „TGA:“, „BIM:“ oder „Entwässerung:“ prüft die KI nur bei passender Anfrage" : ""}. Pro Zeile ein Punkt. Ältere Anfragen prüfst du mit „Neu prüfen“ nach.</p>
+    <div class="feld"><label>Entwürfe zur Freigabe mailen an (leer = nur in der App freigeben, gilt für beide Websites)</label><input id="r-freigabe" type="email" value="${esc(AN.postfach.freigabe_an || "")}"></div>
+    <div class="feld"><label>Absendername in der Mail (z. B. „${k === "bim" ? "BIM und CAD · Moritz Eisbach" : "Heizlast-Profi · Moritz …"}“)</label><input id="r-absender" value="${esc(q.absender_name || "")}"></div>
+    ${felder.map(feld).join("")}
+    ${k === "heizlast" ? `<p class="meta">Die KI-Prüfungen pro Tag gelten für beide Websites zusammen.</p>` : ""}
     <div class="knoepfe"><button class="btn haupt" id="r-ok">Speichern</button><button class="btn" id="r-standard">Auf Standard zurücksetzen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
     $("#r-ok", hg).onclick = async () => {
       const neu = {};
@@ -289,24 +323,27 @@ async function anRegelnDialog() {
         neu[f.dataset.k] = f.dataset.art === "liste" ? f.value.split("\n").map((s) => s.trim()).filter(Boolean)
           : f.dataset.art === "zahl" ? Number(f.value) || 0 : f.value.trim();
       });
-      await speichere("/anfragen/regeln", "PUT", { regeln: neu, absender_name: $("#r-absender", hg).value.trim(), freigabe_an: $("#r-freigabe", hg).value.trim() });
+      await speichere("/anfragen/regeln", "PUT", { postfach: k, regeln: neu, absender_name: $("#r-absender", hg).value.trim(), freigabe_an: $("#r-freigabe", hg).value.trim() });
       hg.remove(); toast("Regeln gespeichert"); await anfragenLaden();
     };
     $("#r-standard", hg).onclick = async () => {
       if (!confirm("Alle Regeln auf den Standard zurücksetzen? Deine Ergänzungen gehen verloren.")) return;
-      await speichere("/anfragen/regeln", "PUT", { regeln: {} });
-      hg.remove(); await anfragenLaden(); anRegelnDialog();
+      await speichere("/anfragen/regeln", "PUT", { postfach: k, regeln: {} });
+      hg.remove(); await anfragenLaden(); anRegelnDialog(k);
     };
+    hg.querySelectorAll("[data-rs]").forEach((b) => b.onclick = () => { hg.remove(); anRegelnDialog(b.dataset.rs); });
   });
 }
 
-function anEinrichtenHilfe() {
-  dialog(`<h2>Postfach verbinden (einmalig, ca. 5 Minuten)</h2>
+function anEinrichtenHilfe(k) {
+  k = AN_SEITE[k] ? k : "heizlast";
+  const v = k === "bim" ? "BIM_POST_" : "POST_";
+  dialog(`<h2>Postfach ${AN_SEITE[k]} verbinden (einmalig, ca. 5 Minuten)</h2>
     <ol>
       <li>Im Cloudflare-Dashboard <b>Workers &amp; Pages → auftragsmanager → Settings → Variables and Secrets</b> öffnen.</li>
-      <li><b>Add</b> → Typ <b>Secret</b>, Name <code>POST_BENUTZER</code>, Wert: <code>info@heizlast-profi.de</code>.</li>
-      <li>Nochmal <b>Add</b> → Typ <b>Secret</b>, Name <code>POST_PASSWORT</code>, Wert: das Passwort dieses Postfachs (aus Bitwarden). <b>Deploy</b> klicken.</li>
-      <li>Hier auf „Postfach jetzt prüfen“ tippen. Danach holt die App alle 10 Minuten selbst neue Mails.</li>
+      <li><b>Add</b> → Typ <b>Secret</b>, Name <code>${v}BENUTZER</code>, Wert: <code>info@${AN_SEITE[k]}</code>.</li>
+      <li>Nochmal <b>Add</b> → Typ <b>Secret</b>, Name <code>${v}PASSWORT</code>, Wert: das Passwort dieses Postfachs (aus Bitwarden). <b>Deploy</b> klicken.</li>
+      <li>Hier auf „Postfächer jetzt prüfen“ tippen. Danach holt die App regelmäßig selbst neue Mails.</li>
     </ol>
     <p class="meta">Die App liest nur. Mails bleiben im Postfach und ungelesen. Gesendet wird nur, wenn du bei einer Anfrage „Freigeben und senden“ drückst.
     Das Passwort nie in einen Chat schreiben.</p>
