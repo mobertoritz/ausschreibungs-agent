@@ -507,3 +507,8 @@ button.phase.an span{color:var(--cyan)}
 .held .fenster-fuss #phasen-text{color:var(--cyan)}
 .preise th:last-child,.preise td:last-child{padding-right:0}
 .held .grafik svg{background:#0b1626;border:1px solid rgba(255,255,255,.1)}
+/* BIM-Skizze: Markierung springt von Leuchte zu Leuchte */
+.zeich .voll-f{fill:var(--f);fill-opacity:.35}
+.zeich .hopp{opacity:0;animation:hopp 7.2s infinite;animation-delay:calc(var(--i) * 1.2s - 7.2s)}
+@keyframes hopp{0%,15.5%{opacity:1}16.6%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.zeich .hopp{animation:none!important}.zeich .hopp:first-of-type{opacity:1}}

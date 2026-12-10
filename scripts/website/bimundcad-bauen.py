@@ -32,18 +32,28 @@ SKIZZE_TGA = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
 </svg>'''
 
 def _bim():
+    # Grundriss mit 12 Leuchten; die Markierung springt von Leuchte zu Leuchte (CSS-Animation .hopp)
     q = ""
+    pos = []
     for j in range(3):
         for i in range(4):
             x, y = 14 + i*36, 34 + j*38
-            an = (i == 2 and j == 1)
-            q += z("rect", f'x="{x}" y="{y}" width="18" height="18"' + (' style="--f:#5fd3c4"' if an else ''), "farbe dick" if an else "")
-    return f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
-<path class="duenn gestr" d="M4 26H152V146H4Z"/>{q}
-{z("path",'d="M105 105L170 40" style="--f:#5fd3c4"',"farbe")}
-{z("rect",'x="168" y="22" width="86" height="22"')}<text x="176" y="37">L-02-015</text>
+            pos.append((x, y, i, j))
+            q += z("rect", f'x="{x}" y="{y}" width="18" height="18"')
+    raum = lambda i, j: "R220" if j == 2 else ("R215" if i == 3 else "R214")
+    folge = [5, 6, 2, 7, 11, 9]   # Reihenfolge der markierten Leuchten
+    hopp = ""
+    for n, k in enumerate(folge):
+        x, y, i, j = pos[k]
+        r = raum(i, j)
+        hopp += (f'<g class="hopp" style="--i:{n}"><rect class="farbe dick voll-f" x="{x}" y="{y}" width="18" height="18" style="--f:#0d9488"/>'
+                 f'<path class="farbe" d="M{x+18} {y}L168 44" style="--f:#0d9488"/>'
+                 f'<text x="176" y="37">L-02-{11+k:03d}</text><text x="170" y="70">OKS  G1.E02.{r}</text><text x="170" y="88">RAUM {r[1]}.{r[2:]}</text></g>')
+    return f'''<svg class="zeich bim-hopp" viewBox="0 0 260 150" aria-hidden="true">
+<path class="duenn gestr" d="M4 26H152V146H4Z"/><path class="duenn" d="M113 26V100M4 100H152"/>{q}
+{z("rect",'x="168" y="22" width="86" height="22"')}
 {z("path",'d="M168 58H254M168 76H254M168 94H254M168 112H254M168 130H254"',"duenn")}
-<text x="170" y="70">OKS  G1.E02.R214</text><text x="170" y="88">TYP  LED-Panel</text><text x="170" y="106">P    34 W</text><text x="170" y="124">PRÜF ✓</text>
+{hopp}<text x="170" y="106">TYP  LED-Panel</text><text x="170" y="124">PRÜF ✓</text>
 </svg>'''
 SKIZZE_BIM = _bim()
 
@@ -244,16 +254,10 @@ seite("index.html", "TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche | BIM u
 {ix("02","bim-datenarbeit.html","BIM-Datenarbeit","Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung nach den Vorgaben Ihres Auftraggebers.",["RVT","IFC","Merkmallisten","OKS","Prüfprotokoll"],SKIZZE_BIM)}
 {ix("03","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Prüffähig in 5 Werktagen, ab 750 €.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
 </ul></div></section>
-<section class="grau"><div class="wrap">{blattkopf("02","Aus der Praxis","Leuchten mit Positionsnummer und OKS.","","Referenz")}
-<div class="projekt"><div>
-<p>Öffentlicher Bauherr in NRW: Alle Leuchten eines Gebäudes im Modell nummeriert und nach seinem Ortskennzeichnungsschlüssel attributiert. Planung, Ausschreibung und Betrieb arbeiten mit einem Datenstand.</p>
-<dl class="datenblatt"><dt>Bauherr</dt><dd>Öffentliche Hand, NRW</dd><dt>Bauteile</dt><dd>Leuchten, alle Geschosse</dd><dt>Leistung</dt><dd>Pos.-Nr., OKS, Attribute, Prüfung</dd><dt>Werkzeuge</dt><dd>Revit, IFC, Excel</dd></dl>
-</div><div>{modellfenster()}</div></div>
-</div></section>
-<section class="dunkel"><div class="wrap">{blattkopf("03","Arbeitsweise","Ihre Standards. <em>Mein Aufwand.</em>","Sie behalten Projektleitung und Bauherrenkontakt. Ich liefere zu, so dass es ohne Nacharbeit in Ihr Projekt passt.")}
+<section class="dunkel"><div class="wrap">{blattkopf("02","Arbeitsweise","Ihre Standards. <em>Mein Aufwand.</em>","Sie behalten Projektleitung und Bauherrenkontakt. Ich liefere zu, so dass es ohne Nacharbeit in Ihr Projekt passt.")}
 {spez(KONDITIONEN)}
 </div></section>
-<section><div class="wrap">{blattkopf("04","Person","Moritz Eisbach","","51,14° N · 7,22° O")}
+<section><div class="wrap">{blattkopf("03","Person","Moritz Eisbach","","51,14° N · 7,22° O")}
 <div class="person"><div><div class="signatur"><div class="monogramm">ME</div><div><b>Technischer Systemplaner HKLS</b><span>BIM und CAD · Wermelskirchen</span></div></div></div>
 <div><p class="zitat">Sieben Jahre Planung, davor Montage. Ich plane nur, was ich <em>selbst gebaut</em> hätte.</p>
 <p class="klein-grau">Außerdem: Heizlast nach DIN EN 12831 und Rohrnetzberechnungen als Einzelleistung, TGA-Zeichnungen in AutoCAD oder Revit, Energieberatung mit Partnern.</p></div></div>
