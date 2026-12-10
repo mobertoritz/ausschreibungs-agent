@@ -109,7 +109,7 @@ def bauen(ziel, seite, held, cta, quelle="inhalte/fachartikel", heute=None):
     heute = heute or datetime.date.today()
     if not os.path.isdir(quelle):
         return []
-    artikel = [lesen(os.path.join(quelle, f)) for f in sorted(os.listdir(quelle)) if f.endswith(".md")]
+    artikel = [lesen(os.path.join(quelle, f)) for f in sorted(os.listdir(quelle)) if f.endswith(".md") and f != "ANLEITUNG.md"]
     artikel = sorted([a for a in artikel if a["datum"] <= heute], key=lambda a: (a["datum"], a["slug"]), reverse=True)
 
     for i, a in enumerate(artikel):
@@ -127,7 +127,11 @@ def bauen(ziel, seite, held, cta, quelle="inhalte/fachartikel", heute=None):
 <p class="artikel-hinweis">Stand: {datum_lang(a["datum"])}. Der Beitrag gibt einen Überblick und ersetzt nicht die Prüfung im Einzelfall.</p>
 <p class="artikel-zurueck"><a href="fachartikel.html">← Alle Fachartikel</a></p>
 {weiter_html}
-</article></div></section>''' + cta("Projekt mit diesem Thema?", "Pläne schicken oder kurz anrufen. Sie bekommen Preis und Liefertermin.", "Anfrage zum Fachartikel"))
+</article></div></section>''' + cta("Projekt mit diesem Thema?", "Pläne schicken oder kurz anrufen. Sie bekommen Preis und Liefertermin.", "Anfrage zum Fachartikel"),
+              og_typ="article", daten=[{"@context": "https://schema.org", "@type": "Article", "headline": a["titel"], "description": a["beschreibung"],
+                "datePublished": str(a["datum"]), "inLanguage": "de", "mainEntityOfPage": "https://bimundcad.de/" + a["datei"],
+                "image": "https://bimundcad.de/assets/img/vorschau.jpg",
+                "author": {"@type": "Person", "name": "Moritz Eisbach"}, "publisher": {"@id": "https://bimundcad.de/#firma", "@type": "Organization", "name": "BIM und CAD"}}])
 
     liste = "".join(
         f'<li><a href="{a["datei"]}"><span class="mono">{datum_lang(a["datum"])}{" · " + html.escape(a.get("thema","")) if a.get("thema") else ""}</span><b>{html.escape(a["titel"])}</b><span class="artikel-kurz">{html.escape(a["beschreibung"])}</span></a></li>'
