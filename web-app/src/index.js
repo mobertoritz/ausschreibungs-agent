@@ -7,6 +7,8 @@
 // =====================================================================
 
 import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
+import { connect } from "cloudflare:sockets";
+import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, postfachEingerichtet } from "./anfragen.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
 const SITZUNG_TAGE = 120;
@@ -37,6 +39,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS zeiten (id TEXT PRIMARY KEY, beginn TEXT DEFAULT '', ende TEXT DEFAULT '',
      minuten REAL DEFAULT 0, projekt TEXT DEFAULT '', beschreibung TEXT DEFAULT '', bezug TEXT DEFAULT '',
      bereich TEXT DEFAULT 'planung', stundensatz REAL DEFAULT 0, abgerechnet TEXT DEFAULT '', angelegt TEXT, geaendert TEXT)`,
+  // Anfragen aus dem Postfach info@heizlast-profi.de mit KI-Vorprüfung (src/anfragen.js)
+  ANFRAGE_SCHEMA,
 ];
 let schemaFertig = false;
 
@@ -62,11 +66,14 @@ export default {
   },
 
   // Mo–Fr nach dem Agenten-Lauf automatisch die neuen Treffer übernehmen
+  // Alle 10 Minuten: Postfach auf neue Anfragen prüfen
   async scheduled(event, env, ctx) {
     await schema(env);
-    // nur beim Morgen-Cron (andere Crons, z. B. für Anfragen, lösen keine Treffer-KI aus)
-    if (event.cron && event.cron !== "30 6 * * MON-FRI") return;
-    // danach fehlende KI-Noten nachholen (meist hat der Agent schon bewertet)
+    if (event.cron === "*/10 * * * *") {
+      if (postfachEingerichtet(env)) ctx.waitUntil(postAbholen(env, connect));
+      return;
+    }
+    // Morgen-Cron: Treffer übernehmen, danach fehlende KI-Noten nachholen (meist hat der Agent schon bewertet)
     ctx.waitUntil(trefferHolen(env).then(() => kiNachholen(env, 20)).catch((e) => console.log("Treffer/KI:", e.message)));
   },
 };
@@ -97,6 +104,11 @@ async function api(request, env, url) {
   if (pfad === "/alles" && m === "GET") return json(await alles(env));
   if (pfad === "/treffer/holen" && m === "POST") return json(await trefferHolen(env));
   if (pfad === "/treffer/ki" && m === "POST") return json(await kiNachholen(env, 15));
+
+  if (pfad.startsWith("/anfrage")) {
+    const a = await anfragenApi(env, connect, pfad, m, body);
+    if (a) return json(a);
+  }
 
   let r;
   if ((r = pfad.match(/^\/bearbeitung\/(.+)$/)) && m === "PUT") return json(await bearbeite(env, dec(r[1]), body));

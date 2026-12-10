@@ -45,6 +45,14 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 - Kalender-Export (.ics), Excel-Export (CSV), „Feedback für Claude kopieren“.
 - Neue Treffer holt sie Mo–Fr morgens automatisch (nach dem Agenten), sonst Knopf **⟳**.
 
+## Anfragen aus dem Postfach (KI-Vorprüfung)
+
+Der Reiter **Anfragen** holt alle 10 Minuten neue Mails aus info@heizlast-profi.de, egal ob sie über das Kontaktformular oder direkt kommen. Werbung und Newsletter werden aussortiert. Für jede Anfrage prüft die KI (Llama bei Cloudflare): Passt sie? Welche Unterlagen fehlen? Dazu eine grobe Heizlast-Schätzung (nur für dich) und ein Antwortentwurf. **Gesendet wird nur, wenn du „Freigeben und senden“ drückst.** Die Mail geht dann von info@heizlast-profi.de raus und liegt danach auch in Thunderbird unter „Gesendet“.
+
+Einrichten: im Worker **auftragsmanager → Settings → Variables and Secrets** zwei Secrets anlegen: `POST_BENUTZER` = info@heizlast-profi.de und `POST_PASSWORT` = Passwort des Postfachs. Die App liest nur, Mails bleiben ungelesen im Postfach.
+
+Regeln (welche Unterlagen Pflicht sind, wann eine Anfrage nicht passt, Preise und Ton der Antwort) änderst du direkt in der App unter **Anfragen → Regeln für Antworten**. Pro Zeile ein Punkt. Die KI ist auf 15 Prüfungen pro Tag begrenzt, damit der kostenlose Rahmen reicht.
+
 ## Gut zu wissen
 
 - **Passwort ändern:** im Dashboard den Wert von `APP_PASSWORT` ändern. Danach sind alle Geräte abgemeldet.
