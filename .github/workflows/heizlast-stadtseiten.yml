@@ -1,0 +1,47 @@
+name: heizlast-profi Stadtseiten für Google verbessern
+
+# Manuell: holt alle Stadtseiten, sichert sie nach /sicherung (nicht öffentlich), baut sie mit
+# scripts/website/heizlast-stadtseiten-seo.py um und lädt sie zusammen mit staedte.html, sitemap.xml,
+# robots.txt und .htaccess hoch. Danach Prüfung; antwortet die Seite nicht mehr, wird .htaccess sofort entfernt.
+# Es wird nichts gelöscht. Wiederholbar.
+on:
+  workflow_dispatch:
+
+concurrency: website-heizlast
+
+jobs:
+  umbauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: lftp installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp
+      - name: Sichern, umbauen, hochladen, prüfen
+        env:
+          HOST: ${{ secrets.HEIZLAST_SFTP_HOST }}
+          BENUTZER: ${{ secrets.HEIZLAST_SFTP_BENUTZER }}
+          PASSWORT: ${{ secrets.HEIZLAST_SFTP_PASSWORT }}
+        run: |
+          set -e
+          L="set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;"
+          mkdir -p /tmp/alt /tmp/neu
+          lftp -e "$L mirror --include-glob '*.html' --include-glob '*.xml' --include-glob '*.txt' --exclude-glob 'heizlast-shop/' --exclude-glob 'landingpages/' --exclude-glob 'sicherung/' html /tmp/alt; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          echo "Gesichert: $(find /tmp/alt -type f | wc -l)"
+          STAMP=$(date -u +%Y%m%d-%H%M)
+          tar czf /tmp/heizlast-html-$STAMP.tgz -C /tmp/alt .
+          lftp -e "$L mkdir -p -f sicherung; put /tmp/heizlast-html-$STAMP.tgz -o sicherung/heizlast-html-vor-stadtseiten-seo-$STAMP.tgz; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          python3 scripts/website/heizlast-stadtseiten-seo.py /tmp/alt /tmp/neu
+          lftp -e "$L mirror -R /tmp/neu html; put /tmp/neu/.htaccess -o html/.htaccess; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          sleep 5
+          code_www=$(curl -s -o /dev/null -w '%{http_code}' https://www.heizlast-profi.de/)
+          code_stadt=$(curl -s -o /dev/null -w '%{http_code}' https://www.heizlast-profi.de/heizlastberechnung-koeln.html)
+          echo "www: $code_www, Köln: $code_stadt"
+          if [ "$code_www" != 200 ] || [ "$code_stadt" != 200 ]; then
+            echo "Seite antwortet nicht richtig, .htaccess wird entfernt"
+            lftp -e "$L rm html/.htaccess; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+            exit 1
+          fi
+          for u in https://heizlast-profi.de/ https://heizlast-profi.de/heizlastberechnung-koeln.html https://www.heizlast-profi.de/robots.txt https://www.heizlast-profi.de/sitemap.xml https://www.heizlast-profi.de/staedte.html; do
+            echo "$u -> $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$u")"
+          done
+          echo fertig
