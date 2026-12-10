@@ -1,0 +1,34 @@
+name: heizlast-profi Bewertungen entfernen
+
+# Einmalig, manuell: entfernt den Bewertungsblock aus allen Stadtseiten in /html.
+# Vorher Sicherung aller Seiten nach /sicherung (nicht öffentlich). Nichts wird gelöscht.
+on:
+  workflow_dispatch:
+
+concurrency: website-heizlast
+
+jobs:
+  entfernen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: lftp installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp
+      - name: Sichern, ändern, hochladen
+        env:
+          HOST: ${{ secrets.HEIZLAST_SFTP_HOST }}
+          BENUTZER: ${{ secrets.HEIZLAST_SFTP_BENUTZER }}
+          PASSWORT: ${{ secrets.HEIZLAST_SFTP_PASSWORT }}
+        run: |
+          set -e
+          L="set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;"
+          mkdir -p /tmp/alt /tmp/neu
+          lftp -e "$L mirror --include-glob '*.html' --exclude-glob 'heizlast-shop/' --exclude-glob 'landingpages/' html /tmp/alt; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          echo "Gesichert: $(find /tmp/alt -type f | wc -l)"
+          STAMP=$(date -u +%Y%m%d-%H%M)
+          tar czf /tmp/heizlast-html-$STAMP.tgz -C /tmp/alt .
+          lftp -e "$L mkdir -p -f sicherung; put /tmp/heizlast-html-$STAMP.tgz -o sicherung/heizlast-html-vor-bewertungen-$STAMP.tgz; ls sicherung; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          python3 scripts/website/heizlast-bewertungen-raus.py /tmp/alt /tmp/neu
+          [ "$(ls /tmp/neu | wc -l)" -gt 0 ] || { echo "Nichts geändert"; exit 0; }
+          lftp -e "$L mirror -R /tmp/neu html; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          echo fertig
