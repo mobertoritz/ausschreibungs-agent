@@ -18,17 +18,20 @@ async function kGoogleLaden(neu) {
   try { K.google = await api("/gkalender" + (neu ? "?neu=1" : "")); K.googleZeit = Date.now(); }
   catch { K.google = K.google || { eingerichtet: false, termine: [] }; }
 }
+const K_GFARBEN = ["#0891b2", "#db2777", "#65a30d", "#ea580c", "#7c3aed", "#ca8a04"];
+function kGName(g) { const k = K.google && K.google.kalender; return (k && k[g.k || 0] && k[g.k || 0].name) || "Google Kalender"; }
 function kGoogleTermine() {
   const t = [];
   for (const g of (K.google && K.google.termine) || []) {
+    const farbe = K_GFARBEN[(g.k || 0) % K_GFARBEN.length], quelle = kGName(g);
     const zeit = g.ganztag ? "" : new Date(g.beginn).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
     const los = () => dialog(`<h2>${esc(g.titel)}</h2><p class="meta">${g.ganztag ? (g.beginn === g.ende ? de(datum(g.beginn)) : de(datum(g.beginn)) + " – " + de(datum(g.ende))) + " (ganztägig)"
       : new Date(g.beginn).toLocaleString("de-DE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + " – " + new Date(g.ende).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</p>
-      ${g.ort ? `<p>📍 ${esc(g.ort)}</p>` : ""}<p class="hinweis">Aus deinem Google Kalender. Ändern bitte dort.</p><div class="knoepfe"><button class="btn" id="zu">Schließen</button></div>`);
+      ${g.ort ? `<p>📍 ${esc(g.ort)}</p>` : ""}<p class="hinweis">Aus Google Kalender „${esc(quelle)}“. Ändern bitte dort.</p><div class="knoepfe"><button class="btn" id="zu">Schließen</button></div>`);
     if (g.ganztag) {
       for (let d = datum(g.beginn), e = datum(g.ende), n = 0; d <= e && n < 60; d.setDate(d.getDate() + 1), n++)
-        t.push({ tag: iso(d), art: "google", text: g.titel, u: "Google Kalender · ganztägig", los, p: 0 });
-    } else t.push({ tag: iso(new Date(g.beginn)), art: "google", text: `${zeit} ${g.titel}`, u: "Google Kalender" + (g.ort ? " · " + g.ort : ""), los, p: 0, zeit });
+        t.push({ tag: iso(d), art: "google", farbe, text: g.titel, u: quelle + " · ganztägig", los, p: 0 });
+    } else t.push({ tag: iso(new Date(g.beginn)), art: "google", farbe, text: `${zeit} ${g.titel}`, u: quelle + (g.ort ? " · " + g.ort : ""), los, p: 0, zeit });
   }
   return t;
 }
@@ -78,6 +81,7 @@ function kalender(el) {
       <div class="k-filter">${Object.entries(K_ARTEN).map(([k, [t, f]]) => `<button class="k-chip ${K.filter[k] ? "aus" : ""}" data-f="${k}"><span class="punkt" style="background:${f}"></span>${t}</button>`).join("")}</div>
       <button class="btn klein" id="k-ics" title="Als Kalenderdatei für Outlook/Google exportieren">.ics</button>
       <button class="btn klein" id="k-google" title="Google Kalender verbinden / neu laden">${K.google && K.google.eingerichtet ? "⟳ Google" : "＋ Google Kalender"}</button>
+      ${K.google && K.google.eingerichtet ? `<button class="btn klein" id="k-gplus" title="Weiteren Google Kalender hinzufügen">＋ Kalender</button>` : ""}
     </div>
     ${ueberfaellig ? `<div class="k-hinweis">${ueberfaellig} überfällige Termine liegen in der Vergangenheit. Zieh sie einfach auf einen neuen Tag.</div>` : ""}
     <div class="k-layout">
@@ -87,7 +91,7 @@ function kalender(el) {
           const k = iso(d), l = nachTag[k] || [], st = stunden[k];
           return `<div class="k-tag ${d.getMonth() !== m.getMonth() ? "fremd" : ""} ${k === iso(h) ? "heute" : ""} ${k === K.tag ? "gewaehlt" : ""} ${d.getDay() % 6 === 0 ? "we" : ""}" data-tag="${k}">
             <div class="k-kopf"><span class="k-nr">${d.getDate()}</span>${st ? `<span class="k-std" title="erfasste Zeit">${zStd(st)}</span>` : ""}</div>
-            <div class="k-termine">${l.slice(0, 4).map((x, i) => `<div class="k-t ${x.art}" ${x.ziehen ? `draggable="true" data-z="${esc(x.ziehen)}"` : ""} data-i="${i}" title="${esc(x.text + " – " + x.u)}">${esc(x.text)}</div>`).join("")}
+            <div class="k-termine">${l.slice(0, 4).map((x, i) => `<div class="k-t ${x.art}" ${x.farbe ? `style="--f:${x.farbe}"` : ""} ${x.ziehen ? `draggable="true" data-z="${esc(x.ziehen)}"` : ""} data-i="${i}" title="${esc(x.text + " – " + x.u)}">${esc(x.text)}</div>`).join("")}
               ${l.length > 4 ? `<div class="k-mehr">+${l.length - 4} weitere</div>` : ""}</div>
             <div class="k-punkte">${[...new Set(l.map((x) => x.art))].map((a) => `<span style="background:${K_ARTEN[a][1]}"></span>`).join("")}</div>
           </div>`;
@@ -108,6 +112,7 @@ function kalender(el) {
       return toast(K.google.fehler && K.google.fehler.length ? "Google Kalender: " + K.google.fehler.join(", ") : `${K.google.termine.length} Termine aus Google geladen.`, 4000); }
     kGoogleEinrichten();
   };
+  if ($("#k-gplus")) $("#k-gplus").onclick = () => kGoogleEinrichten();
   el.querySelectorAll(".k-chip").forEach((c) => c.onclick = () => { K.filter[c.dataset.f] = !K.filter[c.dataset.f]; localStorage.setItem("kFilter", JSON.stringify(K.filter)); kalender(el); });
   el.querySelectorAll(".k-tag").forEach((t) => {
     t.onclick = (e) => {
@@ -131,7 +136,7 @@ function kAgenda(nachTag, stunden) {
   const zeiten = ((typeof Z !== "undefined" && Z.zeiten) || []).filter((z) => iso(new Date(z.beginn)) === K.tag);
   box.innerHTML = `<div class="k-akopf"><div><b>${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}</b><div class="meta">${tageText(d)}</div></div>
       <button class="btn klein" id="k-plus">＋ To-do</button></div>
-    ${l.map((x, i) => `<div class="k-azeile" data-i="${i}"><span class="k-strich" style="background:${K_ARTEN[x.art][1]}"></span><div><div>${esc(x.text)}</div><small>${esc(x.u)}</small></div></div>`).join("")
+    ${l.map((x, i) => `<div class="k-azeile" data-i="${i}"><span class="k-strich" style="background:${x.farbe || K_ARTEN[x.art][1]}"></span><div><div>${esc(x.text)}</div><small>${esc(x.u)}</small></div></div>`).join("")
       || `<div class="meta" style="padding:14px 0">Keine Termine. Doppelklick auf einen Tag legt ein To-do an.</div>`}
     ${zeiten.length ? `<div class="k-ztitel">Erfasste Zeit · ${zStd(stunden[K.tag] || 0)} Std.</div>${zeiten.map((z) => `<div class="k-zzeile" data-z="${esc(z.id)}"><span>${zUhrzeit(z.beginn)}–${z.ende ? zUhrzeit(z.ende) : "läuft"}</span><span>${esc(z.projekt || z.beschreibung || "")}</span></div>`).join("")}` : ""}`;
   box.querySelectorAll(".k-azeile").forEach((r) => r.onclick = () => l[+r.dataset.i].los());
@@ -166,24 +171,38 @@ async function kVerschieben(z, tag) {
 }
 
 function kGoogleEinrichten() {
-  dialog(`<h2>Google Kalender anzeigen</h2>
-    <p>Deine Google-Termine erscheinen dann hier im Kalender (nur lesen, in Google änderst du sie wie gewohnt).</p>
+  const da = !!(S.einst && S.einst.gkal_url);
+  const liste = ((K.google && K.google.kalender) || []).map((k, i) =>
+    `<li><span class="k-strich" style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${K_GFARBEN[i % K_GFARBEN.length]}"></span> ${esc(k.name)}${k.fehler ? " (lädt nicht)" : ""}</li>`).join("");
+  dialog(`<h2>${da ? "Weiteren Google Kalender hinzufügen" : "Google Kalender anzeigen"}</h2>
+    ${da ? `<p>Schon verbunden:</p><ul>${liste || `<li>${esc(S.einst.gkal_anzahl || "1")} Kalender</li>`}</ul>` : `<p>Deine Google-Termine erscheinen dann hier im Kalender (nur lesen, in Google änderst du sie wie gewohnt).</p>`}
     <ol><li>Am PC <a href="https://calendar.google.com/calendar/r/settings" target="_blank" rel="noopener">Google Kalender → Einstellungen</a> öffnen.</li>
-      <li>Links unter „Einstellungen für meine Kalender“ deinen Kalender anklicken.</li>
+      <li>Links unter „Einstellungen für meine Kalender“ den Kalender anklicken${da ? ", der noch fehlt" : ""}.</li>
       <li>Ganz unten bei <b>„Privatadresse im iCal-Format“</b> auf Kopieren klicken.</li>
       <li>Die Adresse hier einfügen und speichern.</li></ol>
     <div class="feld"><label>Privatadresse im iCal-Format (mehrere Kalender: je eine Zeile)</label><textarea id="gk-url" rows="3" placeholder="https://calendar.google.com/calendar/ical/…/private-…/basic.ics"></textarea></div>
     <p class="hinweis">Die Adresse ist wie ein Passwort: Wer sie kennt, sieht deine Termine. Sie wird nur auf deinem Server gespeichert und nicht wieder angezeigt.</p>
-    <div class="knoepfe"><button class="btn haupt" id="gk-ok">Speichern</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    <div class="knoepfe"><button class="btn haupt" id="gk-ok">${da ? "Hinzufügen" : "Speichern"}</button>
+      ${da ? `<button class="btn" id="gk-weg" title="Alle Google Kalender trennen">Alle trennen</button>` : ""}<button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    const fertig = async (text) => {
+      hg.remove(); toast(text);
+      await kGoogleLaden(true);
+      if (S.reiter === "kalender") kalender($("#inhalt"));
+      if (K.google && K.google.eingerichtet)
+        toast(K.google.fehler && K.google.fehler.length ? "Konnte nicht laden: " + K.google.fehler.join(", ") : `${K.google.termine.length} Termine aus ${(K.google.kalender || []).length} Google Kalender${(K.google.kalender || []).length === 1 ? "" : "n"} geladen.`, 5000);
+    };
     $("#gk-ok", hg).onclick = async () => {
       const u = $("#gk-url", hg).value.trim();
       if (!/https:\/\/|webcal:/.test(u)) return toast("Bitte die Adresse einfügen (beginnt mit https://)");
-      await speichere("/einstellungen", "PUT", { gkal_url: u });
+      await speichere("/einstellungen", "PUT", da ? { gkal_dazu: u } : { gkal_url: u });
       S.einst.gkal_url = "(hinterlegt)";
-      hg.remove(); toast("Lade Google Kalender …");
-      await kGoogleLaden(true);
-      if (S.reiter === "kalender") kalender($("#inhalt"));
-      toast(K.google.fehler && K.google.fehler.length ? "Konnte nicht laden: " + K.google.fehler.join(", ") : `${K.google.termine.length} Termine aus Google geladen.`, 5000);
+      await fertig("Lade Google Kalender …");
+    };
+    if ($("#gk-weg", hg)) $("#gk-weg", hg).onclick = async () => {
+      if (!confirm("Alle Google Kalender aus dem Auftragsmanager entfernen? (In Google bleibt alles.)")) return;
+      await speichere("/einstellungen", "PUT", { gkal_url: "" });
+      delete S.einst.gkal_url; K.google = { eingerichtet: false, termine: [] };
+      await fertig("Google Kalender getrennt.");
     };
   });
 }

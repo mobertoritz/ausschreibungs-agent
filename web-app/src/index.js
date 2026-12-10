@@ -150,7 +150,14 @@ async function api(request, env, url) {
   }
   if (pfad === "/gkalender" && m === "GET") return json(await googleKalender(env, url.searchParams.get("neu") === "1"));
   if (pfad === "/einstellungen" && m === "PUT") {
-    if (body && body.gkal_url === "(hinterlegt)") delete body.gkal_url;
+    if (body && String(body.gkal_url || "").startsWith("(hinterlegt")) delete body.gkal_url;
+    if (body && body.gkal_dazu) { // weiteren Google-Kalender anhängen, ohne die alten Adressen neu einzugeben
+      const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='gkal_url'").first();
+      const alt = ((r && r.wert) || "").split(/\s+/).filter(Boolean);
+      for (const u of String(body.gkal_dazu).split(/\s+/).filter(Boolean)) if (!alt.includes(u)) alt.push(u);
+      body.gkal_url = alt.join("\n");
+    }
+    if (body) delete body.gkal_dazu;
     await env.DB.batch(Object.entries(body || {}).map(([k, v]) =>
       env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES (?,?)").bind(k, String(v ?? ""))));
     return json({ ok: true });
@@ -183,7 +190,10 @@ async function alles(env) {
   }));
   const bueros = b.results.map((r) => ({ ...r, herkunft: JSON.parse(r.herkunft || "[]"), verlauf: JSON.parse(r.verlauf || "[]") }));
   const einstellungen = Object.fromEntries(e.results.map((r) => [r.schluessel, r.wert]));
-  if (einstellungen.gkal_url) einstellungen.gkal_url = "(hinterlegt)"; // private Kalender-Adresse nicht ans Gerät geben
+  if (einstellungen.gkal_url) { // private Kalender-Adressen nicht ans Gerät geben, nur die Anzahl
+    einstellungen.gkal_anzahl = String(einstellungen.gkal_url.split(/\s+/).filter(Boolean).length);
+    einstellungen.gkal_url = "(hinterlegt)";
+  }
   return { treffer, bueros, einstellungen };
 }
 
@@ -456,16 +466,20 @@ async function googleKalender(env, neu) {
   if (!urls.length) return { eingerichtet: false, termine: [] };
   if (!neu && gkCache && gkCache.quelle === quelle && Date.now() - gkCache.zeit < 15 * 60e3) return gkCache.daten;
   const von = new Date(Date.now() - 60 * 864e5), bis = new Date(Date.now() + 400 * 864e5);
-  const termine = [], fehler = [];
-  for (const u of urls) {
+  const termine = [], fehler = [], kalender = [];
+  for (const [k, u] of urls.entries()) {
+    kalender.push({ name: "Kalender " + (k + 1) });
     try {
       const r = await fetch(u, { headers: { "User-Agent": "Auftragsmanager" } });
       if (!r.ok) throw new Error("HTTP " + r.status);
-      termine.push(...icsTermine(await r.text(), von, bis));
-    } catch (e) { fehler.push(String(e.message || e)); }
+      const text = await r.text();
+      const n = /^X-WR-CALNAME:(.*)$/m.exec(text);
+      if (n && n[1].trim()) kalender[k].name = icsText(n[1].trim());
+      termine.push(...icsTermine(text, von, bis).map((t) => ({ ...t, k })));
+    } catch (e) { kalender[k].fehler = true; fehler.push(kalender[k].name + ": " + String(e.message || e)); }
   }
   termine.sort((a, b) => a.beginn.localeCompare(b.beginn));
-  const daten = { eingerichtet: true, termine, fehler, stand: jetzt() };
+  const daten = { eingerichtet: true, termine, kalender, fehler, stand: jetzt() };
   if (!fehler.length) gkCache = { quelle, zeit: Date.now(), daten };
   return daten;
 }
