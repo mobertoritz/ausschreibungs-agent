@@ -224,7 +224,9 @@ open(os.path.join(ziel, 'staedte.html'), 'w', encoding='utf-8').write(uebersicht
 heute = date.today().isoformat()
 haupt = ['', 'staedte.html', 'heizlast-rechner.html', 'jaz-rechner.html', 'hydraulischer-abgleich.html',
          'heizflaechen-auslegung.html', 'waermepumpen.html', 'energieausweis.html', 'blog.html',
-         'blog-geg-reform-2026.html', 'datenschutz.html']
+         'blog-geg-reform-2026.html', 'datenschutz.html',
+         'ratgeber-heizlastberechnung-din-en-12831.html', 'ratgeber-waermepumpe-altbau-heizlast.html',
+         'ratgeber-foerderung-waermepumpe-2026.html', 'ratgeber-gebaeudemodernisierungsgesetz-2026.html', 'ratgeber-heizlast-neubau.html']
 haupt = [h for h in haupt if h == '' or h == 'staedte.html' or os.path.exists(os.path.join(quelle, h))]
 zeilen = [f'  <url><loc>{BASIS}{h}</loc><lastmod>{heute}</lastmod></url>' for h in haupt]
 zeilen += [f'  <url><loc>{BASIS}{d}</loc><lastmod>{heute}</lastmod></url>' for d in sorted(seiten)]

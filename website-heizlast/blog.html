@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Blog – Neuerungen in der Heizungstechnik | Heizlast-Profi.de</title>
+  <link rel="canonical" href="https://www.heizlast-profi.de/blog.html"/>
+  <meta name="description" content="Aktuelle Beiträge zu technischen Neuerungen in der Heizungstechnik: Wärmepumpen, Kältemittel, smarte Steuerung und Effizienztrends."/>
+  <link rel="icon" type="image/png" href="logo.png"/>
+  <link href="fonts.css" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--navy:#0f1e33;--green:#2a8c3f;--green2:#4caf65;--orange:#f5a623;--cream:#faf8f4;--warm:#f2efe9;--border:#e2ddd6;--muted:#7a7570}
+    html{scroll-behavior:smooth}
+    body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--navy)}
+    a{text-decoration:none;color:inherit}
+
+    nav{position:sticky;top:0;z-index:100;background:rgba(250,248,244,.97);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 5%;height:72px;display:flex;align-items:center;justify-content:space-between}
+    .nav-logo{display:flex;align-items:center;gap:.7rem}
+    .nav-logo img{height:42px}
+    .nav-logo-text{font-weight:600;font-size:1.1rem}
+    .nblue{color:var(--navy)}.ngreen{color:var(--green2)}
+    .nav-back{color:var(--muted);font-size:.85rem;transition:color .2s}
+    .nav-back:hover{color:var(--navy)}
+
+    .hdr{background:var(--navy);padding:4rem 5% 3rem;position:relative;overflow:hidden}
+    .hdr::before{content:'';position:absolute;top:-60px;right:-60px;width:280px;height:280px;background:radial-gradient(circle,rgba(76,175,101,.15) 0%,transparent 70%)}
+    .hdr-inner{max-width:860px;margin:0 auto;position:relative;z-index:1}
+    .eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green2);margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem}
+    .eyebrow::before{content:'';width:24px;height:1px;background:var(--green2)}
+    .hdr h1{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:clamp(2rem,5vw,3.2rem);color:white;line-height:1.15;margin-bottom:.8rem}
+    .hdr h1 em{font-style:italic;color:var(--orange)}
+    .hdr p{color:rgba(255,255,255,.55);font-size:.92rem;font-weight:300;max-width:540px;line-height:1.7}
+
+    main{max-width:860px;margin:0 auto;padding:3rem 5% 5rem}
+
+    .page{display:none}
+    .page.active{display:block}
+
+    .post{background:white;border:1px solid var(--border);border-radius:14px;padding:2.2rem 2.5rem;margin-bottom:1.5rem;box-shadow:0 4px 20px rgba(0,0,0,.06);transition:box-shadow .2s,transform .2s;cursor:pointer}
+    .post:hover{box-shadow:0 12px 36px rgba(0,0,0,.12);transform:translateY(-2px)}
+    .post-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+    .post-cat{display:inline-flex;align-items:center;gap:.4rem;background:var(--warm);border:1px solid var(--border);color:var(--muted);padding:.2rem .8rem;border-radius:999px;font-size:.7rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+    .post-date{font-size:.75rem;color:var(--muted)}
+    .post h2{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.55rem;color:var(--navy);line-height:1.2;margin-bottom:.9rem}
+    .post h2 em{font-style:italic;color:var(--orange)}
+    .post-body{color:var(--muted);font-size:.93rem;font-weight:300;line-height:1.8}
+    .post-body strong{color:var(--navy);font-weight:500}
+    .post-divider{display:flex;align-items:center;justify-content:space-between;margin-top:1.3rem;padding-top:1.2rem;border-top:1px solid var(--border)}
+    .post-divider-left{display:flex;align-items:center;gap:1rem}
+    .post-icon{font-size:1.5rem}
+    .post-read{font-size:.75rem;color:var(--muted)}
+    .post-cta{font-size:.78rem;color:var(--green);font-weight:500;display:inline-flex;align-items:center;gap:.3rem;transition:gap .2s}
+    .post:hover .post-cta{gap:.6rem}
+
+    .pagination{display:flex;align-items:center;justify-content:center;gap:1rem;margin-top:2.5rem}
+    .page-btn{display:flex;align-items:center;gap:.5rem;background:var(--navy);color:white;border:none;padding:.8rem 1.8rem;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:500;cursor:pointer;transition:background .2s,transform .2s}
+    .page-btn:hover{background:#1e6fb5;transform:translateY(-1px)}
+    .page-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;transform:none}
+    .page-indicator{font-size:.82rem;color:var(--muted);background:var(--warm);border:1px solid var(--border);padding:.5rem 1.2rem;border-radius:8px}
+
+    .cta-strip{background:var(--navy);border-radius:12px;padding:2rem 2.5rem;margin-top:3rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;box-shadow:0 8px 32px rgba(0,0,0,.15)}
+    .cta-strip h3{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:1.5rem;color:white}
+    .cta-strip p{color:rgba(255,255,255,.55);font-size:.85rem;font-weight:300;margin-top:.2rem}
+    .btn-orange{display:inline-flex;align-items:center;gap:.5rem;background:var(--orange);color:var(--navy);font-weight:700;font-size:.85rem;padding:.8rem 1.6rem;border-radius:8px;transition:opacity .2s;white-space:nowrap}
+    .btn-orange:hover{opacity:.85}
+
+    footer{background:var(--navy);padding:2rem 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-top:4rem}
+    footer p{color:rgba(255,255,255,.35);font-size:.8rem}
+    footer a{color:rgba(255,255,255,.35)}
+    footer a:hover{color:rgba(255,255,255,.7)}
+
+    /* ===== MODAL ===== */
+    .modal-overlay{position:fixed;inset:0;background:rgba(15,30,51,.65);backdrop-filter:blur(6px);z-index:1000;display:none;align-items:flex-start;justify-content:center;padding:2rem 1rem;overflow-y:auto;animation:fadeIn .25s ease}
+    .modal-overlay.open{display:flex}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+    .modal{background:var(--cream);max-width:780px;width:100%;border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.4);overflow:hidden;position:relative;animation:slideUp .35s ease;margin:auto}
+    .modal-close{position:absolute;top:1.1rem;right:1.1rem;background:rgba(255,255,255,.92);border:1px solid var(--border);width:38px;height:38px;border-radius:50%;font-size:1.2rem;color:var(--navy);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;transition:all .2s}
+    .modal-close:hover{background:white;transform:rotate(90deg)}
+
+    .modal-hero{background:var(--navy);padding:2.5rem 2.8rem 2rem;position:relative;overflow:hidden}
+    .modal-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(76,175,101,.15) 0%,transparent 70%)}
+    .modal-cat{display:inline-flex;align-items:center;gap:.4rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:var(--green2);padding:.25rem .9rem;border-radius:999px;font-size:.7rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1.1rem;position:relative;z-index:1}
+    .modal-hero h1{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:clamp(1.8rem,4vw,2.6rem);color:white;line-height:1.2;margin-bottom:.8rem;position:relative;z-index:1}
+    .modal-hero h1 em{font-style:italic;color:var(--orange)}
+    .modal-meta{display:flex;gap:1.5rem;flex-wrap:wrap;color:rgba(255,255,255,.55);font-size:.78rem;position:relative;z-index:1}
+
+    .modal-content{padding:2.5rem 2.8rem 2rem;line-height:1.85;color:#2a3340;font-size:.97rem;font-weight:300}
+    .modal-content p{margin-bottom:1.2rem}
+    .modal-content h3{font-family:'Cormorant Garamond',serif;font-weight:400;color:var(--navy);font-size:1.35rem;margin:2rem 0 .9rem;padding-bottom:.4rem;border-bottom:1px solid var(--border)}
+    .modal-content h3:first-child{margin-top:0}
+    .modal-content strong{color:var(--navy);font-weight:500}
+    .modal-content ul{margin:.5rem 0 1.4rem 1.4rem}
+    .modal-content li{margin-bottom:.5rem}
+    .modal-content blockquote{background:var(--warm);border-left:3px solid var(--orange);padding:1rem 1.3rem;margin:1.3rem 0;font-style:italic;color:var(--navy);border-radius:0 8px 8px 0;font-size:.94rem}
+    .modal-content .info-box{background:#eef4fa;border-left:3px solid var(--green2);padding:1rem 1.3rem;margin:1.3rem 0;border-radius:0 8px 8px 0;font-size:.92rem;color:var(--navy)}
+    .modal-content .info-box strong{color:var(--navy)}
+
+    .modal-footer{padding:1.5rem 2.8rem 2rem;background:white;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+    .modal-footer-text{font-size:.82rem;color:var(--muted)}
+    .modal-cta{display:inline-flex;align-items:center;gap:.5rem;background:var(--orange);color:var(--navy);font-weight:600;font-size:.85rem;padding:.7rem 1.4rem;border-radius:8px;transition:opacity .2s;white-space:nowrap}
+    .modal-cta:hover{opacity:.85}
+
+    @media(max-width:600px){
+      .post{padding:1.5rem}
+      .cta-strip{flex-direction:column}
+      .post-top{flex-direction:column;align-items:flex-start;gap:.4rem}
+      .modal-overlay{padding:1rem .6rem}
+      .modal-hero,.modal-content,.modal-footer{padding-left:1.4rem;padding-right:1.4rem}
+      .modal-hero{padding-top:2rem;padding-bottom:1.4rem}
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <img src="logo.png" alt="Heizlast-Profi Logo"/>
+    <div class="nav-logo-text"><span class="nblue">heizlast-</span><span class="ngreen">profi</span><span class="nblue">.de</span></div>
+  </a>
+  <a href="index.html" class="nav-back">← Startseite</a>
+</nav>
+
+<div class="hdr">
+  <div class="hdr-inner">
+    <div class="eyebrow">Fachwissen</div>
+    <h1>Neuerungen in der<br/><em>Heizungstechnik</em></h1>
+    <p>Aktuelle technische Entwicklungen rund um Wärmepumpen, smarte Steuerung und effiziente Heizungssysteme – kurz und verständlich erklärt. Klicken Sie auf einen Beitrag für die ausführliche Version.</p>
+  </div>
+</div>
+
+<main>
+
+  <!-- ratgeber-uebersicht -->
+  <section style="margin-bottom:2.5rem">
+    <h2 style="font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.8rem;color:#0f1e33;margin-bottom:1rem">Ratgeber</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem"><a href="ratgeber-heizlastberechnung-din-en-12831.html" style="display:block;background:white;border:1px solid #e2ddd6;border-radius:10px;padding:1rem 1.2rem;color:#0f1e33"><strong style="display:block;font-weight:600;margin-bottom:.3rem">Heizlastberechnung nach DIN EN 12831</strong><span style="font-size:.85rem;color:#7a7570">Ablauf, Unterlagen, Raum- und Gebäudeheizlast, was im Ergebnis steht.</span></a><a href="ratgeber-waermepumpe-altbau-heizlast.html" style="display:block;background:white;border:1px solid #e2ddd6;border-radius:10px;padding:1rem 1.2rem;color:#0f1e33"><strong style="display:block;font-weight:600;margin-bottom:.3rem">Wärmepumpe im Altbau: erst die Heizlast</strong><span style="font-size:.85rem;color:#7a7570">Warum der alte Kessel kein Maßstab ist und wie man Heizkörper prüft.</span></a><a href="ratgeber-foerderung-waermepumpe-2026.html" style="display:block;background:white;border:1px solid #e2ddd6;border-radius:10px;padding:1rem 1.2rem;color:#0f1e33"><strong style="display:block;font-weight:600;margin-bottom:.3rem">Förderung Wärmepumpe 2026 (KfW 458)</strong><span style="font-size:.85rem;color:#7a7570">Fördersätze, Höchstbeträge und Voraussetzungen nach Stand der KfW.</span></a><a href="ratgeber-gebaeudemodernisierungsgesetz-2026.html" style="display:block;background:white;border:1px solid #e2ddd6;border-radius:10px;padding:1rem 1.2rem;color:#0f1e33"><strong style="display:block;font-weight:600;margin-bottom:.3rem">Gebäudemodernisierungsgesetz 2026</strong><span style="font-size:.85rem;color:#7a7570">65-%-Regel entfallen, Biotreppe, was für die Planung bleibt.</span></a><a href="ratgeber-heizlast-neubau.html" style="display:block;background:white;border:1px solid #e2ddd6;border-radius:10px;padding:1rem 1.2rem;color:#0f1e33"><strong style="display:block;font-weight:600;margin-bottom:.3rem">Heizlast im Neubau</strong><span style="font-size:.85rem;color:#7a7570">Kleine Heizlast, große Wirkung von Lüftung und Glasflächen.</span></a><a href="blog-geg-reform-2026.html" style="display:block;background:white;border:1px solid #e2ddd6;border-radius:10px;padding:1rem 1.2rem;color:#0f1e33"><strong style="display:block;font-weight:600;margin-bottom:.3rem">GEG Reform 2026 (Mai)</strong><span style="font-size:.85rem;color:#7a7570">Unser Beitrag zur geplanten Reform, vor Inkrafttreten.</span></a></div>
+  </section>
+
+
+  <!-- PAGE 1 -->
+  <div class="page active" id="page1">
+
+    <article class="post" onclick="openArticle('r290')">
+      <div class="post-top">
+        <span class="post-cat">🌿 Kältemittel</span>
+        <span class="post-date">Mai 2026</span>
+      </div>
+      <h2>R290 – Propan als <em>Kältemittel der Zukunft</em></h2>
+      <div class="post-body">
+        Immer mehr Hersteller stellen ihre Wärmepumpen auf das natürliche Kältemittel <strong>R290 (Propan)</strong> um – darunter Viessmann, Vaillant und Bosch. Propan hat einen globalen Erwärmungspotenzial-Wert (GWP) von nur 3, während synthetische Kältemittel wie R410A auf über 2.000 kommen. Die neue <strong>EU-F-Gas-Verordnung</strong> schränkt synthetische Kältemittel ab 2025 schrittweise ein und macht natürliche Alternativen zur Pflicht. R290-Anlagen arbeiten bei niedrigen Außentemperaturen oft effizienter als ältere Kältemittelvarianten. Zudem erhalten Wärmepumpen mit natürlichem Kältemittel beim BAFA-Antrag einen <strong>zusätzlichen Effizienzbonus von 5 %</strong>. Der einzige Unterschied für den Nutzer: Installateure brauchen eine spezielle Zertifizierung für die Handhabung brennbarer Kältemittel.
+      </div>
+      <div class="post-divider">
+        <div class="post-divider-left">
+          <span class="post-icon">🌿</span>
+          <span class="post-read">⏱ ca. 2 Min. Lesezeit</span>
+        </div>
+        <span class="post-cta">Ganzen Artikel lesen →</span>
+      </div>
+    </article>
+
+    <article class="post" onclick="openArticle('sgready')">
+      <div class="post-top">
+        <span class="post-cat">⚡ Smart Home</span>
+        <span class="post-date">April 2026</span>
+      </div>
+      <h2>SG-Ready: Wie Wärmepumpen mit dem <em>Stromnetz kommunizieren</em></h2>
+      <div class="post-body">
+        Das <strong>SG-Ready-Label</strong> kennzeichnet Wärmepumpen, die netzdienlich steuerbar sind – also auf günstige Strompreise oder Überschussstrom aus Photovoltaikanlagen reagieren können. Über zwei Steuerkontakte teilt das Netz oder die Haussteuerung der Wärmepumpe mit, ob günstiger Strom verfügbar ist. Die Anlage erhöht dann ihre Leistung und speichert Wärme im Pufferspeicher oder Estrich. <strong>Kombiniert mit einem dynamischen Stromtarif</strong> lassen sich die Betriebskosten damit je nach Nutzung deutlich senken. Hersteller wie Stiebel Eltron und Daikin bieten bereits vollständig app-integrierte Lösungen, die Wetterdaten, Strompreise und Solarprognosen automatisch verarbeiten. SG-Ready ist heute bei allen neu installierten Wärmepumpen in Deutschland de-facto Standard und wird mittelfristig zur Zertifizierungspflicht erwartet.
+      </div>
+      <div class="post-divider">
+        <div class="post-divider-left">
+          <span class="post-icon">⚡</span>
+          <span class="post-read">⏱ ca. 2 Min. Lesezeit</span>
+        </div>
+        <span class="post-cta">Ganzen Artikel lesen →</span>
+      </div>
+    </article>
+
+    <article class="post" onclick="openArticle('inverter')">
+      <div class="post-top">
+        <span class="post-cat">🔧 Anlagentechnik</span>
+        <span class="post-date">April 2026</span>
+      </div>
+      <h2>Invertertechnologie: Warum <em>modulierende Wärmepumpen</em> effizienter sind</h2>
+      <div class="post-body">
+        Ältere Wärmepumpen arbeiteten nach dem Ein-Aus-Prinzip: volle Leistung oder gar nichts. Moderne <strong>Inverter-Wärmepumpen</strong> passen ihre Kompressorleistung stufenlos zwischen 15 % und 100 % an den tatsächlichen Wärmebedarf an. Das reduziert das häufige An- und Abschalten erheblich, was sowohl die Effizienz steigert als auch den Verschleiß am Kompressor senkt. Bei typischen Einfamilienhäusern läuft die Wärmepumpe an milden Tagen im Winter mit nur 20–30 % Leistung – kontinuierlich und sehr leise. <strong>Die Lebensdauer steigt</strong>, weil der Kompressor deutlich seltener unter Volllast arbeitet. Alle namhaften Hersteller setzen heute ausschließlich auf Invertertechnologie; Festdrehzahl-Kompressoren sind im Neubausegment praktisch nicht mehr erhältlich.
+      </div>
+      <div class="post-divider">
+        <div class="post-divider-left">
+          <span class="post-icon">🔧</span>
+          <span class="post-read">⏱ ca. 2 Min. Lesezeit</span>
+        </div>
+        <span class="post-cta">Ganzen Artikel lesen →</span>
+      </div>
+    </article>
+
+  </div>
+
+  <!-- PAGE 2 -->
+  <div class="page" id="page2">
+
+    <article class="post" onclick="openArticle('hochtemp')">
+      <div class="post-top">
+        <span class="post-cat">🌡️ Effizienz</span>
+        <span class="post-date">März 2026</span>
+      </div>
+      <h2>Hochtemperatur-Wärmepumpen: <em>Bis 75 °C für den Altbau</em></h2>
+      <div class="post-body">
+        Lange galt das Vorurteil, Wärmepumpen seien nur für gut gedämmte Neubauten mit Fußbodenheizung geeignet. Neue <strong>Hochtemperatur-Wärmepumpen</strong> von Herstellern wie Bosch, Panasonic und Viessmann liefern heute Vorlauftemperaturen bis zu <strong>75 °C</strong> – ohne elektrischen Zusatzheizstab. Damit lassen sie sich direkt an bestehende Heizkörpersysteme anschließen, ohne dass eine Sanierung des Gebäudes oder ein Austausch der Heizflächen nötig wäre. Der Wirkungsgrad sinkt bei höheren Temperaturen zwar etwas, aber moderne Kältemittel und optimierte Wärmetauscher halten die JAZ auch bei 65–70 °C Vorlauf noch auf einem wirtschaftlich sinnvollen Niveau. <strong>Entscheidend ist in jedem Fall eine korrekte Heizlastberechnung</strong>, damit die Anlage nicht überdimensioniert wird – denn eine zu groß gewählte Wärmepumpe taktet häufig und verliert damit genau die Effizienz, die man sich erhofft.
+      </div>
+      <div class="post-divider">
+        <div class="post-divider-left">
+          <span class="post-icon">🌡️</span>
+          <span class="post-read">⏱ ca. 2 Min. Lesezeit</span>
+        </div>
+        <span class="post-cta">Ganzen Artikel lesen →</span>
+      </div>
+    </article>
+
+    <article class="post" onclick="openArticle('hydraulisch')">
+      <div class="post-top">
+        <span class="post-cat">💧 Anlagentechnik</span>
+        <span class="post-date">März 2026</span>
+      </div>
+      <h2>Hydraulischer Abgleich 2.0: <em>Digitale Ventileinstellung per App</em></h2>
+      <div class="post-body">
+        Der hydraulische Abgleich war lange ein manueller, zeitaufwendiger Prozess: Heizungsbauer stellten jeden Heizkörper einzeln per Hand auf den berechneten Volumenstrom ein. Neue <strong>digitale Thermostatventile</strong> von Herstellern wie Danfoss und IMI Heimeier ermöglichen es, die Voreinstellwerte direkt per App oder Gebäudeautomation zu übertragen. Das spart nicht nur Zeit bei der Installation, sondern ermöglicht auch eine <strong>dynamische Nachjustierung</strong> im laufenden Betrieb – zum Beispiel wenn ein Raum seltener beheizt werden soll. Gekoppelt mit Raumthermostaten und einer lernenden Anlagensteuerung optimiert das System die Verteilung der Heizwärme automatisch. Die Grundlage bleibt jedoch dieselbe: Ohne eine präzise Heizlastberechnung nach DIN EN 12831 und einen korrekten Soll-Volumenstrom pro Heizkörper kann auch die beste digitale Steuerung die Anlage nicht optimal betreiben.
+      </div>
+      <div class="post-divider">
+        <div class="post-divider-left">
+          <span class="post-icon">💧</span>
+          <span class="post-read">⏱ ca. 2 Min. Lesezeit</span>
+        </div>
+        <span class="post-cta">Ganzen Artikel lesen →</span>
+      </div>
+    </article>
+
+    <article class="post" onclick="openArticle('estrich')">
+      <div class="post-top">
+        <span class="post-cat">🔋 Energiespeicher</span>
+        <span class="post-date">Februar 2026</span>
+      </div>
+      <h2>Thermische Aktivierung: Der <em>Estrich als kostenloser Wärmespeicher</em></h2>
+      <div class="post-body">
+        Eine der spannendsten Neuentwicklungen in der Gebäudetechnik ist die gezielte <strong>thermische Gebäudeaktivierung</strong>: Dabei wird der Estrich eines Gebäudes mit Fußbodenheizung als thermischer Speicher genutzt. Zu Zeiten günstigen Strompreises – zum Beispiel nachts oder bei PV-Überschuss – wird das Gebäude leicht überheizt und der Estrich lädt sich mit Wärme. Tagsüber gibt er diese Wärme langsam wieder ab, ohne dass die Wärmepumpe laufen muss. <strong>Moderne Gebäudesteuerungen</strong> kombinieren dabei Wetterprognosen, Strompreiskurven und das thermische Verhalten des Gebäudes zu einer vollautomatischen Strategie. Die Technologie ist nicht neu, aber durch smarte Stromtarife und günstigere Steuerungshardware wird sie für Einfamilienhäuser jetzt wirtschaftlich. Voraussetzung ist allerdings eine gut isolierte Gebäudehülle und ein präzise ausgelegtes Heizungssystem – sonst verpufft der gespeicherte Wärmevorrat zu schnell.
+      </div>
+      <div class="post-divider">
+        <div class="post-divider-left">
+          <span class="post-icon">🔋</span>
+          <span class="post-read">⏱ ca. 2 Min. Lesezeit</span>
+        </div>
+        <span class="post-cta">Ganzen Artikel lesen →</span>
+      </div>
+    </article>
+
+  </div>
+
+
+  <!-- PAGE 3 -->
+  <div class="page" id="page3">
+
+    <article class="post" onclick="openArticle('ki')">
+      <div class="post-top">
+        <span class="post-cat">🤖 KI & Steuerung</span>
+        <span class="post-date">Februar 2026</span>
+      </div>
+      <h2>KI-gestützte Heizungssteuerung: <em>Lernen statt Einstellen</em></h2>
+      <div class="post-body">
+        Japanische und koreanische Hersteller wie Mitsubishi und Panasonic integrieren zunehmend <strong>maschinelles Lernen</strong> in ihre Wärmepumpensteuerungen. Die Anlage beobachtet über mehrere Wochen das Heizverhalten des Gebäudes, die Reaktionszeiten einzelner Räume und das Nutzerverhalten – und optimiert daraus automatisch die Betriebsstrategie. So lernt das System etwa, wann morgens die Raumtemperatur ansteigen muss, damit sie pünktlich zum Aufwachen passt, ohne die Wärmepumpe unnötig früh hochzufahren. <strong>Predictive Heating</strong> nennt die Branche diesen Ansatz: Heizen auf Basis von Wettervorhersagen statt Ist-Temperaturen. Erste europäische Hersteller wie Viessmann greifen diese Entwicklung auf und binden Wetterdaten und Nutzungsprofile in ihre App-basierten Steuerungen ein. Das Ergebnis: geringerer Stromverbrauch bei gleichem Komfort, ohne dass der Nutzer manuell eingreifen muss.
+      </div>
+      <div class="post-divider">
+        <div class="post-divider-left">
+          <span class="post-icon">🤖</span>
+          <span class="post-read">⏱ ca. 2 Min. Lesezeit</span>
+        </div>
+        <span class="post-cta">Ganzen Artikel lesen →</span>
+      </div>
+    </article>
+
+    <article class="post" onclick="openArticle('abwasser')">
+      <div class="post-top">
+        <span class="post-cat">♻️ Wärmequellen</span>
+        <span class="post-date">Januar 2026</span>
+      </div>
+      <h2>Abwasserwärme als Energiequelle: <em>Wärme aus dem Abfluss</em></h2>
+      <div class="post-body">
+        Eine der ungewöhnlichsten technischen Neuerungen in der Heizungsbranche ist die Nutzung von <strong>Abwasserwärme</strong> als Wärmequelle für Wärmepumpen. Abwasser aus Haushalten hat ganzjährig eine Temperatur von 10 bis 20 °C – deutlich wärmer als Außenluft im Winter. Über einen Wärmetauscher im Abwasserkanal oder direkt am Hausanschluss wird diese Energie abgegriffen und der Wärmepumpe zugeführt. <strong>Die JAZ-Werte</strong> liegen dabei ähnlich wie bei Sole-Wasser-Wärmepumpen, also deutlich über Luft-Wasser-Systemen. Bislang war die Technologie vor allem für größere Wohngebäude und Quartierslösungen relevant. Durch kompaktere und günstigere Wärmetauscher-Module wird Abwasserwärme nun aber auch für Einfamilienhäuser mit eigenem Grundstücksanschluss zunehmend interessant. In der Schweiz und Österreich ist die Technologie bereits deutlich weiter verbreitet als in Deutschland.
+      </div>
+      <div class="post-divider">
+        <div class="post-divider-left">
+          <span class="post-icon">♻️</span>
+          <span class="post-read">⏱ ca. 2 Min. Lesezeit</span>
+        </div>
+        <span class="post-cta">Ganzen Artikel lesen →</span>
+      </div>
+    </article>
+
+  </div>
+
+  <!-- PAGINATION -->
+  <div class="pagination">
+    <button class="page-btn" id="prevBtn" onclick="changePage(-1)" disabled>← Neuere Beiträge</button>
+    <span class="page-indicator" id="pageIndicator">Seite 1 von 3</span>
+    <button class="page-btn" id="nextBtn" onclick="changePage(1)">Ältere Beiträge →</button>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-strip">
+    <div>
+      <h3>Heizlastberechnung nach DIN EN 12831</h3>
+      <p>Normgerecht · BAFA & KfW-konform · 48h Lieferzeit · ab 199 €</p>
+    </div>
+    <a href="index.html#kontakt" class="btn-orange">Jetzt anfragen →</a>
+  </div>
+
+</main>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeArticleOnBackdrop(event)">
+  <article class="modal" id="modal">
+    <button class="modal-close" onclick="closeArticle()" aria-label="Schließen">✕</button>
+    <div class="modal-hero">
+      <span class="modal-cat" id="modalCat"></span>
+      <h1 id="modalTitle"></h1>
+      <div class="modal-meta">
+        <span id="modalDate"></span>
+        <span id="modalReadtime"></span>
+      </div>
+    </div>
+    <div class="modal-content" id="modalContent"></div>
+    <div class="modal-footer">
+      <span class="modal-footer-text">Fragen zu diesem Thema?</span>
+      <a href="index.html#kontakt" class="modal-cta">Kontakt aufnehmen →</a>
+    </div>
+  </article>
+</div>
+
+<footer>
+  <p>© 2025 Heizlast-Profi.de · Moritz Eisbach · <a href="index.html#impressum">Impressum</a></p>
+  <p><a href="index.html#kontakt">info@heizlast-profi.de</a></p>
+</footer>
+
+<script>
+let current = 1;
+const total = 3;
+
+function changePage(dir) {
+  document.getElementById('page' + current).classList.remove('active');
+  current += dir;
+  document.getElementById('page' + current).classList.add('active');
+  document.getElementById('pageIndicator').textContent = 'Seite ' + current + ' von ' + total;
+  document.getElementById('prevBtn').disabled = current === 1;
+  document.getElementById('nextBtn').disabled = current === total;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== ARTIKEL-DATENBANK =====
+const ARTIKEL = {
+  r290: {
+    cat: '🌿 Kältemittel',
+    date: 'Mai 2026',
+    readtime: '⏱ ca. 6 Min. Lesezeit',
+    title: 'R290 – Propan als <em>Kältemittel der Zukunft</em>',
+    content: `
+      <h3>Warum natürliche Kältemittel jetzt kommen</h3>
+      <p>Wärmepumpen funktionieren nach dem gleichen Prinzip wie ein Kühlschrank – nur umgekehrt: Ein Kältemittel verdampft bei niedrigem Druck, nimmt dabei Wärme aus der Umgebung auf, wird komprimiert und gibt die Wärme dann bei höherem Druck an das Heizsystem ab. Welches Kältemittel dabei eingesetzt wird, hat enormen Einfluss auf Effizienz, Sicherheit und Umweltbilanz der Anlage.</p>
+      <p>Jahrzehntelang dominierten <strong>synthetische F-Gase</strong> wie R410A oder R32 den Markt. Sie sind nicht brennbar und chemisch stabil, haben aber einen erheblichen Nachteil: Sollten sie in die Atmosphäre entweichen, wirken sie als extrem starke Treibhausgase. Der GWP-Wert (Global Warming Potential) von R410A liegt bei etwa 2.088 – ein Kilogramm hat also die gleiche Klimawirkung wie über zwei Tonnen CO₂.</p>
+
+      <h3>R290 im Detail</h3>
+      <p>Propan (chemische Bezeichnung R290) ist ein natürlicher Kohlenwasserstoff mit einem GWP-Wert von gerade einmal <strong>3</strong>. Das ist ungefähr 700-mal klimafreundlicher als R410A. Gleichzeitig hat Propan thermodynamische Eigenschaften, die für Wärmepumpen sogar besser sind als die synthetischer Mittel:</p>
+      <ul>
+        <li>Hohe volumetrische Heizleistung – kompaktere Bauweise möglich</li>
+        <li>Sehr gute Effizienz bei hohen Vorlauftemperaturen (auch im Altbau)</li>
+        <li>Geringer Druck im System, damit weniger Belastung für Komponenten</li>
+        <li>Verträglich mit Standard-Schmierölen und gängigen Kupferleitungen</li>
+      </ul>
+
+      <h3>EU-F-Gas-Verordnung treibt den Wandel</h3>
+      <p>Die <strong>EU-F-Gas-Verordnung (517/2014, Novelle 2024)</strong> schreibt einen schrittweisen Ausstieg aus synthetischen Kältemitteln mit hohem GWP vor. Schon 2025 wird die zulässige Menge in Neuanlagen drastisch reduziert; bis 2030 sollen die Mengen um über 80 % gegenüber 2014 sinken. Hersteller, die sich nicht rechtzeitig umstellen, werden vom europäischen Markt verschwinden.</p>
+      <blockquote>Viessmann, Vaillant, Bosch, Wolf, Buderus und Stiebel Eltron haben mittlerweile R290-Modelle für Einfamilienhäuser im Programm – teilweise mit Vorlauftemperaturen bis 75 °C.</blockquote>
+
+      <h3>Förderbonus durch das BAFA</h3>
+      <p>Wer eine Wärmepumpe mit natürlichem Kältemittel (R290, R744 oder R717) installiert, erhält beim BAFA-Antrag im Rahmen der Bundesförderung für effiziente Gebäude einen <strong>zusätzlichen Effizienzbonus von 5 Prozentpunkten</strong>. Bei einer Förderung von 30 % wird daraus also 35 % – bei typischen Investitionskosten von 35.000 € macht das eine Differenz von 1.750 € aus.</p>
+
+      <h3>Was muss man als Hausbesitzer beachten?</h3>
+      <p>Propan ist <strong>brennbar</strong>. In den Mengen, die in einer Haushalts-Wärmepumpe verbaut sind (typisch 150–500 g, oft weniger als in einem Camping-Gasbrenner), ist die Gefahr im Normalbetrieb sehr gering – aber es gelten besondere Sicherheitsvorschriften. R290-Wärmepumpen werden fast ausschließlich als <strong>Außenaufstellung</strong> ausgeführt, sodass eventuelles Leckage-Gas ungefährlich ins Freie entweichen kann. Bei Innenaufstellung gibt es zusätzliche Anforderungen an die Raumlüftung.</p>
+      <div class="info-box"><strong>Hinweis:</strong> Installateure benötigen für R290 eine spezielle Zertifizierung nach Kategorie I (PED) und müssen die Anlage entsprechend abnehmen. Der Aufwand ist minimal, aber nicht jeder Heizungsbauer ist heute bereits zertifiziert. Bei der Auswahl unbedingt darauf achten.</div>
+
+      <h3>Fazit</h3>
+      <p>R290 ist nicht mehr Nischentechnologie, sondern wird in den nächsten Jahren zum neuen Standard. Wer 2026 eine neue Wärmepumpe plant, sollte synthetische Kältemittel nur noch in Ausnahmefällen einbauen lassen – sie werden zunehmend von Regulierung und Förderpolitik unter Druck gesetzt. Für Hausbesitzer ist die Umstellung weitgehend transparent: gleiche Anschlüsse, ähnliche Preisklasse, höhere Effizienz und besserer Förderzuschuss.</p>
+    `
+  },
+  sgready: {
+    cat: '⚡ Smart Home',
+    date: 'April 2026',
+    readtime: '⏱ ca. 5 Min. Lesezeit',
+    title: 'SG-Ready: Wie Wärmepumpen mit dem <em>Stromnetz kommunizieren</em>',
+    content: `
+      <h3>Was SG-Ready eigentlich bedeutet</h3>
+      <p>Das Kürzel <strong>SG-Ready</strong> steht für „Smart Grid Ready" und ist ein vom Bundesverband Wärmepumpe e.V. (BWP) eingeführtes Label. Es kennzeichnet Wärmepumpen, die aktiv mit dem Stromnetz oder einer übergeordneten Steuerung kommunizieren können – und ihre Betriebsweise dynamisch anpassen, je nachdem ob gerade viel oder wenig Strom verfügbar ist.</p>
+      <p>Technisch gesehen ist SG-Ready eine erstaunlich einfache Sache: Zwei Schaltkontakte am Wärmepumpenregler, die vier verschiedene Betriebszustände unterscheiden können – von „Sperrzeit" über Normalbetrieb bis hin zu „Einschaltempfehlung" und „verstärktem Betrieb".</p>
+
+      <h3>Die vier Betriebszustände</h3>
+      <ul>
+        <li><strong>Zustand 1 (Sperrzeit):</strong> Die Wärmepumpe ist für maximal zwei Stunden gesperrt. Wird vom Netzbetreiber bei Engpässen verwendet, ist aber heute eher selten.</li>
+        <li><strong>Zustand 2 (Normalbetrieb):</strong> Standardbetrieb nach den Werkseinstellungen.</li>
+        <li><strong>Zustand 3 (Einschaltempfehlung):</strong> Strom ist günstig oder PV-Überschuss vorhanden – die Wärmepumpe erhöht freiwillig die Soll-Temperatur und „lädt" thermisch.</li>
+        <li><strong>Zustand 4 (Anlaufbefehl):</strong> Die Wärmepumpe läuft mit maximaler Leistung, etwa um den Pufferspeicher voll aufzuheizen.</li>
+      </ul>
+
+      <h3>Was bringt das im Alltag?</h3>
+      <p>Der echte Nutzen entsteht durch die Kombination mit anderen Komponenten. Drei typische Szenarien:</p>
+      <p><strong>Eigenverbrauchsoptimierung mit PV-Anlage:</strong> Wenn die PV-Anlage mittags mehr Strom produziert als das Haus benötigt, schaltet der Energiemanager die Wärmepumpe in Zustand 3 oder 4. Statt den Strom für 8 ct/kWh ins Netz einzuspeisen, wird er für 28+ ct/kWh als Heizwärme „eingelagert" – meist im Pufferspeicher oder durch leichtes Überheizen des Estrichs.</p>
+      <p><strong>Dynamische Stromtarife:</strong> Tarife wie Tibber, Awattar oder Octopus richten sich nach dem Day-Ahead-Strompreis an der Börse. An manchen Tagen kostet Strom mittags nur 5 ct/kWh, abends aber 40 ct/kWh. Die Wärmepumpe heizt automatisch in den günstigen Phasen vor.</p>
+      <p><strong>Netzdienlicher Betrieb (§14a EnWG):</strong> Seit 2024 dürfen Netzbetreiber bei drohender Überlastung ferngesteuert große Verbraucher dimmen. Im Gegenzug gibt es <strong>reduzierte Netzentgelte</strong> – konkret etwa 150–190 € Ersparnis pro Jahr für ein typisches Einfamilienhaus.</p>
+
+      <div class="info-box"><strong>Beispielrechnung:</strong> Ein typisches Einfamilienhaus mit 8.000 kWh Stromverbrauch der Wärmepumpe spart durch dynamische Tarife oft 200–400 € pro Jahr. Mit PV-Eigenverbrauchsoptimierung kommen weitere 300–500 € dazu. Die Investition in einen kompatiblen Energiemanager (typisch 600–1.200 €) amortisiert sich damit in 1–2 Jahren.</div>
+
+      <h3>Welche Hersteller bieten SG-Ready an?</h3>
+      <p>Heute ist SG-Ready in Deutschland faktischer Standard bei allen Neuanlagen – kaum noch ein Modell, das es nicht hat. Voll integrierte App-Lösungen mit dynamischer Optimierung bieten besonders <strong>Stiebel Eltron</strong> (ISG plus), <strong>Daikin</strong> (Onecta), <strong>Viessmann</strong> (ViCare) und <strong>Vaillant</strong> (myVAILLANT). Drittanbieter-Energiemanager wie Solarwatt Manager, SMA Sunny Home Manager 2.0 oder Loxone integrieren mehrere Geräte herstellerübergreifend.</p>
+
+      <h3>Wohin geht die Reise?</h3>
+      <p>Mittelfristig wird SG-Ready durch das umfangreichere <strong>EEBus-Protokoll</strong> abgelöst, das standardisierte, herstellerübergreifende Kommunikation zwischen Wärmepumpe, Wallbox, Hausspeicher und PV ermöglicht. Bis dahin bleibt SG-Ready aber der robuste Mindeststandard – und sollte bei jeder Neuanschaffung selbstverständlich sein.</p>
+    `
+  },
+  inverter: {
+    cat: '🔧 Anlagentechnik',
+    date: 'April 2026',
+    readtime: '⏱ ca. 5 Min. Lesezeit',
+    title: 'Invertertechnologie: Warum <em>modulierende Wärmepumpen</em> effizienter sind',
+    content: `
+      <h3>Das Problem alter Wärmepumpen</h3>
+      <p>Frühe Wärmepumpen-Generationen kannten nur zwei Zustände: Volllast oder aus. Wenn der Pufferspeicher unter die untere Schalttemperatur fiel, startete die Anlage mit voller Leistung, lief 10–20 Minuten und schaltete dann wieder ab. Bei mildem Wetter im Frühjahr konnten so 20 bis 40 Startvorgänge pro Tag entstehen – mit massivem Verschleiß für den Kompressor und schlechter Effizienz bei jedem Kaltstart.</p>
+      <p>Dieses sogenannte <strong>Takten</strong> ist der größte Effizienz-Killer in der Wärmepumpentechnik. Jeder Startvorgang verbraucht zusätzlichen Strom, ohne sofort entsprechende Wärme zu liefern – das Kältemittel muss erst wieder den nötigen Druck aufbauen.</p>
+
+      <h3>Inverter: Variable Drehzahl, variable Leistung</h3>
+      <p>Ein <strong>Inverter</strong> ist im Kern eine Leistungselektronik, die die Drehzahl des Kompressors stufenlos regelt. Statt fester 3.000 Umdrehungen läuft der Kompressor je nach Wärmebedarf zwischen etwa 1.000 und 6.000 Umdrehungen. Damit kann die Wärmepumpe ihre Heizleistung typischerweise zwischen 15 % und 100 % der Nennleistung variieren – bei manchen Geräten sogar bis runter auf 10 %.</p>
+
+      <h3>Was bedeutet das im Betrieb?</h3>
+      <p>Stellen wir uns ein typisches Einfamilienhaus mit einer Heizlast von 8 kW vor. Eine Festdrehzahl-Wärmepumpe wäre auf diese 8 kW ausgelegt und müsste bei milden Außentemperaturen ständig an- und ausschalten, weil der tatsächliche Bedarf gerade vielleicht 2 kW beträgt. Eine moderne Inverter-Wärmepumpe regelt einfach auf 2 kW Leistung herunter und läuft kontinuierlich weiter.</p>
+      <blockquote>Bei einer Außentemperatur von 5 °C läuft eine moderne Wärmepumpe typischerweise mit nur 20–30 % ihrer Nennleistung – kontinuierlich und so leise, dass man sie kaum hört.</blockquote>
+
+      <h3>Konkrete Vorteile</h3>
+      <ul>
+        <li><strong>Höhere JAZ:</strong> Studien des Fraunhofer ISE zeigen, dass gut ausgelegte Inverter-Wärmepumpen Jahresarbeitszahlen von 4,5–5,2 erreichen – Festdrehzahl-Modelle kamen selten über 3,8.</li>
+        <li><strong>Längere Lebensdauer:</strong> Statt 50.000 Startvorgängen in 15 Jahren absolviert eine modulierende Anlage oft nur ein Zehntel davon.</li>
+        <li><strong>Leiserer Betrieb:</strong> Bei reduzierter Drehzahl arbeitet der Kompressor mit deutlich geringerer Geräuschemission. Im Teillastbereich kommen viele Geräte unter 35 dB(A).</li>
+        <li><strong>Komfort:</strong> Die Raumtemperatur bleibt konstanter, weil die Heizung kontinuierlich „mitatmet" statt in Sprüngen zu reagieren.</li>
+      </ul>
+
+      <h3>Die Kehrseite: Falsche Auslegung killt Inverter-Vorteile</h3>
+      <p>Hier kommt eine oft unterschätzte Wahrheit ins Spiel: Auch eine Inverter-Wärmepumpe kann takten, wenn sie deutlich zu groß ausgelegt ist. Beträgt die Modulationsgrenze etwa 30 % von 16 kW (also 4,8 kW), aber das Haus braucht bei +10 °C nur 1,5 kW, dann schaltet die Anlage trotzdem ab und an.</p>
+      <div class="info-box"><strong>Praxistipp:</strong> Eine Inverter-Wärmepumpe sollte nicht „mit Reserve" ausgelegt werden. Im Gegenteil – sie sollte exakt auf die berechnete Heizlast passen, idealerweise leicht knapp. Die Modulation deckt Spitzenlasten zuverlässig ab. Eine 12-kW-Anlage statt 8 kW ist nicht „sicherer", sondern ineffizienter.</div>
+
+      <h3>Stand der Technik 2026</h3>
+      <p>Festdrehzahl-Wärmepumpen sind im Wohngebäudesegment praktisch nicht mehr erhältlich. Alle namhaften Hersteller setzen ausschließlich auf Inverter-Technik. Der Aufpreis gegenüber alten Festdrehzahl-Modellen hat sich längst durch Stückzahlen-Vorteile aufgelöst. Bei der Auswahl achtet man heute eher auf den <strong>Modulationsbereich</strong>: Geräte, die bis auf 15 % oder weniger modulieren können, sind klar vorzuziehen.</p>
+    `
+  },
+  hochtemp: {
+    cat: '🌡️ Effizienz',
+    date: 'März 2026',
+    readtime: '⏱ ca. 6 Min. Lesezeit',
+    title: 'Hochtemperatur-Wärmepumpen: <em>Bis 75 °C für den Altbau</em>',
+    content: `
+      <h3>Das Altbau-Vorurteil hat ausgedient</h3>
+      <p>Über Jahre hielt sich die hartnäckige Annahme: Wärmepumpen funktionieren nur in modernen, gut gedämmten Häusern mit Fußbodenheizung. Im unsanierten Altbau mit Heizkörpern? „Vergiss es, das wird teuer und ineffizient." Diese Aussage war einmal richtig – aber für 2026 ist sie nicht mehr aktuell.</p>
+      <p>Moderne <strong>Hochtemperatur-Wärmepumpen</strong> erreichen Vorlauftemperaturen von <strong>65 °C bis 75 °C</strong>, ohne dass dafür ein elektrischer Heizstab zugeschaltet werden muss. Damit lassen sich in den meisten Altbauten die bestehenden Heizkörper weiterverwenden.</p>
+
+      <h3>Wie funktioniert das technisch?</h3>
+      <p>Das Geheimnis liegt in der Kombination mehrerer Innovationen:</p>
+      <ul>
+        <li><strong>Kältemittel R290 (Propan)</strong> hat einen Siedepunkt und Druckbereich, der sich besonders gut für hohe Verflüssigungstemperaturen eignet.</li>
+        <li><strong>Optimierte Wärmetauscher</strong> mit höherer Übertragungsfläche reduzieren die nötige Temperaturdifferenz im System.</li>
+        <li><strong>Zweistufige Kompression</strong> oder verbesserte Scroll-/Rotationskompressoren halten den Wirkungsgrad auch bei hohen Vorlauftemperaturen aufrecht.</li>
+        <li><strong>Effiziente EC-Ventilatoren</strong> verbessern die Außenluftaufnahme und reduzieren Stromverbrauch.</li>
+      </ul>
+
+      <h3>Welche JAZ ist im Altbau realistisch?</h3>
+      <p>Klare Antwort: <strong>weniger als im Neubau</strong>, aber immer noch wirtschaftlich. Die Faustregel: Pro 5 °C höherer Vorlauftemperatur sinkt die Jahresarbeitszahl um etwa 0,3 bis 0,4 Punkte.</p>
+      <ul>
+        <li>Neubau mit Fußbodenheizung (35 °C VL): JAZ 4,5–5,0</li>
+        <li>Sanierter Altbau mit modernen Heizkörpern (45–55 °C VL): JAZ 3,5–4,0</li>
+        <li>Unsanierter Altbau mit alten Heizkörpern (60–70 °C VL): JAZ 2,8–3,3</li>
+      </ul>
+      <p>Selbst mit einer JAZ von 2,8 liegen die Heizkosten in den meisten Fällen unter denen einer Gas- oder Ölheizung – und die CO₂-Bilanz ist um ein Vielfaches besser, besonders mit Ökostromtarif oder PV-Eigenverbrauch.</p>
+
+      <h3>Hersteller-Übersicht 2026</h3>
+      <p>Folgende Hersteller bieten ausgereifte Hochtemperatur-Modelle für Einfamilienhäuser an:</p>
+      <ul>
+        <li><strong>Bosch Compress 7400i AW:</strong> bis 75 °C, R290, modular bis 17 kW</li>
+        <li><strong>Panasonic Aquarea L-Serie:</strong> bis 75 °C, R290, sehr leise</li>
+        <li><strong>Viessmann Vitocal 250-A:</strong> bis 70 °C, R290, mit ViCare-App</li>
+        <li><strong>Vaillant aroTHERM plus:</strong> bis 75 °C, R290</li>
+        <li><strong>Stiebel Eltron WPL-A HK:</strong> bis 75 °C, R290</li>
+        <li><strong>Daikin Altherma 3 H HT:</strong> bis 70 °C (mit R32), bewährtes Modell</li>
+      </ul>
+
+      <h3>Die wichtigste Voraussetzung: korrekte Heizlastberechnung</h3>
+      <p>Das größte Risiko bei der Wärmepumpen-Auslegung – besonders im Altbau – ist die <strong>Überdimensionierung</strong>. Viele alte Heizungen waren mit 24, 30 oder gar 40 kW gewaltig überdimensioniert. Wer einfach „äquivalent" eine ähnlich große Wärmepumpe einbaut, verschenkt Geld und Effizienz.</p>
+      <blockquote>Die tatsächliche Heizlast eines typischen unsanierten Einfamilienhauses aus den 1970er Jahren liegt bei 9–14 kW, nicht bei den oft installierten 25 kW.</blockquote>
+      <div class="info-box"><strong>Ohne saubere Heizlastberechnung nach DIN EN 12831</strong> wird auch eine Hochtemperatur-Wärmepumpe nicht effizient laufen. Eine zu große Anlage taktet, eine zu kleine schaltet bei Frost den Heizstab dazu (was teuer wird). Die Investition in eine professionelle Berechnung (typisch 199–499 €) ist gut investiert.</div>
+
+      <h3>Wann reicht eine normale Wärmepumpe?</h3>
+      <p>Wenn die Heizkörper im Altbau ausreichend dimensioniert sind oder sich an einigen kritischen Stellen austauschen lassen, kann oft auch eine Standard-Wärmepumpe mit 55 °C Vorlauftemperatur eingesetzt werden. Das ist meist die effizientere Option. Eine Hochtemperatur-Variante lohnt sich besonders dann, wenn keine Heizkörpertauschen möglich sind und das Gebäude eine sehr alte Bausubstanz hat.</p>
+    `
+  },
+  hydraulisch: {
+    cat: '💧 Anlagentechnik',
+    date: 'März 2026',
+    readtime: '⏱ ca. 5 Min. Lesezeit',
+    title: 'Hydraulischer Abgleich 2.0: <em>Digitale Ventileinstellung per App</em>',
+    content: `
+      <h3>Warum hydraulischer Abgleich wichtig ist</h3>
+      <p>In einem Heizungssystem teilt sich der Wasserstrom auf alle Heizkörper auf. Ohne Abgleich fließt das meiste Wasser durch die Heizkörper, die der Pumpe am nächsten liegen oder den geringsten Strömungswiderstand haben – während weiter entfernte Räume zu wenig Wärme bekommen. Das Resultat: das Wohnzimmer wird heiß, das hintere Schlafzimmer bleibt kalt. Bewohner drehen die nahen Thermostate runter und die Heizung höher – die Pumpe arbeitet ineffizient und der Stromverbrauch steigt.</p>
+      <p>Ein <strong>hydraulischer Abgleich nach Verfahren B (DIN EN 12831)</strong> sorgt dafür, dass jeder Heizkörper exakt den Volumenstrom bekommt, den er für seine Raumheizlast benötigt. Die Folgen: 5–15 % geringerer Energieverbrauch, gleichmäßigere Raumtemperaturen, leiserer Anlagenbetrieb.</p>
+
+      <h3>Der klassische Weg</h3>
+      <p>Bisher war der hydraulische Abgleich vor allem Handarbeit:</p>
+      <ul>
+        <li>Heizlast jedes Raumes berechnen</li>
+        <li>Heizkörperleistung gegenüberstellen</li>
+        <li>Notwendigen Volumenstrom pro Heizkörper ermitteln</li>
+        <li>Voreinstellwert am Thermostatventil suchen (Hersteller-Tabellen)</li>
+        <li>Per Hand am Ventil einstellen</li>
+        <li>Pumpenförderhöhe und Rücklauftemperatur prüfen</li>
+      </ul>
+      <p>Pro Heizkörper ungefähr 15–30 Minuten Aufwand. In einem Einfamilienhaus mit 15 Heizkörpern sind das schnell 5–8 Arbeitsstunden.</p>
+
+      <h3>Die digitale Revolution</h3>
+      <p>Neue <strong>digitale Thermostatventile</strong> verändern diesen Prozess fundamental. Modelle wie das <strong>Danfoss Dynamic Valve</strong>, <strong>IMI Heimeier eclipse</strong> oder <strong>Oventrop AQ</strong> haben einen integrierten Voreinstellring oder einen elektronisch steuerbaren Aktuator. Die Voreinstellwerte werden vom Heizungsbauer entweder direkt am Ventil per Drehring oder – komfortabler – per App eingespielt.</p>
+      <p>Bei elektronisch gesteuerten Varianten (z. B. <strong>tado X</strong>, <strong>Bosch CT200</strong>, <strong>Honeywell evohome</strong>) lässt sich der Volumenstrom sogar im laufenden Betrieb dynamisch anpassen.</p>
+
+      <h3>Was bringt das konkret?</h3>
+      <ul>
+        <li><strong>Zeitersparnis bei der Erstinstallation</strong>: Statt 5–8 Stunden oft nur 1–2 Stunden.</li>
+        <li><strong>Dynamische Anpassung</strong>: Räume, die seltener genutzt werden, können automatisch reduziert werden – zum Beispiel das Gästezimmer, das nur an Wochenenden geheizt werden muss.</li>
+        <li><strong>Selbstlernende Steuerung</strong>: Moderne Systeme messen Aufheizzeiten und Rücklauftemperaturen und justieren den Volumenstrom kontinuierlich nach.</li>
+        <li><strong>Diagnose</strong>: Bei Problemen (verstopfter Filter, defekte Pumpe, Luft im System) erkennt die App Auffälligkeiten und gibt Hinweise.</li>
+      </ul>
+
+      <h3>Was bleibt unverzichtbar?</h3>
+      <p>Auch bei voll digitaler Steuerung bleibt eine Grundbedingung: Die <strong>Heizlast jedes Raumes muss korrekt berechnet sein</strong>. Ohne diese Basis kann auch die smarteste App nicht wissen, wie viel Wärme das Bad oder das Esszimmer im Winter wirklich braucht. Volumenströme werden aus der Raumheizlast und dem gewählten Temperaturhub abgeleitet – das ist klassische Bauphysik und ändert sich durch Digitalisierung nicht.</p>
+      <blockquote>Eine moderne, App-gesteuerte Heizung ist immer nur so gut wie die zugrundeliegende Heizlastberechnung.</blockquote>
+
+      <h3>Förderung und Vorgaben</h3>
+      <p>Der hydraulische Abgleich ist nach <strong>GEG § 60 c</strong> in Gebäuden mit mehr als 6 Wohneinheiten sogar verpflichtend bei Heizungstausch. Für Einfamilienhäuser wird er bei BAFA-geförderten Wärmepumpen ausdrücklich gefordert (Nachweis Verfahren B). Die Kosten für den Abgleich werden in der Regel von der KfW oder dem BAFA bezuschusst.</p>
+      <div class="info-box"><strong>Tipp:</strong> Bei der Planung einer Wärmepumpe immer gleich den hydraulischen Abgleich mit ausschreiben. Eine Wärmepumpe ohne korrekten Abgleich erreicht oft 0,5–1,0 JAZ weniger – das macht über 15 Jahre Betriebszeit mehrere tausend Euro Stromkosten aus.</div>
+    `
+  },
+  estrich: {
+    cat: '🔋 Energiespeicher',
+    date: 'Februar 2026',
+    readtime: '⏱ ca. 5 Min. Lesezeit',
+    title: 'Thermische Aktivierung: Der <em>Estrich als kostenloser Wärmespeicher</em>',
+    content: `
+      <h3>Das verborgene Speicher-Potenzial</h3>
+      <p>In einem modernen Haus mit Fußbodenheizung liegen oft 4–8 Tonnen Estrich. Dieses Material – meist Zementestrich – hat eine erhebliche Wärmespeicherkapazität: rund 1 kWh pro Tonne Estrich, wenn man die Temperatur um 1 K erhöht. Bei 6 t Estrich und einer Übertemperatur von 3 K sind das gut <strong>18 kWh</strong> – fast so viel wie ein typischer Pufferspeicher mit 500 Litern.</p>
+      <p>Die <strong>thermische Gebäudeaktivierung</strong> nutzt genau dieses Potenzial: Statt zusätzlichen Pufferspeicher zu bauen, wird das Gebäude selbst als Wärmespeicher betrieben.</p>
+
+      <h3>Wie funktioniert das in der Praxis?</h3>
+      <p>Die Steuerung kennt drei zentrale Eingangsgrößen:</p>
+      <ul>
+        <li><strong>Aktuelle und prognostizierte Strompreise</strong> (über dynamische Tarife oder PV-Vorhersage)</li>
+        <li><strong>Wetterprognose</strong> für die nächsten Stunden bis Tage</li>
+        <li><strong>Thermisches Verhalten des Gebäudes</strong> (gelernt über mehrere Wochen)</li>
+      </ul>
+      <p>Wenn der Strom günstig ist oder die PV-Anlage Überschuss produziert, hebt die Steuerung die Vorlauftemperatur an. Der Estrich nimmt die zusätzliche Wärme auf und gibt sie über mehrere Stunden langsam an die Raumluft ab. In den teuren Stromphasen läuft die Wärmepumpe entsprechend weniger – oder ganz aus.</p>
+
+      <h3>Konkretes Beispiel</h3>
+      <blockquote>Tageskurve eines dynamischen Stromtarifs: nachts 8 ct/kWh, mittags bei viel Wind oder Sonne 5 ct/kWh, abends 18–22 Uhr 38 ct/kWh. Die Wärmepumpe lädt morgens und mittags den Estrich auf, abends bleibt sie aus – das Haus wird durch die gespeicherte Wärme passiv warm gehalten.</blockquote>
+      <p>Ein typisches Einfamilienhaus mit 8.000 kWh Wärmepumpen-Strom pro Jahr und PV-Anlage spart durch konsequente Estrich-Aktivierung 300–600 € jährlich an Stromkosten.</p>
+
+      <h3>Voraussetzungen</h3>
+      <ul>
+        <li><strong>Fußbodenheizung mit Zementestrich</strong> – Trockenestrich-Systeme oder reine Heizkörperanlagen funktionieren nicht.</li>
+        <li><strong>Gute Wärmedämmung</strong> – sonst verpufft die gespeicherte Wärme zu schnell nach außen statt in den Raum.</li>
+        <li><strong>SG-Ready oder API-fähige Wärmepumpe</strong> – muss extern steuerbar sein.</li>
+        <li><strong>Intelligenter Energiemanager</strong> – z. B. Solarwatt Manager, Loxone, Home Assistant mit EVCC, OpenEMS oder die Hersteller-eigenen Apps.</li>
+      </ul>
+
+      <h3>Wo sind die Grenzen?</h3>
+      <p>Die Methode funktioniert nicht bei jedem Haus gleich gut. Ein schlecht gedämmtes Gebäude verliert die zusätzlich eingebrachte Wärme zu schnell – dann werden eher Räume überheizt, ohne dass die Speicherung wirklich nutzbar wird. Auch Komfortgrenzen müssen beachtet werden: Eine Estrich-Übertemperatur von 3–4 K ist meist akzeptabel, mehr wird oft als unangenehm empfunden.</p>
+      <p>Ebenfalls kritisch sind <strong>Räume mit besonderem Komfortanspruch</strong>, etwa Bäder. Hier sollte die thermische Aktivierung mit einem Heizkörper oder Handtuchwärmer kombiniert werden, der unabhängig gesteuert werden kann.</p>
+
+      <h3>Zukunftsperspektive</h3>
+      <p>Mit dem Ausbau von dynamischen Stromtarifen, dem Vormarsch der PV-Anlagen und dem zunehmend volatilen Strommarkt wird das Konzept immer attraktiver. Experten erwarten, dass thermische Gebäudeaktivierung in den nächsten 5 Jahren bei Wärmepumpen-Neuinstallationen zum Quasi-Standard wird – ähnlich wie SG-Ready heute.</p>
+      <div class="info-box"><strong>Hinweis zur Planung:</strong> Die Estrich-Aktivierung erfordert nicht zwangsläufig einen Pufferspeicher – das Gebäude selbst ist der Puffer. Bei Neubauten lässt sich damit Geld sparen. Im Altbau hilft sie, einen kleineren Pufferspeicher zu wählen oder ihn ganz wegzulassen.</div>
+    `
+  },
+  ki: {
+    cat: '🤖 KI & Steuerung',
+    date: 'Februar 2026',
+    readtime: '⏱ ca. 5 Min. Lesezeit',
+    title: 'KI-gestützte Heizungssteuerung: <em>Lernen statt Einstellen</em>',
+    content: `
+      <h3>Was ist neu daran?</h3>
+      <p>Heizungssteuerungen waren über Jahrzehnte regelbasiert: Außentemperatur → Vorlauftemperatur (Heizkurve). Diese Logik ist robust, aber unflexibel – sie kennt weder die Wettervorhersage noch das Nutzerverhalten und reagiert nur auf den Ist-Zustand.</p>
+      <p>Moderne <strong>KI-Steuerungen</strong> ergänzen oder ersetzen diese Logik durch maschinelles Lernen. Sie beobachten das thermische Verhalten des Gebäudes, die Reaktionszeiten einzelner Räume, das Wetter, das Nutzerverhalten – und optimieren daraus eine Strategie, die menschliche Heizkurveneinstellungen oft übertrifft.</p>
+
+      <h3>Predictive Heating in der Praxis</h3>
+      <p>Statt nur auf gemessene Temperaturen zu reagieren, „blickt" eine KI-Steuerung voraus. Drei typische Anwendungen:</p>
+      <ul>
+        <li><strong>Aufheiz-Vorlauf:</strong> Das System lernt, dass das Wohnzimmer 45 Minuten braucht, um von 18 °C auf 21 °C zu kommen. Wer um 7 Uhr aufstehen will und um 7:15 in der Küche frühstückt, bekommt rechtzeitig genau die richtige Temperatur – nicht zu früh (Energieverschwendung) und nicht zu spät (Komfort).</li>
+        <li><strong>Wetterkompensation:</strong> Wenn in 3 Stunden Sonne durchs Südfenster scheint, reduziert die Steuerung jetzt schon die Heizleistung in diesem Raum – die freie Sonnenwärme wird vorausschauend eingerechnet.</li>
+        <li><strong>Lerneffekt bei Sanierungen:</strong> Wer neue Fenster eingebaut hat, muss die Heizkurve nicht händisch nachjustieren – das System merkt selbst, dass weniger Wärme nötig ist.</li>
+      </ul>
+
+      <h3>Welche Daten lernt das System?</h3>
+      <ul>
+        <li>Aufheiz- und Abkühlraten jedes Raumes (Gebäude-Trägheit)</li>
+        <li>Wärmebrücken und thermisch schwache Bereiche</li>
+        <li>Sonneneintragsmuster nach Tageszeit und Jahreszeit</li>
+        <li>Nutzungsmuster (Anwesenheit, typische Schlafenszeit, Wochenendverhalten)</li>
+        <li>Effekte interner Wärmequellen (Backofen am Abend, Geschirrspüler usw.)</li>
+      </ul>
+      <p>Nach 4–8 Wochen Lernphase hat ein typisches System ein recht genaues Modell des Hauses – und kann darauf seine Vorhersagen aufbauen.</p>
+
+      <h3>Hersteller-Übersicht</h3>
+      <p>Die folgenden Lösungen sind 2026 ausgereift:</p>
+      <ul>
+        <li><strong>Mitsubishi Electric MELCloud + AI:</strong> Predictive heating mit Wetter-API</li>
+        <li><strong>Panasonic Aquarea Smart Cloud:</strong> Lernende Heizkurve, Predictive heating</li>
+        <li><strong>Viessmann ViCare AI Assist:</strong> Verbrauchsoptimierung und Anomalie-Erkennung</li>
+        <li><strong>Tado X:</strong> Open-System mit anpassbaren KI-Regeln, herstellerunabhängig</li>
+        <li><strong>Home Assistant + EVCC + ML-Erweiterungen:</strong> Open-Source-Lösung für Bastler</li>
+      </ul>
+
+      <h3>Wo liegen die Grenzen?</h3>
+      <p>Eine wichtige Einschränkung: Die KI lernt zwar das thermische Verhalten, sie ersetzt aber keine korrekte Anlagenauslegung. Wenn die Wärmepumpe massiv überdimensioniert ist oder die Heizkörper unterdimensioniert sind, kann auch die smarteste Steuerung nur begrenzt optimieren. Sie kann den Energieverbrauch um 5–15 % senken, aber sie korrigiert keine grundlegenden Auslegungsfehler.</p>
+      <blockquote>Maschinelles Lernen ist ein mächtiges Werkzeug – aber kein Wundermittel. Die Basis bleibt eine ordentliche Heizlastberechnung und ein korrekt ausgelegtes System.</blockquote>
+
+      <h3>Datenschutz und Privatsphäre</h3>
+      <p>Hersteller-Lösungen senden in der Regel Daten zur Cloud-Verarbeitung. Wem das nicht behagt, kann auf <strong>lokal lernende Systeme</strong> ausweichen – zum Beispiel Home Assistant mit lokalem ML-Modul. Diese erreichen heute fast die gleiche Qualität wie Cloud-Lösungen, mit besserer Datenkontrolle.</p>
+
+      <h3>Ausblick</h3>
+      <p>In den nächsten 2–3 Jahren wird KI-Optimierung zum Standardfeature jeder neuen Wärmepumpensteuerung. Schon heute lassen sich die meisten Wärmepumpen über offene Schnittstellen (Modbus, MQTT, EEBus) auch nachträglich mit KI-Lösungen koppeln. Die Investition lohnt sich besonders bei Häusern mit dynamischem Stromtarif, PV-Anlage und Batteriespeicher.</p>
+    `
+  },
+  abwasser: {
+    cat: '♻️ Wärmequellen',
+    date: 'Januar 2026',
+    readtime: '⏱ ca. 5 Min. Lesezeit',
+    title: 'Abwasserwärme als Energiequelle: <em>Wärme aus dem Abfluss</em>',
+    content: `
+      <h3>Eine vergessene Energiequelle</h3>
+      <p>Jeden Tag fließen aus deutschen Haushalten enorme Mengen <strong>warmen Wassers</strong> in die Kanalisation: Duschwasser (38–42 °C), Spülmaschinenablauf (50–65 °C), Badewasser (35–40 °C), Waschmaschinenablauf. Dieses Wasser wird in den Kanalisationsleitungen mit anderen Abwasserströmen vermischt und behält dort ganzjährig eine sehr konstante Temperatur: zwischen <strong>10 °C im Winter und 20 °C im Sommer</strong>.</p>
+      <p>Verglichen mit Außenluft (im Winter oft -5 bis -15 °C) ist Abwasser also eine herausragende Wärmequelle: konstant warm, ganzjährig verfügbar, unabhängig vom Wetter.</p>
+
+      <h3>Wie wird die Wärme gewonnen?</h3>
+      <p>Drei technische Ansätze haben sich etabliert:</p>
+      <ul>
+        <li><strong>Kanal-Wärmetauscher:</strong> Edelstahl-Wärmetauscher werden in größere Kanalrohre integriert, oft auf einer Länge von 10–50 Metern. Sie eignen sich für Mehrfamilienhäuser, Schulen oder Quartiere.</li>
+        <li><strong>Haus-Wärmetauscher am Abflussrohr:</strong> Kompakte Wärmetauscher direkt im Keller, am Abfluss eines Einfamilienhauses. Hier wird vor allem warmes Duschwasser zurückgewonnen.</li>
+        <li><strong>Pumpwerk-Systeme:</strong> An kommunalen Pumpstationen werden große Mengen Abwasser zentral genutzt, oft für Nahwärmenetze.</li>
+      </ul>
+
+      <h3>Welche JAZ ist erreichbar?</h3>
+      <p>Weil die Quellentemperatur ganzjährig so hoch ist, erreichen Abwasser-Wärmepumpen exzellente Jahresarbeitszahlen:</p>
+      <ul>
+        <li>Sole-Wasser-Wärmepumpe (Erdsonde): JAZ 4,0–4,5</li>
+        <li><strong>Abwasser-Wärmepumpe: JAZ 4,2–5,0</strong></li>
+        <li>Luft-Wasser-Wärmepumpe: JAZ 3,2–4,0</li>
+      </ul>
+      <p>Im Vergleich zur Luftwärmepumpe spart die Abwasservariante also typischerweise 15–25 % Strom – jeder Heizkilowattstunden-Bedarf führt zu deutlich weniger Stromverbrauch.</p>
+
+      <h3>Wann ist die Lösung sinnvoll?</h3>
+      <p>Im Einfamilienhausbereich ist Abwasserwärme bisher eher ein Nischenprodukt – aus zwei Gründen:</p>
+      <ul>
+        <li>Die <strong>Investitionskosten</strong> sind höher als bei einer Luft-Wärmepumpe (typisch 5.000–12.000 € Mehrkosten für den Wärmetauscher und die Installation)</li>
+        <li>Die Installation in bestehende Kanalanlagen muss mit dem örtlichen <strong>Abwasserzweckverband</strong> abgestimmt werden – das ist nicht überall problemlos.</li>
+      </ul>
+      <p>Wirtschaftlich sinnvoll wird das System meist bei:</p>
+      <ul>
+        <li>Mehrfamilienhäusern ab 6–8 Wohneinheiten</li>
+        <li>Gebäuden mit besonders hohem Warmwasser-Verbrauch (Hotels, Wellness, Sportstätten)</li>
+        <li>Quartierslösungen und Wärmenetzen</li>
+        <li>Neubauten mit eigener Hausabwasser-Sammelleitung und ausreichend Platz für den Wärmetauscher</li>
+      </ul>
+
+      <h3>Innovationen 2026</h3>
+      <p>Mehrere Hersteller haben in den letzten Monaten <strong>kompaktere Module</strong> für Einfamilienhäuser auf den Markt gebracht. Diese Systeme sind kaum größer als ein konventioneller Pufferspeicher und lassen sich in den meisten Kellerräumen montieren. Hersteller wie <strong>Wagner Solar</strong>, <strong>Joulia</strong> oder <strong>Hutterer & Lechner</strong> bieten unterschiedliche Bauformen an – von einfachen Duschabflusswärmetauschern (1.500–2.500 €) bis zu vollintegrierten Systemen mit Wärmepumpe.</p>
+
+      <h3>Vorbild Schweiz und Österreich</h3>
+      <p>In beiden Ländern ist Abwasserwärme deutlich verbreiteter als in Deutschland. <strong>Zürich</strong> betreibt beispielsweise mehrere große Quartierslösungen, in denen kommunales Abwasser hunderte Haushalte mit Wärme versorgt. Der Förderrahmen ist in der Schweiz besonders günstig, und die Bürokratie zwischen Gemeinden und Hauseigentümern funktioniert reibungsloser.</p>
+      <div class="info-box"><strong>Praxis-Tipp für Einfamilienhäuser:</strong> Wenn eine vollintegrierte Abwasserwärmepumpe zu aufwändig ist, lohnt sich oft ein einfacher <strong>Duschabflusswärmetauscher</strong>. Dieser kostet 1.500–2.500 € installiert und reduziert den Warmwasserbedarf um 20–35 %. Eine Wärmepumpe muss dadurch weniger oft anlaufen, was indirekt die JAZ verbessert.</div>
+
+      <h3>Fazit</h3>
+      <p>Abwasserwärme ist energetisch eine der besten verfügbaren Quellen – ganzjährig konstant, hoch effizient, lokal vorhanden. Im Einfamilienhausbereich ist sie heute noch teuer, wird aber durch kompaktere Bauformen und steigende Strompreise zunehmend interessant. Für Mehrfamilienhäuser und Quartiere ist sie bereits jetzt eine der wirtschaftlichsten Optionen.</p>
+    `
+  }
+};
+
+// ===== MODAL =====
+function openArticle(id) {
+  const a = ARTIKEL[id];
+  if (!a) return;
+  document.getElementById('modalCat').textContent = a.cat;
+  document.getElementById('modalTitle').innerHTML = a.title;
+  document.getElementById('modalDate').textContent = a.date;
+  document.getElementById('modalReadtime').textContent = a.readtime;
+  document.getElementById('modalContent').innerHTML = a.content;
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('modal').scrollTop = 0;
+  document.getElementById('modalOverlay').scrollTop = 0;
+}
+
+function closeArticle() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function closeArticleOnBackdrop(e) {
+  if (e.target.id === 'modalOverlay') closeArticle();
+}
+
+// ESC-Taste schließt Modal
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeArticle();
+});
+</script>
+</body>
+</html>
