@@ -8,3 +8,5 @@ Reine HTML-Seite ohne Baukasten. Alle Dateien in diesem Ordner gehören auf den 
 - Ton: von Fachmann zu Fachmann (Kunden: Planungsbüros, GU, TGA-Firmen). Nichts erklären, was die kennen. Keine Wiederholungen.
 - leistungen.html ist nur noch eine Weiterleitung auf die Startseite.
 - Hochladen: automatisch per GitHub Action `website-bimundcad.yml` nach jedem Merge in main.
+- Die Datei `<schlüssel>.txt` (32 Zeichen) ist die IndexNow-Schlüsseldatei für Bing/Yandex, nicht löschen. Gleicher Schlüssel in `scripts/website/indexnow/schluessel.txt`, Workflow `indexnow.yml` meldet nach jedem Upload alle Seiten.
+- `.htaccess`: Weiterleitung auf https://bimundcad.de (ohne www), 404-Seite, Zwischenspeichern. Der Upload-Workflow prüft danach die Seite und entfernt die .htaccess sofort, falls etwas nicht antwortet.
