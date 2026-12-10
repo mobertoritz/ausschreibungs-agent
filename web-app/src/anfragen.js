@@ -1,11 +1,12 @@
 // =====================================================================
-//  Anfragen aus dem Postfach (z. B. info@heizlast-profi.de) vorprüfen
+//  Anfragen aus den Postfächern info@heizlast-profi.de und info@bimundcad.de vorprüfen
 //  1. Alle 10 Minuten neue Mails per IMAP holen (nur lesen, nichts markieren)
 //  2. Werbung/Newsletter aussortieren
 //  3. Llama (Cloudflare Workers AI) prüft: passt die Anfrage? fehlen Unterlagen?
 //     und schreibt einen Antwortentwurf. Dazu eine grobe Heizlast-Schätzung.
 //  4. Mo prüft den Entwurf in der App. Gesendet wird NUR auf Knopfdruck (SMTP).
-//  Die Regeln stehen in der App (Anfragen → Regeln) und lassen sich dort ändern.
+//  Die Regeln stehen in der App (Anfragen → Regeln) und lassen sich dort ändern,
+//  getrennt je Postfach (heizlast-profi.de und BIM und CAD).
 // =====================================================================
 import { Imap, smtpSenden, baueMail } from "./post.js";
 import { zerlegeMail } from "./mime.js";
@@ -20,7 +21,19 @@ export const ANFRAGE_SCHEMA =
      betreff TEXT DEFAULT '', text TEXT DEFAULT '', anhaenge TEXT DEFAULT '[]', status TEXT DEFAULT 'Neu',
      pruefung TEXT DEFAULT '', entwurf_betreff TEXT DEFAULT '', entwurf_text TEXT DEFAULT '', gesendet_am TEXT DEFAULT '',
      notiz TEXT DEFAULT '', fehler TEXT DEFAULT '', verlauf TEXT DEFAULT '[]', angelegt TEXT, geaendert TEXT,
-     freigabe_code TEXT DEFAULT '')`;
+     freigabe_code TEXT DEFAULT '', postfach TEXT DEFAULT 'heizlast')`;
+
+// ---------------------------------------------------------------------
+//  Postfächer. Zugangsdaten als Cloudflare-Secrets:
+//  heizlast: POST_BENUTZER / POST_PASSWORT, bim: BIM_POST_BENUTZER / BIM_POST_PASSWORT.
+//  Gespeicherte Einstellungen (Lesestand, Regeln, Absendername) tragen je Postfach eine Endung.
+// ---------------------------------------------------------------------
+export const POSTFAECHER = {
+  heizlast: { name: "heizlast-profi.de", secret: "POST", endung: "", idPraefix: "m", fach: "heizlast", titel: "Heizlast" },
+  bim: { name: "BIM und CAD", secret: "BIM_POST", endung: "_bim", idPraefix: "mb", fach: "bim", titel: "Anfrage" },
+};
+export const pfKey = (k) => (POSTFAECHER[k] ? k : "heizlast");
+const ek = (name, k) => name + POSTFAECHER[pfKey(k)].endung;
 
 // ---------------------------------------------------------------------
 //  Standard-Regeln. Mo ändert sie in der App; gespeichert als Einstellung "anfrage_regeln".
@@ -62,11 +75,51 @@ export const STANDARD_REGELN = {
   ki_max_tag: 15,
 };
 
-export async function regelnLaden(env) {
-  const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='anfrage_regeln'").first();
+// Standard für info@bimundcad.de (TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche).
+// Fakten nur aus der Website bimundcad.de.
+export const STANDARD_REGELN_BIM = {
+  leistung: "TGA-Fachplanung nach HOAI (LPH 1–9: Heizung, Lüftung, Sanitär, Entwässerung), BIM-Datenarbeit als Zuarbeit für Planungsbüros (Attribute ein- und auslesen, Positionsnummern, Ortskennzeichnung, Modellprüfung) und Entwässerungsgesuche nach DIN 1986-100. Kunden: Planungsbüros, Generalunternehmer, TGA-Firmen, auch Bauherren.",
+  pflicht: [
+    "Projektort (Adresse oder Postleitzahl)",
+    "Gewünschte Leistung und Umfang (z. B. Gewerke, Leistungsphasen, Art der BIM-Daten)",
+    "Pläne oder Modell (PDF, DWG, IFC oder RVT) oder ein Download-Link",
+    "Gewünschter Termin oder Abgabefrist",
+  ],
+  wuensch: [
+    "Projektgröße (BGF, Geschosse oder Wohneinheiten)",
+    "Ansprechpartner mit Telefonnummer",
+    "Bei BIM-Datenarbeit: Vorgaben des Auftraggebers (AIA/BAP, Attributliste, Kennzeichnungssystem)",
+    "Bei Entwässerungsgesuch: Lageplan, Grundrisse, Schnitt, Angaben zum Kanalanschluss und Formulare der Kommune",
+  ],
+  ausschluss: [
+    "Werbung, Newsletter, Spam, Stellengesuche, Rechnungen oder Angebote von Lieferanten",
+    "Projekt liegt nicht in Deutschland",
+  ],
+  rueckfrage: [
+    "Gewünscht ist die Gesamtverantwortung als BIM-Manager oder BIM-Gesamtkoordinator (in der Antwort nicht erwähnen, nur passt = unklar)",
+    "Nur reine Zeichenarbeit ohne Planungsbezug",
+    "Kunde verlangt einen festen Termin unter 5 Werktagen",
+    "Rahmenvertrag oder Daueraufträge",
+  ],
+  hinweise: [
+    "Abrechnung pauschal je Paket oder nach Aufwand, immer vorher schriftlich. Sie erhalten zuerst ein verbindliches Angebot.",
+    "Entwässerungsgesuche: prüffähig in 5 Werktagen, ab 750 €.",
+    "TGA-Planung: den genauen Umfang legen wir im Angebot je Leistungsphase fest.",
+    "Für wiederkehrende Aufgaben ist eine Rahmenvereinbarung möglich.",
+    "Ich arbeite mit Ihren Vorlagen, Layern, Familien und Benennungen. Formate: RVT, IFC, DWG, PDF, XLSX.",
+    "Unterlagen können Sie als Antwort auf diese Mail schicken, gern auch als Download-Link.",
+  ],
+  ton: "Ich-Form (ein Planer), Kunde in Sie-Form, von Fachmann zu Fachmann: sachlich, knapp (höchstens 150 Wörter), nichts erklären, was ein Planungsbüro kennt. Nur Preise und Fristen aus den Hinweisen nennen, nichts versprechen, nichts erfinden. Keine Berufsjahre nennen.",
+  signatur: "Viele Grüße\nMoritz Eisbach\nBIM und CAD · bimundcad.de · Tel. 01525 2190276",
+  ki_max_tag: 15,
+};
+const standardRegeln = (k) => (pfKey(k) === "bim" ? STANDARD_REGELN_BIM : STANDARD_REGELN);
+
+export async function regelnLaden(env, k = "heizlast") {
+  const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel=?").bind(ek("anfrage_regeln", k)).first();
   let eigen = {};
   try { eigen = JSON.parse((r && r.wert) || "{}"); } catch (e) { /* kaputt: Standard */ }
-  return { ...STANDARD_REGELN, ...eigen };
+  return { ...standardRegeln(k), ...eigen };
 }
 
 // ---------------------------------------------------------------------
@@ -82,26 +135,44 @@ async function einst(env, k) {
 }
 const setzeEinst = (env, k, v) => env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES (?,?)").bind(k, String(v)).run();
 
-function postfach(env) {
+function postfach(env, k = "heizlast") {
+  const s = POSTFAECHER[pfKey(k)].secret;
   return {
-    benutzer: env.POST_BENUTZER || "", passwort: env.POST_PASSWORT || "",
-    imap: env.POST_IMAP_HOST || "imap.strato.de", smtp: env.POST_SMTP_HOST || "smtp.strato.de",
+    benutzer: env[s + "_BENUTZER"] || "", passwort: env[s + "_PASSWORT"] || "",
+    imap: env[s + "_IMAP_HOST"] || env.POST_IMAP_HOST || "imap.strato.de", smtp: env[s + "_SMTP_HOST"] || env.POST_SMTP_HOST || "smtp.strato.de",
   };
 }
-export const postfachEingerichtet = (env) => !!(env.POST_BENUTZER && env.POST_PASSWORT);
+const eingerichtet = (env, k) => { const p = postfach(env, k); return !!(p.benutzer && p.passwort); };
+// Mindestens ein Postfach eingerichtet?
+export const postfachEingerichtet = (env) => Object.keys(POSTFAECHER).some((k) => eingerichtet(env, k));
+
+// Alle eingerichteten Postfächer nacheinander abholen (Cron und Knopf in der App)
+export async function alleAbholen(env, verbinde, opt) {
+  const erg = { ok: true, neu: 0, freigaben: [], fehler: "" };
+  for (const k of Object.keys(POSTFAECHER)) {
+    if (!eingerichtet(env, k)) continue;
+    const r = await postAbholen(env, verbinde, { ...opt, k });
+    if (r.ok) { erg.neu += r.neu || 0; erg.freigaben.push(...(r.freigaben || [])); }
+    else { erg.ok = false; erg.fehler += (erg.fehler ? " · " : "") + POSTFAECHER[k].name + ": " + r.fehler; }
+  }
+  if (!erg.ok && erg.neu) erg.ok = true; // ein Postfach ging, das andere nicht: Fehler steht trotzdem in der App
+  return erg;
+}
 
 const imapDatum = (d) => `${d.getUTCDate()}-${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]}-${d.getUTCFullYear()}`;
 
-export async function postAbholen(env, verbinde, { ki = true } = {}) {
-  const p = postfach(env);
-  if (!p.benutzer || !p.passwort) return { ok: false, fehler: "Postfach nicht eingerichtet (Secrets POST_BENUTZER und POST_PASSWORT fehlen)." };
+export async function postAbholen(env, verbinde, { ki = true, k = "heizlast" } = {}) {
+  k = pfKey(k);
+  const P = POSTFAECHER[k];
+  const p = postfach(env, k);
+  if (!p.benutzer || !p.passwort) return { ok: false, fehler: `Postfach nicht eingerichtet (Secrets ${P.secret}_BENUTZER und ${P.secret}_PASSWORT fehlen).` };
   const imap = new Imap(verbinde, { host: p.imap, benutzer: p.benutzer, passwort: p.passwort });
   const neu = [], antworten = [];
   const freigabeAn = (await einst(env, "freigabe_an")).trim().toLowerCase();
   try {
     await imap.oeffnen();
     const { uidvalidity } = await imap.ordnerWaehlen("INBOX");
-    const [altValid, altUid] = (await einst(env, "post_stand")).split(":");
+    const [altValid, altUid] = (await einst(env, ek("post_stand", k))).split(":");
     let uids;
     if (altValid && altValid === uidvalidity && altUid) {
       uids = (await imap.suche(`UID ${+altUid + 1}:*`)).filter((u) => u > +altUid);
@@ -114,7 +185,7 @@ export async function postAbholen(env, verbinde, { ki = true } = {}) {
       const m = await imap.holen(uid, MAIL_BYTES);
       letzte = Math.max(letzte, uid);
       if (!m) continue;
-      const id = `m:${uidvalidity}:${uid}`;
+      const id = `${P.idPraefix}:${uidvalidity}:${uid}`;
       if (await env.DB.prepare("SELECT 1 FROM anfragen WHERE id=?").bind(id).first()) continue;
       const mail = zerlegeMail(m.roh);
       if (freigabeAn && mail.von.mail === freigabeAn) { // Mails von Mo selbst: nur Freigabe-Antworten auswerten
@@ -123,7 +194,7 @@ export async function postAbholen(env, verbinde, { ki = true } = {}) {
       }
       const anhaenge = [...new Set([...m.anhaenge, ...mail.anhaenge.map((a) => a.name)])];
       const a = await anfrageAnlegen(env, {
-        id, quelle: "mail", uid: String(uid), message_id: mail.messageId, eingang: mail.datum || jetzt(),
+        id, quelle: "mail", postfach: k, uid: String(uid), message_id: mail.messageId, eingang: mail.datum || jetzt(),
         von_mail: mail.antwort.mail || mail.von.mail, von_name: mail.antwort.name || mail.von.name,
         betreff: mail.betreff, text: mail.text, anhaenge,
         _vonEchter: mail.von.mail, _liste: mail.listenmail, _auto: mail.automatisch,
@@ -131,11 +202,11 @@ export async function postAbholen(env, verbinde, { ki = true } = {}) {
       if (a) neu.push(a);
     }
     // Merken, bis wohin gelesen wurde (nie "0", sonst käme beim nächsten Mal das ganze Postfach)
-    if (uidvalidity && letzte > 0) await setzeEinst(env, "post_stand", `${uidvalidity}:${letzte}`);
-    await setzeEinst(env, "post_letzter_abruf", zeitDE());
-    await setzeEinst(env, "post_fehler", "");
+    if (uidvalidity && letzte > 0) await setzeEinst(env, ek("post_stand", k), `${uidvalidity}:${letzte}`);
+    await setzeEinst(env, ek("post_letzter_abruf", k), zeitDE());
+    await setzeEinst(env, ek("post_fehler", k), "");
   } catch (e) {
-    await setzeEinst(env, "post_fehler", `${zeitDE()}: ${e.message || e}`);
+    await setzeEinst(env, ek("post_fehler", k), `${zeitDE()}: ${e.message || e}`);
     return { ok: false, fehler: String(e.message || e) };
   } finally {
     await imap.schliessen().catch(() => {});
@@ -162,18 +233,19 @@ function vorsortieren(a, eigeneAdresse) {
 }
 
 export async function anfrageAnlegen(env, a) {
-  const grund = a.quelle === "mail" ? vorsortieren(a, postfach(env).benutzer) : "";
+  const k = pfKey(a.postfach);
+  const grund = a.quelle === "mail" ? vorsortieren(a, postfach(env, k).benutzer) : "";
   if (grund === "Eigene Mail") return null;
   const z = jetzt();
   const datensatz = {
-    id: a.id || "a:" + crypto.randomUUID(), quelle: a.quelle || "manuell", uid: a.uid || "", message_id: a.message_id || "",
+    id: a.id || "a:" + crypto.randomUUID(), quelle: a.quelle || "manuell", postfach: k, uid: a.uid || "", message_id: a.message_id || "",
     eingang: a.eingang || z, von_mail: a.von_mail || "", von_name: a.von_name || "", betreff: a.betreff || "",
     text: String(a.text || "").slice(0, 20000), anhaenge: JSON.stringify(a.anhaenge || []),
     status: grund ? "Aussortiert" : "Neu", pruefung: grund ? JSON.stringify({ art: "sonstiges", grund }) : "",
   };
-  await env.DB.prepare(`INSERT OR IGNORE INTO anfragen (id, quelle, uid, message_id, eingang, von_mail, von_name, betreff, text,
-      anhaenge, status, pruefung, verlauf, angelegt, geaendert) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .bind(datensatz.id, datensatz.quelle, datensatz.uid, datensatz.message_id, datensatz.eingang, datensatz.von_mail,
+  await env.DB.prepare(`INSERT OR IGNORE INTO anfragen (id, quelle, postfach, uid, message_id, eingang, von_mail, von_name, betreff, text,
+      anhaenge, status, pruefung, verlauf, angelegt, geaendert) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .bind(datensatz.id, datensatz.quelle, datensatz.postfach, datensatz.uid, datensatz.message_id, datensatz.eingang, datensatz.von_mail,
       datensatz.von_name, datensatz.betreff, datensatz.text, datensatz.anhaenge, datensatz.status, datensatz.pruefung,
       JSON.stringify([[zeitDE(), grund ? "Aussortiert: " + grund : "Eingegangen"]]), z, z).run();
   return datensatz;
@@ -212,7 +284,7 @@ export function kiNachrichten(a, regeln, signatur, frueher) {
   const system = `Du bist der Assistent eines Ingenieurbüros und prüfst eingehende E-Mails an info@ vor.
 Leistung des Büros: ${regeln.leistung}
 
-PFLICHT-UNTERLAGEN (ohne sie kann nicht gerechnet werden):
+PFLICHT-UNTERLAGEN (ohne sie kann das Büro nicht anfangen):
 ${liste(regeln.pflicht)}
 
 WÜNSCHENSWERTE UNTERLAGEN:
@@ -292,7 +364,7 @@ function regelEntwurf(a, regeln, signatur) {
     art: "anfrage", passt: "unklar", grund: "KI nicht verfügbar, bitte selbst prüfen.", zusammenfassung: "",
     angaben: {}, unterlagen: (regeln.pflicht || []).map((name) => ({ name, status: "unklar" })), rueckfragen: [],
     antwort_betreff: "Re: " + (a.betreff || "Ihre Anfrage"),
-    antwort_text: `Guten Tag${a.von_name ? " " + a.von_name : ""},\n\nvielen Dank für Ihre Anfrage. Damit ich die Heizlast berechnen kann, brauche ich folgende Unterlagen, soweit noch nicht geschickt:\n${(regeln.pflicht || []).map((p) => "- " + p).join("\n")}\n\n${(regeln.hinweise || []).slice(0, 2).join(" ")}\n\n${signatur}`,
+    antwort_text: `Guten Tag${a.von_name ? " " + a.von_name : ""},\n\nvielen Dank für Ihre Anfrage. Damit ich starten kann, brauche ich folgende Unterlagen, soweit noch nicht geschickt:\n${(regeln.pflicht || []).map((p) => "- " + p).join("\n")}\n\n${(regeln.hinweise || []).slice(0, 2).join(" ")}\n\n${signatur}`,
   };
 }
 
@@ -326,7 +398,7 @@ export function textFormen(t) {
 export async function anfragePruefen(env, id, { erzwingen = false } = {}) {
   const a = await env.DB.prepare("SELECT * FROM anfragen WHERE id=?").bind(id).first();
   if (!a) throw new Error("Anfrage nicht gefunden");
-  const regeln = await regelnLaden(env);
+  const regeln = await regelnLaden(env, a.postfach);
   const signatur = await signaturText(env, regeln);
   const frueherRow = a.von_mail ? await env.DB.prepare(
     "SELECT betreff, pruefung FROM anfragen WHERE von_mail=? AND id<>? AND status NOT IN ('Aussortiert') ORDER BY eingang DESC LIMIT 1")
@@ -380,9 +452,9 @@ export async function anfrageSenden(env, verbinde, id, body) {
   const betreff = String(body.betreff ?? a.entwurf_betreff ?? "").trim() || "Ihre Anfrage";
   const text = String(body.text ?? a.entwurf_text ?? "");
   if (!text.trim()) throw new Error("Der Antworttext ist leer.");
-  const p = postfach(env);
-  if (!p.benutzer || !p.passwort) throw new Error("Postfach nicht eingerichtet.");
-  const vonName = (await einst(env, "post_absender_name")) || "";
+  const p = postfach(env, a.postfach);
+  if (!p.benutzer || !p.passwort) throw new Error(`Postfach ${POSTFAECHER[pfKey(a.postfach)].name} nicht eingerichtet.`);
+  const vonName = (await einst(env, ek("post_absender_name", a.postfach))) || "";
   const { id: neueId, nachricht } = baueMail({ vonName, von: p.benutzer, an, betreff, text, antwortAuf: a.message_id || "" });
   await smtpSenden(verbinde, { host: p.smtp, benutzer: p.benutzer, passwort: p.passwort }, { von: p.benutzer, an, nachricht });
 
@@ -412,7 +484,7 @@ const TRENNER_ENDE = "===== ENDE =====";
 const neuerCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
 
 async function mailAnMo(env, verbinde, betreff, text) {
-  const p = postfach(env);
+  const p = postfach(env, eingerichtet(env, "heizlast") ? "heizlast" : "bim");
   const an = (await einst(env, "freigabe_an")).trim();
   if (!an) throw new Error("Keine Adresse für Freigaben eingetragen.");
   const { nachricht } = baueMail({ vonName: "Anfragen-Assistent", von: p.benutzer, an, betreff, text });
@@ -515,30 +587,39 @@ const FELDER = ["status", "entwurf_betreff", "entwurf_text", "notiz", "von_mail"
 
 export async function anfragenApi(env, verbinde, pfad, m, body) {
   if (pfad === "/anfragen" && m === "GET") {
+    const postfaecher = [];
+    for (const [k, P] of Object.entries(POSTFAECHER)) postfaecher.push({
+      k, name: P.name, eingerichtet: eingerichtet(env, k), adresse: postfach(env, k).benutzer, secret: P.secret,
+      letzter_abruf: await einst(env, ek("post_letzter_abruf", k)), fehler: await einst(env, ek("post_fehler", k)),
+      absender_name: await einst(env, ek("post_absender_name", k)), fach: P.fach, titel: P.titel,
+    });
+    const regelnJe = {}, standardJe = {};
+    for (const k of Object.keys(POSTFAECHER)) { regelnJe[k] = await regelnLaden(env, k); standardJe[k] = standardRegeln(k); }
     const l = (await env.DB.prepare("SELECT * FROM anfragen ORDER BY eingang DESC LIMIT 500").all()).results.map((r) => ({
       ...r, anhaenge: JSON.parse(r.anhaenge || "[]"), verlauf: JSON.parse(r.verlauf || "[]"),
       pruefung: r.pruefung ? JSON.parse(r.pruefung) : null,
     }));
     return {
-      anfragen: l, regeln: await regelnLaden(env), standard: STANDARD_REGELN,
+      anfragen: l, regeln: regelnJe.heizlast, standard: STANDARD_REGELN, regeln_je: regelnJe, standard_je: standardJe, postfaecher,
       postfach: { eingerichtet: postfachEingerichtet(env), adresse: env.POST_BENUTZER || "", ki: !!env.AI,
         letzter_abruf: await einst(env, "post_letzter_abruf"), fehler: await einst(env, "post_fehler"),
         absender_name: await einst(env, "post_absender_name"), freigabe_an: await einst(env, "freigabe_an") },
     };
   }
-  if (pfad === "/anfragen/abholen" && m === "POST") return await postAbholen(env, verbinde);
+  if (pfad === "/anfragen/abholen" && m === "POST") return await alleAbholen(env, verbinde);
   if (pfad === "/anfragen" && m === "POST") { // Anfrage von Hand einfügen (z. B. aus WhatsApp oder Telefonnotiz)
-    const a = await anfrageAnlegen(env, { quelle: "manuell", von_mail: body.von_mail, von_name: body.von_name,
+    const a = await anfrageAnlegen(env, { quelle: "manuell", postfach: pfKey(body.postfach), von_mail: body.von_mail, von_name: body.von_name,
       betreff: body.betreff || "Anfrage", text: body.text, anhaenge: body.anhaenge || [] });
     await anfragePruefen(env, a.id, { erzwingen: true });
     const f = await freigabeMailSenden(env, verbinde, a.id).catch((e) => ({ ok: false, grund: e.message }));
     return { ok: true, id: a.id, freigabe: f };
   }
   if (pfad === "/anfragen/regeln" && m === "PUT") {
+    const pk = pfKey(body.postfach);
     const r = {};
-    for (const k of Object.keys(STANDARD_REGELN)) if (body.regeln && k in body.regeln) r[k] = body.regeln[k];
-    await setzeEinst(env, "anfrage_regeln", JSON.stringify(r));
-    if (body.absender_name !== undefined) await setzeEinst(env, "post_absender_name", body.absender_name);
+    for (const k of Object.keys(standardRegeln(pk))) if (body.regeln && k in body.regeln) r[k] = body.regeln[k];
+    await setzeEinst(env, ek("anfrage_regeln", pk), JSON.stringify(r));
+    if (body.absender_name !== undefined) await setzeEinst(env, ek("post_absender_name", pk), body.absender_name);
     if (body.freigabe_an !== undefined) await setzeEinst(env, "freigabe_an", String(body.freigabe_an).trim());
     return { ok: true };
   }

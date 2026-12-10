@@ -51,6 +51,8 @@ Der Reiter **Anfragen** holt alle 10 Minuten neue Mails aus info@heizlast-profi.
 
 Einrichten: im Worker **auftragsmanager → Settings → Variables and Secrets** zwei Secrets anlegen: `POST_BENUTZER` = info@heizlast-profi.de und `POST_PASSWORT` = Passwort des Postfachs. Die App liest nur, Mails bleiben ungelesen im Postfach.
 
+Zweites Postfach **info@bimundcad.de**: genauso `BIM_POST_BENUTZER` = info@bimundcad.de und `BIM_POST_PASSWORT`. Die App holt dann beide Postfächer, zeigt sie gemeinsam (Filter je Postfach) und antwortet immer aus dem Postfach, in dem die Anfrage ankam. Regeln, Signatur und Absendername gibt es je Postfach getrennt (Anfragen → Regeln für Antworten).
+
 Regeln (welche Unterlagen Pflicht sind, wann eine Anfrage nicht passt, Preise und Ton der Antwort) änderst du direkt in der App unter **Anfragen → Regeln für Antworten**. Pro Zeile ein Punkt. Die KI ist auf 15 Prüfungen pro Tag begrenzt, damit der kostenlose Rahmen reicht.
 
 ## Gut zu wissen
