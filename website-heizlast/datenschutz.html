@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Datenschutzerklärung – Heizlast-Profi.de</title>
+  <meta name="robots" content="noindex"/>
+  <link rel="icon" type="image/png" href="logo.png"/>
+  <link href="fonts.css" rel="stylesheet"/>
+  <script src="cookies.js" defer></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--navy:#0f1e33;--green:#2a8c3f;--green2:#4caf65;--orange:#f5a623;--cream:#faf8f4;--warm:#f2efe9;--border:#e2ddd6;--muted:#7a7570}
+    body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--navy);line-height:1.7}
+    a{color:var(--green);text-decoration:none}
+    a:hover{text-decoration:underline}
+
+    nav{position:sticky;top:0;z-index:100;background:rgba(250,248,244,.97);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 5%;height:72px;display:flex;align-items:center;justify-content:space-between}
+    .nav-logo{display:flex;align-items:center;gap:.7rem;text-decoration:none}
+    .nav-logo img{height:42px}
+    .nav-logo-text{font-weight:600;font-size:1.1rem;color:var(--navy)}
+    .ngreen{color:var(--green2)}
+    .nav-back{color:var(--muted);font-size:.85rem;text-decoration:none}
+    .nav-back:hover{color:var(--navy)}
+
+    .hdr{background:var(--navy);padding:3.5rem 5% 2.5rem}
+    .hdr-inner{max-width:780px;margin:0 auto}
+    .eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green2);margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem}
+    .eyebrow::before{content:'';width:24px;height:1px;background:var(--green2)}
+    .hdr h1{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:clamp(1.8rem,4vw,2.8rem);color:white;line-height:1.2}
+    .hdr p{color:rgba(255,255,255,.5);font-size:.85rem;margin-top:.6rem}
+
+    main{max-width:780px;margin:0 auto;padding:3rem 5% 5rem}
+
+    /* TOC */
+    .toc{background:white;border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:2.5rem;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+    .toc h3{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.1rem;color:var(--navy);margin-bottom:1rem;padding-bottom:.6rem;border-bottom:1px solid var(--border)}
+    .toc ol{padding-left:1.2rem;display:flex;flex-direction:column;gap:.4rem}
+    .toc li{font-size:.85rem}
+    .toc a{color:var(--muted);text-decoration:none;transition:color .2s}
+    .toc a:hover{color:var(--navy)}
+
+    /* SECTIONS */
+    .ds-section{margin-bottom:2.5rem;scroll-margin-top:90px}
+    .ds-section h2{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.5rem;color:var(--navy);margin-bottom:1rem;padding-bottom:.5rem;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:.7rem}
+    .ds-section h2 .num{background:var(--navy);color:white;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:600;flex-shrink:0}
+    .ds-section h3{font-size:1rem;font-weight:600;color:var(--navy);margin:1.2rem 0 .5rem}
+    .ds-section p{color:var(--muted);font-size:.9rem;margin-bottom:.8rem;font-weight:300}
+    .ds-section ul{color:var(--muted);font-size:.9rem;font-weight:300;padding-left:1.2rem;margin-bottom:.8rem;display:flex;flex-direction:column;gap:.3rem}
+
+    /* CONTACT BOX */
+    .contact-box{background:white;border:1px solid var(--border);border-radius:10px;padding:1.2rem 1.5rem;margin:1rem 0;font-size:.88rem}
+    .contact-box strong{color:var(--navy);display:block;margin-bottom:.5rem}
+
+    /* INFO BOX */
+    .info-box{background:#eaf7ee;border:1px solid #b2dfc0;border-radius:8px;padding:.9rem 1.2rem;font-size:.85rem;color:#1a5c2e;margin:.8rem 0;line-height:1.6}
+
+    /* TABLE */
+    .ds-table{width:100%;border-collapse:collapse;font-size:.84rem;margin:.8rem 0}
+    .ds-table th{background:var(--navy);color:white;padding:.6rem .9rem;text-align:left;font-size:.75rem;font-weight:500;letter-spacing:.05em}
+    .ds-table td{padding:.6rem .9rem;border-bottom:1px solid var(--border);color:var(--muted);vertical-align:top}
+    .ds-table tr:nth-child(even) td{background:var(--warm)}
+
+    /* COOKIE BTN */
+    .cookie-settings-btn{display:inline-flex;align-items:center;gap:.5rem;background:var(--navy);color:white;border:none;padding:.6rem 1.3rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.82rem;cursor:pointer;margin-top:.5rem;transition:background .2s}
+    .cookie-settings-btn:hover{background:#1e6fb5}
+
+    /* UPDATE */
+    .update-note{background:var(--warm);border:1px solid var(--border);border-radius:8px;padding:.8rem 1.2rem;font-size:.8rem;color:var(--muted);margin-top:2rem}
+
+    footer{background:var(--navy);padding:2rem 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-top:4rem}
+    footer p{color:rgba(255,255,255,.35);font-size:.8rem}
+    footer a{color:rgba(255,255,255,.35)}
+    footer a:hover{color:rgba(255,255,255,.7)}
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <img src="logo.png" alt="Heizlast-Profi Logo"/>
+    <div class="nav-logo-text">heizlast-<span class="ngreen">profi</span>.de</div>
+  </a>
+  <a href="index.html" class="nav-back">← Startseite</a>
+</nav>
+
+<div class="hdr">
+  <div class="hdr-inner">
+    <div class="eyebrow">Rechtliches</div>
+    <h1>Datenschutzerklärung</h1>
+    <p>Zuletzt aktualisiert: Mai 2026 · Gültig für www.heizlast-profi.de</p>
+  </div>
+</div>
+
+<main>
+
+  <!-- TOC -->
+  <div class="toc">
+    <h3>Inhaltsverzeichnis</h3>
+    <ol>
+      <li><a href="#verantwortlicher">Verantwortlicher</a></li>
+      <li><a href="#grundsaetze">Grundsätze der Datenverarbeitung</a></li>
+      <li><a href="#hosting">Hosting & Server-Logs</a></li>
+      <li><a href="#kontaktformular">Kontaktformular (Formspree)</a></li>
+      <li><a href="#energieausweis">Energieausweis-Bestellung</a></li>
+      <li><a href="#cookies">Cookies & lokaler Speicher</a></li>
+      <li><a href="#openstreetmap">Karten (OpenStreetMap)</a></li>
+      <li><a href="#schriftarten">Schriftarten</a></li>
+      <li><a href="#rechte">Ihre Rechte</a></li>
+      <li><a href="#sicherheit">Datensicherheit</a></li>
+      <li><a href="#aenderungen">Änderungen dieser Erklärung</a></li>
+    </ol>
+  </div>
+
+  <!-- 1 -->
+  <div class="ds-section" id="verantwortlicher">
+    <h2><span class="num">1</span>Verantwortlicher</h2>
+    <p>Verantwortlicher für die Datenverarbeitung auf dieser Website im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:</p>
+    <div class="contact-box">
+      <strong>Moritz Eisbach – Heizlast-Profi.de</strong>
+      Hasenpfad 63<br/>
+      42929 Wermelskirchen<br/>
+      Deutschland<br/><br/>
+      E-Mail: <a href="mailto:info@heizlast-profi.de">info@heizlast-profi.de</a><br/>
+      Website: <a href="https://www.heizlast-profi.de">www.heizlast-profi.de</a>
+    </div>
+    <p>Bei Fragen zum Datenschutz können Sie sich jederzeit per E-Mail an uns wenden.</p>
+  </div>
+
+  <!-- 2 -->
+  <div class="ds-section" id="grundsaetze">
+    <h2><span class="num">2</span>Grundsätze der Datenverarbeitung</h2>
+    <p>Wir verarbeiten personenbezogene Daten nur, soweit dies für die Bereitstellung unserer Dienstleistungen erforderlich ist oder Sie ausdrücklich eingewilligt haben. Rechtsgrundlagen sind:</p>
+    <ul>
+      <li><strong>Art. 6 Abs. 1 lit. a DSGVO</strong> – Einwilligung (z.B. Cookie-Zustimmung)</li>
+      <li><strong>Art. 6 Abs. 1 lit. b DSGVO</strong> – Vertragserfüllung (z.B. Bearbeitung von Aufträgen)</li>
+      <li><strong>Art. 6 Abs. 1 lit. c DSGVO</strong> – Rechtliche Verpflichtung</li>
+      <li><strong>Art. 6 Abs. 1 lit. f DSGVO</strong> – Berechtigtes Interesse (z.B. Server-Logs zur Sicherheit)</li>
+    </ul>
+  </div>
+
+  <!-- 3 -->
+  <div class="ds-section" id="hosting">
+    <h2><span class="num">3</span>Hosting & Server-Logs</h2>
+    <p>Diese Website wird gehostet bei:</p>
+    <div class="contact-box">
+      <strong>STRATO AG</strong>
+      Pascalstraße 10 · 10587 Berlin<br/>
+      <a href="https://www.strato.de/datenschutz/" target="_blank">Datenschutzerklärung Strato</a>
+    </div>
+    <p>Bei jedem Aufruf unserer Website werden vom Hosting-Anbieter automatisch sogenannte Server-Log-Dateien erfasst. Diese enthalten:</p>
+    <ul>
+      <li>IP-Adresse des anfragenden Geräts (anonymisiert nach 7 Tagen)</li>
+      <li>Datum und Uhrzeit des Zugriffs</li>
+      <li>Name der abgerufenen Seite / Datei</li>
+      <li>Verwendeter Browser und Betriebssystem</li>
+      <li>Übertragene Datenmenge und HTTP-Statuscode</li>
+    </ul>
+    <p>Diese Daten werden ausschließlich zur Sicherstellung des technischen Betriebs gespeichert und nicht mit anderen Daten zusammengeführt. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
+  </div>
+
+  <!-- 4 -->
+  <div class="ds-section" id="kontaktformular">
+    <h2><span class="num">4</span>Kontaktformular (Formspree)</h2>
+    <p>Auf unserer Website steht ein Kontaktformular zur Verfügung. Wenn Sie dieses nutzen, werden Ihre Angaben (Name, E-Mail, Nachricht) zur Bearbeitung Ihrer Anfrage an uns übermittelt.</p>
+    <p>Das Formular wird technisch verarbeitet durch:</p>
+    <div class="contact-box">
+      <strong>Formspree Inc.</strong>
+      340 S Lemon Ave #3717 · Walnut, CA 91789 · USA<br/>
+      <a href="https://formspree.io/legal/privacy-policy" target="_blank">Datenschutzerklärung Formspree</a>
+    </div>
+    <p>Die Übertragung erfolgt verschlüsselt (HTTPS). Formspree agiert als Auftragsverarbeiter gemäß Art. 28 DSGVO. Die Übermittlung in die USA erfolgt auf Basis der EU-Standardvertragsklauseln (SCC).</p>
+    <p><strong>Folgende Daten werden verarbeitet:</strong></p>
+    <ul>
+      <li>Name und E-Mail-Adresse</li>
+      <li>Inhalt Ihrer Nachricht</li>
+      <li>IP-Adresse und Zeitstempel (technisch durch Formspree)</li>
+    </ul>
+    <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertragsanbahnung) sowie Art. 6 Abs. 1 lit. f DSGVO. Die Daten werden nach Abschluss der Anfrage gelöscht, spätestens nach 3 Jahren.</p>
+  </div>
+
+  <!-- 5 -->
+  <div class="ds-section" id="energieausweis">
+    <h2><span class="num">5</span>Energieausweis-Bestellung</h2>
+    <p>Wenn Sie über unser Formular einen Energieausweis beauftragen, verarbeiten wir folgende Daten zur Auftragserfüllung:</p>
+    <ul>
+      <li>Name, Anschrift, E-Mail, Telefonnummer</li>
+      <li>Gebäudeadresse und Gebäudedaten (Baujahr, Fläche, Heizsystem etc.)</li>
+      <li>Hochgeladene Unterlagen (Grundrisse, Fotos, Abrechnungen)</li>
+      <li>Energieverbrauchsdaten</li>
+    </ul>
+    <p>Diese Daten sind zur Erstellung des gesetzlich vorgeschriebenen Energieausweises (GEG) erforderlich. Sie werden ausschließlich für diesen Zweck verwendet und nicht an Dritte weitergegeben, außer an gesetzlich vorgeschriebene Registrierstellen (DIBt/Landesbehörde zur Registriernummer-Vergabe).</p>
+    <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Aufbewahrungsdauer: 10 Jahre gemäß handelsrechtlicher Aufbewahrungspflicht.</p>
+    <div class="info-box">
+      <strong>Hinweis Energieausweis-Register:</strong> Energieausweise müssen gemäß § 98 GEG beim Deutschen Institut für Bautechnik (DIBt) oder der zuständigen Landesbehörde registriert werden. Dabei werden Gebäudeadresse und Ausweistyp übermittelt. Dies ist gesetzlich verpflichtend.
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="ds-section" id="cookies">
+    <h2><span class="num">6</span>Cookies & lokaler Speicher</h2>
+    <p>Unsere Website verwendet Cookies. Ein Cookie ist eine kleine Textdatei, die beim Besuch unserer Website auf Ihrem Gerät gespeichert wird.</p>
+
+    <h3>Notwendige Cookies (immer aktiv)</h3>
+    <table class="ds-table">
+      <thead><tr><th>Name</th><th>Zweck</th><th>Speicherdauer</th><th>Anbieter</th></tr></thead>
+      <tbody>
+        <tr><td><code>hlp_consent</code></td><td>Speichert Ihre Cookie-Einwilligung</td><td>12 Monate</td><td>heizlast-profi.de</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Statistik-Cookies (nur mit Einwilligung)</h3>
+    <p>Derzeit werden keine Statistik-Cookies gesetzt. Sobald wir Google Analytics oder ähnliche Dienste einsetzen, werden diese hier aufgeführt und nur nach Ihrer Einwilligung aktiviert.</p>
+
+    <h3>Marketing-Cookies (nur mit Einwilligung)</h3>
+    <p>Derzeit werden keine Marketing-Cookies gesetzt.</p>
+
+    <h3>Cookie-Einstellungen ändern</h3>
+    <p>Sie können Ihre Cookie-Einstellungen jederzeit anpassen:</p>
+    <button class="cookie-settings-btn" onclick="window.hlpCookieOpen && window.hlpCookieOpen()">🍪 Cookie-Einstellungen öffnen</button>
+    <p style="margin-top:.8rem">Alternativ können Sie Cookies in Ihrem Browser deaktivieren. Beachten Sie, dass dies die Funktionalität der Website einschränken kann.</p>
+
+    <p>Rechtsgrundlage für notwendige Cookies: Art. 6 Abs. 1 lit. f DSGVO. Für optionale Cookies: Art. 6 Abs. 1 lit. a DSGVO (Einwilligung).</p>
+  </div>
+
+  <!-- 7 -->
+  <div class="ds-section" id="openstreetmap">
+    <h2><span class="num">7</span>Karten (OpenStreetMap / Leaflet)</h2>
+    <p>Auf unseren lokalen Landingpages binden wir Karten über <strong>OpenStreetMap</strong> und die JavaScript-Bibliothek <strong>Leaflet</strong> ein.</p>
+    <p>Die Kartenkacheln werden von den Servern von OpenStreetMap geladen. Dabei wird Ihre IP-Adresse an OpenStreetMap übermittelt.</p>
+    <div class="contact-box">
+      <strong>OpenStreetMap Foundation (OSMF)</strong>
+      St John's Innovation Centre · Cowley Road · Cambridge · CB4 0WS · UK<br/>
+      <a href="https://wiki.openstreetmap.org/wiki/Privacy_Policy" target="_blank">Datenschutzerklärung OpenStreetMap</a>
+    </div>
+    <p>Leaflet selbst ist eine reine JavaScript-Bibliothek, die lokal im Browser ausgeführt wird und keine Daten an Dritte überträgt. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Darstellung des Servicegebiets).</p>
+  </div>
+
+  <!-- 8 -->
+  <div class="ds-section" id="schriftarten">
+    <h2><span class="num">8</span>Schriftarten</h2>
+    <p>Diese Website verwendet die Schriftarten Cormorant Garamond und DM Sans. Sie liegen auf unserem eigenen Webspace und werden von dort geladen. Es wird keine Verbindung zu Google oder anderen Anbietern aufgebaut, und es werden dabei keine Daten an Dritte übertragen.</p>
+  </div>
+
+  <!-- 9 -->
+  <div class="ds-section" id="rechte">
+    <h2><span class="num">9</span>Ihre Rechte</h2>
+    <p>Sie haben gemäß DSGVO folgende Rechte gegenüber uns als Verantwortlichem:</p>
+    <table class="ds-table">
+      <thead><tr><th>Recht</th><th>Bedeutung</th><th>Rechtsgrundlage</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Auskunft</strong></td><td>Sie können Auskunft über Ihre gespeicherten Daten verlangen</td><td>Art. 15 DSGVO</td></tr>
+        <tr><td><strong>Berichtigung</strong></td><td>Sie können unrichtige Daten berichtigen lassen</td><td>Art. 16 DSGVO</td></tr>
+        <tr><td><strong>Löschung</strong></td><td>Sie können die Löschung Ihrer Daten verlangen</td><td>Art. 17 DSGVO</td></tr>
+        <tr><td><strong>Einschränkung</strong></td><td>Sie können die Verarbeitung einschränken lassen</td><td>Art. 18 DSGVO</td></tr>
+        <tr><td><strong>Datenübertragbarkeit</strong></td><td>Sie können Ihre Daten in maschinenlesbarem Format erhalten</td><td>Art. 20 DSGVO</td></tr>
+        <tr><td><strong>Widerspruch</strong></td><td>Sie können der Verarbeitung auf Basis berechtigten Interesses widersprechen</td><td>Art. 21 DSGVO</td></tr>
+        <tr><td><strong>Widerruf</strong></td><td>Erteilte Einwilligungen können Sie jederzeit widerrufen</td><td>Art. 7 Abs. 3 DSGVO</td></tr>
+        <tr><td><strong>Beschwerde</strong></td><td>Sie können sich bei einer Aufsichtsbehörde beschweren</td><td>Art. 77 DSGVO</td></tr>
+      </tbody>
+    </table>
+    <p>Zur Ausübung Ihrer Rechte wenden Sie sich bitte an: <a href="mailto:info@heizlast-profi.de">info@heizlast-profi.de</a></p>
+    <h3>Zuständige Aufsichtsbehörde</h3>
+    <div class="contact-box">
+      <strong>Landesbeauftragte für Datenschutz und Informationsfreiheit NRW</strong>
+      Kavalleriestraße 2–4 · 40213 Düsseldorf<br/>
+      <a href="https://www.ldi.nrw.de" target="_blank">www.ldi.nrw.de</a>
+    </div>
+  </div>
+
+  <!-- 10 -->
+  <div class="ds-section" id="sicherheit">
+    <h2><span class="num">10</span>Datensicherheit</h2>
+    <p>Unsere Website verwendet eine SSL/TLS-Verschlüsselung (HTTPS), erkennbar am Schloss-Symbol in Ihrem Browser. Dadurch sind alle Datenübertragungen zwischen Ihrem Browser und unserem Server verschlüsselt und können von Dritten nicht eingesehen werden.</p>
+    <p>Übermittelte Dateien (z.B. beim Energieausweis-Formular) werden über verschlüsselte Verbindungen übertragen und ausschließlich zur Auftragsbearbeitung gespeichert.</p>
+  </div>
+
+  <!-- 11 -->
+  <div class="ds-section" id="aenderungen">
+    <h2><span class="num">11</span>Änderungen dieser Erklärung</h2>
+    <p>Wir behalten uns vor, diese Datenschutzerklärung bei Änderungen unserer Website oder gesetzlichen Anforderungen anzupassen. Die jeweils aktuelle Version ist auf dieser Seite abrufbar.</p>
+  </div>
+
+  <div class="update-note">
+    Stand: Dezember 2026 · Diese Datenschutzerklärung wurde speziell für <strong>www.heizlast-profi.de</strong> erstellt und berücksichtigt die eingesetzten Dienste: Strato-Hosting, Formspree, OpenStreetMap/Leaflet sowie lokal eingebundene Schriftarten.
+  </div>
+
+</main>
+
+<footer>
+  <p>© 2026 Heizlast-Profi.de · Moritz Eisbach · <a href="index.html#impressum">Impressum</a></p>
+  <p><a href="index.html">← Startseite</a></p>
+</footer>
+
+</body>
+</html>
