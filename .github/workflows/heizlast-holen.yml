@@ -1,0 +1,30 @@
+name: heizlast-profi holen
+
+# Nur lesen: lädt die öffentlichen Seiten (HTML, CSS, JS) von heizlast-profi.de
+# und gibt sie als Archiv im Log aus. Keine PHP- oder Konfigurationsdateien.
+on:
+  workflow_dispatch:
+
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: lftp installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp
+      - name: Herunterladen
+        env:
+          HOST: ${{ secrets.HEIZLAST_SFTP_HOST }}
+          BENUTZER: ${{ secrets.HEIZLAST_SFTP_BENUTZER }}
+          PASSWORT: ${{ secrets.HEIZLAST_SFTP_PASSWORT }}
+        run: |
+          mkdir -p /tmp/site
+          lftp -e "set sftp:auto-confirm yes; set net:max-retries 2; cd html; find . > /tmp/liste.txt; mirror --verbose --include-glob '*.html' --include-glob '*.css' --include-glob '*.js' --exclude-glob 'heizlastberechnung-[b-z]*' --exclude-glob 'heizlastberechnung-a[b-z]*' --exclude-glob 'heizlast-shop/' . /tmp/site; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22" > /tmp/lftp.log 2>&1 || true
+          echo "== Dateiliste (ohne Stadtseiten) =="
+          grep -v "heizlastberechnung-" /tmp/liste.txt
+          echo "Stadtseiten: $(grep -c heizlastberechnung- /tmp/liste.txt)"
+          find /tmp/site -name '*.php' -delete
+          cd /tmp/site && ls -la
+          echo "==ARCHIV-ANFANG=="
+          tar czf - . | base64 -w 0
+          echo
+          echo "==ARCHIV-ENDE=="
