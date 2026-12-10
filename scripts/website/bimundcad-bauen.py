@@ -2,7 +2,7 @@
 Aufruf: rm website-bimundcad/*.html && python3 scripts/website/bimundcad-bauen.py website-bimundcad
 Ton: von Fachmann zu Fachmann. Kunden sind Planungsbüros, Generalunternehmer und TGA-Firmen.
 Nichts erklären, was die kennen (z. B. was Leistungsphasen sind). Keine Wiederholungen zwischen Abschnitten."""
-import os, sys, json
+import os, sys, json, re
 ZIEL = sys.argv[1]
 TEL_ANZ, TEL = "01525 2190276", "+4915252190276"
 MAIL = "info@bimundcad.de"
@@ -142,6 +142,15 @@ LADER = f'''<div id="lader" role="status" aria-label="Seite wird geladen"><div c
 </div></div>
 <script>(function(){{var e=document.getElementById('lader-zahl'),a=document.getElementById('lader-vl'),b=document.getElementById('lader-rl');window.__lader={{ziel:.08,ist:0}};function f(){{var L=window.__lader;L.ist+=(Math.max(L.ziel,L.ist)-L.ist)*.12;if(L.ziel<.55)L.ziel+=.004;var p=Math.min(1,L.ist);e.textContent=Math.round(p*100)+' %';a.style.strokeDashoffset=100-p*100;b.style.strokeDashoffset=100-Math.min(1,p*1.08)*100;if(!L.fertig)requestAnimationFrame(f)}}f()}})()</script>'''
 
+# Firmendaten für Suchmaschinen (nur auf der Startseite). Nur Fakten, die auch im Impressum stehen.
+FIRMA_LD = '''<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","@id":"https://bimundcad.de/#firma",
+"name":"BIM und CAD","url":"https://bimundcad.de/","logo":"https://bimundcad.de/icon-512.png","image":"https://bimundcad.de/assets/img/teilen.jpg",
+"description":"TGA-Fachplanung (Heizung, Lüftung, Sanitär, Entwässerung), BIM-Datenarbeit und Entwässerungsgesuche für Planungsbüros, GU und TGA-Firmen.",
+"founder":{"@type":"Person","name":"Moritz Eisbach"},"telephone":"+4915252190276","email":"info@bimundcad.de",
+"address":{"@type":"PostalAddress","streetAddress":"Hasenpfad 63","postalCode":"42929","addressLocality":"Wermelskirchen","addressRegion":"NRW","addressCountry":"DE"},
+"areaServed":{"@type":"Country","name":"Deutschland"},
+"knowsAbout":["TGA-Planung","HOAI","BIM","IFC","Revit","Entwässerungsgesuch","DIN 1986-100","Heizlastberechnung"]}</script>'''
+
 def seite(datei, titel, beschr, inhalt, start=False):
     nav = "".join(f'<li><a href="{d}"{" aria-current=\"page\"" if d==datei else ""}>{n}</a></li>' for d,n in MENUE)
     nav += '<li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li>'
@@ -156,8 +165,14 @@ def seite(datei, titel, beschr, inhalt, start=False):
 <meta name="description" content="{beschr}">
 <link rel="canonical" href="https://bimundcad.de/{'' if datei=='index.html' else datei}">
 <meta name="theme-color" content="#0a1220">
-<meta property="og:title" content="{titel}"><meta property="og:description" content="{beschr}"><meta property="og:type" content="website"><meta property="og:image" content="https://bimundcad.de/assets/img/klinik-poster.webp">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a1220'/%3E%3Cpath d='M7 22h8a3 3 0 0 0 3-3v-7' stroke='%23e5484d' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M14 9h8a3 3 0 0 1 3 3v8' stroke='%233d7bf0' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:title" content="{titel}"><meta property="og:description" content="{beschr}"><meta property="og:type" content="website">
+<meta property="og:url" content="https://bimundcad.de/{'' if datei=='index.html' else datei}"><meta property="og:site_name" content="BIM und CAD"><meta property="og:locale" content="de_DE">
+<meta property="og:image" content="https://bimundcad.de/assets/img/teilen.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+{FIRMA_LD if start else ''}
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
@@ -380,6 +395,15 @@ seite("datenschutz.html", "Datenschutz | BIM und CAD", "Datenschutzerklärung vo
 <h2>5. Werbung per Post an Geschäftskunden</h2><p>Ich nutze öffentlich zugängliche Geschäftsadressen von Planungsbüros, um ihnen per Post meine Leistungen vorzustellen (Art. 6 Abs. 1 lit. f DSGVO). Sie können dem jederzeit formlos widersprechen, z. B. per E-Mail. Ich sende Ihnen dann keine weiteren Schreiben.</p>
 <h2>6. Ihre Rechte</h2><p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren, in NRW bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
 </div></section>''')
+# 404-SEITE (Strato zeigt sie über ErrorDocument in .htaccess; Links absolut, weil sie unter jeder Adresse erscheinen kann)
+seite("404.html", "Seite nicht gefunden | BIM und CAD", "Diese Seite gibt es nicht (mehr).",
+ held("404", "Diese Seite gibt es <em>nicht.</em>", "Vielleicht wurde sie verschoben. Hier geht es weiter:", klein=True) +
+ f'''<section><div class="wrap">{spez([("Start",'<a href="index.html">bimundcad.de</a>'),("TGA-Planung",'<a href="tga-planung.html">Heizung, Lüftung, Sanitär, Entwässerung</a>'),("BIM-Daten",'<a href="bim-datenarbeit.html">Attribute, Positionsnummern, Ortskennzeichnung</a>'),("Entwässerung",'<a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a>'),("Kontakt",f'<a href="kontakt.html">Projekt anfragen</a>')])}</div></section>''')
+_p = os.path.join(ZIEL, "404.html"); _h = open(_p, encoding="utf-8").read()
+_h = re.sub(r'(href|src)="(?!https?:|mailto:|tel:|#|/|data:)', r'\1="/', _h)
+_h = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex">', _h)
+open(_p, "w", encoding="utf-8").write(_h)
+
 # FACHARTIKEL (Quelle: inhalte/fachartikel/*.md, siehe scripts/website/fachartikel.py)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fachartikel

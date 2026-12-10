@@ -26,5 +26,24 @@ jobs:
           if [ -z "$HOST" ] || [ -z "$BENUTZER" ] || [ -z "$PASSWORT" ]; then
             echo "Secrets STRATO_SFTP_HOST, STRATO_SFTP_BENUTZER und STRATO_SFTP_PASSWORT fehlen."; exit 1
           fi
-          lftp -e "set sftp:auto-confirm yes; set net:max-retries 2; mkdir -p -f bimundcad; mirror -R --delete --verbose --exclude-glob README.md website-bimundcad/ bimundcad/; ls bimundcad; bye" \
+          L="set sftp:auto-confirm yes; set net:max-retries 2;"
+          lftp -e "$L mkdir -p -f bimundcad; mirror -R --delete --verbose --exclude-glob README.md website-bimundcad/ bimundcad/; put website-bimundcad/.htaccess -o bimundcad/.htaccess; ls -a bimundcad; bye" \
                -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+      - name: Prüfen (bei Fehler .htaccess sofort wieder entfernen)
+        env:
+          HOST: ${{ secrets.STRATO_SFTP_HOST }}
+          BENUTZER: ${{ secrets.STRATO_SFTP_BENUTZER }}
+          PASSWORT: ${{ secrets.STRATO_SFTP_PASSWORT }}
+        run: |
+          sleep 5
+          start=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' https://bimundcad.de/)
+          tga=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' https://bimundcad.de/tga-planung.html)
+          echo "https://bimundcad.de/: $start, tga-planung.html: $tga"
+          if [ "$start" != 200 ] || [ "$tga" != 200 ]; then
+            echo "Seite antwortet nicht richtig, .htaccess wird entfernt"
+            lftp -e "set sftp:auto-confirm yes; rm bimundcad/.htaccess; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+            exit 1
+          fi
+          for u in http://bimundcad.de/ http://www.bimundcad.de/ https://www.bimundcad.de/tga-planung.html https://bimundcad.de/favicon.ico https://bimundcad.de/gibt-es-nicht; do
+            echo "$u -> $(curl -s -o /dev/null --max-time 20 -w '%{http_code} %{redirect_url}' "$u")"
+          done
