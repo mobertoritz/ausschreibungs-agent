@@ -2,7 +2,7 @@ name: heizlast-profi Stadtseiten für Google verbessern
 
 # Manuell: holt alle Stadtseiten, sichert sie nach /sicherung (nicht öffentlich), baut sie mit
 # scripts/website/heizlast-stadtseiten-seo.py um und lädt sie zusammen mit staedte.html, sitemap.xml,
-# robots.txt und .htaccess hoch. Danach Prüfung; antwortet die Seite nicht mehr, wird .htaccess sofort entfernt.
+# robots.txt und .htaccess hoch. Danach bekommen die Städte aus scripts/website/stadtdaten/ ihren Datenblock (Zensus 2022). Danach Prüfung; antwortet die Seite nicht mehr, wird .htaccess sofort entfernt.
 # Es wird nichts gelöscht. Wiederholbar.
 on:
   workflow_dispatch:
@@ -31,6 +31,7 @@ jobs:
           tar czf /tmp/heizlast-html-$STAMP.tgz -C /tmp/alt .
           lftp -e "$L mkdir -p -f sicherung; put /tmp/heizlast-html-$STAMP.tgz -o sicherung/heizlast-html-vor-stadtseiten-seo-$STAMP.tgz; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
           python3 scripts/website/heizlast-stadtseiten-seo.py /tmp/alt /tmp/neu
+          python3 scripts/website/heizlast-stadtdaten.py /tmp/alt /tmp/neu
           lftp -e "$L mirror -R /tmp/neu html; put /tmp/neu/.htaccess -o html/.htaccess; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
           sleep 5
           code_www=$(curl -s -o /dev/null -w '%{http_code}' https://www.heizlast-profi.de/)
