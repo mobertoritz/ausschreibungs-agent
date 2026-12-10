@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { lauf, trefferFuerApp } from "../src/worker.js";
+import { GEMEINSAM } from "../src/regeln/gemeinsam.js";
 
 const DATEN = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "daten");
 const DATEI = path.join(DATEN, "gesehen.json");
@@ -42,7 +43,9 @@ if (!vorschau && (nachladen || !/FEHLER/.test(r.mailStatus))) {
   const grenze = new Date(Date.now() - TREFFER_TAGE * 864e5).toISOString().slice(0, 10);
   let alt = [];
   try { alt = JSON.parse(fs.readFileSync(TREFFER, "utf8")).treffer || []; } catch {}
-  const map = new Map(alt.filter((t) => t.gefunden >= grenze).map((t) => [t.id, t]));
+  // nur Arten, die gerade gewünscht sind (gemeinsam.js → arten)
+  const arten = GEMEINSAM.arten || [];
+  const map = new Map(alt.filter((t) => t.gefunden >= grenze && (!arten.length || arten.includes(t.art))).map((t) => [t.id, t]));
   for (const t of trefferFuerApp(r, heute)) {
     const vorher = map.get(t.id);
     map.set(t.id, vorher ? { ...t, gefunden: vorher.gefunden } : t);
