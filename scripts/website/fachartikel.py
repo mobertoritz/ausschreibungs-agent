@@ -109,7 +109,7 @@ def bauen(ziel, seite, held, cta, quelle="inhalte/fachartikel", heute=None):
     heute = heute or datetime.date.today()
     if not os.path.isdir(quelle):
         return []
-    artikel = [lesen(os.path.join(quelle, f)) for f in sorted(os.listdir(quelle)) if f.endswith(".md") and f not in ("ANLEITUNG.md", "README.md")]
+    artikel = [lesen(os.path.join(quelle, f)) for f in sorted(os.listdir(quelle)) if f.endswith(".md")]
     artikel = sorted([a for a in artikel if a["datum"] <= heute], key=lambda a: (a["datum"], a["slug"]), reverse=True)
 
     for i, a in enumerate(artikel):

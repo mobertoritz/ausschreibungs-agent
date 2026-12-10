@@ -27,7 +27,8 @@ jobs:
             echo "Secrets STRATO_SFTP_HOST, STRATO_SFTP_BENUTZER und STRATO_SFTP_PASSWORT fehlen."; exit 1
           fi
           L="set sftp:auto-confirm yes; set net:max-retries 2;"
-          lftp -e "$L mkdir -p -f bimundcad; mirror -R --delete --verbose --exclude-glob README.md website-bimundcad/ bimundcad/; put website-bimundcad/.htaccess -o bimundcad/.htaccess; ls -a bimundcad; bye" \
+          HTACCESS=""; [ -f website-bimundcad/.htaccess ] && HTACCESS="put website-bimundcad/.htaccess -o bimundcad/.htaccess;"
+          lftp -e "$L mkdir -p -f bimundcad; mirror -R --delete --verbose --exclude-glob README.md website-bimundcad/ bimundcad/; $HTACCESS ls -a bimundcad; bye" \
                -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
       - name: Prüfen (bei Fehler .htaccess sofort wieder entfernen)
         env:
@@ -41,7 +42,7 @@ jobs:
           echo "https://bimundcad.de/: $start, tga-planung.html: $tga"
           if [ "$start" != 200 ] || [ "$tga" != 200 ]; then
             echo "Seite antwortet nicht richtig, .htaccess wird entfernt"
-            lftp -e "set sftp:auto-confirm yes; rm bimundcad/.htaccess; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+            lftp -e "set sftp:auto-confirm yes; rm -f bimundcad/.htaccess; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
             exit 1
           fi
           for u in http://bimundcad.de/ http://www.bimundcad.de/ https://www.bimundcad.de/tga-planung.html https://bimundcad.de/favicon.ico https://bimundcad.de/gibt-es-nicht; do
