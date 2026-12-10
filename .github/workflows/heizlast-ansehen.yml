@@ -19,4 +19,11 @@ jobs:
           [ -n "$HOST" ] && echo "HOST gesetzt" || echo "HOST FEHLT"
           [ -n "$BENUTZER" ] && echo "BENUTZER gesetzt" || echo "BENUTZER FEHLT"
           [ -n "$PASSWORT" ] && echo "PASSWORT gesetzt" || echo "PASSWORT FEHLT"
-          lftp -e "set sftp:auto-confirm yes; set net:max-retries 1; set net:timeout 20; find -l . | head -300; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          echo "Host: $(echo "$HOST" | sed 's/[^.]*\./***./')"
+          set +e
+          lftp -d -e "set sftp:auto-confirm yes; set net:max-retries 1; set net:timeout 20; ls; find . > /tmp/liste.txt; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22" > /tmp/lftp.log 2>&1
+          code=$?
+          grep -iE "denied|password|permission|login|refused|resolve|not known|timed out|error|fatal" /tmp/lftp.log | grep -v "$PASSWORT" | head -20
+          echo "lftp exit: $code"
+          head -300 /tmp/liste.txt 2>/dev/null
+          exit $code
