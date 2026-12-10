@@ -1,0 +1,53 @@
+name: heizlast-profi.de hochladen
+
+# Lädt die geänderten Dateien aus website-heizlast/ nach /html auf den Heizlast-Webspace.
+# Vorher wird eine Sicherung aller HTML-Seiten in /sicherung (nicht öffentlich) abgelegt.
+# Außerdem wird in allen Seiten Google Fonts durch die lokalen Schriften (fonts.css) ersetzt.
+# Es wird nichts gelöscht.
+on:
+  push:
+    branches: [main]
+    paths: ['website-heizlast/**', '.github/workflows/website-heizlast.yml']
+  workflow_dispatch:
+
+concurrency: website-heizlast
+
+jobs:
+  hochladen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: lftp installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp
+      - name: Sichern, anpassen, hochladen
+        env:
+          HOST: ${{ secrets.HEIZLAST_SFTP_HOST }}
+          BENUTZER: ${{ secrets.HEIZLAST_SFTP_BENUTZER }}
+          PASSWORT: ${{ secrets.HEIZLAST_SFTP_PASSWORT }}
+        run: |
+          set -e
+          L="set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;"
+          mkdir -p /tmp/alt /tmp/neu
+          # 1) Sicherung
+          lftp -e "$L mirror --include-glob '*.html' --include-glob '*.js' --include-glob '*.css' --exclude-glob 'heizlast-shop/' --exclude-glob 'landingpages/' html /tmp/alt; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          echo "Gesicherte Dateien: $(find /tmp/alt -type f | wc -l)"
+          STAMP=$(date -u +%Y%m%d-%H%M)
+          tar czf /tmp/heizlast-html-$STAMP.tgz -C /tmp/alt .
+          lftp -e "$L mkdir -p -f sicherung; put /tmp/heizlast-html-$STAMP.tgz -o sicherung/heizlast-html-$STAMP.tgz; ls sicherung; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          # 2) Google Fonts in allen übrigen Seiten durch lokale Schriften ersetzen
+          cd /tmp/alt
+          for f in *.html; do
+            [ -f "$GITHUB_WORKSPACE/website-heizlast/$f" ] && continue
+            if grep -q 'fonts.googleapis.com/css2' "$f"; then
+              sed -E 's#<link href="https://fonts\.googleapis\.com/css2[^>]*>#<link href="fonts.css" rel="stylesheet"/>#g' "$f" > "/tmp/neu/$f"
+            fi
+          done
+          echo "Seiten mit ersetzten Schriften: $(ls /tmp/neu | wc -l)"
+          grep -l googleapis /tmp/neu/*.html && { echo "Ersetzen unvollständig"; exit 1; } || true
+          # 3) Eigene Dateien dazu
+          cd "$GITHUB_WORKSPACE/website-heizlast"
+          cp -r fonts fonts.css /tmp/neu/
+          for f in *.html; do cp "$f" /tmp/neu/; done
+          # 4) Hochladen (ohne Löschen)
+          lftp -e "$L mirror -R --verbose /tmp/neu html; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22" | tail -20
+          echo fertig

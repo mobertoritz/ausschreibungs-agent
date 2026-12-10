@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Heizlast-Profi.de – Heizlastberechnung nach DIN 12831</title>
+  <link rel="icon" type="image/png" href="logo.png"/>
+  <meta property="og:title" content="Heizlast-Profi.de – Heizlastberechnung nach DIN 12831"/>
+  <meta property="og:description" content="Professionelle Heizlastberechnung nach DIN EN 12831-1. Schnell, normgerecht und digital."/>
+  <meta property="og:image" content="https://www.heizlast-profi.de/hero.png"/>
+  <meta property="og:image:width" content="1920"/>
+  <meta property="og:image:height" content="1080"/>
+  <meta property="og:url" content="https://www.heizlast-profi.de"/>
+  <meta property="og:type" content="website"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+  <meta http-equiv="Pragma" content="no-cache"/>
+  <meta http-equiv="Expires" content="0"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy: #0f1e33;
+      --blue: #1e6fb5;
+      --green: #2a8c3f;
+      --green2: #4caf65;
+      --orange: #f5a623;
+      --cream: #faf8f4;
+      --warm-white: #f2efe9;
+      --border: #e2ddd6;
+      --text: #1a1a1a;
+      --muted: #7a7570;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--text); overflow-x: hidden; }
+
+
+
+    /* ── HAMBURGER & DRAWER ── */
+    .hamburger {
+      position: fixed; top: 20px; left: 20px; z-index: 300;
+      background: none; border: none; cursor: pointer;
+      display: flex; flex-direction: column; justify-content: center; gap: 5px;
+      padding: 8px; border-radius: 6px; transition: background 0.2s;
+    }
+    .hamburger:hover { background: rgba(255,255,255,0.15); }
+    .hamburger span { display: block; width: 26px; height: 2px; background: white; border-radius: 2px; transition: transform 0.3s, background 0.3s; filter: drop-shadow(0 1px 4px rgba(0,0,0,0.6)); }
+    .hamburger.nav-visible-mode span { background: var(--navy); filter: none; }
+    .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .hamburger.open span:nth-child(2) { opacity: 0; }
+    .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    .menu-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 200; opacity: 0; pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .menu-overlay.open { opacity: 1; pointer-events: all; }
+
+    .menu-drawer {
+      position: fixed; top: 0; left: -320px; overflow: hidden; visibility: hidden; width: 300px; height: 100vh;
+      background: white; z-index: 201; padding: 2rem;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 4px 0 32px rgba(0,0,0,0.15);
+    }
+    .menu-drawer.open { left: 0; visibility: visible; }
+    .menu-close {
+      display: flex; align-items: center; justify-content: flex-start;
+      background: none; border: none; cursor: pointer;
+      font-size: 1.4rem; color: var(--muted); padding: 1.2rem 1.5rem;
+      border-bottom: 1px solid var(--border); width: 100%;
+      transition: color 0.2s;
+    }
+    .menu-close:hover { color: var(--navy); }
+    .menu-nav { display: flex; flex-direction: column; gap: 0; flex: 1; padding: 0 1.5rem; overflow-y: visible; }
+    .menu-nav a {
+      text-decoration: none; color: var(--navy);
+      font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 300;
+      padding: 0.9rem 0; border-bottom: 1px solid var(--border);
+      transition: color 0.2s; display: block;
+    }
+    .menu-nav a:first-child { border-top: 1px solid var(--border); margin-top: 0.5rem; }
+    .menu-nav a:hover { color: var(--green); padding-left: 0.5rem; }
+    .menu-sub-label {
+      font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); padding: 1.2rem 0 0.4rem; border-top: 1px solid var(--border);
+      margin-top: 0.5rem; display: block;
+    }
+    .menu-sub-link {
+      font-size: 1.3rem !important;
+      color: var(--muted) !important;
+      padding: 0.5rem 0 !important;
+    }
+    .menu-sub-link:hover { color: var(--green) !important; }
+    .menu-footer { text-align: left; padding: 1.5rem; border-top: 1px solid var(--border); }
+    .menu-footer p { color: var(--muted); font-size: 0.78rem; margin-top: 0.5rem; letter-spacing: 0.06em; }
+
+    /* ── LOADER ── */
+    #loader {
+      position: fixed; inset: 0; background: white; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem;
+    }
+    .loader-bar-wrap { width: 200px; height: 2px; background: #e0e0e0; border-radius: 2px; overflow: hidden; }
+    .loader-bar { height: 100%; width: 0%; background: #1a1a1a; border-radius: 2px; animation: loadBar 1.2s ease forwards; }
+    @keyframes loadBar { 0% { width: 0%; } 70% { width: 85%; } 100% { width: 100%; } }
+    .loader-logo { height: 156px; opacity: 0.7; }
+    #page-wrap { opacity: 0; transition: opacity 1.5s ease; }
+    #page-wrap.visible { opacity: 1; }
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 0 5% 0 70px;
+      height: 72px;
+      display: flex; align-items: center; justify-content: flex-start;
+      background: rgba(250,248,244,0.95);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      transform: translateY(-100%);
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    nav.nav-visible {
+      transform: translateY(0);
+    }
+    .nav-logo { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; }
+    .nav-logo img { height: 42px; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3)); }
+    .nav-logo-text { font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 1.12rem; line-height: 1; }
+    .nav-logo-text .nwhite { color: var(--navy); }
+    .nav-logo-text .ngreen { color: var(--green2); }
+    .nav-links { display: none !important; }
+    .nav-links a { text-decoration: none; color: var(--muted); font-size: 0.88rem; font-weight: 400; letter-spacing: 0.02em; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      background: var(--navy) !important; color: white !important;
+      padding: 0.5rem 1.3rem; border-radius: 3px; font-weight: 500 !important;
+      font-size: 0.82rem !important; letter-spacing: 0.04em; text-transform: uppercase;
+      transition: opacity 0.2s !important;
+    }
+    .nav-cta:hover { opacity: 0.8; }
+    .nav-cta-standalone {
+      background: var(--navy); color: white;
+      padding: 0.5rem 1.3rem; border-radius: 3px; font-weight: 500;
+      font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase;
+      text-decoration: none; transition: opacity 0.2s;
+    }
+    .nav-cta-standalone:hover { opacity: 0.8; }
+
+    /* ── HERO ── */
+    #home {
+      min-height: 100vh; position: relative; overflow: hidden;
+      display: flex; flex-direction: column;
+      padding-top: 0;
+    }
+    .hero-img {
+      position: absolute; inset: 0;
+      background: url('hero.png') center center / cover no-repeat;
+    }
+    .hero-img::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.1) 40%, rgba(0,0,0,0.5) 100%);
+    }
+    /* TOP: welcome text */
+    .hero-top {
+      position: relative; z-index: 1;
+      width: 90%; max-width: 1200px; margin: 0 auto;
+      padding-top: 4rem;
+      flex-shrink: 0;
+    }
+    .hero-welcome {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300; font-style: italic;
+      font-size: clamp(3rem, 8vw, 6rem);
+      color: white;
+      text-shadow: 0 2px 30px rgba(0,0,0,0.8), 0 4px 60px rgba(0,0,0,0.6);
+      line-height: 1; display: block;
+    }
+    /* BOTTOM: textbox + stats */
+    .hero-bottom {
+      position: relative; z-index: 1;
+      width: 90%; max-width: 1200px; margin: 0 auto;
+      padding-bottom: 1.5rem; padding-top: 0.5rem;
+      flex: 1; display: flex; flex-direction: column;
+      justify-content: flex-start; gap: 1rem;
+    }
+    .hero-text-box {
+      background: rgba(255,255,255,0.06); backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px; padding: 1.5rem 1.8rem;
+      display: inline-block; max-width: 480px;
+      margin-top: 1.5rem;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+    }
+    .hero-sub { color: rgba(255,255,255,0.85); font-size: 1rem; line-height: 1.7; font-weight: 300; margin-bottom: 1.5rem; }
+    .btn-hero {
+      display: inline-flex; align-items: center; gap: 0.8rem;
+      background: white; color: var(--navy);
+      font-size: 0.8rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 0.9rem 2rem; border-radius: 3px; text-decoration: none;
+      transition: background 0.2s;
+    }
+    .btn-hero:hover { background: var(--orange); }
+    .hero-right {
+      display: flex; flex-direction: row; gap: 0.8rem; align-items: stretch;
+    }
+    .hero-stat {
+      background: rgba(255,255,255,0.1); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 0.8rem 1.2rem; border-radius: 14px; text-align: center; flex: 1;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.28);
+      min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .hero-stat-num { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 1.6rem; color: white; line-height: 1; }
+    .hero-stat-num span { color: var(--orange); }
+    .hero-stat-label { color: rgba(255,255,255,0.6); font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 0.2rem; }
+    .hero-badge-small {
+      background: rgba(255,255,255,0.1); backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 14px; padding: 0.8rem 1.2rem;
+      color: var(--orange); font-size: 0.85rem; font-weight: 500;
+      text-align: center; flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.28);
+      min-height: 56px;
+    }
+
+    /* ── TICKER ── */
+    .ticker {
+      background: var(--navy); overflow: hidden; padding: 1rem 0;
+      white-space: nowrap;
+    }
+    .ticker-inner {
+      display: inline-flex; gap: 0; animation: ticker 25s linear infinite;
+    }
+    .ticker-item {
+      display: inline-flex; align-items: center; gap: 2rem;
+      padding: 0 3rem; color: rgba(255,255,255,0.6);
+      font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .ticker-item .dot { color: var(--orange); font-size: 0.5rem; }
+    @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* ── SECTIONS ── */
+    section { padding: 8rem 5%; }
+    .section-inner { max-width: 1200px; margin: 0 auto; }
+    .eyebrow {
+      display: flex; align-items: center; gap: 0.8rem;
+      font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--green); margin-bottom: 1.5rem;
+    }
+    .eyebrow::before { content: ''; width: 28px; height: 1px; background: var(--green); }
+
+    /* ── ABOUT / LEISTUNG ── */
+    #leistung { background: var(--cream); }
+    .about-grid { display: grid; grid-template-columns: 1fr; gap: 4rem; max-width: 700px; }
+    .about-text h2 {
+      font-family: 'Cormorant Garamond', serif; font-weight: 300;
+      font-size: clamp(2.2rem, 4vw, 3.5rem); line-height: 1.2;
+      color: var(--navy); margin-bottom: 2rem; letter-spacing: -0.01em;
+    }
+    .about-text h2 em { font-style: italic; }
+    .about-text p { color: var(--muted); line-height: 1.85; font-size: 0.95rem; font-weight: 300; margin-bottom: 1rem; }
+    .btn-outline {
+      display: inline-flex; align-items: center; gap: 0.8rem;
+      border: 1px solid var(--navy); color: var(--navy);
+      font-size: 0.78rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 0.85rem 1.8rem; border-radius: 3px; text-decoration: none; margin-top: 2rem;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn-outline:hover { background: var(--navy); color: white; }
+    .about-visual-wrap { position: relative; }
+    .about-main-img {
+      width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 3px;
+      display: block;
+    }
+    .about-badge {
+      position: absolute; bottom: 2rem; left: -2rem;
+      background: white; border-radius: 3px; padding: 1.2rem 1.5rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    }
+    .about-badge-num { font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 300; color: var(--navy); line-height: 1; }
+    .about-badge-num span { color: var(--orange); }
+    .about-badge-label { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 0.3rem; }
+
+    .checklist { list-style: none; margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.8rem; }
+    .checklist li { display: flex; align-items: flex-start; gap: 0.8rem; font-size: 0.93rem; color: var(--text); }
+    .checklist li::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── SERVICES ── */
+    #warum { background: var(--navy); }
+    #warum .eyebrow { color: var(--green2); }
+    #warum .eyebrow::before { background: var(--green2); }
+    .services-top { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 5rem; gap: 2rem; flex-wrap: wrap; }
+    .services-top h2 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: clamp(2.2rem, 4vw, 3.5rem); color: white; line-height: 1.2; max-width: 480px; }
+    .services-top h2 em { font-style: italic; }
+    .services-top p { color: rgba(255,255,255,0.5); font-size: 0.93rem; max-width: 320px; line-height: 1.8; font-weight: 300; }
+    .services-list { display: flex; flex-direction: column; }
+    .service-row {
+      display: grid; grid-template-columns: 64px 1fr auto;
+      align-items: center; gap: 2rem;
+      padding: 2rem 0; border-top: 1px solid rgba(255,255,255,0.08);
+      cursor: default; transition: padding-left 0.3s;
+    }
+    .service-row:hover { padding-left: 1rem; }
+    .service-row:last-child { border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .service-row-num { font-family: 'Cormorant Garamond', serif; font-size: 1rem; color: var(--orange); font-weight: 300; }
+    .service-row-body h3 { font-family: 'Cormorant Garamond', serif; font-weight: 400; color: white; font-size: 1.4rem; margin-bottom: 0.3rem; }
+    .service-row-body p { color: rgba(255,255,255,0.45); font-size: 0.85rem; font-weight: 300; }
+    .service-row-icon { font-size: 1.5rem; opacity: 0.6; }
+
+    /* ── PROCESS ── */
+    #ablauf { background: var(--warm-white); }
+    .process-top { display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: end; margin-bottom: 5rem; }
+    .process-top h2 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: clamp(2.2rem, 4vw, 3.5rem); color: var(--navy); line-height: 1.2; }
+    .process-top h2 em { font-style: italic; }
+    .process-top p { color: var(--muted); font-size: 0.93rem; line-height: 1.8; font-weight: 300; }
+    .process-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
+    .process-card { padding: 2.5rem 2rem; background: white; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 8px 40px rgba(0,0,0,0.18); transition: transform 0.25s, box-shadow 0.25s; }
+    .process-card:hover { transform: translateY(-4px); box-shadow: 0 16px 48px rgba(0,0,0,0.22); }
+
+    .process-card-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;
+    }
+    .process-card-icon {
+      font-size: 1.4rem;
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, #e8f4fd, #eaf7ee);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .process-card-num { font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 300; color: var(--border); line-height: 1; }
+    .process-card h4 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 1.2rem; color: var(--navy); margin-bottom: 0.8rem; }
+    .process-card p { color: var(--muted); font-size: 0.85rem; line-height: 1.7; font-weight: 300; }
+
+    /* ── CTA SECTION ── */
+    .cta-section {
+      background: rgba(42,140,63,0.55);
+      padding: 6rem 5%; text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .cta-section::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: url('hero2.png') center 40% / cover no-repeat;
+      opacity: 0.35;
+    }
+    .cta-section-inner { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; }
+    .cta-section h2 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: clamp(2.5rem, 5vw, 4rem); color: white; line-height: 1.15; margin-bottom: 1rem; }
+    .cta-section h2 em { font-style: italic; }
+    .cta-section p { color: rgba(255,255,255,0.75); font-size: 1rem; margin-bottom: 2.5rem; font-weight: 300; }
+    .btn-cta { display: inline-flex; align-items: center; gap: 0.8rem; background: white; color: var(--green); font-size: 0.8rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; padding: 1rem 2.2rem; border-radius: 3px; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    .btn-cta:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,0,0,0.2); }
+
+    /* ── FAQ ── */
+    #faq { background: var(--cream); }
+    .faq-grid { display: flex; flex-direction: column; gap: 2rem; max-width: 700px; }
+    .faq-left h2 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: clamp(2rem, 3.5vw, 3rem); color: var(--navy); line-height: 1.2; margin-bottom: 1rem; }
+    .faq-left h2 em { font-style: italic; }
+    .faq-left p { color: var(--muted); font-size: 0.9rem; line-height: 1.8; font-weight: 300; margin-bottom: 2rem; }
+    .faq-list { display: flex; flex-direction: column; }
+    .faq-item { border-top: 1px solid var(--border); box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 0.5rem; border-radius: 4px; padding: 0 1rem; }
+    .faq-item:last-child { border-bottom: 1px solid var(--border); }
+    .faq-question {
+      width: 100%; background: none; border: none; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.5rem 0; gap: 1rem; text-align: left;
+    }
+    .faq-question span { font-family: 'Cormorant Garamond', serif; font-size: 1.15rem; font-weight: 400; color: var(--navy); }
+    .faq-icon { font-size: 1.2rem; color: var(--muted); transition: transform 0.3s; flex-shrink: 0; }
+    .faq-item.open .faq-icon { transform: rotate(45deg); color: var(--green); }
+    .faq-answer { max-height: 0; overflow: hidden; transition: max-height 0.4s ease, padding 0.3s; }
+    .faq-answer p { color: var(--muted); font-size: 0.9rem; line-height: 1.8; font-weight: 300; padding-bottom: 1.5rem; }
+    .faq-item.open .faq-answer { max-height: 200px; }
+
+    /* ── KONTAKT ── */
+    #kontakt { background: var(--warm-white); }
+    .contact-layout { display: grid; grid-template-columns: 1fr 1.5fr; gap: 6rem; align-items: start; }
+    .contact-left h2 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: clamp(2rem, 3.5vw, 3rem); color: var(--navy); line-height: 1.2; margin-bottom: 1rem; }
+    .contact-left h2 em { font-style: italic; }
+    .contact-left p { color: var(--muted); font-size: 0.93rem; line-height: 1.8; font-weight: 300; margin-bottom: 2.5rem; }
+    .contact-info-row { display: flex; align-items: center; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--border); }
+    .contact-info-row:first-of-type { border-top: 1px solid var(--border); }
+    .contact-info-icon { width: 36px; height: 36px; background: var(--navy); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
+    .contact-info-text small { display: block; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.1rem; }
+    .contact-info-text a, .contact-info-text span { color: var(--navy); font-size: 0.9rem; text-decoration: none; font-weight: 400; }
+    .contact-info-text a:hover { color: var(--blue); }
+    .price-tag { background: var(--navy); border-radius: 3px; padding: 1.8rem 2rem; margin-top: 2rem; box-shadow: 0 8px 40px rgba(0,0,0,0.25); }
+    .price-tag small { display: block; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-bottom: 0.5rem; }
+    .price-tag .price { font-family: 'Cormorant Garamond', serif; font-size: 3rem; font-weight: 300; color: var(--orange); line-height: 1; }
+    .price-tag .price-note { color: rgba(255,255,255,0.35); font-size: 0.78rem; margin-top: 0.5rem; font-weight: 300; }
+
+    /* Form */
+    .form-wrap { background: white; border: 1px solid var(--border); border-radius: 3px; padding: 2.5rem; box-shadow: 0 8px 40px rgba(0,0,0,0.16); }
+    .form-wrap h3 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 1.6rem; color: var(--navy); margin-bottom: 0.3rem; }
+    .form-wrap > p { color: var(--muted); font-size: 0.85rem; margin-bottom: 2rem; font-weight: 300; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+    .form-group label { font-size: 0.68rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .form-group input, .form-group textarea, .form-group select {
+      border: none; border-bottom: 1px solid var(--border); border-radius: 0;
+      padding: 0.75rem 0; font-family: 'DM Sans', sans-serif; font-size: 0.93rem;
+      color: var(--text); background: transparent; outline: none; transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--navy); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .upload-zone { border: 1px dashed var(--border); border-radius: 3px; padding: 1.8rem; text-align: center; cursor: pointer; background: var(--cream); transition: border-color 0.2s; }
+    .upload-zone:hover, .upload-zone.dragover { border-color: var(--navy); }
+    .upload-zone p { color: var(--muted); font-size: 0.83rem; }
+    .upload-zone strong { color: var(--navy); }
+    .upload-zone input[type="file"] { display: none; }
+    .file-list { margin-top: 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; }
+    .file-item { display: flex; align-items: center; gap: 0.5rem; background: var(--warm-white); border-radius: 2px; padding: 0.3rem 0.7rem; font-size: 0.8rem; color: var(--navy); }
+    .file-item .chk { color: var(--green); }
+    .submit-btn { width: 100%; background: var(--navy); color: white; border: none; padding: 1rem; border-radius: 3px; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: background 0.2s; margin-top: 0.5rem; }
+    .submit-btn:hover { background: var(--blue); }
+    .success-msg { display: none; background: #eaf7ee; border: 1px solid #b2dfc0; border-radius: 3px; padding: 1rem; text-align: center; color: var(--green); font-size: 0.88rem; margin-top: 1rem; }
+
+    /* ── IMPRESSUM ── */
+    #impressum { background: var(--navy); padding: 5rem 5%; }
+    #impressum .eyebrow { color: var(--green2); }
+    #impressum .eyebrow::before { background: var(--green2); }
+    #impressum h2 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 2rem; color: white; margin-bottom: 3rem; }
+    .impressum-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3rem; }
+    .impressum-col h4 { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 1rem; padding-bottom: 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .impressum-col p { color: rgba(255,255,255,0.5); font-size: 0.88rem; line-height: 1.9; font-weight: 300; }
+    .impressum-col a { color: rgba(255,255,255,0.5); text-decoration: none; }
+    .impressum-col a:hover { color: var(--orange); }
+
+
+    /* ── BOTTOM IMAGE ── */
+    .bottom-img-wrap { position: relative; width: 100%; height: 60vh; overflow: hidden; }
+    .bottom-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .bottom-img-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.45) 0%, transparent 60%); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3rem; }
+    .bottom-img-text span { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-style: italic; font-size: clamp(2rem, 5vw, 3.5rem); color: white; letter-spacing: 0.02em; }
+    /* ── FOOTER ── */
+    footer {
+      background: var(--navy); border-top: 1px solid rgba(255,255,255,0.06);
+      padding: 2rem 5%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+    }
+    footer p { color: rgba(255,255,255,0.3); font-size: 0.8rem; }
+    footer a { color: rgba(255,255,255,0.3); text-decoration: none; }
+    footer a:hover { color: rgba(255,255,255,0.7); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 960px) {
+      .hero-content { flex-direction: column; align-items: flex-start; }
+      .hero-right { flex-direction: row; align-items: flex-start; }
+      .about-grid, .process-top, .faq-grid, .contact-layout { grid-template-columns: 1fr; gap: 3rem; }
+      .about-badge { left: 0; }
+      .process-grid { grid-template-columns: 1fr 1fr; }
+      .services-top { flex-direction: column; align-items: flex-start; }
+      .impressum-cols { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .form-row { grid-template-columns: 1fr; }
+      footer { flex-direction: column; text-align: center; }
+    }
+    @media (max-width: 540px) {
+      .hero-right { flex-direction: column; }
+      .process-grid { grid-template-columns: 1fr; }
+      
+    }
+
+    /* ── FADE IN ANIMATIONS ── */
+    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .fade-up { opacity: 0; transform: translateY(32px); animation: fadeInUp 0.8s ease forwards; }
+    .fade-in { opacity: 0; animation: fadeIn 0.9s ease forwards; }
+    .delay-1 { animation-delay: 0.2s; }
+    .delay-2 { animation-delay: 0.4s; }
+    .delay-3 { animation-delay: 0.6s; }
+    .delay-4 { animation-delay: 0.8s; }
+    .delay-5 { animation-delay: 1.0s; }
+    .delay-6 { animation-delay: 1.2s; }
+
+    /* Scroll-triggered fade */
+    .scroll-fade { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .scroll-fade.visible { opacity: 1; transform: translateY(0); }
+  </style>
+  <script src="cookies.js" defer></script>
+</head>
+<body>
+
+<!-- NAV -->
+
+<div id="loader">
+  <img src="logo.png" alt="Logo" class="loader-logo"/>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+</div>
+<div id="page-wrap">
+<button class="hamburger" id="hamburgerBtn" onclick="toggleMenu()" aria-label="Menü öffnen">
+  <span></span><span></span><span></span>
+</button>
+
+<nav id="mainNav">
+  <a class="nav-logo" href="#home">
+    <img src="logo.png" alt="Heizlast-Profi Logo"/>
+    <div class="nav-logo-text"><span class="nwhite">www.heizlast-</span><span class="ngreen">profi</span><span class="nwhite">.de</span></div>
+  </a>
+
+
+</nav>
+<!-- HERO -->
+<section id="home">
+  <div class="hero-img"></div>
+  <!-- Welcome text sits directly on the image, top area -->
+  <div class="hero-top">
+    <div class="hero-welcome">Herzlich Willkommen!</div>
+  </div>
+  <!-- Main content sits in bottom area -->
+  <div class="hero-bottom">
+    <div class="hero-text-box fade-up delay-2">
+      <p class="hero-sub">Heizlastberechnungen nach DIN 12831 – für Wärmepumpen, Heizkörper und moderne Heizsysteme, anerkannt für BAFA- und KfW-Förderanträge.</p>
+      <a href="#kontakt" class="btn-hero">Unterlagen hochladen →</a>
+    </div>
+    <div class="hero-right fade-in delay-4">
+      <div class="hero-stat">
+        <div class="hero-stat-num" style="color:white;"><span id="counter48">0</span> h</div>
+        <div class="hero-stat-label">Lieferzeit</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">ab <span id="counter199">0</span> €</div>
+        <div class="hero-stat-label">Euro Festpreis</div>
+      </div>
+      <div class="hero-badge-small">✓ DIN EN 12831-1 Zertifikat</div>
+      <div class="hero-badge-small">✓ KfW &amp; BAFA Förderanträge</div>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner scroll-fade">
+    <span class="ticker-item"><span class="dot">●</span> DIN EN 12831-1</span>
+    <span class="ticker-item"><span class="dot">●</span> BAFA anerkannt</span>
+    <span class="ticker-item"><span class="dot">●</span> KfW Förderung</span>
+    <span class="ticker-item"><span class="dot">●</span> 48h Lieferzeit</span>
+    <span class="ticker-item"><span class="dot">●</span> 100 % digital</span>
+    <span class="ticker-item"><span class="dot">●</span> Festpreis</span>
+    <span class="ticker-item"><span class="dot">●</span> Alle Gebäudetypen</span>
+    <span class="ticker-item"><span class="dot">●</span> DIN EN 12831-1</span>
+    <span class="ticker-item"><span class="dot">●</span> BAFA anerkannt</span>
+    <span class="ticker-item"><span class="dot">●</span> KfW Förderung</span>
+    <span class="ticker-item"><span class="dot">●</span> 48h Lieferzeit</span>
+    <span class="ticker-item"><span class="dot">●</span> 100 % digital</span>
+    <span class="ticker-item"><span class="dot">●</span> Festpreis</span>
+    <span class="ticker-item"><span class="dot">●</span> Alle Gebäudetypen</span>
+  </div>
+</div>
+
+<!-- LEISTUNG -->
+<section id="leistung">
+  <div class="section-inner">
+    <div class="about-grid scroll-fade">
+      <div class="about-text">
+        <div class="eyebrow">Was wir machen</div>
+        <h2>Was ist eine<br/><em>Heizlastberechnung?</em></h2>
+        <p>Eine <strong>Heizlastberechnung nach DIN EN 12831-1</strong> ermittelt, wie viel Wärme ein Gebäude bei den kältesten Außentemperaturen benötigt – die unverzichtbare Basis für jede Heizungsplanung.</p>
+        <p>Ohne korrekte Heizlastberechnung riskieren Sie eine überdimensionierte, ineffiziente Anlage. Seit dem <strong>GEG 2024</strong> ist sie für Wärmepumpen und Förderanträge oft Pflicht.</p>
+        <ul class="checklist">
+          <li>Transmissions- & Lüftungswärmeverluste</li>
+          <li>Raumweise Heizlast für jeden Bereich</li>
+          <li>Normgerechtes Dokument für Behörden & Förderanträge</li>
+          <li>Grundlage für Heizkörper- & Wärmepumpenauslegung</li>
+        </ul>
+        <a href="#kontakt" class="btn-outline">Jetzt anfragen →</a>
+      </div>
+      </div>
+  </div>
+</section>
+
+
+
+<!-- ABLAUF -->
+<section id="ablauf">
+  <div class="section-inner">
+    <div class="process-top scroll-fade">
+      <div>
+        <div class="eyebrow">So funktioniert's</div>
+        <h2>In 4 Schritten zur<br/><em>fertigen Berechnung.</em></h2>
+      </div>
+      <p>Vollständig digital, kein Vor-Ort-Termin nötig. Einfach Unterlagen hochladen und in kürzester Zeit das fertige Dokument erhalten.</p>
+    </div>
+    <div class="process-grid scroll-fade">
+      <div class="process-card">
+        <div class="process-card-header"><div class="process-card-num">01</div><div class="process-card-icon">📁</div></div>
+        <h4>Unterlagen hochladen</h4>
+        <p>Grundrisse, Schnitte, Baubeschreibung oder Energieausweis über unser Formular hochladen.</p>
+        <br/>
+        <a href="#kontakt" style="color:var(--green);font-size:0.85rem;font-weight:500;text-decoration:none;letter-spacing:0.02em;">→ hier hochladen</a>
+      </div>
+      <div class="process-card">
+        <div class="process-card-header"><div class="process-card-num">02</div><div class="process-card-icon">📋</div></div>
+        <h4>Angebot erhalten</h4>
+        <p>Wir prüfen Ihre Unterlagen und senden innerhalb weniger Stunden ein verbindliches Angebot.</p>
+      </div>
+      <div class="process-card">
+        <div class="process-card-header"><div class="process-card-num">03</div><div class="process-card-icon">🔢</div></div>
+        <h4>Berechnung durchführen</h4>
+        <p>Nach Bestätigung erstellen wir die normgerechte Heizlastberechnung nach DIN EN 12831-1.</p>
+      </div>
+      <div class="process-card">
+        <div class="process-card-header"><div class="process-card-num">04</div><div class="process-card-icon">✅</div></div>
+        <h4>Dokument erhalten</h4>
+        <p>Das fertige, unterschriebene PDF per E-Mail – bereit für Förderstellen und Installateure.</p>
+
+    </div>
+      <div class="process-card" style="background:var(--navy);box-shadow:0 8px 40px rgba(0,0,0,0.25);">
+        <small style="font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.45);">Heizlastberechnung ab</small>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:2.8rem;font-weight:300;color:var(--orange);line-height:1;margin:0.3rem 0;">ab 199 €</div>
+        <div style="color:rgba(255,255,255,0.4);font-size:0.8rem;margin-top:0.3rem;font-weight:300;">Festpreis · je nach Umfang · inkl. DIN-Dokument</div>
+      </div>
+
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta-section">
+  <div class="cta-section-inner">
+    <h2>Bereit für Ihre<br/><em>Heizlastberechnung?</em></h2>
+    <p>Laden Sie jetzt Ihre Unterlagen hoch und erhalten Sie ein unverbindliches Angebot.</p>
+    <a href="#kontakt" class="btn-cta">Jetzt Unterlagen hochladen →</a>
+  </div>
+</div>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="section-inner">
+    <div class="eyebrow" style="margin-bottom:2rem;">Häufig gestellte Fragen</div>
+    <div class="faq-grid scroll-fade">
+      <div class="faq-list">
+        <div class="faq-item">
+          <button class="faq-question" onclick="toggleFaq(this)">
+            <span>Was brauche ich für eine Heizlastberechnung?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-answer"><p>Idealerweise Grundrisse aller Etagen, Schnitte, eine Baubeschreibung mit U-Werten sowie ggf. einen vorhandenen Energieausweis. Je mehr Informationen, desto präziser das Ergebnis. Wir helfen Ihnen auch mit unvollständigen Unterlagen weiter.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" onclick="toggleFaq(this)">
+            <span>Wie lange dauert die Berechnung?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-answer"><p>Nach Auftragsbestätigung erhalten Sie das fertige Dokument in der Regel innerhalb von 48 Stunden per E-Mail.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" onclick="toggleFaq(this)">
+            <span>Was kostet eine Heizlastberechnung?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-answer"><p>Für ein Einfamilienhaus beginnen die Preise ab 199 €. Größere oder komplexere Objekte werden individuell kalkuliert. Sie erhalten immer zuerst ein verbindliches Angebot.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" onclick="toggleFaq(this)">
+            <span>Ist die Berechnung BAFA- und KfW-konform?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-answer"><p>Ja. Alle Berechnungen erfolgen streng nach DIN EN 12831-1 und werden von BAFA und KfW als Nachweis für Förderanträge anerkannt.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" onclick="toggleFaq(this)">
+            <span>Muss ich vor Ort sein?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-answer"><p>Nein – der gesamte Prozess läuft 100 % digital ab. Sie laden Ihre Unterlagen hoch und erhalten das fertige Dokument per E-Mail. Kein Vor-Ort-Termin nötig.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- KONTAKT -->
+<section id="kontakt">
+  <div class="section-inner">
+    <div class="eyebrow">Kontakt & Anfrage</div>
+    <div class="contact-layout scroll-fade">
+      <div class="contact-left">
+        <h2>Unterlagen jetzt<br/><em>hochladen.</em></h2>
+        <p>Füllen Sie das Formular aus und laden Sie Ihre Unterlagen direkt hoch. Wir melden uns schnellstmöglich mit einem Angebot.</p>
+
+
+      </div>
+      <div class="form-wrap">
+        <h3>Anfrage & Datei-Upload</h3>
+        <p>Füllen Sie das Formular aus und laden Sie Ihre Unterlagen hoch.</p>
+        <form id="contactForm" action="https://formspree.io/f/maqvdwev" method="POST" enctype="multipart/form-data">
+          <div class="form-row">
+            <div class="form-group"><label>Vorname *</label><input type="text" name="vorname" required placeholder="Max"/></div>
+            <div class="form-group"><label>Nachname *</label><input type="text" name="nachname" required placeholder="Mustermann"/></div>
+          </div>
+          <div class="form-group"><label>E-Mail *</label><input type="email" name="email" required placeholder="ihre@email.de"/></div>
+          <div class="form-group"><label>Telefon (optional)</label><input type="tel" name="telefon" placeholder="+49 ..."/></div>
+          <div class="form-group"><label>Gebäudetyp</label>
+            <select name="gebaeudetyp"><option value="">Bitte wählen...</option><option>Einfamilienhaus</option><option>Doppelhaushälfte</option><option>Reihenhaus</option><option>Mehrfamilienhaus</option><option>Eigentumswohnung</option><option>Sonstiges</option></select>
+          </div>
+          <div class="form-group"><label>Nachricht (optional)</label><textarea name="nachricht" placeholder="Weitere Informationen..."></textarea></div>
+          <div class="form-group">
+            <label>Unterlagen hochladen</label>
+            <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+              <p style="font-size:1.5rem;margin-bottom:0.4rem;">📁</p>
+              <p><strong>Klicken</strong> oder Dateien hierher ziehen</p>
+              <p style="font-size:0.75rem;margin-top:0.3rem;color:#a0a0a0;">PDF, DWG, JPG, PNG – max. 10 MB</p>
+              <input type="file" id="fileInput" name="dateien" multiple accept=".pdf,.dwg,.jpg,.jpeg,.png,.dxf" onchange="showFiles(this)"/>
+            </div>
+            <div class="file-list" id="fileList"></div>
+          </div>
+          <button type="submit" class="submit-btn">Anfrage absenden →</button>
+          <div class="success-msg" id="successMsg">✓ Vielen Dank! Wir melden uns schnellstmöglich.</div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- BOTTOM IMAGE -->
+<div class="bottom-img-wrap">
+  <img src="hero3.png" alt="Modernes Wohnzimmer mit Seeblick" class="bottom-img"/>
+  <div class="bottom-img-overlay">
+    <div class="bottom-img-text">
+      <span>Wärme, die passt.</span>
+    </div>
+  </div>
+</div>
+
+<!-- IMPRESSUM -->
+<section id="impressum">
+  <div class="section-inner">
+    <div class="eyebrow">Rechtliches</div>
+    <h2>Impressum</h2>
+    <div class="impressum-cols">
+      <div class="impressum-col"><h4>Angaben § 5 TMG</h4><p>Moritz Eisbach<br/>Hasenpfad 63<br/>42929 Wermelskirchen</p></div>
+      <div class="impressum-col"><h4>Kontakt</h4><p>E-Mail: <a href="mailto:info@heizlast-profi.de">info@heizlast-profi.de</a><br/>Web: <a href="https://www.heizlast-profi.de">www.heizlast-profi.de</a><br/>Steuernummer: 122/5136/6482</p></div>
+      <div class="impressum-col"><h4>Steuer</h4><p>Gemäß § 19 UStG keine Umsatzsteuerausweis (Kleinunternehmerregelung). Haftung gemäß gesetzlicher Vorschriften.</p></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2025 Heizlast-Profi.de · Moritz Eisbach</p>
+  <p><a href="#impressum">Impressum</a> · <a href="datenschutz.html" style="color:rgba(255,255,255,.35)">Datenschutz</a> · <a href="mailto:info@heizlast-profi.de">info@heizlast-profi.de</a></p>
+</footer>
+
+<script>
+
+
+
+  // Number counters
+  function animateCounter(id, target, duration) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    let start = 0;
+    const step = target / (duration / 16);
+    const timer = setInterval(() => {
+      start += step;
+      if (start >= target) { el.textContent = target; clearInterval(timer); return; }
+      el.textContent = Math.floor(start);
+    }, 16);
+  }
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      animateCounter('counter48', 48, 1200);
+      animateCounter('counter199', 199, 1800);
+    }, 1400);
+  });
+
+  // Hamburger menu
+  function toggleMenu() {
+    const drawer = document.getElementById('menuDrawer');
+    const overlay = document.getElementById('menuOverlay');
+    const btn = document.getElementById('hamburgerBtn');
+    drawer.classList.toggle('open');
+    overlay.classList.toggle('open');
+    btn.classList.toggle('open');
+    document.body.style.overflow = drawer.classList.contains('open') ? 'hidden' : '';
+  }
+
+  // Loader
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('loader').style.opacity = '0';
+      document.getElementById('loader').style.transition = 'opacity 0.5s ease';
+      document.getElementById('page-wrap').classList.add('visible');
+      setTimeout(() => { document.getElementById('loader').style.display = 'none'; }, 500);
+    }, 1300);
+  });
+
+  // Nav show on scroll
+  window.addEventListener('scroll', () => {
+    const nav = document.getElementById('mainNav');
+    const btn = document.getElementById('hamburgerBtn');
+    if (window.scrollY > 80) {
+      nav.classList.add('nav-visible');
+      btn.classList.add('nav-visible-mode');
+    } else {
+      nav.classList.remove('nav-visible');
+      btn.classList.remove('nav-visible-mode');
+    }
+  });
+
+  // Scroll fade-in observer
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(el => { if (el.isIntersecting) { el.target.classList.add('visible'); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.scroll-fade').forEach(el => observer.observe(el));
+
+  // FAQ
+  function toggleFaq(btn) {
+    const item = btn.closest('.faq-item');
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
+    if (!isOpen) item.classList.add('open');
+  }
+
+  // Upload
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('dragover'); document.getElementById('fileInput').files = e.dataTransfer.files; showFiles(document.getElementById('fileInput')); });
+  function showFiles(input) {
+    const list = document.getElementById('fileList'); list.innerHTML = '';
+    Array.from(input.files).forEach(f => { const d = document.createElement('div'); d.className = 'file-item'; d.innerHTML = '<span class="chk">✓</span> ' + f.name + ' <span style="color:var(--muted);margin-left:auto;">' + (f.size/1024).toFixed(0) + ' KB</span>'; list.appendChild(d); });
+  }
+
+  // Form
+  const form = document.getElementById('contactForm');
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); const btn = form.querySelector('.submit-btn'); btn.textContent = 'Wird gesendet...'; btn.disabled = true;
+    try {
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } });
+      if (res.ok) { form.reset(); document.getElementById('fileList').innerHTML = ''; document.getElementById('successMsg').style.display = 'block'; btn.textContent = '✓ Gesendet!'; }
+      else { btn.textContent = 'Fehler – bitte E-Mail nutzen'; btn.disabled = false; }
+    } catch { btn.textContent = 'Fehler – bitte E-Mail nutzen'; btn.disabled = false; }
+  });
+</script>
+</div><!-- end page-wrap -->
+
+<!-- OVERLAY MENU (outside page-wrap for correct z-index) -->
+<div class="menu-overlay" id="menuOverlay" onclick="toggleMenu()"></div>
+<div class="menu-drawer" id="menuDrawer">
+  <nav class="menu-nav">
+    <a href="#home" onclick="toggleMenu()">Startseite</a>
+    <a href="blog.html" onclick="toggleMenu()">Blog</a>
+    <a href="#faq" onclick="toggleMenu()">FAQ</a>
+    <a href="energieausweis.html" onclick="toggleMenu()">Energieausweis</a>
+    <a href="#kontakt" onclick="toggleMenu()">Kontakt</a>
+    <a href="#impressum" onclick="toggleMenu()">Impressum</a>
+    <a href="datenschutz.html" onclick="toggleMenu()">Datenschutz</a>
+    <div class="menu-sub-label">Auslegungstools</div>
+    <a href="jaz-rechner.html" onclick="toggleMenu()" class="menu-sub-link">JAZ-Rechner</a>
+    <a href="hydraulischer-abgleich.html" onclick="toggleMenu()" class="menu-sub-link">Hydraulischer Abgleich</a>
+    <a href="heizflaechen-auslegung.html" onclick="toggleMenu()" class="menu-sub-link">Heizflächen-Auslegung</a>
+    <a href="waermepumpen.html" onclick="toggleMenu()" class="menu-sub-link">Wärmepumpen Preise</a>
+  </nav>
+  <div class="menu-footer">
+    <img src="logo.png" alt="Logo" style="height:40px;opacity:0.4;"/>
+    <p>heizlast-profi.de</p>
+  </div>
+</div>
+</body>
+</html>
