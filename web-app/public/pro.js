@@ -30,6 +30,7 @@ window.ICON = {
   play: svg('<path d="M7 4.5v15l12-7.5z"/>'),
   stop: svg('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
   brief: svg('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>'),
+  flamme: svg('<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.4-5.4 3.6-8.3.5 1.6 1.4 2.7 2.6 3.3.1-2.6 1.3-5 3.3-6.8.3 3.4 3.5 5.6 3.5 10 0 4.6-2.7 8-6.5 8z"/><path d="M12 21c-1.6 0-2.7-1.1-2.7-2.7 0-1.8 1.6-2.7 2.2-4.3 1.6 1.1 3.2 2.4 3.2 4.3 0 1.6-1.1 2.7-2.7 2.7z"/>'),
   pfeil: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
 };
 const ICON = window.ICON;
@@ -290,7 +291,7 @@ function tastenHilfe() {
     <div class="knoepfe"><button class="btn" id="zu">Schließen</button></div>`);
 }
 const ALLE_REITER = () => REITER.flatMap(([, l]) => l.map(([k]) => k));
-const G_TASTEN = { f: "anfragen", "ü": "heute", u: "heute", h: "heute", d: "todos", k: "kalender", a: "auftraege", p: "pipeline", b: "bueros", z: "zeit", e: "geld" };
+const G_TASTEN = { f: "anfragen", "ü": "heute", u: "heute", h: "heute", d: "todos", k: "kalender", a: "auftraege", p: "pipeline", b: "bueros", z: "zeit", e: "geld", w: "heizlast" };
 let gWartet = 0;
 document.addEventListener("keydown", (e) => {
   const tipp = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;

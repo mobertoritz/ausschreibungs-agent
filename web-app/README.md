@@ -61,3 +61,26 @@ Regeln (welche Unterlagen Pflicht sind, wann eine Anfrage nicht passt, Preise un
 - **Windows-Programm:** läuft weiter, hat aber eine eigene Datenbank auf dem PC. Für gemeinsame Daten die Web-App nutzen.
 - **Für die Android-App** (eigener Thread) gibt es dieselbe Schnittstelle: siehe `API.md`.
 - Ortsdaten: GeoNames (geonames.org), CC BY 4.0.
+
+## Heizlast (Grundriss → Prüfung → Norm-Rechnung)
+
+Der Reiter **Heizlast** macht aus Grundrissen eine raumweise Heizlastberechnung:
+
+1. **Plan hochladen** (PDF direkt aus dem CAD ist am besten, Fotos/Scans gehen auch).
+2. **Mit KI auslesen:** Claude liest Räume, Raumstempel, Maße, Fenster und Nachbarräume ab. Was es nicht sicher lesen kann, wird **orange** markiert.
+3. **Prüfen:** Plan links, Raumliste rechts. Werte korrigieren, Raum als „von mir geprüft“ abhaken. Die Heizlast rechnet bei jeder Änderung sofort neu.
+4. **Bericht / PDF** und **Excel** erzeugen.
+
+Gerechnet wird **nicht von der KI**, sondern von festem Code (`src/heizlast/rechnen.js`). Gleiche Eingaben ergeben immer dasselbe Ergebnis.
+
+### Claude-Schlüssel hinterlegen (einmalig)
+1. Unter [platform.claude.com](https://platform.claude.com) ein Konto anlegen, Zahlungsmittel hinterlegen und einen API-Schlüssel erstellen.
+2. Im Cloudflare-Dashboard: Worker **auftragsmanager → Settings → Variables and Secrets → Add**, Typ **Secret**, Name `ANTHROPIC_API_KEY`, Wert = der Schlüssel. Speichern.
+3. Danach ist der Knopf „Mit KI auslesen“ aktiv. Kosten je Plan etwa 10 bis 40 Cent (Modell Claude Opus 5.5).
+
+Ohne Schlüssel geht alles andere trotzdem: Räume von Hand anlegen oder mit „Beispiel laden“ ein erfundenes Haus ausprobieren.
+
+### Rechenwerte
+Unter **⋯ → Rechenwerte** stehen alle Zahlen, mit denen gerechnet wird (Innentemperaturen, Wärmebrückenzuschlag, Mindestluftwechsel, Faktoren fürs Erdreich usw.). Die Startwerte stammen aus öffentlichen Quellen. Bitte einmal gegen die eigene Norm prüfen, abweichende Werte eintragen und unten „geprüft“ ausfüllen. Diese Werte liegen nur in der App-Datenbank, nicht im (öffentlichen) Repository. Solange das Feld leer ist, steht im Bericht ein Hinweis.
+
+Tests: `cd web-app && npm test`
