@@ -1,36 +1,77 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="ohne-js">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TGA-Planung, BIM-Daten und Entwässerung | BIM und CAD</title>
 <meta name="description" content="Haustechnik-Planung nach HOAI (Leistungsphasen 1 bis 9), BIM-Datenarbeit und Entwässerungsgesuche in 5 Werktagen. Aus Wermelskirchen.">
 <link rel="canonical" href="https://bimundcad.de/">
-<meta name="theme-color" content="#13233a">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2313233a'/%3E%3Cpath d='M7 22h9a3 3 0 0 0 3-3v-6' stroke='%23d64545' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M13 10h9a3 3 0 0 1 3 3v6' stroke='%232b6cb0' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#0a1220">
+<meta property="og:title" content="TGA-Planung, BIM-Daten und Entwässerung | BIM und CAD"><meta property="og:description" content="Haustechnik-Planung nach HOAI (Leistungsphasen 1 bis 9), BIM-Datenarbeit und Entwässerungsgesuche in 5 Werktagen. Aus Wermelskirchen."><meta property="og:type" content="website"><meta property="og:image" content="https://bimundcad.de/assets/img/klinik-poster.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a1220'/%3E%3Cpath d='M7 22h8a3 3 0 0 0 3-3v-7' stroke='%23e5484d' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M14 9h8a3 3 0 0 1 3 3v8' stroke='%233d7bf0' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js">
+<link rel="stylesheet" href="style.css?v=3">
+<script>document.documentElement.className='js'</script>
 </head>
-<body>
+<body class="start">
+<div id="lader" role="status" aria-label="Seite wird geladen"><div class="lader-inhalt">
+<div class="lader-logo"><svg viewBox="0 0 176 32" role="img" aria-label="BIM und CAD"><rect x=".75" y=".75" width="30.5" height="30.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<path d="M7 22h8a3 3 0 0 0 3-3v-7" stroke="#e5484d" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M14 9h8a3 3 0 0 1 3 3v8" stroke="#3d7bf0" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<text x="42" y="22.5" font-family="Inter Tight,Inter,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" fill="currentColor" letter-spacing="-.4">BIM <tspan font-weight="400" fill-opacity=".55">und</tspan> CAD</text></svg></div>
+<svg class="lader-rohr" viewBox="0 0 420 46" preserveAspectRatio="none" aria-hidden="true">
+<path class="bahn" d="M2 14H300q10 0 10 10v10q0 10 10 10H418"/><path class="bahn" d="M2 30H180q10 0 10-10V12q0-10 10-10H418"/>
+<path id="lader-vl" d="M2 14H300q10 0 10 10v10q0 10 10 10H418" stroke="#e5484d" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+<path id="lader-rl" d="M2 30H180q10 0 10-10V12q0-10 10-10H418" stroke="#3d7bf0" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
+<div class="lader-zeile mono"><span id="lader-text">Modell wird geladen</span><b id="lader-zahl">0 %</b></div>
+</div></div>
+<script>(function(){var z=0,e=document.getElementById('lader-zahl'),a=document.getElementById('lader-vl'),b=document.getElementById('lader-rl');window.__lader={ziel:.08,ist:0};function f(){var L=window.__lader;L.ist+=(Math.max(L.ziel,L.ist)-L.ist)*.12;if(L.ziel<.55)L.ziel+=.004;var p=Math.min(1,L.ist);e.textContent=Math.round(p*100)+' %';a.style.strokeDashoffset=100-p*100;b.style.strokeDashoffset=100-Math.min(1,p*1.08)*100;if(!L.fertig)requestAnimationFrame(f)}f()})()</script>
 <header class="kopf"><div class="wrap">
-<a class="logo" href="index.html"><svg viewBox="0 0 214 46" role="img" aria-label="BIM und CAD"><g font-family="Segoe UI,system-ui,Arial,sans-serif" font-weight="800">
-<text x="0" y="30" font-size="30" fill="#13233a" letter-spacing="-1">BIM</text>
-<text x="66" y="30" font-size="15" font-weight="600" fill="#0f8f80">und</text>
-<text x="100" y="30" font-size="30" fill="#13233a" letter-spacing="-1">CAD</text></g>
-<path d="M2 38 H92 a5 5 0 0 1 5 5 V44" fill="none" stroke="#d64545" stroke-width="3.2" stroke-linecap="round"/>
-<path d="M97 41 H170 a5 5 0 0 0 5 -5 V34" fill="none" stroke="#2b6cb0" stroke-width="3.2" stroke-linecap="round"/>
-<circle cx="182" cy="38" r="4" fill="#0f8f80"/></svg></a>
+<a class="logo" href="index.html"><svg viewBox="0 0 176 32" role="img" aria-label="BIM und CAD"><rect x=".75" y=".75" width="30.5" height="30.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<path d="M7 22h8a3 3 0 0 0 3-3v-7" stroke="#e5484d" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M14 9h8a3 3 0 0 1 3 3v8" stroke="#3d7bf0" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<text x="42" y="22.5" font-family="Inter Tight,Inter,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" fill="currentColor" letter-spacing="-.4">BIM <tspan font-weight="400" fill-opacity=".55">und</tspan> CAD</text></svg></a>
 <input type="checkbox" id="menue-schalter" hidden>
-<label for="menue-schalter" class="menue-knopf" aria-label="Menü öffnen">&#9776;</label>
+<label for="menue-schalter" class="menue-knopf" aria-label="Menü"><i></i></label>
 <nav class="menue" aria-label="Hauptmenü"><ul><li><a href="tga-planung.html">TGA-Planung</a></li><li><a href="bim-datenarbeit.html">BIM-Datenarbeit</a></li><li><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a></li><li><a href="planungsbueros.html">Für Planungsbüros</a></li><li><a href="leistungen.html">Leistungen</a></li><li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li></ul></nav>
 </div></header>
 <main>
-<section class="held"><div class="wrap held-raster"><div>
-<span class="eyebrow">Haustechnik · BIM · Entwässerung</span>
-<h1>Haustechnik-Planung, BIM-Datenarbeit und Entwässerungsgesuche <em>aus einer Hand</em>.</h1>
-<p>Ich plane Heizung, Lüftung und Sanitär komplett, von der ersten Idee bis zur Abnahme. Und ich übernehme die aufwendige Daten- und Zeichenarbeit in Ihren Modellen, damit Ihr Team Luft hat.</p>
-<div class="knopfreihe"><a class="knopf" href="kontakt.html">Projekt anfragen</a><a class="knopf zweit" href="tga-planung.html">Zur TGA-Planung</a></div>
-<div class="held-fakten"><div><b>LPH 1 bis 9</b>TGA-Planung nach HOAI</div><div><b>5 Werktage</b>für ein Entwässerungsgesuch</div><div><b>Revit · IFC · DWG</b>in Ihren Vorlagen</div></div>
-</div><div class="fenster" aria-hidden="true">
+<section class="buehne" id="buehne" aria-label="Interaktives Gebäudemodell" style="padding:0">
+<div id="modell"><div class="poster" role="img" aria-label="Krankenhaus-Modell mit sichtbaren Rohrleitungen"></div></div>
+<div id="labels" aria-hidden="true"></div>
+<div class="regler" id="regler"><div class="linie"></div><span class="marke l">Röntgen</span><span class="marke r">Volumen</span>
+<div class="griff ruhig-nicht" id="griff" role="slider" tabindex="0" aria-label="Zwischen Röntgenansicht und Volumenmodell wechseln" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></div></div>
+<div class="buehne-text"><div class="wrap"><div class="block">
+<span class="eyebrow einblenden">TGA-Planung · BIM-Datenarbeit · Entwässerung</span>
+<h1 class="einblenden v1">Haustechnik, geplant bis in <em>jede Leitung.</em></h1>
+<p class="lead einblenden v2">Heizung, Lüftung, Sanitär und Entwässerung nach HOAI, Leistungsphasen 1 bis 9. Dazu Datenarbeit in BIM-Modellen und Entwässerungsgesuche in 5 Werktagen.</p>
+<div class="knopfreihe einblenden v3"><a class="knopf" href="kontakt.html">Projekt anfragen</a><a class="knopf zweit" href="#leistungen">Leistungen ansehen</a></div>
+</div></div></div>
+<div class="modellinfo mono einblenden v4"><b>Beispielmodell Klinikum</b><br>3 Baukörper · 7 Geschosse · 6 Gewerke<br>Regler ziehen · Modell drehen</div>
+<div class="legende einblenden v4" id="legende"><span class="titel mono">Gewerke ein/aus</span><button type="button" data-gruppe="heizung" style="--f:#e5484d" aria-pressed="true"><i></i>Heizung</button><button type="button" data-gruppe="sanitaer" style="--f:#2ee59d" aria-pressed="true"><i></i>Trinkwasser</button><button type="button" data-gruppe="abwasser" style="--f:#c8894a" aria-pressed="true"><i></i>Abwasser</button><button type="button" data-gruppe="lueftung" style="--f:#6fa8ff" aria-pressed="true"><i></i>Lüftung</button><button type="button" data-gruppe="sprinkler" style="--f:#ff2e7e" aria-pressed="true"><i></i>Sprinkler</button><button type="button" data-gruppe="medgas" style="--f:#ffd23d" aria-pressed="true"><i></i>Med. Gase</button></div>
+</section>
+<div class="leiste" aria-label="Werkzeuge und Normen"><div class="band"><span><b>Revit</b></span><span><b>AutoCAD</b></span><span><b>Linear</b></span><span><b>IFC</b></span><span><b>DWG</b></span><span><b>Excel</b></span><span><b>DIN 1986-100</b></span><span><b>DIN EN 12831</b></span><span><b>HOAI LPH 1–9</b></span><span><b>Revit</b></span><span><b>AutoCAD</b></span><span><b>Linear</b></span><span><b>IFC</b></span><span><b>DWG</b></span><span><b>Excel</b></span><span><b>DIN 1986-100</b></span><span><b>DIN EN 12831</b></span><span><b>HOAI LPH 1–9</b></span></div></div>
+<section class="dunkel"><div class="wrap"><div class="kopfzeile"><span class="eyebrow">Im Modell</span><h2>Was in der Wand verschwindet, muss vorher stimmen.</h2><p class=lead>Im fertigen Gebäude sieht man von der Haustechnik fast nichts. Im Modell sieht man alles: jede Leitung, jeden Kanal, jeden Konflikt. Genau dort plane ich.</p></div>
+<div class="zahlen"><div><b data-zahl="9">9</b><span>Leistungsphasen nach HOAI, komplett oder einzeln</span></div><div><b data-zahl="5">5</b><span>Werktage für ein Entwässerungsgesuch</span></div><div><b data-zahl="7">7<small>Jahre</small></b><span>Planung, vorher selbst auf der Baustelle</span></div><div><b>3</b><span>Formate: Revit, IFC und DWG</span></div></div>
+<div class="gewerke" style="grid-template-columns:repeat(5,1fr)"><div><i style="--f:#e5484d"></i><b>Heizung</b><span>Wärmepumpen, Verteiler, Heizkreise, Heizlast nach DIN EN 12831</span></div><div><i style="--f:#1fae7a"></i><b>Trinkwasser</b><span>Warm, kalt und Zirkulation, hygienisch und hydraulisch bemessen</span></div><div><i style="--f:#a8713d"></i><b>Abwasser</b><span>Fall- und Grundleitungen bis zum Kanal, Regenwasser, Entwässerungsgesuch</span></div><div><i style="--f:#6fa8ff"></i><b>Lüftung</b><span>Zentralen, Kanalnetz und Luftmengen für jeden Raum</span></div><div><i style="--f:#e2b51b"></i><b>Abgestimmt</b><span>Sprinkler, medizinische Gase, Elektro: Kollisionen fallen im Modell auf, nicht auf der Baustelle</span></div></div>
+</div></section>
+<section id="leistungen"><div class="wrap"><div class="kopfzeile"><span class="eyebrow">Leistungen</span><h2>Was ich für Sie übernehme</h2><p class=lead>Komplette Planung oder klar abgegrenzte Pakete, für Bauherren, Architekten und Planungsbüros.</p></div>
+<div class="raster zwei-sp">
+<a class="karte" href="tga-planung.html"><span class="nummer">A</span><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-5h6v5"/><path d="M12 4v4M16 13h4M4 13h4"/></svg></div><h3>TGA-Planung nach HOAI</h3><p>Heizung, Lüftung, Sanitär und Entwässerung, Leistungsphasen 1 bis 9: von der Grundlagenermittlung über Rohrnetzberechnung und Ausführungsplanung bis zur Ausschreibung und Bauüberwachung.</p><span class="mehr">Zur TGA-Planung →</span></a>
+<a class="karte" href="bim-datenarbeit.html"><span class="nummer">B</span><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></div><h3>BIM-Datenarbeit</h3><p>Attribute befüllen und auslesen, Positionsnummern vergeben, Ortskennzeichnung nach Ihrem Schlüssel, Modelle auf vollständige Daten prüfen. Für Hunderte oder Tausende Bauteile.</p><span class="mehr">Zur Datenarbeit →</span></a>
+<a class="karte" href="entwaesserungsgesuche.html"><span class="nummer">C</span><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg></div><h3>Entwässerungsgesuche</h3><p>Komplette Antragsunterlagen für die Grundstücksentwässerung: Bemessung, Pläne, Überflutungsnachweis nach DIN 1986-100, Versickerung und Rückhaltung. Ab 750 €.</p><span class="mehr">Zum Entwässerungsgesuch →</span></a>
+<a class="karte" href="planungsbueros.html"><span class="nummer">D</span><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10"/><path d="M8 21h8"/></svg></div><h3>Zuarbeit für Planungsbüros</h3><p>Die komplette TGA-Fachplanung als Subplaner oder einzelne Pakete: in Ihren Vorlagen und Formaten, zum festen Preis oder nach Stunden.</p><span class="mehr">So arbeiten wir zusammen →</span></a>
+</div></div></section>
+<section class="grau"><div class="wrap"><div class="kopfzeile"><span class="eyebrow">TGA-Planung</span><h2>Von der ersten Skizze bis zur Abnahme.</h2><p class=lead>Alle neun Leistungsphasen nach HOAI aus einer Hand. Oder nur die Phasen, die Sie wirklich brauchen.</p></div>
+<div class="phasen-band"><div><b>LPH 1</b>Grundlagen</div><div><b>LPH 2</b>Vorplanung</div><div><b>LPH 3</b>Entwurf</div><div><b>LPH 4</b>Genehmigung</div><div><b>LPH 5</b>Ausführung</div><div><b>LPH 6</b>Vergabe vorbereiten</div><div><b>LPH 7</b>Vergabe</div><div><b>LPH 8</b>Bauüberwachung</div><div><b>LPH 9</b>Betreuung</div></div>
+<div class="knopfreihe"><a class="knopf" href="tga-planung.html">Leistungsphasen im Detail</a></div>
+</div></section>
+<section><div class="wrap zwei">
+<div><div class="kopfzeile"><span class="eyebrow">Aus der Praxis</span><h2>Leuchten mit Positionsnummer und Ortskennzeichnung</h2></div>
+<p>Für einen öffentlichen Auftraggeber in NRW habe ich die Leuchten eines Gebäudes im Modell mit Positionsnummern und Ortskennzeichnung nach dessen Schlüssel versehen. So konnten Planung, Ausschreibung und Betrieb mit denselben Daten arbeiten.</p>
+<p>Genau solche Aufgaben liegen mir: viele gleichartige Bauteile, klare Vorgaben, und am Ende muss jede Angabe stimmen.</p>
+<div class="knopfreihe"><a class="knopf zweit" href="bim-datenarbeit.html">Zur BIM-Datenarbeit</a></div></div>
+<div><div class="fenster" aria-hidden="true">
 <div class="fenster-leiste"><i></i><i></i><i></i><span>Modell · Ebene 02 · Leuchten</span></div>
 <div class="fenster-inhalt">
 <svg viewBox="0 0 360 260"><rect width="360" height="260" fill="#0b1626"/>
@@ -43,46 +84,30 @@
 <div class="eigenschaften"><h4>Eigenschaften</h4><dl>
 <dt>Pos.-Nr.</dt><dd>L-02-014</dd><dt>Gebäude</dt><dd>G1</dd><dt>Geschoss</dt><dd>E02</dd><dt>Raum</dt><dd>2.14</dd><dt>OKS</dt><dd>G1.E02.R214</dd><dt>Typ</dt><dd>LED-Panel</dd><dt>Leistung</dt><dd>34 W</dd></dl>
 <div class="pruef">Datenprüfung <span class="ok">✓ vollständig</span><div class="balken"><b></b></div></div></div>
-</div></div></div></section>
-<div class="leiste"><div class="wrap"><span>Ich arbeite mit</span><b>Revit</b><b>AutoCAD</b><b>Linear</b><b>IFC</b><b>Excel</b><span>·</span><b>DIN 1986-100</b><b>DIN EN 12831</b></div></div>
-<section><div class="wrap"><div class="kopfzeile"><span class="eyebrow">Leistungen</span><h2>Was ich für Sie übernehme</h2><p class=lead>Komplette Planung oder klar abgegrenzte Pakete, für Bauherren, Architekten und Planungsbüros.</p></div>
-<div class="raster zwei-sp">
-<a class="karte" href="tga-planung.html"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f8f80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-5h6v5"/><path d="M12 4v4M16 13h4M4 13h4"/></svg></div><h3>TGA-Planung nach HOAI</h3><p>Heizung, Lüftung, Sanitär und Entwässerung, Leistungsphasen 1 bis 9: von der Grundlagenermittlung über Rohrnetzberechnung und Ausführungsplanung bis zur Ausschreibung und Bauüberwachung. Komplett oder in einzelnen Phasen.</p><span class="mehr">Mehr zur TGA-Planung →</span></a>
-<a class="karte" href="bim-datenarbeit.html"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f8f80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></div><h3>BIM-Datenarbeit</h3><p>Attribute befüllen und auslesen, Positionsnummern vergeben, Ortskennzeichnung nach Ihrem Schlüssel, Modelle auf vollständige Daten prüfen. Für Hunderte oder Tausende Bauteile.</p><span class="mehr">Mehr erfahren →</span></a>
-<a class="karte" href="entwaesserungsgesuche.html"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f8f80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg></div><h3>Entwässerungsgesuche</h3><p>Komplette Antragsunterlagen für die Grundstücksentwässerung: Bemessung, Pläne, Überflutungsnachweis nach DIN 1986-100, Versickerung und Rückhaltung.</p><span class="mehr">Mehr erfahren →</span></a>
-<a class="karte" href="planungsbueros.html"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f8f80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10"/><path d="M8 21h8"/></svg></div><h3>Zuarbeit für Planungsbüros</h3><p>Ich übernehme die komplette TGA-Fachplanung als Subplaner oder arbeite Ihnen in einzelnen Paketen zu: in Ihren Vorlagen und Formaten, zu einem festen Preis oder nach Stunden.</p><span class="mehr">So arbeiten wir zusammen →</span></a>
-</div></div></section>
-<section class="grau"><div class="wrap zwei">
-<div><div class="kopfzeile"><span class="eyebrow">Aus der Praxis</span><h2>Leuchten mit Positionsnummern und Ortskennzeichnung</h2></div>
-<p>Für einen öffentlichen Auftraggeber in NRW habe ich die Leuchten eines Gebäudes im Modell mit Positionsnummern und Ortskennzeichnung nach dessen Schlüssel versehen. So konnten Planung, Ausschreibung und Betrieb mit denselben Daten arbeiten.</p>
-<p>Genau solche Aufgaben sind mein Schwerpunkt: viele gleichartige Bauteile, klare Vorgaben, und am Ende muss jede Angabe stimmen.</p>
-<a class="knopf" href="bim-datenarbeit.html" style="margin-top:8px">Zur BIM-Datenarbeit</a></div>
-<div><figure class="grafik"><table class="datentab"><tr><th>Pos.-Nr.</th><th>Raum</th><th>OKS</th><th>Typ</th><th>Prüfung</th></tr><tr><td>L-02-012</td><td>2.12</td><td>G1.E02.R212</td><td>LED-Panel</td><td class=ok>✓</td></tr><tr><td>L-02-013</td><td>2.13</td><td>G1.E02.R213</td><td>LED-Panel</td><td class=ok>✓</td></tr><tr><td>L-02-014</td><td>2.14</td><td>G1.E02.R214</td><td>LED-Panel</td><td class=ok>✓</td></tr><tr><td>L-02-015</td><td>2.15</td><td>G1.E02.R215</td><td>Downlight</td><td class=ok>✓</td></tr><tr><td>L-02-016</td><td>2.20</td><td>G1.E02.R220</td><td>Downlight</td><td class=ok>✓</td></tr><tr><td>L-02-017</td><td>2.20</td><td>G1.E02.R220</td><td>Notleuchte</td><td class=ok>✓</td></tr></table><figcaption>Beispielhafte Auswertung aus dem Modell: jede Leuchte mit Positionsnummer, Raum und Ortskennzeichnung.</figcaption></figure></div>
+</div></div></div>
 </div></section>
-<section><div class="wrap"><div class="kopfzeile"><span class="eyebrow">Ablauf</span><h2>So einfach geht es</h2></div>
+<section class="grau"><div class="wrap"><div class="kopfzeile"><span class="eyebrow">Ablauf</span><h2>So einfach geht es</h2></div>
 <ol class="ablauf"><li><b>Unterlagen schicken</b><span>Pläne, Modell oder Vorgaben per Mail oder Download-Link.</span></li><li><b>Festes Angebot</b><span>Sie bekommen schnell Preis und Liefertermin.</span></li><li><b>Bearbeitung</b><span>Ich arbeite in Ihren Vorlagen und Formaten.</span></li><li><b>Prüfen und freigeben</b><span>Sie bekommen alles mit Änderungsliste zurück.</span></li></ol>
 </div></section>
-<section class="grau"><div class="wrap zwei">
+<section><div class="wrap zwei oben">
 <div><div class="kopfzeile"><span class="eyebrow">Über mich</span><h2>Technischer Systemplaner für Haustechnik</h2></div>
-<p>Ich bin Moritz Eisbach, technischer Systemplaner für Heizung, Klima, Lüftung und Sanitär aus Wermelskirchen. Ich habe sieben Jahre Erfahrung in der Planung und die Anlagen, die ich plane, auch selbst auf der Baustelle gebaut. Deshalb funktionieren meine Pläne auch für die Monteure. Ich arbeite mit Revit, AutoCAD und Linear.</p>
+<p>Ich bin Moritz Eisbach, technischer Systemplaner für Heizung, Klima, Lüftung und Sanitär aus Wermelskirchen. Ich habe sieben Jahre Erfahrung in der Planung und die Anlagen, die ich plane, auch selbst auf der Baustelle gebaut. Deshalb funktionieren meine Pläne auch für die Monteure.</p>
 <div class="portrait"><div class="monogramm">ME</div><div><b>Moritz Eisbach</b><span>BIM und CAD · Wermelskirchen</span></div></div></div>
-<div class="karte"><h3>Außerdem im Angebot</h3><ul class="liste"><li>Einzelne HKLS-Berechnungen ohne Gesamtplanung: Heizlast nach DIN EN 12831, Rohrnetz, Luftmengen</li><li>TGA-Zeichnungen in AutoCAD oder Revit</li><li>Energieberatung mit Partnern, auf Wunsch mit Blower-Door-Test</li></ul><a class="mehr" href="leistungen.html" style="margin-top:14px">Alle Leistungen →</a></div>
+<div class="karte" style="border:1px solid var(--strich);background:var(--weiss)"><h3>Außerdem im Angebot</h3><ul class="liste"><li>Einzelne HKLS-Berechnungen ohne Gesamtplanung: Heizlast nach DIN EN 12831, Rohrnetz, Luftmengen</li><li>TGA-Zeichnungen in AutoCAD oder Revit</li><li>Energieberatung mit Partnern, auf Wunsch mit Blower-Door-Test</li></ul><a class="mehr" href="leistungen.html">Alle Leistungen →</a></div>
 </div></section><section class="cta"><div class="wrap"><h2>Haustechnik-Planung, Datenarbeit oder ein eiliger Entwässerungsantrag?</h2><p>Schicken Sie mir Ihre Unterlagen. Ich melde mich schnell mit einem Angebot.</p><a class="knopf" href="kontakt.html">Projekt anfragen</a>
 <div class="kontaktzeile">Telefon <a href="tel:+4915252190276">01525 2190276</a> &nbsp;·&nbsp; E-Mail <a href="mailto:info@bimundcad.de">info@bimundcad.de</a></div></div></section>
 </main>
-<footer class="fuss"><div class="wrap">
-<div class="fuss-raster">
-<div><a class="logo" href="index.html"><svg viewBox="0 0 214 46" role="img" aria-label="BIM und CAD"><g font-family="Segoe UI,system-ui,Arial,sans-serif" font-weight="800">
-<text x="0" y="30" font-size="30" fill="#ffffff" letter-spacing="-1">BIM</text>
-<text x="66" y="30" font-size="15" font-weight="600" fill="#0f8f80">und</text>
-<text x="100" y="30" font-size="30" fill="#ffffff" letter-spacing="-1">CAD</text></g>
-<path d="M2 38 H92 a5 5 0 0 1 5 5 V44" fill="none" stroke="#d64545" stroke-width="3.2" stroke-linecap="round"/>
-<path d="M97 41 H170 a5 5 0 0 0 5 -5 V34" fill="none" stroke="#2b6cb0" stroke-width="3.2" stroke-linecap="round"/>
-<circle cx="182" cy="38" r="4" fill="#0f8f80"/></svg></a><p>TGA-Planung, BIM-Datenarbeit und Entwässerungsgesuche. Moritz Eisbach, Wermelskirchen.</p></div>
-<div><h4>Leistungen</h4><a href="tga-planung.html">TGA-Planung nach HOAI</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Für Planungsbüros</a><a href="leistungen.html">Alle Leistungen</a></div>
+<footer class="fuss"><div class="fuss-linie"></div><div class="wrap">
+<div class="schriftfeld">
+<div><a class="logo" href="index.html"><svg viewBox="0 0 176 32" role="img" aria-label="BIM und CAD"><rect x=".75" y=".75" width="30.5" height="30.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<path d="M7 22h8a3 3 0 0 0 3-3v-7" stroke="#e5484d" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M14 9h8a3 3 0 0 1 3 3v8" stroke="#3d7bf0" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<text x="42" y="22.5" font-family="Inter Tight,Inter,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" fill="currentColor" letter-spacing="-.4">BIM <tspan font-weight="400" fill-opacity=".55">und</tspan> CAD</text></svg></a><p>TGA-Planung nach HOAI, BIM-Datenarbeit und Entwässerungsgesuche. Moritz Eisbach, Wermelskirchen.</p></div>
+<div><h4>Leistungen</h4><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Für Planungsbüros</a><a href="leistungen.html">Alle Leistungen</a></div>
 <div><h4>Kontakt</h4><a href="tel:+4915252190276">01525 2190276</a><a href="mailto:info@bimundcad.de">info@bimundcad.de</a><a href="kontakt.html">Projekt anfragen</a></div>
+<div><h4>Büro</h4><p>Hasenpfad 63<br>42929 Wermelskirchen</p></div>
 </div>
-<div class="fuss-unten"><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="datenschutz.html#cookies" class="rechtlink">Cookies: Diese Seite setzt keine Cookies</a></div>
+<div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="datenschutz.html#cookies" class="rechtlink">Cookies: Diese Seite setzt keine Cookies</a></nav></div>
 </div></footer>
+<script src="assets/js/site.js" defer></script><script type="module" src="assets/js/start.js"></script>
 </body>
 </html>
