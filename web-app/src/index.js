@@ -8,7 +8,7 @@
 
 import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
 import { connect } from "cloudflare:sockets";
-import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, postfachEingerichtet } from "./anfragen.js";
+import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, eingerichtetePostfaecher } from "./anfragen.js";
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
@@ -40,7 +40,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS zeiten (id TEXT PRIMARY KEY, beginn TEXT DEFAULT '', ende TEXT DEFAULT '',
      minuten REAL DEFAULT 0, projekt TEXT DEFAULT '', beschreibung TEXT DEFAULT '', bezug TEXT DEFAULT '',
      bereich TEXT DEFAULT 'planung', stundensatz REAL DEFAULT 0, abgerechnet TEXT DEFAULT '', angelegt TEXT, geaendert TEXT)`,
-  // Anfragen aus dem Postfach info@heizlast-profi.de mit KI-Vorprüfung (src/anfragen.js)
+  // Anfragen aus den Postfächern info@heizlast-profi.de und info@bimundcad.de mit KI-Vorprüfung (src/anfragen.js)
   ANFRAGE_SCHEMA,
   // Heizlast-Projekte: Grundriss → KI-Erfassung → Prüfung → Rechnung (src/heizlast/)
   ...HEIZLAST_SCHEMA,
@@ -73,7 +73,13 @@ export default {
   async scheduled(event, env, ctx) {
     await schema(env);
     if (event.cron === "*/10 * * * *") {
-      if (postfachEingerichtet(env)) ctx.waitUntil(postAbholen(env, connect));
+      // Zwei Postfächer (heizlast-profi.de, bimundcad.de): abwechselnd je Lauf, damit ein Lauf im
+      // kostenlosen Rahmen bleibt. Jedes Postfach kommt so alle 20 Minuten dran.
+      const ks = eingerichtetePostfaecher(env);
+      if (ks.length) {
+        const k = ks[Math.floor(new Date(event.scheduledTime || Date.now()).getUTCMinutes() / 10) % ks.length];
+        ctx.waitUntil(postAbholen(env, connect, { postfach: k }));
+      }
       return;
     }
     // Morgen-Cron: Treffer übernehmen, danach fehlende KI-Noten nachholen (meist hat der Agent schon bewertet)
@@ -86,7 +92,8 @@ async function schema(env) {
   await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s)));
   // Nachträglich ergänzte Spalten (bei bestehender Datenbank); Fehler = Spalte gibt es schon
   for (const sql of ["ALTER TABLE buchungen ADD COLUMN aufteilung TEXT DEFAULT ''",
-    "ALTER TABLE anfragen ADD COLUMN freigabe_code TEXT DEFAULT ''"]) {
+    "ALTER TABLE anfragen ADD COLUMN freigabe_code TEXT DEFAULT ''",
+    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'"]) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* schon vorhanden */ }
   }
   schemaFertig = true;

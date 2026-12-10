@@ -499,6 +499,10 @@ table.tasten td:first-child { white-space: nowrap; width: 1%; padding-right: 18p
 @media (max-width: 700px) { .an-raster { grid-template-columns: 1fr; } }
 .an-unterlage { font-size: 13px; padding: 2px 0; }
 .an-original { white-space: pre-wrap; word-break: break-word; font: 13px/1.45 ui-monospace, Consolas, monospace; background: var(--hell); padding: 8px; border-radius: 8px; max-height: 50vh; overflow: auto; }
+/* Anfragen: Website-Kennzeichnung (heizlast-profi.de / bimundcad.de) */
+.an-filter + .an-filter { margin-top: 6px; }
+.chip.an-seite.heizlast { color: #b45309; border-color: color-mix(in srgb, #b45309 35%, var(--weiss)); background: color-mix(in srgb, #b45309 9%, var(--weiss)); }
+.chip.an-seite.bim { color: #0f766e; border-color: color-mix(in srgb, #0f766e 35%, var(--weiss)); background: color-mix(in srgb, #0f766e 9%, var(--weiss)); }
 
 /* Heizlast */
 .hl-block { padding: 12px 14px; margin-bottom: 10px; }

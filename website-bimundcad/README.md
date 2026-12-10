@@ -8,3 +8,5 @@ Reine HTML-Seite ohne Baukasten. Alle Dateien in diesem Ordner gehören auf den 
 - Ton: von Fachmann zu Fachmann (Kunden: Planungsbüros, GU, TGA-Firmen). Nichts erklären, was die kennen. Keine Wiederholungen.
 - leistungen.html ist nur noch eine Weiterleitung auf die Startseite.
 - Hochladen: automatisch per GitHub Action `website-bimundcad.yml` nach jedem Merge in main.
+- Icons und Vorschaubild für geteilte Links: `scripts/website/bimundcad-bilder.js` + `bimundcad-ico.py` (nur bei Logo-Änderung neu erzeugen).
+- `.htaccess`: www → ohne www, eigene 404-Seite, Komprimierung, Browser-Cache.

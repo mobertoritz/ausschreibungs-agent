@@ -16,6 +16,21 @@ def logo(hell=False):
 
 PFEIL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h12M9 3l5 5-5 5"/></svg>'
 
+# Strukturierte Daten (schema.org) für Google: Firma, Ort, Leistungen
+FIRMA = {"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://bimundcad.de/#firma",
+ "name": "BIM und CAD", "url": "https://bimundcad.de/", "logo": "https://bimundcad.de/assets/icons/icon-512.png",
+ "image": "https://bimundcad.de/assets/img/vorschau.jpg", "telephone": TEL, "email": MAIL,
+ "description": "TGA-Planung (Heizung, Lüftung, Sanitär, Entwässerung), BIM-Datenarbeit und Entwässerungsgesuche für Planungsbüros, Generalunternehmer und TGA-Firmen.",
+ "address": {"@type": "PostalAddress", "streetAddress": "Hasenpfad 63", "postalCode": "42929", "addressLocality": "Wermelskirchen", "addressRegion": "NRW", "addressCountry": "DE"},
+ "geo": {"@type": "GeoCoordinates", "latitude": 51.14, "longitude": 7.22},
+ "areaServed": {"@type": "Country", "name": "Deutschland"},
+ "founder": {"@type": "Person", "name": "Moritz Eisbach", "jobTitle": "Technischer Systemplaner HKLS"},
+ "knowsAbout": ["TGA-Planung", "Heizlastberechnung DIN EN 12831", "BIM", "IFC", "Revit", "Grundstücksentwässerung DIN 1986-100", "Entwässerungsgesuch"],
+ "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Leistungen", "itemListElement": [
+   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "TGA-Planung LPH 1–9", "url": "https://bimundcad.de/tga-planung.html"}},
+   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "BIM-Datenarbeit", "url": "https://bimundcad.de/bim-datenarbeit.html"}},
+   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Entwässerungsgesuche", "url": "https://bimundcad.de/entwaesserungsgesuche.html"}}]}}
+
 # ---------- Strichzeichnungen für den Leistungs-Index ----------
 def z(tag, attrs, extra=""):
     return f'<{tag} class="z {extra}" pathLength="1" {attrs}/>'
@@ -142,7 +157,11 @@ LADER = f'''<div id="lader" role="status" aria-label="Seite wird geladen"><div c
 </div></div>
 <script>(function(){{var e=document.getElementById('lader-zahl'),a=document.getElementById('lader-vl'),b=document.getElementById('lader-rl');window.__lader={{ziel:.08,ist:0}};function f(){{var L=window.__lader;L.ist+=(Math.max(L.ziel,L.ist)-L.ist)*.12;if(L.ziel<.55)L.ziel+=.004;var p=Math.min(1,L.ist);e.textContent=Math.round(p*100)+' %';a.style.strokeDashoffset=100-p*100;b.style.strokeDashoffset=100-Math.min(1,p*1.08)*100;if(!L.fertig)requestAnimationFrame(f)}}f()}})()</script>'''
 
-def seite(datei, titel, beschr, inhalt, start=False):
+def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website", noindex=False):
+    url = "https://bimundcad.de/" + ("" if datei == "index.html" else datei)
+    robots = '\n<meta name="robots" content="noindex">' if noindex else ""
+    if datei == "404.html": robots += '\n<base href="/">'  # auch in Unterordnern richtige Pfade
+    jsonld = ("\n" + "".join(f'<script type="application/ld+json">{json.dumps(d, ensure_ascii=False)}</script>' for d in daten)) if daten else ""
     nav = "".join(f'<li><a href="{d}"{" aria-current=\"page\"" if d==datei else ""}>{n}</a></li>' for d,n in MENUE)
     nav += '<li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li>'
     kopf_extra = '<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js">' if start else ''
@@ -154,34 +173,40 @@ def seite(datei, titel, beschr, inhalt, start=False):
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{titel}</title>
 <meta name="description" content="{beschr}">
-<link rel="canonical" href="https://bimundcad.de/{'' if datei=='index.html' else datei}">
+<link rel="canonical" href="{url}">{robots}
 <meta name="theme-color" content="#0a1220">
-<meta property="og:title" content="{titel}"><meta property="og:description" content="{beschr}"><meta property="og:type" content="website"><meta property="og:image" content="https://bimundcad.de/assets/img/klinik-poster.webp">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a1220'/%3E%3Cpath d='M7 22h8a3 3 0 0 0 3-3v-7' stroke='%23e5484d' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M14 9h8a3 3 0 0 1 3 3v8' stroke='%233d7bf0' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:title" content="{titel}"><meta property="og:description" content="{beschr}"><meta property="og:type" content="{og_typ}"><meta property="og:url" content="{url}"><meta property="og:site_name" content="BIM und CAD"><meta property="og:locale" content="de_DE">
+<meta property="og:image" content="https://bimundcad.de/assets/img/vorschau.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="BIM und CAD: TGA-Planung, BIM-Datenarbeit und Entwässerungsgesuche">
+<meta name="twitter:card" content="summary_large_image">{jsonld}
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <link rel="alternate" type="application/rss+xml" title="BIM und CAD: Fachartikel" href="feed.xml">
 <script>document.documentElement.className='js'</script>
 </head>
 <body{' class="start"' if start else ''}>
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
 {LADER if start else ''}
 <header class="kopf"><div class="wrap">
 <a class="logo" href="index.html">{logo()}</a>
-<input type="checkbox" id="menue-schalter" hidden>
-<label for="menue-schalter" class="menue-knopf" aria-label="Menü"><i></i></label>
+<input type="checkbox" id="menue-schalter" class="vh" aria-label="Menü öffnen">
+<label for="menue-schalter" class="menue-knopf" aria-hidden="true"><i></i></label>
 <nav class="menue" aria-label="Hauptmenü"><ul>{nav}</ul></nav>
 </div></header>
-<main>
+<main id="inhalt">
 {inhalt}
 </main>
 <footer class="fuss"><div class="fuss-linie"></div><div class="wrap">
 <div class="schriftfeld">
 <div><a class="logo" href="index.html">{logo(True)}</a><p>TGA-Planung, BIM-Datenarbeit und Entwässerungsgesuche. Moritz Eisbach, Wermelskirchen.</p></div>
-<div><h4>Leistungen</h4><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Zusammenarbeit</a><a href="fachartikel.html">Fachartikel</a></div>
-<div><h4>Kontakt</h4><a href="tel:{TEL}">{TEL_ANZ}</a><a href="mailto:{MAIL}">{MAIL}</a><a href="kontakt.html">Projekt anfragen</a></div>
-<div><h4>Büro</h4><p>Hasenpfad 63<br>42929 Wermelskirchen</p></div>
+<div><p class="fk">Leistungen</p><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Zusammenarbeit</a><a href="fachartikel.html">Fachartikel</a></div>
+<div><p class="fk">Kontakt</p><a href="tel:{TEL}">{TEL_ANZ}</a><a href="mailto:{MAIL}">{MAIL}</a><a href="kontakt.html">Projekt anfragen</a></div>
+<div><p class="fk">Büro</p><p>Hasenpfad 63<br>42929 Wermelskirchen</p></div>
 </div>
 <div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="datenschutz.html#cookies" class="rechtlink">Keine Cookies, kein Tracking</a></nav></div>
 </div></footer>
@@ -228,7 +253,7 @@ def ix(nr, href, titel, text, tags, bild):
     return f'''<li><a href="{href}"><span class="ix-nr">{nr}</span><div class="ix-text"><h3>{titel}</h3><div class="tags">{"".join(f"<span>{t}</span>" for t in tags)}</div></div><p>{text}</p><div class="ix-bild">{bild}</div><span class="ix-pfeil">{PFEIL}</span></a></li>'''
 
 seite("index.html", "TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche | BIM und CAD",
- "Fachplanung Heizung, Lüftung, Sanitär und Entwässerung (LPH 1–9), BIM-Datenarbeit als Zuarbeit und Entwässerungsgesuche in 5 Werktagen. Für Planungsbüros, GU und TGA-Firmen.",
+ "TGA-Planung HLS und Entwässerung (LPH 1–9), BIM-Datenarbeit und Entwässerungsgesuche in 5 Werktagen. Für Planungsbüros, GU und TGA-Firmen.",
  f'''<section class="buehne" id="buehne" aria-label="Interaktives Gebäudemodell" style="padding:0">
 <div id="modell"><div class="poster" role="img" aria-label="Krankenhaus-Modell mit sichtbaren Rohrleitungen"></div></div>
 <div id="labels" aria-hidden="true"></div>
@@ -263,7 +288,7 @@ seite("index.html", "TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche | BIM u
 <div><p class="zitat">Ein Plan ist fertig, wenn auf der Baustelle <em>niemand mehr nachfragen</em> muss.</p>
 <p class="klein-grau">Außerdem: Heizlast nach DIN EN 12831 und Rohrnetzberechnungen als Einzelleistung, TGA-Zeichnungen in AutoCAD oder Revit, Energieberatung mit Partnern.</p></div></div>
 </div></section>''' +
- cta("Was liegt bei Ihnen auf dem Tisch?", "Pläne, Modell oder Leistungsbeschreibung schicken. Sie bekommen Preis und Liefertermin."), start=True)
+ cta("Was liegt bei Ihnen auf dem Tisch?", "Pläne, Modell oder Leistungsbeschreibung schicken. Sie bekommen Preis und Liefertermin."), start=True, daten=[FIRMA])
 
 # ================= TGA =================
 PH=[("1","Grundlagen"),("2","Vorplanung"),("3","Entwurf"),("4","Genehmigung"),("5","Ausführung"),("6","Vergabe vorb."),("7","Vergabe"),("8","Objektüberw."),("9","Betreuung")]
@@ -371,7 +396,7 @@ seite("impressum.html", "Impressum | BIM und CAD", "Impressum von BIM und CAD, M
 </div></section>''')
 
 # DATENSCHUTZ
-seite("datenschutz.html", "Datenschutz | BIM und CAD", "Datenschutzerklärung von BIM und CAD.",
+seite("datenschutz.html", "Datenschutz | BIM und CAD", "Datenschutzerklärung von BIM und CAD: keine Cookies, kein Tracking, Schriften und Skripte nur vom eigenen Server.",
  f'''<section class="recht"><div class="wrap"><h1>Datenschutzerklärung</h1>
 <h2>1. Verantwortlicher</h2><p>Moritz Eisbach, BIM und CAD, Hasenpfad 63, 42929 Wermelskirchen, E-Mail: {MAIL}, Telefon: {TEL_ANZ}</p>
 <h2>2. Aufruf der Website</h2><p>Die Website liegt bei der STRATO AG, Otto-Ostrowski-Straße 7, 10249 Berlin. Beim Aufruf speichert der Server automatisch technische Daten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Seite und Browser (Server-Logfiles). Das ist nötig, um die Seite sicher auszuliefern (Art. 6 Abs. 1 lit. f DSGVO). Mit STRATO besteht ein Vertrag zur Auftragsverarbeitung.</p>
@@ -384,6 +409,10 @@ seite("datenschutz.html", "Datenschutz | BIM und CAD", "Datenschutzerklärung vo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fachartikel
 artikel_seiten = fachartikel.bauen(ZIEL, seite, held, cta)
+seite("404.html", "Seite nicht gefunden | BIM und CAD", "Diese Seite gibt es nicht (mehr).",
+ held("404", "Diese Seite gibt es <em>nicht.</em>", "Vielleicht wurde sie umbenannt. Hier geht es weiter:", knoepfe='<a class="knopf" href="/">Zur Startseite</a><a class="knopf zweit" href="/kontakt.html">Projekt anfragen</a>', klein=True), noindex=True)
+open(os.path.join(ZIEL,"site.webmanifest"),"w",encoding="utf-8").write(json.dumps({"name":"BIM und CAD","short_name":"BIM und CAD","start_url":"/","display":"browser","background_color":"#0a1220","theme_color":"#0a1220",
+ "icons":[{"src":"/assets/icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/assets/icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/assets/icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}, ensure_ascii=False, indent=1))
 seiten=["","tga-planung.html","bim-datenarbeit.html","entwaesserungsgesuche.html","planungsbueros.html","kontakt.html","impressum.html","datenschutz.html"]+artikel_seiten
 open(os.path.join(ZIEL,"sitemap.xml"),"w",encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"<url><loc>https://bimundcad.de/{p}</loc></url>\n" for p in seiten)+"</urlset>\n")
 open(os.path.join(ZIEL,"robots.txt"),"w",encoding="utf-8").write("User-agent: *\nAllow: /\nSitemap: https://bimundcad.de/sitemap.xml\n")

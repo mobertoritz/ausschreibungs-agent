@@ -3,7 +3,7 @@ name: heizlast-profi.de hochladen
 # Lädt die geänderten Dateien aus website-heizlast/ nach /html auf den Heizlast-Webspace.
 # Vorher wird eine Sicherung aller HTML-Seiten in /sicherung (nicht öffentlich) abgelegt.
 # Außerdem wird in allen Seiten Google Fonts durch die lokalen Schriften (fonts.css) ersetzt.
-# Außerdem: Ratgeber-Links auf allen Stadtseiten (scripts/website/heizlast-ratgeber-links.py).
+# Außerdem: Ratgeber-Links und aktueller GModG-Hinweis auf allen Stadtseiten (scripts/website/heizlast-ratgeber-links.py).
 # Es wird nichts gelöscht.
 on:
   push:

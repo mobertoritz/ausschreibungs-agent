@@ -404,7 +404,7 @@ a:hover .zeich .fliess,.zeich.immer .fliess{opacity:1}
 .schriftfeld{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;border:1px solid rgba(255,255,255,.14);border-top:0}
 .schriftfeld>div{padding:26px 24px;border-right:1px solid rgba(255,255,255,.14)}
 .schriftfeld>div:last-child{border-right:0}
-.schriftfeld h4{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--grau-d);font-weight:500;margin:0 0 14px}
+.schriftfeld h4,.schriftfeld .fk{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--grau-d);font-weight:500;margin:0 0 14px}
 .schriftfeld a{display:block;color:#dfe6f0;text-decoration:none;padding:3px 0;overflow-wrap:anywhere}
 .schriftfeld a:hover{color:var(--cyan)}
 .schriftfeld .logo{color:#fff;margin-bottom:16px}
@@ -535,3 +535,11 @@ section.artikel{padding:88px 0 110px}
 .artikel-liste b{font-family:var(--titel);font-size:1.2rem;letter-spacing:-.02em}
 .artikel-liste.gross b{font-size:clamp(1.3rem,2.4vw,1.8rem)}
 .artikel-kurz{color:var(--grau);max-width:720px}
+
+/* Barrierefreiheit: Sprunglink, Menüschalter per Tastatur */
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.sprung{position:absolute;left:12px;top:-60px;z-index:1000;padding:10px 14px;background:var(--tusche);color:#fff;font-weight:600;text-decoration:none}
+.sprung:focus{top:12px}
+#menue-schalter:focus-visible~.menue-knopf{outline:2px solid #5fd3c4;outline-offset:2px}
+/* Laptop mit niedriger Fensterhöhe: Modellinfo würde die Knöpfe überdecken */
+@media (max-height:820px){.modellinfo{display:none}}
