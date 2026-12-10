@@ -469,3 +469,4 @@ table.tasten td:first-child { white-space: nowrap; width: 1%; padding-right: 18p
 }
 .k-zzeile span:first-child { white-space: nowrap; }
 .chip.lila { color: #7c3aed; border-color: color-mix(in srgb, #7c3aed 35%, var(--weiss)); background: color-mix(in srgb, #7c3aed 9%, var(--weiss)); }
+.k-t.google { --f: #0891b2; }

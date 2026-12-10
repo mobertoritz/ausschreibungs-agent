@@ -46,6 +46,10 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 - Höchstens ein Eintrag sollte ohne `ende` sein (laufende Uhr). Einstellung `stundensatz` = Standard-Stundensatz.
 - To-dos können über `bezug` ("t:…"/"b:…") an einen Treffer oder ein Büro gehängt werden.
 
+## Google Kalender (nur lesen)
+- `GET /api/gkalender[?neu=1]` → `{eingerichtet, termine:[{titel, ort, ganztag, beginn, ende}], fehler, stand}`. Ganztägig: `beginn`/`ende` als JJJJ-MM-TT (ende inklusive), sonst ISO-Zeit UTC. Zeitraum: 60 Tage zurück bis 400 Tage voraus, Wiederholungen aufgelöst, Server speichert 15 Minuten zwischen.
+- Quelle: Secret `GKAL_URL` oder Einstellung `gkal_url` (private iCal-Adresse(n), je Zeile eine). `/api/alles` gibt `gkal_url` nur als "(hinterlegt)" zurück; dieser Wert wird beim Speichern ignoriert.
+
 ## Sonstiges
 - `GET /plz.json` (öffentlich): `{plz: [lat, lon, ort, bundesland]}` aus GeoNames (CC BY 4.0).
 - Akquise: Erstkontakt zu Büros nur per Brief, E-Mail erst nach Antwort (UWG § 7).

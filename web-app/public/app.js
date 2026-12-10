@@ -126,7 +126,7 @@ async function laden() {
   S.treffer.forEach(ableiten);
   S.bueros.forEach(bueroAbleiten);
   await Promise.all([aufgabenLaden(), window.zeitenLaden ? zeitenLaden() : null,
-    window.geldLaden ? geldLaden().catch(() => {}) : null]);
+    window.geldLaden ? geldLaden().catch(() => {}) : null, window.kGoogleLaden ? kGoogleLaden() : null]);
 }
 
 async function ortsdaten() {
@@ -301,7 +301,9 @@ function heuteHtml() {
     const m = String(s[0]).match(/(\d{2})\.(\d{2})\.(\d{4})/);
     return m ? Math.round((h - new Date(+m[3], +m[2] - 1, +m[1])) / 864e5) : 0;
   };
+  const gHeute = (typeof K !== "undefined" ? kGoogleTermine() : []).filter((x) => x.tag === iso(h));
   const bereiche = [
+    ...(gHeute.length ? [["Termine heute (Google Kalender)", gHeute.sort((a, b) => String(a.zeit || "").localeCompare(b.zeit || "")), "g"]] : []),
     ["To-dos für heute", aOffen().filter((a) => aFaellig(a) && aFaellig(a) <= h)
       .sort((a, b) => a.prioritaet - b.prioritaet), "t"],
     ["Wiedervorlagen fällig", offen.filter((d) => d.wvfaellig), "a"],
@@ -344,7 +346,7 @@ function heuteHtml() {
   return `<div class="h-kopf"><h2>${gruss}${name ? ", " + esc(name) : ""}</h2><span class="meta">${wt}</span></div>
     <div class="kacheln">${kacheln.map(([t, z, a, rot, r]) => `<div class="kachel ${rot && z ? "rot" : ""}" ${a ? `data-a="${a}"` : ""} ${r ? `data-r="${r}"` : ""}><b>${z}</b><span>${t}</span></div>`).join("")}</div>
     <div class="bereiche">${bereiche.map(([t, l, art]) => `<div class="karte bereich"><h3>${t} (${l.length})</h3>
-      ${l.length ? l.slice(0, 8).map((x) => art === "t"
+      ${l.length ? l.slice(0, 8).map((x) => art === "g" ? `<div class="zeile" data-g="1">${esc(x.text)} <span class="meta">${x.zeit ? "" : "· ganztägig"}</span></div>` : art === "t"
         ? `<div class="zeile" data-todo="1">${esc(x.titel)} <span class="meta">${x.projekt ? "· # " + esc(x.projekt) : ""}${aFaellig(x) < h ? " · überfällig" : ""}</span></div>`
         : art === "a"
         ? `<div class="zeile" data-t="${esc(x.id)}">${esc(x.titel)} <span class="meta">· ${esc(x.auftraggeber || "")}${x.frist_d && t.startsWith("Fristen") ? " · Frist " + de(x.frist_d) : x.wv_d ? " · WV " + de(x.wv_d) : " · " + esc(x.status)}</span></div>`
@@ -358,6 +360,7 @@ function heuteBinden() {
   document.querySelectorAll(".kachel[data-r]").forEach((k) => k.onclick = () => geheZu(k.dataset.r));
   document.querySelectorAll(".zeile[data-t]").forEach((z) => z.onclick = () => zeigeTreffer(z.dataset.t));
   document.querySelectorAll(".zeile[data-b]").forEach((z) => z.onclick = () => zeigeBuero(z.dataset.b));
+  document.querySelectorAll(".zeile[data-g]").forEach((z) => z.onclick = () => geheZu("kalender"));
   document.querySelectorAll(".zeile[data-todo]").forEach((z) => z.onclick = () => { S.reiter = "todos"; S.aAnsicht = "heute"; localStorage.setItem("reiter", "todos"); render(); });
 }
 function zeigeTreffer(id) { S.ansicht = "Alle"; S.suche = ""; S.reiter = "auftraege"; S.aktuell = id; detailVerlauf(); render(); }
