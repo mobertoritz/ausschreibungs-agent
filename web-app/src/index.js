@@ -43,7 +43,7 @@ const BUERO_FELDER = ["name", "ansprechpartner", "mail", "telefon", "web", "stra
 const AUFGABE_FELDER = ["titel", "notiz", "projekt", "faellig", "prioritaet", "wiederholung", "erledigt", "erledigt_am",
   "bezug", "reihenfolge"];
 const BUCHUNG_FELDER = ["art", "bereich", "datum", "bezahlt_am", "nummer", "partner", "beschreibung", "kategorie",
-  "betrag", "ust", "status", "notiz", "beleg"];
+  "betrag", "ust", "status", "notiz", "beleg", "aufteilung"];
 const ZEIT_FELDER = ["beginn", "ende", "minuten", "projekt", "beschreibung", "bezug", "bereich", "stundensatz", "abgerechnet"];
 const BEARB_FELDER = ["status", "notiz", "grund", "wiedervorlage", "gelesen", "auftragswert"];
 
@@ -69,6 +69,10 @@ export default {
 async function schema(env) {
   if (schemaFertig) return;
   await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s)));
+  // Nachträglich ergänzte Spalten (bei bestehender Datenbank); Fehler = Spalte gibt es schon
+  for (const sql of ["ALTER TABLE buchungen ADD COLUMN aufteilung TEXT DEFAULT ''"]) {
+    try { await env.DB.prepare(sql).run(); } catch (e) { /* schon vorhanden */ }
+  }
   schemaFertig = true;
 }
 
