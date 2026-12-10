@@ -64,6 +64,8 @@ export default {
   // Mo–Fr nach dem Agenten-Lauf automatisch die neuen Treffer übernehmen
   async scheduled(event, env, ctx) {
     await schema(env);
+    // nur beim Morgen-Cron (andere Crons, z. B. für Anfragen, lösen keine Treffer-KI aus)
+    if (event.cron && event.cron !== "30 6 * * MON-FRI") return;
     // danach fehlende KI-Noten nachholen (meist hat der Agent schon bewertet)
     ctx.waitUntil(trefferHolen(env).then(() => kiNachholen(env, 20)).catch((e) => console.log("Treffer/KI:", e.message)));
   },
