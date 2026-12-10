@@ -148,7 +148,9 @@ async function api(request, env, url) {
       return json({ ok: true });
     }
   }
+  if (pfad === "/gkalender" && m === "GET") return json(await googleKalender(env, url.searchParams.get("neu") === "1"));
   if (pfad === "/einstellungen" && m === "PUT") {
+    if (body && body.gkal_url === "(hinterlegt)") delete body.gkal_url;
     await env.DB.batch(Object.entries(body || {}).map(([k, v]) =>
       env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES (?,?)").bind(k, String(v ?? ""))));
     return json({ ok: true });
@@ -181,6 +183,7 @@ async function alles(env) {
   }));
   const bueros = b.results.map((r) => ({ ...r, herkunft: JSON.parse(r.herkunft || "[]"), verlauf: JSON.parse(r.verlauf || "[]") }));
   const einstellungen = Object.fromEntries(e.results.map((r) => [r.schluessel, r.wert]));
+  if (einstellungen.gkal_url) einstellungen.gkal_url = "(hinterlegt)"; // private Kalender-Adresse nicht ans Gerät geben
   return { treffer, bueros, einstellungen };
 }
 
@@ -438,4 +441,114 @@ async function login(request, env) {
   const token = `${ablauf}.${sig}`;
   return json({ ok: true, token, gueltig_bis: new Date(Number(ablauf)).toISOString() }, 200,
     { "Set-Cookie": cookie(token, SITZUNG_TAGE * 86400) });
+}
+
+// ---------------------------------------------------------------------
+//  Google Kalender (nur lesen) über die private iCal-Adresse.
+//  Adresse: Secret GKAL_URL in Cloudflare oder Einstellung "gkal_url" (mehrere durch Zeilenumbruch).
+//  Liefert Termine von 60 Tagen zurück bis 400 Tage voraus, 15 Minuten zwischengespeichert.
+// ---------------------------------------------------------------------
+let gkCache = null;
+async function googleKalender(env, neu) {
+  let quelle = env.GKAL_URL || "";
+  if (!quelle) { const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='gkal_url'").first(); quelle = (r && r.wert) || ""; }
+  const urls = quelle.split(/\s+/).map((u) => u.trim().replace(/^webcal:/, "https:")).filter((u) => /^https:\/\//.test(u));
+  if (!urls.length) return { eingerichtet: false, termine: [] };
+  if (!neu && gkCache && gkCache.quelle === quelle && Date.now() - gkCache.zeit < 15 * 60e3) return gkCache.daten;
+  const von = new Date(Date.now() - 60 * 864e5), bis = new Date(Date.now() + 400 * 864e5);
+  const termine = [], fehler = [];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { headers: { "User-Agent": "Auftragsmanager" } });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      termine.push(...icsTermine(await r.text(), von, bis));
+    } catch (e) { fehler.push(String(e.message || e)); }
+  }
+  termine.sort((a, b) => a.beginn.localeCompare(b.beginn));
+  const daten = { eingerichtet: true, termine, fehler, stand: jetzt() };
+  if (!fehler.length) gkCache = { quelle, zeit: Date.now(), daten };
+  return daten;
+}
+
+function icsTermine(text, von, bis) {
+  const zeilen = text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/);
+  const ereignisse = [];
+  let e = null;
+  for (const z of zeilen) {
+    if (z === "BEGIN:VEVENT") { e = { exdate: [] }; continue; }
+    if (z === "END:VEVENT") { if (e) ereignisse.push(e); e = null; continue; }
+    if (!e) continue;
+    const i = z.indexOf(":"); if (i < 0) continue;
+    const kopf = z.slice(0, i), wert = z.slice(i + 1);
+    const [name, ...par] = kopf.split(";");
+    const p = Object.fromEntries(par.map((x) => x.split("=")));
+    if (name === "SUMMARY") e.titel = icsText(wert);
+    else if (name === "LOCATION") e.ort = icsText(wert);
+    else if (name === "DTSTART") e.start = icsZeit(wert, p);
+    else if (name === "DTEND") e.ende = icsZeit(wert, p);
+    else if (name === "RRULE") e.rrule = Object.fromEntries(wert.split(";").map((x) => x.split("=")));
+    else if (name === "EXDATE") wert.split(",").forEach((w) => { const d = icsZeit(w, p); if (d) e.exdate.push(d.datum.getTime()); });
+    else if (name === "RECURRENCE-ID") e.rid = icsZeit(wert, p);
+    else if (name === "UID") e.uid = wert;
+    else if (name === "STATUS") e.status = wert;
+  }
+  // Einzeln geänderte Termine einer Serie ersetzen den Serientermin an diesem Tag
+  const ersetzt = new Set(ereignisse.filter((x) => x.rid).map((x) => x.uid + "|" + x.rid.datum.getTime()));
+  const aus = [];
+  for (const x of ereignisse) {
+    if (!x.start || x.status === "CANCELLED") continue;
+    const dauer = x.ende ? x.ende.datum - x.start.datum : (x.start.ganztag ? 864e5 : 0);
+    const einzel = (d) => {
+      if (x.exdate.includes(d.getTime()) || (!x.rid && ersetzt.has(x.uid + "|" + d.getTime()))) return;
+      const ende = new Date(d.getTime() + dauer);
+      if (ende < von || d > bis) return;
+      aus.push({ titel: x.titel || "(ohne Titel)", ort: x.ort || "", ganztag: x.start.ganztag,
+        beginn: x.start.ganztag ? tagIso(d) : d.toISOString(), ende: x.start.ganztag ? tagIso(new Date(ende.getTime() - 1)) : ende.toISOString() });
+    };
+    if (!x.rrule || x.rid) { einzel(x.start.datum); continue; }
+    const r = x.rrule, frq = r.FREQ, iv = +(r.INTERVAL || 1), anzahl = r.COUNT ? +r.COUNT : Infinity;
+    const bisSerie = r.UNTIL ? icsZeit(r.UNTIL, {}).datum : bis;
+    const tage = r.BYDAY ? r.BYDAY.split(",").map((t) => ["SU", "MO", "TU", "WE", "TH", "FR", "SA"].indexOf(t.slice(-2))) : null;
+    let n = 0;
+    const s0 = x.start.datum;
+    for (let k = 0; k < 3000 && n < anzahl; k++) {
+      let kandidaten = [];
+      const basis = new Date(s0);
+      if (frq === "DAILY") basis.setUTCDate(s0.getUTCDate() + k * iv), kandidaten = [basis];
+      else if (frq === "WEEKLY") {
+        basis.setUTCDate(s0.getUTCDate() + k * 7 * iv);
+        if (tage) { const mo = new Date(basis); mo.setUTCDate(basis.getUTCDate() - ((basis.getUTCDay() + 6) % 7));
+          kandidaten = tage.map((t) => { const d = new Date(mo); d.setUTCDate(mo.getUTCDate() + ((t + 6) % 7)); return d; }).sort((a, b) => a - b); }
+        else kandidaten = [basis];
+      } else if (frq === "MONTHLY") { basis.setUTCMonth(s0.getUTCMonth() + k * iv); if (basis.getUTCDate() === s0.getUTCDate()) kandidaten = [basis]; }
+      else if (frq === "YEARLY") { basis.setUTCFullYear(s0.getUTCFullYear() + k * iv); kandidaten = [basis]; }
+      else { einzel(s0); break; }
+      let ende = false;
+      for (const d of kandidaten) {
+        if (d < s0) continue;
+        if (d > bisSerie || d > bis || n >= anzahl) { ende = true; break; }
+        n++; einzel(d);
+      }
+      if (ende) break;
+    }
+  }
+  return aus;
+}
+const icsText = (t) => t.replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1");
+const tagIso = (d) => d.toISOString().slice(0, 10);
+// Zeit lesen. Ganztägig: Datum um 00:00 UTC. Mit TZID: als Europe/Berlin-Ortszeit gelesen (Mos Kalender).
+function icsZeit(w, p) {
+  const m = String(w).match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/);
+  if (!m) return null;
+  if (!m[4] || p.VALUE === "DATE") return { ganztag: true, datum: new Date(Date.UTC(+m[1], m[2] - 1, +m[3])) };
+  const utc = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+  if (m[7]) return { ganztag: false, datum: new Date(utc) };
+  return { ganztag: false, datum: new Date(utc - berlinVersatz(utc)) };
+}
+function berlinVersatz(utc) {
+  // Versatz Europe/Berlin zu UTC in ms (MEZ +1 h, MESZ +2 h)
+  const t = new Date(utc), f = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour12: false,
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(t);
+  const g = Object.fromEntries(f.map((x) => [x.type, x.value]));
+  return Date.UTC(+g.year, g.month - 1, +g.day, +g.hour % 24, +g.minute, +g.second) - utc;
 }

@@ -11,7 +11,11 @@ const PIPELINE = ["Interessant", "Angefragt", "Angebot abgegeben", "Gewonnen", "
 const FACH = { bim: "BIM/CAD", heizlast: "Heizlast/TGA", entwaesserung: "Entwässerung", eigen: "Eigene" };
 const GRUENDE = ["Bauleistung / Lieferung, keine Planung", "Falsches Fachgebiet", "Zu groß / Generalplanung", "Zu weit weg",
   "Nur Wartung / Betrieb", "Frist zu knapp", "Schon bekannt / doppelt"];
-const ANSICHTEN = ["Offene", "Alle", "Ungelesen", "Laufende Projekte", "Frist in 7 Tagen", "Wiedervorlage fällig", ...STATUS];
+// Offene Ausschreibungen/Vorinformationen liefert der Agent nicht mehr (nur Zuschläge + Stellenanzeigen).
+// Alte, unbearbeitete bleiben in der Datenbank, werden aber ausgeblendet.
+const ALT_ARTEN = new Set(["Ausschreibung", "Vorinformation"]);
+const ausgeblendet = (d) => ALT_ARTEN.has(d.art) && !d.eigen && (d.status || "Neu") === "Neu";
+const ANSICHTEN = ["Offene", "Zuschläge", "Stellenanzeigen", "Alle", "Ungelesen", "Laufende Projekte", "Frist in 7 Tagen", "Wiedervorlage fällig", ...STATUS, "Alte Ausschreibungen"];
 const BUERO_STATUS = ["Neu", "Brief geplant", "Brief geschickt", "2. Brief geschickt", "Antwort erhalten", "Kunde", "Kein Interesse / Sperre"];
 const BUERO_AKTIV = new Set(["Antwort erhalten", "Kunde"]);
 const LEISTUNGEN = ["Entwässerung", "Heizlast", "BIM"];
@@ -122,7 +126,7 @@ async function laden() {
   S.treffer.forEach(ableiten);
   S.bueros.forEach(bueroAbleiten);
   await Promise.all([aufgabenLaden(), window.zeitenLaden ? zeitenLaden() : null,
-    window.geldLaden ? geldLaden().catch(() => {}) : null]);
+    window.geldLaden ? geldLaden().catch(() => {}) : null, window.kGoogleLaden ? kGoogleLaden() : null]);
 }
 
 async function ortsdaten() {
@@ -191,6 +195,10 @@ function passtTreffer(d, mitAnsicht = true) {
   }
   if (!mitAnsicht) return true;
   const a = S.ansicht;
+  if (a === "Alte Ausschreibungen") return ausgeblendet(d);
+  if (ausgeblendet(d)) return false;
+  if (a === "Zuschläge") return d.art === "Zuschlag" && d.offen;
+  if (a === "Stellenanzeigen") return d.art === "Stellenanzeige" && d.offen;
   if (a === "Offene") return d.offen;
   if (a === "Ungelesen") return !d.gelesen;
   if (a === "Laufende Projekte") return PROJEKT.has(d.status);
@@ -222,11 +230,11 @@ const REITER = [
 ];
 const REITER_NAME = Object.fromEntries(REITER.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 function render() {
-  const n = S.treffer.filter((d) => d.wvfaellig || d.fristbald).length;
+  const n = S.treffer.filter((d) => (d.wvfaellig || d.fristbald) && !ausgeblendet(d)).length;
   const laender = [...new Set([...S.treffer, ...S.bueros].map((x) => x.land).filter(Boolean))].sort();
   const zahl = (k) => k === "heute" && n ? `<span class="zahl">${n}</span>`
     : k === "todos" && aHeuteZahl() ? `<span class="zahl blau">${aHeuteZahl()}</span>`
-    : k === "auftraege" && S.treffer.some((d) => !d.gelesen) ? `<span class="zahl grau">${S.treffer.filter((d) => !d.gelesen).length}</span>` : "";
+    : k === "auftraege" && S.treffer.some((d) => !d.gelesen && !ausgeblendet(d)) ? `<span class="zahl grau">${S.treffer.filter((d) => !d.gelesen && !ausgeblendet(d)).length}</span>` : "";
   const i = window.ICON || {};
   $("#app").innerHTML = `
     <header class="kopf">
@@ -286,14 +294,16 @@ function inhalt() {
 
 // --- Heute ---
 function heuteHtml() {
-  const h = heute(), offen = S.treffer.filter((d) => d.offen);
+  const h = heute(), offen = S.treffer.filter((d) => d.offen && !ausgeblendet(d));
   const tageSeit = (d) => {
     const s = [...(d.verlauf || [])].reverse().find((v) => String(v[1]).startsWith("Status"));
     if (!s) return 0;
     const m = String(s[0]).match(/(\d{2})\.(\d{2})\.(\d{4})/);
     return m ? Math.round((h - new Date(+m[3], +m[2] - 1, +m[1])) / 864e5) : 0;
   };
+  const gHeute = (typeof K !== "undefined" ? kGoogleTermine() : []).filter((x) => x.tag === iso(h));
   const bereiche = [
+    ...(gHeute.length ? [["Termine heute (Google Kalender)", gHeute.sort((a, b) => String(a.zeit || "").localeCompare(b.zeit || "")), "g"]] : []),
     ["To-dos für heute", aOffen().filter((a) => aFaellig(a) && aFaellig(a) <= h)
       .sort((a, b) => a.prioritaet - b.prioritaet), "t"],
     ["Wiedervorlagen fällig", offen.filter((d) => d.wvfaellig), "a"],
@@ -301,14 +311,16 @@ function heuteHtml() {
     ["Laufende Projekte", S.treffer.filter((d) => PROJEKT.has(d.status)), "a"],
     ["Nachfassen? (seit 14+ Tagen angefragt)", offen.filter((d) => ["Angefragt", "Angebot abgegeben"].includes(d.status) && !d.wv_d && tageSeit(d) >= 14), "a"],
     ["Büros: Wiedervorlage fällig", S.bueros.filter((b) => b.wv_d && b.wv_d <= h && b.status !== "Kein Interesse / Sperre"), "b"],
-    ["Neue Treffer", S.treffer.filter((d) => !d.gelesen).sort((a, b) => (b.punkte || 0) - (a.punkte || 0)), "a"],
+    ["Büros mit Personalbedarf (Stellenanzeigen)", offen.filter((d) => d.art === "Stellenanzeige" && ["Neu", "Interessant"].includes(d.status)).sort((a, b) => (b.punkte || 0) - (a.punkte || 0)), "a"],
+    ["Neue Zuschläge (Gewinner = mögliche Auftraggeber)", S.treffer.filter((d) => !d.gelesen && d.art === "Zuschlag").sort((a, b) => (b.punkte || 0) - (a.punkte || 0)), "a"],
   ];
   const gewonnen = S.treffer.filter((d) => PROJEKT.has(d.status) || d.status === "Abgeschlossen");
   const entschieden = gewonnen.length + S.treffer.filter((d) => d.status === "Verloren").length;
   const summe = (l) => l.reduce((s, d) => s + (alsEuro(d.auftragswert) || 0), 0);
   const monat = iso(h).slice(0, 7);
   const kacheln = [
-    ["Ungelesen", S.treffer.filter((d) => !d.gelesen).length, "Ungelesen"],
+    ["Neue Zuschläge", S.treffer.filter((d) => !d.gelesen && d.art === "Zuschlag").length, "Zuschläge"],
+    ["Neue Stellenanzeigen", S.treffer.filter((d) => !d.gelesen && d.art === "Stellenanzeige").length, "Stellenanzeigen"],
     ["Fristen ≤ 7 Tage", offen.filter((d) => d.fristbald).length, "Frist in 7 Tagen", true],
     ["Wiedervorlage fällig", offen.filter((d) => d.wvfaellig).length, "Wiedervorlage fällig", true],
     ["Anfragen / Angebote offen", S.treffer.filter((d) => ["Angefragt", "Angebot abgegeben"].includes(d.status)).length, "Angefragt"],
@@ -334,7 +346,7 @@ function heuteHtml() {
   return `<div class="h-kopf"><h2>${gruss}${name ? ", " + esc(name) : ""}</h2><span class="meta">${wt}</span></div>
     <div class="kacheln">${kacheln.map(([t, z, a, rot, r]) => `<div class="kachel ${rot && z ? "rot" : ""}" ${a ? `data-a="${a}"` : ""} ${r ? `data-r="${r}"` : ""}><b>${z}</b><span>${t}</span></div>`).join("")}</div>
     <div class="bereiche">${bereiche.map(([t, l, art]) => `<div class="karte bereich"><h3>${t} (${l.length})</h3>
-      ${l.length ? l.slice(0, 8).map((x) => art === "t"
+      ${l.length ? l.slice(0, 8).map((x) => art === "g" ? `<div class="zeile" data-g="1">${esc(x.text)} <span class="meta">${x.zeit ? "" : "· ganztägig"}</span></div>` : art === "t"
         ? `<div class="zeile" data-todo="1">${esc(x.titel)} <span class="meta">${x.projekt ? "· # " + esc(x.projekt) : ""}${aFaellig(x) < h ? " · überfällig" : ""}</span></div>`
         : art === "a"
         ? `<div class="zeile" data-t="${esc(x.id)}">${esc(x.titel)} <span class="meta">· ${esc(x.auftraggeber || "")}${x.frist_d && t.startsWith("Fristen") ? " · Frist " + de(x.frist_d) : x.wv_d ? " · WV " + de(x.wv_d) : " · " + esc(x.status)}</span></div>`
@@ -348,6 +360,7 @@ function heuteBinden() {
   document.querySelectorAll(".kachel[data-r]").forEach((k) => k.onclick = () => geheZu(k.dataset.r));
   document.querySelectorAll(".zeile[data-t]").forEach((z) => z.onclick = () => zeigeTreffer(z.dataset.t));
   document.querySelectorAll(".zeile[data-b]").forEach((z) => z.onclick = () => zeigeBuero(z.dataset.b));
+  document.querySelectorAll(".zeile[data-g]").forEach((z) => z.onclick = () => geheZu("kalender"));
   document.querySelectorAll(".zeile[data-todo]").forEach((z) => z.onclick = () => { S.reiter = "todos"; S.aAnsicht = "heute"; localStorage.setItem("reiter", "todos"); render(); });
 }
 function zeigeTreffer(id) { S.ansicht = "Alle"; S.suche = ""; S.reiter = "auftraege"; S.aktuell = id; detailVerlauf(); render(); }
@@ -374,7 +387,9 @@ function trefferKarte(d) {
   const chips = [
     d.top ? `<span class="chip blau">★ ${d.punkte} Pkt</span>` : d.punkte != null && d.punkte !== "" ? `<span class="chip">${d.punkte} Pkt</span>` : "",
     `<span class="chip">${esc(FACH[d.fachgebiet] || "")}</span>`,
-    `<span class="chip">${esc(d.art || "")}</span>`,
+    d.art === "Stellenanzeige" ? `<span class="chip lila">Stellenanzeige</span>` : `<span class="chip">${esc(d.art || "")}</span>`,
+    d.freiberuflich ? `<span class="chip gruen">freiberuflich</span>` : "",
+    d.veroeffentlicht ? `<span class="chip">seit ${esc(de(datum(d.veroeffentlicht)) || d.veroeffentlicht)}</span>` : "",
     d.status !== "Neu" ? `<span class="chip ${PROJEKT.has(d.status) ? "gruen" : "blau"}">${esc(d.status)}</span>` : "",
     d.frist_d ? `<span class="chip ${d.fristbald ? "rot" : ""}">Frist ${de(d.frist_d)}</span>` : "",
     d.wv_d ? `<span class="chip ${d.wvfaellig ? "rot" : ""}">WV ${de(d.wv_d)}</span>` : "",
@@ -411,8 +426,9 @@ function detail() {
       ${d.gewinner ? " · Gewinner: " + esc(d.gewinner) : ""} · ${esc(d.quelle || "")} · gefunden ${de(datum(d.gefunden))}</div>
     ${auch.length ? `<div class="meta">Auch gefunden unter: ${esc(auch.join(", "))}</div>` : ""}
     <div class="knoepfe">
-      ${d.link ? `<button class="btn haupt" id="link">Bekanntmachung öffnen</button>` : ""}
+      ${d.link ? `<button class="btn haupt" id="link">${d.art === "Stellenanzeige" ? "Anzeige öffnen" : "Bekanntmachung öffnen"}</button>` : ""}
       ${e ? `<button class="btn" id="entwurf">Anfrage-Entwurf</button>` : ""}
+      ${d.art === "Stellenanzeige" ? `<button class="btn" id="stellemail" title="Auf die Anzeige antworten: freie Mitarbeit anbieten">✉ Freie Mitarbeit anbieten</button>` : ""}
       ${d.gewinner ? `<button class="btn" id="zumbuero">Gewinner-Büro</button>` : ""}
       <button class="btn" id="alstodo" title="Aufgabe zu diesem Auftrag anlegen">＋ To-do</button>
       <button class="btn" id="zeitlos" title="Zeiterfassung für diesen Auftrag starten">⏱ Zeit starten</button>
@@ -464,6 +480,14 @@ function detail() {
     mailto(e.an, e.betreff, text);
     if (["Neu", "Interessant"].includes(d.status) && confirm("Wenn du die Mail abgeschickt hast: Status auf „Angefragt“ und Wiedervorlage in 1 Woche?")) {
       ändern({ status: "Angefragt", wiedervorlage: iso(plusTage(7)) }, `Status: ${d.status} → Angefragt`).then(detail);
+    }
+  };
+  if ($("#stellemail")) $("#stellemail").onclick = () => {
+    const a = absender();
+    mailto(d.mail || "", `Ihre Stellenanzeige „${d.titel}“ – Unterstützung als freier Mitarbeiter`,
+      `Guten Tag,\n\nich habe Ihre Anzeige „${d.titel}“ gelesen. Falls Sie die Arbeit nicht nur mit einer Festanstellung abdecken wollen: Ich unterstütze Planungsbüros als freier technischer Zeichner und Systemplaner, projektweise und kurzfristig.\n\nMeine Schwerpunkte: BIM-Datenarbeit (Attribute nach AIA, Positionsnummern, Ortskennzeichnung), Entwässerungsgesuche nach DIN 1986-100 und raumweise Heizlast nach DIN EN 12831.\n\nGern schicke ich Ihnen Referenzen und ein Angebot für ein konkretes Projekt.\n\nViele Grüße\n${a.name}\n${a.telefon}`);
+    if (["Neu", "Interessant"].includes(d.status) && confirm("Wenn du die Mail abgeschickt hast: Status auf „Angefragt“ und Wiedervorlage in 1 Woche?")) {
+      ändern({ status: "Angefragt", wiedervorlage: iso(plusTage(7)) }, `Status: ${d.status} → Angefragt (Antwort auf Stellenanzeige)`).then(detail);
     }
   };
   $("#alstodo").onclick = () => window.todoZu && todoZu(d.titel, "t:" + d.id);

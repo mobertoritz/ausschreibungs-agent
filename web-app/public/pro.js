@@ -330,7 +330,7 @@ function erinnerungen() {
     if (f && f <= h) l.push({ s: "todo:" + a.id, t: a.titel, u: f < h ? "To-do überfällig seit " + de(f) : "To-do für heute", rot: f < h, los: () => aBearbeiten(a) });
   }
   for (const d of S.treffer) {
-    if (!d.offen) continue;
+    if (!d.offen || ausgeblendet(d)) continue;
     if (d.frist_d && d.frist_d >= h && d.frist_d <= plusTage(2)) l.push({ s: "frist:" + d.id + iso(d.frist_d), t: d.titel, u: "Frist " + tageText(d.frist_d) + " (" + de(d.frist_d) + ")", rot: true, los: () => zeigeTreffer(d.id) });
     if (d.wvfaellig) l.push({ s: "wv:" + d.id + iso(d.wv_d), t: d.titel, u: "Wiedervorlage " + (d.wv_d < h ? "seit " + de(d.wv_d) : "heute"), los: () => zeigeTreffer(d.id) });
   }
