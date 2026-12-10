@@ -3,6 +3,7 @@ name: heizlast-profi.de hochladen
 # Lädt die geänderten Dateien aus website-heizlast/ nach /html auf den Heizlast-Webspace.
 # Vorher wird eine Sicherung aller HTML-Seiten in /sicherung (nicht öffentlich) abgelegt.
 # Außerdem wird in allen Seiten Google Fonts durch die lokalen Schriften (fonts.css) ersetzt.
+# Außerdem: Ratgeber-Links auf allen Stadtseiten (scripts/website/heizlast-ratgeber-links.py).
 # Es wird nichts gelöscht.
 on:
   push:
@@ -29,7 +30,7 @@ jobs:
           L="set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;"
           mkdir -p /tmp/alt /tmp/neu
           # 1) Sicherung
-          lftp -e "$L mirror --include-glob '*.html' --include-glob '*.js' --include-glob '*.css' --exclude-glob 'heizlast-shop/' --exclude-glob 'landingpages/' html /tmp/alt; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          lftp -e "$L mirror --include-glob '*.html' --include-glob '*.js' --include-glob '*.css' --include-glob 'sitemap.xml' --exclude-glob 'heizlast-shop/' --exclude-glob 'landingpages/' html /tmp/alt; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
           echo "Gesicherte Dateien: $(find /tmp/alt -type f | wc -l)"
           STAMP=$(date -u +%Y%m%d-%H%M)
           tar czf /tmp/heizlast-html-$STAMP.tgz -C /tmp/alt .
@@ -44,10 +45,17 @@ jobs:
           done
           echo "Seiten mit ersetzten Schriften: $(ls /tmp/neu | wc -l)"
           grep -l googleapis /tmp/neu/*.html && { echo "Ersetzen unvollständig"; exit 1; } || true
+          # 2b) Ratgeber auf allen Stadtseiten verlinken, fehlende canonical ergänzen, Ratgeber in sitemap.xml
+          python3 "$GITHUB_WORKSPACE/scripts/website/heizlast-ratgeber-links.py" /tmp/alt /tmp/neu "$GITHUB_WORKSPACE/website-heizlast"
           # 3) Eigene Dateien dazu
           cd "$GITHUB_WORKSPACE/website-heizlast"
           cp -r fonts fonts.css /tmp/neu/
           for f in *.html; do cp "$f" /tmp/neu/; done
           # 4) Hochladen (ohne Löschen)
           lftp -e "$L mirror -R --verbose /tmp/neu html; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22" | tail -20
+          sleep 5
+          for u in https://www.heizlast-profi.de/ https://www.heizlast-profi.de/blog.html https://www.heizlast-profi.de/ratgeber-heizlastberechnung-din-en-12831.html https://www.heizlast-profi.de/ratgeber-foerderung-waermepumpe-2026.html https://www.heizlast-profi.de/heizlastberechnung-koeln.html https://www.heizlast-profi.de/sitemap.xml; do
+            echo "$u -> $(curl -s -o /dev/null -w '%{http_code}' "$u")"
+          done
+          curl -s https://www.heizlast-profi.de/heizlastberechnung-koeln.html | grep -c 'ratgeber-links' || true
           echo fertig
