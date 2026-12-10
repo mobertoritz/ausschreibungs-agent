@@ -6,6 +6,7 @@
 //  Geheimnis APP_PASSWORT (im Cloudflare-Dashboard eintragen) = Login-Passwort
 // =====================================================================
 
+import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
 import { connect } from "cloudflare:sockets";
 import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, postfachEingerichtet } from "./anfragen.js";
 
@@ -72,7 +73,8 @@ export default {
       if (postfachEingerichtet(env)) ctx.waitUntil(postAbholen(env, connect));
       return;
     }
-    ctx.waitUntil(trefferHolen(env));
+    // Morgen-Cron: Treffer übernehmen, danach fehlende KI-Noten nachholen (meist hat der Agent schon bewertet)
+    ctx.waitUntil(trefferHolen(env).then(() => kiNachholen(env, 20)).catch((e) => console.log("Treffer/KI:", e.message)));
   },
 };
 
@@ -101,6 +103,7 @@ async function api(request, env, url) {
 
   if (pfad === "/alles" && m === "GET") return json(await alles(env));
   if (pfad === "/treffer/holen" && m === "POST") return json(await trefferHolen(env));
+  if (pfad === "/treffer/ki" && m === "POST") return json(await kiNachholen(env, 15));
 
   if (pfad.startsWith("/anfrage")) {
     const a = await anfragenApi(env, connect, pfad, m, body);
@@ -390,11 +393,13 @@ async function trefferHolen(env) {
   if (!r.ok) throw new Error(`Trefferdatei nicht erreichbar (HTTP ${r.status})`);
   const liste = (await r.json()).treffer || [];
   const vorhanden = new Set((await env.DB.prepare("SELECT id FROM treffer").all()).results.map((x) => x.id));
+  const kiBisher = await kiNotenBisher(env);
   const stmts = [];
   let neu = 0;
   for (const t of liste) {
     if (!t.id) continue;
     if (!vorhanden.has(t.id)) neu++;
+    if (!t.ki && kiBisher.has(t.id)) t.ki = kiBisher.get(t.id); // in der App vergebene Note nicht überschreiben
     stmts.push(env.DB.prepare(`INSERT INTO treffer (id, daten, gefunden) VALUES (?,?,?)
                                ON CONFLICT(id) DO UPDATE SET daten=excluded.daten`).bind(t.id, JSON.stringify(t), t.gefunden || ""));
   }

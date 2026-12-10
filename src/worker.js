@@ -3,7 +3,9 @@
 //  der Export unten erlaubt alternativ auch Cloudflare Workers)
 //  - holt täglich neue Bekanntmachungen (TED, service.bund.de,
 //    oeffentlichevergabe.de)
-//  - bewertet sie nach festen Regeln aus src/regeln/ (keine KI)
+//  - bewertet sie nach festen Regeln aus src/regeln/
+//  - optional: KI-Vorsortierung (Note 1–5, Fachgebiet, Begründung) mit
+//    Cloudflare Workers AI, siehe src/ki.js und src/regeln/ki.js
 //  - merkt sich gemeldete Treffer im KV-Speicher (keine Doppelmeldungen)
 //  - schickt eine Zusammenfassung per Mail
 // =====================================================================
@@ -11,6 +13,8 @@ import { GEMEINSAM } from "./regeln/gemeinsam.js";
 import bim from "./regeln/bim.js";
 import heizlast from "./regeln/heizlast.js";
 import entwaesserung from "./regeln/entwaesserung.js";
+import { KI } from "./regeln/ki.js";
+import { kiBewerteListe, kiSterne, KI_FACH } from "./ki.js";
 
 // Neues Fachgebiet: Datei in src/regeln/ anlegen, oben importieren, hier eintragen
 const FACHGEBIETE = [bim, heizlast, entwaesserung];
@@ -18,6 +22,7 @@ const FACHGEBIETE = [bim, heizlast, entwaesserung];
 // Aus gemeinsamen Regeln + Fachgebiet ein vollständiges Regelwerk bauen
 function regelwerk(f, G) {
   return {
+    ID: f.id,
     PROFIL: f.name,
     GRUPPEN: f.stichwoerter,
     BONUS: [...(f.bonus || []), ...G.bonus],
@@ -168,6 +173,18 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
   }
 
   const protokoll = [...tedProtokoll, ...protokollGemeinsam];
+
+  // KI-Vorsortierung (nur wenn eingerichtet: env.KI = Ausführer, env.KI_CACHE = schon Bewertetes)
+  let kiStat = null;
+  if (env.KI) {
+    const alleNeu = teile.flatMap((t) => t.neu);
+    const s = kiStat = await kiBewerteListe(alleNeu, env.KI, { cache: env.KI_CACHE || new Map(), heute: tag });
+    protokoll.push(`KI-Vorsortierung (${KI.modell.split("/").pop()}): ${s.bewertet} neu bewertet` +
+      (s.uebersprungen ? `, ${s.uebersprungen} später` : "") +
+      (s.fehler ? `, ${s.fehler} ohne Note (${s.letzterFehler})` : ""));
+  } else {
+    protokoll.push("KI-Vorsortierung: nicht eingerichtet (Geheimnisse CF_ACCOUNT_ID und CF_AI_TOKEN fehlen)");
+  }
   const anzahl = teile.reduce((n, t) => n + t.neu.length, 0);
   const merken = (liste) => { for (const t of liste) for (const tr of t.neu) for (const k of t.schluessel(tr)) gesehen[k] = tag; };
   const fertigeMails = env.MAIL_EINZELN === "ja"
@@ -194,7 +211,7 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
 
   console.log(protokoll.join(" | "), `| neu: ${anzahl} | ${mailStatus}`);
   const ergebnis = {
-    anzahl, html, mailStatus, protokoll,
+    anzahl, html, mailStatus, protokoll, kiStat,
     treffer: Object.fromEntries(teile.map((t) => [t.pid, t.neu])),
   };
 
@@ -628,8 +645,20 @@ const datumKurz = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join("."
 const badge = (text, bg, fg = "#fff") =>
   `<span style="display:inline-block;padding:1px 7px;margin:0 4px 2px 0;border-radius:10px;background:${bg};color:${fg};font-size:12px;white-space:nowrap">${text}</span>`;
 
+// Mit KI-Note: beste Note zuerst, sonst nach Punkten
+const kiNote = (t) => (t.ki && t.ki.note) || 0;
 function sortiere(liste) {
-  return [...liste].sort((a, b) => b.punkte - a.punkte || (a.frist || "9999").localeCompare(b.frist || "9999"));
+  return [...liste].sort((a, b) => kiNote(b) - kiNote(a) || b.punkte - a.punkte || (a.frist || "9999").localeCompare(b.frist || "9999"));
+}
+
+// Zeile mit KI-Einschätzung (Sterne, Begründung, ggf. anderes Fachgebiet)
+const KI_FARBE = { 5: "#276749", 4: "#2f855a", 3: "#b7791f", 2: "#a0aec0", 1: "#a0aec0" };
+function kiZeile(t, R) {
+  if (!t.ki || !t.ki.note) return "";
+  const k = t.ki;
+  const anders = k.fachgebiet === "keins" ? " · kein Fachgebiet"
+    : k.fachgebiet && k.fachgebiet !== R.ID ? ` · eher <b>${esc(KI_FACH[k.fachgebiet])}</b>` : "";
+  return `<div style="margin-top:4px;font-size:13px;color:${k.note <= 2 ? "#a0aec0" : "#2d3748"}"><span style="color:${KI_FARBE[k.note]};letter-spacing:1px" title="KI-Note ${k.note} von 5">${kiSterne(k.note)}</span> <b>KI ${k.note}/5</b>${anders}: ${esc(k.begruendung)}</div>`;
 }
 
 export function baueGesamtMail(teile, protokoll, heute) {
@@ -642,12 +671,12 @@ export function baueGesamtMail(teile, protokoll, heute) {
   }
   // Übersicht
   h += `<table cellpadding="6" cellspacing="0" style="border-collapse:collapse;margin-bottom:8px;font-size:13px">
-<tr style="background:#edf2f7"><th align="left">Fachgebiet</th><th>Top</th><th>Zum Prüfen</th><th>Zuschläge</th><th>Stellen</th><th>Frist ≤ 7 Tage</th></tr>`;
+<tr style="background:#edf2f7"><th align="left">Fachgebiet</th><th>Top</th><th>Zum Prüfen</th><th>Zuschläge</th><th>Stellen</th><th>KI 4–5 ★</th><th>Frist ≤ 7 Tage</th></tr>`;
   teile.forEach((t, i) => {
     const [top, pruefen, zu, st] = abschnitte(t.neu, t.R).map(([, l]) => l.length);
     const eilig = t.neu.filter((x) => (x.art === "Ausschreibung" || x.art === "Vorinformation") && (restTage(x.frist, heute) ?? 99) <= 7).length;
     h += `<tr style="border-bottom:1px solid #e2e8f0"><td><span style="color:${FARBEN[i % 4]};font-weight:bold">■</span> ${esc(t.R.PROFIL)}</td>
-<td align="center"><b>${top || "–"}</b></td><td align="center">${pruefen || "–"}</td><td align="center">${zu || "–"}</td><td align="center">${st || "–"}</td><td align="center" style="color:${eilig ? "#c53030" : "#999"}">${eilig || "–"}</td></tr>`;
+<td align="center"><b>${top || "–"}</b></td><td align="center">${pruefen || "–"}</td><td align="center">${zu || "–"}</td><td align="center">${st || "–"}</td><td align="center" style="color:#2f855a"><b>${t.neu.filter((x) => kiNote(x) >= 4).length || "–"}</b></td><td align="center" style="color:${eilig ? "#c53030" : "#999"}">${eilig || "–"}</td></tr>`;
   });
   h += `</table>`;
   teile.forEach((t, i) => { h += baueAbschnitt(t.neu, t.R, FARBEN[i % 4], heute); });
@@ -666,7 +695,7 @@ function karte(t, R, farbe, heute) {
 <a href="${esc(t.link)}" style="font-weight:bold;color:${farbe};text-decoration:none">${esc(t.titel)}</a>
 <div style="color:#4a5568;margin:2px 0 4px">${esc(t.auftraggeber || "Auftraggeber unbekannt")}${t.ort ? " · " + esc(t.ort) : ""}</div>
 <div>${badge(t.punkte + " Punkte", farbe)}${frist}${t.art === "Vorinformation" ? badge("Vorinformation", "#d69e2e") : ""}${badge(esc(t.kategorie), "#e2e8f0", "#2d3748")}<span style="color:#a0aec0;font-size:12px">${esc(t.quelle)}</span></div>
-<div style="color:#a0aec0;font-size:12px;margin-top:3px">Gefunden: ${esc(t.gruende.join(", "))}</div>${GEMEINSAM.mailEntwuerfe ? entwurfKnopf(t, R) : ""}
+${kiZeile(t, R)}<div style="color:#a0aec0;font-size:12px;margin-top:3px">Gefunden: ${esc(t.gruende.join(", "))}</div>${GEMEINSAM.mailEntwuerfe ? entwurfKnopf(t, R) : ""}
 </td></tr></table>`;
 }
 
@@ -691,7 +720,7 @@ function baueAbschnitt(treffer, R, farbe, heute = new Date()) {
     for (const t of sortiere(zuschlaege)) {
       h += `<tr style="border-bottom:1px solid #e2e8f0;vertical-align:top"><td>
 <a href="${esc(t.link)}" style="color:${farbe};font-weight:bold;text-decoration:none">${esc(t.titel)}</a><br>
-<span style="color:#4a5568">${esc(t.auftraggeber || "")}</span> · <span style="color:#a0aec0">${t.punkte} Punkte</span></td>
+<span style="color:#4a5568">${esc(t.auftraggeber || "")}</span> · <span style="color:#a0aec0">${t.punkte} Punkte</span>${kiZeile(t, R)}</td>
 <td width="38%">Gewinner: <b>${esc(t.gewinner || "nicht angegeben")}</b>${GEMEINSAM.mailEntwuerfe ? entwurfKnopf(t, R) : ""}</td></tr>`;
     }
     h += `</table>`;
@@ -703,7 +732,7 @@ function baueAbschnitt(treffer, R, farbe, heute = new Date()) {
     for (const t of sortiere(jobs)) {
       h += `<tr style="border-bottom:1px solid #e2e8f0;vertical-align:top"><td>
 <a href="${esc(t.link)}" style="color:${farbe};font-weight:bold;text-decoration:none">${esc(t.titel)}</a>${t.freiberuflich ? " " + badge("freie Mitarbeit", "#2f855a") : ""}<br>
-<b>${esc(t.auftraggeber || "Arbeitgeber unbekannt")}</b>${t.ort ? " · " + esc(t.ort) : ""} · <span style="color:#a0aec0">${t.punkte} Punkte${t.veroeffentlicht ? " · seit " + datumKurz(t.veroeffentlicht) : ""}</span></td></tr>`;
+<b>${esc(t.auftraggeber || "Arbeitgeber unbekannt")}</b>${t.ort ? " · " + esc(t.ort) : ""} · <span style="color:#a0aec0">${t.punkte} Punkte${t.veroeffentlicht ? " · seit " + datumKurz(t.veroeffentlicht) : ""}</span>${kiZeile(t, R)}</td></tr>`;
     }
     h += `</table>`;
   }
@@ -749,6 +778,7 @@ export function trefferFuerApp(ergebnis, tag) {
         gruende: t.gruende || [], cpv: (t.cpv || []).slice(0, 10),
         beschreibung: String(t.beschreibung || "").replace(/\s+/g, " ").trim().slice(0, 1500),
         entwurf: entwurfDaten(t, R),
+        ...(t.ki ? { ki: t.ki } : {}),
       });
     }
   }
@@ -760,7 +790,7 @@ function baueText(treffer, R) {
   for (const [titel, liste] of abschnitte(treffer, R)) {
     if (!liste.length) continue;
     s += `\n== ${titel} ==\n`;
-    for (const t of liste) s += `\n${t.titel}\n${t.auftraggeber} ${t.ort}\n${t.kategorie}, ${t.punkte} Punkte, ${t.art}${t.frist ? ", Frist " + t.frist : ""}\n${t.link}\n`;
+    for (const t of sortiere(liste)) s += `\n${t.titel}\n${t.auftraggeber} ${t.ort}\n${t.kategorie}, ${t.punkte} Punkte, ${t.art}${t.frist ? ", Frist " + t.frist : ""}${t.ki ? `\nKI ${t.ki.note}/5: ${t.ki.begruendung}` : ""}\n${t.link}\n`;
   }
   return s || "Heute nichts Neues.\n";
 }

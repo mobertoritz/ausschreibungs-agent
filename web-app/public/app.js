@@ -15,7 +15,11 @@ const GRUENDE = ["Bauleistung / Lieferung, keine Planung", "Falsches Fachgebiet"
 // Alte, unbearbeitete bleiben in der Datenbank, werden aber ausgeblendet.
 const ALT_ARTEN = new Set(["Ausschreibung", "Vorinformation"]);
 const ausgeblendet = (d) => ALT_ARTEN.has(d.art) && !d.eigen && (d.status || "Neu") === "Neu";
-const ANSICHTEN = ["Offene", "Zuschläge", "Stellenanzeigen", "Alle", "Ungelesen", "Laufende Projekte", "Frist in 7 Tagen", "Wiedervorlage fällig", ...STATUS, "Alte Ausschreibungen"];
+const KI_GUT = "KI: passt gut (4–5 ★)";
+const KI_FACH = { bim: "BIM", heizlast: "Heizlast/TGA", entwaesserung: "Entwässerung", keins: "keins" };
+const kiNote = (d) => (d.ki && d.ki.note) || 0;
+const kiSterne = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+const ANSICHTEN = ["Offene", KI_GUT, "Zuschläge", "Stellenanzeigen", "Alle", "Ungelesen", "Laufende Projekte", "Frist in 7 Tagen", "Wiedervorlage fällig", ...STATUS, "Alte Ausschreibungen"];
 const BUERO_STATUS = ["Neu", "Brief geplant", "Brief geschickt", "2. Brief geschickt", "Antwort erhalten", "Kunde", "Kein Interesse / Sperre"];
 const BUERO_AKTIV = new Set(["Antwort erhalten", "Kunde"]);
 const LEISTUNGEN = ["Entwässerung", "Heizlast", "BIM"];
@@ -202,6 +206,7 @@ function passtTreffer(d, mitAnsicht = true) {
   if (a === "Stellenanzeigen") return d.art === "Stellenanzeige" && d.offen;
   if (a === "Offene") return d.offen;
   if (a === "Ungelesen") return !d.gelesen;
+  if (a === KI_GUT) return d.offen && kiNote(d) >= 4;
   if (a === "Laufende Projekte") return PROJEKT.has(d.status);
   if (a === "Frist in 7 Tagen") return d.fristbald;
   if (a === "Wiedervorlage fällig") return d.wvfaellig;
@@ -211,6 +216,7 @@ function passtTreffer(d, mitAnsicht = true) {
 const SORT = {
   gefunden: [(d) => `${d.gefunden || ""}|${String(d.punkte || 0).padStart(4, "0")}`, -1, "Neueste"],
   punkte: [(d) => +d.punkte || 0, -1, "Punkte"],
+  ki: [(d) => kiNote(d) * 1000 + (+d.punkte || 0), -1, "KI-Note"],
   frist: [(d) => d.frist_d ? iso(d.frist_d) : "9999", 1, "Frist"],
   plz: [(d) => d.plz || "99999", 1, "PLZ"],
   km: [(d) => d.km ?? 99999, 1, "Entfernung"],
@@ -388,6 +394,7 @@ function trefferKarte(d) {
   const kl = ["eintrag", d.gelesen ? "" : "neu", d.fristbald || d.wvfaellig ? "dringend" : "", PROJEKT.has(d.status) ? "projekt" : "",
     !d.offen ? "erledigt" : "", d.id === S.aktuell ? "an" : ""].join(" ");
   const chips = [
+    kiNote(d) ? `<span class="chip ${kiNote(d) >= 4 ? "gruen" : kiNote(d) <= 2 ? "" : "gelb"}" title="${esc(d.ki.begruendung || "")}">KI ${kiSterne(kiNote(d))}</span>` : "",
     d.top ? `<span class="chip blau">★ ${d.punkte} Pkt</span>` : d.punkte != null && d.punkte !== "" ? `<span class="chip">${d.punkte} Pkt</span>` : "",
     `<span class="chip">${esc(FACH[d.fachgebiet] || "")}</span>`,
     d.art === "Stellenanzeige" ? `<span class="chip lila">Stellenanzeige</span>` : `<span class="chip">${esc(d.art || "")}</span>`,
@@ -428,6 +435,7 @@ function detail() {
     <div class="meta">${d.frist_d ? `<b style="color:${d.fristbald ? "var(--rot)" : "inherit"}">Frist ${de(d.frist_d)} (${tageText(d.frist_d)})</b>` : d.frist ? "Frist " + esc(d.frist) : "Frist: keine Angabe"}
       ${d.gewinner ? " · Gewinner: " + esc(d.gewinner) : ""} · ${esc(d.quelle || "")} · gefunden ${de(datum(d.gefunden))}</div>
     ${auch.length ? `<div class="meta">Auch gefunden unter: ${esc(auch.join(", "))}</div>` : ""}
+    ${kiBox(d)}
     <div class="knoepfe">
       ${d.link ? `<button class="btn haupt" id="link">${d.art === "Stellenanzeige" ? "Anzeige öffnen" : "Bekanntmachung öffnen"}</button>` : ""}
       ${e ? `<button class="btn" id="entwurf">Anfrage-Entwurf</button>` : ""}
@@ -485,10 +493,15 @@ function detail() {
       ändern({ status: "Angefragt", wiedervorlage: iso(plusTage(7)) }, `Status: ${d.status} → Angefragt`).then(detail);
     }
   };
+  if ($("#kikopie")) $("#kikopie").onclick = async () => {
+    try { await navigator.clipboard.writeText(d.ki.einstieg); toast("Einstieg kopiert. Vor dem Senden bitte prüfen."); }
+    catch { toast("Kopieren ging nicht, bitte markieren und kopieren"); }
+  };
   if ($("#stellemail")) $("#stellemail").onclick = () => {
     const a = absender();
+    const ein = d.ki && d.ki.einstieg ? d.ki.einstieg + "\n\n" : "";
     mailto(d.mail || "", `Ihre Stellenanzeige „${d.titel}“ – Unterstützung als freier Mitarbeiter`,
-      `Guten Tag,\n\nich habe Ihre Anzeige „${d.titel}“ gelesen. Falls Sie die Arbeit nicht nur mit einer Festanstellung abdecken wollen: Ich unterstütze Planungsbüros als freier technischer Zeichner und Systemplaner, projektweise und kurzfristig.\n\nMeine Schwerpunkte: BIM-Datenarbeit (Attribute nach AIA, Positionsnummern, Ortskennzeichnung), Entwässerungsgesuche nach DIN 1986-100 und raumweise Heizlast nach DIN EN 12831.\n\nGern schicke ich Ihnen Referenzen und ein Angebot für ein konkretes Projekt.\n\nViele Grüße\n${a.name}\n${a.telefon}`);
+      `Guten Tag,\n\n${ein}ich habe Ihre Anzeige „${d.titel}“ gelesen. Falls Sie die Arbeit nicht nur mit einer Festanstellung abdecken wollen: Ich unterstütze Planungsbüros als freier technischer Zeichner und Systemplaner, projektweise und kurzfristig.\n\nMeine Schwerpunkte: BIM-Datenarbeit (Attribute nach AIA, Positionsnummern, Ortskennzeichnung), Entwässerungsgesuche nach DIN 1986-100 und raumweise Heizlast nach DIN EN 12831.\n\nGern schicke ich Ihnen Referenzen und ein Angebot für ein konkretes Projekt.\n\nViele Grüße\n${a.name}\n${a.telefon}`);
     if (["Neu", "Interessant"].includes(d.status) && confirm("Wenn du die Mail abgeschickt hast: Status auf „Angefragt“ und Wiedervorlage in 1 Woche?")) {
       ändern({ status: "Angefragt", wiedervorlage: iso(plusTage(7)) }, `Status: ${d.status} → Angefragt (Antwort auf Stellenanzeige)`).then(detail);
     }
@@ -831,13 +844,43 @@ function menue() {
   const m = document.createElement("div");
   m.className = "menue";
   const punkte = [
-    ["Einstellungen", einstellungen], ["Feedback für Claude kopieren", feedback], ["Liste als Excel (CSV)", csvExport],
+    ["Einstellungen", einstellungen], ["KI-Noten nachholen", kiNachholen], ["Feedback für Claude kopieren", feedback], ["Liste als Excel (CSV)", csvExport],
     ["Fristen in den Kalender (.ics)", icsExport], ["So installierst du die App", installHilfe], ["Abmelden", abmelden],
   ];
   m.innerHTML = punkte.map(([t], i) => `<button data-i="${i}">${t}</button>`).join("");
   m.onclick = (e) => { const b = e.target.closest("button"); if (b) { m.remove(); punkte[+b.dataset.i][1](); } };
   document.body.appendChild(m);
   setTimeout(() => document.addEventListener("click", function weg(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener("click", weg); } }), 0);
+}
+// KI-Einschätzung im Detail (Note, Fachgebiet, Begründung, Vorschlag für den Einstieg)
+function kiBox(d) {
+  const k = d.ki;
+  if (!k || !k.note) return "";
+  const anders = k.fachgebiet === "keins" ? " · passt zu keinem Fachgebiet"
+    : k.fachgebiet && k.fachgebiet !== d.fachgebiet ? ` · eher <b>${esc(KI_FACH[k.fachgebiet] || k.fachgebiet)}</b>` : "";
+  return `<div class="kibox ${k.note >= 4 ? "gut" : k.note <= 2 ? "schwach" : ""}">
+    <div><span class="sterne">${kiSterne(k.note)}</span> <b>KI-Note ${k.note} von 5</b>${anders}</div>
+    <div>${esc(k.begruendung || "")}</div>
+    ${k.einstieg ? `<div class="kieinstieg"><span class="meta">Vorschlag für den Einstieg deines Anschreibens (bitte prüfen):</span><br>„${esc(k.einstieg)}“
+      <button class="btn klein" id="kikopie">Kopieren</button></div>` : ""}
+    <div class="meta" style="font-size:11px">Einschätzung der KI vom ${esc(de(datum(k.datum)) || k.datum || "")}. Sie kann sich irren, die Punkte-Regeln bleiben daneben bestehen.</div>
+  </div>`;
+}
+async function kiNachholen() {
+  toast("KI bewertet Treffer ohne Note …", 60000);
+  let summe = 0;
+  try {
+    for (let i = 0; i < 12; i++) {
+      const r = await api("/treffer/ki", "POST");
+      if (!r.ok) { toast(r.fehler, 6000); return; }
+      summe += r.bewertet;
+      if (r.fehler && !r.bewertet) { toast(`KI-Fehler: ${r.letzterFehler}`, 8000); break; }
+      if (!r.offen) break;
+      toast(`KI: ${summe} bewertet, noch ${r.offen} offen …`, 60000);
+    }
+    await laden(); render();
+    toast(`KI: ${summe} Treffer bewertet.`);
+  } catch (e) { toast("KI fehlgeschlagen: " + e.message, 6000); }
 }
 async function holen() {
   toast("Hole neue Treffer …");

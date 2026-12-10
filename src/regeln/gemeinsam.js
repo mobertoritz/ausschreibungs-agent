@@ -89,8 +89,8 @@ export const GEMEINSAM = {
   // (Name und Telefon erst eintragen, wenn das Repository privat ist)
   absender: {
     name: "DEIN NAME",
-    firma: "BIM und CUT",
-    web: "https://bimundcut.de",
+    firma: "BIM und CAD",
+    web: "https://bimundcad.de",
     telefon: "DEINE TELEFONNUMMER",
   },
 };
