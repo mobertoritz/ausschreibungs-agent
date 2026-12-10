@@ -15,7 +15,7 @@ const K_ARTEN = {
 function kTermine() {
   const t = [];
   for (const d of S.treffer) {
-    if (!d.offen) continue;
+    if (!d.offen || ausgeblendet(d)) continue;
     if (d.frist_d) t.push({ tag: iso(d.frist_d), art: "frist", text: d.titel, u: "Frist · " + (d.auftraggeber || ""), los: () => zeigeTreffer(d.id) });
     if (d.wv_d) t.push({ tag: iso(d.wv_d), art: "wv", text: d.titel, u: "Wiedervorlage · " + d.status, los: () => zeigeTreffer(d.id), ziehen: "wv:" + d.id });
   }
