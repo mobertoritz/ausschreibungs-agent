@@ -498,5 +498,4 @@ table.tasten td:first-child { white-space: nowrap; width: 1%; padding-right: 18p
 .an-raster .an-block { margin: 0; }
 @media (max-width: 700px) { .an-raster { grid-template-columns: 1fr; } }
 .an-unterlage { font-size: 13px; padding: 2px 0; }
-.an-schaetzung { font-size: 13px; margin-top: 8px; padding: 6px 8px; background: var(--hell); border-radius: 8px; }
 .an-original { white-space: pre-wrap; word-break: break-word; font: 13px/1.45 ui-monospace, Consolas, monospace; background: var(--hell); padding: 8px; border-radius: 8px; max-height: 50vh; overflow: auto; }
