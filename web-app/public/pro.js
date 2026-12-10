@@ -29,6 +29,7 @@ window.ICON = {
   tastatur: svg('<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7 14h10"/>'),
   play: svg('<path d="M7 4.5v15l12-7.5z"/>'),
   stop: svg('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
+  brief: svg('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>'),
   pfeil: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
 };
 const ICON = window.ICON;
@@ -281,7 +282,7 @@ function palette() {
 // ---------------------------------------------------------------------
 const TASTEN = [
   ["Strg + K", "Suche über alles und Befehle"], ["/", "Suche über alles"], ["Q", "Neue Aufgabe"], ["T", "Zeiterfassung starten / stoppen"],
-  ["N", "Neu … (Menü)"], ["Alt + 1 … 8", "Bereich wechseln (Übersicht bis Geld)"], ["G dann Ü/D/K/A/P/B/Z/E", "Gehe zu Übersicht, To-dos, Kalender, Aufträge, Pipeline, Büros, Zeit, Geld"],
+  ["N", "Neu … (Menü)"], ["Alt + 1 … 9", "Bereich wechseln (Übersicht bis Geld)"], ["G dann Ü/D/K/F/A/P/B/Z/E", "Gehe zu Übersicht, To-dos, Kalender, Anfragen, Aufträge, Pipeline, Büros, Zeit, Geld"],
   ["J / K", "Nächster / voriger Auftrag in der Liste"], ["Strg + Shift + L", "Hell / Dunkel"], ["Esc", "Fenster oder Detail schließen"], ["?", "Diese Übersicht"],
 ];
 function tastenHilfe() {
@@ -289,7 +290,7 @@ function tastenHilfe() {
     <div class="knoepfe"><button class="btn" id="zu">Schließen</button></div>`);
 }
 const ALLE_REITER = () => REITER.flatMap(([, l]) => l.map(([k]) => k));
-const G_TASTEN = { "ü": "heute", u: "heute", h: "heute", d: "todos", k: "kalender", a: "auftraege", p: "pipeline", b: "bueros", z: "zeit", e: "geld" };
+const G_TASTEN = { f: "anfragen", "ü": "heute", u: "heute", h: "heute", d: "todos", k: "kalender", a: "auftraege", p: "pipeline", b: "bueros", z: "zeit", e: "geld" };
 let gWartet = 0;
 document.addEventListener("keydown", (e) => {
   const tipp = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
@@ -301,7 +302,7 @@ document.addEventListener("keydown", (e) => {
     if (!tipp) schliesseDetail();
     return;
   }
-  if (e.altKey && /^[1-8]$/.test(e.key)) { e.preventDefault(); geheZu(ALLE_REITER()[+e.key - 1]); return; }
+  if (e.altKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); geheZu(ALLE_REITER()[+e.key - 1]); return; }
   if (tipp || e.ctrlKey || e.metaKey || e.altKey || $(".dialog-hg") || $(".palette-hg")) return;
   const k = e.key.toLowerCase();
   if (gWartet && Date.now() - gWartet < 1200 && G_TASTEN[k]) { gWartet = 0; e.preventDefault(); geheZu(G_TASTEN[k]); return; }

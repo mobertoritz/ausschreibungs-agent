@@ -6,8 +6,11 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // Datenbank: wird beim ersten Deploy automatisch angelegt
   "d1_databases": [{ "binding": "DB", "database_name": "auftragsmanager" }],
+  // KI (Cloudflare Workers AI, Llama) für die Vorprüfung von Anfragen und Treffern
+  "ai": { "binding": "AI" },
   // Mo–Fr 6:30 UTC (nach dem Agenten): neue Treffer übernehmen.
   // Wochentage als Namen, weil Cloudflare die Zahl 1 als Sonntag zählt.
-  "triggers": { "crons": ["30 6 * * MON-FRI"] },
+  // Alle 10 Minuten: Postfach (info@heizlast-profi.de) auf neue Anfragen prüfen.
+  "triggers": { "crons": ["30 6 * * MON-FRI", "*/10 * * * *"] },
   "observability": { "enabled": true }
 }
