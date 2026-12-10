@@ -10,7 +10,7 @@
   "ai": { "binding": "AI" },
   // Mo–Fr 6:30 UTC (nach dem Agenten): neue Treffer übernehmen.
   // Wochentage als Namen, weil Cloudflare die Zahl 1 als Sonntag zählt.
-  // Alle 10 Minuten: Postfach (info@heizlast-profi.de) auf neue Anfragen prüfen.
+  // Alle 10 Minuten: Postfächer (info@heizlast-profi.de, info@bimundcad.de) abwechselnd auf neue Anfragen prüfen.
   "triggers": { "crons": ["30 6 * * MON-FRI", "*/10 * * * *"] },
   "observability": { "enabled": true }
 }
