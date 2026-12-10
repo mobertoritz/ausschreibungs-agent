@@ -1,0 +1,22 @@
+name: heizlast-profi ansehen
+
+# Nur lesen: testet den SFTP-Zugang zum Heizlast-Webspace und listet die Dateien.
+on:
+  workflow_dispatch:
+
+jobs:
+  ansehen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: lftp installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp
+      - name: Dateien auflisten
+        env:
+          HOST: ${{ secrets.HEIZLAST_SFTP_HOST }}
+          BENUTZER: ${{ secrets.HEIZLAST_SFTP_BENUTZER }}
+          PASSWORT: ${{ secrets.HEIZLAST_SFTP_PASSWORT }}
+        run: |
+          [ -n "$HOST" ] && echo "HOST gesetzt" || echo "HOST FEHLT"
+          [ -n "$BENUTZER" ] && echo "BENUTZER gesetzt" || echo "BENUTZER FEHLT"
+          [ -n "$PASSWORT" ] && echo "PASSWORT gesetzt" || echo "PASSWORT FEHLT"
+          lftp -e "set sftp:auto-confirm yes; set net:max-retries 1; set net:timeout 20; find -l . | head -300; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
