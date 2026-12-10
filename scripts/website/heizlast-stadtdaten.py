@@ -18,7 +18,9 @@ alt, neu = sys.argv[1], sys.argv[2]
 os.makedirs(neu, exist_ok=True)
 baujahr = json.load(open(os.path.join(hier, 'baujahr.json'), encoding='utf-8'))
 texte = json.load(open(os.path.join(hier, 'texte.json'), encoding='utf-8'))
-ratgeber = json.load(open(os.path.join(hier, 'ratgeber.json'), encoding='utf-8'))
+_rg = os.path.join(hier, 'ratgeber.json')
+# Ausführliche Abschnitte nur, wenn ratgeber.json freigegeben ist (Entwurf liegt in ratgeber-entwurf.json)
+ratgeber = json.load(open(_rg, encoding='utf-8')) if os.path.exists(_rg) else None
 
 # Deutschland gesamt, gleiche Tabelle
 DE = {'gesamt': 19957268, 'vor1919': 2606832, '1919-1948': 2276338, '1949-1978': 7085773, '1979-1990': 2460525,
@@ -85,11 +87,11 @@ for slug, e in baujahr.items():
         zeilen.append(f'''      <div class="bj-row"><div class="bj-lab">{lab}</div><div class="bj-bars"><div class="bj-bar" style="width:{a:.1f}%"></div><div class="bj-bar de" style="width:{b:.1f}%"></div></div><div class="bj-val">{a:.0f} %</div></div>''')
     a, b, c, d = (round(pz(e, k)) for k in (['vor1919', '1919-1948'], ['1949-1978'], ['1979-1990', '1991-2000'], ['2001-2010', '2011-2019', '2020+']))
     teile = []
-    for h2, inhalt in ratgeber['sektionen'].get(slug, []):
+    for h2, inhalt in (ratgeber['sektionen'].get(slug, []) if ratgeber else []):
         teile.append(f'  <div class="section">\n    <h2>{h2}</h2>\n    {inhalt}\n  </div>')
-    teile.append(f'  <div class="section">\n    <h2>Welche Heizlast haben Häuser in <em>{n}</em> ungefähr?</h2>\n    <p>Als erste Orientierung: So verteilt sich der Wohngebäudebestand in {n} auf die Baualter, und diese Größenordnung an Heizlast pro Quadratmeter Wohnfläche ist dafür typisch.</p>\n    ' + ratgeber['richt'].format(stadt=n, a=a, b=b, c=c, d=d) + '\n  </div>')
-    teile.append(f'  <div class="section">\n    <h2>Diese Unterlagen brauchen wir für Ihr Haus in <em>{n}</em></h2>\n    ' + ratgeber['unterlagen'] + '\n  </div>')
-    if slug in ratgeber['faq']:
+    if ratgeber: teile.append(f'  <div class="section">\n    <h2>Welche Heizlast haben Häuser in <em>{n}</em> ungefähr?</h2>\n    <p>Als erste Orientierung: So verteilt sich der Wohngebäudebestand in {n} auf die Baualter, und diese Größenordnung an Heizlast pro Quadratmeter Wohnfläche ist dafür typisch.</p>\n    ' + ratgeber['richt'].format(stadt=n, a=a, b=b, c=c, d=d) + '\n  </div>')
+    if ratgeber: teile.append(f'  <div class="section">\n    <h2>Diese Unterlagen brauchen wir für Ihr Haus in <em>{n}</em></h2>\n    ' + ratgeber['unterlagen'] + '\n  </div>')
+    if ratgeber and slug in ratgeber['faq']:
         teile.append(f'  <div class="section">\n    <h2>Fragen aus <em>{n}</em></h2>\n    ' + ''.join(f'<div class="faq-item"><div class="faq-q">{q}</div><div class="faq-a">{x}</div></div>' for q, x in ratgeber['faq'][slug]) + '\n  </div>')
     extra = '\n'.join(teile)
     block = f'''<!-- STADTDATEN -->
