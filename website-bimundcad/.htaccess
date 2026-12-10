@@ -1,8 +1,12 @@
 # bimundcad.de – Servereinstellungen (Strato, Apache)
-# www.bimundcad.de -> bimundcad.de (eine Adresse für Google; http -> https macht Strato selbst)
+# Eine Adresse für Google: http -> https und www.bimundcad.de -> bimundcad.de
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteCond %{HTTP_HOST} ^www\.bimundcad\.de$ [NC]
+RewriteRule ^(.*)$ https://bimundcad.de/$1 [R=301,L]
+# http -> https (beide Bedingungen, damit es keine Schleife gibt, falls Strato HTTPS anders meldet)
+RewriteCond %{HTTPS} !=on
+RewriteCond %{SERVER_PORT} !^443$
 RewriteRule ^(.*)$ https://bimundcad.de/$1 [R=301,L]
 </IfModule>
 
