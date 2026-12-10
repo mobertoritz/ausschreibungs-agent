@@ -82,7 +82,8 @@ async function schema(env) {
   if (schemaFertig) return;
   await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s)));
   // Nachträglich ergänzte Spalten (bei bestehender Datenbank); Fehler = Spalte gibt es schon
-  for (const sql of ["ALTER TABLE buchungen ADD COLUMN aufteilung TEXT DEFAULT ''"]) {
+  for (const sql of ["ALTER TABLE buchungen ADD COLUMN aufteilung TEXT DEFAULT ''",
+    "ALTER TABLE anfragen ADD COLUMN freigabe_code TEXT DEFAULT ''"]) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* schon vorhanden */ }
   }
   schemaFertig = true;

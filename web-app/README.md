@@ -47,7 +47,7 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 
 ## Anfragen aus dem Postfach (KI-Vorprüfung)
 
-Der Reiter **Anfragen** holt alle 10 Minuten neue Mails aus info@heizlast-profi.de, egal ob sie über das Kontaktformular oder direkt kommen. Werbung und Newsletter werden aussortiert. Für jede Anfrage prüft die KI (Llama bei Cloudflare): Passt sie? Welche Unterlagen fehlen? Dazu eine grobe Heizlast-Schätzung (nur für dich) und ein Antwortentwurf. **Gesendet wird nur, wenn du „Freigeben und senden“ drückst.** Die Mail geht dann von info@heizlast-profi.de raus und liegt danach auch in Thunderbird unter „Gesendet“.
+Der Reiter **Anfragen** holt alle 10 Minuten neue Mails aus info@heizlast-profi.de, egal ob sie über das Kontaktformular oder direkt kommen. Werbung und Newsletter werden aussortiert. Für jede Anfrage prüft die KI (Llama bei Cloudflare): Passt sie? Welche Unterlagen fehlen? Dazu schreibt sie einen Antwortentwurf. Den bekommst du **per Mail zur Freigabe** (Adresse unter Regeln → „Entwürfe zur Freigabe mailen an“). Antwortest du mit **SENDEN**, geht er raus. Schreibst du unter SENDEN einen neuen Text, geht dein Text raus. **NEIN** verwirft ihn. In der App geht es auch mit „Freigeben und senden“. **Ohne deine Freigabe wird nie etwas gesendet.** Die Mail geht dann von info@heizlast-profi.de raus und liegt danach auch in Thunderbird unter „Gesendet“.
 
 Einrichten: im Worker **auftragsmanager → Settings → Variables and Secrets** zwei Secrets anlegen: `POST_BENUTZER` = info@heizlast-profi.de und `POST_PASSWORT` = Passwort des Postfachs. Die App liest nur, Mails bleiben ungelesen im Postfach.
 

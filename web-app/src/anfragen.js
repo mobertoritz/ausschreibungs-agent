@@ -19,7 +19,8 @@ export const ANFRAGE_SCHEMA =
      message_id TEXT DEFAULT '', eingang TEXT DEFAULT '', von_mail TEXT DEFAULT '', von_name TEXT DEFAULT '',
      betreff TEXT DEFAULT '', text TEXT DEFAULT '', anhaenge TEXT DEFAULT '[]', status TEXT DEFAULT 'Neu',
      pruefung TEXT DEFAULT '', entwurf_betreff TEXT DEFAULT '', entwurf_text TEXT DEFAULT '', gesendet_am TEXT DEFAULT '',
-     notiz TEXT DEFAULT '', fehler TEXT DEFAULT '', verlauf TEXT DEFAULT '[]', angelegt TEXT, geaendert TEXT)`;
+     notiz TEXT DEFAULT '', fehler TEXT DEFAULT '', verlauf TEXT DEFAULT '[]', angelegt TEXT, geaendert TEXT,
+     freigabe_code TEXT DEFAULT '')`;
 
 // ---------------------------------------------------------------------
 //  Standard-Regeln. Mo ändert sie in der App; gespeichert als Einstellung "anfrage_regeln".
@@ -27,16 +28,17 @@ export const ANFRAGE_SCHEMA =
 export const STANDARD_REGELN = {
   leistung: "Heizlastberechnung raumweise nach DIN EN 12831-1 (heizlast-profi.de), für Wärmepumpen und Heizungen im Bestand und im Neubau, auch größere Projekte.",
   pflicht: [
-    "Grundrisse aller beheizten Geschosse (mit Maßen oder Maßstab)",
-    "Schnitt oder Angabe der Geschosshöhen",
+    "Grundrisse aller Geschosse inkl. Keller und Dachgeschoss, bemaßt oder mit Maßstab (PDF, DWG oder gut lesbares Foto)",
+    "Gebäudeschnitt oder die Raumhöhen je Geschoss",
     "Baujahr des Gebäudes",
     "Adresse oder Postleitzahl des Gebäudes",
+    "Angaben zu Außenwänden, Dach bzw. oberster Geschossdecke, Fenstern und Kellerdecke/Bodenplatte (Aufbau oder Dämmung, ggf. Sanierungsjahr)",
   ],
   wuensch: [
-    "Ansichten oder Fotos aller Fassaden (für Fenstergrößen)",
-    "Angaben zu Dämmung und Sanierungen (Dach, Außenwände, Fenster, Kellerdecke, jeweils mit Jahr)",
-    "Energieausweis, falls vorhanden",
-    "Geplante Heizflächen (Fußbodenheizung oder Heizkörper)",
+    "Ansichten oder Fotos aller Fassaden (Lage und Größe von Fenstern und Türen)",
+    "Energieausweis, Baubeschreibung oder Wärmeschutznachweis (GEG) mit U-Werten",
+    "Welche Räume beheizt werden und gewünschte Raumtemperaturen, falls abweichend von der Norm",
+    "Geplante Heizflächen (Fußbodenheizung oder Heizkörper) und Art der Lüftung",
   ],
   ausschluss: [
     "Werbung, Newsletter, Spam, Stellengesuche, Rechnungen oder Angebote von Lieferanten",
@@ -55,19 +57,8 @@ export const STANDARD_REGELN = {
     "Unterlagen können Sie einfach als Antwort auf diese Mail schicken (PDF, DWG, DXF, JPG oder Handyfoto).",
     "Fehlen einzelne Angaben, helfe ich trotzdem weiter und treffe begründete Annahmen.",
   ],
-  ton: "Ich-Form (ein Planer), Kunde in Sie-Form, freundlich, sachlich, kurz (höchstens 150 Wörter). Nur Preise und Fristen aus den Hinweisen nennen, nichts versprechen, nichts erfinden. Die grobe Schätzung der Heizlast NICHT an den Kunden schreiben.",
-  signatur: "Viele Grüße\n{sig_name}\nheizlast-profi.de",
-  // Grobe Schätzwerte für die spezifische Heizlast in W/m² Wohnfläche (unsaniert)
-  schaetzung: [
-    "bis 1918: 130-180",
-    "1919-1948: 120-160",
-    "1949-1977: 110-150",
-    "1978-1994: 80-110",
-    "1995-2001: 60-80",
-    "2002-2015: 40-60",
-    "ab 2016: 25-45",
-  ],
-  daemmfaktor: ["unsaniert: 1", "teilsaniert: 0.8", "saniert: 0.6", "neubau: 1", "unbekannt: 1"],
+  ton: "Ich-Form (ein Planer), Kunde in Sie-Form, freundlich, sachlich, kurz (höchstens 150 Wörter). Nur Preise und Fristen aus den Hinweisen nennen, nichts versprechen, nichts erfinden. Keine Heizlast-Werte schätzen oder nennen.",
+  signatur: "Viele Grüße\nMoritz Eisbach\nheizlast-profi.de · Tel. 01525 2190276",
   ki_max_tag: 15,
 };
 
@@ -76,36 +67,6 @@ export async function regelnLaden(env) {
   let eigen = {};
   try { eigen = JSON.parse((r && r.wert) || "{}"); } catch (e) { /* kaputt: Standard */ }
   return { ...STANDARD_REGELN, ...eigen };
-}
-
-// ---------------------------------------------------------------------
-//  Grobe Heizlast-Schätzung (nur für Mo, nicht für den Kunden)
-// ---------------------------------------------------------------------
-export function schaetze(angaben, regeln) {
-  const bj = Number(angaben && angaben.baujahr), fl = Number(angaben && angaben.flaeche_m2);
-  if (!fl || fl < 20 || fl > 100000) return { text: "Keine Schätzung: Wohnfläche fehlt." };
-  const zeilen = (regeln.schaetzung || []).map((z) => {
-    const m = String(z).match(/^\s*(bis|ab)?\s*(\d{4})?\s*(?:-\s*(\d{4}))?\s*:\s*(\d+)\s*-\s*(\d+)/i);
-    if (!m) return null;
-    let von = 0, bis = 9999;
-    if (m[1] && m[1].toLowerCase() === "bis") bis = +m[2];
-    else if (m[1] && m[1].toLowerCase() === "ab") von = +m[2];
-    else { von = +m[2]; bis = +(m[3] || m[2]); }
-    return { von, bis, a: +m[4], b: +m[5] };
-  }).filter(Boolean);
-  const daemm = String((angaben && angaben.daemmung) || "unbekannt").toLowerCase();
-  let zeile;
-  if (daemm === "neubau") zeile = zeilen[zeilen.length - 1];
-  else if (bj) zeile = zeilen.find((z) => bj >= z.von && bj <= z.bis);
-  if (!zeile) return { text: "Keine Schätzung: Baujahr fehlt." };
-  const fz = (regeln.daemmfaktor || []).map((z) => String(z).split(":")).find(([k]) => k.trim().toLowerCase() === daemm);
-  const faktor = fz ? parseFloat(String(fz[1]).replace(",", ".")) || 1 : 1;
-  const a = Math.round(zeile.a * faktor), b = Math.round(zeile.b * faktor);
-  const kw = (w) => (Math.round(w * fl / 100) / 10).toLocaleString("de-DE");
-  return {
-    w_m2: [a, b], kw: [kw(a), kw(b)],
-    text: `ca. ${kw(a)}–${kw(b)} kW (${a}–${b} W/m² × ${fl} m², Baujahr ${bj || "?"}, ${daemm})`,
-  };
 }
 
 // ---------------------------------------------------------------------
@@ -135,7 +96,8 @@ export async function postAbholen(env, verbinde, { ki = true } = {}) {
   const p = postfach(env);
   if (!p.benutzer || !p.passwort) return { ok: false, fehler: "Postfach nicht eingerichtet (Secrets POST_BENUTZER und POST_PASSWORT fehlen)." };
   const imap = new Imap(verbinde, { host: p.imap, benutzer: p.benutzer, passwort: p.passwort });
-  const neu = [];
+  const neu = [], antworten = [];
+  const freigabeAn = (await einst(env, "freigabe_an")).trim().toLowerCase();
   try {
     await imap.oeffnen();
     const { uidvalidity } = await imap.ordnerWaehlen("INBOX");
@@ -155,6 +117,10 @@ export async function postAbholen(env, verbinde, { ki = true } = {}) {
       const id = `m:${uidvalidity}:${uid}`;
       if (await env.DB.prepare("SELECT 1 FROM anfragen WHERE id=?").bind(id).first()) continue;
       const mail = zerlegeMail(m.roh);
+      if (freigabeAn && mail.von.mail === freigabeAn) { // Mails von Mo selbst: nur Freigabe-Antworten auswerten
+        if (/Freigabe \[[A-Z0-9]{6}\]/.test(mail.betreff)) antworten.push(mail);
+        continue;
+      }
       const anhaenge = [...new Set([...m.anhaenge, ...mail.anhaenge.map((a) => a.name)])];
       const a = await anfrageAnlegen(env, {
         id, quelle: "mail", uid: String(uid), message_id: mail.messageId, eingang: mail.datum || jetzt(),
@@ -174,8 +140,13 @@ export async function postAbholen(env, verbinde, { ki = true } = {}) {
   } finally {
     await imap.schliessen().catch(() => {});
   }
-  if (ki) for (const a of neu) if (a.status === "Neu") await anfragePruefen(env, a.id).catch(() => {});
-  return { ok: true, neu: neu.length };
+  if (ki) for (const a of neu) if (a.status === "Neu") {
+    await anfragePruefen(env, a.id).catch(() => {});
+    await freigabeMailSenden(env, verbinde, a.id).catch(() => {});
+  }
+  const erledigt = [];
+  for (const mail of antworten) erledigt.push(await freigabeAntwort(env, verbinde, mail).catch((e) => "Fehler: " + (e.message || e)));
+  return { ok: true, neu: neu.length, freigaben: erledigt };
 }
 
 // Eigene Absender, Systemmails und Newsletter gar nicht erst prüfen
@@ -380,7 +351,6 @@ export async function anfragePruefen(env, id, { erzwingen = false } = {}) {
   if (!erg) erg = regelEntwurf(a, regeln, signatur);
   erg.angaben = angabenErgaenzen(erg.angaben || {}, a.text);
   if (erg.antwort_text) erg.antwort_text = textFormen(erg.antwort_text);
-  erg.schaetzung = schaetze(erg.angaben, regeln);
   erg.fehlt = (erg.unterlagen || []).filter((u) => u.status === "fehlt").map((u) => u.name);
   erg.modell = fehler ? "" : KI_MODELL;
   erg.zeit = jetzt();
@@ -433,6 +403,112 @@ export async function anfrageSenden(env, verbinde, id, body) {
 }
 
 // ---------------------------------------------------------------------
+//  Freigabe per Mail: Mo bekommt den Entwurf, antwortet mit SENDEN (ggf. mit
+//  geändertem Text) oder NEIN. Erkannt wird die Antwort am Code im Betreff
+//  und an Mos Absenderadresse (Einstellung "freigabe_an").
+// ---------------------------------------------------------------------
+const TRENNER_ANFANG = "===== ANTWORT AN";
+const TRENNER_ENDE = "===== ENDE =====";
+const neuerCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
+
+async function mailAnMo(env, verbinde, betreff, text) {
+  const p = postfach(env);
+  const an = (await einst(env, "freigabe_an")).trim();
+  if (!an) throw new Error("Keine Adresse für Freigaben eingetragen.");
+  const { nachricht } = baueMail({ vonName: "Anfragen-Assistent", von: p.benutzer, an, betreff, text });
+  await smtpSenden(verbinde, { host: p.smtp, benutzer: p.benutzer, passwort: p.passwort }, { von: p.benutzer, an, nachricht });
+}
+
+export async function freigabeMailSenden(env, verbinde, id) {
+  if (!postfachEingerichtet(env) || !(await einst(env, "freigabe_an")).trim()) return { ok: false, grund: "nicht eingerichtet" };
+  const a = await env.DB.prepare("SELECT * FROM anfragen WHERE id=?").bind(id).first();
+  if (!a || !["Entwurf bereit", "Passt nicht"].includes(a.status) || !String(a.entwurf_text || "").trim()) return { ok: false, grund: "kein Entwurf" };
+  const pr = a.pruefung ? JSON.parse(a.pruefung) : {};
+  const code = a.freigabe_code || neuerCode();
+  const ampel = { ja: "✔ passt", unklar: "? bitte prüfen", nein: "✖ passt nicht" }[pr.passt] || "?";
+  const fehlt = (pr.fehlt || []).map((f) => "  - " + f).join("\n");
+  const text = `Neue Anfrage von ${a.von_name || ""} <${a.von_mail}>
+Prüfung: ${ampel}${pr.grund ? " – " + pr.grund : ""}
+${pr.zusammenfassung ? "Kurz: " + pr.zusammenfassung + "\n" : ""}${fehlt ? "Fehlende Unterlagen:\n" + fehlt + "\n" : ""}Anhänge: ${JSON.parse(a.anhaenge || "[]").join(", ") || "keine"}
+
+SO GEHT'S
+- Unverändert senden: auf diese Mail antworten und nur SENDEN schreiben.
+- Geändert senden: auf diese Mail antworten, in die erste Zeile SENDEN schreiben und darunter den kompletten neuen Text.
+- Nicht senden: mit NEIN antworten.
+
+${TRENNER_ANFANG} ${a.von_mail} =====
+Betreff: ${a.entwurf_betreff}
+
+${a.entwurf_text}
+${TRENNER_ENDE}
+
+--- Original-Anfrage (${a.betreff}) ---
+${String(a.text || "").slice(0, 3000)}`;
+  await mailAnMo(env, verbinde, `Freigabe [${code}]: ${a.von_name || a.von_mail} – ${a.betreff}`.slice(0, 180), text);
+  await env.DB.prepare(`UPDATE anfragen SET freigabe_code=?, verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
+    .bind(code, JSON.stringify([zeitDE(), "Entwurf zur Freigabe gemailt"]), jetzt(), id).run();
+  return { ok: true, code };
+}
+
+// Liest Mos Antwort: Befehl (senden/nein), ggf. neuer Text und Betreff
+export function freigabeLesen(text) {
+  const zeilen = String(text || "").replace(/\r\n/g, "\n").split("\n");
+  const oben = [];
+  for (const z of zeilen) {
+    if (/^\s*>/.test(z) || /^(Am .+ schrieb|On .+ wrote|-{2,}\s*(Original|Ursprüngliche)|Von: |From: )/i.test(z.trim())) break;
+    oben.push(z);
+  }
+  const ohneFuss = oben.join("\n").replace(/\n--\s*\n[\s\S]*$/, "").replace(/\n(Von meinem \S+ gesendet|Gesendet von \S+|Sent from my \S+).*$/s, "").trim();
+  const erste = (ohneFuss.split("\n")[0] || "").trim();
+  let befehl = "";
+  if (/^senden\b/i.test(erste)) befehl = "senden";
+  else if (/^(nein|nicht senden|verwerfen)\b/i.test(erste)) befehl = "nein";
+  let neuerText = befehl === "senden" ? ohneFuss.split("\n").slice(1).join("\n").trim() : "";
+  let betreff = "";
+  if (befehl === "senden" && neuerText.length < 20) {
+    neuerText = "";
+    // geänderter Text im Zitat zwischen den Linien?
+    const ent = zeilen.map((z) => z.replace(/^\s*(>\s?)+/, ""));
+    const i = ent.findIndex((z) => z.startsWith(TRENNER_ANFANG));
+    const j = ent.findIndex((z, k) => k > i && z.startsWith(TRENNER_ENDE));
+    if (i >= 0 && j > i) {
+      let teil = ent.slice(i + 1, j);
+      if (/^Betreff:/i.test(teil[0] || "")) { betreff = teil[0].replace(/^Betreff:\s*/i, "").trim(); teil = teil.slice(1); }
+      neuerText = teil.join("\n").trim();
+    }
+  } else if (befehl === "senden" && /^Betreff:/i.test(neuerText)) {
+    const t = neuerText.split("\n"); betreff = t[0].replace(/^Betreff:\s*/i, "").trim(); neuerText = t.slice(1).join("\n").trim();
+  }
+  return { befehl, neuerText, betreff };
+}
+
+export async function freigabeAntwort(env, verbinde, mail) {
+  const code = (mail.betreff.match(/Freigabe \[([A-Z0-9]{6})\]/) || [])[1];
+  const a = code && await env.DB.prepare("SELECT * FROM anfragen WHERE freigabe_code=?").bind(code).first();
+  if (!a) return `Code ${code} unbekannt`;
+  const { befehl, neuerText, betreff } = freigabeLesen(mail.text);
+  const titel = a.von_name || a.von_mail;
+  if (!befehl) {
+    await mailAnMo(env, verbinde, `Nicht verstanden: ${titel}`, `Ich habe in der ersten Zeile weder SENDEN noch NEIN gefunden. Es wurde nichts gesendet.\nBitte antworte nochmal auf die Freigabe-Mail [${code}].`);
+    return "nicht verstanden";
+  }
+  if (a.status === "Gesendet") {
+    await mailAnMo(env, verbinde, `Schon gesendet: ${titel}`, `Diese Antwort ging bereits am ${a.gesendet_am} raus. Es wurde nichts doppelt gesendet.`);
+    return "schon gesendet";
+  }
+  if (befehl === "nein") {
+    await env.DB.prepare(`UPDATE anfragen SET status='Erledigt', verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
+      .bind(JSON.stringify([zeitDE(), "Per Mail verworfen (NEIN)"]), jetzt(), a.id).run();
+    return "verworfen";
+  }
+  const r = await anfrageSenden(env, verbinde, a.id, { betreff: betreff || a.entwurf_betreff, text: neuerText || a.entwurf_text });
+  await env.DB.prepare(`UPDATE anfragen SET verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)) WHERE id=?`)
+    .bind(JSON.stringify([zeitDE(), neuerText ? "Per Mail freigegeben (mit geändertem Text)" : "Per Mail freigegeben"]), a.id).run();
+  await mailAnMo(env, verbinde, `✓ Gesendet: ${titel}`, `Die Antwort an ${a.von_mail} ist raus${r.kopie ? " (Kopie in „" + r.kopie + "“)" : ""}.\n\nBetreff: ${betreff || a.entwurf_betreff}\n\n${neuerText || a.entwurf_text}`);
+  return "gesendet";
+}
+
+// ---------------------------------------------------------------------
 //  API-Routen (nur nach Login, Aufruf aus index.js)
 // ---------------------------------------------------------------------
 const FELDER = ["status", "entwurf_betreff", "entwurf_text", "notiz", "von_mail", "von_name"];
@@ -447,7 +523,7 @@ export async function anfragenApi(env, verbinde, pfad, m, body) {
       anfragen: l, regeln: await regelnLaden(env), standard: STANDARD_REGELN,
       postfach: { eingerichtet: postfachEingerichtet(env), adresse: env.POST_BENUTZER || "", ki: !!env.AI,
         letzter_abruf: await einst(env, "post_letzter_abruf"), fehler: await einst(env, "post_fehler"),
-        absender_name: await einst(env, "post_absender_name") },
+        absender_name: await einst(env, "post_absender_name"), freigabe_an: await einst(env, "freigabe_an") },
     };
   }
   if (pfad === "/anfragen/abholen" && m === "POST") return await postAbholen(env, verbinde);
@@ -455,17 +531,20 @@ export async function anfragenApi(env, verbinde, pfad, m, body) {
     const a = await anfrageAnlegen(env, { quelle: "manuell", von_mail: body.von_mail, von_name: body.von_name,
       betreff: body.betreff || "Anfrage", text: body.text, anhaenge: body.anhaenge || [] });
     await anfragePruefen(env, a.id, { erzwingen: true });
-    return { ok: true, id: a.id };
+    const f = await freigabeMailSenden(env, verbinde, a.id).catch((e) => ({ ok: false, grund: e.message }));
+    return { ok: true, id: a.id, freigabe: f };
   }
   if (pfad === "/anfragen/regeln" && m === "PUT") {
     const r = {};
     for (const k of Object.keys(STANDARD_REGELN)) if (body.regeln && k in body.regeln) r[k] = body.regeln[k];
     await setzeEinst(env, "anfrage_regeln", JSON.stringify(r));
     if (body.absender_name !== undefined) await setzeEinst(env, "post_absender_name", body.absender_name);
+    if (body.freigabe_an !== undefined) await setzeEinst(env, "freigabe_an", String(body.freigabe_an).trim());
     return { ok: true };
   }
   let r;
   if ((r = pfad.match(/^\/anfrage\/([^/]+)\/pruefen$/)) && m === "POST") return await anfragePruefen(env, decodeURIComponent(r[1]), { erzwingen: true });
+  if ((r = pfad.match(/^\/anfrage\/([^/]+)\/freigabe$/)) && m === "POST") return await freigabeMailSenden(env, verbinde, decodeURIComponent(r[1]));
   if ((r = pfad.match(/^\/anfrage\/([^/]+)\/senden$/)) && m === "POST") return await anfrageSenden(env, verbinde, decodeURIComponent(r[1]), body || {});
   if ((r = pfad.match(/^\/anfrage\/([^/]+)$/))) {
     const id = decodeURIComponent(r[1]);

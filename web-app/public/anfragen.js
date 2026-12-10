@@ -74,7 +74,7 @@ function anKarte(a) {
     pr.art === "nachtrag" ? `<span class="chip lila">Nachtrag</span>` : "",
     fehlt ? `<span class="chip rot">${fehlt} Unterlage${fehlt > 1 ? "n" : ""} fehlt</span>` : "",
     a.anhaenge.length ? `<span class="chip">📎 ${a.anhaenge.length}</span>` : "",
-    pr.schaetzung && pr.schaetzung.kw ? `<span class="chip">~${esc(pr.schaetzung.kw[0])}–${esc(pr.schaetzung.kw[1])} kW</span>` : "",
+    a.freigabe_code && a.status !== "Gesendet" ? `<span class="chip blau">✉ zur Freigabe gemailt</span>` : "",
     a.fehler ? `<span class="chip rot" title="${esc(a.fehler)}">⚠</span>` : "",
   ].join("");
   return `<div class="eintrag ${AN_OFFEN.has(a.status) ? "neu" : ""} ${a.id === AN.aktuell ? "an" : ""}" data-id="${esc(a.id)}">
@@ -113,8 +113,7 @@ function anDetail() {
       <div class="an-block"><h3>Angaben</h3><table class="g-tab">
         ${zeile("Gebäude", ang.gebaeudetyp)}${zeile("Baujahr", ang.baujahr)}${zeile("Wohnfläche", ang.flaeche_m2 ? ang.flaeche_m2 + " m²" : "")}
         ${zeile("Geschosse", ang.geschosse)}${zeile("Dämmung", ang.daemmung)}${zeile("Ort", [ang.plz, ang.ort].filter(Boolean).join(" "))}${zeile("Anlass", ang.anlass)}
-      </table>
-      <div class="an-schaetzung" title="Nur für dich, steht nicht in der Antwort"><b>Grobe Schätzung:</b> ${esc((pr.schaetzung && pr.schaetzung.text) || "–")}</div></div>
+      </table></div>
       <div class="an-block"><h3>Unterlagen</h3>
         ${(pr.unterlagen || []).map((u) => `<div class="an-unterlage">${sym[u.status] || "❔"} ${esc(u.name)}</div>`).join("") || `<p class="meta">Noch nicht geprüft.</p>`}
         ${a.anhaenge.length ? `<div class="meta" style="margin-top:6px">📎 ${a.anhaenge.map(esc).join(", ")}</div>` : `<div class="meta" style="margin-top:6px">Keine Anhänge</div>`}
@@ -131,6 +130,7 @@ function anDetail() {
         <button class="btn haupt" id="an-senden" ${AN.postfach.eingerichtet ? "" : "disabled title=\"Erst das Postfach verbinden\""}>${gesendet ? "Nochmal senden" : "Freigeben und senden"}</button>
         <button class="btn" id="an-mailprog" title="Entwurf in Thunderbird öffnen und dort selbst senden">Im Mailprogramm öffnen</button>
         <button class="btn" id="an-speichern">Entwurf speichern</button>
+        ${AN.postfach.freigabe_an && !gesendet ? `<button class="btn" id="an-freigabe" title="Entwurf an ${esc(AN.postfach.freigabe_an)} mailen, Antwort mit SENDEN schickt ihn ab">Zur Freigabe mailen</button>` : ""}
         <button class="btn" id="an-pruefen" title="KI prüft die Anfrage mit den aktuellen Regeln neu">Neu prüfen</button>
       </div>
     </div>
@@ -159,6 +159,16 @@ function anDetail() {
     await speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { entwurf_betreff: w.betreff, entwurf_text: w.text, von_mail: w.an });
     Object.assign(a, { entwurf_betreff: w.betreff, entwurf_text: w.text, von_mail: w.an });
     toast("Entwurf gespeichert");
+  };
+  const fg = $("#an-freigabe");
+  if (fg) fg.onclick = async () => {
+    const w = wert();
+    await speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { entwurf_betreff: w.betreff, entwurf_text: w.text, von_mail: w.an });
+    fg.disabled = true; fg.textContent = "Sende …";
+    try {
+      const r = await speichere("/anfrage/" + encodeURIComponent(a.id) + "/freigabe", "POST", {});
+      toast(r.ok ? `Entwurf an ${AN.postfach.freigabe_an} gemailt. Antworte dort mit SENDEN.` : "Nicht gemailt: " + (r.grund || ""), 5000);
+    } finally { await neuLaden(); }
   };
   $("#an-notiz").onchange = (e) => speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { notiz: e.target.value }).then(() => { a.notiz = e.target.value; });
   $("#an-pruefen").onclick = async (e) => {
@@ -198,7 +208,7 @@ function anDetail() {
       titel: `Heizlast: ${a.von_name || a.von_mail}${ang.ort ? " (" + ang.ort + ")" : ""}`,
       auftraggeber: a.von_name || a.von_mail, ort: [ang.plz, ang.ort].filter(Boolean).join(" "), frist: "", link: "",
       beschreibung: [pr.zusammenfassung, ang.baujahr ? "Baujahr " + ang.baujahr : "", ang.flaeche_m2 ? ang.flaeche_m2 + " m²" : "",
-        pr.schaetzung && pr.schaetzung.text ? "Schätzung " + pr.schaetzung.text : "", "Mail: " + a.von_mail].filter(Boolean).join(" · "),
+        "Mail: " + a.von_mail].filter(Boolean).join(" · "),
       fachgebiet: "heizlast",
     });
     await speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { verlauf_eintrag: "Als Auftrag übernommen" });
@@ -257,9 +267,7 @@ const AN_REGEL_FELDER = [
   ["hinweise", "Fakten für die Antwort (Preise, Lieferzeit, Ablauf)", "liste"],
   ["leistung", "Was ich anbiete (ein Satz)", "text"],
   ["ton", "Ton und Länge der Antwort", "text"],
-  ["signatur", "Signatur ({sig_name} usw. kommen aus den Einstellungen)", "text"],
-  ["schaetzung", "Schätzwerte W/m² nach Baujahr (unsaniert), z. B. „1949-1977: 110-150“", "liste"],
-  ["daemmfaktor", "Faktor je Dämmzustand, z. B. „teilsaniert: 0.8“", "liste"],
+  ["signatur", "Signatur unter jeder Antwort", "text"],
   ["ki_max_tag", "Höchstens so viele KI-Prüfungen pro Tag (kostenloser Rahmen)", "zahl"],
 ];
 async function anRegelnDialog() {
@@ -271,6 +279,7 @@ async function anRegelnDialog() {
     : `<textarea data-k="${k}" data-art="text" rows="${k === "signatur" ? 3 : 2}">${esc(r[k] || "")}</textarea>`}</div>`;
   dialog(`<h2>Regeln für Anfragen und Antworten</h2>
     <p class="meta">Pro Zeile ein Punkt. Die KI hält sich bei jeder neuen Anfrage an diese Regeln. Ältere Anfragen prüfst du mit „Neu prüfen“ nach.</p>
+    <div class="feld"><label>Entwürfe zur Freigabe mailen an (leer = nur in der App freigeben)</label><input id="r-freigabe" type="email" value="${esc(AN.postfach.freigabe_an || "")}"></div>
     <div class="feld"><label>Absendername in der Mail (z. B. „Heizlast-Profi · Moritz …“)</label><input id="r-absender" value="${esc(AN.postfach.absender_name || "")}"></div>
     ${AN_REGEL_FELDER.map(feld).join("")}
     <div class="knoepfe"><button class="btn haupt" id="r-ok">Speichern</button><button class="btn" id="r-standard">Auf Standard zurücksetzen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
@@ -280,7 +289,7 @@ async function anRegelnDialog() {
         neu[f.dataset.k] = f.dataset.art === "liste" ? f.value.split("\n").map((s) => s.trim()).filter(Boolean)
           : f.dataset.art === "zahl" ? Number(f.value) || 0 : f.value.trim();
       });
-      await speichere("/anfragen/regeln", "PUT", { regeln: neu, absender_name: $("#r-absender", hg).value.trim() });
+      await speichere("/anfragen/regeln", "PUT", { regeln: neu, absender_name: $("#r-absender", hg).value.trim(), freigabe_an: $("#r-freigabe", hg).value.trim() });
       hg.remove(); toast("Regeln gespeichert"); await anfragenLaden();
     };
     $("#r-standard", hg).onclick = async () => {
