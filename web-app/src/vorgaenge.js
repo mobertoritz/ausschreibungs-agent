@@ -261,11 +261,20 @@ async function zusage(env, id, body) {
   }
   if (body.drive !== false) {
     try {
+      // Gibt es schon einen Drive-Ordner vom Heizlast-Projekt derselben Anfrage? Dann wird der umbenannt und weiter genutzt.
+      const hp = v.anfrage_id ? await env.DB.prepare(`SELECT p.id, o.ordner_id FROM heizlast_projekte p LEFT JOIN drive_ordner o ON o.projekt_id=p.id
+          WHERE p.anfrage_id=? ORDER BY p.angelegt DESC LIMIT 1`).bind(v.anfrage_id).first().catch(() => null) : null;
       const g = await google(env, { aktion: "projekt", projekt_nr: v.projekt_nr, titel: v.titel, kunde: v.kunde.firma || v.kunde.name || "",
+        ordner_id: (v.drive && v.drive.ordner_id) || (hp && hp.ordner_id) || "",
         bereich: v.marke === "bim" ? "BIM und CAD" : "Heizlast", status: "beauftragt", betrag: summe(v.angebot.positionen || []),
         hinweis: `Angebot ${v.angebot.nummer || ""}${v.frist ? ", Frist " + datumDE(v.frist) : ""}` });
       if (g) {
         v.drive = { ordner_id: g.ordner_id, url: g.ordner_url };
+        if (hp && !hp.ordner_id) {
+          await env.DB.prepare(`INSERT INTO drive_ordner (projekt_id, ordner_id, url, name, angelegt) VALUES (?,?,?,?,?)
+              ON CONFLICT(projekt_id) DO UPDATE SET ordner_id=excluded.ordner_id, url=excluded.url`)
+            .bind(hp.id, g.ordner_id, g.ordner_url || "", "", jetzt()).run().catch(() => {});
+        }
         if (v.angebot.positionen && v.angebot.positionen.length) {
           await google(env, { aktion: "datei", ordner_id: g.ordner_id, name: dateiName(v, "angebot"), base64: b64(await pdfVon(env, v, "angebot")) }).catch(() => {});
         }
@@ -367,8 +376,14 @@ export async function vorgaengeApi(env, verbinde, pfad, m, body, url) {
   if (pfad === "/vorgaenge" && m === "POST") return anlegen(env, body || {});
   if (pfad === "/vorgaenge/einstellungen" && m === "PUT") return einstellungenSpeichern(env, body || {});
   if (pfad === "/vorgaenge/google-test" && m === "POST") {
-    const g = await google(env, { aktion: "test" });
+    // Das Script merkt sich dabei die Adresse der App und richtet den 10-Minuten-Abgleich mit Drive ein
+    const g = await google(env, { aktion: "test", app_url: url ? url.origin : "" });
     return g ? { ok: true, antwort: g } : { ok: false, fehler: "Noch keine Adresse und kein Schlüssel eingetragen." };
+  }
+  // Drive-Abgleich sofort anstoßen (sonst alle 10 Minuten von selbst)
+  if (pfad === "/vorgaenge/drive-abgleich" && m === "POST") {
+    const g = await google(env, { aktion: "abgleich", app_url: url ? url.origin : "" });
+    return g ? { ok: true, antwort: g } : { ok: false, fehler: "Google ist noch nicht verbunden (Projekte → Einstellungen → Google)." };
   }
   let r;
   if ((r = pfad.match(/^\/vorgang\/([^/]+)\/pdf$/)) && m === "GET") {

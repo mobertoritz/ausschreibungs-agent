@@ -108,6 +108,7 @@ function hlProjektAnsicht(el) {
       <div class="karte hl-plan" id="hl-plan"></div>
       <div>
         ${p.daten.agent ? `<div class="karte hl-block hl-agent" id="hl-agent-box"><p class="meta">Lade Agent …</p></div>` : ""}
+        <div class="karte hl-block" id="hl-drive-box"><span class="meta">Google Drive …</span></div>
         <details class="karte hl-block" id="hl-geb" ${p.daten.raeume && p.daten.raeume.length ? "" : "open"}><summary><b>Gebäude und Bauteile</b> <span class="meta">θ_e, Baujahr, U-Werte</span></summary><div id="hl-geb-inhalt"></div></details>
         <div class="karte hl-block" id="hl-ergebnis"></div>
         <div class="karte hl-block" id="hl-hinweise"></div>
@@ -128,6 +129,41 @@ function hlProjektAnsicht(el) {
   $("#hl-raum-neu").onclick = () => { p.daten.raeume.push({ id: hlId("r"), name: "Neuer Raum", nutzung: "wohnen", beheizt: true, bauteile: [] }); hlRaeume(); hlRechnen(); hlSpeichern(); };
   hlPlan(); hlGebaeude(); hlRaeume(); hlRechnen();
   if (p.daten.agent) hlAgentBox();
+  hlDriveBox();
+}
+
+// ---------------------------------------------------------------------
+//  Google-Drive-Ordner des Projekts (Abgleich in beide Richtungen macht das Apps Script)
+// ---------------------------------------------------------------------
+async function hlDriveBox() {
+  const box = $("#hl-drive-box"); if (!box) return;
+  let d;
+  try { d = await api("/drive/projekt/" + encodeURIComponent(HL.p.id)); } catch (e) { box.innerHTML = `<span class="meta">Google Drive: ${esc(e.message)}</span>`; return; }
+  const o = d.ordner;
+  const fremd = d.dateien.filter((x) => x.herkunft === "drive");
+  const kb = (b) => b ? (b > 1048576 ? (b / 1048576).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB") : "";
+  box.innerHTML = !d.eingerichtet
+    ? `<b>📁 Google Drive</b> <span class="meta">nicht verbunden. Einrichten unter Projekte → Einstellungen → Google.</span>`
+    : `<div class="reihe" style="align-items:center;gap:8px;flex-wrap:wrap">
+        <b>📁 Google Drive</b>
+        ${o && o.ordner_id ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.name || "Ordner öffnen")}</a>` : o ? `<span class="meta">Ordner wird beim nächsten Abgleich angelegt</span>` : `<button class="btn klein" id="dr-anlegen">Ordner anlegen</button>`}
+        <span style="flex:1"></span>
+        <button class="btn klein" id="dr-jetzt" title="Sonst alle 10 Minuten von selbst">Jetzt abgleichen</button>
+      </div>
+      <div class="meta">Mail-Anhänge und hochgeladene Pläne landen im Ordner. Was du dort hineinlegst, erscheint hier (PDF und Bilder als Plan, alles andere als Link). Gelöscht wird nichts.${d.letzter_abgleich ? ` Letzter Abgleich: ${esc(d.letzter_abgleich)}.` : ""}</div>
+      ${fremd.length ? `<div class="meta" style="margin-top:6px"><b>Aus dem Drive-Ordner</b></div>${fremd.map((x) => `<div class="hl-agent-zeile"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a> <span class="meta">${kb(x.groesse)}</span> ${x.datei_id ? `<span class="chip gruen">als Plan übernommen</span>` : x.status === "laden" ? `<span class="chip">wird übertragen</span>` : `<span class="chip">Link</span>`}</div>`).join("")}` : ""}
+      ${d.ablage.length ? `<div class="meta" style="margin-top:6px"><b>Weitere Mail-Anhänge</b> (nur Ablage, werden nicht ausgelesen)</div>${d.ablage.map((x) => { const g = d.dateien.find((y) => y.datei_id === x.id); return `<div class="hl-agent-zeile">${g ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)} <span class="meta">${kb(x.groesse)}${g ? "" : " · kommt beim nächsten Abgleich ins Drive"}</span></div>`; }).join("")}` : ""}`;
+  const an = $("#dr-anlegen"); if (an) an.onclick = async () => { await speichere("/drive/projekt/" + encodeURIComponent(HL.p.id) + "/anlegen", "POST", {}); hlDriveBox(); };
+  const j = $("#dr-jetzt");
+  if (j) j.onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = "Gleiche ab …";
+    try {
+      const r = await speichere("/vorgaenge/drive-abgleich", "POST", {});
+      if (!r.ok) toast(r.fehler, 8000);
+      else { const a = r.antwort || {}; toast(`Abgleich: ${a.ordner || 0} Ordner, ${a.abgelegt || 0} abgelegt, ${a.uebernommen || 0} übernommen${(a.fehler || []).length ? " · " + a.fehler.join(" · ") : ""}`, 8000); }
+      await hlOeffnen(HL.p.id);
+    } catch (x) { toast(x.message, 8000); e.target.disabled = false; e.target.textContent = "Jetzt abgleichen"; }
+  };
 }
 
 // ---------------------------------------------------------------------
@@ -150,13 +186,16 @@ async function hlAgentBox() {
       <button class="btn klein ${ag.phase === "ergebnis_pruefen" ? "haupt" : ""}" id="ag-ergebnis" ${HL.p.ergebnis || HL.erg ? "" : "disabled title=\"Erst rechnen\""}>Ergebnis an Kunden …</button>
     </div>
     ${ag.zusammenfassung ? `<div class="meta" style="margin-top:4px">${esc(ag.zusammenfassung)}</div>` : ""}
+    ${(() => { const g = ag.angaben || {}; const l = [g.telefon ? `☎ <a href="tel:${esc(String(g.telefon).replace(/[^\d+]/g, ""))}">${esc(g.telefon)}</a>` : "", g.gebaeudetyp ? esc(g.gebaeudetyp) : "", g.baujahr ? "Baujahr " + esc(g.baujahr) : "", g.flaeche_m2 ? esc(g.flaeche_m2) + " m²" : ""].filter(Boolean); return l.length ? `<div class="meta" style="margin-top:4px">${l.join(" · ")}</div>` : ""; })()}
+    ${(ag.links || []).length ? `<div class="hl-warn">Der Kunde hat Download-Links geschickt, die die App nicht selbst laden kann. Bitte öffnen, Dateien speichern und in den Drive-Ordner legen: ${ag.links.map((l) => `<a href="${esc(l)}" target="_blank" rel="noopener">${esc(l.replace(/^https:\/\//, "").slice(0, 40))}</a>`).join(" · ")}</div>` : ""}
     ${(ag.annahmen || []).length ? `<div class="hl-warn">Kunde hat keine weiteren Unterlagen. Mit Annahmen rechnen: ${esc(ag.annahmen.join(" · "))}</div>` : ""}
     ${ag.phase === "unterlagen_fehlen" && (ag.fehlt || []).length ? `<div class="hl-warn">Fehlt noch: ${esc(ag.fehlt.join(" · "))}<br><span class="meta">${(ag.annahmen || []).length ? "Keine neue Rückfrage: bitte selbst entscheiden (Räume von Hand anlegen oder Kunden anrufen)." : `Die Rückfrage liegt als Entwurf unter <a href="#" id="ag-zu-anfragen">Anfragen</a>.`}</span></div>` : ""}
     ${ag.phase === "bereit" && !HL.ki ? `<div class="hl-warn">Alles da. Keine Bilderkennung bereit: Räume von Hand anlegen.</div>` : ""}
+    ${ag.warnung ? `<div class="hl-warn">${esc(ag.warnung)}</div>` : ""}
     ${ag.phase === "ergebnis_pruefen" ? `<div class="hl-warn">Bitte Räume, θ_e und U-Werte prüfen. Danach „Ergebnis an Kunden …“. Ohne deinen Klick geht nichts raus.</div>` : ""}
     <div class="hl-agent-spalten">
       <div><div class="meta"><b>Mails</b></div>${a.mails.map((m) => `<div class="hl-agent-zeile">${esc(String(m.eingang).slice(0, 10))} · ${esc(m.betreff)} <span class="chip">${esc(m.status)}</span></div>`).join("") || `<div class="meta">–</div>`}</div>
-      <div><div class="meta"><b>Anhänge</b>${offen ? ` (${offen} werden geladen)` : ""}</div>${a.anhaenge.map((x) => `<div class="hl-agent-zeile">${esc(x.name)} <span class="chip ${x.status === "fertig" ? "gruen" : x.status === "offen" ? "" : "rot"}">${esc(x.status)}</span>${x.fehler ? ` <span class="meta">${esc(x.fehler)}</span>` : ""}</div>`).join("") || `<div class="meta">keine</div>`}</div>
+      <div><div class="meta"><b>Anhänge</b>${offen ? ` (${offen} werden geladen)` : ""}</div>${a.anhaenge.map((x) => `<div class="hl-agent-zeile">${esc(x.name)}${/^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(x.typ) ? "" : ` <span class="meta">(Ablage)</span>`} <span class="chip ${x.status === "fertig" ? "gruen" : x.status === "offen" ? "" : "rot"}">${esc(x.status)}</span>${x.fehler ? ` <span class="meta">${esc(x.fehler)}</span>` : ""}</div>`).join("") || `<div class="meta">keine</div>`}</div>
     </div>
     <details><summary class="meta">Verlauf</summary>${(ag.log || []).slice().reverse().map(([z, t]) => `<div class="hl-agent-zeile"><span class="meta">${esc(z)}</span> ${esc(t)}</div>`).join("")}</details>`;
   const neu = async () => { await hlOeffnen(HL.p.id); };
@@ -312,6 +351,8 @@ async function hlHochladen(dateien) {
   }
   toast("Hochgeladen.");
   hlPlan();
+  // Agent-Projekt: fehlte nur der Grundriss, ist es jetzt bereit
+  if (HL.p.daten.agent) { try { await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/plan", "POST", {}); hlAgentBox(); } catch (e) { /* egal */ } }
 }
 // Fotos über 4,5 MB auf max. 4000 px verkleinern (Claude nimmt Bilder bis 5 MB)
 async function hlBildVerkleinern(f) {
