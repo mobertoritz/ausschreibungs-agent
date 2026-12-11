@@ -1,0 +1,34 @@
+name: Heizlast – kostenlose Bilderkennung testen
+
+# Schickt NUR den erfundenen Testplan (web-app/test/vision) an Cloudflare
+# Workers AI und vergleicht das Ergebnis mit der Wahrheit. Kostet Neuronen
+# aus dem Tageskontingent (etwa 1.000–4.000 je Lauf).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["web-app/test/vision/lauf.flag"]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Modelle testen
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+        run: cd web-app && node test/vision/lauf.mjs
+      - name: Ergebnis sichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web-app/test/vision/ergebnis.json
+          git commit -m "Vision-Test: Ergebnis" && git push || true
