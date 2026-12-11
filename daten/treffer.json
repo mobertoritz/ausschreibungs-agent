@@ -1,6 +1,444 @@
 {
- "stand": "2026-12-10T06:38:10.164Z",
+ "stand": "2026-12-11T06:26:58.116Z",
  "treffer": [
+  {
+   "id": "heizlast|ted:861967-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-11",
+   "titel": "Neubau Feuerwehrhaus Ober-Lais, Nidda - Leistungen der Technischen Gebäudeausrüstung gemäß §55 HOAI",
+   "auftraggeber": "Magistrat der Stadt Nidda",
+   "ort": "Nidda",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 14,
+   "top": true,
+   "frist": "",
+   "gewinner": "IAS Planungs GmbH",
+   "mailGewinner": "info@ias-tga.de",
+   "mailAuftraggeber": "nfw@goedeking.de",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/861967-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "technischen gebäudeausrüstung",
+    "anlagengruppen 1",
+    "Großprojekt (neubau)",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71321000",
+    "71321000"
+   ],
+   "beschreibung": "Die Stadt Nidda plant den Neubau eines Feuerwehrhauses im Ortsteil Ober-Lais. Das Raumprogramm des geplanten Neubaus umfasst eine Nettofläche von 490,00 m², die Baukosten KG 200-400 betragen 3,12 Mio. Euro brutto, davon entfallen auf die KG 400 Baukosten in Höhe von 870.000 Euro brutto. Ausgeschrieben werden die Fachplanungsleistungen Technische Gebäudeausrüstung der Anlagengruppen 1-5, 7 und 8 gemäß §55 HOAI, LPH 1-9, Einstufung in Honorarzone II. Die Beauftragung erfolgt stufenweise: Stufe 1 HOAI LPH 1, 2, 3, 4 und Stufe 2 HOAI LPH 5, 6, 7, 8 und Stufe 3 HOAI LPH 9.",
+   "entwurf": {
+    "an": "info@ias-tga.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau Feuerwehrhaus Ober-Lais, Nidda - Leistungen der Technischen Gebäudeausrüstung gemäß §55 HOAI",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Feuerwehrhaus Ober-Lais, Nidda - Leistungen der Technischen Gebäudeausrüstung gemäß §55 HOAI“ (Magistrat der Stadt Nidda).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/861967-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:863057-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-11",
+   "titel": "Energiezentrale Vogesenallee Kehl - Planerleistungen",
+   "auftraggeber": "Wärmegesellschaft Kehl GmbH & Co.KG",
+   "ort": "Kehl",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 12,
+   "top": true,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "harry.mohr@badenovanetze.de",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/863057-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "wärmepumpe",
+    "wärmeversorgung",
+    "CPV 71314000"
+   ],
+   "cpv": [
+    "71314000",
+    "71310000",
+    "71314000",
+    "71310000"
+   ],
+   "beschreibung": "In Kehl soll eine neue Energiezentrale als Ergänzung der bestehenden Wärmeversorgung entstehen. Die Energiezentrale wird im Endausbau eine thermische Leistung von ca. 4 MW haben. In der ersten Ausbaustufe, die Inhalt dieser Ausschreibung ist, dient Grundwasser als Wärmequelle und wird mit Hilfe von zwei elektrischen Wärmepumpen mit einer thermischen Leistung von 3 MW auf das benötigte Temperaturniveau angehoben. Die zu planenden Inhalte umfassen im Wesentlichen folgende Bereiche, Architektur, technische Gebäudeausrüstung inkl. elektrische Anlagen, Tragwerk, Brandschutz, Schallschutz, Außenanlagen. Eine genaue Leistungsbeschreibung wird im Zuge dieses Verfahrens zugängig gemacht.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Energiezentrale Vogesenallee Kehl - Planerleistungen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Energiezentrale Vogesenallee Kehl - Planerleistungen“ (Wärmegesellschaft Kehl GmbH & Co.KG).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/863057-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:861472-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-11",
+   "titel": "Neubau 3-Feld-Sporthalle Horb - HLS-Planung",
+   "auftraggeber": "Große Kreisstadt Horb am Neckar",
+   "ort": "Horb",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 11,
+   "top": true,
+   "frist": "",
+   "gewinner": "Keppler + Kähn GmbH Ingenieurbüro für Gebäudetechnik",
+   "mailGewinner": "",
+   "mailAuftraggeber": "hochbau@horb.de",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/861472-2026",
+   "gruende": [
+    "technischen gebäudeausrüstung",
+    "hls",
+    "anlagengruppe 1",
+    "Großprojekt (neubau)"
+   ],
+   "cpv": [
+    "71300000",
+    "71300000"
+   ],
+   "beschreibung": "Im Rahmen des Vergabeverfahrens nach VgV mit Teilnahmewettbewerb nach § 17 und § 74 VgV, soll ein Büro für die Planung der technischen Gebäudeausrüstung, Anlagengruppe 1,2,3 und 8 des Neubaus einer 3-Feld- Sporthalle in Horb am Neckar gefunden werden. Als Ersatz für die in die Jahre gekommenen städtischen Stadionhallen wird der Neubau einer 3-Feld-Sporthalle erforderlich. Genutzt wird der Neubau für den Schul- und Vereinssport. Die Nutzung als Versammlungsstätte bzw. Veranstaltungshalle ist nicht vorgesehen. Für die Architektur und Freianlagenplanung wurde im Rahmen eines Realisierungswettbewerbs bereits der Entwurf von Birk Heilmeyer Frenzel Architekten und Bäuerle Landschaftsarchitektur ausgewählt. Die Bruttogrundfläche der 3-Feld-Sporthalle mit 199 Zuschauerplätzen umfasst ca. 3.000 m². Die anrechenbaren Kosten der KGR 300 + 400 liegen bei 10,6 Mio. Euro brutto. Die Planung startet unmittelbar nach der Auftragsvergabe. Das Auswahlgremium ist für KW 36/2026 vorgesehen, die Bietergespräche sollen nach aktuellem Stand in KW 43/2026 stattfinden. Der Siegerentwurf wird den Bietern für die 2. Phase des Verfahrens zur Verfügung gestellt. Die Bewerbung als Arbeitsgemeinschaft ist möglich (das Formblatt 234 ist entsprechend auszufüllen). Bei Bewerbergemeinschaften gelten die Angaben und die Referenzen in Summe für die ARGE. Die Referenz gilt auch als erfüllt, wenn die Leistung als verantwortlicher Projektleiter in einem anderen Büro erbracht wurde. In diesem Fall ist über die veran",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau 3-Feld-Sporthalle Horb - HLS-Planung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau 3-Feld-Sporthalle Horb - HLS-Planung“ (Große Kreisstadt Horb am Neckar).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/861472-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:862807-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-11",
+   "titel": "Energiezentrale Breisach - Planerleistungen",
+   "auftraggeber": "Badenova Wärmeplus GmbH & Co.KG",
+   "ort": "Freiburg",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "harry.mohr@badenovanetze.de",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/862807-2026",
+   "gruende": [
+    "wärmepumpe",
+    "wärmeerzeugung",
+    "CPV 71314000"
+   ],
+   "cpv": [
+    "71314000",
+    "71310000",
+    "71314000",
+    "71310000"
+   ],
+   "beschreibung": "Die Badenova Wärmeplus GmbH & Co. KG hat sich das Ziel gesetzt, bis zum Jahr 2035 klimaneutral zu werden. Folglich wird für die neue Heizzentrale ein Erzeugerkonzept auf Basis von erneuerbaren Energien angestrebt. Die Wärmeerzeugung soll daher durch mehrere Grundwasser-Wärmepumpen mit einer kumulierten Leistung von etwa 1,5 MWth in Kombination mit mehreren Spitzenlastkesseln (Brennstoff Biomethan) mit einer kumulierten Leistung von etwa 4 MWth erfolgen. Neben den Erzeugungsanlagen ist typische Anlagentechnik wie Druckhaltung, Netzpumpen, Wasseraufbereitung, Wassernachspeisung, Lüftungstechnik, Wärmeübertragung aus Grundwasser mittels Wärmeübertrager, etc. zu projektieren.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Energiezentrale Breisach - Planerleistungen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Energiezentrale Breisach - Planerleistungen“ (Badenova Wärmeplus GmbH & Co.KG).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/862807-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:862305-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-11",
+   "titel": "Rathaus Brebach Saarbrücken -TGA-Leistung",
+   "auftraggeber": "Gebäudemanagementbetrieb der Landeshauptstadt Saarbrücken - GMS",
+   "ort": "Saarbrücken",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "fabienne.decker@saarbruecken.de",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/862305-2026",
+   "gruende": [
+    "technischen gebäudeausrüstung",
+    "Großprojekt (rathaus)",
+    "Wunsch-Auftraggeber (gebäudemanagement)"
+   ],
+   "cpv": [
+    "71322000",
+    "71322000"
+   ],
+   "beschreibung": "Fachplanungsleistungen in der Technischen Gebäudeausrüstung gemäß §55 und § 56 HOAI 2021 sowie besondere Leistungen der Technischen Ausrüstung",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Rathaus Brebach Saarbrücken -TGA-Leistung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Rathaus Brebach Saarbrücken -TGA-Leistung“ (Gebäudemanagementbetrieb der Landeshauptstadt Saarbrücken - GMS).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/862305-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|job:14603-13950089-S",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-11",
+   "titel": "Ingenieur Energietechnik / Gebäudetechnik (m/w/d)",
+   "auftraggeber": "Oehmichen & Bürgers Industrieplanung GmbH",
+   "ort": "50668 Köln",
+   "art": "Stellenanzeige",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/14603-13950089-S",
+   "gruende": [
+    "gebäudetechnik",
+    "NRW (köln)",
+    "Stellensuche „Versorgungstechnik“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "entwaesserung|oev:2aa3880b-cdc6-4abb-818a-549126a19ba5",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-11",
+   "titel": "ENRW Energieversorgung Rottweil GmbH & Co. KG - Ersatzneubau Kombibad Rottweil - Fachplanung Technische Ausrüstung (HLS)",
+   "auftraggeber": "ENRW Energieversorgung Rottweil GmbH & Co. KG",
+   "ort": "78628 Rottweil",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "L & P Beratende Ingenieure GmbH",
+   "mailGewinner": "",
+   "mailAuftraggeber": "kombibad_rottweil_hls@menoldbezler.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/2aa3880b-cdc6-4abb-818a-549126a19ba5",
+   "gruende": [
+    "abwasser",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71321000"
+   ],
+   "beschreibung": "Die ENRW Energieversorgung Rottweil GmbH & Co. KG schreibt die Vergabe von Fachplanung Technische Ausrüstung (HLS) für den Ersatzneubau eines Kombibades in Rottweil aus. ENRW Energieversorgung Rottweil GmbH & Co. KG - Ersatzneubau Kombibad Rottweil - Fachplanung Technische Ausrüstung (HLS) Die ENRW Energieversorgung Rottweil GmbH & Co. KG plant den Neubau eines Kombibades mit ergänzenden Profitcentern am Standort des bestehenden Freibades. Das Kombibad soll als Sport- und Familienbad inkl. Saunabereich konzipiert und durch das bestehende saisonal nutzbare Freibad ergänzt werden. Die Gesamtmaßnahme gliedert sich in drei Bauabschnitte: BA 1: Neubau des Hallenbades mit Gastronomie und Sauna (Planungsumfang LP 1-8) BA 2: Sanierung des Freibades (Umsetzbarkeit ist lediglich konzeptionell zu berücksichtigen) BA 3: Erweiterung des Hallenbades und der Sauna (Umsetzbarkeit ist lediglich konzeptionell zu berücksichtigen) Für den Neubau des Hallenbades mit Gastronomie und Sauna (BA 01) wird nach dem aktuellen Stand von geschätzten Kosten in Höhe von 33 Mio. EUR (netto) für die KG 200 - 700 ausgegangen. Gegenstand der vorliegenden Ausschreibung sind die Fachplanungsleistungen nach § 55 HOAI für das Leistungsbild Technische Ausrüstung (HLS). Anlagengruppe 1 - Abwasser-, Wasser- oder Gasanlagen, Anlagengruppe 2 - Wärmeversorgungsanlagen, Anlagengruppe 3 - Lufttechnische Anlagen, Anlagengruppe 7 - Nutzungsspezifische oder verfahrenstechnische Anlagen (Badewassertechnik), Anlagengruppe 8 - G",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: ENRW Energieversorgung Rottweil GmbH & Co. KG - Ersatzneubau Kombibad Rottweil - Fachplanung Technische Ausrüstung (HLS)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „ENRW Energieversorgung Rottweil GmbH & Co. KG - Ersatzneubau Kombibad Rottweil - Fachplanung Technische Ausrüstung (HLS)“ (ENRW Energieversorgung Rottweil GmbH & Co. KG).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/2aa3880b-cdc6-4abb-818a-549126a19ba5\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:ee0d4e4b-5aed-4e32-be29-d35f4d28cad2",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-11",
+   "titel": "Neubau OGS Grundschule Brektehegel, Objektplanung Gebäude",
+   "auftraggeber": "Stadt Bargteheide",
+   "ort": "22941 Bargteheide",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "ams architekten",
+   "mailGewinner": "info@ams-architekten.de",
+   "mailAuftraggeber": "info@bargteheide.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/ee0d4e4b-5aed-4e32-be29-d35f4d28cad2",
+   "gruende": [
+    "regenwasser",
+    "bauantrag",
+    "Großprojekt (neubau)"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Objektplanung Gebäude gem. § 34 HOAI, Leistungsphasen 5-9 einschl. Besonderer Leistungen, stufenweise Beauftragung Neubau OGS Grundschule Brektehegel, Objektplanung Gebäude Es ist die Errichtung eines Neubaus an der Grundschule Brektehegel (GSB) zur Erweiterung der Flächen für die Offene Ganztagsschule (OGS) zu planen und baulich umzusetzen. Kürzlich wurde der Name der Grundschule geändert. Zuvor hieß die Schule Emil-Nolde-Schule (ENS). Nach Vorlage der OGS an der Carl-Orff-Schule (COS) aus dem Jahr 2019 ist ein baugleiches Gebäude zu errichten. Für die Maßnahme ist ein Förderantrag positiv beschieden worden. Die Projektkosten werden zum Großteil gefördert. Der Neubau soll bis Ende des Jahres 2027 fertigstellt sein. Ab August 2026 besteht ein Rechtsanspruch auf einen Platz in der OGS. Bis Ende 2027 kann der Bedarf an der GSB noch innerhalb der Bestandflächen gedeckt werden. In Anlehnung an das bereits 2019 errichtete Gebäude, welches als Grundlage für die Förderung verwendet worden ist, soll der Neubau für die Grundschule Brektehegel ebenfalls in Holzrahmenbauweise errichtet werden. Der Bauantrag wurde im Oktober 2025 eingereicht. Seit Anfang des Jahres 2026 liegt die Baugenehmigung vor. Auf Grundlage der Baugenehmigung sind die Leistungsphasen (LPH) 5 bis 9 für den Bereich der Objektplanung vorzunehmen. Als Teilleistung aus vorangegangenen LPH ist zudem die Aufstellung einer Kostenberechnung zu erbringen. Die TGA-Planung ist für die LPH 1 bis 3 sowie 5 bis 9 durchzuführen. A",
+   "entwurf": {
+    "an": "info@ams-architekten.de",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Neubau OGS Grundschule Brektehegel, Objektplanung Gebäude",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau OGS Grundschule Brektehegel, Objektplanung Gebäude“ (Stadt Bargteheide).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/ee0d4e4b-5aed-4e32-be29-d35f4d28cad2\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|ted:862449-2026",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-11",
+   "titel": "BIM-Planung ABS 38 PA 03 Tüßling-Freilassing - VA + KIB, PFA 3.4",
+   "auftraggeber": "DB Netz AG (Bukr 16)",
+   "ort": "Frankfurt Main",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "Moritz.Riedl@deutschebahn.com",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/862449-2026",
+   "gruende": [
+    "bim",
+    "CPV 71322500"
+   ],
+   "cpv": [
+    "71322500",
+    "71322500"
+   ],
+   "beschreibung": "BIM-Planung ABS 38 PA 03 Tüßling-Freilassing - VA + KIB, PFA 3.4",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: BIM-Planung ABS 38 PA 03 Tüßling-Freilassing - VA + KIB, PFA 3.4",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BIM-Planung ABS 38 PA 03 Tüßling-Freilassing - VA + KIB, PFA 3.4“ (DB Netz AG (Bukr 16)).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/862449-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|ted:863485-2026",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-11",
+   "titel": "BIM-Planungsleistungen ZKB Modernisierung Empfangsgebäude Westerland",
+   "auftraggeber": "DB InfraGO AG – Geschäftsbereich Personenbahnhöfe (Bukr 11)",
+   "ort": "Berlin",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "GKKS Generalplanungsgesellschaft mb; GKKS Generalplanungsgesellschaft mb; DB Engineering & Consulting GmbH; GKKS Generalplanungsgesellschaft mb; GKKS Generalplanungsgesellschaft mb",
+   "mailGewinner": "bieterportal-alt@deutschebahn.com",
+   "mailAuftraggeber": "Vitali.Kisselmann@deutschebahn.com",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/863485-2026",
+   "gruende": [
+    "bim",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71240000",
+    "71240000",
+    "71240000"
+   ],
+   "beschreibung": "BIM-Planungsleistungen ZKB Modernisierung Empfangsgebäude Westerland",
+   "entwurf": {
+    "an": "bieterportal-alt@deutschebahn.com",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: BIM-Planungsleistungen ZKB Modernisierung Empfangsgebäude Westerland",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BIM-Planungsleistungen ZKB Modernisierung Empfangsgebäude Westerland“ (DB InfraGO AG – Geschäftsbereich Personenbahnhöfe (Bukr 11)).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/863485-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|ted:864409-2026",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-11",
+   "titel": "BIM Planungsleistungen Biberach (Süd) Neubau PÜ + Aufzüge",
+   "auftraggeber": "DB InfraGO AG – Geschäftsbereich Personenbahnhöfe (Bukr 11)",
+   "ort": "Berlin",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "DB Engineering & Consulting GmbH",
+   "mailGewinner": "bieterportal-alt@deutschebahn.com",
+   "mailAuftraggeber": "Andreas.Wollenschlaeger@deutschebahn.com",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/864409-2026",
+   "gruende": [
+    "bim",
+    "CPV 71356400"
+   ],
+   "cpv": [
+    "71356400",
+    "71356400"
+   ],
+   "beschreibung": "Die Verkehrsstation Biberach Süd liegt an der Strecke 4500 Ulm-Friedrichshafen und verfügt über zwei Außenbahnsteige. Die bestehende Personenüberführung befindet sich in einem sanierungsbedürftigen Zustand und soll im Rahmen des Projekts erneuert werden. Zur barrierefreien Erschließung der Bahnsteige sind zudem neue Aufzugsanlagen vorgesehen.",
+   "entwurf": {
+    "an": "bieterportal-alt@deutschebahn.com",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: BIM Planungsleistungen Biberach (Süd) Neubau PÜ + Aufzüge",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BIM Planungsleistungen Biberach (Süd) Neubau PÜ + Aufzüge“ (DB InfraGO AG – Geschäftsbereich Personenbahnhöfe (Bukr 11)).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/864409-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:ee0d4e4b-5aed-4e32-be29-d35f4d28cad2",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-11",
+   "titel": "Neubau OGS Grundschule Brektehegel, Objektplanung Gebäude",
+   "auftraggeber": "Stadt Bargteheide",
+   "ort": "22941 Bargteheide",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "ams architekten",
+   "mailGewinner": "info@ams-architekten.de",
+   "mailAuftraggeber": "info@bargteheide.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/ee0d4e4b-5aed-4e32-be29-d35f4d28cad2",
+   "gruende": [
+    "tga-planung",
+    "Großprojekt (neubau)"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Objektplanung Gebäude gem. § 34 HOAI, Leistungsphasen 5-9 einschl. Besonderer Leistungen, stufenweise Beauftragung Neubau OGS Grundschule Brektehegel, Objektplanung Gebäude Es ist die Errichtung eines Neubaus an der Grundschule Brektehegel (GSB) zur Erweiterung der Flächen für die Offene Ganztagsschule (OGS) zu planen und baulich umzusetzen. Kürzlich wurde der Name der Grundschule geändert. Zuvor hieß die Schule Emil-Nolde-Schule (ENS). Nach Vorlage der OGS an der Carl-Orff-Schule (COS) aus dem Jahr 2019 ist ein baugleiches Gebäude zu errichten. Für die Maßnahme ist ein Förderantrag positiv beschieden worden. Die Projektkosten werden zum Großteil gefördert. Der Neubau soll bis Ende des Jahres 2027 fertigstellt sein. Ab August 2026 besteht ein Rechtsanspruch auf einen Platz in der OGS. Bis Ende 2027 kann der Bedarf an der GSB noch innerhalb der Bestandflächen gedeckt werden. In Anlehnung an das bereits 2019 errichtete Gebäude, welches als Grundlage für die Förderung verwendet worden ist, soll der Neubau für die Grundschule Brektehegel ebenfalls in Holzrahmenbauweise errichtet werden. Der Bauantrag wurde im Oktober 2025 eingereicht. Seit Anfang des Jahres 2026 liegt die Baugenehmigung vor. Auf Grundlage der Baugenehmigung sind die Leistungsphasen (LPH) 5 bis 9 für den Bereich der Objektplanung vorzunehmen. Als Teilleistung aus vorangegangenen LPH ist zudem die Aufstellung einer Kostenberechnung zu erbringen. Die TGA-Planung ist für die LPH 1 bis 3 sowie 5 bis 9 durchzuführen. A",
+   "entwurf": {
+    "an": "info@ams-architekten.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau OGS Grundschule Brektehegel, Objektplanung Gebäude",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau OGS Grundschule Brektehegel, Objektplanung Gebäude“ (Stadt Bargteheide).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/ee0d4e4b-5aed-4e32-be29-d35f4d28cad2\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:863011-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-11",
+   "titel": "Neubau 3-Feld-Sporthalle Horb - ELT-Planung",
+   "auftraggeber": "Große Kreisstadt Horb am Neckar",
+   "ort": "Horb",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "KIENLE Beratende Ingenieure GmbH",
+   "mailGewinner": "",
+   "mailAuftraggeber": "hochbau@horb.de",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/863011-2026",
+   "gruende": [
+    "technischen gebäudeausrüstung",
+    "Großprojekt (neubau)"
+   ],
+   "cpv": [
+    "71300000",
+    "71300000"
+   ],
+   "beschreibung": "Im Rahmen des Vergabeverfahrens nach VgV mit Teilnahmewettbewerb nach § 17 und § 74 VgV, soll ein Büro für die Planung der technischen Gebäudeausrüstung, Anlagengruppe 4 und 5 des Neubaus einer 3-Feld- Sporthalle in Horb am Neckar gefunden werden. Als Ersatz für die in die Jahre gekommenen städtischen Stadionhallen wird der Neubau einer 3-Feld-Sporthalle erforderlich. Genutzt wird der Neubau für den Schul- und Vereinssport. Die Nutzung als Versammlungsstätte bzw. Veranstaltungshalle ist nicht vorgesehen. Für die Architektur und Freianlagenplanung wurde im Rahmen eines Realisierungswettbewerbs bereits der Entwurf von Birk Heilmeyer Frenzel Architekten und Bäuerle Landschaftsarchitektur ausgewählt. Die Bruttogrundfläche der 3-Feld-Sporthalle mit 199 Zuschauerplätzen umfasst ca. 3.000 m². Die anrechenbaren Kosten der KGR 300 + 400 liegen bei 10,6 Mio. Euro brutto. Die Planung startet unmittelbar nach der Auftragsvergabe. Das Auswahlgremium ist für KW 36/2026 vorgesehen, die Bietergespräche sollen nach aktuellem Stand in KW 43/2026 stattfinden. Der Siegerentwurf wird den Bietern für die 2. Phase des Verfahrens zur Verfügung gestellt. Die Bewerbung als Arbeitsgemeinschaft ist möglich (das Formblatt 234 ist entsprechend auszufüllen). Bei Bewerbergemeinschaften gelten die Angaben und die Referenzen in Summe für die ARGE. Die Referenz gilt auch als erfüllt, wenn die Leistung als verantwortlicher Projektleiter in einem anderen Büro erbracht wurde. In diesem Fall ist über die verantwor",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau 3-Feld-Sporthalle Horb - ELT-Planung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau 3-Feld-Sporthalle Horb - ELT-Planung“ (Große Kreisstadt Horb am Neckar).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/863011-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
   {
    "id": "entwaesserung|oev:4b962726-e22c-4005-8927-5ed785dae4ca",
    "fachgebiet": "entwaesserung",
