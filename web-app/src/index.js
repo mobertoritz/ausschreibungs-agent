@@ -9,6 +9,7 @@
 import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
 import { connect } from "cloudflare:sockets";
 import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, eingerichtetePostfaecher } from "./anfragen.js";
+import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
 const SITZUNG_TAGE = 120;
@@ -41,6 +42,8 @@ const SCHEMA = [
      bereich TEXT DEFAULT 'planung', stundensatz REAL DEFAULT 0, abgerechnet TEXT DEFAULT '', angelegt TEXT, geaendert TEXT)`,
   // Anfragen aus den Postfächern info@heizlast-profi.de und info@bimundcad.de mit KI-Vorprüfung (src/anfragen.js)
   ANFRAGE_SCHEMA,
+  // Heizlast-Projekte: Grundriss → KI-Erfassung → Prüfung → Rechnung (src/heizlast/)
+  ...HEIZLAST_SCHEMA,
 ];
 let schemaFertig = false;
 
@@ -112,6 +115,12 @@ async function api(request, env, url) {
   if (pfad === "/alles" && m === "GET") return json(await alles(env));
   if (pfad === "/treffer/holen" && m === "POST") return json(await trefferHolen(env));
   if (pfad === "/treffer/ki" && m === "POST") return json(await kiNachholen(env, 15));
+
+  if (pfad.startsWith("/heizlast")) {
+    const h = await heizlastApi(env, pfad, m, body || {});
+    if (h instanceof Response) return h;
+    if (h) return json(h);
+  }
 
   if (pfad.startsWith("/anfrage")) {
     const a = await anfragenApi(env, connect, pfad, m, body);
