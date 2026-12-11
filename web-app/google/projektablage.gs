@@ -20,12 +20,18 @@
  * Ohne den richtigen Schlüssel macht das Skript nichts.
  */
 
+// Leer lassen, wenn das Skript über die Tabelle (Erweiterungen → Apps Script) angelegt wurde.
+// Bei einem eigenständigen Skript hier die ID der Tabelle „Projektliste BIM und CAD“ eintragen
+// (der lange Teil der Adresse zwischen /d/ und /edit).
+var TABELLE_ID = '';
+function tabelle() { return TABELLE_ID ? SpreadsheetApp.openById(TABELLE_ID) : SpreadsheetApp.getActive(); }
+
 function doPost(e) {
   try {
     var d = JSON.parse(e.postData.contents);
     var token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || d.token !== token) return antwort({ ok: false, fehler: 'Schlüssel falsch' });
-    if (d.aktion === 'test') return antwort({ ok: true, tabelle: SpreadsheetApp.getActive().getName(), ordner: projekteOrdner().getUrl() });
+    if (d.aktion === 'test') return antwort({ ok: true, tabelle: tabelle().getName(), ordner: projekteOrdner().getUrl() });
     if (d.aktion === 'projekt') return antwort(projekt(d));
     if (d.aktion === 'datei') return antwort(datei(d));
     if (d.aktion === 'rechnung') return antwort(rechnung(d));
@@ -45,7 +51,7 @@ function unterordner(eltern, name) {
 }
 
 function projekteOrdner() {
-  var tabelle = DriveApp.getFileById(SpreadsheetApp.getActive().getId());
+  var tabelle = DriveApp.getFileById(tabelle().getId());
   var wurzel = tabelle.getParents().hasNext() ? tabelle.getParents().next() : DriveApp.getRootFolder();
   return unterordner(unterordner(wurzel, '01 Planung und Zeichnen'), 'Projekte');
 }
@@ -60,7 +66,7 @@ function projektOrdner(d) {
 }
 
 function blatt(name, kopf) {
-  var ss = SpreadsheetApp.getActive();
+  var ss = tabelle();
   var b = ss.getSheetByName(name);
   if (!b) { b = ss.insertSheet(name); b.appendRow(kopf); b.setFrozenRows(1); }
   return b;
