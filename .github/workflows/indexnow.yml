@@ -1,0 +1,46 @@
+name: IndexNow (Bing, Copilot, Yandex, Seznam)
+
+# Meldet alle Seiten aus den Sitemaps von bimundcad.de und www.heizlast-profi.de per IndexNow,
+# damit Bing (und damit auch Copilot/ChatGPT-Suche), Yandex und Seznam sie schneller aufnehmen.
+# Google nutzt IndexNow nicht (dafür: Search Console). Ändert an den Seiten nichts außer der
+# Schlüsseldatei <schlüssel>.txt im Wurzelordner von heizlast-profi.de (bei bimundcad.de liegt sie im Repo).
+# Läuft nach jedem Upload von bimundcad.de und von Hand (Actions → IndexNow → Run workflow).
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["website-bimundcad hochladen"]
+    types: [completed]
+
+jobs:
+  melden:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: lftp installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp
+      - name: Schlüsseldatei auf heizlast-profi.de ablegen
+        env:
+          HOST: ${{ secrets.HEIZLAST_SFTP_HOST }}
+          BENUTZER: ${{ secrets.HEIZLAST_SFTP_BENUTZER }}
+          PASSWORT: ${{ secrets.HEIZLAST_SFTP_PASSWORT }}
+        run: |
+          K=$(cat scripts/website/indexnow/schluessel.txt)
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://www.heizlast-profi.de/$K.txt")
+          if [ "$code" != 200 ]; then
+            cp scripts/website/indexnow/schluessel.txt "/tmp/$K.txt"
+            lftp -e "set sftp:auto-confirm yes; put /tmp/$K.txt -o html/$K.txt; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22"
+          fi
+          echo "heizlast-profi.de Schlüsseldatei: $(curl -s -o /dev/null -w '%{http_code}' "https://www.heizlast-profi.de/$K.txt")"
+      - name: Seiten melden
+        run: |
+          K=$(cat scripts/website/indexnow/schluessel.txt)
+          melden() { # $1 = Host, $2 = Basis-URL
+            curl -s --max-time 30 "$2sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed 's/<[^>]*>//g' > /tmp/urls.txt
+            n=$(wc -l < /tmp/urls.txt)
+            python3 -c "import json,sys; print(json.dumps({'host':'$1','key':'$K','keyLocation':'$2$K.txt','urlList':[l.strip() for l in open('/tmp/urls.txt') if l.strip()][:10000]}))" > /tmp/body.json
+            code=$(curl -s -o /tmp/antwort.txt -w '%{http_code}' -X POST https://api.indexnow.org/IndexNow -H 'Content-Type: application/json; charset=utf-8' --data @/tmp/body.json)
+            echo "$1: $n Adressen gemeldet, Antwort $code $(head -c 300 /tmp/antwort.txt)"
+          }
+          melden bimundcad.de https://bimundcad.de/
+          melden www.heizlast-profi.de https://www.heizlast-profi.de/

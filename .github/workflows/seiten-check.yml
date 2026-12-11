@@ -1,0 +1,36 @@
+name: Seiten-Check (nur lesen)
+
+# Prüft von außen, wie bimundcad.de und heizlast-profi.de antworten:
+# Weiterleitungen (www/ohne www, http/https), Favicon, robots, Sitemap, Ladezeit.
+# Ändert nichts. Start: Actions → Seiten-Check → Run workflow.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/indexnow-*"]
+    paths: [".github/workflows/seiten-check.yml"]
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Abfragen
+        run: |
+          kopf() { echo "=== $1"; curl -sS -o /dev/null --max-time 20 -w "Status %{http_code} | Typ %{content_type} | %{size_download} B | %{time_total}s | Ziel: %{redirect_url}\n" "$1" || echo "Fehler"; }
+          for d in bimundcad.de heizlast-profi.de; do
+            kopf "http://$d/"; kopf "http://www.$d/"; kopf "https://$d/"; kopf "https://www.$d/"
+          done
+          for u in https://bimundcad.de/favicon.ico https://bimundcad.de/favicon.svg https://bimundcad.de/apple-touch-icon.png \
+                   https://bimundcad.de/robots.txt https://bimundcad.de/sitemap.xml https://bimundcad.de/gibt-es-nicht.html \
+                   https://bimundcad.de/assets/img/klinik-poster.webp https://bimundcad.de/.htaccess \
+                   https://www.heizlast-profi.de/favicon.ico https://www.heizlast-profi.de/robots.txt https://www.heizlast-profi.de/sitemap.xml; do
+            kopf "$u"
+          done
+          echo "=== Kopfzeilen bimundcad.de"
+          curl -sSI --max-time 20 https://bimundcad.de/ | head -30
+          echo "=== Kopfzeilen style.css"
+          curl -sSI --max-time 20 https://bimundcad.de/style.css | grep -iE "cache|expires|encoding|last-mod|etag" || true
+          echo "=== Kopf der Startseite heizlast-profi.de"
+          curl -sS --max-time 20 https://www.heizlast-profi.de/ | grep -iE "<title|rel=\"icon|rel=icon|shortcut|apple-touch|og:|ld\+json|description" | head -20
+          echo "=== Google-Favicon-Dienst"
+          kopf "https://www.google.com/s2/favicons?domain=bimundcad.de&sz=64"
+          kopf "https://www.google.com/s2/favicons?domain=heizlast-profi.de&sz=64"
