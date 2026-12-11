@@ -62,7 +62,8 @@ function rechnenUndSpeichern(projekt, param) {
 export async function heizlastApi(env, pfad, m, body) {
   let r;
   if (pfad === "/heizlast" && m === "GET") {
-    const liste = (await env.DB.prepare("SELECT id, name, kunde, adresse, status, anfrage_id, angelegt, geaendert FROM heizlast_projekte ORDER BY geaendert DESC").all()).results;
+    const liste = (await env.DB.prepare(`SELECT id, name, kunde, adresse, status, anfrage_id, angelegt, geaendert,
+        json_extract(daten, '$.agent.phase') AS phase FROM heizlast_projekte ORDER BY geaendert DESC`).all()).results;
     return { projekte: liste, ki_bereit: !!env.ANTHROPIC_API_KEY, modell: MODELL, parameter: await eigeneParameter(env) };
   }
   if (pfad === "/heizlast/stammdaten" && m === "GET") {
@@ -110,6 +111,10 @@ export async function heizlastApi(env, pfad, m, body) {
   if (!aktion && m === "PUT") {
     const felder = {};
     for (const k of ["name", "kunde", "adresse", "anfrage_id", "status", "daten"]) if (body[k] !== undefined) felder[k] = body[k];
+    if (felder.daten) { // Agent-Stand gehört dem Server (läuft parallel im Hintergrund)
+      const alt = await projektLaden(env, id);
+      if (alt.daten.agent) felder.daten = { ...felder.daten, agent: alt.daten.agent };
+    }
     return projektSpeichern(env, id, felder);
   }
   if (!aktion && m === "DELETE") {
@@ -151,14 +156,27 @@ export async function heizlastApi(env, pfad, m, body) {
     return projektSpeichern(env, id, { ergebnis, status: p.status === "Erfassung" ? "Berechnet" : p.status });
   }
   if (aktion === "excel" && m === "GET") {
-    const p = await projektLaden(env, id);
-    const e = rechnenUndSpeichern(p, await eigeneParameter(env));
-    return new Response(xlsx(excelBlaetter(p, e)), { headers: {
+    const x = await excelDatei(env, id);
+    return new Response(x.bytes, { headers: {
       "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "content-disposition": `attachment; filename="Heizlast ${String(p.name).replace(/[^\w äöüÄÖÜß.-]/g, "_")}.xlsx"`,
+      "content-disposition": `attachment; filename="${x.name}"`,
       "cache-control": "no-store" } });
   }
   return null;
+}
+
+// Für den Projekt-Agenten (src/agent.js)
+export async function excelDatei(env, id) {
+  const p = await projektLaden(env, id);
+  const e = rechnenUndSpeichern(p, await eigeneParameter(env));
+  return { name: `Heizlast ${String(p.name).replace(/[^\w äöüÄÖÜß.-]/g, "_")}.xlsx`, bytes: xlsx(excelBlaetter(p, e)) };
+}
+export async function heizlastUebernehmen(env, id, kiDaten, meta) {
+  return uebernehmen(env, await projektLaden(env, id), kiDaten, meta);
+}
+export async function heizlastRechnen(env, id) {
+  const p = await projektLaden(env, id);
+  return projektSpeichern(env, id, { ergebnis: rechnenUndSpeichern(p, await eigeneParameter(env)) });
 }
 
 async function uebernehmen(env, p, kiDaten, meta) {

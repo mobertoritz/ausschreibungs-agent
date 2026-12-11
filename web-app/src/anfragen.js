@@ -9,6 +9,7 @@
 // =====================================================================
 import { Imap, smtpSenden, baueMail } from "./post.js";
 import { zerlegeMail } from "./mime.js";
+import { agentAktiv, mailZuordnen, anhaengeVormerken, agentNachEingang, mailIdMerken } from "./agent.js";
 
 export const KI_MODELL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const ABHOLEN_PRO_LAUF = 3;      // Mails pro Durchlauf (kostenloser Tarif: wenig Rechenzeit)
@@ -116,7 +117,7 @@ export const POSTFAECHER = {
   heizlast: { name: "heizlast-profi.de", env: "POST_", einst: "post_", regeln: "anfrage_regeln", id: "m", standard: STANDARD_REGELN },
   bim: { name: "bimundcad.de", env: "BIM_POST_", einst: "bim_post_", regeln: "anfrage_regeln_bim", id: "mb", standard: STANDARD_REGELN_BIM },
 };
-const pf = (k) => POSTFAECHER[k] || POSTFAECHER.heizlast;
+export const pf = (k) => POSTFAECHER[k] || POSTFAECHER.heizlast;
 export const pfSchluessel = (k) => (POSTFAECHER[k] ? k : "heizlast");
 
 export async function regelnLaden(env, k = "heizlast") {
@@ -129,17 +130,17 @@ export async function regelnLaden(env, k = "heizlast") {
 // ---------------------------------------------------------------------
 //  Postfach abholen
 // ---------------------------------------------------------------------
-const tag = () => new Date().toISOString().slice(0, 10);
-const jetzt = () => new Date().toISOString();
-const zeitDE = () => new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
+export const tag = () => new Date().toISOString().slice(0, 10);
+export const jetzt = () => new Date().toISOString();
+export const zeitDE = () => new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 
-async function einst(env, k) {
+export async function einst(env, k) {
   const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel=?").bind(k).first();
   return r ? r.wert : "";
 }
-const setzeEinst = (env, k, v) => env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES (?,?)").bind(k, String(v)).run();
+export const setzeEinst = (env, k, v) => env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES (?,?)").bind(k, String(v)).run();
 
-function postfach(env, k = "heizlast") {
+export function postfach(env, k = "heizlast") {
   const v = pf(k).env;
   return {
     benutzer: env[v + "BENUTZER"] || "", passwort: env[v + "PASSWORT"] || "",
@@ -201,7 +202,18 @@ export async function postAbholen(env, verbinde, { ki = true, postfach: k = "hei
         betreff: mail.betreff, text: mail.text, anhaenge,
         _vonEchter: mail.von.mail, _liste: mail.listenmail, _auto: mail.automatisch,
       });
-      if (a) neu.push(a);
+      if (a) {
+        // Heizlast: gehört die Mail zu einem laufenden Projekt (Antwort im Mailverlauf oder gleicher Absender)?
+        if (k === "heizlast" && a.status === "Neu" && (await agentAktiv(env))) {
+          const pid = await mailZuordnen(env, mail, a.von_mail);
+          const bezug = [mail.inReplyTo, ...mail.referenzen].filter(Boolean).join(" ");
+          if (pid) a.projekt_id = pid;
+          await env.DB.prepare("UPDATE anfragen SET projekt_id=?, bezug=? WHERE id=?").bind(pid || "", bezug, a.id).run();
+          await mailIdMerken(env, mail.messageId, pid);
+          await anhaengeVormerken(env, { anfrage_id: a.id, projekt_id: pid || "", postfach: k, uidvalidity, uid, teile: m.teile });
+        }
+        neu.push(a);
+      }
     }
     // Merken, bis wohin gelesen wurde (nie "0", sonst käme beim nächsten Mal das ganze Postfach)
     if (uidvalidity && letzte > 0) await setzeEinst(env, P.einst + "stand", `${uidvalidity}:${letzte}`);
@@ -213,7 +225,9 @@ export async function postAbholen(env, verbinde, { ki = true, postfach: k = "hei
   } finally {
     await imap.schliessen().catch(() => {});
   }
+  const agentAn = k === "heizlast" && (await agentAktiv(env));
   if (ki) for (const a of neu) if (a.status === "Neu") {
+    if (agentAn) { await agentNachEingang(env, verbinde, a.id).catch((e) => console.log("Agent:", e.message || e)); continue; }
     await anfragePruefen(env, a.id).catch(() => {});
     await freigabeMailSenden(env, verbinde, a.id).catch(() => {});
   }
@@ -334,7 +348,7 @@ ${kuerzen(a.text)}`;
   return [{ role: "system", content: system }, { role: "user", content: user }];
 }
 
-function kuerzen(t) {
+export function kuerzen(t) {
   // Zitierte alte Mails und lange Signaturen abschneiden
   const zeilen = String(t || "").split("\n");
   const aus = [];
@@ -364,7 +378,7 @@ async function kiZaehler(env, max) {
   return true;
 }
 
-async function signaturText(env, regeln) {
+export async function signaturText(env, regeln) {
   const e = Object.fromEntries((await env.DB.prepare("SELECT * FROM einstellungen WHERE schluessel LIKE 'sig_%'").all()).results.map((r) => [r.schluessel, r.wert]));
   return String(regeln.signatur || "").replace(/\{(sig_\w+)\}/g, (_, k) => e[k] || "").replace(/\n{2,}$/, "").trim();
 }
@@ -413,14 +427,19 @@ export async function anfragePruefen(env, id, { erzwingen = false } = {}) {
   const a = await env.DB.prepare("SELECT * FROM anfragen WHERE id=?").bind(id).first();
   if (!a) throw new Error("Anfrage nicht gefunden");
   const k = pfSchluessel(a.postfach);
-  const regeln = await regelnLaden(env, k);
-  const signatur = await signaturText(env, regeln);
   const frueherRow = a.von_mail ? await env.DB.prepare(
     "SELECT betreff, pruefung FROM anfragen WHERE von_mail=? AND id<>? AND status NOT IN ('Aussortiert') ORDER BY eingang DESC LIMIT 1")
     .bind(a.von_mail, id).first() : null;
   let frueher = "";
   if (frueherRow) { try { frueher = `${frueherRow.betreff}: ${JSON.parse(frueherRow.pruefung || "{}").zusammenfassung || ""}`; } catch (e) { /* egal */ } }
+  const { erg, fehler } = await kiAuswerten(env, a, k, { erzwingen, frueher });
+  return pruefungSpeichern(env, id, a, erg, fehler);
+}
 
+// KI-Prüfung (Llama) einer Anfrage oder eines ganzen Mailverlaufs; ohne KI ein Entwurf aus den Regeln
+export async function kiAuswerten(env, a, k, { erzwingen = false, frueher = "" } = {}) {
+  const regeln = await regelnLaden(env, k);
+  const signatur = await signaturText(env, regeln);
   let erg, fehler = "";
   // Tageslimit gilt für beide Postfächer zusammen (ein Zähler, Wert aus den heizlast-Regeln)
   const max = Number((k === "heizlast" ? regeln : await regelnLaden(env, "heizlast")).ki_max_tag) || 15;
@@ -442,7 +461,10 @@ export async function anfragePruefen(env, id, { erzwingen = false } = {}) {
   erg.fehlt = (erg.unterlagen || []).filter((u) => u.status === "fehlt").map((u) => u.name);
   erg.modell = fehler ? "" : KI_MODELL;
   erg.zeit = jetzt();
+  return { erg, fehler };
+}
 
+export async function pruefungSpeichern(env, id, a, erg, fehler) {
   let status = "Entwurf bereit";
   if (erg.art === "werbung") status = "Aussortiert";
   else if (erg.passt === "nein") status = "Passt nicht";
@@ -472,7 +494,8 @@ export async function anfrageSenden(env, verbinde, id, body) {
   const p = postfach(env, k);
   if (!p.benutzer || !p.passwort) throw new Error(`Postfach ${pf(k).name} nicht eingerichtet.`);
   const vonName = (await einst(env, pf(k).einst + "absender_name")) || "";
-  const { id: neueId, nachricht } = baueMail({ vonName, von: p.benutzer, an, betreff, text, antwortAuf: a.message_id || "" });
+  const referenzen = [String(a.bezug || "").split(" ").slice(-8).join(" "), a.message_id].filter(Boolean).join(" ");
+  const { id: neueId, nachricht } = baueMail({ vonName, von: p.benutzer, an, betreff, text, antwortAuf: a.message_id || "", referenzen });
   await smtpSenden(verbinde, { host: p.smtp, benutzer: p.benutzer, passwort: p.passwort }, { von: p.benutzer, an, nachricht });
 
   // Kopie in "Gesendet" ablegen, damit sie in Thunderbird auftaucht (Fehler hier sind nicht schlimm)
@@ -485,9 +508,10 @@ export async function anfrageSenden(env, verbinde, id, body) {
     await imap.schliessen();
   } catch (e) { /* egal */ }
 
-  await env.DB.prepare(`UPDATE anfragen SET status='Gesendet', gesendet_am=?, entwurf_betreff=?, entwurf_text=?,
+  await mailIdMerken(env, neueId, a.projekt_id || "");
+  await env.DB.prepare(`UPDATE anfragen SET antwort_id=?, status='Gesendet', gesendet_am=?, entwurf_betreff=?, entwurf_text=?,
       verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
-    .bind(jetzt(), betreff, text, JSON.stringify([zeitDE(), `Gesendet an ${an}${kopie ? " (Kopie in " + kopie + ")" : ""}`]), jetzt(), id).run();
+    .bind(neueId, jetzt(), betreff, text, JSON.stringify([zeitDE(), `Gesendet an ${an}${kopie ? " (Kopie in " + kopie + ")" : ""}`]), jetzt(), id).run();
   return { ok: true, message_id: neueId, kopie };
 }
 
@@ -500,7 +524,7 @@ const TRENNER_ANFANG = "===== ANTWORT AN";
 const TRENNER_ENDE = "===== ENDE =====";
 const neuerCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
 
-async function mailAnMo(env, verbinde, betreff, text, k = "heizlast") {
+export async function mailAnMo(env, verbinde, betreff, text, k = "heizlast") {
   const p = postfach(env, k);
   const an = (await einst(env, "freigabe_an")).trim();
   if (!an) throw new Error("Keine Adresse für Freigaben eingetragen.");

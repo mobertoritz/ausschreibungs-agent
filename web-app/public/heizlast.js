@@ -8,7 +8,8 @@
 "use strict";
 
 const HL = { liste: null, stamm: null, ki: false, modell: "", p: null, plaene: {}, aktivPlan: null, erg: null, kern: null, t: null, eigene: {} };
-const HL_STATUS = ["Erfassung", "Prüfen", "Berechnet", "Geliefert", "Archiv"];
+const HL_STATUS = ["Unterlagen", "Erfassung", "Prüfen", "Berechnet", "Geliefert", "Abgeschlossen", "Archiv"];
+const HL_PHASEN = { unterlagen_fehlen: "Unterlagen fehlen", dateien_laden: "Anhänge werden geladen", bereit: "Bereit zum Auslesen", ergebnis_pruefen: "Ergebnis prüfen", abgeschlossen: "Ergebnis gesendet" };
 const HL_TYPEN_WAND = ["AW", "IW", "DA", "DE", "FB", "KW"];
 const HL_GEGEN_KURZ = { aussen: "außen", erdreich: "Erdreich", unbeheizt: "unbeheizt", beheizt: "beheizt", nachbar_wohnung: "Nachbarwhg.", nachbar_gebaeude: "Nachbarhaus" };
 const RICHTUNGEN = ["", "N", "NO", "O", "SO", "S", "SW", "W", "NW"];
@@ -38,16 +39,18 @@ function hlListe(el) {
     <div class="karte hl-block">
       <div class="reihe" style="align-items:center">
         <div style="flex:1"><b>Heizlast-Projekte</b><div class="meta">Grundriss hochladen, von Claude auslesen lassen, prüfen, rechnen. ${HL.ki ? `KI bereit (${esc(HL.modell)}).` : "Claude-Schlüssel fehlt noch: Räume von Hand anlegen oder das Beispiel laden."}</div></div>
+        <button class="btn" id="hl-agent">Agent</button>
         <button class="btn" id="hl-param">Rechenwerte</button>
         <button class="btn haupt" id="hl-neu">＋ Neues Projekt</button>
       </div>
       ${hlParameterGeprueft() ? "" : `<div class="hl-warn">Die Rechenwerte (Innentemperaturen, Zuschläge, Faktoren) sind noch nicht gegen deine Norm geprüft. Unter „Rechenwerte“ einmal durchgehen.</div>`}
     </div>
     <div class="liste" id="hl-liste">${HL.liste.map((p) => `
-      <div class="eintrag" data-id="${esc(p.id)}"><b>${esc(p.name)}</b> <span class="chip ${p.status === "Prüfen" ? "rot" : p.status === "Berechnet" ? "blau" : p.status === "Geliefert" ? "gruen" : ""}">${esc(p.status)}</span>
+      <div class="eintrag" data-id="${esc(p.id)}"><b>${esc(p.name)}</b> <span class="chip ${p.status === "Prüfen" ? "rot" : p.status === "Berechnet" ? "blau" : ["Geliefert", "Abgeschlossen"].includes(p.status) ? "gruen" : ""}">${esc(p.status)}</span>${p.phase ? ` <span class="chip ${p.phase === "ergebnis_pruefen" || p.phase === "bereit" ? "rot" : ""}" title="Projekt-Agent">🤖 ${esc(HL_PHASEN[p.phase] || p.phase)}</span>` : ""}
       <div class="meta">${esc([p.kunde, p.adresse].filter(Boolean).join(" · "))} · geändert ${esc(new Date(p.geaendert).toLocaleDateString("de-DE"))}</div></div>`).join("") || `<div class="a-leer">Noch keine Projekte.</div>`}</div>`;
   $("#hl-neu").onclick = hlNeu;
   $("#hl-param").onclick = hlParameterDialog;
+  $("#hl-agent").onclick = hlAgentEinstellungen;
   $("#hl-liste").onclick = async (e) => { const k = e.target.closest(".eintrag"); if (k) await hlOeffnen(k.dataset.id); };
 }
 
@@ -102,6 +105,7 @@ function hlProjektAnsicht(el) {
     <div class="hl-raster">
       <div class="karte hl-plan" id="hl-plan"></div>
       <div>
+        ${p.daten.agent ? `<div class="karte hl-block hl-agent" id="hl-agent-box"><p class="meta">Lade Agent …</p></div>` : ""}
         <details class="karte hl-block" id="hl-geb" ${p.daten.raeume && p.daten.raeume.length ? "" : "open"}><summary><b>Gebäude und Bauteile</b> <span class="meta">θ_e, Baujahr, U-Werte</span></summary><div id="hl-geb-inhalt"></div></details>
         <div class="karte hl-block" id="hl-ergebnis"></div>
         <div class="karte hl-block" id="hl-hinweise"></div>
@@ -121,6 +125,103 @@ function hlProjektAnsicht(el) {
   ]);
   $("#hl-raum-neu").onclick = () => { p.daten.raeume.push({ id: hlId("r"), name: "Neuer Raum", nutzung: "wohnen", beheizt: true, bauteile: [] }); hlRaeume(); hlRechnen(); hlSpeichern(); };
   hlPlan(); hlGebaeude(); hlRaeume(); hlRechnen();
+  if (p.daten.agent) hlAgentBox();
+}
+
+// ---------------------------------------------------------------------
+//  Projekt-Agent: Stand, Mailverlauf, Anhänge, Ergebnis senden
+// ---------------------------------------------------------------------
+async function hlAgentBox() {
+  const box = $("#hl-agent-box"); if (!box) return;
+  let a;
+  try { a = await api("/agent/projekt/" + encodeURIComponent(HL.p.id)); } catch (e) { box.innerHTML = `<p class="meta">Agent: ${esc(e.message)}</p>`; return; }
+  HL.agent = a;
+  const ag = a.agent || {};
+  const offen = a.anhaenge.filter((x) => x.status === "offen").length;
+  const rot = ["ergebnis_pruefen", "bereit"].includes(ag.phase);
+  box.innerHTML = `
+    <div class="reihe" style="align-items:center;gap:8px;flex-wrap:wrap">
+      <b>🤖 Projekt-Agent</b> <span class="chip ${rot ? "rot" : ag.phase === "abgeschlossen" ? "gruen" : ""}">${esc(a.phase_text || ag.phase)}</span>
+      <span class="meta">${esc(a.kunde_mail)}</span><span style="flex:1"></span>
+      <button class="btn klein" id="ag-pruefen" title="Ganzen Mailverlauf neu prüfen (1 KI-Prüfung)">Neu prüfen</button>
+      <button class="btn klein" id="ag-auslesen" ${HL.ki ? "" : "disabled title=\"Claude-Schlüssel fehlt\""}>Auslesen + rechnen</button>
+      <button class="btn klein ${ag.phase === "ergebnis_pruefen" ? "haupt" : ""}" id="ag-ergebnis" ${HL.p.ergebnis || HL.erg ? "" : "disabled title=\"Erst rechnen\""}>Ergebnis an Kunden …</button>
+    </div>
+    ${ag.zusammenfassung ? `<div class="meta" style="margin-top:4px">${esc(ag.zusammenfassung)}</div>` : ""}
+    ${ag.phase === "unterlagen_fehlen" && (ag.fehlt || []).length ? `<div class="hl-warn">Fehlt noch: ${esc(ag.fehlt.join(" · "))}<br><span class="meta">Die Rückfrage liegt als Entwurf unter <a href="#" id="ag-zu-anfragen">Anfragen</a>.</span></div>` : ""}
+    ${ag.phase === "bereit" && !HL.ki ? `<div class="hl-warn">Alles da. Zum automatischen Auslesen fehlt der Claude-Schlüssel, oder Räume von Hand anlegen.</div>` : ""}
+    ${ag.phase === "ergebnis_pruefen" ? `<div class="hl-warn">Bitte Räume, θ_e und U-Werte prüfen. Danach „Ergebnis an Kunden …“. Ohne deinen Klick geht nichts raus.</div>` : ""}
+    <div class="hl-agent-spalten">
+      <div><div class="meta"><b>Mails</b></div>${a.mails.map((m) => `<div class="hl-agent-zeile">${esc(String(m.eingang).slice(0, 10))} · ${esc(m.betreff)} <span class="chip">${esc(m.status)}</span></div>`).join("") || `<div class="meta">–</div>`}</div>
+      <div><div class="meta"><b>Anhänge</b>${offen ? ` (${offen} werden geladen)` : ""}</div>${a.anhaenge.map((x) => `<div class="hl-agent-zeile">${esc(x.name)} <span class="chip ${x.status === "fertig" ? "gruen" : x.status === "offen" ? "" : "rot"}">${esc(x.status)}</span>${x.fehler ? ` <span class="meta">${esc(x.fehler)}</span>` : ""}</div>`).join("") || `<div class="meta">keine</div>`}</div>
+    </div>
+    <details><summary class="meta">Verlauf</summary>${(ag.log || []).slice().reverse().map(([z, t]) => `<div class="hl-agent-zeile"><span class="meta">${esc(z)}</span> ${esc(t)}</div>`).join("")}</details>`;
+  const neu = async () => { await hlOeffnen(HL.p.id); };
+  $("#ag-pruefen").onclick = async (e) => { e.target.disabled = true; try { await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/pruefen", "POST", {}); toast("Neu geprüft"); await neu(); } catch (x) { toast(x.message); e.target.disabled = false; } };
+  $("#ag-auslesen").onclick = async (e) => {
+    if ((HL.p.daten.raeume || []).length && !confirm("Die vorhandenen Räume werden durch das neue Auslesen ersetzt. Weiter?")) return;
+    e.target.disabled = true; e.target.textContent = "Claude liest …";
+    try { const r = await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/auslesen", "POST", {}); if (r && r.ok === false) toast(r.fehler); await neu(); }
+    catch (x) { toast(x.message); e.target.disabled = false; e.target.textContent = "Auslesen + rechnen"; }
+  };
+  $("#ag-ergebnis").onclick = hlErgebnisDialog;
+  const zu = $("#ag-zu-anfragen"); if (zu) zu.onclick = (e) => { e.preventDefault(); geheZu("anfragen"); };
+}
+
+function hlDateiB64(f) {
+  return new Promise((ja, nein) => { const r = new FileReader(); r.onload = () => ja(String(r.result).split(",")[1]); r.onerror = nein; r.readAsDataURL(f); });
+}
+
+async function hlErgebnisDialog() {
+  await hlSpeichernJetzt();
+  await speichere(`/heizlast/${encodeURIComponent(HL.p.id)}/rechnen`, "POST", {});
+  const a = await api("/agent/projekt/" + encodeURIComponent(HL.p.id));
+  const w = a.entwurf;
+  const fehler = HL.erg ? HL.erg.hinweise.filter((h) => h.stufe === "fehler").length : 0;
+  dialog(`<h2>Ergebnis an den Kunden</h2>
+    ${fehler ? `<div class="hl-warn">Achtung: ${fehler} Angaben fehlen noch in der Berechnung (Prüfliste).</div>` : ""}
+    <div class="feld"><label>An</label><input id="eg-an" value="${esc(w.an)}"></div>
+    <div class="feld"><label>Betreff</label><input id="eg-betreff" value="${esc(w.betreff)}"></div>
+    <div class="feld"><label>Text</label><textarea id="eg-text" rows="11">${esc(w.text)}</textarea></div>
+    <label class="hl-haken"><input type="checkbox" id="eg-excel" checked> Excel-Tabelle anhängen</label>
+    <div class="feld"><label>Bericht als PDF anhängen (vorher „Bericht / PDF“ → Als PDF speichern)</label><input type="file" id="eg-pdf" accept="application/pdf" multiple></div>
+    <p class="meta">Gesendet wird von ${esc("info@heizlast-profi.de")} als Antwort im Mailverlauf des Kunden, mit Kopie in „Gesendet“.</p>
+    <div class="knoepfe"><button class="btn haupt" id="eg-senden">Jetzt senden</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    $("#eg-senden", hg).onclick = async (e) => {
+      const dateien = [];
+      for (const f of $("#eg-pdf", hg).files) dateien.push({ name: f.name, typ: f.type || "application/pdf", base64: await hlDateiB64(f) });
+      if (!dateien.length && !confirm("Ohne PDF-Bericht senden?")) return;
+      if (!confirm(`Ergebnis jetzt an ${$("#eg-an", hg).value} senden?`)) return;
+      e.target.disabled = true; e.target.textContent = "Sende …";
+      try {
+        await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/ergebnis", "POST", {
+          an: $("#eg-an", hg).value, betreff: $("#eg-betreff", hg).value, text: $("#eg-text", hg).value, excel: $("#eg-excel", hg).checked, dateien });
+        hg.remove(); toast("Ergebnis gesendet"); await hlOeffnen(HL.p.id);
+      } catch (x) { toast(x.message); e.target.disabled = false; e.target.textContent = "Jetzt senden"; }
+    };
+  });
+}
+
+async function hlAgentEinstellungen() {
+  const r = await api("/agent");
+  const e = r.einstellungen;
+  const haken = (id, an, text, hilfe) => `<label class="hl-haken"><input type="checkbox" id="${id}" ${an ? "checked" : ""}> ${text}</label>${hilfe ? `<div class="meta" style="margin:-2px 0 8px 24px">${hilfe}</div>` : ""}`;
+  dialog(`<h2>Projekt-Agent (heizlast-profi.de)</h2>
+    ${haken("ae-aktiv", e.aktiv, "Agent eingeschaltet", "Liest neue Mails an info@heizlast-profi.de mit, nur lesen, nichts wird markiert.")}
+    ${haken("ae-anlegen", e.projekt_anlegen, "Für passende Anfragen automatisch ein Heizlast-Projekt anlegen", "Anhänge (PDF, JPG, PNG) werden im Projekt gespeichert. Antworten des Kunden werden dem Projekt zugeordnet.")}
+    ${haken("ae-rueck", e.auto_senden.rueckfrage, "Rückfragen automatisch senden", "Aus: Rückfragen liegen als Entwurf unter „Anfragen“ und gehen erst nach deinem Klick raus. An: nur wenn die KI die Anfrage als passend erkannt hat.")}
+    <div class="meta" style="margin:0 0 10px 24px">Das Ergebnis geht nie automatisch raus: immer erst deine Prüfung, dann „Ergebnis an Kunden“.</div>
+    ${haken("ae-ki", e.ki_auslesen, "Pläne automatisch mit Claude auslesen und rechnen, sobald alles da ist", r.ki_bereit ? "" : "Der Claude-Schlüssel fehlt noch, bis dahin passiert hier nichts.")}
+    <div class="feld"><label>Höchstens automatische Auslesungen pro Tag (Kosten ca. 10–40 Cent je Plan)</label><input id="ae-max" inputmode="numeric" value="${esc(e.claude_max_tag)}"></div>
+    ${haken("ae-mo", e.mo_benachrichtigen, "Mir eine Mail schicken, wenn ein Ergebnis zur Prüfung bereitliegt", "Geht an die Freigabe-Adresse aus Anfragen → Regeln.")}
+    <div class="knoepfe"><button class="btn haupt" id="ae-ok">Speichern</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    $("#ae-ok", hg).onclick = async () => {
+      await speichere("/agent", "PUT", {
+        aktiv: $("#ae-aktiv", hg).checked, projekt_anlegen: $("#ae-anlegen", hg).checked, auto_senden: { rueckfrage: $("#ae-rueck", hg).checked },
+        ki_auslesen: $("#ae-ki", hg).checked, claude_max_tag: Number($("#ae-max", hg).value) || 0, mo_benachrichtigen: $("#ae-mo", hg).checked });
+      hg.remove(); toast("Agent-Einstellungen gespeichert");
+    };
+  });
 }
 const hlId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
