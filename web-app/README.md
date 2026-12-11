@@ -87,6 +87,20 @@ Unter **⋯ → Rechenwerte** stehen alle Zahlen, mit denen gerechnet wird (Inne
 
 Tests: `cd web-app && npm test`
 
+## Kostenlose Bilderkennung (`src/heizlast/erfassen-frei.js`)
+
+Statt Claude kann ein kostenloses Bildmodell aus Cloudflare Workers AI die Grundrisse lesen
+(Standard: Llama 4 Scout, wählbar Mistral Small 3.1 und Qwen 3.8). Einstellung im Reiter Heizlast unter
+„Bilderkennung“: Automatisch (Claude, sobald ein Schlüssel da ist, sonst kostenlos), Claude oder Kostenlos.
+
+- Workers AI liest nur Bilder. In der Web-App wandelt der Browser PDFs (pdf.js) und große Fotos in JPG um (max. 2000 px).
+  Der Agent ohne Browser nimmt Fotos direkt und zieht eingescannte Bilder aus PDFs; CAD-PDFs startet Mo in der App.
+- Ein Aufruf je Bild, Antwort wird in dieselbe Form wie bei Claude gebracht (Prüfansicht und Rechenkern unverändert).
+- Kosten: nur Neuronen aus dem Tageskontingent (10.000/Tag frei, geteilt mit Anfragen-Prüfung und KI-Noten).
+- „Probelauf mit Musterplan“: liest den erfundenen Plan `public/heizlast-test/testplan-eg.png` und vergleicht mit
+  `wahrheit.json` (Räume, Flächen, Maße, Außenwände, Fenster). Neu bauen: `node test/vision/plan-bauen.mjs`.
+  Dasselbe per GitHub Actions: Workflow „Heizlast – kostenlose Bilderkennung testen“ (braucht CF_ACCOUNT_ID + CF_AI_TOKEN).
+
 ## Projekt-Agent für Heizlast-Anfragen (`src/agent.js`)
 
 Verbindet die Reiter Anfragen und Heizlast zu einem Ablauf für info@heizlast-profi.de:

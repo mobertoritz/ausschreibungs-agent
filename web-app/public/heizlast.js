@@ -1,6 +1,6 @@
 // =====================================================================
 //  Auftragsmanager – Reiter "Heizlast"
-//  Grundriss hochladen → Claude liest Räume, Maße, Fenster aus → Mo prüft
+//  Grundriss hochladen → KI (Claude oder kostenloses Modell) liest Räume, Maße, Fenster aus → Mo prüft
 //  hier (Plan links, Raumliste rechts) → fester Rechenkern rechnet die
 //  raumweise Norm-Heizlast → Bericht (Drucken/PDF) und Excel.
 //  Server-Teil: src/heizlast/ (Rechenkern läuft zusätzlich live im Browser)
@@ -19,7 +19,7 @@ const hlF = (x, n = 2) => (x == null || x === "" ? "" : Number(x).toLocaleString
 
 async function hlLaden() {
   const r = await api("/heizlast");
-  HL.liste = r.projekte; HL.ki = r.ki_bereit; HL.modell = r.modell; HL.eigene = r.parameter || {};
+  HL.liste = r.projekte; HL.ki = r.ki_bereit; HL.modell = r.modell; HL.kiInfo = r.ki || {}; HL.eigene = r.parameter || {};
   if (!HL.stamm) HL.stamm = await api("/heizlast/stammdaten");
   if (!HL.kern) {
     try { HL.kern = await import("/heizlast-kern/rechnen.js"); } catch (e) { HL.kern = null; } // Fallback: Server rechnet
@@ -38,7 +38,8 @@ function hlListe(el) {
   el.innerHTML = `
     <div class="karte hl-block">
       <div class="reihe" style="align-items:center">
-        <div style="flex:1"><b>Heizlast-Projekte</b><div class="meta">Grundriss hochladen, von Claude auslesen lassen, prüfen, rechnen. ${HL.ki ? `KI bereit (${esc(HL.modell)}).` : "Claude-Schlüssel fehlt noch: Räume von Hand anlegen oder das Beispiel laden."}</div></div>
+        <div style="flex:1"><b>Heizlast-Projekte</b><div class="meta">Grundriss hochladen, von der KI auslesen lassen, prüfen, rechnen. ${HL.ki ? `Bilderkennung: ${esc(HL.modell)}.` : "Keine Bilderkennung bereit: Räume von Hand anlegen oder das Beispiel laden."}</div></div>
+        <button class="btn" id="hl-kiwahl" title="Claude oder kostenloses Modell">Bilderkennung</button>
         <button class="btn" id="hl-agent">Agent</button>
         <button class="btn" id="hl-param">Rechenwerte</button>
         <button class="btn haupt" id="hl-neu">＋ Neues Projekt</button>
@@ -51,6 +52,7 @@ function hlListe(el) {
   $("#hl-neu").onclick = hlNeu;
   $("#hl-param").onclick = hlParameterDialog;
   $("#hl-agent").onclick = hlAgentEinstellungen;
+  $("#hl-kiwahl").onclick = hlKiWahl;
   $("#hl-liste").onclick = async (e) => { const k = e.target.closest(".eintrag"); if (k) await hlOeffnen(k.dataset.id); };
 }
 
@@ -96,7 +98,7 @@ function hlProjektAnsicht(el) {
       <select data-feld="status">${HL_STATUS.map((s) => `<option ${s === p.status ? "selected" : ""}>${s}</option>`).join("")}</select>
       <span class="gespeichert" id="hl-gesp"></span>
       <span style="flex:1"></span>
-      <button class="btn" id="hl-ki" title="${HL.ki ? "Claude liest Räume, Maße und Fenster aus dem Plan" : "Erst den Claude-Schlüssel im Worker hinterlegen"}" ${HL.ki ? "" : "disabled"}>✨ Mit KI auslesen</button>
+      <button class="btn" id="hl-ki" title="${HL.ki ? `${esc(HL.modell)} liest Räume, Maße und Fenster aus dem Plan` : "Keine Bilderkennung bereit"}" ${HL.ki ? "" : "disabled"}>✨ Mit KI auslesen</button>
       <button class="btn" id="hl-bsp" title="Erfundenes Beispielhaus laden (ohne KI)">Beispiel laden</button>
       <button class="btn" id="hl-bericht">Bericht / PDF</button>
       <button class="btn" id="hl-excel">Excel</button>
@@ -144,12 +146,12 @@ async function hlAgentBox() {
       <b>🤖 Projekt-Agent</b> <span class="chip ${rot ? "rot" : ag.phase === "abgeschlossen" ? "gruen" : ""}">${esc(a.phase_text || ag.phase)}</span>
       <span class="meta">${esc(a.kunde_mail)}</span><span style="flex:1"></span>
       <button class="btn klein" id="ag-pruefen" title="Ganzen Mailverlauf neu prüfen (1 KI-Prüfung)">Neu prüfen</button>
-      <button class="btn klein" id="ag-auslesen" ${HL.ki ? "" : "disabled title=\"Claude-Schlüssel fehlt\""}>Auslesen + rechnen</button>
+      <button class="btn klein" id="ag-auslesen" ${HL.ki ? "" : "disabled title=\"Keine Bilderkennung bereit\""}>Auslesen + rechnen</button>
       <button class="btn klein ${ag.phase === "ergebnis_pruefen" ? "haupt" : ""}" id="ag-ergebnis" ${HL.p.ergebnis || HL.erg ? "" : "disabled title=\"Erst rechnen\""}>Ergebnis an Kunden …</button>
     </div>
     ${ag.zusammenfassung ? `<div class="meta" style="margin-top:4px">${esc(ag.zusammenfassung)}</div>` : ""}
     ${ag.phase === "unterlagen_fehlen" && (ag.fehlt || []).length ? `<div class="hl-warn">Fehlt noch: ${esc(ag.fehlt.join(" · "))}<br><span class="meta">Die Rückfrage liegt als Entwurf unter <a href="#" id="ag-zu-anfragen">Anfragen</a>.</span></div>` : ""}
-    ${ag.phase === "bereit" && !HL.ki ? `<div class="hl-warn">Alles da. Zum automatischen Auslesen fehlt der Claude-Schlüssel, oder Räume von Hand anlegen.</div>` : ""}
+    ${ag.phase === "bereit" && !HL.ki ? `<div class="hl-warn">Alles da. Keine Bilderkennung bereit: Räume von Hand anlegen.</div>` : ""}
     ${ag.phase === "ergebnis_pruefen" ? `<div class="hl-warn">Bitte Räume, θ_e und U-Werte prüfen. Danach „Ergebnis an Kunden …“. Ohne deinen Klick geht nichts raus.</div>` : ""}
     <div class="hl-agent-spalten">
       <div><div class="meta"><b>Mails</b></div>${a.mails.map((m) => `<div class="hl-agent-zeile">${esc(String(m.eingang).slice(0, 10))} · ${esc(m.betreff)} <span class="chip">${esc(m.status)}</span></div>`).join("") || `<div class="meta">–</div>`}</div>
@@ -160,8 +162,10 @@ async function hlAgentBox() {
   $("#ag-pruefen").onclick = async (e) => { e.target.disabled = true; try { await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/pruefen", "POST", {}); toast("Neu geprüft"); await neu(); } catch (x) { toast(x.message); e.target.disabled = false; } };
   $("#ag-auslesen").onclick = async (e) => {
     if ((HL.p.daten.raeume || []).length && !confirm("Die vorhandenen Räume werden durch das neue Auslesen ersetzt. Weiter?")) return;
-    e.target.disabled = true; e.target.textContent = "Claude liest …";
-    try { const r = await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/auslesen", "POST", {}); if (r && r.ok === false) toast(r.fehler); await neu(); }
+    e.target.disabled = true; e.target.textContent = "KI liest …";
+    try {
+      const bilder = HL.kiInfo.art === "frei" ? await hlPlanBilder((t) => { e.target.textContent = t.slice(0, 40); }) : [];
+      const r = await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/auslesen", "POST", { bilder }); if (r && r.ok === false) toast(r.fehler); await neu(); }
     catch (x) { toast(x.message); e.target.disabled = false; e.target.textContent = "Auslesen + rechnen"; }
   };
   $("#ag-ergebnis").onclick = hlErgebnisDialog;
@@ -211,8 +215,8 @@ async function hlAgentEinstellungen() {
     ${haken("ae-anlegen", e.projekt_anlegen, "Für passende Anfragen automatisch ein Heizlast-Projekt anlegen", "Anhänge (PDF, JPG, PNG) werden im Projekt gespeichert. Antworten des Kunden werden dem Projekt zugeordnet.")}
     ${haken("ae-rueck", e.auto_senden.rueckfrage, "Rückfragen automatisch senden", "Aus: Rückfragen liegen als Entwurf unter „Anfragen“ und gehen erst nach deinem Klick raus. An: nur wenn die KI die Anfrage als passend erkannt hat.")}
     <div class="meta" style="margin:0 0 10px 24px">Das Ergebnis geht nie automatisch raus: immer erst deine Prüfung, dann „Ergebnis an Kunden“.</div>
-    ${haken("ae-ki", e.ki_auslesen, "Pläne automatisch mit Claude auslesen und rechnen, sobald alles da ist", r.ki_bereit ? "" : "Der Claude-Schlüssel fehlt noch, bis dahin passiert hier nichts.")}
-    <div class="feld"><label>Höchstens automatische Auslesungen pro Tag (Kosten ca. 10–40 Cent je Plan)</label><input id="ae-max" inputmode="numeric" value="${esc(e.claude_max_tag)}"></div>
+    ${haken("ae-ki", e.ki_auslesen, `Pläne automatisch auslesen und rechnen, sobald alles da ist (${esc((r.ki && r.ki.name) || "KI")})`, r.ki && r.ki.art === "frei" ? "Kostenloses Modell: liest nur Bilder und eingescannte PDFs. CAD-PDFs bitte im Projekt mit „Mit KI auslesen“ starten, dann wandelt der Browser sie um." : r.ki_bereit ? "" : "Keine Bilderkennung bereit, bis dahin passiert hier nichts.")}
+    <div class="feld"><label>Höchstens automatische Auslesungen pro Tag (Claude ca. 10–40 Cent je Plan, kostenloses Modell verbraucht Tageskontingent)</label><input id="ae-max" inputmode="numeric" value="${esc(e.claude_max_tag)}"></div>
     ${haken("ae-mo", e.mo_benachrichtigen, "Mir eine Mail schicken, wenn ein Ergebnis zur Prüfung bereitliegt", "Geht an die Freigabe-Adresse aus Anfragen → Regeln.")}
     <div class="knoepfe"><button class="btn haupt" id="ae-ok">Speichern</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
     $("#ae-ok", hg).onclick = async () => {
@@ -307,22 +311,90 @@ async function hlBildVerkleinern(f) {
 async function hlKi() {
   const p = HL.p;
   if (!p.dateien.length) return toast("Erst einen Grundriss hochladen.");
-  dialog(`<h2>Grundriss mit Claude auslesen</h2>
-    <p>Claude liest Räume, Raumstempel, Maße, Fenster und Nachbarräume aus ${p.dateien.length === 1 ? "dem Plan" : `den ${p.dateien.length} Plänen`}. Gerechnet wird danach vom festen Programm. Kosten: etwa 10–40 Cent je Durchlauf.</p>
+  const frei = HL.kiInfo.art === "frei";
+  dialog(`<h2>Grundriss mit ${esc(HL.modell)} auslesen</h2>
+    <p>Die KI liest Räume, Raumstempel, Maße, Fenster und Nachbarräume aus ${p.dateien.length === 1 ? "dem Plan" : `den ${p.dateien.length} Plänen`}. Gerechnet wird danach vom festen Programm. ${frei ? "Kostenloses Modell (Test): kostet nichts, verbraucht aber Tageskontingent und ist ungenauer als Claude. Bitte alles prüfen." : "Kosten: etwa 10–40 Cent je Durchlauf."}</p>
     ${p.daten.raeume.length ? `<p class="hl-warn">Die aktuelle Raumliste (${p.daten.raeume.length} Räume) wird dabei ersetzt.</p>` : ""}
     <div class="feld"><label>Hinweis an die KI (optional)</label><textarea id="ki-hinweis" placeholder="z. B. Keller unbeheizt, Treppenhaus gehört zur Wohnung, Seite 2 ist das OG"></textarea></div>
     <div class="knoepfe"><button class="btn haupt" id="ki-los">Auslesen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
     $("#ki-los", hg).onclick = async () => {
       const hinweis = $("#ki-hinweis", hg).value;
-      hg.innerHTML = `<div class="dialog"><h2>Claude liest den Plan …</h2><p class="laden">Das dauert meist 1 bis 3 Minuten. Fenster offen lassen.</p></div>`;
+      hg.innerHTML = `<div class="dialog"><h2>${esc(HL.modell)} liest den Plan …</h2><p class="laden" id="ki-stand">${frei ? "Pläne werden vorbereitet …" : "Das dauert meist 1 bis 3 Minuten. Fenster offen lassen."}</p></div>`;
       try {
         await hlSpeichernJetzt();
-        HL.p = await api(`/heizlast/${encodeURIComponent(p.id)}/erfassen`, "POST", { hinweis });
+        const bilder = frei ? await hlPlanBilder((t) => { const x = $("#ki-stand", hg); if (x) x.textContent = t; }) : [];
+        HL.p = await api(`/heizlast/${encodeURIComponent(p.id)}/erfassen`, "POST", { hinweis, bilder });
         hg.remove(); toast("Fertig. Bitte alle orange markierten Werte prüfen.", 5000); inhalt();
       } catch (e) { hg.remove(); toast("KI-Auslesen fehlgeschlagen: " + e.message, 8000); }
     };
   });
 }
+// Für das kostenlose Modell: alle Pläne als JPG-Bilder (PDF-Seiten über pdf.js, Fotos verkleinert)
+const HL_BILD_MAX = 2000;
+async function hlPlanBilder(stand) {
+  const bilder = [];
+  for (const d of HL.p.dateien) {
+    stand(`Bereite ${d.name} vor …`);
+    let b64 = "";
+    for (let i = 0; i < d.teile; i++) b64 += (await api(`/heizlast/datei/${encodeURIComponent(d.id)}/${i}`)).daten;
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (d.typ === "application/pdf") {
+      const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+      const doc = await pdfjs.getDocument({ data: bytes }).promise;
+      for (let n = 1; n <= Math.min(doc.numPages, 6); n++) {
+        const seite = await doc.getPage(n);
+        const v0 = seite.getViewport({ scale: 1 });
+        const v = seite.getViewport({ scale: HL_BILD_MAX / Math.max(v0.width, v0.height) });
+        const c = document.createElement("canvas"); c.width = Math.round(v.width); c.height = Math.round(v.height);
+        const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+        await seite.render({ canvasContext: ctx, viewport: v }).promise;
+        bilder.push({ name: `${d.name} – Seite ${n}`, typ: "image/jpeg", daten: c.toDataURL("image/jpeg", 0.85).split(",")[1] });
+      }
+    } else {
+      const bmp = await createImageBitmap(new Blob([bytes], { type: d.typ }));
+      const f = Math.min(1, HL_BILD_MAX / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas"); c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f);
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      bilder.push({ name: d.name, typ: "image/jpeg", daten: c.toDataURL("image/jpeg", 0.85).split(",")[1] });
+    }
+  }
+  stand(`${bilder.length} Bild(er) an ${HL.modell} geschickt. Das dauert meist 1 bis 2 Minuten …`);
+  return bilder;
+}
+
+// Bilderkennung wählen: automatisch / Claude / kostenlos
+async function hlKiWahl() {
+  const k = HL.kiInfo || {};
+  const modelle = k.modelle_frei || {};
+  const radio = (w, text, hilfe) => `<label class="hl-haken"><input type="radio" name="kiq" value="${w}" ${k.quelle === w ? "checked" : ""}> ${text}</label><div class="meta" style="margin:-2px 0 8px 24px">${hilfe}</div>`;
+  dialog(`<h2>Bilderkennung für Grundrisse</h2>
+    ${radio("auto", "Automatisch", "Claude, sobald ein Claude-Schlüssel hinterlegt ist, sonst das kostenlose Modell.")}
+    ${radio("claude", "Claude", k.claude_bereit ? "Beste Qualität, etwa 10–40 Cent je Plan." : "Claude-Schlüssel fehlt noch.")}
+    ${radio("frei", "Kostenloses Modell (Test)", "Läuft über Cloudflare Workers AI, verbraucht Tageskontingent (10.000 Neuronen, geteilt mit der Anfragen-Prüfung). Ungenauer: alles prüfen.")}
+    <div class="feld"><label>Kostenloses Modell</label><select id="ki-mf">${Object.entries(modelle).map(([id, n]) => `<option value="${esc(id)}" ${id === k.modell_frei ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+    <div class="meta">Probelauf: Das gewählte kostenlose Modell liest einen erfundenen Musterplan (7 Räume, 10 Fenster/Türen) mit bekannter Lösung. <a href="/heizlast-test/testplan-eg.png" target="_blank">Musterplan ansehen</a></div>
+    <div id="ki-test-erg"></div>
+    <div class="knoepfe"><button class="btn haupt" id="ki-ok">Speichern</button><button class="btn" id="ki-test">Probelauf mit Musterplan</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    $("#ki-test", hg).onclick = async (ev) => {
+      const box = $("#ki-test-erg", hg); ev.target.disabled = true;
+      box.innerHTML = `<p class="laden">Modell liest den Musterplan, meist 20–90 Sekunden …</p>`;
+      try {
+        const r = await api("/heizlast/ki/test", "POST", { modell: $("#ki-mf", hg).value });
+        box.innerHTML = `<div class="karte" style="margin:8px 0"><b>${esc(r.name)}: ${r.gesamt} % richtig</b> <span class="meta">(${r.sekunden} s)</span><div class="meta">${esc(r.kurz)}</div>${r.details.length ? `<details><summary class="meta">Fehler (${r.details.length})</summary>${r.details.map((d) => `<div class="meta">${esc(d)}</div>`).join("")}</details>` : ""}</div>`;
+      } catch (x) { box.innerHTML = `<div class="hl-warn">Probelauf fehlgeschlagen: ${esc(x.message)}</div>`; }
+      ev.target.disabled = false;
+    };
+    $("#ki-ok", hg).onclick = async () => {
+      const q = hg.querySelector("input[name=kiq]:checked");
+      const r = await speichere("/heizlast/ki", "PUT", { quelle: q ? q.value : "auto", modell_frei: $("#ki-mf", hg).value });
+      HL.kiInfo = r; HL.ki = r.bereit; HL.modell = r.name;
+      hg.remove(); toast(`Bilderkennung: ${r.name}`); inhalt();
+    };
+  });
+}
+
 async function hlBeispiel() {
   if (HL.p.daten.raeume.length && !confirm("Beispielhaus laden? Raumliste und Gebäudedaten werden ersetzt.")) return;
   await hlSpeichernJetzt();

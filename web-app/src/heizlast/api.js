@@ -6,6 +6,8 @@
 import { berechne, pruefeErfassung, BAUTEIL_TYPEN, GEGEN, NUTZUNGEN } from "./rechnen.js";
 import { PARAMETER_STANDARD, ZU_PRUEFEN, U_PAUSCHAL, BAUALTER } from "./parameter.js";
 import { grundrissAuslesen, entwurfAusErfassung, KATALOG_STANDARD, MODELL } from "./erfassen.js";
+import { grundrissAuslesenFrei, FREIE_MODELLE, FREI_STANDARD } from "./erfassen-frei.js";
+import { bewerten } from "./vision-test.js";
 import { BEISPIEL_ERFASSUNG, BEISPIEL_GEBAEUDE } from "./beispiel.js";
 import { xlsx } from "./xlsx.js";
 
@@ -25,6 +27,34 @@ const neueId = () => "h" + Date.now().toString(36) + Math.random().toString(36).
 async function eigeneParameter(env) {
   const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='heizlast_parameter'").first();
   try { return r && r.wert ? JSON.parse(r.wert) : {}; } catch (e) { return {}; }
+}
+
+// Welche Bilderkennung? Einstellung heizlast_ki: { quelle: auto|claude|frei, modell_frei }
+// auto = Claude, wenn ein Schlüssel da ist, sonst das kostenlose Modell.
+export async function kiEinst(env) {
+  const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='heizlast_ki'").first();
+  let e = {};
+  try { e = r && r.wert ? JSON.parse(r.wert) : {}; } catch (x) { e = {}; }
+  const quelle = ["auto", "claude", "frei"].includes(e.quelle) ? e.quelle : "auto";
+  const modell_frei = FREIE_MODELLE[e.modell_frei] ? e.modell_frei : FREI_STANDARD;
+  const claude = !!env.ANTHROPIC_API_KEY, frei = !!env.AI;
+  let art = quelle === "frei" || (quelle === "auto" && !claude) ? "frei" : "claude";
+  if (art === "frei" && !frei) art = "claude";
+  const bereit = art === "claude" ? claude : frei;
+  return { quelle, modell_frei, art, bereit, claude_bereit: claude, frei_bereit: frei,
+    modell: art === "claude" ? MODELL : modell_frei, name: art === "claude" ? "Claude" : FREIE_MODELLE[modell_frei], modelle_frei: FREIE_MODELLE };
+}
+
+// Pläne auslesen mit der eingestellten KI. bilder = im Browser aus PDFs erzeugte Seitenbilder (optional)
+export async function planAuslesen(env, dateien, vorgaben, bilder = []) {
+  const k = await kiEinst(env);
+  if (k.art === "frei") {
+    const ai = (modell, eingabe) => env.AI.run(modell, eingabe);
+    // Hat der Browser die Pläne schon in passende Bilder umgewandelt, nur diese nehmen
+    const liste = bilder.length ? bilder : dateien;
+    return grundrissAuslesenFrei(ai, k.modell_frei, liste, vorgaben);
+  }
+  return grundrissAuslesen(env, dateien, vorgaben);
 }
 
 async function projektLaden(env, id) {
@@ -64,7 +94,28 @@ export async function heizlastApi(env, pfad, m, body) {
   if (pfad === "/heizlast" && m === "GET") {
     const liste = (await env.DB.prepare(`SELECT id, name, kunde, adresse, status, anfrage_id, angelegt, geaendert,
         json_extract(daten, '$.agent.phase') AS phase FROM heizlast_projekte ORDER BY geaendert DESC`).all()).results;
-    return { projekte: liste, ki_bereit: !!env.ANTHROPIC_API_KEY, modell: MODELL, parameter: await eigeneParameter(env) };
+    const k = await kiEinst(env);
+    return { projekte: liste, ki_bereit: k.bereit, modell: k.name, ki: k, parameter: await eigeneParameter(env) };
+  }
+  if (pfad === "/heizlast/ki/test" && m === "POST") {
+    // Erfundener Testplan (public/heizlast-test) mit bekannter Lösung: zeigt, wie gut ein Modell abliest
+    if (!env.AI) throw new Error("Workers AI ist nicht verbunden.");
+    const modell = FREIE_MODELLE[body.modell] ? body.modell : FREI_STANDARD;
+    const holen = (d) => env.ASSETS.fetch(new Request("https://intern/heizlast-test/" + d));
+    const wahrheit = await (await holen("wahrheit.json")).json();
+    const bytes = new Uint8Array(await (await holen("testplan-eg.png")).arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const t0 = Date.now();
+    const r = await grundrissAuslesenFrei((mm, e) => env.AI.run(mm, e), modell, [{ name: "testplan-eg.png", typ: "image/png", daten: btoa(bin) }], { hinweis: "Keller unbeheizt" });
+    const z = bewerten(r.daten, wahrheit);
+    return { modell, name: FREIE_MODELLE[modell], sekunden: Math.round((Date.now() - t0) / 1000), verbrauch: r.verbrauch, gesamt: z.gesamt, kurz: z.kurz, details: z.details };
+  }
+  if (pfad === "/heizlast/ki" && m === "PUT") {
+    const neu = { quelle: ["auto", "claude", "frei"].includes(body.quelle) ? body.quelle : "auto",
+      modell_frei: FREIE_MODELLE[body.modell_frei] ? body.modell_frei : FREI_STANDARD };
+    await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('heizlast_ki', ?)").bind(JSON.stringify(neu)).run();
+    return kiEinst(env);
   }
   if (pfad === "/heizlast/stammdaten" && m === "GET") {
     return { standard: PARAMETER_STANDARD, zu_pruefen: ZU_PRUEFEN, eigene: await eigeneParameter(env),
@@ -142,7 +193,8 @@ export async function heizlastApi(env, pfad, m, body) {
     const dateien = [];
     for (const d of ids) dateien.push(await dateiInhalt(env, d));
     const g = p.daten.gebaeude || {};
-    const ki = await grundrissAuslesen(env, dateien, { baujahr: g.baujahr, hinweis: body.hinweis || "" });
+    const bilder = (Array.isArray(body.bilder) ? body.bilder : []).filter((b) => b && /^image\/(png|jpeg)$/.test(b.typ) && typeof b.daten === "string").slice(0, 8);
+    const ki = await planAuslesen(env, dateien, { baujahr: g.baujahr, hinweis: body.hinweis || "" }, bilder);
     return uebernehmen(env, p, ki.daten, { modell: ki.modell, verbrauch: ki.verbrauch, dateien: dateien.map((d) => d.name) });
   }
   if (aktion === "beispiel" && m === "POST") {

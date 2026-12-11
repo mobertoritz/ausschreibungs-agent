@@ -1,0 +1,151 @@
+{
+ "hinweis": "Erfundener Testplan, keine Kundendaten",
+ "raumhoehe": 2.5,
+ "raeume": [
+  {
+   "name": "Küche",
+   "nutzung": "kueche",
+   "flaeche": 11.2,
+   "laenge": 3.5,
+   "breite": 3.2,
+   "aussen": [
+    "N",
+    "W"
+   ],
+   "fenster": [
+    {
+     "richtung": "N",
+     "breite": 1.26,
+     "hoehe": 1.385
+    },
+    {
+     "richtung": "W",
+     "breite": 1.01,
+     "hoehe": 1.385
+    }
+   ],
+   "tueren": []
+  },
+  {
+   "name": "Wohnen/Essen",
+   "nutzung": "wohnen",
+   "flaeche": 15.59,
+   "laenge": 3.5,
+   "breite": 4.455,
+   "aussen": [
+    "W",
+    "S"
+   ],
+   "fenster": [
+    {
+     "richtung": "W",
+     "breite": 2.01,
+     "hoehe": 2.135
+    },
+    {
+     "richtung": "S",
+     "breite": 1.76,
+     "hoehe": 1.385
+    }
+   ],
+   "tueren": []
+  },
+  {
+   "name": "Flur",
+   "nutzung": "flur",
+   "flaeche": 9.12,
+   "laenge": 1.6,
+   "breite": 5.7,
+   "aussen": [
+    "N"
+   ],
+   "fenster": [],
+   "tueren": [
+    {
+     "richtung": "N",
+     "breite": 1.01,
+     "hoehe": 2.135
+    }
+   ]
+  },
+  {
+   "name": "WC",
+   "nutzung": "wc",
+   "flaeche": 3.13,
+   "laenge": 1.6,
+   "breite": 1.955,
+   "aussen": [
+    "S"
+   ],
+   "fenster": [
+    {
+     "richtung": "S",
+     "breite": 0.635,
+     "hoehe": 0.76
+    }
+   ],
+   "tueren": []
+  },
+  {
+   "name": "Schlafen",
+   "nutzung": "schlafen",
+   "flaeche": 15.37,
+   "laenge": 3.94,
+   "breite": 3.9,
+   "aussen": [
+    "N",
+    "O"
+   ],
+   "fenster": [
+    {
+     "richtung": "N",
+     "breite": 1.51,
+     "hoehe": 1.385
+    },
+    {
+     "richtung": "O",
+     "breite": 1.01,
+     "hoehe": 1.385
+    }
+   ],
+   "tueren": []
+  },
+  {
+   "name": "Bad",
+   "nutzung": "bad",
+   "flaeche": 8.26,
+   "laenge": 2.2,
+   "breite": 3.755,
+   "aussen": [
+    "S"
+   ],
+   "fenster": [
+    {
+     "richtung": "S",
+     "breite": 0.885,
+     "hoehe": 1.01
+    }
+   ],
+   "tueren": []
+  },
+  {
+   "name": "HWR",
+   "nutzung": "hauswirtschaft",
+   "flaeche": 6.1,
+   "laenge": 1.625,
+   "breite": 3.755,
+   "aussen": [
+    "S",
+    "O"
+   ],
+   "fenster": [
+    {
+     "richtung": "O",
+     "breite": 0.76,
+     "hoehe": 1.01
+    }
+   ],
+   "tueren": []
+  }
+ ]
+}

@@ -130,8 +130,10 @@ test("Anfrage mit Grundriss → Projekt, Anhang geladen, Antwort zugeordnet, dan
   assert.deepEqual(info.agent.fehlt, []);
   const p = await DB.prepare("SELECT * FROM heizlast_projekte").first();
   assert.equal(JSON.parse(p.daten).gebaeude.baujahr, 1965);
-  // Ohne Schlüssel wird nicht ausgelesen, nichts wurde gesendet
+  // Ohne Claude-Schlüssel nimmt der Agent das kostenlose Modell. Das liest keine
+  // Vektor-PDFs (der Browser wandelt sie um), also Fehlversuch mit Hinweis; nichts gesendet.
   const s = await agentSchritt(env, verbinde);
-  assert.equal(s.ausgelesen.grund, "kein Schlüssel");
+  assert.equal(s.ausgelesen.ok, false);
+  assert.match(s.ausgelesen.fehler, /PDF/);
   assert.equal((await DB.prepare("SELECT COUNT(*) AS n FROM anfragen WHERE status='Gesendet'").first()).n, 0);
 });
