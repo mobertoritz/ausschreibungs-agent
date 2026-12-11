@@ -20,6 +20,8 @@ import {
 import { Imap, smtpSenden, baueMail, binAus } from "./post.js";
 import { KATALOG_STANDARD } from "./heizlast/erfassen.js";
 import { heizlastUebernehmen, heizlastRechnen, excelDatei, kiEinst, planAuslesen } from "./heizlast/api.js";
+import { ordnerVormerken, vorschauZuPdfs } from "./drive.js";
+import { kundenAngaben, dateiLinks, fremdeLinks, eigenerText } from "./kundendaten.js";
 
 export const AGENT_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS agent_anhaenge (id TEXT PRIMARY KEY, projekt_id TEXT DEFAULT '', anfrage_id TEXT DEFAULT '',
@@ -54,6 +56,10 @@ export const PHASEN = {
 };
 
 const PLAN_TYPEN = /^(application\/pdf|image\/(png|jpeg|jpg|webp|gif))$/;
+const PLAN_SQL = "typ IN ('application/pdf','image/png','image/jpeg','image/webp','image/gif')";
+// Diese Anhänge braucht niemand (Signaturen, Kalendereinträge, Visitenkarten, Outlook-Hülle)
+const UNNOETIG = /(pkcs7|signature|calendar|vcard|ms-tnef|x-vcard)/i;
+const UNNOETIG_NAME = /\.(p7s|ics|vcf|dat)$/i;
 const MAX_ANHANG = 15 * 1024 * 1024;   // dekodiert
 const MIN_BILD = 25 * 1024;            // kleinere Bilder sind meist Logos oder Signaturen
 const STUECK = 300_000;                // Base64-Zeichen je Abruf (klein, damit die Rechenzeit im Gratis-Tarif reicht)
@@ -122,7 +128,9 @@ export async function anhaengeVormerken(env, { anfrage_id, projekt_id, postfach:
     }
     let status = "offen", fehler = "";
     const dekodiert = t.kodierung === "base64" ? Math.floor(t.groesse * 0.74) : t.groesse;
-    if (!PLAN_TYPEN.test(typ)) { status = "übersprungen"; fehler = "Dateityp wird nicht ausgelesen (nur PDF, JPG, PNG)"; }
+    // Andere Dateien (Word, Excel, HEIC-Fotos, DWG …) werden auch geladen, aber nur für die Ablage
+    // im Google-Drive-Ordner des Projekts, nicht zum Auslesen.
+    if (UNNOETIG.test(typ) || UNNOETIG_NAME.test(String(t.name))) { status = "übersprungen"; fehler = "Signatur/Kalender/Visitenkarte"; }
     else if (t.kodierung !== "base64") { status = "übersprungen"; fehler = "Kodierung " + t.kodierung; }
     else if (dekodiert > MAX_ANHANG) { status = "übersprungen"; fehler = "größer als 15 MB"; }
     else if (typ.startsWith("image/") && dekodiert < MIN_BILD) { status = "übersprungen"; fehler = "kleines Bild (Logo/Signatur)"; }
@@ -177,7 +185,39 @@ async function projektAusAnfrage(env, a, pr) {
     env.DB.prepare("UPDATE agent_anhaenge SET projekt_id=? WHERE anfrage_id=?").bind(id, a.id),
   ]);
   await mailIdMerken(env, a.message_id, id);
+  await ordnerVormerken(env, id).catch(() => {});
+  await kundendatenUebernehmen(env, id).catch((e) => console.log("Kundendaten:", e.message));
   return id;
+}
+
+// Name, Anschrift, Telefon, Gebäudetyp und fremde Download-Links aus allen Kundenmails des Projekts
+// (fester Code). Füllt nur leere Felder, was Mo eingetragen hat, bleibt.
+export async function kundendatenUebernehmen(env, pid) {
+  const p = await projekt(env, pid);
+  if (!p) return;
+  const mails = (await env.DB.prepare("SELECT text, von_mail, von_name FROM anfragen WHERE projekt_id=? AND quelle<>'agent' ORDER BY eingang").bind(pid).all()).results;
+  const sig = await signaturText(env, await regelnLaden(env, "heizlast")).catch(() => "");
+  const eigeneTelefone = [...String(sig).matchAll(/(?:\+49|0)[\d\s\/-]{7,}/g)].map((m) => m[0]);
+  const g = {};
+  const links = new Set(p.daten.agent.links || []);
+  for (const m of mails) {
+    for (const [k, v] of Object.entries(kundenAngaben(m.text, { eigeneTelefone }))) if (v && !g[k]) g[k] = v;
+    for (const l of fremdeLinks(eigenerText(m.text))) links.add(l);
+  }
+  const ag = p.daten.agent;
+  ag.angaben = ag.angaben || {};
+  for (const k of ["telefon", "strasse", "gebaeudetyp", "plz", "ort"]) if (g[k] && !ag.angaben[k]) ag.angaben[k] = g[k];
+  const neuLinks = [...links].filter((l) => !(ag.links || []).includes(l));
+  if (neuLinks.length) { ag.links = [...links]; log(p, `Kunde hat Download-Links geschickt (bitte selbst laden und in den Drive-Ordner legen): ${neuLinks.join(" ")}`); }
+  const felder = {};
+  const kundeLeer = !p.kunde || /@|formspree/i.test(p.kunde);
+  if (g.name && kundeLeer) felder.kunde = g.name;
+  const adr = g.adresse || [ag.angaben.plz, ag.angaben.ort].filter(Boolean).join(" ");
+  if (adr && (!p.adresse || (g.strasse && !/\d+\s*[a-z]?,/i.test(p.adresse) && adr.length > p.adresse.length))) felder.adresse = adr;
+  if (felder.kunde && /@|formspree/i.test(p.name || "")) felder.name = `${felder.kunde}${(felder.adresse || p.adresse) ? " – " + (felder.adresse || p.adresse).split(", ").pop() : ""}`;
+  await env.DB.prepare("UPDATE heizlast_projekte SET daten=?, kunde=COALESCE(?, kunde), adresse=COALESCE(?, adresse), name=COALESCE(?, name), geaendert=? WHERE id=?")
+    .bind(JSON.stringify(p.daten), felder.kunde || null, felder.adresse || null, felder.name || null, jetzt(), pid).run();
+  return g;
 }
 
 // Ganzen Mailverlauf des Projekts neu prüfen (eine Llama-Anfrage), Entwurf an die neueste Kundenmail hängen
@@ -219,6 +259,7 @@ export async function agentPruefen(env, pid, antwortAufId, { erzwingen = false, 
   }
   await pruefungSpeichern(env, ziel.id, ziel, erg, fehler);
   await phaseSetzen(env, pid, erg, grund || "Verlauf neu geprüft");
+  await kundendatenUebernehmen(env, pid).catch(() => {});
   return { ok: true, fehler };
 }
 
@@ -247,7 +288,7 @@ async function phaseSetzen(env, pid, erg, anlass) {
   const regeln = await regelnLaden(env, "heizlast");
   const fehlt = [...(erg.fehlt || [])];
   const plaene = (await env.DB.prepare(`SELECT (SELECT COUNT(*) FROM heizlast_dateien WHERE projekt_id=?) +
-      (SELECT COUNT(*) FROM agent_anhaenge WHERE projekt_id=? AND status='offen') AS n`).bind(pid, pid).first()).n;
+      (SELECT COUNT(*) FROM agent_anhaenge WHERE projekt_id=? AND status='offen' AND ${PLAN_SQL}) AS n`).bind(pid, pid).first()).n;
   if (!plaene && regeln.pflicht && regeln.pflicht[0] && !fehlt.includes(regeln.pflicht[0])) fehlt.unshift(regeln.pflicht[0]);
   ag.fehlt = fehlt;
   ag.angaben = { ...(ag.angaben || {}), ...Object.fromEntries(Object.entries(erg.angaben || {}).filter(([, v]) => v !== "" && v != null && v !== 0)) };
@@ -262,7 +303,22 @@ async function phaseSetzen(env, pid, erg, anlass) {
 }
 
 const offeneAnhaenge = async (env, pid) =>
-  (await env.DB.prepare("SELECT COUNT(*) AS n FROM agent_anhaenge WHERE projekt_id=? AND status='offen'").bind(pid).first()).n;
+  (await env.DB.prepare(`SELECT COUNT(*) AS n FROM agent_anhaenge WHERE projekt_id=? AND status='offen' AND ${PLAN_SQL}`).bind(pid).first()).n;
+
+// Mo hat einen Plan in den Drive-Ordner gelegt (oder in der App hochgeladen): fehlte nur der Grundriss,
+// ist das Projekt jetzt bereit. Ohne neue KI-Prüfung und ohne Mail an den Kunden.
+export async function planEingegangen(env, pid) {
+  const p = await projekt(env, pid);
+  if (!p || !p.daten.agent || p.daten.agent.phase !== "unterlagen_fehlen") return;
+  const regeln = await regelnLaden(env, "heizlast");
+  const plan = regeln.pflicht && regeln.pflicht[0];
+  const fehlt = (p.daten.agent.fehlt || []).filter((f) => f !== plan && !/grundriss|plan|zeichnung/i.test(f));
+  if (fehlt.length === (p.daten.agent.fehlt || []).length) return;
+  p.daten.agent.fehlt = fehlt;
+  p.daten.agent.phase = fehlt.length ? "unterlagen_fehlen" : (await offeneAnhaenge(env, pid)) ? "dateien_laden" : "bereit";
+  log(p, `Plan ist da: ${PHASEN[p.daten.agent.phase]}${fehlt.length ? ` – fehlt noch: ${fehlt.join("; ")}` : ""}`);
+  await projektSchreiben(env, p, { status: fehlt.length ? "Unterlagen" : "Erfassung" });
+}
 
 // Rückfrage automatisch senden, wenn Mo es eingeschaltet hat (Standard: aus)
 async function autoSenden(env, verbinde, id, E) {
@@ -287,21 +343,101 @@ export async function agentSchritt(env, verbinde) {
   return { ok: true, geladen, ausgelesen };
 }
 
+// ---------------------------------------------------------------------
+//  Download-Links in Kundenmails (Formular-Uploads, Dropbox, direkte PDF-Links)
+// ---------------------------------------------------------------------
+const LINK_STUECK = 225_000; // Bytes je Abruf (= 300.000 Base64-Zeichen)
+
+export async function linksVormerken(env, { anfrage_id, projekt_id, text }) {
+  const links = dateiLinks(eigenerText(text));
+  for (const [i, l] of links.entries()) {
+    await env.DB.prepare(`INSERT OR IGNORE INTO agent_anhaenge (id, projekt_id, anfrage_id, postfach, uidvalidity, uid, teil, name, typ,
+        kodierung, groesse, status, fehler, angelegt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .bind(`${anfrage_id}:link${i + 1}`, projekt_id || "", anfrage_id, "heizlast", "", 0, l.url, l.name, l.typ, "url", 0, "offen", "", jetzt()).run();
+  }
+  return links.length;
+}
+
+function typAusInhalt(u8, kopfTyp, alt) {
+  if (u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46) return "application/pdf";
+  if (u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47) return "image/png";
+  if (u8[0] === 0xff && u8[1] === 0xd8) return "image/jpeg";
+  const k = String(kopfTyp || "").split(";")[0].trim().toLowerCase();
+  if (k && k !== "application/octet-stream" && k !== "binary/octet-stream") return k;
+  return alt;
+}
+
+async function linkStueck(env, a) {
+  const did = a.datei_id || neueId("h");
+  const fehler = async (t, endgueltig = true) => {
+    await env.DB.prepare(`UPDATE agent_anhaenge SET status=?, fehler=? WHERE id=?`).bind(endgueltig ? "fehler" : "offen", t, a.id).run();
+    return { fertig: false };
+  };
+  let r;
+  try {
+    r = await fetch(a.teil, { headers: { Range: `bytes=${a.pos}-${a.pos + LINK_STUECK - 1}`, "User-Agent": "Mozilla/5.0 (Auftragsmanager)" }, redirect: "follow" });
+  } catch (e) { return fehler("Link nicht erreichbar: " + (e.message || e), false); }
+  if (r.status === 416) return { fertig: true, did, pos: a.pos, nr: a.nr, neu: {} };
+  if (!r.ok) return fehler(`Link antwortet mit HTTP ${r.status} (abgelaufen oder nur mit Anmeldung)`);
+  const ganz = r.status === 200; // Server kann keine Teilstücke: immer ganze Datei, wir nehmen den passenden Teil
+  const gesamt = ganz ? Number(r.headers.get("content-length")) || 0 : Number(String(r.headers.get("content-range") || "").split("/")[1]) || 0;
+  if (gesamt > MAX_ANHANG) return fehler("größer als 15 MB");
+  let u8 = new Uint8Array(await r.arrayBuffer());
+  if (ganz) { if (u8.length > MAX_ANHANG) return fehler("größer als 15 MB"); u8 = u8.subarray(a.pos, a.pos + LINK_STUECK); }
+  const neu = {};
+  if (a.pos === 0) {
+    const typ = typAusInhalt(u8, r.headers.get("content-type"), a.typ);
+    if (/^text\/html/.test(typ)) return fehler("Link führt zu einer Webseite, nicht zu einer Datei: bitte selbst laden und in den Drive-Ordner legen");
+    const cd = String(r.headers.get("content-disposition") || "").match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+    const name = cd ? decodeURIComponent(cd[1]).slice(0, 200) : a.name;
+    if (typ !== a.typ || name !== a.name) {
+      neu.typ = typ; neu.name = name;
+      await env.DB.prepare("UPDATE agent_anhaenge SET typ=?, name=? WHERE id=?").bind(typ, name, a.id).run();
+    }
+  }
+  let nr = a.nr;
+  if (u8.length) await env.DB.prepare("INSERT OR REPLACE INTO heizlast_teile VALUES (?,?,?)").bind(did, nr++, btoa(binAus(u8))).run();
+  const pos = a.pos + u8.length;
+  const fertig = u8.length < LINK_STUECK || (gesamt && pos >= gesamt);
+  if (!fertig) await env.DB.prepare("UPDATE agent_anhaenge SET datei_id=?, pos=?, nr=?, groesse=? WHERE id=?").bind(did, pos, nr, gesamt, a.id).run();
+  return { fertig, did, pos, nr, neu };
+}
+
 export async function anhaengeLaden(env, verbinde, max = STUECKE_PRO_LAUF, nurProjekt = "") {
   const offen = (nurProjekt
-    ? await env.DB.prepare("SELECT * FROM agent_anhaenge WHERE status='offen' AND projekt_id=? ORDER BY angelegt LIMIT 5").bind(nurProjekt).all()
-    : await env.DB.prepare("SELECT * FROM agent_anhaenge WHERE status='offen' AND projekt_id<>'' ORDER BY angelegt LIMIT 5").all()).results;
+    ? await env.DB.prepare(`SELECT * FROM agent_anhaenge WHERE status='offen' AND projekt_id=? ORDER BY (${PLAN_SQL}) DESC, angelegt LIMIT 5`).bind(nurProjekt).all()
+    : await env.DB.prepare(`SELECT * FROM agent_anhaenge WHERE status='offen' AND projekt_id<>'' ORDER BY (${PLAN_SQL}) DESC, angelegt LIMIT 5`).all()).results;
   if (!offen.length) return { stuecke: 0 };
-  const p = postfach(env, "heizlast");
-  if (!p.benutzer || !p.passwort) return { fehler: "Postfach nicht eingerichtet" };
-  const imap = new Imap(verbinde, { host: p.imap, benutzer: p.benutzer, passwort: p.passwort });
   let stuecke = 0;
   const fertigProjekte = new Set();
+  let imap = null, uidvalidity = "";
+  const speichernFertig = async (a, did, pos, nr) => {
+    const laenge = (await env.DB.prepare("SELECT COALESCE(SUM(LENGTH(daten)),0) AS l FROM heizlast_teile WHERE datei_id=?").bind(did).first()).l;
+    const tabelle = PLAN_TYPEN.test(a.typ) ? "heizlast_dateien" : "ablage_dateien";
+    await env.DB.batch([
+      env.DB.prepare(`INSERT OR REPLACE INTO ${tabelle} (id, projekt_id, name, typ, groesse, teile, angelegt) VALUES (?,?,?,?,?,?,?)`)
+        .bind(did, a.projekt_id, a.name, a.typ, Math.floor((laenge * 3) / 4), nr, jetzt()),
+      env.DB.prepare("UPDATE agent_anhaenge SET status='fertig', datei_id=?, pos=?, nr=?, fehler='' WHERE id=?").bind(did, pos, nr, a.id),
+    ]);
+    fertigProjekte.add(a.projekt_id);
+  };
   try {
-    await imap.oeffnen();
-    const { uidvalidity } = await imap.ordnerWaehlen("INBOX");
     for (const a of offen) {
       if (stuecke >= max) break;
+      // Download-Link aus der Mail (Formular-Upload, Dropbox, direkter PDF-Link)
+      if (a.kodierung === "url") {
+        const r = await linkStueck(env, a);
+        stuecke++;
+        if (r.fertig) await speichernFertig({ ...a, ...r.neu }, r.did, r.pos, r.nr);
+        continue;
+      }
+      if (!imap) {
+        const p = postfach(env, "heizlast");
+        if (!p.benutzer || !p.passwort) return { fehler: "Postfach nicht eingerichtet" };
+        imap = new Imap(verbinde, { host: p.imap, benutzer: p.benutzer, passwort: p.passwort });
+        await imap.oeffnen();
+        uidvalidity = (await imap.ordnerWaehlen("INBOX")).uidvalidity;
+      }
       if (String(a.uidvalidity) !== String(uidvalidity)) {
         await env.DB.prepare("UPDATE agent_anhaenge SET status='fehler', fehler=? WHERE id=?").bind("Mail nicht mehr im Postfach", a.id).run();
         continue;
@@ -322,20 +458,11 @@ export async function anhaengeLaden(env, verbinde, max = STUECKE_PRO_LAUF, nurPr
         pos += STUECK;
         if (roh.length < STUECK) fertig = true;
       }
-      if (fertig) {
-        const laenge = (await env.DB.prepare("SELECT COALESCE(SUM(LENGTH(daten)),0) AS l FROM heizlast_teile WHERE datei_id=?").bind(did).first()).l;
-        await env.DB.batch([
-          env.DB.prepare("INSERT OR REPLACE INTO heizlast_dateien VALUES (?,?,?,?,?,?,?)")
-            .bind(did, a.projekt_id, a.name, a.typ, Math.floor((laenge * 3) / 4), nr, jetzt()),
-          env.DB.prepare("UPDATE agent_anhaenge SET status='fertig', datei_id=?, pos=?, nr=? WHERE id=?").bind(did, pos, nr, a.id),
-        ]);
-        fertigProjekte.add(a.projekt_id);
-      } else {
-        await env.DB.prepare("UPDATE agent_anhaenge SET datei_id=?, pos=?, nr=? WHERE id=?").bind(did, pos, nr, a.id).run();
-      }
+      if (fertig) await speichernFertig(a, did, pos, nr);
+      else await env.DB.prepare("UPDATE agent_anhaenge SET datei_id=?, pos=?, nr=? WHERE id=?").bind(did, pos, nr, a.id).run();
     }
   } finally {
-    await imap.schliessen().catch(() => {});
+    if (imap) await imap.schliessen().catch(() => {});
   }
   // Alle Anhänge da? Dann ist das Projekt bereit zum Auslesen
   for (const pid of fertigProjekte) {
@@ -375,17 +502,37 @@ async function naechstesAuslesen(env, verbinde, E) {
 export async function auslesenUndRechnen(env, verbinde, pid, E, bilder = []) {
   const p = await projekt(env, pid);
   try {
-    const ds = (await env.DB.prepare("SELECT id FROM heizlast_dateien WHERE projekt_id=? ORDER BY angelegt").bind(pid).all()).results;
+    const ds = (await env.DB.prepare(`SELECT id FROM heizlast_dateien WHERE projekt_id=? AND ${PLAN_SQL} ORDER BY angelegt`).bind(pid).all()).results;
     if (!ds.length) throw new Error("Keine Pläne im Projekt");
     const dateien = [];
     for (const d of ds.slice(0, 8)) dateien.push(await dateiLesen(env, d.id));
+    // Kostenloses Modell ohne Browser: PDFs durch die Seitenbilder aus Google Drive ersetzen (falls vorhanden)
+    if (!bilder.length && (await kiEinst(env)).art === "frei") {
+      const vs = await vorschauZuPdfs(env, pid);
+      if (vs.length) {
+        const ersetzt = new Set(vs.map((v) => v.pdf_name));
+        bilder = [...dateien.filter((d) => d.typ.startsWith("image/") || !ersetzt.has(d.name)), ...vs.map(({ name, typ, daten }) => ({ name, typ, daten }))];
+      }
+    }
     const g = p.daten.gebaeude || {};
-    const ki = await planAuslesen(env, dateien, { baujahr: g.baujahr, hinweis: p.daten.agent.zusammenfassung || "" }, bilder);
+    const an = p.daten.agent.angaben || {};
+    const hinweis = [p.daten.agent.zusammenfassung, an.gebaeudetyp && "Gebäudetyp: " + an.gebaeudetyp,
+      Number(an.flaeche_m2) && `Wohnfläche laut Kunde: ${an.flaeche_m2} m²`, Number(an.geschosse) && `Geschosse laut Kunde: ${an.geschosse}`,
+      (p.daten.agent.annahmen || []).length && "Fehlende Angaben (mit Annahmen rechnen): " + p.daten.agent.annahmen.join("; ")].filter(Boolean).join(". ");
+    const ki = await planAuslesen(env, dateien, { baujahr: g.baujahr, hinweis }, bilder);
     await heizlastUebernehmen(env, pid, ki.daten, { modell: ki.modell, verbrauch: ki.verbrauch, dateien: dateien.map((d) => d.name) });
     await heizlastRechnen(env, pid);
     const q = await projekt(env, pid);
     q.daten.agent.phase = "ergebnis_pruefen";
     log(q, "Pläne ausgelesen und gerechnet: bitte Räume prüfen, dann Ergebnis senden");
+    // Plausibilität: Summe der beheizten Raumflächen gegen die Wohnfläche aus der Anfrage
+    const soll = Number(an.flaeche_m2) || 0;
+    const ist = Math.round((q.daten.raeume || []).filter((r) => r.beheizt !== false).reduce((x, r) => x + (Number(r.flaeche) || 0), 0));
+    if (soll && ist && Math.abs(ist - soll) / soll > 0.2) {
+      const t = `Achtung: ausgelesene beheizte Fläche ${ist} m², laut Kunde ${soll} m². Fehlt ein Geschoss oder ist ein Raum doppelt?`;
+      log(q, t);
+      q.daten.agent.warnung = t;
+    } else delete q.daten.agent.warnung;
     await projektSchreiben(env, q, { status: "Prüfen" });
     if (E.mo_benachrichtigen) {
       await mailAnMo(env, verbinde, `Heizlast zur Prüfung: ${q.name}`,
@@ -502,10 +649,12 @@ export async function agentApi(env, verbinde, pfad, m, body) {
   if (aktion === "laden" && m === "POST") {
     // Aus der App: ein Stück je Aufruf, der Browser ruft so lange auf, bis alles da ist
     const r = await anhaengeLaden(env, verbinde, 1, pid);
-    return { ...r, offen: await offeneAnhaenge(env, pid) };
+    const alle = (await env.DB.prepare("SELECT COUNT(*) AS n FROM agent_anhaenge WHERE projekt_id=? AND status='offen'").bind(pid).first()).n;
+    return { ...r, offen: alle };
   }
   if (aktion === "auslesen" && m === "POST") return auslesenUndRechnen(env, verbinde, pid, await agentEinst(env),
     (Array.isArray(body && body.bilder) ? body.bilder : []).filter((b) => b && /^image\/(png|jpeg)$/.test(b.typ) && typeof b.daten === "string").slice(0, 8));
+  if (aktion === "plan" && m === "POST") { await planEingegangen(env, pid); return { ok: true }; }
   if (aktion === "ergebnis" && m === "POST") return ergebnisSenden(env, verbinde, pid, body || {});
   if (aktion === "kunde" && m === "PUT") {
     await env.DB.prepare("UPDATE heizlast_projekte SET kunde_mail=? WHERE id=?").bind(String(body.kunde_mail || "").trim().toLowerCase(), pid).run();

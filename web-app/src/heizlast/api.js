@@ -175,6 +175,16 @@ export async function heizlastApi(env, pfad, m, body) {
       env.DB.prepare("DELETE FROM heizlast_dateien WHERE projekt_id=?").bind(id),
       env.DB.prepare("DELETE FROM heizlast_projekte WHERE id=?").bind(id),
     ]);
+    // Ablage-Anhänge und Drive-Zuordnung entfernen (der Ordner in Google Drive bleibt, gelöscht wird dort nie etwas)
+    try {
+      const ab = (await env.DB.prepare("SELECT id FROM ablage_dateien WHERE projekt_id IN (?, ?)").bind(id, "vorschau:" + id).all()).results;
+      await env.DB.batch([
+        ...ab.map((d) => env.DB.prepare("DELETE FROM heizlast_teile WHERE datei_id=?").bind(d.id)),
+        env.DB.prepare("DELETE FROM ablage_dateien WHERE projekt_id IN (?, ?)").bind(id, "vorschau:" + id),
+        env.DB.prepare("DELETE FROM drive_dateien WHERE projekt_id=?").bind(id),
+        env.DB.prepare("DELETE FROM drive_ordner WHERE projekt_id=?").bind(id),
+      ]);
+    } catch (e) { /* Tabellen gibt es erst mit der Drive-Ablage */ }
     return { ok: true };
   }
   if (aktion === "datei" && m === "POST") {

@@ -114,3 +114,27 @@ Verbindet die Reiter Anfragen und Heizlast zu einem Ablauf für info@heizlast-pr
 6. Das Ergebnis geht nie automatisch raus: Mo prüft und sendet mit „Ergebnis an Kunden …“ (Excel automatisch, PDF-Bericht anhängen).
 
 Einstellungen: Heizlast → Agent. Tests: `npm test` (Ablauf mit nachgebautem Postfach in `test/agent.test.mjs`).
+
+## Google-Drive-Ablage der Heizlast-Projekte (`src/drive.js`, `google/projektablage.gs`)
+
+Jedes Heizlast-Projekt bekommt einen Ordner in **BIM und CAD / 01 Planung und Zeichnen / Projekte**
+(„2026-12-11 Heizlast Name – Ort“, nach der Zusage „2026-004 …“). Die Arbeit macht das Apps Script in Mos Google-Konto,
+alle 10 Minuten (Zeitauslöser) oder sofort mit „Jetzt abgleichen“ im Projekt:
+
+1. Neue Projekte → Ordner anlegen (Projekte ab 14 Tage vor dem ersten Abgleich, ältere mit „Ordner anlegen“).
+2. Mail-Anhänge und hochgeladene Pläne → in den Ordner (Stück für Stück aus der App geholt).
+3. Was Mo in den Ordner legt (auch eine Ebene Unterordner) → PDF/Bilder bis 15 MB als Plan ins Projekt, alles andere als Link.
+   Fehlte dem Agenten nur der Grundriss, ist das Projekt danach „bereit“ (ohne neue KI-Prüfung, ohne Mail an den Kunden).
+4. Zu jedem PDF holt das Script ein Seitenbild (Drive-Vorschau, Seite 1, 2000 px). Damit liest die kostenlose
+   Bilderkennung CAD-PDFs auch im Agenten ohne Browser.
+
+Gelöscht wird nie etwas, in keiner Richtung. Das Script meldet sich mit dem Schlüssel aus Projekte → Einstellungen → Google
+(Kopfzeile `X-Ablage-Token`) nur an `/api/drive/…` an. „Verbindung testen“ übergibt die App-Adresse und schaltet den Zeitauslöser ein.
+Test mit echtem Script und nachgebautem Google Drive: `test/drive.test.mjs`.
+
+## Kundendaten (`src/kundendaten.js`)
+
+Fester Code ergänzt die Llama-Prüfung: Formularfelder (Formspree), Name, Anschrift, Telefon, Gebäudetyp. Füllt nur leere
+Felder im Projekt. Download-Links in der Mail (direkte PDF-/Bild-Links, Dropbox, Formspree-Dateien) lädt der Agent in Stücken
+selbst; WeTransfer-, Google-Drive- oder OneDrive-Links zeigt das Projekt als Hinweis (selbst laden, in den Drive-Ordner legen).
+Andere Mail-Anhänge (Word, Excel, HEIC-Fotos, DWG) werden für die Ablage im Drive gespeichert, aber nicht ausgelesen.

@@ -10,7 +10,8 @@ import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
 import { connect } from "cloudflare:sockets";
 import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, eingerichtetePostfaecher } from "./anfragen.js";
 import { VORGANG_SCHEMA, vorgaengeApi } from "./vorgaenge.js";
-import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi, agentSchritt } from "./agent.js";
+import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi, agentSchritt, planEingegangen } from "./agent.js";
+import { DRIVE_SCHEMA, scriptAngemeldet, driveScriptApi, driveAppApi } from "./drive.js";
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
@@ -49,6 +50,8 @@ const SCHEMA = [
   // Heizlast-Projekte: Grundriss → KI-Erfassung → Prüfung → Rechnung (src/heizlast/)
   ...HEIZLAST_SCHEMA,
   ...AGENT_SCHEMA,
+  // Google-Drive-Ablage der Heizlast-Projekte (src/drive.js, Gegenstück: google/projektablage.gs)
+  ...DRIVE_SCHEMA,
 ];
 let schemaFertig = false;
 
@@ -116,6 +119,14 @@ async function api(request, env, url) {
   if (pfad === "/login" && m === "POST") return login(request, env);
   if (pfad === "/logout" && m === "POST") return json({ ok: true }, 200, { "Set-Cookie": cookie("", 0) });
 
+  // Google Apps Script (Drive-Abgleich) meldet sich mit eigenem Schlüssel an, nur für /api/drive/…
+  if (pfad.startsWith("/drive/") && request.headers.get("x-ablage-token")) {
+    if (!(await scriptAngemeldet(request, env))) return json({ fehler: "Schlüssel falsch" }, 401);
+    const b = m === "GET" ? {} : await request.json().catch(() => ({}));
+    const d = await driveScriptApi(env, pfad, m, b, { neuerPlan: (pid) => planEingegangen(env, pid) });
+    return d ? json(d) : json({ fehler: "unbekannt" }, 404);
+  }
+
   if (!(await angemeldet(request, env))) return json({ fehler: "nicht angemeldet" }, 401);
   const body = m === "GET" || m === "DELETE" ? null : await request.json().catch(() => ({}));
 
@@ -126,6 +137,11 @@ async function api(request, env, url) {
   if (pfad.startsWith("/agent")) {
     const a = await agentApi(env, connect, pfad, m, body || {});
     if (a) return json(a);
+  }
+
+  if (pfad.startsWith("/drive/")) {
+    const d = await driveAppApi(env, pfad, m);
+    if (d) return json(d);
   }
 
   if (pfad.startsWith("/heizlast")) {

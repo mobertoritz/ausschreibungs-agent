@@ -9,7 +9,7 @@
 // =====================================================================
 import { Imap, smtpSenden, baueMail } from "./post.js";
 import { zerlegeMail } from "./mime.js";
-import { agentAktiv, mailZuordnen, anhaengeVormerken, agentNachEingang, mailIdMerken } from "./agent.js";
+import { agentAktiv, mailZuordnen, anhaengeVormerken, linksVormerken, agentNachEingang, mailIdMerken } from "./agent.js";
 
 export const KI_MODELL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const ABHOLEN_PRO_LAUF = 3;      // Mails pro Durchlauf (kostenloser Tarif: wenig Rechenzeit)
@@ -211,6 +211,7 @@ export async function postAbholen(env, verbinde, { ki = true, postfach: k = "hei
           await env.DB.prepare("UPDATE anfragen SET projekt_id=?, bezug=? WHERE id=?").bind(pid || "", bezug, a.id).run();
           await mailIdMerken(env, mail.messageId, pid);
           await anhaengeVormerken(env, { anfrage_id: a.id, projekt_id: pid || "", postfach: k, uidvalidity, uid, teile: m.teile });
+          await linksVormerken(env, { anfrage_id: a.id, projekt_id: pid || "", text: mail.text });
         }
         neu.push(a);
       }

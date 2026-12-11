@@ -485,14 +485,16 @@ function pjEinstellungen(fokus) {
     </details>
     <details class="an-block" ${fokus === "google" ? "open" : ""}><summary><b>Google Drive und Projektliste</b> ${e.google.eingerichtet ? `<span class="chip gruen">verbunden</span>` : `<span class="chip">nicht verbunden</span>`}</summary>
       <p class="meta">Bei „Kunde hat zugesagt“ legt die App im Drive-Ordner <b>BIM und CAD / 01 Planung und Zeichnen / Projekte</b> einen Projektordner an, legt Angebot und Rechnung dort ab und trägt das Projekt in die Tabelle „Projektliste BIM und CAD“ ein.</p>
+      <p class="meta">Außerdem bekommt jedes <b>Heizlast-Projekt</b> dort einen Ordner. Mail-Anhänge landen automatisch darin, und was du selbst in den Ordner legst, erscheint im Projekt (alle 10 Minuten oder mit „Jetzt abgleichen“ im Projekt). Gelöscht wird nie etwas.</p>
       <ol class="pj-anleitung">
         <li>Schlüssel unten erzeugen und speichern.</li>
         <li>Die Tabelle „Projektliste BIM und CAD“ öffnen → Erweiterungen → Apps Script.</li>
-        <li>Den Text aus <a href="https://github.com/mobertoritz/ausschreibungs-agent/blob/main/web-app/google/projektablage.gs" target="_blank" rel="noopener">projektablage.gs</a> hineinkopieren und speichern.</li>
+        <li>Den Text aus <a href="https://github.com/mobertoritz/ausschreibungs-agent/blob/main/web-app/google/projektablage.gs" target="_blank" rel="noopener">projektablage.gs</a> hineinkopieren (alles ersetzen) und speichern.</li>
         <li>Zahnrad (Projekteinstellungen) → Skripteigenschaften → Eigenschaft <b>TOKEN</b> mit dem Schlüssel anlegen.</li>
         <li>Bereitstellen → Neue Bereitstellung → Web-App, Ausführen als „Ich“, Zugriff „Jeder“ → Zugriff erlauben.</li>
-        <li>Die Web-App-URL hier eintragen, speichern, „Verbindung testen“.</li>
+        <li>Die Web-App-URL hier eintragen, speichern, „Verbindung testen“. Damit schaltet sich auch der 10-Minuten-Abgleich ein.</li>
       </ol>
+      <p class="meta">Neue Fassung des Skripts: Text ersetzen, speichern, dann Bereitstellen → Bereitstellungen verwalten → Stift → Version „Neue Version“ → Bereitstellen. Die URL bleibt gleich.</p>
       <div class="feld"><label>Web-App-URL</label><input id="pe-g-url" value="${esc(e.google.url)}" placeholder="https://script.google.com/macros/s/…/exec"></div>
       <div class="reihe"><div class="feld"><label>Schlüssel</label><input id="pe-g-token" value="${esc(e.google.token)}"></div>
         <button class="btn klein" id="pe-g-neu">Schlüssel erzeugen</button><button class="btn klein" id="pe-g-test">Verbindung testen</button></div>
@@ -523,7 +525,7 @@ function pjEinstellungen(fokus) {
       try {
         await sichern();
         const r = await speichere("/vorgaenge/google-test", "POST", {});
-        toast(r.ok ? `Verbunden mit „${r.antwort.tabelle}“` : r.fehler, 6000);
+        toast(r.ok ? `Verbunden mit „${r.antwort.tabelle}“${r.antwort.abgleich ? ". " + r.antwort.abgleich : ""}` : r.fehler, 8000);
         if (r.ok) { $("#pe-g-url", hg).value = "(hinterlegt)"; $("#pe-g-token", hg).value = "(hinterlegt)"; }
       } finally { ev.target.disabled = false; }
     };
