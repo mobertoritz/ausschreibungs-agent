@@ -150,7 +150,8 @@ async function hlAgentBox() {
       <button class="btn klein ${ag.phase === "ergebnis_pruefen" ? "haupt" : ""}" id="ag-ergebnis" ${HL.p.ergebnis || HL.erg ? "" : "disabled title=\"Erst rechnen\""}>Ergebnis an Kunden …</button>
     </div>
     ${ag.zusammenfassung ? `<div class="meta" style="margin-top:4px">${esc(ag.zusammenfassung)}</div>` : ""}
-    ${ag.phase === "unterlagen_fehlen" && (ag.fehlt || []).length ? `<div class="hl-warn">Fehlt noch: ${esc(ag.fehlt.join(" · "))}<br><span class="meta">Die Rückfrage liegt als Entwurf unter <a href="#" id="ag-zu-anfragen">Anfragen</a>.</span></div>` : ""}
+    ${(ag.annahmen || []).length ? `<div class="hl-warn">Kunde hat keine weiteren Unterlagen. Mit Annahmen rechnen: ${esc(ag.annahmen.join(" · "))}</div>` : ""}
+    ${ag.phase === "unterlagen_fehlen" && (ag.fehlt || []).length ? `<div class="hl-warn">Fehlt noch: ${esc(ag.fehlt.join(" · "))}<br><span class="meta">${(ag.annahmen || []).length ? "Keine neue Rückfrage: bitte selbst entscheiden (Räume von Hand anlegen oder Kunden anrufen)." : `Die Rückfrage liegt als Entwurf unter <a href="#" id="ag-zu-anfragen">Anfragen</a>.`}</span></div>` : ""}
     ${ag.phase === "bereit" && !HL.ki ? `<div class="hl-warn">Alles da. Keine Bilderkennung bereit: Räume von Hand anlegen.</div>` : ""}
     ${ag.phase === "ergebnis_pruefen" ? `<div class="hl-warn">Bitte Räume, θ_e und U-Werte prüfen. Danach „Ergebnis an Kunden …“. Ohne deinen Klick geht nichts raus.</div>` : ""}
     <div class="hl-agent-spalten">
@@ -159,6 +160,23 @@ async function hlAgentBox() {
     </div>
     <details><summary class="meta">Verlauf</summary>${(ag.log || []).slice().reverse().map(([z, t]) => `<div class="hl-agent-zeile"><span class="meta">${esc(z)}</span> ${esc(t)}</div>`).join("")}</details>`;
   const neu = async () => { await hlOeffnen(HL.p.id); };
+  // Offene Anhänge gleich hier laden (schneller als der 10-Minuten-Takt), Stück für Stück
+  if (offen && !HL.laedt) {
+    HL.laedt = true;
+    (async () => {
+      let rest = offen, runden = 0;
+      try {
+        while (rest > 0 && runden++ < 200 && HL.p && $("#hl-agent-box")) {
+          const r = await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/laden", "POST", {});
+          if (r.fehler) { toast("Anhänge laden: " + r.fehler, 8000); break; }
+          rest = r.offen;
+          if (!r.stuecke && rest) break;
+        }
+        if (runden > 1) await neu();
+      } catch (x) { toast("Anhänge laden: " + x.message, 8000); }
+      HL.laedt = false;
+    })();
+  }
   $("#ag-pruefen").onclick = async (e) => { e.target.disabled = true; try { await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/pruefen", "POST", {}); toast("Neu geprüft"); await neu(); } catch (x) { toast(x.message); e.target.disabled = false; } };
   $("#ag-auslesen").onclick = async (e) => {
     if ((HL.p.daten.raeume || []).length && !confirm("Die vorhandenen Räume werden durch das neue Auslesen ersetzt. Weiter?")) return;

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { ANFRAGE_SCHEMA, postAbholen } from "../src/anfragen.js";
-import { AGENT_SCHEMA, AGENT_SPALTEN, agentSchritt, agentApi } from "../src/agent.js";
+import { AGENT_SCHEMA, AGENT_SPALTEN, agentSchritt, agentApi, kundeHatNichtsMehr } from "../src/agent.js";
 import { HEIZLAST_SCHEMA } from "../src/heizlast/api.js";
 
 // --- D1 im Kleinen ---
@@ -109,8 +109,11 @@ test("Anfrage mit Grundriss → Projekt, Anhang geladen, Antwort zugeordnet, dan
   assert.deepEqual(info.agent.fehlt, ["Baujahr des Gebäudes"]);
   assert.equal(info.anhaenge[0].status, "offen");
 
-  // 2. Anhang in Stücken laden (1 Mio. Zeichen je Stück)
+  // 2. Anhang in Stücken laden: Cron 2 Stücke, den Rest holt die App Stück für Stück
   await agentSchritt(env, verbinde);
+  let lr;
+  for (let i = 0; i < 10; i++) { lr = await agentApi(env, verbinde, `/agent/projekt/${a1.projekt_id}/laden`, "POST", {}); if (!lr.offen) break; }
+  assert.equal(lr.offen, 0);
   info = await agentApi(env, verbinde, `/agent/projekt/${a1.projekt_id}`, "GET");
   assert.equal(info.anhaenge[0].status, "fertig");
   const d = await DB.prepare("SELECT * FROM heizlast_dateien").first();
@@ -136,4 +139,10 @@ test("Anfrage mit Grundriss → Projekt, Anhang geladen, Antwort zugeordnet, dan
   assert.equal(s.ausgelesen.ok, false);
   assert.match(s.ausgelesen.fehler, /PDF/);
   assert.equal((await DB.prepare("SELECT COUNT(*) AS n FROM anfragen WHERE status='Gesendet'").first()).n, 0);
+});
+
+test("Antwort „habe nichts weiter“ wird erkannt", () => {
+  for (const t of ["Hallo, ich habe keine weiteren Unterlagen.", "Mehr habe ich leider nicht", "Das Baujahr weiß ich leider nicht",
+    "Hab leider nichts anderes", "Keine Infos vorhanden\n\nAm 10.12. schrieb X: Bitte schicken Sie Pläne"]) assert.ok(kundeHatNichtsMehr(t), t);
+  for (const t of ["Anbei die Pläne, Baujahr 1965.", "> Haben Sie keine weiteren Unterlagen?\nAnbei der Schnitt"]) assert.ok(!kundeHatNichtsMehr(t), t);
 });

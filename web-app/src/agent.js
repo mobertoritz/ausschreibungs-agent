@@ -56,8 +56,8 @@ export const PHASEN = {
 const PLAN_TYPEN = /^(application\/pdf|image\/(png|jpeg|jpg|webp|gif))$/;
 const MAX_ANHANG = 15 * 1024 * 1024;   // dekodiert
 const MIN_BILD = 25 * 1024;            // kleinere Bilder sind meist Logos oder Signaturen
-const STUECK = 1_000_000;              // Base64-Zeichen je Abruf (passt in eine D1-Zeile, wenig Rechenzeit)
-const STUECKE_PRO_LAUF = 3;
+const STUECK = 300_000;                // Base64-Zeichen je Abruf (klein, damit die Rechenzeit im Gratis-Tarif reicht)
+const STUECKE_PRO_LAUF = 2;
 
 const neueId = (v = "x") => v + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const json = (t, d) => { try { return t ? JSON.parse(t) : d; } catch (e) { return d; } };
@@ -114,7 +114,12 @@ export async function mailZuordnen(env, mail, vonMail) {
 // Anhänge merken, geladen werden sie später in Stücken
 export async function anhaengeVormerken(env, { anfrage_id, projekt_id, postfach: k, uidvalidity, uid, teile }) {
   for (const t of teile || []) {
-    const typ = t.typ === "image/jpg" ? "image/jpeg" : t.typ;
+    let typ = t.typ === "image/jpg" ? "image/jpeg" : t.typ;
+    // Manche Mailprogramme schicken Pläne als application/octet-stream: Typ aus der Dateiendung
+    if (!PLAN_TYPEN.test(typ)) {
+      const end = (String(t.name).toLowerCase().match(/\.(pdf|jpe?g|png|webp)$/) || [])[1];
+      if (end) typ = end === "pdf" ? "application/pdf" : end === "png" ? "image/png" : end === "webp" ? "image/webp" : "image/jpeg";
+    }
     let status = "offen", fehler = "";
     const dekodiert = t.kodierung === "base64" ? Math.floor(t.groesse * 0.74) : t.groesse;
     if (!PLAN_TYPEN.test(typ)) { status = "übersprungen"; fehler = "Dateityp wird nicht ausgelesen (nur PDF, JPG, PNG)"; }
@@ -190,13 +195,42 @@ export async function agentPruefen(env, pid, antwortAufId, { erzwingen = false, 
     text: mails.filter((m) => m.quelle !== "agent").map((m) => `--- Mail vom ${String(m.eingang).slice(0, 10)} ---\n${kuerzen(m.text)}`).join("\n\n").slice(-9000),
   };
   const frueher = p.daten.agent.fehlt && p.daten.agent.fehlt.length
-    ? `Laufendes Projekt. Bereits beim Kunden angefragt: ${p.daten.agent.fehlt.join("; ")}. Alle bisher erhaltenen Anhänge stehen oben unter „Anhänge“.`
+    ? `Laufendes Projekt. Bereits beim Kunden angefragt: ${p.daten.agent.fehlt.join("; ")}. Alle bisher erhaltenen Anhänge stehen oben unter „Anhänge“. Schreibt der Kunde, dass er etwas nicht hat oder nicht weiß, ist der Punkt erledigt: NICHT erneut danach fragen, fehlt bleibt dafür leer.`
     : "Laufendes Projekt, Kunde schickt Unterlagen nach.";
   const { erg, fehler } = await kiAuswerten(env, gesamt, "heizlast", { erzwingen, frueher });
   if (erg.art === "werbung" || erg.art === "sonstiges") erg.art = "nachtrag";
+  // Kunde hat geantwortet, dass er nichts weiter hat: nicht nochmal fragen, sondern mit Annahmen
+  // weiter (Mo entscheidet beim Prüfen). Nur wenn schon einmal nachgefragt wurde.
+  const letzte = [...mails].reverse().find((m) => m.quelle !== "agent" && m.status !== "Gesendet");
+  const schonGefragt = (p.daten.agent.fehlt || []).length || mails.some((m) => m.status === "Gesendet" || m.antwort_id);
+  if (schonGefragt && letzte && kundeHatNichtsMehr(letzte.text)) {
+    const offen = [...new Set([...(erg.fehlt || []), ...(p.daten.agent.fehlt || [])])];
+    {
+      erg.fehlt = [];
+      erg.antwort_text = "";
+      const q = await projekt(env, pid);
+      q.daten.agent.annahmen = offen;
+      await projektSchreiben(env, q);
+      await pruefungSpeichern(env, ziel.id, ziel, erg, fehler);
+      await env.DB.prepare("UPDATE anfragen SET status='Erledigt' WHERE id=? AND status<>'Gesendet'").bind(ziel.id).run();
+      await phaseSetzen(env, pid, erg, `Kunde hat keine weiteren Unterlagen${offen.length ? ` (mit Annahmen rechnen: ${offen.join("; ")})` : ""}`);
+      return { ok: true, fehler, nichts_mehr: true };
+    }
+  }
   await pruefungSpeichern(env, ziel.id, ziel, erg, fehler);
   await phaseSetzen(env, pid, erg, grund || "Verlauf neu geprüft");
   return { ok: true, fehler };
+}
+
+// „Habe ich nicht“, „keine weiteren Unterlagen“, „weiß ich nicht“ …
+export function kundeHatNichtsMehr(text) {
+  const t = String(text || "").split(/\n\s*(Am .{5,80} schrieb|-----\s*Original|Von:)/)[0]
+    .split("\n").filter((z) => !/^\s*>/.test(z)).join("\n").toLowerCase();
+  return /(keine|nicht mehr|keine weiteren|keine anderen)\s+(weiteren\s+)?(unterlagen|infos?|informationen|angaben|daten|pläne|plaene|dokumente)/.test(t)
+    || /(habe|hab|haben)\s+(ich\s+|wir\s+)?(leider\s+)?(nichts|keine)\b/.test(t)
+    || /(weiß|weiss|wissen)\s+(ich|wir)\s+(leider\s+)?nicht/.test(t)
+    || /nicht\s+(vorhanden|bekannt|verfügbar)/.test(t)
+    || /\bmehr\s+(habe|hab|haben)\s+(ich|wir)\s+(leider\s+)?nicht/.test(t);
 }
 
 async function dateiNamen(env, pid) {
@@ -253,8 +287,10 @@ export async function agentSchritt(env, verbinde) {
   return { ok: true, geladen, ausgelesen };
 }
 
-export async function anhaengeLaden(env, verbinde, max = STUECKE_PRO_LAUF) {
-  const offen = (await env.DB.prepare("SELECT * FROM agent_anhaenge WHERE status='offen' AND projekt_id<>'' ORDER BY angelegt LIMIT 5").all()).results;
+export async function anhaengeLaden(env, verbinde, max = STUECKE_PRO_LAUF, nurProjekt = "") {
+  const offen = (nurProjekt
+    ? await env.DB.prepare("SELECT * FROM agent_anhaenge WHERE status='offen' AND projekt_id=? ORDER BY angelegt LIMIT 5").bind(nurProjekt).all()
+    : await env.DB.prepare("SELECT * FROM agent_anhaenge WHERE status='offen' AND projekt_id<>'' ORDER BY angelegt LIMIT 5").all()).results;
   if (!offen.length) return { stuecke: 0 };
   const p = postfach(env, "heizlast");
   if (!p.benutzer || !p.passwort) return { fehler: "Postfach nicht eingerichtet" };
@@ -273,7 +309,12 @@ export async function anhaengeLaden(env, verbinde, max = STUECKE_PRO_LAUF) {
       const did = a.datei_id || neueId("h");
       let pos = a.pos, nr = a.nr, fertig = false;
       while (stuecke < max && !fertig) {
-        const roh = await imap.teilHolen(a.uid, a.teil, pos, STUECK);
+        let roh;
+        try { roh = await imap.teilHolen(a.uid, a.teil, pos, STUECK); }
+        catch (e) {
+          await env.DB.prepare("UPDATE agent_anhaenge SET fehler=? WHERE id=?").bind("Laden: " + (e.message || e), a.id).run();
+          throw e;
+        }
         stuecke++;
         if (roh == null) { fertig = true; break; }
         const teil = roh.replace(/[^A-Za-z0-9+/=]/g, "");
@@ -458,6 +499,11 @@ export async function agentApi(env, verbinde, pfad, m, body) {
       entwurf: await ergebnisEntwurf(env, p) };
   }
   if (aktion === "pruefen" && m === "POST") return agentPruefen(env, pid, "", { erzwingen: true, grund: "Von Hand neu geprüft" });
+  if (aktion === "laden" && m === "POST") {
+    // Aus der App: ein Stück je Aufruf, der Browser ruft so lange auf, bis alles da ist
+    const r = await anhaengeLaden(env, verbinde, 1, pid);
+    return { ...r, offen: await offeneAnhaenge(env, pid) };
+  }
   if (aktion === "auslesen" && m === "POST") return auslesenUndRechnen(env, verbinde, pid, await agentEinst(env),
     (Array.isArray(body && body.bilder) ? body.bilder : []).filter((b) => b && /^image\/(png|jpeg)$/.test(b.typ) && typeof b.daten === "string").slice(0, 8));
   if (aktion === "ergebnis" && m === "POST") return ergebnisSenden(env, verbinde, pid, body || {});
