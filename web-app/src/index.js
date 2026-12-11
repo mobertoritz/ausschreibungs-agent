@@ -9,6 +9,7 @@
 import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
 import { connect } from "cloudflare:sockets";
 import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, eingerichtetePostfaecher } from "./anfragen.js";
+import { VORGANG_SCHEMA, vorgaengeApi } from "./vorgaenge.js";
 import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi, agentSchritt } from "./agent.js";
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
 
@@ -43,6 +44,8 @@ const SCHEMA = [
      bereich TEXT DEFAULT 'planung', stundensatz REAL DEFAULT 0, abgerechnet TEXT DEFAULT '', angelegt TEXT, geaendert TEXT)`,
   // Anfragen aus den Postfächern info@heizlast-profi.de und info@bimundcad.de mit KI-Vorprüfung (src/anfragen.js)
   ANFRAGE_SCHEMA,
+  // Projekte: Angebot → Zusage → Rechnung (src/vorgaenge.js)
+  VORGANG_SCHEMA,
   // Heizlast-Projekte: Grundriss → KI-Erfassung → Prüfung → Rechnung (src/heizlast/)
   ...HEIZLAST_SCHEMA,
   ...AGENT_SCHEMA,
@@ -134,6 +137,12 @@ async function api(request, env, url) {
   if (pfad.startsWith("/anfrage")) {
     const a = await anfragenApi(env, connect, pfad, m, body);
     if (a) return json(a);
+  }
+
+  if (pfad.startsWith("/vorgang") || pfad.startsWith("/vorgaenge")) {
+    const v = await vorgaengeApi(env, connect, pfad, m, body, url);
+    if (v instanceof Response) return v;
+    if (v) return json(v);
   }
 
   let r;
@@ -238,6 +247,7 @@ async function alles(env) {
     einstellungen.gkal_anzahl = String(einstellungen.gkal_url.split(/\s+/).filter(Boolean).length);
     einstellungen.gkal_url = "(hinterlegt)";
   }
+  for (const k of ["google_hook_url", "google_hook_token"]) if (einstellungen[k]) einstellungen[k] = "(hinterlegt)";
   return { treffer, bueros, einstellungen };
 }
 
