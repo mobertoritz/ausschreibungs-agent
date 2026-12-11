@@ -8,7 +8,7 @@ import { uPauschal, uNachDaemmung, baualterKlasse } from "../src/heizlast/parame
 const nah = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 
 const einRaum = () => ({
-  gebaeude: { theta_e: -12, theta_m_e: 9.5, n50: 4.5, e_z: 0.07, waermebruecke: "standard" },
+  gebaeude: { theta_e: -12, theta_m_e: 9.5, n50: 4.5, e_z: 0.07, waermebruecke: "standard", lueftung_verfahren: "huelle" },
   raeume: [{
     id: "r1", name: "Wohnen", nutzung: "wohnen", flaeche: 20, hoehe: 2.5,
     bauteile: [
@@ -90,4 +90,58 @@ test("Pauschale U-Werte nach Baualter und Nachdämmung", () => {
 test("Prüfung erkennt Flächenabweichung zwischen Plan und Maßen", () => {
   const h = pruefeErfassung({ raeume: [{ name: "Kind", flaeche: 12, flaeche_plan: 12, laenge: 4, breite: 3.5, bauteile: [] }] });
   assert.ok(h.some((x) => /Abweichung/.test(x.text)));
+});
+
+test("Lüftung raumweise: V_inf = 2·V·n50·e·ε, Gebäude mit Gleichzeitigkeit 0,5", () => {
+  const p = einRaum();
+  p.gebaeude = { theta_e: -12, n50: 4, e: 0.03, epsilon: 1, waermebruecke: "standard" };
+  const e = berechne(p);
+  const r = e.raeume[0];
+  // V = 50 m³: q_inf = 2 · 50 · 4 · 0,03 · 1 = 12; q_min = 25 → Φ_V = 0,34 · 25 · 32 = 272 W
+  nah(r.q_inf, 12); nah(r.phi_V, 272);
+  // Gebäude: max(0,5 · 0,34·12·32 ; 0,5 · 272) = 136 W
+  nah(e.gebaeude.phi_V, 136);
+});
+
+test("Nachbarwohnung: fest, gleich (ΔT = 0) und Jahresmittel", () => {
+  const mk = (modus) => ({
+    gebaeude: { theta_e: -12, theta_m_e: 8, nachbar_modus: modus, n50: 0 },
+    raeume: [{ id: "a", name: "Wohnen", nutzung: "wohnen", flaeche: 10, hoehe: 2.5, n_min: 0,
+      bauteile: [{ typ: "IW", u: 1.0, gegen: "nachbar_wohnung", flaeche: 10 }] }],
+  });
+  nah(berechne(mk("fest")).raeume[0].phi_T, 10 * 1 * 5);      // 15 °C
+  nah(berechne(mk("gleich")).raeume[0].phi_T, 0);
+  nah(berechne(mk("jahresmittel")).raeume[0].phi_T, 10 * 6);  // (20 + 8)/2 = 14 °C
+  // Gebäudeheizlast ohne Ströme zur Nachbarwohnung
+  nah(berechne(mk("fest")).gebaeude.phi_T, 0);
+});
+
+test("Erdreich vereinfacht mit Temperaturfaktor b", () => {
+  const p = {
+    gebaeude: { theta_e: -12, erdreich_verfahren: "b_faktor", delta_u_wb: 0, n50: 0 },
+    raeume: [{ id: "k", name: "Keller", nutzung: "wohnen", flaeche: 10, hoehe: 2.1, n_min: 0, bauteile: [
+      { typ: "FB", u: 1.8, gegen: "erdreich", flaeche: 10 },
+      { typ: "KW", u: 2.0, gegen: "erdreich", laenge: 4, hoehe: 2.1 }] }],
+  };
+  const r = berechne(p).raeume[0];
+  // θ_a = 20 − 0,3·32 = 10,4 → ganzzahlig 10 °C ; Wand: 20 − 0,45·32 = 5,6 → 6 °C
+  nah(r.posten[0].phi, 10 * 1.8 * 10);
+  nah(r.posten[1].phi, 8.4 * 2.0 * 14);
+});
+
+test("Aufheizleistung wird getrennt ausgewiesen, nicht in der Norm-Heizlast", () => {
+  const p = einRaum();
+  p.gebaeude.aufheiz_w_m2 = 10;
+  const e = berechne(p);
+  nah(e.raeume[0].phi_HL, 1288.896);
+  nah(e.raeume[0].phi_RH, 200);
+  nah(e.raeume[0].phi_auslegung, 1488.896);
+  nah(e.gebaeude.phi_auslegung, e.gebaeude.phi_HL + 200);
+});
+
+test("Erfahrungsformel für U_äq rechnet mit eingelesenen Koeffizienten", async () => {
+  const { uAequivEmpirisch } = await import("../src/heizlast/rechnen.js");
+  // Testkoeffizienten (keine Normwerte): C1 = 1, C2 = −0,5, C3 = 0 → U_äq = B'^−0,5
+  nah(uAequivEmpirisch({ c1: [1, 0, 0, 0], c2: [0, 0, 0, -0.5], c3: 0 }, { u: 1, B: 4 }), 0.5, 1e-9);
+  nah(uAequivEmpirisch({ art: "wand", c1: [1, 0], c2: [0, 0, 0] }, { u: 2, z: 1 }), 2, 1e-9);
 });

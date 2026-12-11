@@ -59,6 +59,22 @@ export function uAequivKellerwand({ u, z, uBoden, w = 0.3, lambda = 2.0 }) {
   return (2 * lambda) / (Math.PI * z) * (1 + (0.5 * dt) / (dt + z)) * Math.log(z / dw + 1);
 }
 
+// Erfahrungsformel mit Koeffizienten aus den Rechenwerten (kommen aus Mos privater Normwerte-Datei):
+//  Boden: U_äq = C1·B'^C2 − C3 ; Wand: U_äq = C1·e^C2·U
+//  C1 = a1·e^(a2·z)·U^(a3·e^(a4·z)) (Boden) bzw. a1·e^(a2·z) (Wand)
+export function uAequivEmpirisch(k, { u, B, z = 0 }) {
+  const [a1, a2, a3 = 0, a4 = 0] = k.c1;
+  if (k.art === "wand") {
+    const C1 = a1 * Math.exp(a2 * z);
+    const [b1, b2, b3] = k.c2; // C2 = U·(b1·e^(b2·z) + b3)
+    return C1 * Math.exp(u * (b1 * Math.exp(b2 * z) + b3)) * u;
+  }
+  const C1 = a1 * Math.exp(a2 * z) * Math.pow(u, a3 * Math.exp(a4 * z));
+  const [b1, b2, b3, b4] = k.c2; // C2 = (b1·z + b2)·ln U + (b3·z + b4)
+  const C2 = (b1 * z + b2) * Math.log(u) + (b3 * z + b4);
+  return C1 * Math.pow(B, C2) - (k.c3 ?? 0);
+}
+
 // ---------------------------------------------------------------------
 //  Hauptfunktion
 // ---------------------------------------------------------------------
@@ -76,11 +92,19 @@ export function berechne(projekt, eigeneParameter) {
   const dUwb = zahl(g.delta_u_wb) ?? P.waermebruecke[g.waermebruecke || "standard"] ?? P.waermebruecke.standard;
   const n50 = zahl(g.n50) ?? P.luft.n50[g.n50_art || "bestand"];
   const eZ = zahl(g.e_z) ?? P.luft.e_z;
+  const lueftung = g.lueftung_verfahren || P.luft.verfahren || "raum";
+  const eKonst = zahl(g.e) ?? P.luft.e;
+  const eFassaden = Array.isArray(P.luft.e_fassaden?.[g.abschirmung || "moderat"]) ? P.luft.e_fassaden[g.abschirmung || "moderat"] : null;
+  const eps = zahl(g.epsilon) ?? P.luft.epsilon ?? 1;
   const gW = g.grundwasser_hoch ? P.erdreich.g_w_grundwasser : P.erdreich.g_w_normal;
   const fG1 = P.erdreich.f_g1;
   const lam = P.erdreich.lambda_boden;
   const bp = g.bodenplatte || {};
   const Bstrich = zahl(g.b_strich) ?? (zahl(bp.flaeche) && zahl(bp.umfang) ? bp.flaeche / (0.5 * bp.umfang) : null);
+  let erdVerf = g.erdreich_verfahren || P.erdreich.verfahren || "jahresmittel";
+  if (erdVerf === "jahresmittel" && thetaME == null) erdVerf = "b_faktor_ersatz";
+  const nachbarModus = g.nachbar_modus || P.nachbar.modus || "fest";
+  const waende_h = zahl(g.wandhoehe);
 
   const raeume = (projekt.raeume || []).filter((r) => r.beheizt !== false);
   const thetaInt = (r) => zahl(r.theta_int) ?? P.innentemperatur[r.nutzung] ?? P.innentemperatur.sonstiges;
@@ -101,61 +125,91 @@ export function berechne(projekt, eigeneParameter) {
     for (const b0 of r.bauteile || []) {
       const b = { ...b0, u: uVon(b0), bezeichnung: b0.bezeichnung || katalog[b0.katalog]?.bezeichnung };
       const anz = zahl(b.anzahl) ?? 1;
-      const brutto = (zahl(b.flaeche) ?? (b.flaeche_wie_raum ? A : (zahl(b.laenge) ?? 0) * (zahl(b.hoehe) ?? h))) * anz;
+      const hw = zahl(b.hoehe) ?? zahl(r.wandhoehe) ?? waende_h ?? h;
+      const brutto = (zahl(b.flaeche) ?? (b.flaeche_wie_raum ? A : (zahl(b.laenge) ?? 0) * hw)) * anz;
       const oeff = (b.oeffnungen || []).map((o) => ({ ...o, u: uVon(o), A: (zahl(o.breite) ?? 0) * (zahl(o.hoehe) ?? 0) * (zahl(o.anzahl) ?? 1) }));
       if (!brutto) { hinweis("fehler", `${b.bezeichnung || b.typ}: Länge oder Fläche fehlt.`, r.name); continue; }
       const netto = brutto - oeff.reduce((s, o) => s + o.A, 0);
       if (netto < -0.01) hinweis("fehler", `${b.bezeichnung || b.typ}: Öffnungen größer als die Wand.`, r.name);
 
       const teile = [{ ...b, A: Math.max(0, netto), istOeffnung: false }, ...oeff.map((o) => ({
-        ...b, ...o, u: o.u, u_aequiv: undefined, A: o.A, istOeffnung: true, gegen: b.gegen, oeffnungen: undefined,
+        ...b, ...o, u: o.u, u_aequiv: undefined, b_u: b.gegen === "erdreich" ? undefined : b.b_u, A: o.A, istOeffnung: true,
+        // Fenster/Türen in einer Wand am Erdreich (Lichtschacht, Kellerfenster) grenzen an Außenluft
+        gegen: b.gegen === "erdreich" ? "aussen" : b.gegen, oeffnungen: undefined,
       }))];
       for (const t of teile) {
         if (t.A <= 0 && !t.istOeffnung) continue;
-        const p = postenRechnen(t, { r, ti, te, thetaME, dUwb, fG1, gW, lam, Bstrich, P, nachId, thetaInt, hinweis, bp });
+        const p = postenRechnen(t, { r, ti, te, thetaME, dUwb, fG1, gW, lam, Bstrich, P, nachId, thetaInt, hinweis, bp, erdVerf, nachbarModus });
         if (p) posten.push(p);
       }
     }
 
     const phiT = posten.reduce((s, p) => s + p.phi, 0);
-    const Aenv = posten.filter((p) => p.gegen === "aussen").reduce((s, p) => s + p.A, 0);
+    const aussenPosten = posten.filter((p) => p.gegen === "aussen");
+    const Aenv = aussenPosten.reduce((s, p) => s + p.A, 0);
+    // exponierte Fassaden = verschiedene Himmelsrichtungen mit Außenwand/Fenster/Tür
+    const fassaden = new Set(aussenPosten.filter((p) => ["AW", "FE", "TU"].includes(p.typ)).map((p) => p.orientierung || "?")).size;
+    const kuecheKlein = r.nutzung === "kueche" && zahl(P.luft.n_min_kueche_klein) != null && V <= (zahl(P.luft.kueche_klein_bis_m3) ?? 20);
+    const nMin = zahl(r.n_min) ?? (kuecheKlein ? zahl(P.luft.n_min_kueche_klein) : null) ?? zahl(P.luft.n_min_nutzung?.[r.nutzung]) ?? P.luft.n_min_raum;
+    const eI = zahl(r.e) ?? (eFassaden ? eFassaden[Math.min(fassaden, eFassaden.length - 1)] : eKonst);
     return { id: r.id, name: r.name, geschoss: r.geschoss || "", nutzung: r.nutzung, theta_int: ti, flaeche: A, hoehe: h, volumen: V,
-      n_min: zahl(r.n_min) ?? P.luft.n_min_raum, posten, phi_T: phiT, A_env: Aenv };
+      n_min: nMin, e: eI, fassaden, posten, phi_T: phiT, A_env: Aenv };
   });
 
   // --- Lüftung ---
+  // "raum": V_inf,i = 2·V_i·n50·e_i·ε_i je Raum (Standardverfahren der Norm)
+  // "huelle": Undichtheit des ganzen Gebäudes nach Hüllfläche auf die Räume verteilt (älterer Ansatz)
   const Vges = erg.reduce((s, r) => s + r.volumen, 0);
   const AenvGes = erg.reduce((s, r) => s + r.A_env, 0);
-  const qInfGes = n50 * Vges * eZ;
+  const qInfHuelle = n50 * Vges * eZ;
+  const fhu = zahl(g.aufheiz_w_m2) ?? P.aufheiz_w_m2;
   for (const r of erg) {
-    r.q_inf = AenvGes > 0 ? (qInfGes * r.A_env) / AenvGes : 0;
+    r.q_inf = lueftung === "huelle"
+      ? (AenvGes > 0 ? (qInfHuelle * r.A_env) / AenvGes : 0)
+      : 2 * r.volumen * n50 * r.e * eps;
     r.q_min = r.n_min * r.volumen;
     r.q_v = Math.max(r.q_inf, r.q_min);
     r.phi_V = P.luft.rho_cp * r.q_v * (r.theta_int - te);
-    const fhu = zahl(projekt.gebaeude?.aufheiz_w_m2) ?? P.aufheiz_w_m2;
-    r.phi_hu = fhu * r.flaeche;
-    r.phi_HL = r.phi_T + r.phi_V + r.phi_hu;
+    r.phi_HL = r.phi_T + r.phi_V;
+    // Aufheizleistung getrennt: nicht Teil der Norm-Heizlast, nur in der Auslegungsheizlast
+    r.phi_RH = fhu * r.flaeche;
+    r.phi_auslegung = r.phi_HL + r.phi_RH;
+    r.phi_hu = r.phi_RH;
     r.w_m2 = r.flaeche ? r.phi_HL / r.flaeche : 0;
     if (r.flaeche && (r.w_m2 < P.plausibel.w_m2_min || r.w_m2 > P.plausibel.w_m2_max))
       hinweis("warnung", `Ungewöhnliche spezifische Heizlast ${Math.round(r.w_m2)} W/m², bitte prüfen.`, r.name);
   }
+  if (erdVerf === "b_faktor_ersatz" && erg.some((r) => r.posten.some((p) => p.gegen === "erdreich")))
+    hinweis("warnung", "θ_m,e fehlt: Bauteile am Erdreich ersatzweise mit Temperaturfaktor b gerechnet.");
 
-  // --- Gebäudeheizlast: ohne Wärmeströme zwischen eigenen beheizten Räumen ---
+  // --- Gebäudeheizlast: ohne Wärmeströme innerhalb des Gebäudes und zwischen Gebäudeeinheiten ---
   const thetaM = Vges ? erg.reduce((s, r) => s + r.volumen * r.theta_int, 0) / Vges : 20;
-  const phiTGeb = erg.reduce((s, r) => s + r.posten.filter((p) => p.gegen !== "beheizt").reduce((a, p) => a + p.phi, 0), 0);
-  const qVGeb = Math.max(qInfGes, P.luft.n_min_gebaeude * Vges);
-  const phiVGeb = P.luft.rho_cp * qVGeb * (thetaM - te);
-  const phiHuGeb = erg.reduce((s, r) => s + r.phi_hu, 0);
+  const phiTGeb = erg.reduce((s, r) => s + r.posten.filter((p) => p.gegen !== "beheizt" && p.gegen !== "nachbar_wohnung").reduce((a, p) => a + p.phi, 0), 0);
+  let qVGeb, phiVGeb;
+  if (lueftung === "huelle") {
+    qVGeb = Math.max(qInfHuelle, P.luft.n_min_gebaeude * Vges);
+    phiVGeb = P.luft.rho_cp * qVGeb * (thetaM - te);
+  } else {
+    const fi = zahl(P.luft.geb_faktor_inf) ?? 0.5, fm = zahl(P.luft.geb_faktor_min) ?? 0.5;
+    const pInf = erg.reduce((s, r) => s + P.luft.rho_cp * r.q_inf * (r.theta_int - te), 0);
+    const pMin = erg.reduce((s, r) => s + P.luft.rho_cp * r.q_min * (r.theta_int - te), 0);
+    phiVGeb = Math.max(fi * pInf, fm * pMin);
+    qVGeb = Math.max(fi * erg.reduce((s, r) => s + r.q_inf, 0), fm * erg.reduce((s, r) => s + r.q_min, 0));
+  }
+  const phiRHGeb = erg.reduce((s, r) => s + r.phi_RH, 0);
   const flaecheGes = erg.reduce((s, r) => s + r.flaeche, 0);
+  const qInfGes = erg.reduce((s, r) => s + r.q_inf, 0);
 
   return {
     raeume: erg,
     gebaeude: {
-      theta_e: te, theta_m_e: thetaME, delta_u_wb: dUwb, n50, e_z: eZ, b_strich: Bstrich,
+      theta_e: te, theta_m_e: thetaME, delta_u_wb: dUwb, n50, e_z: eZ, epsilon: eps, b_strich: Bstrich,
+      lueftung_verfahren: lueftung, erdreich_verfahren: erdVerf, nachbar_modus: nachbarModus,
       volumen: Vges, flaeche: flaecheGes, A_env: AenvGes, q_inf: qInfGes, q_v: qVGeb, theta_mittel: thetaM,
-      phi_T: phiTGeb, phi_V: phiVGeb, phi_hu: phiHuGeb, phi_HL: phiTGeb + phiVGeb + phiHuGeb,
+      phi_T: phiTGeb, phi_V: phiVGeb, phi_HL: phiTGeb + phiVGeb, phi_RH: phiRHGeb, phi_hu: phiRHGeb,
+      phi_auslegung: phiTGeb + phiVGeb + phiRHGeb,
       summe_raeume: erg.reduce((s, r) => s + r.phi_HL, 0),
-      w_m2: flaecheGes ? (phiTGeb + phiVGeb + phiHuGeb) / flaecheGes : 0,
+      w_m2: flaecheGes ? (phiTGeb + phiVGeb) / flaecheGes : 0,
     },
     parameter: P,
     hinweise,
@@ -168,28 +222,40 @@ function postenRechnen(t, c) {
   const name = t.bezeichnung || BAUTEIL_TYPEN[t.typ] || t.typ;
   if (u == null) { hinweis("fehler", `${name}: U-Wert fehlt.`, r.name); return null; }
   const gegen = t.gegen || "aussen";
-  let thetaA, uK = u, faktor = 1, info = "";
+  let thetaA, uK = u, faktor = 1, info = "", gerechnet = false;
 
   if (gegen === "aussen") { thetaA = te; uK = u + dUwb; }
   else if (gegen === "unbeheizt") {
     const bu = zahl(t.b_u) ?? P.b_u[t.b_u_art] ?? null;
     if (zahl(t.theta_a) != null) thetaA = Number(t.theta_a);
-    else if (bu != null) { thetaA = ti - bu * (ti - te); info = `b_u = ${bu}`; }
+    else if (bu != null) { thetaA = ti - bu * (ti - te); info = `b_u = ${bu}`; gerechnet = true; }
     else { hinweis("fehler", `${name}: Temperatur oder b_u des unbeheizten Raums fehlt.`, r.name); return null; }
     uK = u + dUwb;
+  } else if (gegen === "erdreich" && c.erdVerf !== "jahresmittel") {
+    // vereinfachter Weg: Temperaturfaktor b wie bei unbeheizten Räumen
+    const bE = zahl(t.b_u) ?? (t.typ === "KW" ? P.erdreich.b_wand : P.erdreich.b_boden);
+    if (bE == null) { hinweis("fehler", `${name}: Temperaturfaktor b für Erdreich fehlt.`, r.name); return null; }
+    thetaA = ti - bE * (ti - te);
+    info = `b = ${bE}`; gerechnet = true;
+    uK = u + dUwb;
   } else if (gegen === "erdreich") {
-    if (c.thetaME == null) { hinweis("fehler", "Jahresmittel der Außentemperatur θ_m,e fehlt (Gebäudedaten), nötig für Bauteile am Erdreich.", r.name); return null; }
     let uAeq = zahl(t.u_aequiv);
     if (uAeq == null) {
-      if (c.Bstrich == null) {
+      const k = t.typ === "KW" ? P.erdreich.empirisch_wand : P.erdreich.empirisch_boden;
+      const z = zahl(t.tiefe_z) ?? 0;
+      if (c.Bstrich == null && t.typ !== "KW") {
         hinweis("warnung", `${name}: Bodenplatte (Fläche, Umfang) fehlt, U-Wert ohne Erdreich-Anteil verwendet.`, r.name);
         uAeq = u;
+      } else if (k && k.c1) {
+        uAeq = uAequivEmpirisch(k, { u, B: c.Bstrich, z });
       } else if (t.typ === "KW") {
-        uAeq = uAequivKellerwand({ u, z: zahl(t.tiefe_z) ?? 0, uBoden: zahl(c.bp.u_boden), w: zahl(c.bp.wanddicke) ?? 0.3, lambda: c.lam });
+        uAeq = uAequivKellerwand({ u, z, uBoden: zahl(c.bp.u_boden), w: zahl(c.bp.wanddicke) ?? 0.3, lambda: c.lam });
       } else {
-        uAeq = uAequivBoden({ u, B: c.Bstrich, z: zahl(t.tiefe_z) ?? 0, w: zahl(c.bp.wanddicke) ?? 0.3, lambda: c.lam });
+        uAeq = uAequivBoden({ u, B: c.Bstrich, z, w: zahl(c.bp.wanddicke) ?? 0.3, lambda: c.lam });
       }
-      info = `U_äq = ${r2(uAeq)} (B' = ${r2(c.Bstrich ?? 0)} m)`;
+      const minU = zahl(P.erdreich.u_aequiv_min);
+      if (minU != null && uAeq < minU) uAeq = minU;
+      info = `U_äq = ${r2(uAeq)}` + (c.Bstrich != null ? ` (B' = ${r2(c.Bstrich)} m)` : "");
     }
     thetaA = c.thetaME;
     uK = uAeq + dUwb;
@@ -200,9 +266,17 @@ function postenRechnen(t, c) {
     if (thetaA == null) { hinweis("fehler", `${name}: angrenzender Raum oder Temperatur fehlt.`, r.name); return null; }
     if (thetaA === ti) return null; // gleiche Temperatur: kein Wärmestrom
   } else if (gegen === "nachbar_wohnung" || gegen === "nachbar_gebaeude") {
-    thetaA = zahl(t.theta_a) ?? P.nachbar[gegen === "nachbar_wohnung" ? "wohnung" : "gebaeude"];
+    const wohnung = gegen === "nachbar_wohnung";
+    if (zahl(t.theta_a) != null) thetaA = Number(t.theta_a);
+    else if (c.nachbarModus === "gleich") return null; // beheizter Nachbar mit gleicher Temperatur: ΔT = 0
+    else if (c.nachbarModus === "jahresmittel" && c.thetaME != null) { thetaA = wohnung ? (ti + c.thetaME) / 2 : c.thetaME; gerechnet = true; }
+    else thetaA = P.nachbar[wohnung ? "wohnung" : "gebaeude"];
+    if (thetaA === ti) return null;
   } else { hinweis("fehler", `${name}: unbekannte Angabe „${gegen}“.`, r.name); return null; }
 
+  // Norm: Temperaturen ganzzahlig angeben (gerechnete Nachbartemperaturen runden)
+  if (P.runden_temperatur !== false && gerechnet) thetaA = Math.round(thetaA);
+  if (thetaA === ti && gegen !== "aussen") return null;
   const H = t.A * uK * faktor;
   return {
     typ: t.typ, bezeichnung: name, gegen, orientierung: t.orientierung || "", A: t.A, u, u_korr: uK,

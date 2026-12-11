@@ -178,25 +178,26 @@ export function excelBlaetter(p, e) {
   const fett = (v) => ({ v, fett: true });
   const g = e.gebaeude;
   const uebersicht = [
-    [fett("Raumweise Heizlast nach DIN EN 12831-1 / DIN/TS 12831-1")],
+    [fett("Raumweise Heizlast " + (e.parameter?._norm || "nach DIN EN 12831 (Standardverfahren) mit Beiblatt 1"))],
     ["Projekt", p.name], ["Kunde", p.kunde], ["Adresse", p.adresse], ["Berechnet", new Date(e.zeit).toLocaleString("de-DE", { timeZone: "Europe/Berlin" })],
     [],
-    [fett("Raum"), fett("Geschoss"), fett("θ_int °C"), fett("Fläche m²"), fett("Volumen m³"), fett("Φ_T W"), fett("Φ_V W"), fett("Φ_hu W"), fett("Φ_HL W"), fett("W/m²")],
-    ...e.raeume.map((r) => [r.name, r.geschoss, r.theta_int, F(r.flaeche), F(r.volumen), W(r.phi_T), W(r.phi_V), W(r.phi_hu), W(r.phi_HL), W(r.w_m2)]),
+    [fett("Raum"), fett("Geschoss"), fett("θ_int °C"), fett("Fläche m²"), fett("Volumen m³"), fett("Φ_T W"), fett("Φ_V W"), fett("Φ_RH W (zusätzl.)"), fett("Φ_HL W"), fett("W/m²")],
+    ...e.raeume.map((r) => [r.name, r.geschoss, r.theta_int, F(r.flaeche), F(r.volumen), W(r.phi_T), W(r.phi_V), W(r.phi_RH || 0), W(r.phi_HL), W(r.w_m2)]),
     [fett("Summe Räume"), "", "", F(g.flaeche), F(g.volumen), "", "", "", { v: Math.round(g.summe_raeume), fett: true, format: "0" }],
     [],
-    [fett("Gebäudeheizlast"), "", "", "", "", W(g.phi_T), W(g.phi_V), W(g.phi_hu), { v: Math.round(g.phi_HL), fett: true, format: "0" }, W(g.w_m2)],
+    [fett("Gebäudeheizlast"), "", "", "", "", W(g.phi_T), W(g.phi_V), W(g.phi_RH || 0), { v: Math.round(g.phi_HL), fett: true, format: "0" }, W(g.w_m2)],
+    ...(g.phi_RH ? [["Auslegungsheizlast mit Aufheizleistung", "", "", "", "", "", "", "", W(g.phi_auslegung)]] : []),
   ];
   const bauteile = [[fett("Raum"), fett("Bauteil"), fett("Typ"), fett("grenzt an"), fett("Richtung"), fett("A m²"), fett("U W/m²K"), fett("U korr."), fett("Faktor"), fett("θ_a °C"), fett("ΔT K"), fett("H W/K"), fett("Φ W"), fett("Info")]];
   for (const r of e.raeume) for (const x of r.posten)
     bauteile.push([r.name, x.bezeichnung, BAUTEIL_TYPEN[x.typ] || x.typ, GEGEN[x.gegen] || x.gegen, x.orientierung, F(x.A), F(x.u), F(x.u_korr), F(x.faktor), F(x.theta_a), F(x.dT), F(x.H), W(x.phi), x.info]);
-  const lueftung = [[fett("Raum"), fett("Volumen m³"), fett("n_min 1/h"), fett("q_min m³/h"), fett("A Hülle m²"), fett("q_inf m³/h"), fett("q_v m³/h"), fett("θ_int − θ_e K"), fett("Φ_V W")],
-    ...e.raeume.map((r) => [r.name, F(r.volumen), F(r.n_min), F(r.q_min), F(r.A_env), F(r.q_inf), F(r.q_v), F(r.theta_int - g.theta_e), W(r.phi_V)]),
-    [], ["Gebäude: q_inf = n50 · V · e_z", F(g.q_inf)], ["Gebäude: q_v", F(g.q_v)]];
+  const lueftung = [[fett("Raum"), fett("Volumen m³"), fett("n_min 1/h"), fett("q_min m³/h"), fett("e"), fett("q_inf m³/h"), fett("q_v m³/h"), fett("θ_int − θ_e K"), fett("Φ_V W")],
+    ...e.raeume.map((r) => [r.name, F(r.volumen), F(r.n_min), F(r.q_min), F(r.e ?? 0), F(r.q_inf), F(r.q_v), F(r.theta_int - g.theta_e), W(r.phi_V)]),
+    [], ["Verfahren", g.lueftung_verfahren === "huelle" ? "Gebäudewert nach Hüllfläche verteilt" : "je Raum q_inf = 2 · V · n50 · e · ε"], ["Gebäude: q_v (mit Gleichzeitigkeit)", F(g.q_v)]];
   const rb = [
     [fett("Randbedingung"), fett("Wert")],
     ["Norm-Außentemperatur θ_e °C", g.theta_e], ["Jahresmittel θ_m,e °C", g.theta_m_e ?? ""],
-    ["Wärmebrückenzuschlag ΔU_WB W/m²K", g.delta_u_wb], ["n50 1/h", g.n50], ["e_z", g.e_z], ["B' Bodenplatte m", g.b_strich ?? ""],
+    ["Wärmebrückenzuschlag ΔU_WB W/m²K", g.delta_u_wb], ["n50 1/h", g.n50], ["Höhenkorrektur ε", g.epsilon ?? ""], ["Erdreich", g.erdreich_verfahren], ["Beheizte Nachbarn", g.nachbar_modus], ["B' Bodenplatte m", g.b_strich ?? ""],
     ["Mittlere Innentemperatur °C", F(g.theta_mittel)],
     ["Baujahr", (p.daten.gebaeude || {}).baujahr || ""],
     [], [fett("Bauteilkatalog"), fett("U W/m²K")],

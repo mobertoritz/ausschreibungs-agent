@@ -2,9 +2,10 @@
 //  Heizlast – Standardwerte (Startwerte) für die Rechnung
 //
 //  WICHTIG: Hier steht KEIN Normtext und keine abgeschriebene Normtabelle.
-//  Die Werte stammen aus frei zugänglichen Quellen (Quelle steht jeweils dabei)
-//  oder sind Annahmen. Alles mit `pruefen: true` muss Mo einmal gegen seine
-//  Norm (DIN EN 12831-1 + DIN/TS 12831-1) abgleichen. Seine geprüften Werte
+//  Die Werte stammen aus frei zugänglichen Quellen (Quelle steht jeweils dabei),
+//  aus Mos eigenen früheren Berechnungen oder sind Annahmen. Die normgenauen
+//  Werte (DIN EN 12831 mit Beiblatt 1) liest Mo einmal aus seiner privaten
+//  Normwerte-Datei in die App ein (Rechenwerte → Datei laden). Seine Werte
 //  speichert die App in der Datenbank (Einstellung "heizlast_parameter"),
 //  nicht im öffentlichen Repository. Diese Datei liefert nur die Startwerte.
 // =====================================================================
@@ -33,13 +34,23 @@ export const PARAMETER_STANDARD = {
     rho_cp: 0.34,          // Wh/(m³K), Wärmekapazität der Luft je m³
     n_min_raum: 0.5,       // 1/h, Mindestluftwechsel je Raum (REHAU/ITG zu DIN/TS)
     n_min_gebaeude: 0.25,  // 1/h, Mindestluftwechsel für das Gebäude (REHAU/ITG zu DIN/TS) – pruefen
-    e_z: 0.07,             // Abschirmung/Windanteil für die Undichtheit, Annahme – pruefen
+    verfahren: "raum",     // "raum": Undichtheit je Raum 2·V·n50·e·ε ; "huelle": Gebäudewert nach Hüllfläche verteilt
+    e: 0.03,               // Abschirmungskoeffizient je Raum (Mos frühere Berechnungen: Reihenhaus, mäßig abgeschirmt)
+    e_fassaden: null,      // optional je Abschirmklasse [keine, eine, mehrere exponierte Fassaden], aus der Normwerte-Datei
+    epsilon: 1.0,          // Höhenkorrektur ε (niedrige Wohngebäude)
+    n_min_nutzung: {},     // optional Mindestluftwechsel je Nutzung, aus der Normwerte-Datei
+    n_min_kueche_klein: null, kueche_klein_bis_m3: null,
+    geb_faktor_inf: 0.5, geb_faktor_min: 0.5, // Gebäudeheizlast: Anteil der Raum-Lüftungsverluste (Gleichzeitigkeit)
+    e_z: 0.07,             // nur Verfahren "huelle": Windanteil, Annahme
     // n50 nach Gebäudeart, wenn kein Blower-Door-Test vorliegt (DIN 1946-6:2019 Auslegungswerte, Lesebeispiel VDE)
     n50: { neubau_anlage: 1.0, neubau: 1.5, bestand_modernisiert: 2.0, bestand: 4.5 },
   },
 
   // Erdreich (Rechenweg mit Jahresmittel der Außentemperatur)
   erdreich: {
+    verfahren: "jahresmittel", // "jahresmittel" (θ_m,e, f_g1, G_w, U_äq) oder "b_faktor" (vereinfacht wie unbeheizt)
+    b_boden: 0.3, b_wand: 0.45, // nur "b_faktor": Werte aus Mos früheren Berechnungen
+    empirisch_boden: null, empirisch_wand: null, u_aequiv_min: null, // Koeffizienten aus der Normwerte-Datei
     f_g1: 1.45,            // Faktor für die Jahresschwankung der Außentemperatur – pruefen
     g_w_normal: 1.0,       // Grundwasser tiefer als 1 m
     g_w_grundwasser: 1.15, // Grundwasser höher als 1 m unter Bodenplatte – pruefen
@@ -56,10 +67,15 @@ export const PARAMETER_STANDARD = {
   },
 
   // Angenommene Temperaturen fremder Nachbarbereiche in °C – pruefen
-  nachbar: { wohnung: 15, gebaeude: 15 },
+  // modus: "fest" (Werte unten), "jahresmittel" (Wohnung (θ_int+θ_m,e)/2, Gebäude θ_m,e), "gleich" (ΔT = 0)
+  nachbar: { modus: "jahresmittel", wohnung: 15, gebaeude: 15 },
 
   // Aufheizleistung in W/m² (0 = keine). Nur wenn mit dem Kunden vereinbart.
+  // Wird getrennt ausgewiesen (Auslegungsheizlast = Norm-Heizlast + Aufheizleistung).
   aufheiz_w_m2: 0,
+
+  // Gerechnete Nachbartemperaturen (b-Faktor, Jahresmittel) auf ganze °C runden, wie in der Norm üblich
+  runden_temperatur: true,
 
   // Plausibilitätsgrenzen für die Prüfung (eigene Erfahrungswerte, keine Norm)
   plausibel: {
@@ -71,7 +87,7 @@ export const PARAMETER_STANDARD = {
 
 // Welche Werte noch gegen die Norm geprüft werden müssen (Pfade in PARAMETER_STANDARD)
 export const ZU_PRUEFEN = [
-  "luft.n_min_gebaeude", "luft.e_z", "erdreich.f_g1", "erdreich.g_w_grundwasser", "b_u", "nachbar",
+  "luft.e", "luft.n50", "erdreich.f_g1", "erdreich.g_w_grundwasser", "erdreich.b_boden", "erdreich.b_wand", "b_u", "nachbar",
 ];
 
 // ---------------------------------------------------------------------

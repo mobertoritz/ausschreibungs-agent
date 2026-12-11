@@ -51,6 +51,13 @@ function hlListe(el) {
   $("#hl-liste").onclick = async (e) => { const k = e.target.closest(".eintrag"); if (k) await hlOeffnen(k.dataset.id); };
 }
 
+function hlMischen(a, b) {
+  for (const [k, v] of Object.entries(b || {})) {
+    if (v && typeof v === "object" && !Array.isArray(v) && a[k] && typeof a[k] === "object" && !Array.isArray(a[k])) hlMischen(a[k], v);
+    else a[k] = v;
+  }
+  return a;
+}
 function hlParameterGeprueft() { return !!(HL.eigene && HL.eigene._geprueft); }
 
 function hlNeu() {
@@ -245,8 +252,14 @@ function hlGebaeude() {
       <label>Über dem obersten beheizten Geschoss ${sel("oben", [["unbeheizt", "unbeheizter Dachraum"], ["aussen", "Außenluft (Dach)"], ["beheizt", "beheizt"]], g.oben)}</label>
       <label>Bodenplatte Fläche m² ${inp("bodenplatte.flaeche", g.bodenplatte.flaeche, "für Erdreich")}</label>
       <label>Bodenplatte Umfang m ${inp("bodenplatte.umfang", g.bodenplatte.umfang, "für Erdreich")}</label>
-      <label class="hl-haken"><input type="checkbox" data-g="grundwasser_hoch" ${g.grundwasser_hoch ? "checked" : ""}> Grundwasser höher als 1 m unter Bodenplatte</label>
-      <label>Aufheizleistung W/m² ${inp("aufheiz_w_m2", g.aufheiz_w_m2, "0 = keine")}</label>
+      <label>Wandhöhe (Geschosshöhe) m ${inp("wandhoehe", g.wandhoehe, "leer = Raumhöhe")}</label>
+      <label>Abschirmung e ${inp("e", g.e, hlF(P.luft.e, 2))}</label>
+      <label>Windabschirmung ${sel("abschirmung", [["moderat", "moderat (Standard)"], ["keine", "keine (freie Lage)"], ["gut", "gut (Stadtzentrum)"]], g.abschirmung)}</label>
+      <label>Höhenkorrektur ε ${inp("epsilon", g.epsilon, hlF(P.luft.epsilon ?? 1, 1))}</label>
+      <label>Erdreich rechnen ${sel("erdreich_verfahren", [["", "Standard (" + (P.erdreich.verfahren === "b_faktor" ? "Faktor b" : "Jahresmittel θ_m,e") + ")"], ["jahresmittel", "Jahresmittel θ_m,e, f_g1, G_w"], ["b_faktor", "vereinfacht mit Faktor b"]], g.erdreich_verfahren)}</label>
+      <label>Beheizte Nachbarn ${sel("nachbar_modus", [["", "Standard (" + ({ jahresmittel: "Norm: Jahresmittel", gleich: "ΔT = 0", fest: "feste Temperatur" }[P.nachbar.modus] || P.nachbar.modus) + ")"], ["jahresmittel", "Norm: Wohnung (θ_int+θ_m,e)/2, Gebäude θ_m,e"], ["fest", "feste Temperatur (Rechenwerte)"], ["gleich", "gleich warm, ΔT = 0"]], g.nachbar_modus)}</label>
+      <label class="hl-haken"><input type="checkbox" data-g="grundwasser_hoch" ${g.grundwasser_hoch ? "checked" : ""}> Grundwasser weniger als 3 m unter Bodenplatte</label>
+      <label>Aufheizleistung W/m² (getrennt) ${inp("aufheiz_w_m2", g.aufheiz_w_m2, "0 = keine")}</label>
     </div>
     <h4>Bauteilkatalog <span class="meta">U-Werte gelten für alle Bauteile mit diesem Kürzel</span></h4>
     <table class="hl-tab"><tr><th>Kürzel</th><th>Bezeichnung</th><th>U W/m²K</th><th></th></tr>
@@ -411,6 +424,7 @@ function hlErgebnis() {
   box.innerHTML = `<div class="hl-summe">
       <div><span class="meta">Gebäudeheizlast</span><b>${fehler ? "–" : hlW(g.phi_HL) + " W"}</b><span class="meta">${fehler ? `${fehler} Angabe(n) fehlen` : `${hlF(g.w_m2, 0)} W/m² · ${hlF(g.flaeche, 1)} m²`}</span></div>
       <div><span class="meta">Summe Räume</span><b>${hlW(g.summe_raeume)} W</b><span class="meta">Transmission ${hlW(g.phi_T)} W · Lüftung ${hlW(g.phi_V)} W</span></div>
+      ${g.phi_RH ? `<div><span class="meta">Auslegung mit Aufheizen</span><b>${hlW(g.phi_auslegung)} W</b><span class="meta">Aufheizleistung ${hlW(g.phi_RH)} W</span></div>` : ""}
     </div>
     ${HL.p.daten.ki ? `<div class="meta">Erfasst: ${esc(HL.p.daten.ki.modell || "")} · ${esc(new Date(HL.p.daten.ki.zeit).toLocaleString("de-DE"))}${HL.p.daten.ki.massstab ? " · Maßstab " + esc(HL.p.daten.ki.massstab) : ""}</div>` : ""}`;
 }
@@ -442,13 +456,29 @@ async function hlParameterDialog() {
   const hole = (o, p) => p.split(".").reduce((x, k) => (x == null ? undefined : x[k]), o);
   const pruefen = (p) => HL.stamm.zu_pruefen.some((z) => p === z || p.startsWith(z + "."));
   dialog(`<h2>Rechenwerte</h2>
-    <p class="meta">Startwerte aus öffentlichen Quellen. Bitte einmal mit deiner DIN EN 12831-1 / DIN/TS 12831-1 vergleichen und abweichende Werte eintragen. Leeres Feld = Startwert. Orange = besonders prüfen. Deine Werte bleiben nur in deiner App-Datenbank.</p>
+    <p class="meta">Startwerte aus öffentlichen Quellen und deinen alten Berechnungen. Die normgenauen Werte liest du einmal mit „Normwerte-Datei laden“ ein (Datei liegt in deinen Projektdateien, nicht im öffentlichen Code). Leeres Feld = Startwert. Orange = besonders prüfen. Deine Werte bleiben nur in deiner App-Datenbank.</p>
     <div class="hl-param">${blaetter.map(([p, v]) => `<label class="${pruefen(p) ? "unsicher" : ""}"><span>${esc(p)}</span><input data-pp="${p}" inputmode="decimal" placeholder="${hlF(v, 3)}" value="${esc(hole(eig, p) ?? "")}"></label>`).join("")}</div>
     <div class="feld"><label>Geprüft (z. B. „12.12.2026, Moritz Eisbach, gegen DIN/TS 12831-1:2020-04“). Leer = Bericht zeigt einen Warnhinweis.</label><input id="pp-geprueft" value="${esc(eig._geprueft || "")}"></div>
-    <div class="knoepfe"><button class="btn haupt" id="pp-ok">Speichern</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    <div class="knoepfe"><button class="btn haupt" id="pp-ok">Speichern</button><label class="btn">Normwerte-Datei laden<input type="file" accept=".json,application/json" id="pp-datei" hidden></label><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    $("#pp-datei", hg).onchange = async (ev) => {
+      const f = ev.target.files[0]; if (!f) return;
+      let daten;
+      try { daten = JSON.parse(await f.text()); } catch { toast("Datei ist kein gültiges JSON."); return; }
+      delete daten._hinweis;
+      const neu = hlMischen(structuredClone(eig), daten);
+      await speichere("/heizlast/parameter", "PUT", neu);
+      HL.eigene = neu; hg.remove(); toast("Normwerte eingelesen. Bitte kurz durchsehen und „Geprüft“ ausfüllen.");
+      hlParameterDialog();
+      if (HL.p) hlRechnen();
+    };
     $("#pp-ok", hg).onclick = async () => {
-      const neu = {};
-      hg.querySelectorAll("[data-pp]").forEach((i) => { const z = hlZahl(i.value.replace(",", ".")); if (z != null) hlSetze(neu, i.dataset.pp, z); });
+      // eingelesene Listen/Tabellen (z. B. Koeffizienten) behalten, Zahlenfelder aus dem Formular übernehmen
+      const neu = structuredClone(eig); delete neu._geprueft;
+      hg.querySelectorAll("[data-pp]").forEach((i) => {
+        const z = hlZahl(i.value.replace(",", "."));
+        if (z != null) hlSetze(neu, i.dataset.pp, z);
+        else { const t = i.dataset.pp.split("."), k = t.pop(), o = t.reduce((x, y) => (x ? x[y] : undefined), neu); if (o) delete o[k]; }
+      });
       const gp = $("#pp-geprueft", hg).value.trim(); if (gp) neu._geprueft = gp;
       await speichere("/heizlast/parameter", "PUT", neu);
       HL.eigene = neu; hg.remove(); toast("Rechenwerte gespeichert.");
@@ -469,14 +499,14 @@ async function hlBericht() {
   const typ = HL.stamm.typen, geg = HL.stamm.gegen, nutz = HL.stamm.nutzungen;
   const a0 = typeof absender === "function" ? absender() : {};
   const a = { ...a0, name: a0.name && !a0.name.startsWith("[") ? a0.name : "Moritz Eisbach" };
-  const raumTab = e.raeume.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.geschoss)}</td><td>${esc(nutz[r.nutzung] || "")}</td><td class="z">${r.theta_int}</td><td class="z">${hlF(r.flaeche)}</td><td class="z">${hlF(r.volumen, 1)}</td><td class="z">${hlW(r.phi_T)}</td><td class="z">${hlW(r.phi_V)}</td>${g.phi_hu ? `<td class="z">${hlW(r.phi_hu)}</td>` : ""}<td class="z"><b>${hlW(r.phi_HL)}</b></td><td class="z">${hlF(r.w_m2, 0)}</td></tr>`).join("");
+  const raumTab = e.raeume.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.geschoss)}</td><td>${esc(nutz[r.nutzung] || "")}</td><td class="z">${r.theta_int}</td><td class="z">${hlF(r.flaeche)}</td><td class="z">${hlF(r.volumen, 1)}</td><td class="z">${hlW(r.phi_T)}</td><td class="z">${hlW(r.phi_V)}</td>${g.phi_RH ? `<td class="z">${hlW(r.phi_RH)}</td>` : ""}<td class="z"><b>${hlW(r.phi_HL)}</b></td><td class="z">${hlF(r.w_m2, 0)}</td></tr>`).join("");
   const details = e.raeume.map((r) => `<section class="raum"><h3>${esc(r.name)} <small>${esc(r.geschoss)} · θ_int = ${r.theta_int} °C · A = ${hlF(r.flaeche)} m² · V = ${hlF(r.volumen, 1)} m³</small></h3>
     <table><tr><th>Bauteil</th><th>grenzt an</th><th>Ri.</th><th class="z">A m²</th><th class="z">U</th><th class="z">U korr.</th><th class="z">f</th><th class="z">θ_a °C</th><th class="z">ΔT K</th><th class="z">Φ W</th></tr>
     ${r.posten.map((x) => `<tr><td>${esc(x.bezeichnung)}${x.info ? ` <small>(${esc(x.info)})</small>` : ""}</td><td>${esc(geg[x.gegen] || x.gegen)}</td><td>${esc(x.orientierung === "unbekannt" ? "" : x.orientierung || "")}</td><td class="z">${hlF(x.A)}</td><td class="z">${hlF(x.u)}</td><td class="z">${hlF(x.u_korr)}</td><td class="z">${x.faktor === 1 ? "" : hlF(x.faktor)}</td><td class="z">${hlF(x.theta_a, 1)}</td><td class="z">${hlF(x.dT, 1)}</td><td class="z">${hlW(x.phi)}</td></tr>`).join("")}
     <tr class="sum"><td colspan="9">Transmissionswärmeverlust Φ_T</td><td class="z">${hlW(r.phi_T)}</td></tr>
-    <tr><td colspan="9">Lüftung: q_min = ${hlF(r.n_min)} · V = ${hlF(r.q_min, 1)} m³/h, q_inf = ${hlF(r.q_inf, 1)} m³/h → q_v = ${hlF(r.q_v, 1)} m³/h; Φ_V = 0,34 · q_v · ${hlF(r.theta_int - g.theta_e, 1)} K</td><td class="z">${hlW(r.phi_V)}</td></tr>
-    ${r.phi_hu ? `<tr><td colspan="9">Aufheizleistung</td><td class="z">${hlW(r.phi_hu)}</td></tr>` : ""}
-    <tr class="sum"><td colspan="9"><b>Norm-Heizlast Φ_HL</b> (${hlF(r.w_m2, 0)} W/m²)</td><td class="z"><b>${hlW(r.phi_HL)}</b></td></tr></table></section>`).join("");
+    <tr><td colspan="9">Lüftung: q_inf = ${g.lueftung_verfahren === "huelle" ? "Anteil Gebäude" : `2 · V · n50 · e · ε = 2 · ${hlF(r.volumen, 1)} · ${hlF(g.n50)} · ${hlF(r.e, 2)} · ${hlF(g.epsilon, 1)}`}; q_min = ${hlF(r.n_min)} · V = ${hlF(r.q_min, 1)} m³/h, q_inf = ${hlF(r.q_inf, 1)} m³/h → q_v = ${hlF(r.q_v, 1)} m³/h; Φ_V = 0,34 · q_v · ${hlF(r.theta_int - g.theta_e, 1)} K</td><td class="z">${hlW(r.phi_V)}</td></tr>
+    <tr class="sum"><td colspan="9"><b>Norm-Heizlast Φ_HL</b> (${hlF(r.w_m2, 0)} W/m²)</td><td class="z"><b>${hlW(r.phi_HL)}</b></td></tr>
+    ${r.phi_RH ? `<tr><td colspan="9">Aufheizleistung Φ_RH (zusätzlich) → Auslegungsheizlast ${hlW(r.phi_auslegung)} W</td><td class="z">${hlW(r.phi_RH)}</td></tr>` : ""}</table></section>`).join("");
   const kat = Object.entries(gd.katalog || {}).filter(([, v]) => v.u != null && v.u !== "").map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v.bezeichnung || "")}</td><td class="z">${hlF(v.u)}</td></tr>`).join("");
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Heizlast ${esc(p.name)}</title><style>
     @page { size: A4; margin: 14mm 13mm 16mm; }
@@ -489,17 +519,18 @@ async function hlBericht() {
     .gross { font-size: 13pt; font-weight: bold; } .warn { border: 1pt solid #c2410c; color: #9a3412; padding: 2mm 3mm; margin: 3mm 0; }
     .raum { page-break-inside: avoid; } .klein { font-size: 8pt; color: #444; } .unter { margin-top: 14mm; display: flex; gap: 20mm; } .unter div { border-top: .5pt solid #333; padding-top: 1mm; width: 70mm; }
   </style></head><body>
-    <div class="kopf"><div><h1>Raumweise Heizlastberechnung</h1>nach DIN EN 12831-1 mit nationalem Anhang DIN/TS 12831-1<br><b>${esc(p.name)}</b>${p.adresse ? "<br>" + esc(p.adresse) : ""}${p.kunde ? "<br>Auftraggeber: " + esc(p.kunde) : ""}</div>
+    <div class="kopf"><div><h1>Raumweise Heizlastberechnung</h1>${esc((HL.eigene && HL.eigene._norm) || "nach DIN EN 12831 (Standardverfahren) mit Beiblatt 1")}<br><b>${esc(p.name)}</b>${p.adresse ? "<br>" + esc(p.adresse) : ""}${p.kunde ? "<br>Auftraggeber: " + esc(p.kunde) : ""}</div>
       <div class="abs">${esc(a.name || "Moritz Eisbach")}<br>heizlast-profi.de<br>${esc(new Date().toLocaleDateString("de-DE"))}</div></div>
     ${fehler.length ? `<div class="warn">ENTWURF: ${fehler.length} Angaben fehlen noch (${esc(fehler.slice(0, 3).map((h) => (h.raum ? h.raum + ": " : "") + h.text).join("; "))}${fehler.length > 3 ? " …" : ""}).</div>` : ""}
     ${hlParameterGeprueft() ? "" : `<div class="warn">Hinweis: Die Rechenparameter wurden noch nicht gegen die Norm freigegeben.</div>`}
     <h2>Ergebnis</h2>
     <p>Norm-Gebäudeheizlast <span class="gross">${hlW(g.phi_HL)} W</span> (${hlF(g.phi_HL / 1000, 1)} kW) bei θ_e = ${hlF(g.theta_e, 1)} °C · beheizte Fläche ${hlF(g.flaeche, 1)} m² · ${hlF(g.w_m2, 0)} W/m²<br>
-    <span class="klein">Transmission ${hlW(g.phi_T)} W, Lüftung ${hlW(g.phi_V)} W${g.phi_hu ? `, Aufheizleistung ${hlW(g.phi_hu)} W` : ""}. Summe der Raumheizlasten ${hlW(g.summe_raeume)} W (für die Heizflächenauslegung).</span></p>
-    <table><tr><th>Raum</th><th>Geschoss</th><th>Nutzung</th><th class="z">θ_int</th><th class="z">A m²</th><th class="z">V m³</th><th class="z">Φ_T W</th><th class="z">Φ_V W</th>${g.phi_hu ? `<th class="z">Φ_hu W</th>` : ""}<th class="z">Φ_HL W</th><th class="z">W/m²</th></tr>${raumTab}</table>
+    <span class="klein">Transmission ${hlW(g.phi_T)} W, Lüftung ${hlW(g.phi_V)} W${g.phi_RH ? `. Zusätzliche Aufheizleistung ${hlW(g.phi_RH)} W, Auslegungsheizlast ${hlW(g.phi_auslegung)} W` : ""}. Summe der Raumheizlasten ${hlW(g.summe_raeume)} W (für die Heizflächenauslegung).</span></p>
+    <table><tr><th>Raum</th><th>Geschoss</th><th>Nutzung</th><th class="z">θ_int</th><th class="z">A m²</th><th class="z">V m³</th><th class="z">Φ_T W</th><th class="z">Φ_V W</th>${g.phi_RH ? `<th class="z">Φ_RH W</th>` : ""}<th class="z">Φ_HL W</th><th class="z">W/m²</th></tr>${raumTab}</table>
     <h2>Randbedingungen</h2>
     <table><tr><td>Norm-Außentemperatur θ_e</td><td class="z">${hlF(g.theta_e, 1)} °C</td><td>Jahresmittel θ_m,e</td><td class="z">${g.theta_m_e == null ? "–" : hlF(g.theta_m_e, 1) + " °C"}</td></tr>
     <tr><td>Wärmebrückenzuschlag ΔU_WB</td><td class="z">${hlF(g.delta_u_wb)} W/(m²K)</td><td>Luftdichtheit n50</td><td class="z">${hlF(g.n50)} 1/h</td></tr>
+    <tr><td>Abschirmung e / Höhenkorrektur ε</td><td class="z">${e.raeume[0] ? hlF(e.raeume[0].e, 2) : "–"} / ${hlF(g.epsilon, 1)}</td><td>Erdreich / Nachbarn</td><td class="z">${g.erdreich_verfahren === "jahresmittel" ? "θ_m,e-Verfahren" : "Faktor b"} / ${{ jahresmittel: "Jahresmittel", gleich: "ΔT = 0", fest: "feste Temp." }[g.nachbar_modus] || ""}</td></tr>
     <tr><td>Baujahr</td><td class="z">${esc(gd.baujahr || "–")}</td><td>Innenvolumen beheizt</td><td class="z">${hlF(g.volumen, 1)} m³</td></tr></table>
     ${kat ? `<h3>Bauteile</h3><table><tr><th>Kürzel</th><th>Bauteil</th><th class="z">U W/(m²K)</th></tr>${kat}</table>` : ""}
     <h2>Raumweise Berechnung</h2>${details}
