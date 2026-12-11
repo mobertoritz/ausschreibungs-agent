@@ -86,3 +86,17 @@ Ohne Schlüssel geht alles andere trotzdem: Räume von Hand anlegen oder mit „
 Unter **⋯ → Rechenwerte** stehen alle Zahlen, mit denen gerechnet wird (Innentemperaturen, Wärmebrückenzuschlag, Mindestluftwechsel, Faktoren fürs Erdreich usw.). Die Startwerte stammen aus öffentlichen Quellen. Bitte einmal gegen die eigene Norm prüfen, abweichende Werte eintragen und unten „geprüft“ ausfüllen. Diese Werte liegen nur in der App-Datenbank, nicht im (öffentlichen) Repository. Solange das Feld leer ist, steht im Bericht ein Hinweis.
 
 Tests: `cd web-app && npm test`
+
+## Projekt-Agent für Heizlast-Anfragen (`src/agent.js`)
+
+Verbindet die Reiter Anfragen und Heizlast zu einem Ablauf für info@heizlast-profi.de:
+
+1. Passende Anfrage → Heizlast-Projekt wird angelegt, Mail-Anhänge (PDF, JPG, PNG) werden vorgemerkt.
+2. Der Cron lädt die Anhänge stückweise aus dem Postfach (nur lesen, nichts markieren) und speichert sie im Projekt.
+3. Fehlt etwas, liegt die Rückfrage als Entwurf unter Anfragen. Gesendet wird erst nach Klick
+   (außer „Rückfragen automatisch senden“ ist eingeschaltet, Standard: aus).
+4. Antworten des Kunden (gleicher Mailverlauf oder gleiche Adresse) werden dem Projekt zugeordnet und der ganze Verlauf neu geprüft.
+5. Sind alle Unterlagen da, liest Claude die Pläne aus (nur mit `ANTHROPIC_API_KEY`, Tageslimit einstellbar) und das Programm rechnet.
+6. Das Ergebnis geht nie automatisch raus: Mo prüft und sendet mit „Ergebnis an Kunden …“ (Excel automatisch, PDF-Bericht anhängen).
+
+Einstellungen: Heizlast → Agent. Tests: `npm test` (Ablauf mit nachgebautem Postfach in `test/agent.test.mjs`).

@@ -565,3 +565,9 @@ label.unsicher span { color: var(--gelb); font-weight: 600; }
 .hl-tab select[data-p$=".orientierung"] { width: 56px; }
 .hl-tab select[data-p$=".typ"] { width: 62px; }
 .hl-gg select { max-width: 108px; }
+
+/* Heizlast: Projekt-Agent */
+.hl-agent { border-left: 3px solid #6366f1; }
+.hl-agent-spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 4px; }
+.hl-agent-zeile { font-size: 13px; padding: 2px 0; overflow-wrap: anywhere; }
+@media (max-width: 1000px) { .hl-agent-spalten { grid-template-columns: 1fr; } }

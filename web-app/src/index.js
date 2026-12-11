@@ -9,6 +9,7 @@
 import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
 import { connect } from "cloudflare:sockets";
 import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, eingerichtetePostfaecher } from "./anfragen.js";
+import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi, agentSchritt } from "./agent.js";
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
@@ -44,6 +45,7 @@ const SCHEMA = [
   ANFRAGE_SCHEMA,
   // Heizlast-Projekte: Grundriss → KI-Erfassung → Prüfung → Rechnung (src/heizlast/)
   ...HEIZLAST_SCHEMA,
+  ...AGENT_SCHEMA,
 ];
 let schemaFertig = false;
 
@@ -78,7 +80,9 @@ export default {
       const ks = eingerichtetePostfaecher(env);
       if (ks.length) {
         const k = ks[Math.floor(new Date(event.scheduledTime || Date.now()).getUTCMinutes() / 10) % ks.length];
-        ctx.waitUntil(postAbholen(env, connect, { postfach: k }));
+        // Danach der Projekt-Agent: Anhänge laden, fertige Heizlast-Projekte auslesen und rechnen
+        ctx.waitUntil(postAbholen(env, connect, { postfach: k }).catch((e) => console.log("Post:", e.message))
+          .then(() => agentSchritt(env, connect)).catch((e) => console.log("Agent:", e.message)));
       }
       return;
     }
@@ -93,7 +97,7 @@ async function schema(env) {
   // Nachträglich ergänzte Spalten (bei bestehender Datenbank); Fehler = Spalte gibt es schon
   for (const sql of ["ALTER TABLE buchungen ADD COLUMN aufteilung TEXT DEFAULT ''",
     "ALTER TABLE anfragen ADD COLUMN freigabe_code TEXT DEFAULT ''",
-    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'"]) {
+    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'", ...AGENT_SPALTEN]) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* schon vorhanden */ }
   }
   schemaFertig = true;
@@ -115,6 +119,11 @@ async function api(request, env, url) {
   if (pfad === "/alles" && m === "GET") return json(await alles(env));
   if (pfad === "/treffer/holen" && m === "POST") return json(await trefferHolen(env));
   if (pfad === "/treffer/ki" && m === "POST") return json(await kiNachholen(env, 15));
+
+  if (pfad.startsWith("/agent")) {
+    const a = await agentApi(env, connect, pfad, m, body || {});
+    if (a) return json(a);
+  }
 
   if (pfad.startsWith("/heizlast")) {
     const h = await heizlastApi(env, pfad, m, body || {});

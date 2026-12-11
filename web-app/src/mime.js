@@ -126,6 +126,9 @@ export function zerlegeMail(roh) {
   text = text.replace(/\r\n/g, "\n").trim();
   return {
     messageId: (felder["message-id"] || "").trim(),
+    // Bezug auf frühere Mails (für die Zuordnung von Kundenantworten zum Projekt)
+    inReplyTo: ((felder["in-reply-to"] || "").match(/<[^>]+>/) || [""])[0],
+    referenzen: (felder.references || "").match(/<[^>]+>/g) || [],
     betreff: kopfText(felder.subject || "").trim(),
     datum: isoDatum(felder.date),
     von, antwort,
