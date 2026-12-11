@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { grundrissAuslesenFrei, FREIE_MODELLE } from "../../src/heizlast/erfassen-frei.js";
-import { bewerten } from "./bewerten.mjs";
+import { bewerten } from "../../src/heizlast/vision-test.js";
 
 const DIR = path.dirname(new URL(import.meta.url).pathname);
 const { CF_ACCOUNT_ID, CF_AI_TOKEN } = process.env;
@@ -16,8 +16,8 @@ const ai = async (modell, body) => {
   if (!res.ok || d.success === false) throw new Error(`HTTP ${res.status}: ${(d.errors || []).map((e) => e.message).join("; ")}`);
   return d.result;
 };
-const wahrheit = JSON.parse(fs.readFileSync(path.join(DIR, "wahrheit.json"), "utf8"));
-const bild = { name: "testplan-eg.png", typ: "image/png", daten: fs.readFileSync(path.join(DIR, "testplan-eg.png")).toString("base64") };
+const wahrheit = JSON.parse(fs.readFileSync(path.join(DIR, "../../public/heizlast-test/wahrheit.json"), "utf8"));
+const bild = { name: "testplan-eg.png", typ: "image/png", daten: fs.readFileSync(path.join(DIR, "../../public/heizlast-test/testplan-eg.png")).toString("base64") };
 const modelle = (process.env.MODELLE || Object.keys(FREIE_MODELLE).join(",")).split(",");
 const ergebnis = {};
 for (const m of modelle) {

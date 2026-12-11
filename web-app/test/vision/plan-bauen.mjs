@@ -75,7 +75,7 @@ const html = `<html><body style="margin:0;background:#fff"><svg xmlns="http://ww
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: B, height: H } });
 await page.setContent(html);
-await page.screenshot({ path: path.join(DIR, "testplan-eg.png") });
+await page.screenshot({ path: path.join(DIR, "../../public/heizlast-test/testplan-eg.png") });
 await browser.close();
 
 const wahrheit = {
@@ -88,5 +88,5 @@ const wahrheit = {
     tueren: OEFF.filter((o) => o[0] === r.name && o[5] === "TU").map((o) => ({ richtung: o[1], breite: o[3], hoehe: o[4] })),
   })),
 };
-fs.writeFileSync(path.join(DIR, "wahrheit.json"), JSON.stringify(wahrheit, null, 1));
+fs.writeFileSync(path.join(DIR, "../../public/heizlast-test/wahrheit.json"), JSON.stringify(wahrheit, null, 1));
 console.log("ok", B, H);

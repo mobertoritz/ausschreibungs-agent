@@ -331,7 +331,7 @@ async function naechstesAuslesen(env, verbinde, E) {
 }
 
 // Pläne mit der eingestellten KI auslesen, Entwurf übernehmen, rechnen. Danach prüft Mo.
-export async function auslesenUndRechnen(env, verbinde, pid, E) {
+export async function auslesenUndRechnen(env, verbinde, pid, E, bilder = []) {
   const p = await projekt(env, pid);
   try {
     const ds = (await env.DB.prepare("SELECT id FROM heizlast_dateien WHERE projekt_id=? ORDER BY angelegt").bind(pid).all()).results;
@@ -339,7 +339,7 @@ export async function auslesenUndRechnen(env, verbinde, pid, E) {
     const dateien = [];
     for (const d of ds.slice(0, 8)) dateien.push(await dateiLesen(env, d.id));
     const g = p.daten.gebaeude || {};
-    const ki = await planAuslesen(env, dateien, { baujahr: g.baujahr, hinweis: p.daten.agent.zusammenfassung || "" });
+    const ki = await planAuslesen(env, dateien, { baujahr: g.baujahr, hinweis: p.daten.agent.zusammenfassung || "" }, bilder);
     await heizlastUebernehmen(env, pid, ki.daten, { modell: ki.modell, verbrauch: ki.verbrauch, dateien: dateien.map((d) => d.name) });
     await heizlastRechnen(env, pid);
     const q = await projekt(env, pid);
@@ -458,7 +458,8 @@ export async function agentApi(env, verbinde, pfad, m, body) {
       entwurf: await ergebnisEntwurf(env, p) };
   }
   if (aktion === "pruefen" && m === "POST") return agentPruefen(env, pid, "", { erzwingen: true, grund: "Von Hand neu geprüft" });
-  if (aktion === "auslesen" && m === "POST") return auslesenUndRechnen(env, verbinde, pid, await agentEinst(env));
+  if (aktion === "auslesen" && m === "POST") return auslesenUndRechnen(env, verbinde, pid, await agentEinst(env),
+    (Array.isArray(body && body.bilder) ? body.bilder : []).filter((b) => b && /^image\/(png|jpeg)$/.test(b.typ) && typeof b.daten === "string").slice(0, 8));
   if (aktion === "ergebnis" && m === "POST") return ergebnisSenden(env, verbinde, pid, body || {});
   if (aktion === "kunde" && m === "PUT") {
     await env.DB.prepare("UPDATE heizlast_projekte SET kunde_mail=? WHERE id=?").bind(String(body.kunde_mail || "").trim().toLowerCase(), pid).run();

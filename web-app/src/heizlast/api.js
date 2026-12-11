@@ -7,6 +7,7 @@ import { berechne, pruefeErfassung, BAUTEIL_TYPEN, GEGEN, NUTZUNGEN } from "./re
 import { PARAMETER_STANDARD, ZU_PRUEFEN, U_PAUSCHAL, BAUALTER } from "./parameter.js";
 import { grundrissAuslesen, entwurfAusErfassung, KATALOG_STANDARD, MODELL } from "./erfassen.js";
 import { grundrissAuslesenFrei, FREIE_MODELLE, FREI_STANDARD } from "./erfassen-frei.js";
+import { bewerten } from "./vision-test.js";
 import { BEISPIEL_ERFASSUNG, BEISPIEL_GEBAEUDE } from "./beispiel.js";
 import { xlsx } from "./xlsx.js";
 
@@ -49,8 +50,8 @@ export async function planAuslesen(env, dateien, vorgaben, bilder = []) {
   const k = await kiEinst(env);
   if (k.art === "frei") {
     const ai = (modell, eingabe) => env.AI.run(modell, eingabe);
-    // Hat der Browser PDFs schon in Bilder umgewandelt, die PDFs selbst weglassen
-    const liste = bilder.length ? [...dateien.filter((d) => d.typ !== "application/pdf"), ...bilder] : dateien;
+    // Hat der Browser die Pläne schon in passende Bilder umgewandelt, nur diese nehmen
+    const liste = bilder.length ? bilder : dateien;
     return grundrissAuslesenFrei(ai, k.modell_frei, liste, vorgaben);
   }
   return grundrissAuslesen(env, dateien, vorgaben);
@@ -95,6 +96,20 @@ export async function heizlastApi(env, pfad, m, body) {
         json_extract(daten, '$.agent.phase') AS phase FROM heizlast_projekte ORDER BY geaendert DESC`).all()).results;
     const k = await kiEinst(env);
     return { projekte: liste, ki_bereit: k.bereit, modell: k.name, ki: k, parameter: await eigeneParameter(env) };
+  }
+  if (pfad === "/heizlast/ki/test" && m === "POST") {
+    // Erfundener Testplan (public/heizlast-test) mit bekannter Lösung: zeigt, wie gut ein Modell abliest
+    if (!env.AI) throw new Error("Workers AI ist nicht verbunden.");
+    const modell = FREIE_MODELLE[body.modell] ? body.modell : FREI_STANDARD;
+    const holen = (d) => env.ASSETS.fetch(new Request("https://intern/heizlast-test/" + d));
+    const wahrheit = await (await holen("wahrheit.json")).json();
+    const bytes = new Uint8Array(await (await holen("testplan-eg.png")).arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const t0 = Date.now();
+    const r = await grundrissAuslesenFrei((mm, e) => env.AI.run(mm, e), modell, [{ name: "testplan-eg.png", typ: "image/png", daten: btoa(bin) }], { hinweis: "Keller unbeheizt" });
+    const z = bewerten(r.daten, wahrheit);
+    return { modell, name: FREIE_MODELLE[modell], sekunden: Math.round((Date.now() - t0) / 1000), verbrauch: r.verbrauch, gesamt: z.gesamt, kurz: z.kurz, details: z.details };
   }
   if (pfad === "/heizlast/ki" && m === "PUT") {
     const neu = { quelle: ["auto", "claude", "frei"].includes(body.quelle) ? body.quelle : "auto",
