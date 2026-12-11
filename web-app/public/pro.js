@@ -30,6 +30,7 @@ window.ICON = {
   play: svg('<path d="M7 4.5v15l12-7.5z"/>'),
   stop: svg('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
   brief: svg('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>'),
+  ordner: svg('<path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9.5A1.5 1.5 0 0 0 19 8h-7l-2-2.5H5A1.5 1.5 0 0 0 3.5 7z"/><path d="M8 13.5h8"/>'),
   pfeil: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
 };
 const ICON = window.ICON;
@@ -174,6 +175,7 @@ function neuMenue(ev) {
     ["Eigener Auftrag", "", eigenerAuftrag],
     ["Zeit erfassen (Uhr starten)", "T", () => zeitStarten({})],
     ["Zeit nachtragen", "", () => zeitDialog({})],
+    ["Angebot / Projekt", "", () => { geheZu("projekte"); setTimeout(pjNeuDialog, 50); }],
     ["Rechnung / Einnahme", "", () => geldNeu("einnahme")],
     ["Ausgabe", "", () => geldNeu("ausgabe")],
     ["Büro", "", () => { geheZu("bueros"); setTimeout(bueroNeu, 50); }],
@@ -213,6 +215,7 @@ function paletteEintraege() {
     { art: "Aktion", t: "Eigenen Auftrag anlegen", los: eigenerAuftrag },
     { art: "Aktion", t: Z.laeuft ? "Zeiterfassung stoppen" : "Zeiterfassung starten", k: "T", los: () => (Z.laeuft ? zeitStoppen() : zeitStarten({})) },
     { art: "Aktion", t: "Zeit nachtragen", los: () => zeitDialog({}) },
+    { art: "Aktion", t: "Neues Angebot", los: () => { geheZu("projekte"); setTimeout(pjNeuDialog, 50); } },
     { art: "Aktion", t: "Rechnung / Einnahme erfassen", los: () => geldNeu("einnahme") },
     { art: "Aktion", t: "Ausgabe erfassen", los: () => geldNeu("ausgabe") },
     { art: "Aktion", t: "Neue Treffer holen", los: holen },
@@ -282,7 +285,7 @@ function palette() {
 // ---------------------------------------------------------------------
 const TASTEN = [
   ["Strg + K", "Suche über alles und Befehle"], ["/", "Suche über alles"], ["Q", "Neue Aufgabe"], ["T", "Zeiterfassung starten / stoppen"],
-  ["N", "Neu … (Menü)"], ["Alt + 1 … 9", "Bereich wechseln (Übersicht bis Geld)"], ["G dann Ü/D/K/F/A/P/B/Z/E", "Gehe zu Übersicht, To-dos, Kalender, Anfragen, Aufträge, Pipeline, Büros, Zeit, Geld"],
+  ["N", "Neu … (Menü)"], ["Alt + 1 … 9", "Bereich wechseln (Übersicht bis Geld)"], ["G dann Ü/D/K/F/A/P/B/J/Z/E", "Gehe zu Übersicht, To-dos, Kalender, Anfragen, Aufträge, Pipeline, Büros, Projekte, Zeit, Geld"],
   ["J / K", "Nächster / voriger Auftrag in der Liste"], ["Strg + Shift + L", "Hell / Dunkel"], ["Esc", "Fenster oder Detail schließen"], ["?", "Diese Übersicht"],
 ];
 function tastenHilfe() {
@@ -290,7 +293,7 @@ function tastenHilfe() {
     <div class="knoepfe"><button class="btn" id="zu">Schließen</button></div>`);
 }
 const ALLE_REITER = () => REITER.flatMap(([, l]) => l.map(([k]) => k));
-const G_TASTEN = { f: "anfragen", "ü": "heute", u: "heute", h: "heute", d: "todos", k: "kalender", a: "auftraege", p: "pipeline", b: "bueros", z: "zeit", e: "geld" };
+const G_TASTEN = { f: "anfragen", "ü": "heute", u: "heute", h: "heute", d: "todos", k: "kalender", a: "auftraege", p: "pipeline", b: "bueros", z: "zeit", e: "geld", j: "projekte" };
 let gWartet = 0;
 document.addEventListener("keydown", (e) => {
   const tipp = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;

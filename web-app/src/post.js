@@ -213,7 +213,8 @@ export async function smtpSenden(verbinde, { host, port = 465, benutzer, passwor
 }
 
 // Baut eine einfache Text-Mail (UTF-8, quoted-printable), Rückgabe als Binär-String
-export function baueMail({ vonName, von, an, betreff, text, antwortAuf, referenzen }) {
+// anhaenge: [{ name, typ, daten: Uint8Array }] → multipart/mixed
+export function baueMail({ vonName, von, an, betreff, text, antwortAuf, referenzen, anhaenge = [] }) {
   const kopfWort = (t) => /^[\x20-\x7e]*$/.test(t) ? t : "=?UTF-8?B?" + btoa(utf8Bin(t)) + "?=";
   const qpKodiert = utf8Bin(String(text).replace(/\r?\n/g, "\n")).split("\n").map((zeile) => {
     let z = zeile.replace(/[=\x00-\x08\x0b-\x1f\x7f-\xff]/g, (c) => "=" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"));
@@ -237,8 +238,17 @@ export function baueMail({ vonName, von, an, betreff, text, antwortAuf, referenz
     antwortAuf ? `In-Reply-To: ${antwortAuf}` : "",
     (referenzen || antwortAuf) ? `References: ${referenzen || antwortAuf}` : "",
     "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=UTF-8",
-    "Content-Transfer-Encoding: quoted-printable",
   ].filter(Boolean);
-  return { id, nachricht: k.join("\r\n") + "\r\n\r\n" + qpKodiert };
+  const textKopf = "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable";
+  if (!anhaenge.length) return { id, nachricht: k.join("\r\n") + "\r\n" + textKopf + "\r\n\r\n" + qpKodiert };
+  const grenze = "----=_Teil_" + Math.random().toString(36).slice(2);
+  const kopfWortName = (t) => /^[\x20-\x7e]*$/.test(t) ? t.replace(/"/g, "") : kopfWort(t);
+  const teile = [`--${grenze}\r\n${textKopf}\r\n\r\n${qpKodiert}`];
+  for (const a of anhaenge) {
+    const b64 = btoa(binAus(a.daten)).replace(/.{76}/g, "$&\r\n");
+    teile.push(`--${grenze}\r\nContent-Type: ${a.typ || "application/octet-stream"}; name="${kopfWortName(a.name)}"\r\n` +
+      `Content-Disposition: attachment; filename="${kopfWortName(a.name)}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64}`);
+  }
+  return { id, nachricht: k.join("\r\n") + `\r\nContent-Type: multipart/mixed; boundary="${grenze}"\r\n\r\n` +
+    "This is a multi-part message in MIME format.\r\n" + teile.join("\r\n") + `\r\n--${grenze}--\r\n` };
 }

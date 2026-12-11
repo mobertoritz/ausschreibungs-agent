@@ -503,3 +503,44 @@ table.tasten td:first-child { white-space: nowrap; width: 1%; padding-right: 18p
 .an-filter + .an-filter { margin-top: 6px; }
 .chip.an-seite.heizlast { color: #b45309; border-color: color-mix(in srgb, #b45309 35%, var(--weiss)); background: color-mix(in srgb, #b45309 9%, var(--weiss)); }
 .chip.an-seite.bim { color: #0f766e; border-color: color-mix(in srgb, #0f766e 35%, var(--weiss)); background: color-mix(in srgb, #0f766e 9%, var(--weiss)); }
+
+/* ---------- Reiter Projekte (Angebot → Auftrag → Rechnung) ---------- */
+.pj-zahlen { display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 8px; }
+.pj-zahlen b { font-size: 18px; }
+.pj-titel { font-size: 18px; font-weight: 600; border: 1px solid transparent !important; padding: 4px 6px !important; background: transparent !important; }
+.pj-titel:hover, .pj-titel:focus { border-color: var(--rand) !important; background: var(--weiss) !important; }
+.pj-schritte { display: flex; gap: 6px; margin: 10px 0 4px; }
+.pj-schritt { flex: 1; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--rand); color: var(--text2); font-size: 13px; }
+.pj-schritt span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--rand); font-size: 12px; }
+.pj-schritt.aktiv { border-color: var(--akzent-rand); color: var(--akzent); background: var(--akzent-hell); }
+.pj-schritt.fertig { border-color: var(--gruen-rand); color: var(--gruen); background: var(--gruen-hell); }
+.pj-schritt.fertig span { border-color: var(--gruen); }
+.pj-pos { display: grid; gap: 8px; margin: 4px 0 8px; }
+.pj-pos-titel { display: block; font-size: 13px; color: var(--text2); margin-top: 8px; }
+.pj-pos-zeile { border: 1px solid var(--rand); border-radius: 10px; padding: 8px; background: var(--hell); }
+.pj-pos-zeile textarea, .pj-pos-zeile input { width: 100%; padding: 6px 8px; border: 1px solid var(--rand); border-radius: 8px; background: var(--weiss); font: inherit; font-size: 14px; }
+.pj-pos-zeile textarea { min-height: 46px; resize: vertical; }
+.pp-zahlen { display: grid; grid-template-columns: 80px 90px 110px 1fr 32px; gap: 8px; align-items: end; margin-top: 6px; }
+.pp-zahlen label { font-size: 12px; color: var(--text2); }
+.pj-pos-zeile .pp-menge, .pj-pos-zeile .pp-preis { text-align: right; }
+.pj-pos-zeile .pp-betrag { text-align: right; padding-bottom: 7px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pj-pos-zeile input:disabled, .pj-pos-zeile textarea:disabled { background: transparent; border-color: transparent; color: var(--text); }
+.pj-summe { text-align: right; margin: 6px 0; }
+.pj-summe b { font-size: 17px; }
+.pj-check { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; }
+.pj-raster { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.pj-anleitung { padding-left: 20px; font-size: 14px; line-height: 1.6; }
+select.btn.klein { padding: 4px 8px; max-width: 100%; }
+@media (max-width: 700px) {
+  .pp-zahlen { grid-template-columns: 1fr 1fr 1fr 32px; }
+  .pp-zahlen .pp-betrag { grid-column: 1 / 4; grid-row: 2; }
+  .pj-raster { grid-template-columns: 1fr; }
+}
+.pj-block > summary { list-style: none; cursor: pointer; }
+.pj-block > summary::-webkit-details-marker { display: none; }
+.pj-block > summary h3::before { content: "▸ "; color: var(--text2); }
+.pj-block[open] > summary h3::before { content: "▾ "; }
+.pj-block > summary h3 { display: inline; }
+.pj-lesen { width: 100%; margin: 6px 0; }
+.pj-lesen td { padding: 4px 6px; vertical-align: top; }
+.pj-lesen td.z { text-align: right; white-space: nowrap; }

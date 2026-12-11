@@ -1,0 +1,398 @@
+// =====================================================================
+//  Projekte: von der Anfrage über Angebot und Zusage bis zur Rechnung
+//  1. Angebot: aus einer Anfrage (oder von Hand) mit Paketpreis, fortlaufende Nummer AN-JJJJ-NNN, PDF
+//  2. Zusage: Projektnummer JJJJ-NNN, To-do mit Frist, Karte in der Pipeline,
+//     optional Drive-Ordner + Zeile in der Projektliste (Google Apps Script, siehe google/projektablage.gs)
+//  3. Rechnung: aus Paket oder Stunden, fortlaufende Nummer RE-JJJJ-NNN, PDF, offene Einnahme im Reiter Geld
+//  Nichts verlässt das Haus ohne Mos Klick: Mails nur über /senden (Knopf in der App, mit Rückfrage).
+//  Kleinunternehmer nach § 19 UStG: keine Umsatzsteuer, Hinweis steht auf jedem Beleg.
+// =====================================================================
+import { belegPdf, MARKEN, summe, euro, datumDE } from "./beleg-pdf.js";
+import { postfachSenden, postfachEingerichtet, regelnLaden } from "./anfragen.js";
+
+export const VORGANG_SCHEMA =
+  `CREATE TABLE IF NOT EXISTS vorgaenge (id TEXT PRIMARY KEY, marke TEXT DEFAULT 'heizlast', status TEXT DEFAULT 'Angebot in Arbeit',
+     titel TEXT DEFAULT '', anfrage_id TEXT DEFAULT '', kunde TEXT DEFAULT '{}', projekt_nr TEXT DEFAULT '',
+     angebot TEXT DEFAULT '{}', rechnung TEXT DEFAULT '{}', frist TEXT DEFAULT '', drive TEXT DEFAULT '{}',
+     aufgabe_id TEXT DEFAULT '', treffer_id TEXT DEFAULT '', buchung_id TEXT DEFAULT '', notiz TEXT DEFAULT '',
+     verlauf TEXT DEFAULT '[]', angelegt TEXT, geaendert TEXT)`;
+
+export const STATUS = ["Angebot in Arbeit", "Angebot gesendet", "Beauftragt", "Rechnung gestellt", "Bezahlt", "Abgelehnt"];
+
+// Paketpreise (Mo ändert sie in der App unter Projekte → Einstellungen)
+export const STANDARD_PAKETE = {
+  heizlast: [
+    { text: "Raumweise Heizlastberechnung nach DIN EN 12831 für ein Einfamilienhaus, mit Bericht als PDF (Nachweis für BAFA/KfW)", einheit: "psch.", preis: 199 },
+    { text: "Raumweise Heizlastberechnung nach DIN EN 12831 für ein Zwei- oder Mehrfamilienhaus, mit Bericht als PDF", einheit: "psch.", preis: 0 },
+    { text: "Leistungen nach Aufwand", einheit: "Std.", preis: 0, stunden: true },
+  ],
+  bim: [
+    { text: "Entwässerungsgesuch Einfamilienhaus nach DIN 1986-100: Lageplan und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung, Formulare der Kommune", einheit: "psch.", preis: 750 },
+    { text: "Entwässerungsgesuch Mehrfamilienhaus nach DIN 1986-100: Lageplan und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung, Überflutungsnachweis, Formulare der Kommune", einheit: "psch.", preis: 1000 },
+    { text: "TGA-Planung (Gewerke und Leistungsphasen nach HOAI laut Anfrage), pauschal", einheit: "psch.", preis: 0 },
+    { text: "BIM-Datenarbeit: Attribute befüllen und prüfen, Positionsnummern, Ortskennzeichnung, nach Aufwand", einheit: "Std.", preis: 0, stunden: true },
+  ],
+};
+
+export const STANDARD_TEXTE = {
+  angebot_einleitung: "vielen Dank für Ihre Anfrage. Gern biete ich Ihnen folgende Leistung an:",
+  angebot_schluss_heizlast: "Die Berechnung liegt etwa 48 Stunden nach Eingang der vollständigen Unterlagen vor. Sie erhalten einen Bericht als PDF.\nZur Beauftragung genügt eine kurze Antwort per E-Mail. Die Rechnung erhalten Sie nach Lieferung.",
+  angebot_schluss_bim: "Grundlage sind die von Ihnen übergebenen Unterlagen. Mehraufwand durch spätere Planänderungen rechne ich nach Absprache nach Aufwand ab.\nZur Beauftragung genügt eine kurze Antwort per E-Mail. Die Rechnung erhalten Sie nach Lieferung.",
+  rechnung_einleitung: "vielen Dank für Ihren Auftrag. Für die erbrachten Leistungen berechne ich Ihnen:",
+  rechnung_schluss: "Bitte überweisen Sie den Rechnungsbetrag bis zum {faellig} ohne Abzug unter Angabe der Rechnungsnummer {nummer} auf das unten genannte Konto.",
+};
+
+const STANDARD_ABSENDER = { name: "Moritz Eisbach", strasse: "Hasenpfad 63", ort: "42929 Wermelskirchen", tel: "01525 2190276",
+  steuernummer: "", iban: "", bic: "", bank: "" };
+
+const jetzt = () => new Date().toISOString();
+const heuteISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+const plusTage = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const zeitDE = () => new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
+const js = (t, ersatz) => { try { const v = JSON.parse(t || ""); return v == null ? ersatz : v; } catch (e) { return ersatz; } };
+
+async function einst(env, k) {
+  const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel=?").bind(k).first();
+  return r ? r.wert : "";
+}
+const setzeEinst = (env, k, v) => env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES (?,?)").bind(k, String(v)).run();
+
+export async function belegEinstellungen(env) {
+  const [abs, pak, tx, ziel, gueltig, hookUrl, hookToken, sts] = await Promise.all(["beleg_absender", "beleg_pakete", "beleg_texte",
+    "beleg_zahlungsziel", "beleg_gueltig", "google_hook_url", "google_hook_token", "stundensatz"].map((k) => einst(env, k)));
+  const jahr = heuteISO().slice(0, 4);
+  const nr = {};
+  for (const art of ["angebot", "projekt", "rechnung"]) nr[art] = (Number(await einst(env, `nr_${art}_${jahr}`)) || 0) + 1;
+  return {
+    absender: { ...STANDARD_ABSENDER, ...js(abs, {}) },
+    pakete: { ...STANDARD_PAKETE, ...js(pak, {}) },
+    texte: { ...STANDARD_TEXTE, ...js(tx, {}) },
+    zahlungsziel: Number(ziel) || 14, gueltig: Number(gueltig) || 30, stundensatz: Number(sts) || 0,
+    google: { url: hookUrl ? "(hinterlegt)" : "", token: hookToken ? "(hinterlegt)" : "", eingerichtet: !!(hookUrl && hookToken) },
+    naechste: nr, jahr,
+  };
+}
+
+// Fortlaufende Nummer je Art und Jahr (Zähler in der Datenbank, atomar hochgezählt)
+async function naechsteNummer(env, art) {
+  const jahr = heuteISO().slice(0, 4);
+  const vor = { angebot: "AN-", rechnung: "RE-", projekt: "" }[art];
+  for (let i = 0; i < 50; i++) {
+    const r = await env.DB.prepare(`INSERT INTO einstellungen (schluessel, wert) VALUES (?, '1')
+      ON CONFLICT(schluessel) DO UPDATE SET wert = CAST(wert AS INTEGER) + 1 RETURNING wert`).bind(`nr_${art}_${jahr}`).first();
+    const nr = `${vor}${jahr}-${String(Number(r.wert)).padStart(3, "0")}`;
+    // Sicherheitsnetz: Rechnungsnummer darf nie doppelt vorkommen (auch nicht unter alten Einnahmen)
+    if (art === "rechnung") {
+      const da = await env.DB.prepare("SELECT 1 FROM buchungen WHERE art='einnahme' AND nummer=? UNION SELECT 1 FROM vorgaenge WHERE json_extract(rechnung,'$.nummer')=?").bind(nr, nr).first();
+      if (da) continue;
+    }
+    return nr;
+  }
+  throw new Error("Keine freie Nummer gefunden");
+}
+
+function zeile(r) {
+  return { ...r, kunde: js(r.kunde, {}), angebot: js(r.angebot, {}), rechnung: js(r.rechnung, {}), drive: js(r.drive, {}), verlauf: js(r.verlauf, []) };
+}
+async function laden(env, id) {
+  const r = await env.DB.prepare("SELECT * FROM vorgaenge WHERE id=?").bind(id).first();
+  if (!r) throw new Error("Projekt nicht gefunden");
+  return zeile(r);
+}
+async function speichern(env, v, eintrag) {
+  if (eintrag) v.verlauf = [...(v.verlauf || []), [zeitDE(), eintrag]];
+  v.geaendert = jetzt();
+  await env.DB.prepare(`UPDATE vorgaenge SET marke=?, status=?, titel=?, anfrage_id=?, kunde=?, projekt_nr=?, angebot=?, rechnung=?, frist=?,
+      drive=?, aufgabe_id=?, treffer_id=?, buchung_id=?, notiz=?, verlauf=?, geaendert=? WHERE id=?`)
+    .bind(v.marke, v.status, v.titel, v.anfrage_id || "", JSON.stringify(v.kunde || {}), v.projekt_nr || "", JSON.stringify(v.angebot || {}),
+      JSON.stringify(v.rechnung || {}), v.frist || "", JSON.stringify(v.drive || {}), v.aufgabe_id || "", v.treffer_id || "", v.buchung_id || "",
+      v.notiz || "", JSON.stringify(v.verlauf || []), v.geaendert, v.id).run();
+  return v;
+}
+
+// Anrede für die erste Zeile: "Guten Tag Frau Müller," / "Guten Tag,"
+function anrede(k) {
+  const n = String((k && k.name) || "").trim();
+  return n && !/gmbh|ag\b|kg\b|büro|ingenieur|planung/i.test(n) ? `Guten Tag ${n},` : "Guten Tag,";
+}
+
+// Neues Projekt, auf Wunsch aus einer Anfrage (Kunde, Website, Titel und passendes Paket werden übernommen)
+async function anlegen(env, body) {
+  const e = await belegEinstellungen(env);
+  let marke = MARKEN[body.marke] ? body.marke : "heizlast";
+  let kunde = { name: "", firma: "", strasse: "", ort: "", mail: "", ...(body.kunde || {}) };
+  let titel = String(body.titel || "").trim();
+  let paket = 0;
+  let anfrage = null;
+  if (body.anfrage_id) {
+    anfrage = await env.DB.prepare("SELECT * FROM anfragen WHERE id=?").bind(body.anfrage_id).first();
+    if (anfrage) {
+      marke = anfrage.postfach === "bim" ? "bim" : "heizlast";
+      const pr = js(anfrage.pruefung, {}) || {};
+      const ang = pr.angaben || {};
+      kunde = { ...kunde, name: kunde.name || anfrage.von_name || "", mail: kunde.mail || anfrage.von_mail || "",
+        ort: kunde.ort || [ang.plz, ang.ort].filter(Boolean).join(" ") };
+      const art = { tga: "TGA-Planung", bim: "BIM-Datenarbeit", entwaesserung: "Entwässerungsgesuch" }[ang.leistungsart];
+      if (marke === "bim") paket = ang.leistungsart === "entwaesserung" ? (/mehrfam|mfh/i.test(`${ang.gebaeudetyp} ${ang.projekt}`) ? 1 : 0) : ang.leistungsart === "tga" ? 2 : 3;
+      else paket = /mehrfam|zweifam|mfh|zfh/i.test(String(ang.gebaeudetyp || "")) ? 1 : 0;
+      titel = titel || [marke === "bim" ? (art || "Planung") : "Heizlastberechnung", ang.gebaeudetyp, ang.ort].filter(Boolean).join(", ");
+    }
+  }
+  const p = (e.pakete[marke] || [])[paket] || { text: "", einheit: "psch.", preis: 0 };
+  const pos = { text: p.text, menge: 1, einheit: p.einheit || "psch.", preis: p.stunden ? e.stundensatz : Number(p.preis) || 0 };
+  const datum = heuteISO();
+  const angebot = {
+    nummer: await naechsteNummer(env, "angebot"), datum, gueltig_bis: plusTage(datum, e.gueltig),
+    betreff: titel, einleitung: `${anrede(kunde)}\n${e.texte.angebot_einleitung}`, positionen: [pos],
+    schluss: e.texte["angebot_schluss_" + marke] || "",
+  };
+  const id = "v|" + crypto.randomUUID().slice(0, 13);
+  const v = { id, marke, status: "Angebot in Arbeit", titel: titel || "Neues Projekt", anfrage_id: anfrage ? anfrage.id : "", kunde, angebot,
+    rechnung: {}, verlauf: [[zeitDE(), `Angebot ${angebot.nummer} angelegt${anfrage ? " aus Anfrage von " + (anfrage.von_name || anfrage.von_mail) : ""}`]] };
+  await env.DB.prepare("INSERT INTO vorgaenge (id, angelegt) VALUES (?, ?)").bind(id, jetzt()).run();
+  await speichern(env, v);
+  if (anfrage) {
+    await env.DB.prepare(`UPDATE anfragen SET verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
+      .bind(JSON.stringify([zeitDE(), `Angebot ${angebot.nummer} angelegt`]), jetzt(), anfrage.id).run();
+  }
+  return { ok: true, vorgang: v };
+}
+
+// Ändern (nur Entwürfe; eine festgeschriebene Rechnung bleibt unverändert)
+async function aendern(env, id, body) {
+  const v = await laden(env, id);
+  for (const k of ["titel", "frist", "notiz"]) if (k in body) v[k] = String(body[k] ?? "").slice(0, 5000);
+  if ("marke" in body && MARKEN[body.marke] && !v.rechnung.festgeschrieben) v.marke = body.marke;
+  if ("status" in body && STATUS.includes(body.status)) v.status = body.status;
+  if (body.kunde && !v.rechnung.festgeschrieben) v.kunde = { ...v.kunde, ...body.kunde };
+  if (body.angebot) {
+    v.angebot = { ...v.angebot, ...sauberBeleg(body.angebot), nummer: v.angebot.nummer };
+  }
+  if (body.rechnung) {
+    if (v.rechnung.festgeschrieben) throw new Error("Die Rechnung ist festgeschrieben und kann nicht mehr geändert werden.");
+    v.rechnung = { ...v.rechnung, ...sauberBeleg(body.rechnung) };
+  }
+  await speichern(env, v, body.verlauf_eintrag || "");
+  return { ok: true, vorgang: v };
+}
+function sauberBeleg(b) {
+  const f = {};
+  for (const k of ["datum", "gueltig_bis", "betreff", "einleitung", "schluss", "leistung_von", "leistung_bis", "faellig"]) if (k in b) f[k] = String(b[k] ?? "").slice(0, 4000);
+  if (Array.isArray(b.positionen)) f.positionen = b.positionen.slice(0, 40).map((p) => ({
+    text: String(p.text || "").slice(0, 1000), menge: Number(p.menge) || 0, einheit: String(p.einheit || "").slice(0, 20), preis: Math.round((Number(p.preis) || 0) * 100) / 100 }));
+  if (Array.isArray(b.zeiten)) f.zeiten = b.zeiten.map(String).slice(0, 500);
+  return f;
+}
+
+// PDF bauen (Entwurf einer Rechnung ohne Nummer wird deutlich markiert)
+async function pdfVon(env, v, art) {
+  const e = await belegEinstellungen(env);
+  const b = art === "rechnung" ? v.rechnung : v.angebot;
+  if (!b || !(b.positionen || []).length) throw new Error(art === "rechnung" ? "Noch keine Rechnung angelegt." : "Noch kein Angebot angelegt.");
+  const schluss = String(b.schluss || "").replace(/\{faellig\}/g, datumDE(b.faellig)).replace(/\{nummer\}/g, b.nummer || "");
+  return belegPdf({ art, marke: v.marke, absender: e.absender, kunde: v.kunde, nummer: b.nummer, datum: b.datum, projekt_nr: v.projekt_nr,
+    leistung_von: b.leistung_von, leistung_bis: b.leistung_bis, faellig: b.faellig, gueltig_bis: b.gueltig_bis, betreff: b.betreff,
+    einleitung: b.einleitung, positionen: b.positionen, schluss, entwurf: art === "rechnung" && !b.festgeschrieben });
+}
+export const dateiName = (v, art) => {
+  const b = art === "rechnung" ? v.rechnung : v.angebot;
+  const k = String((v.kunde && (v.kunde.firma || v.kunde.name)) || "").replace(/[äöüÄÖÜß]/g, (c) => ({ ä: "ae", ö: "oe", ü: "ue", Ä: "Ae", Ö: "Oe", Ü: "Ue", ß: "ss" }[c]))
+    .replace(/[^\w-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30);
+  return `${art === "rechnung" ? "Rechnung" : "Angebot"}_${b.nummer || "Entwurf"}${k ? "_" + k : ""}.pdf`;
+};
+
+// Vorschlag für die Begleitmail (Mo kann alles ändern, bevor er sendet)
+async function mailVorschlag(env, v, art) {
+  const b = art === "rechnung" ? v.rechnung : v.angebot;
+  const regeln = await regelnLaden(env, v.marke === "bim" ? "bim" : "heizlast");
+  const sig = String(regeln.signatur || "").replace(/\{sig_\w+\}/g, "").trim();
+  const betrag = euro(summe(b.positionen));
+  const text = art === "rechnung"
+    ? `${anrede(v.kunde)}\n\nvielen Dank für Ihren Auftrag. Im Anhang finden Sie meine Rechnung ${b.nummer} über ${betrag}${b.faellig ? ", zahlbar bis " + datumDE(b.faellig) : ""}.\n\n${sig}`
+    : `${anrede(v.kunde)}\n\nvielen Dank für Ihre Anfrage. Im Anhang finden Sie mein Angebot ${b.nummer} über ${betrag}.\nZur Beauftragung genügt eine kurze Antwort auf diese Mail.\n\n${sig}`;
+  let antwortAuf = "";
+  if (v.anfrage_id) { const a = await env.DB.prepare("SELECT message_id, betreff FROM anfragen WHERE id=?").bind(v.anfrage_id).first(); antwortAuf = (a && a.message_id) || ""; }
+  return { an: (v.kunde && v.kunde.mail) || "", betreff: `${art === "rechnung" ? "Rechnung" : "Angebot"} ${b.nummer}: ${b.betreff || v.titel}`.slice(0, 180),
+    text, datei: dateiName(v, art), postfach_ok: postfachEingerichtet(env, v.marke === "bim" ? "bim" : "heizlast"), antwortAuf };
+}
+
+async function senden(env, verbinde, id, body) {
+  const v = await laden(env, id);
+  const art = body.art === "rechnung" ? "rechnung" : "angebot";
+  const b = art === "rechnung" ? v.rechnung : v.angebot;
+  if (art === "rechnung" && !b.festgeschrieben) throw new Error("Bitte die Rechnung zuerst festschreiben (Nummer vergeben).");
+  const pdf = await pdfVon(env, v, art);
+  const vorschlag = await mailVorschlag(env, v, art);
+  const r = await postfachSenden(env, verbinde, v.marke === "bim" ? "bim" : "heizlast", {
+    an: String(body.an || "").trim(), betreff: String(body.betreff || vorschlag.betreff), text: String(body.text || vorschlag.text),
+    anhaenge: [{ name: dateiName(v, art), typ: "application/pdf", daten: pdf }], antwortAuf: art === "angebot" ? vorschlag.antwortAuf : "" });
+  b.gesendet_am = jetzt(); b.gesendet_an = String(body.an || "").trim();
+  if (art === "angebot" && v.status === "Angebot in Arbeit") v.status = "Angebot gesendet";
+  if (!v.kunde.mail) v.kunde.mail = b.gesendet_an;
+  await speichern(env, v, `${art === "rechnung" ? "Rechnung" : "Angebot"} ${b.nummer} gesendet an ${b.gesendet_an}${r.kopie ? " (Kopie in " + r.kopie + ")" : ""}`);
+  return { ok: true, kopie: r.kopie, vorgang: v };
+}
+
+// Kunde hat zugesagt: Projektnummer, To-do mit Frist, Pipeline-Karte, Drive-Ordner + Projektliste
+async function zusage(env, id, body) {
+  const v = await laden(env, id);
+  const hinweise = [];
+  if (!v.projekt_nr) v.projekt_nr = await naechsteNummer(env, "projekt");
+  v.status = "Beauftragt";
+  if (body.frist) v.frist = String(body.frist).slice(0, 10);
+  const name = projektName(v);
+  const t = jetzt();
+  if (body.todo !== false && !v.aufgabe_id) {
+    v.aufgabe_id = "a|" + crypto.randomUUID().slice(0, 13);
+    await env.DB.prepare(`INSERT INTO aufgaben (id, titel, notiz, projekt, faellig, prioritaet, bezug, reihenfolge, angelegt, geaendert)
+        VALUES (?,?,?,?,?,?,?,?,?,?)`).bind(v.aufgabe_id, `${v.titel} liefern`, `Kunde: ${v.kunde.name || ""} ${v.kunde.mail || ""}`.trim(),
+      name, v.frist || "", 2, "v:" + v.id, Date.now(), t, t).run();
+  }
+  if (!v.treffer_id) {
+    v.treffer_id = "eigen|" + crypto.randomUUID().slice(0, 12);
+    const daten = { id: v.treffer_id, titel: `${v.projekt_nr} ${v.titel}`, auftraggeber: v.kunde.firma || v.kunde.name || "", ort: v.kunde.ort || "",
+      fachgebiet: v.marke === "bim" ? "bim" : "heizlast", art: "Eigener Auftrag", quelle: "Projekt " + v.projekt_nr, frist: v.frist || "",
+      beschreibung: `Angebot ${v.angebot.nummer || ""}`, gefunden: t.slice(0, 10), link: "" };
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO treffer (id, daten, gefunden, eigen) VALUES (?,?,?,1)").bind(v.treffer_id, JSON.stringify(daten), daten.gefunden),
+      env.DB.prepare("INSERT INTO bearbeitung (id, status, gelesen, auftragswert, geaendert) VALUES (?, 'In Arbeit', 1, ?, ?)")
+        .bind(v.treffer_id, String(summe(v.angebot.positionen || [])), t),
+    ]);
+  }
+  if (body.drive !== false) {
+    try {
+      const g = await google(env, { aktion: "projekt", projekt_nr: v.projekt_nr, titel: v.titel, kunde: v.kunde.firma || v.kunde.name || "",
+        bereich: v.marke === "bim" ? "BIM und CAD" : "Heizlast", status: "beauftragt", betrag: summe(v.angebot.positionen || []),
+        hinweis: `Angebot ${v.angebot.nummer || ""}${v.frist ? ", Frist " + datumDE(v.frist) : ""}` });
+      if (g) {
+        v.drive = { ordner_id: g.ordner_id, url: g.ordner_url };
+        if (v.angebot.positionen && v.angebot.positionen.length) {
+          await google(env, { aktion: "datei", ordner_id: g.ordner_id, name: dateiName(v, "angebot"), base64: b64(await pdfVon(env, v, "angebot")) }).catch(() => {});
+        }
+      } else hinweise.push("Google Drive ist noch nicht verbunden (Projekte → Einstellungen).");
+    } catch (e) { hinweise.push("Drive: " + e.message); }
+  }
+  await speichern(env, v, `Zusage: Projekt ${v.projekt_nr}${v.frist ? ", Frist " + datumDE(v.frist) : ""}${v.drive.url ? ", Drive-Ordner angelegt" : ""}`);
+  return { ok: true, vorgang: v, hinweise };
+}
+export const projektName = (v) => `${v.projekt_nr || ""} ${v.titel || ""}`.trim();
+
+// Rechnung festschreiben: Nummer vergeben, im Reiter Geld als offene Einnahme buchen, Zeiten abrechnen
+async function festschreiben(env, id, body) {
+  const v = await laden(env, id);
+  if (v.rechnung.festgeschrieben) throw new Error("Diese Rechnung ist schon festgeschrieben.");
+  if (body && body.rechnung) v.rechnung = { ...v.rechnung, ...sauberBeleg(body.rechnung) };
+  const r = v.rechnung;
+  if (!(r.positionen || []).length || !summe(r.positionen)) throw new Error("Die Rechnung hat noch keinen Betrag.");
+  const e = await belegEinstellungen(env);
+  if (!e.absender.steuernummer) throw new Error("Bitte zuerst die Steuernummer eintragen (Projekte → Einstellungen). Sie gehört auf jede Rechnung.");
+  if (!e.absender.iban) throw new Error("Bitte zuerst die IBAN eintragen (Projekte → Einstellungen).");
+  if (!v.kunde.name && !v.kunde.firma) throw new Error("Bitte den Kunden eintragen.");
+  if (!v.kunde.strasse || !v.kunde.ort) throw new Error("Bitte die vollständige Anschrift des Kunden eintragen (Pflicht auf der Rechnung).");
+  r.datum = r.datum || heuteISO();
+  r.faellig = r.faellig || plusTage(r.datum, e.zahlungsziel);
+  if (!r.leistung_bis) r.leistung_bis = r.datum;
+  r.nummer = await naechsteNummer(env, "rechnung");
+  r.festgeschrieben = jetzt();
+  if (!v.projekt_nr) v.projekt_nr = await naechsteNummer(env, "projekt");
+  const betrag = summe(r.positionen);
+  const t = jetzt();
+  v.buchung_id = v.buchung_id || "b|" + crypto.randomUUID().slice(0, 13);
+  await env.DB.prepare(`INSERT INTO buchungen (id, art, bereich, datum, nummer, partner, beschreibung, kategorie, betrag, ust, status, notiz, beleg, angelegt, geaendert)
+      VALUES (?, 'einnahme', 'planung', ?, ?, ?, ?, 'Honorar', ?, 0, 'offen', ?, ?, ?, ?)`)
+    .bind(v.buchung_id, r.datum, r.nummer, v.kunde.firma || v.kunde.name, `${r.betreff || v.titel}`.slice(0, 300), betrag,
+      `Projekt ${v.projekt_nr} · ${MARKEN[v.marke].name}`, `/api/vorgang/${encodeURIComponent(v.id)}/pdf?art=rechnung`, t, t).run();
+  for (const zid of r.zeiten || []) await env.DB.prepare("UPDATE zeiten SET abgerechnet=?, geaendert=? WHERE id=? AND (abgerechnet='' OR abgerechnet IS NULL)").bind(v.buchung_id, t, zid).run();
+  v.status = "Rechnung gestellt";
+  if (v.treffer_id) await env.DB.prepare("UPDATE bearbeitung SET status='Abgeschlossen', auftragswert=?, geaendert=? WHERE id=?").bind(String(betrag), t, v.treffer_id).run();
+  if (v.aufgabe_id) await env.DB.prepare("UPDATE aufgaben SET erledigt=1, erledigt_am=?, geaendert=? WHERE id=? AND erledigt=0").bind(t.slice(0, 10), t, v.aufgabe_id).run();
+  const hinweise = [];
+  try {
+    const g = await google(env, { aktion: "rechnung", projekt_nr: v.projekt_nr, titel: v.titel, ordner_id: v.drive.ordner_id || "",
+      nummer: r.nummer, datum: datumDE(r.datum), kunde: v.kunde.firma || v.kunde.name || "", anschrift: [v.kunde.strasse, v.kunde.ort].filter(Boolean).join(", "),
+      leistung: r.betreff || v.titel, betrag, bereich: v.marke === "bim" ? "BIM und CAD" : "Heizlast",
+      name: dateiName(v, "rechnung"), base64: b64(await pdfVon(env, v, "rechnung")) });
+    if (g && g.ordner_url && !v.drive.url) v.drive = { ordner_id: g.ordner_id, url: g.ordner_url };
+    if (!g) hinweise.push("Google Drive ist noch nicht verbunden, die Rechnung liegt nur in der App.");
+  } catch (e) { hinweise.push("Drive: " + e.message); }
+  await speichern(env, v, `Rechnung ${r.nummer} über ${euro(betrag)} festgeschrieben und im Reiter Geld gebucht`);
+  return { ok: true, vorgang: v, hinweise };
+}
+
+// Google Apps Script (Projektliste + Drive). Ohne Einrichtung: null.
+async function google(env, daten) {
+  const url = await einst(env, "google_hook_url"), token = await einst(env, "google_hook_token");
+  if (!url || !token) return null;
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...daten, token }), redirect: "follow" });
+  const t = await r.text();
+  let j; try { j = JSON.parse(t); } catch (e) { throw new Error(`Google antwortet nicht wie erwartet (HTTP ${r.status})`); }
+  if (!j.ok) throw new Error(j.fehler || "Google meldet einen Fehler");
+  return j;
+}
+const b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
+
+async function einstellungenSpeichern(env, body) {
+  if (body.absender) await setzeEinst(env, "beleg_absender", JSON.stringify(body.absender));
+  if (body.pakete) await setzeEinst(env, "beleg_pakete", JSON.stringify(body.pakete));
+  if (body.texte) await setzeEinst(env, "beleg_texte", JSON.stringify(body.texte));
+  if (body.zahlungsziel) await setzeEinst(env, "beleg_zahlungsziel", Number(body.zahlungsziel) || 14);
+  if (body.gueltig) await setzeEinst(env, "beleg_gueltig", Number(body.gueltig) || 30);
+  if (body.google_url !== undefined && !String(body.google_url).startsWith("(hinterlegt")) await setzeEinst(env, "google_hook_url", String(body.google_url).trim());
+  if (body.google_token !== undefined && !String(body.google_token).startsWith("(hinterlegt")) await setzeEinst(env, "google_hook_token", String(body.google_token).trim());
+  // Nächste Nummern (z. B. Rechnungen nach dem alten Stand weiterzählen). Nie rückwärts unter vergebene Nummern.
+  const jahr = heuteISO().slice(0, 4);
+  for (const art of ["angebot", "projekt", "rechnung"]) {
+    const n = Number(body.naechste && body.naechste[art]);
+    if (!n || n < 1) continue;
+    const alt = Number(await einst(env, `nr_${art}_${jahr}`)) || 0;
+    if (art === "rechnung" && n - 1 < alt) throw new Error(`Die nächste Rechnungsnummer darf nicht kleiner sein als ${alt + 1}.`);
+    await setzeEinst(env, `nr_${art}_${jahr}`, n - 1);
+  }
+  return { ok: true, einstellungen: await belegEinstellungen(env) };
+}
+
+// ---------------------------------------------------------------------
+//  API (Aufruf aus index.js, nur nach Login)
+// ---------------------------------------------------------------------
+export async function vorgaengeApi(env, verbinde, pfad, m, body, url) {
+  if (pfad === "/vorgaenge" && m === "GET") {
+    const l = (await env.DB.prepare(`SELECT v.*, b.status AS zahlung, b.bezahlt_am FROM vorgaenge v LEFT JOIN buchungen b ON b.id = v.buchung_id
+        ORDER BY v.geaendert DESC LIMIT 1000`).all()).results.map((r) => {
+      const v = zeile(r);
+      if (v.status === "Rechnung gestellt" && r.zahlung === "bezahlt") v.status = "Bezahlt";
+      return v;
+    });
+    return { vorgaenge: l, einstellungen: await belegEinstellungen(env), postfaecher: { heizlast: postfachEingerichtet(env, "heizlast"), bim: postfachEingerichtet(env, "bim") } };
+  }
+  if (pfad === "/vorgaenge" && m === "POST") return anlegen(env, body || {});
+  if (pfad === "/vorgaenge/einstellungen" && m === "PUT") return einstellungenSpeichern(env, body || {});
+  if (pfad === "/vorgaenge/google-test" && m === "POST") {
+    const g = await google(env, { aktion: "test" });
+    return g ? { ok: true, antwort: g } : { ok: false, fehler: "Noch keine Adresse und kein Schlüssel eingetragen." };
+  }
+  let r;
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)\/pdf$/)) && m === "GET") {
+    const v = await laden(env, decodeURIComponent(r[1]));
+    const art = url.searchParams.get("art") === "rechnung" ? "rechnung" : "angebot";
+    return new Response(await pdfVon(env, v, art), { headers: { "content-type": "application/pdf", "cache-control": "no-store",
+      "content-disposition": `${url.searchParams.get("download") ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(dateiName(v, art))}` } });
+  }
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)\/mail$/)) && m === "GET") {
+    const v = await laden(env, decodeURIComponent(r[1]));
+    return mailVorschlag(env, v, url.searchParams.get("art") === "rechnung" ? "rechnung" : "angebot");
+  }
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)\/senden$/)) && m === "POST") return senden(env, verbinde, decodeURIComponent(r[1]), body || {});
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)\/zusage$/)) && m === "POST") return zusage(env, decodeURIComponent(r[1]), body || {});
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)\/festschreiben$/)) && m === "POST") return festschreiben(env, decodeURIComponent(r[1]), body || {});
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)$/))) {
+    const id = decodeURIComponent(r[1]);
+    if (m === "PUT") return aendern(env, id, body || {});
+    if (m === "DELETE") {
+      const v = await laden(env, id);
+      if (v.rechnung.festgeschrieben) throw new Error("Projekte mit festgeschriebener Rechnung werden nicht gelöscht (Aufbewahrungspflicht).");
+      await env.DB.prepare("DELETE FROM vorgaenge WHERE id=?").bind(id).run();
+      return { ok: true };
+    }
+  }
+  return null;
+}

@@ -66,3 +66,21 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 - `POST /api/anfrage/{id}/pruefen` (KI neu, zählt nicht gegen das Tageslimit)
 - `POST /api/anfrage/{id}/senden` `{an, betreff, text, nochmal?}` → `{ok, kopie}` sendet per SMTP vom Postfach und legt eine Kopie im Ordner „Gesendet“ ab. **Nur auf ausdrücklichen Knopfdruck.**
 - `PUT /api/anfragen/regeln` `{postfach?, regeln:{pflicht[], wuensch[], ausschluss[], rueckfrage[], hinweise[], leistung, ton, signatur, ki_max_tag}, absender_name?, freigabe_an?}` (Einstellung `anfrage_regeln` bzw. `anfrage_regeln_bim`; `{}` = Standard)
+
+## Projekte: Angebot → Zusage → Rechnung (src/vorgaenge.js)
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | /api/vorgaenge | Liste, Einstellungen (Absender, Pakete, nächste Nummern), Postfach-Status |
+| POST | /api/vorgaenge | Neues Projekt mit Angebot `{anfrage_id?, marke?, titel?, kunde?}` → Nummer AN-JJJJ-NNN |
+| PUT | /api/vorgaenge/einstellungen | Absender/Bank/Steuernummer, Pakete, Texte, nächste Nummern, Google-Anbindung |
+| POST | /api/vorgaenge/google-test | Verbindung zum Apps Script prüfen |
+| PUT | /api/vorgang/{id} | Titel, Kunde, Angebot, Rechnungsentwurf, Frist, Status, Notiz |
+| DELETE | /api/vorgang/{id} | nur ohne festgeschriebene Rechnung |
+| GET | /api/vorgang/{id}/pdf?art=angebot\|rechnung[&download=1] | PDF |
+| GET | /api/vorgang/{id}/mail?art=… | Vorschlag für die Begleitmail |
+| POST | /api/vorgang/{id}/senden | `{art, an, betreff, text}` Mail mit PDF über das Postfach der Website (nur auf Knopfdruck) |
+| POST | /api/vorgang/{id}/zusage | `{frist, todo, drive}` Projektnummer JJJJ-NNN, To-do, Pipeline, Drive + Projektliste |
+| POST | /api/vorgang/{id}/festschreiben | `{rechnung}` Nummer RE-JJJJ-NNN, Buchung im Reiter Geld, Zeiten abgerechnet |
+
+Google: `web-app/google/projektablage.gs` als Web-App im Konto von Mo (an die Projektliste gebunden), Einstellungen `google_hook_url` und `google_hook_token`.

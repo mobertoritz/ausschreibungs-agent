@@ -491,6 +491,27 @@ export async function anfrageSenden(env, verbinde, id, body) {
   return { ok: true, message_id: neueId, kopie };
 }
 
+// Mail über das Postfach einer Website senden (mit Anhängen) und Kopie in "Gesendet" ablegen.
+// Für Angebote und Rechnungen (src/vorgaenge.js). Nur auf Knopfdruck in der App.
+export async function postfachSenden(env, verbinde, k, { an, betreff, text, anhaenge = [], antwortAuf = "" }) {
+  k = pfSchluessel(k);
+  const p = postfach(env, k);
+  if (!p.benutzer || !p.passwort) throw new Error(`Postfach ${pf(k).name} nicht eingerichtet.`);
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(an || ""))) throw new Error("Empfängeradresse ungültig.");
+  const vonName = (await einst(env, pf(k).einst + "absender_name")) || "";
+  const { id, nachricht } = baueMail({ vonName, von: p.benutzer, an, betreff, text, anhaenge, antwortAuf });
+  await smtpSenden(verbinde, { host: p.smtp, benutzer: p.benutzer, passwort: p.passwort }, { von: p.benutzer, an, nachricht });
+  let kopie = "";
+  try {
+    const imap = new Imap(verbinde, { host: p.imap, benutzer: p.benutzer, passwort: p.passwort });
+    await imap.oeffnen();
+    const ordner = await imap.gesendetOrdner();
+    if (ordner && (await imap.ablegen(ordner, nachricht))) kopie = ordner;
+    await imap.schliessen();
+  } catch (e) { /* egal */ }
+  return { message_id: id, kopie, von: p.benutzer };
+}
+
 // ---------------------------------------------------------------------
 //  Freigabe per Mail: Mo bekommt den Entwurf, antwortet mit SENDEN (ggf. mit
 //  geändertem Text) oder NEIN. Erkannt wird die Antwort am Code im Betreff
