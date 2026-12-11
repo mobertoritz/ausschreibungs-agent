@@ -133,6 +133,11 @@ function anDetail() {
       ${pr.zusammenfassung ? `<div>${esc(pr.zusammenfassung)}</div>` : ""}
       ${a.fehler ? `<div class="an-fehler">⚠ ${esc(a.fehler)}</div>` : ""}
     </div>
+    ${typeof angebotAusAnfrage === "function" && a.status !== "Aussortiert" ? `<div class="knoepfe">${(() => {
+      const v = (PJ.liste || []).find((x) => x.anfrage_id === a.id);
+      return v ? `<button class="btn" id="an-angebot">📄 Zum Angebot ${esc(v.angebot.nummer || "")} (${esc(v.status)})</button>`
+        : `<button class="btn haupt" id="an-angebot">📄 Angebot erstellen</button><span class="meta">mit Paketpreis und fortlaufender Nummer, als PDF</span>`;
+    })()}</div>` : ""}
 
     <div class="an-raster">
       <div class="an-block"><h3>Angaben</h3><table class="g-tab">
@@ -229,6 +234,7 @@ function anDetail() {
       };
     });
   };
+  const angKnopf = $("#an-angebot"); if (angKnopf) angKnopf.onclick = () => angebotAusAnfrage(a.id);
   $("#an-auftrag").onclick = async () => {
     const fach = seite === "bim" ? ({ tga: "heizlast", bim: "bim", entwaesserung: "entwaesserung" }[ang.leistungsart] || "bim") : "heizlast";
     const art = seite === "bim" ? (LEISTUNG[ang.leistungsart] || "Anfrage bimundcad.de") : "Heizlast";

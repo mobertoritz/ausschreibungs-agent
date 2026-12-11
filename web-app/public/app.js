@@ -131,7 +131,7 @@ async function laden() {
   S.bueros.forEach(bueroAbleiten);
   await Promise.all([aufgabenLaden(), window.zeitenLaden ? zeitenLaden() : null,
     window.geldLaden ? geldLaden().catch(() => {}) : null, window.kGoogleLaden ? kGoogleLaden() : null,
-    window.anfragenLaden ? anfragenLaden() : null]);
+    window.anfragenLaden ? anfragenLaden() : null, window.projekteLaden ? projekteLaden() : null]);
 }
 
 async function ortsdaten() {
@@ -233,7 +233,7 @@ function sortiert(liste) {
 const REITER = [
   ["Arbeit", [["heute", "Übersicht", "home"], ["todos", "To-dos", "check"], ["kalender", "Kalender", "kalender"], ["heizlast", "Heizlast", "flamme"]]],
   ["Akquise", [["anfragen", "Anfragen", "brief"], ["auftraege", "Aufträge", "inbox"], ["pipeline", "Pipeline", "spalten"], ["bueros", "Büros", "gebaeude"]]],
-  ["Büro", [["zeit", "Zeiterfassung", "uhr"], ["geld", "Geld", "euro"]]],
+  ["Büro", [["projekte", "Projekte", "ordner"], ["zeit", "Zeiterfassung", "uhr"], ["geld", "Geld", "euro"]]],
 ];
 const REITER_NAME = Object.fromEntries(REITER.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 function render() {
@@ -241,6 +241,7 @@ function render() {
   const laender = [...new Set([...S.treffer, ...S.bueros].map((x) => x.land).filter(Boolean))].sort();
   const zahl = (k) => k === "heute" && n ? `<span class="zahl">${n}</span>`
     : k === "todos" && aHeuteZahl() ? `<span class="zahl blau">${aHeuteZahl()}</span>`
+    : k === "projekte" && typeof pjOffenZahl === "function" && pjOffenZahl() ? `<span class="zahl blau">${pjOffenZahl()}</span>`
     : k === "anfragen" && typeof anOffenZahl === "function" && anOffenZahl() ? `<span class="zahl">${anOffenZahl()}</span>`
     : k === "auftraege" && S.treffer.some((d) => !d.gelesen && !ausgeblendet(d)) ? `<span class="zahl grau">${S.treffer.filter((d) => !d.gelesen && !ausgeblendet(d)).length}</span>` : "";
   const i = window.ICON || {};
@@ -263,7 +264,7 @@ function render() {
         <button id="tasten" title="Tastenkürzel (?)">${i.tastatur || "⌨"}<span class="r-text">Tastenkürzel</span></button>
       </div>
     </nav>
-    ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "heizlast"].includes(S.reiter) ? "" : `
+    ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "projekte", "heizlast"].includes(S.reiter) ? "" : `
     <div class="filter">
       <input type="search" id="suche" placeholder="Liste filtern …" value="${esc(S.suche)}">
       ${S.reiter === "auftraege" ? `<select id="ansicht">${ANSICHTEN.map((a) => `<option ${a === S.ansicht ? "selected" : ""}>${a}</option>`).join("")}</select>
@@ -298,6 +299,7 @@ function inhalt() {
   else if (S.reiter === "kalender") kalender(el);
   else if (S.reiter === "zeit") zeiterfassung(el);
   else if (S.reiter === "anfragen") anfragen(el);
+  else if (S.reiter === "projekte") projekte(el);
   else if (S.reiter === "heizlast") heizlast(el);
   else bueros(el);
 }
