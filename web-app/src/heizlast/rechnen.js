@@ -89,7 +89,7 @@ export function berechne(projekt, eigeneParameter) {
   const te = thetaE ?? -12;
   const thetaME = zahl(g.theta_m_e);
 
-  const dUwb = zahl(g.delta_u_wb) ?? P.waermebruecke[g.waermebruecke || "standard"] ?? P.waermebruecke.standard;
+  const dUwb = zahl(g.delta_u_wb) ?? P.waermebruecke[g.waermebruecke || P.waermebruecke_vorgabe || "standard"] ?? P.waermebruecke.standard;
   const n50 = zahl(g.n50) ?? P.luft.n50[g.n50_art || "bestand"];
   const eZ = zahl(g.e_z) ?? P.luft.e_z;
   const lueftung = g.lueftung_verfahren || P.luft.verfahren || "raum";
@@ -101,7 +101,7 @@ export function berechne(projekt, eigeneParameter) {
   const lam = P.erdreich.lambda_boden;
   const bp = g.bodenplatte || {};
   const Bstrich = zahl(g.b_strich) ?? (zahl(bp.flaeche) && zahl(bp.umfang) ? bp.flaeche / (0.5 * bp.umfang) : null);
-  let erdVerf = g.erdreich_verfahren || P.erdreich.verfahren || "jahresmittel";
+  let erdVerf = g.erdreich_verfahren || P.erdreich.verfahren || "b_faktor";
   if (erdVerf === "jahresmittel" && thetaME == null) erdVerf = "b_faktor_ersatz";
   const nachbarModus = g.nachbar_modus || P.nachbar.modus || "fest";
   const waende_h = zahl(g.wandhoehe);

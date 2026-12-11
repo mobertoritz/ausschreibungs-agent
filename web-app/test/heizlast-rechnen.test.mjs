@@ -59,7 +59,7 @@ test("Erdreich: Faktoren f_g1 und Jahresmittel, U_äq nach EN ISO 13370", () => 
   const uae = uAequivBoden({ u: 1.0, B: 5 });
   nah(uae, (4 / (5 * Math.PI + 2.3)) * Math.log((5 * Math.PI) / 2.3 + 1), 1e-9);
   const p = {
-    gebaeude: { theta_e: -12, theta_m_e: 9.5, n50: 0, bodenplatte: { flaeche: 100, umfang: 40 } },
+    gebaeude: { theta_e: -12, theta_m_e: 9.5, n50: 0, erdreich_verfahren: "jahresmittel", waermebruecke: "standard", bodenplatte: { flaeche: 100, umfang: 40 } },
     raeume: [{ id: "r", name: "Keller", nutzung: "wohnen", flaeche: 10, hoehe: 2.5, bauteile: [
       { typ: "FB", u: 1.0, gegen: "erdreich", flaeche: 10 }] }],
   };

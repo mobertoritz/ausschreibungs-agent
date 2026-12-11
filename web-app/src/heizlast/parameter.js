@@ -23,11 +23,14 @@ export const PARAMETER_STANDARD = {
   // Wärmebrückenzuschlag ΔU_WB in W/(m²K), gilt für Bauteile nach außen, zum Erdreich und zu unbeheizt
   // Quelle: Fachvortrag REHAU/ITG zur DIN/TS 12831-1:2020
   waermebruecke: {
+    ohne: 0,               // Mos Standard: kein pauschaler Zuschlag (wie in seinen bisherigen Berechnungen)
     standard: 0.10,        // alle übrigen Fälle (typisch Bestand)
     kategorie_a: 0.05,     // Details nach DIN 4108 Beiblatt 2, Kategorie A
     kategorie_b: 0.03,     // Kategorie B
     innendaemmung: 0.15,   // überwiegend Innendämmung, durchstoßen von Massivdecken
   },
+
+  waermebruecke_vorgabe: "ohne", // Mos Entscheidung 11.12.: Standard wie seine alten Berechnungen
 
   // Lüftung
   luft: {
@@ -48,7 +51,7 @@ export const PARAMETER_STANDARD = {
 
   // Erdreich (Rechenweg mit Jahresmittel der Außentemperatur)
   erdreich: {
-    verfahren: "jahresmittel", // "jahresmittel" (θ_m,e, f_g1, G_w, U_äq) oder "b_faktor" (vereinfacht wie unbeheizt)
+    verfahren: "b_faktor",     // Mos Standard. "jahresmittel" (θ_m,e, f_g1, G_w, U_äq) oder "b_faktor" (vereinfacht wie unbeheizt)
     b_boden: 0.3, b_wand: 0.45, // nur "b_faktor": Werte aus Mos früheren Berechnungen
     empirisch_boden: null, empirisch_wand: null, u_aequiv_min: null, // Koeffizienten aus der Normwerte-Datei
     f_g1: 1.45,            // Faktor für die Jahresschwankung der Außentemperatur – pruefen
@@ -68,7 +71,7 @@ export const PARAMETER_STANDARD = {
 
   // Angenommene Temperaturen fremder Nachbarbereiche in °C – pruefen
   // modus: "fest" (Werte unten), "jahresmittel" (Wohnung (θ_int+θ_m,e)/2, Gebäude θ_m,e), "gleich" (ΔT = 0)
-  nachbar: { modus: "jahresmittel", wohnung: 15, gebaeude: 15 },
+  nachbar: { modus: "gleich", wohnung: 15, gebaeude: 15 }, // Mos Standard: beheizte Nachbarn ΔT = 0
 
   // Aufheizleistung in W/m² (0 = keine). Nur wenn mit dem Kunden vereinbart.
   // Wird getrennt ausgewiesen (Auslegungsheizlast = Norm-Heizlast + Aufheizleistung).

@@ -247,7 +247,7 @@ function hlGebaeude() {
       <label>Raumhöhe Standard m ${inp("raumhoehe", g.raumhoehe, "2,50")}</label>
       <label>Luftdichtheit ${sel("n50_art", Object.entries(P.luft.n50).map(([k, v]) => [k, `${{ neubau_anlage: "Neubau mit Lüftungsanlage", neubau: "Neubau ab 2002", bestand_modernisiert: "Bestand modernisiert", bestand: "Bestand" }[k] || k} (n50 = ${hlF(v)})`]), g.n50_art)}</label>
       <label>n50 gemessen 1/h ${inp("n50", g.n50, "nur bei Blower-Door")}</label>
-      <label>Wärmebrücken ${sel("waermebruecke", Object.entries(P.waermebruecke).map(([k, v]) => [k, `${{ standard: "Standard", kategorie_a: "Kategorie A", kategorie_b: "Kategorie B", innendaemmung: "Innendämmung" }[k] || k} (${hlF(v)})`]), g.waermebruecke)}</label>
+      <label>Wärmebrücken ${sel("waermebruecke", Object.entries(P.waermebruecke).map(([k, v]) => [k, `${{ ohne: "ohne Zuschlag", standard: "pauschal (Norm)", kategorie_a: "Kategorie A", kategorie_b: "Kategorie B", innendaemmung: "Innendämmung" }[k] || k} (${hlF(v)})`]), g.waermebruecke || P.waermebruecke_vorgabe)}</label>
       <label>Unter dem untersten beheizten Geschoss ${sel("unten", [["unbeheizt", "unbeheizter Keller"], ["erdreich", "Erdreich (Bodenplatte)"], ["aussen", "Außenluft"], ["beheizt", "beheizt"]], g.unten)}</label>
       <label>Über dem obersten beheizten Geschoss ${sel("oben", [["unbeheizt", "unbeheizter Dachraum"], ["aussen", "Außenluft (Dach)"], ["beheizt", "beheizt"]], g.oben)}</label>
       <label>Bodenplatte Fläche m² ${inp("bodenplatte.flaeche", g.bodenplatte.flaeche, "für Erdreich")}</label>
