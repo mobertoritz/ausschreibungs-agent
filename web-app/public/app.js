@@ -231,7 +231,7 @@ function sortiert(liste) {
 //  Oberfläche
 // ---------------------------------------------------------------------
 const REITER = [
-  ["Arbeit", [["heute", "Übersicht", "home"], ["todos", "To-dos", "check"], ["kalender", "Kalender", "kalender"]]],
+  ["Arbeit", [["heute", "Übersicht", "home"], ["todos", "To-dos", "check"], ["kalender", "Kalender", "kalender"], ["heizlast", "Heizlast", "flamme"]]],
   ["Akquise", [["anfragen", "Anfragen", "brief"], ["auftraege", "Aufträge", "inbox"], ["pipeline", "Pipeline", "spalten"], ["bueros", "Büros", "gebaeude"]]],
   ["Büro", [["projekte", "Projekte", "ordner"], ["zeit", "Zeiterfassung", "uhr"], ["geld", "Geld", "euro"]]],
 ];
@@ -264,7 +264,7 @@ function render() {
         <button id="tasten" title="Tastenkürzel (?)">${i.tastatur || "⌨"}<span class="r-text">Tastenkürzel</span></button>
       </div>
     </nav>
-    ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "projekte"].includes(S.reiter) ? "" : `
+    ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "projekte", "heizlast"].includes(S.reiter) ? "" : `
     <div class="filter">
       <input type="search" id="suche" placeholder="Liste filtern …" value="${esc(S.suche)}">
       ${S.reiter === "auftraege" ? `<select id="ansicht">${ANSICHTEN.map((a) => `<option ${a === S.ansicht ? "selected" : ""}>${a}</option>`).join("")}</select>
@@ -300,6 +300,7 @@ function inhalt() {
   else if (S.reiter === "zeit") zeiterfassung(el);
   else if (S.reiter === "anfragen") anfragen(el);
   else if (S.reiter === "projekte") projekte(el);
+  else if (S.reiter === "heizlast") heizlast(el);
   else bueros(el);
 }
 

@@ -90,6 +90,7 @@ function anKarte(a) {
     pr.art === "nachtrag" ? `<span class="chip lila">Nachtrag</span>` : "",
     fehlt ? `<span class="chip rot">${fehlt} Unterlage${fehlt > 1 ? "n" : ""} fehlt</span>` : "",
     a.anhaenge.length ? `<span class="chip">📎 ${a.anhaenge.length}</span>` : "",
+    a.projekt_id ? `<span class="chip lila" title="Gehört zu einem Heizlast-Projekt des Agenten">🤖 Projekt</span>` : "",
     a.freigabe_code && a.status !== "Gesendet" ? `<span class="chip blau">✉ zur Freigabe gemailt</span>` : "",
     a.fehler ? `<span class="chip rot" title="${esc(a.fehler)}">⚠</span>` : "",
   ].join("");
@@ -164,6 +165,7 @@ function anDetail() {
     </div>
 
     <div class="knoepfe">
+      ${a.projekt_id ? `<button class="btn haupt" id="an-projekt">🤖 Heizlast-Projekt öffnen</button>` : ""}
       <button class="btn" id="an-auftrag">Als Auftrag übernehmen</button>
       ${a.status === "Erledigt" || a.status === "Aussortiert" || a.status === "Passt nicht"
         ? `<button class="btn" id="an-oeffnen">Wieder öffnen</button>`
@@ -198,6 +200,7 @@ function anDetail() {
       toast(r.ok ? `Entwurf an ${AN.postfach.freigabe_an} gemailt. Antworte dort mit SENDEN.` : "Nicht gemailt: " + (r.grund || ""), 5000);
     } finally { await neuLaden(); }
   };
+  if ($("#an-projekt")) $("#an-projekt").onclick = async () => { geheZu("heizlast"); if (typeof hlOeffnen === "function") { if (!HL.liste) await hlLaden(); await hlOeffnen(a.projekt_id); } };
   $("#an-notiz").onchange = (e) => speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { notiz: e.target.value }).then(() => { a.notiz = e.target.value; });
   $("#an-pruefen").onclick = async (e) => {
     if (a.entwurf_text && !confirm("Neu prüfen ersetzt den jetzigen Entwurf. Weiter?")) return;

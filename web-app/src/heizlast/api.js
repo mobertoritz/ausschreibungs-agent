@@ -1,0 +1,232 @@
+// =====================================================================
+//  Heizlast – Schnittstelle der Web-App (/api/heizlast/...)
+//  Projekte, hochgeladene Pläne (in Stücken in D1), KI-Erfassung, Rechnung, Excel
+// =====================================================================
+
+import { berechne, pruefeErfassung, BAUTEIL_TYPEN, GEGEN, NUTZUNGEN } from "./rechnen.js";
+import { PARAMETER_STANDARD, ZU_PRUEFEN, U_PAUSCHAL, BAUALTER } from "./parameter.js";
+import { grundrissAuslesen, entwurfAusErfassung, KATALOG_STANDARD, MODELL } from "./erfassen.js";
+import { BEISPIEL_ERFASSUNG, BEISPIEL_GEBAEUDE } from "./beispiel.js";
+import { xlsx } from "./xlsx.js";
+
+export const HEIZLAST_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS heizlast_projekte (id TEXT PRIMARY KEY, name TEXT DEFAULT '', kunde TEXT DEFAULT '',
+     adresse TEXT DEFAULT '', anfrage_id TEXT DEFAULT '', status TEXT DEFAULT 'Erfassung', daten TEXT DEFAULT '{}',
+     ergebnis TEXT DEFAULT '', angelegt TEXT, geaendert TEXT)`,
+  `CREATE TABLE IF NOT EXISTS heizlast_dateien (id TEXT PRIMARY KEY, projekt_id TEXT, name TEXT, typ TEXT,
+     groesse INTEGER DEFAULT 0, teile INTEGER DEFAULT 0, angelegt TEXT)`,
+  `CREATE TABLE IF NOT EXISTS heizlast_teile (datei_id TEXT, nr INTEGER, daten TEXT, PRIMARY KEY (datei_id, nr))`,
+];
+
+const MAX_DATEI = 15 * 1024 * 1024;   // Claude nimmt bis 32 MB je Anfrage; Pläne als PDF sind meist < 5 MB
+const jetzt = () => new Date().toISOString();
+const neueId = () => "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+async function eigeneParameter(env) {
+  const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='heizlast_parameter'").first();
+  try { return r && r.wert ? JSON.parse(r.wert) : {}; } catch (e) { return {}; }
+}
+
+async function projektLaden(env, id) {
+  const p = await env.DB.prepare("SELECT * FROM heizlast_projekte WHERE id=?").bind(id).first();
+  if (!p) throw new Error("Projekt nicht gefunden");
+  const dateien = (await env.DB.prepare("SELECT id, name, typ, groesse, teile, angelegt FROM heizlast_dateien WHERE projekt_id=? ORDER BY angelegt").bind(id).all()).results;
+  return { ...p, daten: JSON.parse(p.daten || "{}"), ergebnis: p.ergebnis ? JSON.parse(p.ergebnis) : null, dateien };
+}
+
+async function projektSpeichern(env, id, felder) {
+  const alt = await projektLaden(env, id);
+  const neu = { ...alt, ...felder };
+  await env.DB.prepare(`UPDATE heizlast_projekte SET name=?, kunde=?, adresse=?, anfrage_id=?, status=?, daten=?, ergebnis=?, geaendert=? WHERE id=?`)
+    .bind(neu.name || "", neu.kunde || "", neu.adresse || "", neu.anfrage_id || "", neu.status || "Erfassung",
+      JSON.stringify(neu.daten || {}), neu.ergebnis ? JSON.stringify(neu.ergebnis) : "", jetzt(), id).run();
+  return projektLaden(env, id);
+}
+
+async function dateiInhalt(env, dateiId) {
+  const d = await env.DB.prepare("SELECT * FROM heizlast_dateien WHERE id=?").bind(dateiId).first();
+  if (!d) throw new Error("Datei nicht gefunden");
+  const t = (await env.DB.prepare("SELECT nr, daten FROM heizlast_teile WHERE datei_id=? ORDER BY nr").bind(dateiId).all()).results;
+  if (t.length !== d.teile) throw new Error(`Datei ${d.name} ist unvollständig hochgeladen, bitte neu hochladen.`);
+  return { name: d.name, typ: d.typ, daten: t.map((x) => x.daten).join("") };
+}
+
+function rechnenUndSpeichern(projekt, param) {
+  const e = berechne({ gebaeude: projekt.daten.gebaeude || {}, raeume: projekt.daten.raeume || [] }, param);
+  e.pruefung = pruefeErfassung({ raeume: projekt.daten.raeume || [] }, param);
+  e.zeit = jetzt();
+  e.parameter_geprueft = param && param._geprueft ? param._geprueft : null;
+  return e;
+}
+
+export async function heizlastApi(env, pfad, m, body) {
+  let r;
+  if (pfad === "/heizlast" && m === "GET") {
+    const liste = (await env.DB.prepare(`SELECT id, name, kunde, adresse, status, anfrage_id, angelegt, geaendert,
+        json_extract(daten, '$.agent.phase') AS phase FROM heizlast_projekte ORDER BY geaendert DESC`).all()).results;
+    return { projekte: liste, ki_bereit: !!env.ANTHROPIC_API_KEY, modell: MODELL, parameter: await eigeneParameter(env) };
+  }
+  if (pfad === "/heizlast/stammdaten" && m === "GET") {
+    return { standard: PARAMETER_STANDARD, zu_pruefen: ZU_PRUEFEN, eigene: await eigeneParameter(env),
+      u_pauschal: U_PAUSCHAL, baualter: BAUALTER, typen: BAUTEIL_TYPEN, gegen: GEGEN, nutzungen: NUTZUNGEN, katalog: KATALOG_STANDARD };
+  }
+  if (pfad === "/heizlast/parameter" && m === "PUT") {
+    await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('heizlast_parameter', ?)").bind(JSON.stringify(body || {})).run();
+    return { ok: true };
+  }
+  if (pfad === "/heizlast" && m === "POST") {
+    const id = neueId();
+    const daten = { gebaeude: { katalog: structuredClone(KATALOG_STANDARD), waermebruecke: "standard", n50_art: "bestand", unten: "unbeheizt", oben: "unbeheizt" }, raeume: [] };
+    await env.DB.prepare(`INSERT INTO heizlast_projekte (id, name, kunde, adresse, anfrage_id, daten, angelegt, geaendert) VALUES (?,?,?,?,?,?,?,?)`)
+      .bind(id, body.name || "Neues Projekt", body.kunde || "", body.adresse || "", body.anfrage_id || "", JSON.stringify(daten), jetzt(), jetzt()).run();
+    return projektLaden(env, id);
+  }
+
+  // Dateien (Pläne)
+  if ((r = pfad.match(/^\/heizlast\/datei\/([^/]+)\/(\d+)$/))) {
+    const [, did, nr] = r;
+    if (m === "PUT") {
+      if (typeof body.daten !== "string" || body.daten.length > 1_500_000) throw new Error("Dateistück ungültig");
+      await env.DB.prepare("INSERT OR REPLACE INTO heizlast_teile VALUES (?,?,?)").bind(did, Number(nr), body.daten).run();
+      return { ok: true };
+    }
+    if (m === "GET") {
+      const t = await env.DB.prepare("SELECT daten FROM heizlast_teile WHERE datei_id=? AND nr=?").bind(did, Number(nr)).first();
+      if (!t) throw new Error("Dateistück fehlt");
+      return { daten: t.daten };
+    }
+  }
+  if ((r = pfad.match(/^\/heizlast\/datei\/([^/]+)$/)) && m === "DELETE") {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM heizlast_teile WHERE datei_id=?").bind(r[1]),
+      env.DB.prepare("DELETE FROM heizlast_dateien WHERE id=?").bind(r[1]),
+    ]);
+    return { ok: true };
+  }
+
+  if (!(r = pfad.match(/^\/heizlast\/([^/]+)(?:\/([a-z]+))?$/))) return null;
+  const id = decodeURIComponent(r[1]), aktion = r[2] || "";
+
+  if (!aktion && m === "GET") return projektLaden(env, id);
+  if (!aktion && m === "PUT") {
+    const felder = {};
+    for (const k of ["name", "kunde", "adresse", "anfrage_id", "status", "daten"]) if (body[k] !== undefined) felder[k] = body[k];
+    if (felder.daten) { // Agent-Stand gehört dem Server (läuft parallel im Hintergrund)
+      const alt = await projektLaden(env, id);
+      if (alt.daten.agent) felder.daten = { ...felder.daten, agent: alt.daten.agent };
+    }
+    return projektSpeichern(env, id, felder);
+  }
+  if (!aktion && m === "DELETE") {
+    const ds = (await env.DB.prepare("SELECT id FROM heizlast_dateien WHERE projekt_id=?").bind(id).all()).results;
+    await env.DB.batch([
+      ...ds.map((d) => env.DB.prepare("DELETE FROM heizlast_teile WHERE datei_id=?").bind(d.id)),
+      env.DB.prepare("DELETE FROM heizlast_dateien WHERE projekt_id=?").bind(id),
+      env.DB.prepare("DELETE FROM heizlast_projekte WHERE id=?").bind(id),
+    ]);
+    return { ok: true };
+  }
+  if (aktion === "datei" && m === "POST") {
+    const groesse = Number(body.groesse) || 0;
+    if (groesse > MAX_DATEI) throw new Error("Datei zu groß (max. 15 MB). Bitte als PDF exportieren oder Bild verkleinern.");
+    if (!/^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(body.typ || "")) throw new Error("Bitte PDF, PNG oder JPG hochladen.");
+    const did = neueId();
+    await env.DB.prepare("INSERT INTO heizlast_dateien VALUES (?,?,?,?,?,?,?)")
+      .bind(did, id, String(body.name || "Plan").slice(0, 200), body.typ, groesse, Number(body.teile) || 1, jetzt()).run();
+    return { id: did };
+  }
+  if (aktion === "erfassen" && m === "POST") {
+    const p = await projektLaden(env, id);
+    const ids = body.dateien && body.dateien.length ? body.dateien : p.dateien.map((d) => d.id);
+    if (!ids.length) throw new Error("Erst einen Grundriss hochladen.");
+    const dateien = [];
+    for (const d of ids) dateien.push(await dateiInhalt(env, d));
+    const g = p.daten.gebaeude || {};
+    const ki = await grundrissAuslesen(env, dateien, { baujahr: g.baujahr, hinweis: body.hinweis || "" });
+    return uebernehmen(env, p, ki.daten, { modell: ki.modell, verbrauch: ki.verbrauch, dateien: dateien.map((d) => d.name) });
+  }
+  if (aktion === "beispiel" && m === "POST") {
+    const p = await projektLaden(env, id);
+    p.daten.gebaeude = { ...structuredClone(BEISPIEL_GEBAEUDE), ...(body.gebaeude_behalten ? p.daten.gebaeude : {}) };
+    return uebernehmen(env, p, BEISPIEL_ERFASSUNG, { modell: "Beispiel (ohne KI)", dateien: [] });
+  }
+  if (aktion === "rechnen" && m === "POST") {
+    const p = await projektLaden(env, id);
+    const ergebnis = rechnenUndSpeichern(p, await eigeneParameter(env));
+    return projektSpeichern(env, id, { ergebnis, status: p.status === "Erfassung" ? "Berechnet" : p.status });
+  }
+  if (aktion === "excel" && m === "GET") {
+    const x = await excelDatei(env, id);
+    return new Response(x.bytes, { headers: {
+      "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "content-disposition": `attachment; filename="${x.name}"`,
+      "cache-control": "no-store" } });
+  }
+  return null;
+}
+
+// Für den Projekt-Agenten (src/agent.js)
+export async function excelDatei(env, id) {
+  const p = await projektLaden(env, id);
+  const e = rechnenUndSpeichern(p, await eigeneParameter(env));
+  return { name: `Heizlast ${String(p.name).replace(/[^\w äöüÄÖÜß.-]/g, "_")}.xlsx`, bytes: xlsx(excelBlaetter(p, e)) };
+}
+export async function heizlastUebernehmen(env, id, kiDaten, meta) {
+  return uebernehmen(env, await projektLaden(env, id), kiDaten, meta);
+}
+export async function heizlastRechnen(env, id) {
+  const p = await projektLaden(env, id);
+  return projektSpeichern(env, id, { ergebnis: rechnenUndSpeichern(p, await eigeneParameter(env)) });
+}
+
+async function uebernehmen(env, p, kiDaten, meta) {
+  const g = p.daten.gebaeude || {};
+  const entwurf = entwurfAusErfassung(kiDaten, g);
+  p.daten.raeume = entwurf.raeume;
+  p.daten.ki = { ...meta, zeit: jetzt(), massstab: entwurf.massstab, nordpfeil: entwurf.nordpfeil, hinweise: entwurf.hinweise_ki, roh: kiDaten };
+  return projektSpeichern(env, p.id, { daten: p.daten, ergebnis: null, status: "Prüfen" });
+}
+
+// ---------------------------------------------------------------------
+//  Excel: Übersicht, Räume, Bauteile, Randbedingungen
+// ---------------------------------------------------------------------
+export function excelBlaetter(p, e) {
+  const F = (v) => ({ v: Math.round(v * 100) / 100, format: "0.00" });
+  const W = (v) => ({ v: Math.round(v), format: "0" });
+  const fett = (v) => ({ v, fett: true });
+  const g = e.gebaeude;
+  const uebersicht = [
+    [fett("Raumweise Heizlast " + (e.parameter?._norm || "nach DIN EN 12831 (Standardverfahren) mit Beiblatt 1"))],
+    ["Projekt", p.name], ["Kunde", p.kunde], ["Adresse", p.adresse], ["Berechnet", new Date(e.zeit).toLocaleString("de-DE", { timeZone: "Europe/Berlin" })],
+    [],
+    [fett("Raum"), fett("Geschoss"), fett("θ_int °C"), fett("Fläche m²"), fett("Volumen m³"), fett("Φ_T W"), fett("Φ_V W"), fett("Φ_RH W (zusätzl.)"), fett("Φ_HL W"), fett("W/m²")],
+    ...e.raeume.map((r) => [r.name, r.geschoss, r.theta_int, F(r.flaeche), F(r.volumen), W(r.phi_T), W(r.phi_V), W(r.phi_RH || 0), W(r.phi_HL), W(r.w_m2)]),
+    [fett("Summe Räume"), "", "", F(g.flaeche), F(g.volumen), "", "", "", { v: Math.round(g.summe_raeume), fett: true, format: "0" }],
+    [],
+    [fett("Gebäudeheizlast"), "", "", "", "", W(g.phi_T), W(g.phi_V), W(g.phi_RH || 0), { v: Math.round(g.phi_HL), fett: true, format: "0" }, W(g.w_m2)],
+    ...(g.phi_RH ? [["Auslegungsheizlast mit Aufheizleistung", "", "", "", "", "", "", "", W(g.phi_auslegung)]] : []),
+  ];
+  const bauteile = [[fett("Raum"), fett("Bauteil"), fett("Typ"), fett("grenzt an"), fett("Richtung"), fett("A m²"), fett("U W/m²K"), fett("U korr."), fett("Faktor"), fett("θ_a °C"), fett("ΔT K"), fett("H W/K"), fett("Φ W"), fett("Info")]];
+  for (const r of e.raeume) for (const x of r.posten)
+    bauteile.push([r.name, x.bezeichnung, BAUTEIL_TYPEN[x.typ] || x.typ, GEGEN[x.gegen] || x.gegen, x.orientierung, F(x.A), F(x.u), F(x.u_korr), F(x.faktor), F(x.theta_a), F(x.dT), F(x.H), W(x.phi), x.info]);
+  const lueftung = [[fett("Raum"), fett("Volumen m³"), fett("n_min 1/h"), fett("q_min m³/h"), fett("e"), fett("q_inf m³/h"), fett("q_v m³/h"), fett("θ_int − θ_e K"), fett("Φ_V W")],
+    ...e.raeume.map((r) => [r.name, F(r.volumen), F(r.n_min), F(r.q_min), F(r.e ?? 0), F(r.q_inf), F(r.q_v), F(r.theta_int - g.theta_e), W(r.phi_V)]),
+    [], ["Verfahren", g.lueftung_verfahren === "huelle" ? "Gebäudewert nach Hüllfläche verteilt" : "je Raum q_inf = 2 · V · n50 · e · ε"], ["Gebäude: q_v (mit Gleichzeitigkeit)", F(g.q_v)]];
+  const rb = [
+    [fett("Randbedingung"), fett("Wert")],
+    ["Norm-Außentemperatur θ_e °C", g.theta_e], ["Jahresmittel θ_m,e °C", g.theta_m_e ?? ""],
+    ["Wärmebrückenzuschlag ΔU_WB W/m²K", g.delta_u_wb], ["n50 1/h", g.n50], ["Höhenkorrektur ε", g.epsilon ?? ""], ["Erdreich", g.erdreich_verfahren], ["Beheizte Nachbarn", g.nachbar_modus], ["B' Bodenplatte m", g.b_strich ?? ""],
+    ["Mittlere Innentemperatur °C", F(g.theta_mittel)],
+    ["Baujahr", (p.daten.gebaeude || {}).baujahr || ""],
+    [], [fett("Bauteilkatalog"), fett("U W/m²K")],
+    ...Object.entries((p.daten.gebaeude || {}).katalog || {}).map(([k, v]) => [`${k}: ${v.bezeichnung || ""}`, v.u ?? ""]),
+    [], [fett("Hinweise")], ...e.hinweise.concat(e.pruefung || []).map((h) => [`${h.stufe}${h.raum ? " · " + h.raum : ""}`, h.text]),
+    [], [e.parameter_geprueft ? `Parameter geprüft: ${e.parameter_geprueft}` : "Achtung: Rechenparameter noch nicht gegen die Norm geprüft."],
+  ];
+  return [
+    { name: "Übersicht", zeilen: uebersicht, breiten: [26, 10, 9, 10, 11, 9, 9, 9, 10, 8] },
+    { name: "Bauteile", zeilen: bauteile, breiten: [20, 30, 16, 18, 9, 8, 9, 8, 7, 7, 7, 8, 8, 24] },
+    { name: "Lüftung", zeilen: lueftung, breiten: [30, 11, 9, 11, 11, 11, 10, 13, 9] },
+    { name: "Randbedingungen", zeilen: rb, breiten: [44, 60] },
+  ];
+}

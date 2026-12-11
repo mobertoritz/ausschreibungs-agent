@@ -63,3 +63,40 @@ Regeln (welche Unterlagen Pflicht sind, wann eine Anfrage nicht passt, Preise un
 - **Windows-Programm:** läuft weiter, hat aber eine eigene Datenbank auf dem PC. Für gemeinsame Daten die Web-App nutzen.
 - **Für die Android-App** (eigener Thread) gibt es dieselbe Schnittstelle: siehe `API.md`.
 - Ortsdaten: GeoNames (geonames.org), CC BY 4.0.
+
+## Heizlast (Grundriss → Prüfung → Norm-Rechnung)
+
+Der Reiter **Heizlast** macht aus Grundrissen eine raumweise Heizlastberechnung:
+
+1. **Plan hochladen** (PDF direkt aus dem CAD ist am besten, Fotos/Scans gehen auch).
+2. **Mit KI auslesen:** Claude liest Räume, Raumstempel, Maße, Fenster und Nachbarräume ab. Was es nicht sicher lesen kann, wird **orange** markiert.
+3. **Prüfen:** Plan links, Raumliste rechts. Werte korrigieren, Raum als „von mir geprüft“ abhaken. Die Heizlast rechnet bei jeder Änderung sofort neu.
+4. **Bericht / PDF** und **Excel** erzeugen.
+
+Gerechnet wird **nicht von der KI**, sondern von festem Code (`src/heizlast/rechnen.js`). Gleiche Eingaben ergeben immer dasselbe Ergebnis.
+
+### Claude-Schlüssel hinterlegen (einmalig)
+1. Unter [platform.claude.com](https://platform.claude.com) ein Konto anlegen, Zahlungsmittel hinterlegen und einen API-Schlüssel erstellen.
+2. Im Cloudflare-Dashboard: Worker **auftragsmanager → Settings → Variables and Secrets → Add**, Typ **Secret**, Name `ANTHROPIC_API_KEY`, Wert = der Schlüssel. Speichern.
+3. Danach ist der Knopf „Mit KI auslesen“ aktiv. Kosten je Plan etwa 10 bis 40 Cent (Modell Claude Opus 5.5).
+
+Ohne Schlüssel geht alles andere trotzdem: Räume von Hand anlegen oder mit „Beispiel laden“ ein erfundenes Haus ausprobieren.
+
+### Rechenwerte
+Unter **⋯ → Rechenwerte** stehen alle Zahlen, mit denen gerechnet wird (Innentemperaturen, Wärmebrückenzuschlag, Mindestluftwechsel, Faktoren fürs Erdreich usw.). Die Startwerte stammen aus öffentlichen Quellen. Bitte einmal gegen die eigene Norm prüfen, abweichende Werte eintragen und unten „geprüft“ ausfüllen. Diese Werte liegen nur in der App-Datenbank, nicht im (öffentlichen) Repository. Solange das Feld leer ist, steht im Bericht ein Hinweis.
+
+Tests: `cd web-app && npm test`
+
+## Projekt-Agent für Heizlast-Anfragen (`src/agent.js`)
+
+Verbindet die Reiter Anfragen und Heizlast zu einem Ablauf für info@heizlast-profi.de:
+
+1. Passende Anfrage → Heizlast-Projekt wird angelegt, Mail-Anhänge (PDF, JPG, PNG) werden vorgemerkt.
+2. Der Cron lädt die Anhänge stückweise aus dem Postfach (nur lesen, nichts markieren) und speichert sie im Projekt.
+3. Fehlt etwas, liegt die Rückfrage als Entwurf unter Anfragen. Gesendet wird erst nach Klick
+   (außer „Rückfragen automatisch senden“ ist eingeschaltet, Standard: aus).
+4. Antworten des Kunden (gleicher Mailverlauf oder gleiche Adresse) werden dem Projekt zugeordnet und der ganze Verlauf neu geprüft.
+5. Sind alle Unterlagen da, liest Claude die Pläne aus (nur mit `ANTHROPIC_API_KEY`, Tageslimit einstellbar) und das Programm rechnet.
+6. Das Ergebnis geht nie automatisch raus: Mo prüft und sendet mit „Ergebnis an Kunden …“ (Excel automatisch, PDF-Bericht anhängen).
+
+Einstellungen: Heizlast → Agent. Tests: `npm test` (Ablauf mit nachgebautem Postfach in `test/agent.test.mjs`).

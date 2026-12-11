@@ -142,7 +142,18 @@ export class Imap {
       const d = {};
       for (let i = 0; i + 1 < l.length; i += 2) d[String(l[i]).toUpperCase().replace(/<.*$/, "")] = l[i + 1];
       if (String(d.UID) !== String(uid)) continue;
-      return { uid, groesse: +d["RFC822.SIZE"] || 0, roh: d["BODY[]"] || "", anhaenge: anhangNamen(d.BODYSTRUCTURE) };
+      return { uid, groesse: +d["RFC822.SIZE"] || 0, roh: d["BODY[]"] || "", anhaenge: anhangNamen(d.BODYSTRUCTURE), teile: anhangTeile(d.BODYSTRUCTURE) };
+    }
+    return null;
+  }
+  // Holt ein Stück (start, laenge in Bytes) eines Mailteils im Rohformat (bei Anhängen meist Base64-Text)
+  async teilHolen(uid, teil, start, laenge) {
+    const r = await this.befehl(`UID FETCH ${uid} (UID BODY.PEEK[${teil}]<${start}.${laenge}>)`);
+    for (const z of r.zeilen) {
+      const m = z.match(/^\* \d+ FETCH (.*)$/s);
+      if (!m) continue;
+      const l = imapWerte(m[1])[0] || [];
+      for (let i = 0; i + 1 < l.length; i += 2) if (/^BODY\[/i.test(String(l[i]))) return l[i + 1] || "";
     }
     return null;
   }
@@ -182,6 +193,45 @@ export function anhangNamen(bs) {
   return [...new Set(namen.filter(Boolean))];
 }
 
+// Alle Anhänge mit Teilnummer, Typ, Kodierung, Größe und Namen aus BODYSTRUCTURE
+// (Teilnummern wie in IMAP: "2", "2.1" …; weitergeleitete Mails werden mit durchsucht)
+export function anhangTeile(bs) {
+  const aus = [];
+  const paare = (l) => {
+    const o = {};
+    if (Array.isArray(l)) for (let k = 0; k + 1 < l.length; k += 2) o[String(l[k]).toLowerCase()] = l[k + 1];
+    return o;
+  };
+  const nameAus = (o) => {
+    if (o.filename || o.name) return String(o.filename || o.name);
+    const n = o["filename*"] || o["name*"];
+    if (!n) return "";
+    const q = String(n).match(/^([^']*)'[^']*'(.*)$/);
+    try { return decodeURIComponent(q ? q[2] : n); } catch (e) { return String(q ? q[2] : n); }
+  };
+  (function lauf(x, nr) {
+    if (!Array.isArray(x) || !x.length) return;
+    if (Array.isArray(x[0])) { // multipart: Kinder bis zum ersten Text-Eintrag
+      let i = 0;
+      for (; i < x.length && Array.isArray(x[i]); i++) lauf(x[i], nr ? `${nr}.${i + 1}` : String(i + 1));
+      return;
+    }
+    const typ = `${String(x[0]).toLowerCase()}/${String(x[1]).toLowerCase()}`;
+    const teil = nr || "1";
+    if (typ === "message/rfc822" && Array.isArray(x[8])) { lauf(x[8], Array.isArray(x[8][0]) ? teil : teil + ".1"); return; }
+    const p = paare(x[2]);
+    const dispIdx = typ.startsWith("text/") ? 9 : 8;
+    const disp = Array.isArray(x[dispIdx]) ? x[dispIdx] : null;
+    const d = disp ? paare(disp[1]) : {};
+    const name = nameAus(d) || nameAus(p);
+    const anhang = disp && /attachment/i.test(String(disp[0]));
+    if (!name && !anhang) return;
+    aus.push({ teil, typ, kodierung: String(x[5] || "").toLowerCase(), groesse: +x[6] || 0, name: name || "(ohne Namen)",
+      inline: !!disp && /inline/i.test(String(disp[0])) });
+  })(bs, "");
+  return aus;
+}
+
 // ---------------------------------------------------------------------
 //  SMTP (Port 465, TLS von Anfang an)
 // ---------------------------------------------------------------------
@@ -213,8 +263,7 @@ export async function smtpSenden(verbinde, { host, port = 465, benutzer, passwor
 }
 
 // Baut eine einfache Text-Mail (UTF-8, quoted-printable), Rückgabe als Binär-String
-// anhaenge: [{ name, typ, daten: Uint8Array }] → multipart/mixed
-export function baueMail({ vonName, von, an, betreff, text, antwortAuf, referenzen, anhaenge = [] }) {
+export function baueMail({ vonName, von, an, betreff, text, antwortAuf, referenzen, anhaenge }) {
   const kopfWort = (t) => /^[\x20-\x7e]*$/.test(t) ? t : "=?UTF-8?B?" + btoa(utf8Bin(t)) + "?=";
   const qpKodiert = utf8Bin(String(text).replace(/\r?\n/g, "\n")).split("\n").map((zeile) => {
     let z = zeile.replace(/[=\x00-\x08\x0b-\x1f\x7f-\xff]/g, (c) => "=" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"));
@@ -239,16 +288,19 @@ export function baueMail({ vonName, von, an, betreff, text, antwortAuf, referenz
     (referenzen || antwortAuf) ? `References: ${referenzen || antwortAuf}` : "",
     "MIME-Version: 1.0",
   ].filter(Boolean);
-  const textKopf = "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable";
-  if (!anhaenge.length) return { id, nachricht: k.join("\r\n") + "\r\n" + textKopf + "\r\n\r\n" + qpKodiert };
-  const grenze = "----=_Teil_" + Math.random().toString(36).slice(2);
-  const kopfWortName = (t) => /^[\x20-\x7e]*$/.test(t) ? t.replace(/"/g, "") : kopfWort(t);
-  const teile = [`--${grenze}\r\n${textKopf}\r\n\r\n${qpKodiert}`];
-  for (const a of anhaenge) {
-    const b64 = btoa(binAus(a.daten)).replace(/.{76}/g, "$&\r\n");
-    teile.push(`--${grenze}\r\nContent-Type: ${a.typ || "application/octet-stream"}; name="${kopfWortName(a.name)}"\r\n` +
-      `Content-Disposition: attachment; filename="${kopfWortName(a.name)}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64}`);
+  if (!anhaenge || !anhaenge.length) {
+    k.push("Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: quoted-printable");
+    return { id, nachricht: k.join("\r\n") + "\r\n\r\n" + qpKodiert };
   }
-  return { id, nachricht: k.join("\r\n") + `\r\nContent-Type: multipart/mixed; boundary="${grenze}"\r\n\r\n` +
-    "This is a multi-part message in MIME format.\r\n" + teile.join("\r\n") + `\r\n--${grenze}--\r\n` };
+  // Mit Anhängen: multipart/mixed, Anhänge als Base64 (Zeilen à 76 Zeichen)
+  const grenze = "=_teil_" + Math.random().toString(36).slice(2);
+  const dateiName = (n) => /^[\x20-\x7e]*$/.test(n) ? `"${n.replace(/"/g, "")}"` : `"${kopfWort(n)}"`;
+  const teile = [
+    `--${grenze}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${qpKodiert}`,
+    ...anhaenge.map((a) => `--${grenze}\r\nContent-Type: ${a.typ || "application/octet-stream"}; name=${dateiName(a.name)}\r\n` +
+      `Content-Disposition: attachment; filename=${dateiName(a.name)}\r\nContent-Transfer-Encoding: base64\r\n\r\n` +
+      String(a.base64).replace(/\s+/g, "").replace(/.{1,76}/g, "$&\r\n").replace(/\r\n$/, "")),
+  ];
+  k.push(`Content-Type: multipart/mixed; boundary="${grenze}"`);
+  return { id, nachricht: k.join("\r\n") + "\r\n\r\n" + teile.join("\r\n") + `\r\n--${grenze}--` };
 }

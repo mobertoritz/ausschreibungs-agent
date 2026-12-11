@@ -225,7 +225,7 @@ async function senden(env, verbinde, id, body) {
   const vorschlag = await mailVorschlag(env, v, art);
   const r = await postfachSenden(env, verbinde, v.marke === "bim" ? "bim" : "heizlast", {
     an: String(body.an || "").trim(), betreff: String(body.betreff || vorschlag.betreff), text: String(body.text || vorschlag.text),
-    anhaenge: [{ name: dateiName(v, art), typ: "application/pdf", daten: pdf }], antwortAuf: art === "angebot" ? vorschlag.antwortAuf : "" });
+    anhaenge: [{ name: dateiName(v, art), typ: "application/pdf", base64: b64(pdf) }], antwortAuf: art === "angebot" ? vorschlag.antwortAuf : "" });
   b.gesendet_am = jetzt(); b.gesendet_an = String(body.an || "").trim();
   if (art === "angebot" && v.status === "Angebot in Arbeit") v.status = "Angebot gesendet";
   if (!v.kunde.mail) v.kunde.mail = b.gesendet_an;
