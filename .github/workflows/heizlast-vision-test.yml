@@ -25,7 +25,7 @@ jobs:
         env:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
-        run: cd web-app && node test/vision/lauf.mjs
+        run: cd web-app && npm install --no-audit --no-fund --silent && node test/vision/lauf.mjs
       - name: Ergebnis sichern
         run: |
           git config user.name "github-actions[bot]"

@@ -10,7 +10,7 @@
 //     Mos Knopfdruck, außer er schaltet „Rückfragen automatisch senden“ ein.
 //  4. Antworten des Kunden (gleicher Mailverlauf oder gleiche Adresse) landen im Projekt,
 //     der Agent prüft den ganzen Verlauf neu.
-//  5. Ist alles da, liest Claude die Pläne aus (nur mit Schlüssel, Tageslimit) und das
+//  5. Ist alles da, liest die KI die Pläne aus (Claude oder kostenloses Modell, Tageslimit) und das
 //     Programm rechnet. Das Ergebnis prüft Mo, erst dann geht es an den Kunden.
 // =====================================================================
 import {
@@ -18,8 +18,8 @@ import {
   anfrageSenden, freigabeMailSenden, mailAnMo, kuerzen, signaturText, anfragePruefen,
 } from "./anfragen.js";
 import { Imap, smtpSenden, baueMail, binAus } from "./post.js";
-import { KATALOG_STANDARD, grundrissAuslesen } from "./heizlast/erfassen.js";
-import { heizlastUebernehmen, heizlastRechnen, excelDatei } from "./heizlast/api.js";
+import { KATALOG_STANDARD } from "./heizlast/erfassen.js";
+import { heizlastUebernehmen, heizlastRechnen, excelDatei, kiEinst, planAuslesen } from "./heizlast/api.js";
 
 export const AGENT_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS agent_anhaenge (id TEXT PRIMARY KEY, projekt_id TEXT DEFAULT '', anfrage_id TEXT DEFAULT '',
@@ -40,7 +40,7 @@ export const AGENT_STANDARD = {
   aktiv: true,
   projekt_anlegen: true,
   auto_senden: { rueckfrage: false },
-  ki_auslesen: true,          // Claude liest die Pläne automatisch aus, sobald alles da ist
+  ki_auslesen: true,          // die KI liest die Pläne automatisch aus, sobald alles da ist
   claude_max_tag: 5,          // höchstens so viele automatische Auslesungen pro Tag
   mo_benachrichtigen: true,   // Mail an Mo, wenn ein Ergebnis zur Prüfung bereitliegt (nur wenn Freigabe-Adresse eingetragen)
 };
@@ -318,7 +318,8 @@ async function claudeZaehler(env, max) {
 }
 
 async function naechstesAuslesen(env, verbinde, E) {
-  if (!E.ki_auslesen || !env.ANTHROPIC_API_KEY) return { grund: env.ANTHROPIC_API_KEY ? "aus" : "kein Schlüssel" };
+  const k = await kiEinst(env);
+  if (!E.ki_auslesen || !k.bereit) return { grund: k.bereit ? "aus" : "keine KI bereit" };
   const kand = (await env.DB.prepare("SELECT id FROM heizlast_projekte WHERE kunde_mail<>'' AND status<>'Abgeschlossen' ORDER BY geaendert").all()).results;
   for (const { id } of kand) {
     const p = await projekt(env, id);
@@ -329,7 +330,7 @@ async function naechstesAuslesen(env, verbinde, E) {
   return { grund: "nichts bereit" };
 }
 
-// Pläne mit Claude auslesen, Entwurf übernehmen, rechnen. Danach prüft Mo.
+// Pläne mit der eingestellten KI auslesen, Entwurf übernehmen, rechnen. Danach prüft Mo.
 export async function auslesenUndRechnen(env, verbinde, pid, E) {
   const p = await projekt(env, pid);
   try {
@@ -338,7 +339,7 @@ export async function auslesenUndRechnen(env, verbinde, pid, E) {
     const dateien = [];
     for (const d of ds.slice(0, 8)) dateien.push(await dateiLesen(env, d.id));
     const g = p.daten.gebaeude || {};
-    const ki = await grundrissAuslesen(env, dateien, { baujahr: g.baujahr, hinweis: p.daten.agent.zusammenfassung || "" });
+    const ki = await planAuslesen(env, dateien, { baujahr: g.baujahr, hinweis: p.daten.agent.zusammenfassung || "" });
     await heizlastUebernehmen(env, pid, ki.daten, { modell: ki.modell, verbrauch: ki.verbrauch, dateien: dateien.map((d) => d.name) });
     await heizlastRechnen(env, pid);
     const q = await projekt(env, pid);
@@ -347,7 +348,7 @@ export async function auslesenUndRechnen(env, verbinde, pid, E) {
     await projektSchreiben(env, q, { status: "Prüfen" });
     if (E.mo_benachrichtigen) {
       await mailAnMo(env, verbinde, `Heizlast zur Prüfung: ${q.name}`,
-        `Für ${q.name} sind alle Unterlagen da. Claude hat die Pläne ausgelesen und das Programm hat gerechnet.\n\nBitte in der Web-App unter Heizlast prüfen und dann „Ergebnis an Kunden“ senden. Ohne deine Freigabe geht nichts raus.`).catch(() => {});
+        `Für ${q.name} sind alle Unterlagen da. Die KI (${ki.modell}) hat die Pläne ausgelesen und das Programm hat gerechnet.\n\nBitte in der Web-App unter Heizlast prüfen und dann „Ergebnis an Kunden“ senden. Ohne deine Freigabe geht nichts raus.`).catch(() => {});
     }
     return { ok: true, projekt: pid };
   } catch (e) {
@@ -436,7 +437,7 @@ export async function ergebnisSenden(env, verbinde, pid, body) {
 //  API (/api/agent/...)
 // ---------------------------------------------------------------------
 export async function agentApi(env, verbinde, pfad, m, body) {
-  if (pfad === "/agent" && m === "GET") return { einstellungen: await agentEinst(env), standard: AGENT_STANDARD, phasen: PHASEN, ki_bereit: !!env.ANTHROPIC_API_KEY };
+  if (pfad === "/agent" && m === "GET") return { einstellungen: await agentEinst(env), standard: AGENT_STANDARD, phasen: PHASEN, ki_bereit: (await kiEinst(env)).bereit, ki: await kiEinst(env) };
   if (pfad === "/agent" && m === "PUT") {
     const e = await agentEinst(env);
     for (const k of Object.keys(AGENT_STANDARD)) if (body && k in body) e[k] = k === "auto_senden" ? { ...e.auto_senden, ...body[k] } : body[k];
