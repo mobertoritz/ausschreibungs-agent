@@ -178,6 +178,8 @@ function pjDetail() {
         </div>`}
     </div>
 
+    ${pjControlling(v)}
+
     <div class="an-block">
       <h3>3. Rechnung ${esc(r.nummer || "")} ${fest ? `<span class="chip ${v.status === "Bezahlt" ? "gruen" : "gelb"}">${v.status === "Bezahlt" ? "bezahlt" : "offen"}</span>` : ""}
         ${r.gesendet_am ? `<span class="chip gruen">gesendet ${pjZeit(r.gesendet_am)}</span>` : ""}</h3>
@@ -198,8 +200,10 @@ function pjDetail() {
     <div class="feld"><label>Notiz</label><textarea id="pj-notiz" rows="2">${esc(v.notiz || "")}</textarea></div>
     <details class="an-block"><summary>Verlauf</summary>${(v.verlauf || []).slice().reverse().map(([z, t]) => `<div class="meta">${esc(z)} – ${esc(t)}</div>`).join("")}</details>
     <div class="knoepfe">${fest ? "" : `<button class="btn" id="pj-loeschen" style="color:var(--rot)">Projekt löschen</button>`}
-      ${v.anfrage_id ? `<button class="btn" id="pj-anfrage">Zur Anfrage</button>` : ""}</div>`;
+      ${v.anfrage_id ? `<button class="btn" id="pj-anfrage">Zur Anfrage</button>` : ""}
+      ${typeof kontaktOeffnen === "function" && (k.name || k.firma || k.mail) ? `<button class="btn" id="pj-kontakt">👤 Kundenakte</button>` : ""}</div>`;
   pjBinden(el, v);
+  const ko = $("#pj-kontakt"); if (ko) ko.onclick = () => kontaktOeffnen(k.firma || k.name, k.mail);
 }
 
 // Editor für Angebot (p="an") oder Rechnung (p="re")
@@ -263,6 +267,41 @@ function pjBelegLesen_(b) {
     <table class="g-tab pj-lesen">${(b.positionen || []).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.text)}</td>
       <td class="z">${String(x.menge).replace(".", ",")} ${esc(x.einheit || "")}</td><td class="z">${pjEur((Number(x.menge) || 0) * (Number(x.preis) || 0))}</td></tr>`).join("")}
       <tr><td></td><td><b>Rechnungsbetrag</b></td><td></td><td class="z"><b>${pjEur(pjSumme(b.positionen))}</b></td></tr></table>`;
+}
+
+// Soll/Ist wie im Projektcontrolling von Büro-Software: Honorar gegen erfasste Stunden
+function pjZeitenAlle(v) {
+  if (typeof Z === "undefined") return [];
+  const n = pjName(v);
+  return Z.zeiten.filter((z) => z.ende && (z.bezug === "v:" + v.id || (z.projekt && (z.projekt === n || (v.projekt_nr && z.projekt.startsWith(v.projekt_nr))))));
+}
+function pjSollIst(v, zeiten, ziel) {
+  const r = v.rechnung || {};
+  const honorar = r.festgeschrieben ? pjSumme(r.positionen) : pjSumme((v.angebot || {}).positionen);
+  const minuten = zeiten.reduce((s, z) => s + (Number(z.minuten) || 0), 0);
+  const stunden = Math.round(minuten / 6) / 10;
+  const satz = stunden > 0 ? Math.round(honorar / stunden) : null;
+  const budget = ziel > 0 ? Math.round(honorar / ziel * 10) / 10 : null;     // so viele Stunden „darf“ das Projekt kosten
+  const ampel = satz == null ? "" : satz >= ziel ? "gruen" : satz >= ziel * 0.75 ? "gelb" : "rot";
+  return { honorar, stunden, satz, budget, ampel, rest: budget != null ? Math.round((budget - stunden) * 10) / 10 : null };
+}
+function pjControlling(v) {
+  const zeiten = pjZeitenAlle(v);
+  const beauftragt = !!v.projekt_nr && v.status !== "Abgelehnt";
+  if (!beauftragt && !zeiten.length) return "";
+  const ziel = Number(String(S.einst.stundensatz || "").replace(",", ".")) || 60;
+  const c = pjSollIst(v, zeiten, ziel);
+  const zahl = (n) => (n == null ? "–" : n.toLocaleString("de-DE"));
+  return `<div class="an-block">
+    <h3>Soll / Ist</h3>
+    <div class="pj-ctrl">
+      <div><b>${pjEur(c.honorar)}</b><span>Honorar (${(v.rechnung || {}).festgeschrieben ? "Rechnung" : "Angebot"})</span></div>
+      <div><b>${zahl(c.budget)} h</b><span>Stundenbudget bei ${ziel} €/h</span></div>
+      <div class="${c.rest != null && c.rest < 0 ? "rot" : ""}"><b>${zahl(c.stunden)} h</b><span>erfasst${c.rest != null ? ` · ${c.rest >= 0 ? "noch " + zahl(c.rest) + " h frei" : zahl(-c.rest) + " h drüber"}` : ""}</span></div>
+      <div class="${c.ampel}"><b>${c.satz == null ? "–" : c.satz + " €/h"}</b><span>tatsächlicher Stundensatz</span></div>
+    </div>
+    <p class="hinweis">${zeiten.length ? `${zeiten.length} Zeiteinträge zu diesem Projekt.` : "Noch keine Zeiten erfasst. Mit „⏱ Zeit starten“ siehst du hier, ob sich das Projekt lohnt."} Ziel-Stundensatz änderst du unter Menü → Einstellungen → Standort und Stundensatz.</p>
+  </div>`;
 }
 
 // Rechnung beginnen: aus Angebot (Paket) oder aus erfassten Stunden

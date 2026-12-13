@@ -13,6 +13,8 @@ import { xlsx } from "./xlsx.js";
 import { berichtPdf, jpegAusBase64 } from "./bericht-pdf.js";
 import { dxf, ifc, csv, cp1252 } from "./austausch.js";
 import { firmaLaden } from "../firma.js";
+import { heizflaechenCheck, HF_STANDARD, HF_ARTEN, HF_BEZUG, PLATTEN_TYPEN, AUSLEGUNG_STANDARD } from "./heizflaechen.js";
+import { abgleichPdf } from "./heizflaechen-pdf.js";
 
 export const HEIZLAST_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS heizlast_projekte (id TEXT PRIMARY KEY, name TEXT DEFAULT '', kunde TEXT DEFAULT '',
@@ -30,6 +32,28 @@ const neueId = () => "h" + Date.now().toString(36) + Math.random().toString(36).
 async function eigeneParameter(env) {
   const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='heizlast_parameter'").first();
   try { return r && r.wert ? JSON.parse(r.wert) : {}; } catch (e) { return {}; }
+}
+
+// Ventile mit Voreinstellstufen (kv je Stufe) für den hydraulischen Abgleich, von Mo gepflegt
+async function ventileLaden(env) {
+  const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='heizflaechen_ventile'").first();
+  try { const v = r && r.wert ? JSON.parse(r.wert) : []; return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+export function ventileBereinigen(liste) {
+  return (Array.isArray(liste) ? liste : []).slice(0, 40).map((v) => ({
+    name: String((v && v.name) || "").trim().slice(0, 80),
+    art: v && v.art === "dynamisch" ? "dynamisch" : "stufen",
+    raster: Number(v && v.raster) > 0 ? Number(v.raster) : undefined,
+    stufen: (Array.isArray(v && v.stufen) ? v.stufen : []).slice(0, 30)
+      .map((z) => [String(z[0] ?? "").trim().slice(0, 10), Number(String(z[1] ?? "").replace(",", "."))])
+      .filter(([s, k]) => s && k > 0),
+  })).filter((v) => v.name);
+}
+// Heizkörper-Check + Abgleich für ein Projekt (null, wenn keine Heizflächen erfasst sind)
+async function hfCheck(env, p, e) {
+  const hf = p.daten.heizflaechen;
+  if (!hf || !(hf.koerper || []).length) return null;
+  return heizflaechenCheck(hf, e, { ventile: await ventileLaden(env) });
 }
 
 // Welche Bilderkennung? Einstellung heizlast_ki: { quelle: auto|claude|frei, modell_frei }
@@ -122,7 +146,13 @@ export async function heizlastApi(env, pfad, m, body) {
   }
   if (pfad === "/heizlast/stammdaten" && m === "GET") {
     return { standard: PARAMETER_STANDARD, zu_pruefen: ZU_PRUEFEN, eigene: await eigeneParameter(env),
-      u_pauschal: U_PAUSCHAL, baualter: BAUALTER, typen: BAUTEIL_TYPEN, gegen: GEGEN, nutzungen: NUTZUNGEN, katalog: KATALOG_STANDARD };
+      u_pauschal: U_PAUSCHAL, baualter: BAUALTER, typen: BAUTEIL_TYPEN, gegen: GEGEN, nutzungen: NUTZUNGEN, katalog: KATALOG_STANDARD,
+      heizflaechen: { standard: HF_STANDARD, arten: HF_ARTEN, bezug: Object.keys(HF_BEZUG), platten: PLATTEN_TYPEN, auslegung: AUSLEGUNG_STANDARD, ventile: await ventileLaden(env) } };
+  }
+  if (pfad === "/heizlast/ventile" && m === "PUT") {
+    const v = ventileBereinigen(body.ventile);
+    await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('heizflaechen_ventile', ?)").bind(JSON.stringify(v)).run();
+    return { ventile: v };
   }
   if (pfad === "/heizlast/parameter" && m === "PUT") {
     await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('heizlast_parameter', ?)").bind(JSON.stringify(body || {})).run();
@@ -227,6 +257,12 @@ export async function heizlastApi(env, pfad, m, body) {
     return new Response(x.bytes, { headers: { "content-type": "application/pdf",
       "content-disposition": `${m === "GET" ? "inline" : "attachment"}; filename="${encodeURIComponent(x.name)}"; filename*=UTF-8''${encodeURIComponent(x.name)}`, "cache-control": "no-store" } });
   }
+  // Heizkörper-Check und Abgleich-Tabelle als eigenes PDF (für den Monteur)
+  if (aktion === "abgleich" && m === "GET") {
+    const x = await abgleichDatei(env, id);
+    return new Response(x.bytes, { headers: { "content-type": "application/pdf",
+      "content-disposition": `inline; filename="${dateiName(x.name)}"; filename*=UTF-8''${encodeURIComponent(x.name)}`, "cache-control": "no-store" } });
+  }
   // Austauschformate für CAD und Rohrnetz-Programme
   if (["dxf", "ifc", "csv"].includes(aktion) && m === "GET") {
     const x = await austauschDatei(env, id, aktion);
@@ -249,7 +285,14 @@ export async function berichtDatei(env, id, plaene = []) {
   const p = await projektLaden(env, id);
   const e = rechnenUndSpeichern(p, await eigeneParameter(env));
   const bilder = (Array.isArray(plaene) ? plaene : []).slice(0, 8).map((x) => ({ ...jpegAusBase64(x.daten), titel: String(x.titel || "Grundriss").slice(0, 120) }));
-  return { name: `Heizlast ${projektDateiName(p)}.pdf`, bytes: berichtPdf(p, e, { firma: await firmaLaden(env), plaene: bilder }) };
+  return { name: `Heizlast ${projektDateiName(p)}.pdf`, bytes: berichtPdf(p, e, { firma: await firmaLaden(env), plaene: bilder, heizflaechen: await hfCheck(env, p, e) }) };
+}
+export async function abgleichDatei(env, id) {
+  const p = await projektLaden(env, id);
+  const e = rechnenUndSpeichern(p, await eigeneParameter(env));
+  const c = await hfCheck(env, p, e);
+  if (!c) throw new Error("Noch keine Heizkörper erfasst.");
+  return { name: `Heizkörper und Abgleich ${projektDateiName(p)}.pdf`, bytes: abgleichPdf(p, c, { firma: await firmaLaden(env) }) };
 }
 export async function austauschDatei(env, id, art) {
   const p = await projektLaden(env, id);
@@ -268,7 +311,7 @@ export async function austauschDatei(env, id, art) {
 export async function excelDatei(env, id) {
   const p = await projektLaden(env, id);
   const e = rechnenUndSpeichern(p, await eigeneParameter(env));
-  return { name: `Heizlast ${String(p.name).replace(/[^\w äöüÄÖÜß.-]/g, "_")}.xlsx`, bytes: xlsx(excelBlaetter(p, e)) };
+  return { name: `Heizlast ${String(p.name).replace(/[^\w äöüÄÖÜß.-]/g, "_")}.xlsx`, bytes: xlsx(excelBlaetter(p, e, await hfCheck(env, p, e))) };
 }
 export async function heizlastUebernehmen(env, id, kiDaten, meta) {
   return uebernehmen(env, await projektLaden(env, id), kiDaten, meta);
@@ -289,7 +332,7 @@ async function uebernehmen(env, p, kiDaten, meta) {
 // ---------------------------------------------------------------------
 //  Excel: Übersicht, Räume, Bauteile, Randbedingungen
 // ---------------------------------------------------------------------
-export function excelBlaetter(p, e) {
+export function excelBlaetter(p, e, hf = null) {
   const F = (v) => ({ v: Math.round(v * 100) / 100, format: "0.00" });
   const W = (v) => ({ v: Math.round(v), format: "0" });
   const fett = (v) => ({ v, fett: true });
@@ -327,5 +370,28 @@ export function excelBlaetter(p, e) {
     { name: "Bauteile", zeilen: bauteile, breiten: [20, 30, 16, 18, 9, 8, 9, 8, 7, 7, 7, 8, 8, 24] },
     { name: "Lüftung", zeilen: lueftung, breiten: [30, 11, 9, 11, 11, 11, 10, 13, 9] },
     { name: "Randbedingungen", zeilen: rb, breiten: [44, 60] },
+    ...(hf ? heizflaechenBlaetter(hf, F, W, fett) : []),
   ];
+}
+
+// Excel-Blätter Heizkörper-Check und Abgleich (nur wenn Heizflächen erfasst sind)
+function heizflaechenBlaetter(c, F, W, fett) {
+  const a = c.auslegung, g = c.gebaeude;
+  const name = (k) => k.bezeichnung || (k.art === "platte" ? `Typ ${k.typ} ${k.hoehe}×${k.laenge}` : k.art === "fbh" ? `FBH ${k.flaeche} m²` : HF_ARTEN[k.art] || "Heizkörper");
+  const status = { ok: "reicht", knapp: "knapp", zu_klein: "zu klein", keine: "keine Heizfläche" };
+  const check = [[fett(`Heizkörper-Check für ${a.vorlauf}/${a.ruecklauf} °C`)],
+    ["Nötiger Vorlauf", g.vorlauf_noetig_rund != null ? g.vorlauf_noetig_rund + " °C" : g.unerreichbar ? "über 75 °C" : "–", g.kritisch ? "kritischer Raum: " + g.kritisch : ""], [],
+    [fett("Raum"), fett("Heizfläche"), fett("θ_int °C"), fett("Heizlast W"), fett("Norm 75/65 W"), fett(`bei ${a.vorlauf}/${a.ruecklauf} W`), fett("Deckung %"), fett("Ergebnis"), fett("VL nötig °C"), fett("Tauschvorschlag")]];
+  for (const r of c.raeume) {
+    check.push([r.name, "", r.theta_int, W(r.bedarf), W(r.phi_n_summe), W(r.phi_ausl), W(r.deckung * 100), status[r.status] || r.status, r.vorlauf_noetig != null ? Math.ceil(r.vorlauf_noetig) : "", ""]);
+    for (const k of r.koerper) check.push(["", name(k), "", W(k.anteil || 0), k.phi_n ? W(k.phi_n) : "", k.phi_ausl ? W(k.phi_ausl) : "", "", k.fehlt ? "Leistung fehlt" : "", "", k.tausch ? k.tausch.text : k.noetig_n ? `mind. ${Math.round(k.noetig_n)} W Normleistung` : ""]);
+  }
+  const abgl = [[fett(`Hydraulischer Abgleich (Verfahren B), Vorlauf ${a.vorlauf} °C, Δp Ventil ${a.dp_ventil_mbar} mbar`)], [],
+    [fett("Raum"), fett("Heizfläche"), fett("Ventil"), fett("Leistung W"), fett("Rücklauf °C"), fett("Spreizung K"), fett("Volumenstrom l/h"), fett("kv m³/h"), fett("Einstellung")]];
+  for (const r of c.raeume) for (const k of r.koerper)
+    abgl.push([r.name, name(k), k.ventil || a.ventil || "", W(k.anteil || 0), k.ruecklauf != null ? F(k.ruecklauf) : "", k.spreizung != null ? F(k.spreizung) : "", k.lh ? W(k.lh) : "", k.kv != null ? { v: Math.round(k.kv * 1000) / 1000, format: "0.000" } : "", k.einstellung || ""]);
+  abgl.push([], [fett("Pumpe")], ["Gesamtvolumenstrom l/h", W(g.volumenstrom)], ["Strang hin + zurück m", g.strang_m, g.strang_geschaetzt ? "geschätzt" : ""],
+    ["Förderhöhe mbar", W(g.dp_gesamt_mbar)], ["Förderhöhe m", F(g.foerderhoehe_m)], [], [fett("Hinweise")], ...c.hinweise.map((h) => [h.raum || "", h.text]));
+  return [{ name: "Heizkörper", zeilen: check, breiten: [22, 26, 9, 11, 13, 13, 10, 14, 11, 20] },
+    { name: "Abgleich", zeilen: abgl, breiten: [22, 26, 20, 11, 12, 12, 15, 10, 14] }];
 }

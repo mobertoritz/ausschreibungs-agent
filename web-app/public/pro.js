@@ -34,6 +34,8 @@ window.ICON = {
   flamme: svg('<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.4-5.4 3.6-8.3.5 1.6 1.4 2.7 2.6 3.3.1-2.6 1.3-5 3.3-6.8.3 3.4 3.5 5.6 3.5 10 0 4.6-2.7 8-6.5 8z"/><path d="M12 21c-1.6 0-2.7-1.1-2.7-2.7 0-1.8 1.6-2.7 2.2-4.3 1.6 1.1 3.2 2.4 3.2 4.3 0 1.6-1.1 2.7-2.7 2.7z"/>'),
   pfeil: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
   diagramm: svg('<path d="M4 20V4M4 20h16"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="12" y="8" width="3" height="9" rx="1"/><rect x="17" y="5" width="3" height="12" rx="1"/>'),
+  personen: svg('<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18.5 20a6.5 6.5 0 0 0-3-5.5"/>'),
+  mehrfach: svg('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'),
   nachfassen: svg('<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>'),
 };
 const ICON = window.ICON;
@@ -271,7 +273,7 @@ function paletteEintraege() {
     kunde(k, v.kunde.mail, () => zeigeVorgang(v.id), nr[0] || "Projekt");
   }
   for (const k of kunden.values()) e.push({ art: "Kunde", t: k.t, u: [k.mail !== k.t ? k.mail : "", k.u.slice(0, 3).join(", ")].filter(Boolean).join(" · "),
-    such: [k.t, k.mail].join(" "), los: k.los, rang: 2 });
+    such: [k.t, k.mail].join(" "), los: typeof kontaktOeffnen === "function" ? () => kontaktOeffnen(k.t, k.mail) : k.los, rang: 2 });
   for (const b of G.buchungen || []) e.push({ art: b.art === "einnahme" ? "Rechnung" : "Ausgabe", t: [b.nummer, b.partner].filter(Boolean).join(" · ") || b.beschreibung,
     u: [de(datum(b.datum)), eur(b.betrag), b.status].join(" · "), such: [b.nummer, b.partner, b.beschreibung, b.kategorie, b.betrag].join(" "),
     los: () => { geheZu("geld"); buchungDialog(b, () => geld($("#inhalt"))); }, rang: 0 });

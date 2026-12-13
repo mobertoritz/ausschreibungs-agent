@@ -680,3 +680,76 @@ input.fehlt { border-color: var(--rot-rand) !important; background: var(--rot-he
 .hlz-vorschau { width: 100%; height: 60vh; border: 1px solid var(--rand); border-radius: 8px; background: #fff; }
 @media (max-width: 800px) { .hlz-koerper { grid-template-columns: 1fr; grid-template-rows: 160px 1fr; } .hlz-raeume { border-right: 0; border-bottom: 1px solid var(--rand); } .hlz { margin: 0; border-radius: 0; } }
 a.btn { text-decoration: none; }
+
+/* Handy: Leiste unten + „Mehr“-Blatt (statt abgeschnittener Reiterleiste oben) */
+.unten { display: none; }
+@media (max-width: 900px) {
+  .reiter { display: none; }
+  .unten { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: var(--weiss); border-top: 1px solid var(--rand);
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom)); box-shadow: 0 -2px 12px rgba(15,23,42,.06); }
+  .unten button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; color: var(--text2);
+    font-size: 11px; padding: 6px 2px; border-radius: 10px; position: relative; cursor: pointer; min-width: 0; }
+  .unten button span:not(.zahl):not(.punkt) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unten button .ic { width: 22px; height: 22px; }
+  .unten button.an { color: var(--akzent); font-weight: 600; }
+  .unten .zahl { position: absolute; top: 2px; left: calc(50% + 6px); background: var(--rot); color: #fff; border-radius: 9px; font-size: 10px; line-height: 15px; padding: 0 5px; }
+  .unten .zahl.blau { background: var(--akzent); } .unten .zahl.grau { background: var(--seite-grau); } .unten .zahl.gelb { background: #d97706; }
+  .unten .punkt { position: absolute; top: 5px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--rot); }
+  .toast, .a-undo { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+.mehr-hg { position: fixed; inset: 0; z-index: 65; background: rgba(15,23,42,.45); display: flex; align-items: flex-end; }
+.mehr-blatt { background: var(--weiss); width: 100%; border-radius: 18px 18px 0 0; padding: 8px 14px max(16px, env(safe-area-inset-bottom)); max-height: 85vh; overflow: auto;
+  box-shadow: var(--schatten-gross); }
+.mehr-blatt::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--rand); margin: 2px auto 6px; }
+.mehr-gruppe { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text2); padding: 10px 2px 6px; }
+.mehr-raster { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mehr-raster button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px; border: 1px solid var(--rand); border-radius: 12px;
+  background: var(--hell); color: var(--text); font-size: 12px; position: relative; cursor: pointer; }
+.mehr-raster button.an { border-color: var(--akzent); color: var(--akzent); font-weight: 600; }
+.mehr-raster button .ic { width: 22px; height: 22px; }
+.mehr-raster .zahl { position: absolute; top: 4px; right: 6px; background: var(--rot); color: #fff; border-radius: 9px; font-size: 10px; line-height: 15px; padding: 0 5px; }
+.mehr-raster .zahl.blau { background: var(--akzent); } .mehr-raster .zahl.grau { background: var(--seite-grau); } .mehr-raster .zahl.gelb { background: #d97706; }
+.mehr-fuss { margin-top: 14px; grid-template-columns: 1fr 1fr; }
+.mehr-fuss button { flex-direction: row; justify-content: center; }
+
+/* Kontakte: Kartei mit Akte */
+.ko-daten { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; margin: 12px 0; }
+.ko-daten > div { display: flex; flex-direction: column; font-size: 14px; word-break: break-word; }
+.ko-daten .meta { font-size: 12px; }
+.ko-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 12px; }
+.ko-kpis > div { background: var(--hell); border: 1px solid var(--rand); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.ko-kpis b { font-size: 16px; } .ko-kpis span { font-size: 12px; color: var(--text2); }
+.ko-kpis .gelb { border-color: #f59e0b; background: rgba(245,158,11,.08); }
+@media (max-width: 600px) { .ko-kpis { grid-template-columns: 1fr 1fr; } }
+.ko-akte { border: 1px solid var(--rand); border-radius: 10px; overflow: hidden; }
+.ko-zeile { display: flex; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--rand); cursor: pointer; align-items: baseline; }
+.ko-zeile:first-child { border-top: 0; }
+.ko-zeile:hover { background: var(--flaeche2); }
+.ko-sym { width: 20px; text-align: center; flex: none; }
+.ko-text { min-width: 0; }
+
+/* Übersicht: Kacheln in Gruppen, leere Bereiche zusammengefasst */
+.k-gruppen { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.k-gruppe h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--text2); margin: 0 0 8px; font-weight: 600; }
+.k-gruppe .kacheln { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); margin: 0; }
+.leer-zeile { margin-top: 10px; font-size: 13px; color: var(--text2); }
+.pj-ctrl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+.pj-ctrl > div { background: var(--hell); border: 1px solid var(--rand); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.pj-ctrl b { font-size: 16px; } .pj-ctrl span { font-size: 12px; color: var(--text2); }
+.pj-ctrl .gruen { border-color: #16a34a; background: rgba(22,163,74,.07); }
+.pj-ctrl .gelb { border-color: #f59e0b; background: rgba(245,158,11,.08); }
+.pj-ctrl .rot { border-color: var(--rot); background: rgba(220,38,38,.07); }
+@media (max-width: 600px) { .pj-ctrl { grid-template-columns: 1fr 1fr; } }
+.ko-suche { width: 100%; padding: 8px 10px; border: 1px solid var(--rand); border-radius: 8px; background: var(--weiss); color: inherit; margin: 8px 0; font: inherit; }
+
+/* Heizkörper-Check und Abgleich */
+.hf-tab tr.hf-raum td { background: var(--linie); padding-top: 6px; padding-bottom: 6px; }
+.hf-tab td.z, .hf-tab th.z { text-align: right; }
+.hf-tab .hf-mass { white-space: nowrap; }
+.hf-tab input.kurz { width: 58px; }
+.hf-tab select { max-width: 132px; }
+.hl-hf { margin-top: 12px; }
+.hf-st { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 12px; font-weight: 600; }
+.hf-st.ok { background: #dcfce7; color: #166534; }
+.hf-st.knapp { background: #fef3c7; color: #92400e; }
+.hf-st.schlecht { background: var(--rot-hell); color: var(--rot); }

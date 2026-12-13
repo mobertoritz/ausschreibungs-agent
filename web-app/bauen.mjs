@@ -7,7 +7,7 @@ import zlib from "node:zlib";
 
 // Heizlast-Rechenkern auch für den Browser bereitstellen (gleicher Code wie im Worker, Live-Rechnung)
 fs.mkdirSync(new URL("./public/heizlast-kern/", import.meta.url), { recursive: true });
-for (const d of ["rechnen.js", "parameter.js"])
+for (const d of ["rechnen.js", "parameter.js", "heizflaechen.js"])
   fs.copyFileSync(new URL("./src/heizlast/" + d, import.meta.url), new URL("./public/heizlast-kern/" + d, import.meta.url));
 console.log("heizlast-kern: Rechenkern kopiert");
 

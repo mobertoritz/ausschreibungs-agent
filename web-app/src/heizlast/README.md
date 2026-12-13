@@ -7,6 +7,7 @@
 | Prüfen | `public/heizlast.js` | Plan neben Raumliste, unsichere Werte orange, Live-Rechnung im Browser mit demselben Kern (`bauen.mjs` kopiert ihn nach `public/heizlast-kern/`) |
 | Rechnen | `rechnen.js` | Raumweise Norm-Heizlast, Standardverfahren, nur Code |
 | Ausgabe | `api.js` (`excelBlaetter`), `xlsx.js`, Bericht in `public/heizlast.js` | Excel mit 4 Blättern, Druckansicht → PDF |
+| Heizkörper + Abgleich | `heizflaechen.js`, `heizflaechen-pdf.js`, `public/heizflaechen.js` | Heizkörper je Raum, Leistung bei z. B. 55/45 °C, nötiger Vorlauf, Tauschvorschläge, Volumenstrom/kv/Voreinstellung (Verfahren B), Pumpe. Seiten H 1/H 2 im Bericht, Blätter im Excel, Monteur-Blatt `/api/heizlast/{id}/abgleich` |
 | Startwerte | `parameter.js` | Öffentliche Quellen, Mos geprüfte Werte liegen in D1 (`einstellungen.heizlast_parameter`) |
 
 ## Warum so
@@ -31,3 +32,13 @@ Noch nicht drin: mechanische Lüftung mit Zuluft/Wärmerückgewinnung, hohe Räu
 ## Norm und Urheberrecht
 
 Das Repository ist öffentlich. Hier stehen nur eigener Code, Formeln in eigenen Worten und Zahlen aus frei zugänglichen Quellen. Kein Normtext, keine Normtabellen. Abweichende Normwerte trägt Mo in der App ein (nur in D1).
+
+## Heizkörper-Check und Abgleich (Verfahren B)
+
+- Daten: `daten.heizflaechen = { auslegung: { vorlauf, spreizung, dp_ventil_mbar, ventil, strang_m, dp_erzeuger_mbar }, koerper: [{ id, raum, art: platte|glieder|konvektor|frei|fbh, typ, hoehe, laenge, glieder, w_glied, leistung, bezug, ventil, flaeche }] }`.
+- Ventile mit Stufen-kv (oder druckunabhängig in l/h): `einstellungen.heizflaechen_ventile`, `PUT /api/heizlast/ventile`.
+- Leistung: `Φ = Φ_N · (Δθ_ln / 49,83 K)^n`, n = 1,3 / 1,4. Plattenheizkörper aus Typ und Maß sind gerundete Katalog-Richtwerte (±10 %), eine eingetragene Normleistung geht vor; Angaben bei 90/70/20 usw. werden umgerechnet.
+- Abgleich: Restlast eines Raums nach Normleistung auf die Heizkörper verteilt, Rücklauf je Heizkörper so, dass genau der Anteil abgegeben wird (überdimensioniert → weniger Wasser). Braucht ein Heizkörper weniger als 4 K Spreizung, gilt er als zu klein. `V̇ = Φ / (1,163 · ΔT)`, `kv = V̇ / √Δp`.
+- Fußbodenheizung: deckt bis 100 W/m², Rest die Heizkörper; Einstellung in l/min am Verteiler. Vorlauf nach Herstellerdiagramm.
+- Pumpe: `Δp = R · L · (1 + Z) + Δp_Ventil + Δp_Erzeuger` mit R = 100 Pa/m, Z = 0,3; L geschätzt, wenn nicht eingetragen.
+- Rechenkern `rechnen.js` bleibt unverändert; `heizflaechen.js` wird von `bauen.mjs` mit in den Browser kopiert.
