@@ -145,12 +145,13 @@ function pjDetail() {
     })()}
 
     <details class="an-block pj-block" ${beauftragt ? "" : "open"}>
-      <summary><h3>1. Angebot ${esc(a.nummer || "")} · ${pjEur(pjSumme(a.positionen))} ${a.gesendet_am ? `<span class="chip gruen">gesendet ${pjZeit(a.gesendet_am)}</span>` : ""}</h3></summary>
+      <summary><h3>1. Angebot ${esc(a.nummer || "")} · ${pjEur(pjSumme(a.positionen))} ${a.gesendet_am ? `<span class="chip gruen">gesendet ${pjZeit(a.gesendet_am)}</span>` : ""}${a.online_beauftragt ? ` <span class="chip gruen">online beauftragt ${pjZeit(a.online_beauftragt.zeit)}</span>` : ""}</h3></summary>
       ${pjBelegEditor("an", a, false)}
       <div class="knoepfe">
         <button class="btn" id="pj-an-speichern">Speichern</button>
         <button class="btn" id="pj-an-pdf">PDF ansehen</button>
         <button class="btn ${a.gesendet_am ? "" : "haupt"}" id="pj-an-senden">${a.gesendet_am ? "Nochmal senden …" : "Per Mail senden …"}</button>
+        ${typeof kundenLinkZeigen === "function" ? `<button class="btn" id="pj-an-link" title="Link, über den der Kunde das Angebot online beauftragt">🔗 Annahme-Link</button>` : ""}
       </div>
     </details>
 
@@ -329,6 +330,7 @@ function pjBinden(el, v) {
   $("#pj-an-speichern").onclick = async () => { await anSpeichern(); toast("Angebot gespeichert"); };
   $("#pj-an-pdf").onclick = async () => { await anSpeichern(); oeffnen(pjUrl(v, "angebot")); };
   $("#pj-an-senden").onclick = async () => { const x = await anSpeichern(); pjSendenDialog(x, "angebot"); };
+  { const kl = $("#pj-an-link"); if (kl) kl.onclick = async () => { await anSpeichern(); kundenLinkZeigen("vorgang", v.id).catch((e) => toast(e.message, 6000)); }; }
 
   const zs = $("#pj-zusage");
   if (zs) zs.onclick = async () => {

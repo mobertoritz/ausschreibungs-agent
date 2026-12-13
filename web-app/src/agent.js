@@ -17,6 +17,7 @@ import {
   einst, setzeEinst, jetzt, zeitDE, tag, postfach, regelnLaden, kiAuswerten, pruefungSpeichern,
   anfrageSenden, freigabeMailSenden, mailAnMo, kuerzen, signaturText, anfragePruefen, postfachEingerichtet,
 } from "./anfragen.js";
+import { linkInRueckfrage, linkFuer } from "./kundenlink.js";
 import { Imap, smtpSenden, baueMail, binAus } from "./post.js";
 import { KATALOG_STANDARD } from "./heizlast/erfassen.js";
 import { heizlastUebernehmen, heizlastRechnen, excelDatei, berichtDatei, austauschDatei, kiEinst, planAuslesen } from "./heizlast/api.js";
@@ -162,6 +163,8 @@ export async function agentNachEingang(env, verbinde, anfrageId) {
       .bind(JSON.stringify([zeitDE(), "Dem Heizlast-Projekt zugeordnet"]), a.id).run();
     await agentPruefen(env, pid, a.id, { grund: "Neue Mail vom Kunden" });
   }
+  // Fehlen Unterlagen: persönlichen Upload-Link in den Rückfrage-Entwurf (src/kundenlink.js)
+  if (pid) await linkInRueckfrage(env, pid, a.id).catch((e) => console.log("Kunden-Link:", e.message));
   await autoSenden(env, verbinde, a.id, E);
   await freigabeMailSenden(env, verbinde, a.id).catch(() => {});
 }
@@ -665,7 +668,12 @@ export async function agentApi(env, verbinde, pfad, m, body) {
     await projektSchreiben(env, p, { status: "Geliefert" });
     return { ok: true };
   }
-  if (aktion === "pruefen" && m === "POST") return agentPruefen(env, pid, "", { erzwingen: true, grund: "Von Hand neu geprüft" });
+  if (aktion === "pruefen" && m === "POST") {
+    const r = await agentPruefen(env, pid, "", { erzwingen: true, grund: "Von Hand neu geprüft" });
+    const z = await env.DB.prepare("SELECT id FROM anfragen WHERE projekt_id=? AND status='Entwurf bereit' ORDER BY eingang DESC LIMIT 1").bind(pid).first();
+    if (z) await linkInRueckfrage(env, pid, z.id).catch(() => {});
+    return r;
+  }
   if (aktion === "laden" && m === "POST") {
     // Aus der App: ein Stück je Aufruf, der Browser ruft so lange auf, bis alles da ist
     const r = await anhaengeLaden(env, verbinde, 1, pid);
