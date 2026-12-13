@@ -25,6 +25,19 @@ export function leistungVon({ marke = "", text = "", bereich = "" }) {
   return "Sonstiges";
 }
 
+// Auf welche Monate fällt eine Rechnung? Feld "aufteilung" {"YYYY-MM": Betrag} (Leistungsmonate,
+// z. B. Trainerstunden Januar bis März), sonst der Monat des Rechnungsdatums. Liefert [[Monat, netto], …].
+export function monatsTeile(b) {
+  const netto = (Number(b.betrag) || 0) - (Number(b.ust) || 0);
+  const a = js(b.aufteilung, {});
+  const teile = a && typeof a === "object" && !Array.isArray(a)
+    ? Object.entries(a).filter(([m, v]) => /^\d{4}-\d{2}$/.test(m) && Number(v)).map(([m, v]) => [m, Number(v)]) : [];
+  if (!teile.length) return [[String(b.datum || "").slice(0, 7), netto]];
+  // Aufteilung ist brutto erfasst: bei ausgewiesener USt anteilig auf netto umrechnen
+  const brutto = Number(b.betrag) || 0, f = brutto && Number(b.ust) ? netto / brutto : 1;
+  return teile.map(([m, v]) => [m, rund(v * f)]);
+}
+
 export function letzteMonate(heute, n = 12) {
   const [j, m] = heute.split("-").map(Number);
   const aus = [];
@@ -35,7 +48,7 @@ export function letzteMonate(heute, n = 12) {
 export async function kennzahlen(env, heute = heuteISO()) {
   const [vg, bu, an, hl] = await Promise.all([
     env.DB.prepare("SELECT id, marke, status, titel, anfrage_id, angebot, rechnung, projekt_nr, buchung_id, angelegt, verlauf FROM vorgaenge").all(),
-    env.DB.prepare("SELECT id, art, bereich, datum, bezahlt_am, betrag, ust, status, beschreibung, kategorie, notiz FROM buchungen WHERE art='einnahme'").all(),
+    env.DB.prepare("SELECT id, art, bereich, datum, bezahlt_am, betrag, ust, status, beschreibung, kategorie, notiz, aufteilung FROM buchungen WHERE art='einnahme'").all(),
     env.DB.prepare("SELECT id, eingang, status, quelle, postfach, pruefung, projekt_id FROM anfragen").all(),
     env.DB.prepare("SELECT id, anfrage_id, angelegt, status, json_extract(daten, '$.agent.ergebnis_gesendet.zeit') AS ergebnis_zeit FROM heizlast_projekte").all(),
   ]);
@@ -44,16 +57,16 @@ export async function kennzahlen(env, heute = heuteISO()) {
   const monate = letzteMonate(heute);
   const ab = monate[0] + "-01";
 
-  // --- Umsatz je Leistung und Monat (Rechnungsdatum, netto) ---
+  // --- Umsatz je Leistung und Monat (Leistungsmonat laut "aufteilung", sonst Rechnungsdatum; netto) ---
   const jeMonat = Object.fromEntries(monate.map((m) => [m, {}]));
   const gesamt = {};
-  for (const b of bu.results) {
+  for (const b of bu.results.filter((x) => x.status !== "storniert")) {
     const v = nachBuchung.get(b.id);
     const l = v ? leistungVon({ marke: v.marke === "heizlast" ? "heizlast" : "", text: `${v.titel} ${(v.rechnung.positionen || []).map((p) => p.text).join(" ")}`, bereich: b.bereich })
       : leistungVon({ text: `${b.beschreibung} ${b.kategorie} ${b.notiz}`, bereich: b.bereich });
-    const netto = (Number(b.betrag) || 0) - (Number(b.ust) || 0);
-    const m = String(b.datum || "").slice(0, 7);
-    if (jeMonat[m]) { jeMonat[m][l] = rund((jeMonat[m][l] || 0) + netto); gesamt[l] = rund((gesamt[l] || 0) + netto); }
+    for (const [m, netto] of monatsTeile(b)) {
+      if (jeMonat[m]) { jeMonat[m][l] = rund((jeMonat[m][l] || 0) + netto); gesamt[l] = rund((gesamt[l] || 0) + netto); }
+    }
   }
   const leistungen = [...LEISTUNGEN, ...Object.keys(gesamt).filter((l) => !LEISTUNGEN.includes(l)).sort()];
 
