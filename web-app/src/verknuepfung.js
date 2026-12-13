@@ -148,3 +148,19 @@ export async function heizlastAusAnfrage(env, anfrageId) {
   if (v && v.marke === "heizlast") await verknuepfen(env, id, { ...v, angebot: js(v.angebot, {}) });
   return { ok: true, id, neu: true };
 }
+
+// Bezahlt → Heizlast-Projekt abschließen: Ist die Rechnung des Vorgangs bezahlt, wird das verknüpfte
+// Heizlast-Projekt von „Geliefert“ auf „Abgeschlossen“ gesetzt. Andere Status bleiben unverändert
+// (ein noch nicht geliefertes Projekt wird nie automatisch geschlossen). Gibt die Anzahl zurück.
+export async function bezahlteHeizlastAbschliessen(env) {
+  try {
+    await heizlastZuVorgang(env, { id: "", anfrage_id: "" }).catch(() => {}); // Spalte vorgang_id sicherstellen
+    const ids = (await env.DB.prepare(`SELECT h.id FROM heizlast_projekte h
+        JOIN vorgaenge v ON v.id = h.vorgang_id JOIN buchungen b ON b.id = v.buchung_id
+        WHERE h.status = 'Geliefert' AND b.status = 'bezahlt'`).all()).results.map((r) => r.id);
+    if (!ids.length) return 0;
+    const t = new Date().toISOString();
+    await env.DB.batch(ids.map((id) => env.DB.prepare("UPDATE heizlast_projekte SET status='Abgeschlossen', geaendert=? WHERE id=?").bind(t, id)));
+    return ids.length;
+  } catch { return 0; }
+}
