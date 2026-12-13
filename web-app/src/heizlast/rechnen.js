@@ -86,6 +86,7 @@ export function berechne(projekt, eigeneParameter) {
 
   const thetaE = zahl(g.theta_e);
   if (thetaE == null) hinweis("fehler", "Norm-Außentemperatur θ_e fehlt (Gebäudedaten).");
+  else if (thetaE > 0 || thetaE < -24) hinweis("fehler", `Norm-Außentemperatur θ_e = ${thetaE} °C ist unplausibel (in Deutschland etwa −5 bis −20 °C).`);
   const te = thetaE ?? -12;
   const thetaME = zahl(g.theta_m_e);
 
@@ -120,6 +121,7 @@ export function berechne(projekt, eigeneParameter) {
     const h = zahl(r.hoehe) ?? zahl(g.raumhoehe) ?? 2.5;
     const V = zahl(r.volumen) ?? A * h;
     if (!A) hinweis("fehler", "Raumfläche fehlt.", r.name);
+    else if (A < 0) hinweis("fehler", "Raumfläche ist negativ.", r.name);
     const posten = [];
 
     for (const b0 of r.bauteile || []) {

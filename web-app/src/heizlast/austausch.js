@@ -137,9 +137,10 @@ export function dxf(projekt, ergebnis, meta = {}) {
   };
   for (const a of geo) {
     const f = farbeWm2(a.erg && a.erg.w_m2);
-    g(0, "POLYLINE"); g(8, a.quelle === "schema" ? "HL_SCHEMA" : "HL_RAUM"); g(62, f.aci); g(66, 1); g(10, 0); g(20, 0); g(30, 0); g(70, 1);
-    for (const [x, y] of a.poly) { g(0, "VERTEX"); g(8, a.quelle === "schema" ? "HL_SCHEMA" : "HL_RAUM"); g(10, x); g(20, y); g(30, 0); }
-    g(0, "SEQEND"); g(8, a.quelle === "schema" ? "HL_SCHEMA" : "HL_RAUM");
+    const ebene = a.quelle === "plan" ? "HL_RAUM" : "HL_SCHEMA";
+    g(0, "POLYLINE"); g(8, ebene); g(62, f.aci); g(66, 1); g(10, 0); g(20, 0); g(30, 0); g(70, 1);
+    for (const [x, y] of a.poly) { g(0, "VERTEX"); g(8, ebene); g(10, x); g(20, y); g(30, 0); }
+    g(0, "SEQEND"); g(8, ebene);
     const z = stempelZeilen(a.raum, a.erg);
     const h = 0.18;
     z.forEach((t, i) => text(a.mitte[0], a.mitte[1] + (z.length - 1) * h * 0.85 - i * h * 1.7, i === 0 ? h * 1.1 : h, t, i === 2 ? "HL_LEISTUNG" : "HL_STEMPEL", i === 2 ? f.aci : 0));
@@ -150,7 +151,7 @@ export function dxf(projekt, ergebnis, meta = {}) {
     `Raumweise Heizlast – ${meta.projekt || ""}`,
     meta.norm || "nach DIN EN 12831",
     ergebnis && ergebnis.gebaeude ? `Gebäudeheizlast ${zahlDe(ergebnis.gebaeude.phi_HL)} W · θ_e ${zahlDe(ergebnis.gebaeude.theta_e)} °C` : "",
-    geo.some((a) => a.quelle === "schema") ? "Graue Rechtecke (Ebene HL_SCHEMA): Räume ohne Zeichnung, nur schematisch aus Länge × Breite." : "",
+    geo.some((a) => a.quelle !== "plan") ? "Graue Rechtecke (Ebene HL_SCHEMA): Räume ohne gezeichneten Umriss, nur schematisch aus Länge × Breite (bei Stempel an dessen Lage)." : "",
     geo.some((a) => a.quelle !== "schema" && !a.geeicht) ? "Achtung: Maßstab nicht geeicht, Zeichnung unmaßstäblich." : "Einheit Meter. Als Referenz über den Architektenplan legen und Basispunkt angleichen.",
     meta.absender || "",
   ].filter(Boolean);
@@ -273,7 +274,7 @@ export function ifc(projekt, ergebnis, meta = {}) {
       ...(er.phi_T != null ? [eig("Transmissionswaermeverlust", er.phi_T, "IFCPOWERMEASURE"), eig("Lueftungswaermeverlust", er.phi_V, "IFCPOWERMEASURE"), eig("NormHeizlast", er.phi_HL, "IFCPOWERMEASURE"), eig("SpezifischeHeizlast_W_m2", er.w_m2, "IFCREAL")] : []),
       ...(er.phi_RH ? [eig("Aufheizleistung", er.phi_RH, "IFCPOWERMEASURE"), eig("Auslegungsheizlast", er.phi_auslegung, "IFCPOWERMEASURE")] : []),
       ...(er.q_v != null ? [eig("Luftvolumenstrom_m3_h", er.q_v, "IFCREAL")] : []),
-      eig("Geometrie", a.quelle === "schema" ? "schematisch (Länge × Breite)" : a.geeicht ? "aus Grundriss gezeichnet" : "aus Grundriss, Maßstab nicht geeicht", "IFCLABEL"),
+      eig("Geometrie", a.quelle === "schema" ? "schematisch (Länge × Breite)" : a.quelle === "stempel" ? "Lage aus Grundriss, Form schematisch (Länge × Breite)" : a.geeicht ? "aus Grundriss gezeichnet" : "aus Grundriss, Maßstab nicht geeicht", "IFCLABEL"),
     ]);
     const A = er.flaeche ?? r.flaeche, V = er.volumen;
     const q = [];
@@ -295,6 +296,8 @@ export function ifc(projekt, ergebnis, meta = {}) {
 }
 
 // --- CSV-Raumliste ----------------------------------------------------------------
+const NUTZUNG_TEXT = { wohnen: "Wohnen", schlafen: "Schlafen", kind: "Kinderzimmer", kueche: "Küche", essen: "Essen", arbeiten: "Arbeiten", flur: "Flur/Diele",
+  bad: "Bad", dusche: "Dusche", wc: "WC", hauswirtschaft: "Hauswirtschaft", treppenhaus: "Treppenhaus", nebenraum: "Nebenraum", sonstiges: "Sonstiges" };
 export function csv(projekt, ergebnis) {
   const ergById = Object.fromEntries(((ergebnis && ergebnis.raeume) || []).map((e) => [e.id, e]));
   const k = (x, n = 2) => (x == null || x === "" || !isFinite(x) ? "" : (Math.round(x * 10 ** n) / 10 ** n).toString().replace(".", ","));
@@ -303,7 +306,7 @@ export function csv(projekt, ergebnis) {
   const zeilen = [kopf.join(";")];
   for (const r of projekt.raeume || []) {
     const e = ergById[r.id] || {};
-    zeilen.push([t(r.nummer || ""), t(r.name), t(r.geschoss || ""), t(r.nutzung || ""), r.beheizt === false ? "nein" : "ja", k(e.theta_int, 1), k(e.flaeche ?? r.flaeche), k(e.hoehe ?? r.hoehe), k(e.volumen), k(e.phi_T, 0), k(e.phi_V, 0), k(e.phi_HL, 0), k(e.w_m2, 0), k(e.phi_RH || 0, 0), k(e.q_v, 1)].join(";"));
+    zeilen.push([t(r.nummer || ""), t(r.name), t(r.geschoss || ""), t(NUTZUNG_TEXT[r.nutzung] || r.nutzung || ""), r.beheizt === false ? "nein" : "ja", k(e.theta_int, 1), k(e.flaeche ?? r.flaeche), k(e.hoehe ?? r.hoehe), k(e.volumen), k(e.phi_T, 0), k(e.phi_V, 0), k(e.phi_HL, 0), k(e.w_m2, 0), k(e.phi_RH || 0, 0), k(e.q_v, 1)].join(";"));
   }
   if (ergebnis && ergebnis.gebaeude) {
     const g = ergebnis.gebaeude;

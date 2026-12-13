@@ -27,7 +27,7 @@ export async function sicherungErstellen(env) {
   }
   return {
     art: "auftragsmanager-sicherung", version: SICHERUNG_VERSION, erstellt: new Date().toISOString(), anzahl,
-    hinweis: "Enthält alle Daten der App außer den Plan-Dateien selbst (die liegen im Google-Drive-Ordner bzw. beim Kunden). "
+    hinweis: "Enthält alle Daten der App außer den Plan-Dateien selbst (Grundrisse und Anhänge bitte im Google-Drive-Ordner bzw. beim Kunden aufbewahren). "
       + "Die Datei enthält auch Zugangsschlüssel aus den Einstellungen: sicher aufbewahren und nicht weitergeben.",
     tabellen: daten,
   };

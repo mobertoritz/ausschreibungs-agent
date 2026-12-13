@@ -145,7 +145,9 @@ async function hlZeichnen() {
   $("#hlz-seite", hg).onchange = (e) => { Z.seite = Number(e.target.value); laden(); };
   $("#hlz-bild", hg).onclick = async () => {
     const b = await hlzBildVon(Z.blatt, "image/png");
-    const a = document.createElement("a"); a.href = "data:image/png;base64," + b.daten; a.download = `Heizlast ${HL.p.name} – ${Z.info.name}.png`; a.click();
+    const bin = atob(b.daten), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([u], { type: "image/png" }));
+    a.download = `Heizlast ${HL.p.name} - ${Z.info.name.replace(/\.\w+$/, "")}.png`.replace(/[\\/:*?"<>|]/g, "_"); document.body.appendChild(a); a.click(); a.remove();
   };
 
   let S = null; // Seite (Canvas)
@@ -190,6 +192,10 @@ async function hlZeichnen() {
       return;
     }
     if (!Z.raum) return toast("Links erst einen Raum wählen.");
+    // Hinweis, wenn ein Raum aus einem anderen Geschoss in diesen Plan gesetzt wird
+    const rr = HL.p.daten.raeume.find((x) => x.id === Z.raum);
+    const gs = Object.keys(z.raeume).map((id) => (HL.p.daten.raeume.find((x) => x.id === id) || {}).geschoss).filter(Boolean);
+    if (rr && rr.geschoss && gs.length && !gs.includes(rr.geschoss) && !z.raeume[Z.raum]) toast(`Hinweis: „${rr.name}“ ist im ${rr.geschoss}, auf diesem Blatt liegen bisher Räume aus ${[...new Set(gs)].join(", ")}.`, 5000);
     // Raum nur auf einem Blatt: von anderen Blättern entfernen
     for (const b of HL.p.daten.zeichnungen) if (b !== z && b.raeume[Z.raum]) delete b.raeume[Z.raum];
     if (Z.modus === "stempel") {
@@ -224,7 +230,7 @@ async function hlZeichnen() {
   function waehleNaechsten() {
     const belegt = new Set(HL.p.daten.zeichnungen.flatMap((b) => Object.keys(b.raeume)));
     const n = HL.p.daten.raeume.find((r) => !belegt.has(r.id));
-    Z.raum = n ? n.id : Z.raum; liste(); zeichne();
+    Z.raum = n ? n.id : Z.raum || (HL.p.daten.raeume[0] && HL.p.daten.raeume[0].id); liste(); zeichne();
   }
   function liste() {
     const erg = hlzErg();

@@ -15,7 +15,7 @@
 // =====================================================================
 import {
   einst, setzeEinst, jetzt, zeitDE, tag, postfach, regelnLaden, kiAuswerten, pruefungSpeichern,
-  anfrageSenden, freigabeMailSenden, mailAnMo, kuerzen, signaturText, anfragePruefen,
+  anfrageSenden, freigabeMailSenden, mailAnMo, kuerzen, signaturText, anfragePruefen, postfachEingerichtet,
 } from "./anfragen.js";
 import { Imap, smtpSenden, baueMail, binAus } from "./post.js";
 import { KATALOG_STANDARD } from "./heizlast/erfassen.js";
@@ -622,7 +622,7 @@ export async function ergebnisSenden(env, verbinde, pid, body) {
   p.daten.agent.phase = "abgeschlossen";
   p.daten.agent.ergebnis_gesendet = { zeit: jetzt(), an, anhaenge: anhaenge.map((a) => a.name) };
   log(p, `Ergebnis an ${an} gesendet (${anhaenge.map((a) => a.name).join(", ")})${kopie ? ", Kopie in " + kopie : ""}`);
-  await projektSchreiben(env, p, { status: "Abgeschlossen" });
+  await projektSchreiben(env, p, { status: "Geliefert" });
   if (letzte) {
     await env.DB.prepare(`UPDATE anfragen SET status=CASE WHEN status='Gesendet' THEN status ELSE 'Erledigt' END,
         verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
@@ -653,7 +653,17 @@ export async function agentApi(env, verbinde, pfad, m, body) {
         FROM anfragen WHERE projekt_id=? ORDER BY eingang`).bind(pid).all()).results;
     const anhaenge = (await env.DB.prepare("SELECT name, typ, groesse, status, fehler FROM agent_anhaenge WHERE projekt_id=? ORDER BY angelegt").bind(pid).all()).results;
     return { agent: p.daten.agent, phase_text: PHASEN[p.daten.agent.phase] || "", kunde_mail: p.kunde_mail || "", mails, anhaenge,
-      entwurf: await ergebnisEntwurf(env, p) };
+      entwurf: await ergebnisEntwurf(env, p), postfach_ok: postfachEingerichtet(env, "heizlast") };
+  }
+  // Ohne Mail geliefert (z. B. aus dem eigenen Mailprogramm gesendet oder persönlich übergeben)
+  if (aktion === "geliefert" && m === "POST") {
+    const p = await projekt(env, pid);
+    if (!p) throw new Error("Projekt nicht gefunden");
+    p.daten.agent.phase = "abgeschlossen";
+    p.daten.agent.ergebnis_gesendet = { zeit: jetzt(), an: String(body.an || ""), anhaenge: [], weg: "von Hand" };
+    log(p, "Als geliefert markiert" + (body.an ? ` (an ${body.an})` : ""));
+    await projektSchreiben(env, p, { status: "Geliefert" });
+    return { ok: true };
   }
   if (aktion === "pruefen" && m === "POST") return agentPruefen(env, pid, "", { erzwingen: true, grund: "Von Hand neu geprüft" });
   if (aktion === "laden" && m === "POST") {

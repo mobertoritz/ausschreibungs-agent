@@ -59,7 +59,7 @@ export const STANDARD_REGELN = {
     "Fehlen einzelne Angaben, helfe ich trotzdem weiter und treffe begründete Annahmen.",
   ],
   ton: "Ich-Form (ein Planer), Kunde in Sie-Form, freundlich, sachlich, kurz (höchstens 150 Wörter). Nur Preise und Fristen aus den Hinweisen nennen, nichts versprechen, nichts erfinden. Keine Heizlast-Werte schätzen oder nennen.",
-  signatur: "Viele Grüße\nMoritz Eisbach\nheizlast-profi.de · Tel. 01525 2190276",
+  signatur: "Viele Grüße\n{sig_name}\nheizlast-profi.de · Tel. {sig_tel}",
   ki_max_tag: 15,
 };
 
@@ -107,7 +107,7 @@ export const STANDARD_REGELN_BIM = {
     "Unterlagen gern als Antwort auf diese Mail oder als Download-Link.",
   ],
   ton: "Ich-Form (ein Planer), Kunde in Sie-Form. Fachmann zu Fachmann: knapp, sachlich, ohne Floskeln, keine Fachbegriffe erklären (höchstens 150 Wörter). Nur Preise und Fristen aus den Fakten nennen, nichts versprechen, nichts erfinden. Nie als BIM-Manager oder Gesamtkoordinator anbieten.",
-  signatur: "Viele Grüße\nMoritz Eisbach\nBIM und CAD · bimundcad.de · Tel. 01525 2190276",
+  signatur: "Viele Grüße\n{sig_name}\nBIM und CAD · bimundcad.de · Tel. {sig_tel}",
   ki_max_tag: 15,
 };
 
@@ -380,8 +380,10 @@ async function kiZaehler(env, max) {
 }
 
 export async function signaturText(env, regeln) {
+  // Platzhalter {sig_name}, {sig_tel} … kommen aus „Firma und Absender“ (Einstellungen); leere Zeilen fallen weg
   const e = Object.fromEntries((await env.DB.prepare("SELECT * FROM einstellungen WHERE schluessel LIKE 'sig_%'").all()).results.map((r) => [r.schluessel, r.wert]));
-  return String(regeln.signatur || "").replace(/\{(sig_\w+)\}/g, (_, k) => e[k] || "").replace(/\n{2,}$/, "").trim();
+  return String(regeln.signatur || "").replace(/\{(sig_\w+)\}/g, (_, k) => e[k] || "")
+    .split("\n").map((z) => z.replace(/\s*·\s*Tel\.\s*$/, "").replace(/\s+$/, "")).filter((z, i, a) => z || (i > 0 && a[i - 1])).join("\n").replace(/\n{2,}$/, "").trim();
 }
 
 // Ersatz, wenn die KI nicht erreichbar ist: Entwurf nur aus den Regeln.

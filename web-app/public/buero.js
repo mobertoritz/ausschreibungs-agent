@@ -217,7 +217,7 @@ async function firmaDialog() {
     <details class="an-block"><summary><b>Standort</b></summary>
       <div class="feld"><label for="fi-standort">Dein Standort (PLZ, für Umkreis und Entfernung)</label><input id="fi-standort" inputmode="numeric" value="${esc(S.einst.standort_plz || "")}"></div></details>
     <details class="an-block"><summary><b>Datensicherung</b></summary>
-      <p class="meta">Lädt alle Daten der App als eine Datei herunter (Projekte, Anfragen, Heizlast-Projekte, Buchungen, To-dos, Einstellungen). Die Plan-Dateien selbst sind nicht dabei, sie liegen im Google-Drive-Ordner. Die Datei enthält Zugangsschlüssel: sicher aufbewahren.</p>
+      <p class="meta">Lädt alle Daten der App als eine Datei herunter (Projekte, Anfragen, Heizlast-Projekte, Buchungen, To-dos, Einstellungen). Die Plan-Dateien selbst (Grundrisse, Anhänge) sind nicht dabei: bitte im Google-Drive-Ordner oder beim Kunden aufbewahren. Die eingezeichneten Werte und alle Räume sind dabei. Die Datei enthält Zugangsschlüssel: sicher aufbewahren.</p>
       <div class="knoepfe"><button class="btn" id="fi-sicherung">Sicherung herunterladen</button><button class="btn" id="fi-einspielen">Sicherung einspielen …</button></div>
       <input type="file" id="fi-datei" accept="application/json,.json" hidden></details>
     <div class="knoepfe"><button class="btn haupt" id="fi-ok">Speichern</button><button class="btn" id="zu">Abbrechen</button></div>

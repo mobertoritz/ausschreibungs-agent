@@ -15,6 +15,7 @@ const HL_GEGEN_KURZ = { aussen: "außen", erdreich: "Erdreich", unbeheizt: "unbe
 const RICHTUNGEN = ["", "N", "NO", "O", "SO", "S", "SW", "W", "NW"];
 const hlZahl = (x) => (x === "" || x == null || isNaN(Number(x)) ? null : Number(x));
 const hlW = (x) => Math.round(x || 0).toLocaleString("de-DE");
+const hlKomma = (x) => (typeof x === "number" ? String(x).replace(".", ",") : x ?? "");
 const hlF = (x, n = 2) => (x == null || x === "" ? "" : Number(x).toLocaleString("de-DE", { maximumFractionDigits: n }));
 
 async function hlLaden() {
@@ -131,10 +132,16 @@ function hlProjektAnsicht(el) {
   $("#hl-senden").onclick = () => hlErgebnisDialog().catch((e) => toast(e.message, 6000));
   $("#hl-mehr").onclick = (e) => kleinesMenue(e.currentTarget, [
     ["Rechenwerte (Parameter)", "", hlParameterDialog],
-    ["Druckansicht (HTML)", "", hlBericht],
+    ["Als geliefert markieren (ohne Mail)", "", () => hlGeliefert("")],
     ["Projekt löschen", "", hlLoeschen],
   ]);
-  $("#hl-raum-neu").onclick = () => { p.daten.raeume.push({ id: hlId("r"), name: "Neuer Raum", nutzung: "wohnen", beheizt: true, bauteile: [] }); hlRaeume(); hlRechnen(); hlSpeichern(); };
+  $("#hl-raum-neu").onclick = () => {
+    const vor = p.daten.raeume[p.daten.raeume.length - 1];
+    const r = { id: hlId("r"), name: "Neuer Raum", geschoss: vor ? vor.geschoss : "EG", nutzung: "wohnen", beheizt: true,
+      bauteile: [{ id: hlId("b"), typ: "AW", katalog: "AW", bezeichnung: "Außenwand", gegen: "aussen", oeffnungen: [{ typ: "FE", katalog: "FE", bezeichnung: "Fenster", anzahl: 1 }] }] };
+    p.daten.raeume.push(r); (HL.offen = HL.offen || {})[r.id] = true; hlRaeume(); hlRechnen(); hlSpeichern();
+    setTimeout(() => { const d = document.querySelector(`[data-rid="${r.id}"]`); if (d) { d.scrollIntoView({ behavior: "smooth", block: "center" }); const n = d.querySelector("input"); n && n.select(); } }, 50);
+  };
   hlPlan(); hlGebaeude(); hlRaeume(); hlRechnen();
   if (p.daten.agent) hlAgentBox();
   hlDriveBox();
@@ -191,7 +198,6 @@ async function hlAgentBox() {
       <span class="meta">${esc(a.kunde_mail)}</span><span style="flex:1"></span>
       <button class="btn klein" id="ag-pruefen" title="Ganzen Mailverlauf neu prüfen (1 KI-Prüfung)">Neu prüfen</button>
       <button class="btn klein" id="ag-auslesen" ${HL.ki ? "" : "disabled title=\"Keine Bilderkennung bereit\""}>Auslesen + rechnen</button>
-      <button class="btn klein ${ag.phase === "ergebnis_pruefen" ? "haupt" : ""}" id="ag-ergebnis" ${HL.p.ergebnis || HL.erg ? "" : "disabled title=\"Erst rechnen\""}>Ergebnis an Kunden …</button>
     </div>
     ${ag.zusammenfassung ? `<div class="meta" style="margin-top:4px">${esc(ag.zusammenfassung)}</div>` : ""}
     ${(() => { const g = ag.angaben || {}; const l = [g.telefon ? `☎ <a href="tel:${esc(String(g.telefon).replace(/[^\d+]/g, ""))}">${esc(g.telefon)}</a>` : "", g.gebaeudetyp ? esc(g.gebaeudetyp) : "", g.baujahr ? "Baujahr " + esc(g.baujahr) : "", g.flaeche_m2 ? esc(g.flaeche_m2) + " m²" : ""].filter(Boolean); return l.length ? `<div class="meta" style="margin-top:4px">${l.join(" · ")}</div>` : ""; })()}
@@ -200,7 +206,7 @@ async function hlAgentBox() {
     ${ag.phase === "unterlagen_fehlen" && (ag.fehlt || []).length ? `<div class="hl-warn">Fehlt noch: ${esc(ag.fehlt.join(" · "))}<br><span class="meta">${(ag.annahmen || []).length ? "Keine neue Rückfrage: bitte selbst entscheiden (Räume von Hand anlegen oder Kunden anrufen)." : `Die Rückfrage liegt als Entwurf unter <a href="#" id="ag-zu-anfragen">Anfragen</a>.`}</span></div>` : ""}
     ${ag.phase === "bereit" && !HL.ki ? `<div class="hl-warn">Alles da. Keine Bilderkennung bereit: Räume von Hand anlegen.</div>` : ""}
     ${ag.warnung ? `<div class="hl-warn">${esc(ag.warnung)}</div>` : ""}
-    ${ag.phase === "ergebnis_pruefen" ? `<div class="hl-warn">Bitte Räume, θ_e und U-Werte prüfen. Danach „Ergebnis an Kunden …“. Ohne deinen Klick geht nichts raus.</div>` : ""}
+    ${ag.phase === "ergebnis_pruefen" ? `<div class="hl-warn">Bitte Räume, θ_e und U-Werte prüfen. Danach oben „📤 Ergebnis senden“. Ohne deinen Klick geht nichts raus.</div>` : ""}
     <div class="hl-agent-spalten">
       <div><div class="meta"><b>Mails</b></div>${a.mails.map((m) => `<div class="hl-agent-zeile">${esc(String(m.eingang).slice(0, 10))} · ${esc(m.betreff)} <span class="chip">${esc(m.status)}</span></div>`).join("") || `<div class="meta">–</div>`}</div>
       <div><div class="meta"><b>Anhänge</b>${offen ? ` (${offen} werden geladen)` : ""}</div>${a.anhaenge.map((x) => `<div class="hl-agent-zeile">${esc(x.name)}${/^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(x.typ) ? "" : ` <span class="meta">(Ablage)</span>`} <span class="chip ${x.status === "fertig" ? "gruen" : x.status === "offen" ? "" : "rot"}">${esc(x.status)}</span>${x.fehler ? ` <span class="meta">${esc(x.fehler)}</span>` : ""}</div>`).join("") || `<div class="meta">keine</div>`}</div>
@@ -233,7 +239,6 @@ async function hlAgentBox() {
       const r = await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/auslesen", "POST", { bilder }); if (r && r.ok === false) toast(r.fehler); await neu(); }
     catch (x) { toast(x.message); e.target.disabled = false; e.target.textContent = "Auslesen + rechnen"; }
   };
-  $("#ag-ergebnis").onclick = hlErgebnisDialog;
   const zu = $("#ag-zu-anfragen"); if (zu) zu.onclick = (e) => { e.preventDefault(); geheZu("anfragen"); };
 }
 
@@ -268,9 +273,32 @@ async function hlErgebnisDialog() {
     ${haken("eg-dxf", false, "DXF (Grundriss-Overlay für CAD)")}
     ${haken("eg-csv", false, "Raumliste CSV")}
     <div class="feld"><label>Weitere Dateien (optional)</label><input type="file" id="eg-pdf" multiple></div>
-    <p class="meta">Gesendet wird von info@heizlast-profi.de${a.mails && a.mails.length ? " als Antwort im Mailverlauf des Kunden" : ""}, mit Kopie in „Gesendet“. Nichts geht ohne deinen Klick raus.</p>
-    <div class="knoepfe"><button class="btn haupt" id="eg-senden">Jetzt senden</button><button class="btn" id="eg-vorschau">Bericht ansehen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    ${a.postfach_ok
+      ? `<p class="meta">Gesendet wird von info@heizlast-profi.de${a.mails && a.mails.length ? " als Antwort im Mailverlauf des Kunden" : ""}, mit Kopie in „Gesendet“. Nichts geht ohne deinen Klick raus.</p>`
+      : `<p class="an-fehler">Das Postfach info@heizlast-profi.de ist noch nicht mit der App verbunden. So geht es trotzdem: „Dateien herunterladen“, dann „Im Mailprogramm öffnen“ und die Dateien anhängen. Danach „Als geliefert markieren“.</p>`}
+    <div class="knoepfe">${a.postfach_ok ? `<button class="btn haupt" id="eg-senden">Jetzt senden</button>` : `<button class="btn haupt" id="eg-laden">Dateien herunterladen</button><button class="btn" id="eg-mailto">Im Mailprogramm öffnen</button>`}
+      <button class="btn" id="eg-geliefert" title="Ohne Mail aus der App">Als geliefert markieren</button><button class="btn" id="eg-vorschau">Bericht ansehen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
     $("#eg-vorschau", hg).onclick = () => hlBerichtPdf().catch((x) => toast(x.message, 6000));
+    $("#eg-geliefert", hg).onclick = async () => { hg.remove(); await hlGeliefert($("#eg-an", hg).value.trim()); };
+    const laden = $("#eg-laden", hg);
+    if (laden) laden.onclick = async (e) => {
+      e.target.disabled = true; e.target.textContent = "Erstelle …";
+      try {
+        const id = encodeURIComponent(HL.p.id), holen = async (url, opt, name) => {
+          const r = await fetch(url, { credentials: "same-origin", ...opt }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || "Fehler " + r.status);
+          const m = (r.headers.get("content-disposition") || "").match(/filename\*=UTF-8''([^;]+)/);
+          const x = document.createElement("a"); x.href = URL.createObjectURL(await r.blob()); x.download = m ? decodeURIComponent(m[1]) : name; document.body.appendChild(x); x.click(); x.remove();
+          await new Promise((ok) => setTimeout(ok, 400));
+        };
+        if ($("#eg-bericht", hg).checked) await holen(`/api/heizlast/${id}/bericht`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ plaene: await hlPlaeneFuerBericht() }) }, "Heizlast.pdf");
+        for (const art of ["excel", "ifc", "dxf", "csv"]) if ($("#eg-" + art, hg).checked) await holen(`/api/heizlast/${id}/${art}`, {}, "Heizlast." + art);
+        toast("Dateien sind im Download-Ordner.");
+      } catch (x) { toast(x.message, 8000); }
+      e.target.disabled = false; e.target.textContent = "Dateien herunterladen";
+    };
+    const mt = $("#eg-mailto", hg);
+    if (mt) mt.onclick = () => { location.href = `mailto:${encodeURIComponent($("#eg-an", hg).value.trim())}?subject=${encodeURIComponent($("#eg-betreff", hg).value)}&body=${encodeURIComponent($("#eg-text", hg).value)}`; };
+    if (!$("#eg-senden", hg)) return;
     $("#eg-senden", hg).onclick = async (e) => {
       const an = $("#eg-an", hg).value.trim();
       if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(an)) return toast("Bitte eine gültige Empfängeradresse eintragen.");
@@ -293,6 +321,14 @@ async function hlErgebnisDialog() {
       } catch (x) { toast(x.message, 8000); e.target.disabled = false; e.target.textContent = "Jetzt senden"; }
     };
   });
+}
+
+// Ergebnis ohne App-Mail geliefert: Status setzen, auf Rechnung hinweisen
+async function hlGeliefert(an) {
+  await hlSpeichernJetzt();
+  await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/geliefert", "POST", { an: an || "" });
+  await hlOeffnen(HL.p.id);
+  toast(HL.p.vorgang_id ? "Als geliefert markiert. Jetzt die Rechnung schreiben: oben auf „📁“ klicken." : "Als geliefert markiert.", 7000);
 }
 
 async function hlAgentEinstellungen() {
@@ -502,7 +538,7 @@ function hlGebaeude() {
   g.bodenplatte = g.bodenplatte || {};
   const P = HL.stamm.standard;
   const sel = (pfad, opts, wert) => `<select data-g="${pfad}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(wert ?? "") ? "selected" : ""}>${t}</option>`).join("")}</select>`;
-  const inp = (pfad, wert, ph = "", num = true) => `<input data-g="${pfad}" ${num ? 'data-num="1" inputmode="decimal"' : ""} value="${esc(wert ?? "")}" placeholder="${esc(ph)}">`;
+  const inp = (pfad, wert, ph = "", num = true) => `<input data-g="${pfad}" ${num ? 'data-num="1" inputmode="decimal"' : ""} value="${esc(num ? hlKomma(wert) : wert ?? "")}" placeholder="${esc(ph)}">`;
   $("#hl-geb-inhalt").innerHTML = `
     <div class="hl-gitter">
       <label>Baujahr ${inp("baujahr", g.baujahr, "z. B. 1965")}</label>
@@ -575,7 +611,7 @@ function hlRaeume() {
   const ti = (r) => S2.standard.innentemperatur[r.nutzung] ?? 20;
   const offen = HL.offen = HL.offen || {};
   const u = (x) => (x.unsicher ? ` unsicher" title="${esc(typeof x.unsicher === "string" ? x.unsicher : "unsicher erkannt")}` : "");
-  const feld = (pfad, wert, ph = "", cls = "", num = true) => `<input class="${cls}" data-p="${pfad}" ${num ? 'data-num="1" inputmode="decimal"' : ""} value="${esc(wert ?? "")}" placeholder="${esc(ph)}">`;
+  const feld = (pfad, wert, ph = "", cls = "", num = true) => `<input class="${cls}" data-p="${pfad}" ${num ? 'data-num="1" inputmode="decimal"' : ""} value="${esc(num ? hlKomma(wert) : wert ?? "")}" placeholder="${esc(ph)}">`;
   const katSel = (pfad, wert) => `<select data-p="${pfad}"><option value="">eigener U</option>${kat.map((k) => `<option ${k === wert ? "selected" : ""}>${esc(k)}</option>`).join("")}</select>`;
   const uPh = (x) => { const k = g.katalog && g.katalog[x.katalog]; return k && k.u != null ? hlF(k.u) : "U"; };
 
@@ -638,7 +674,7 @@ function hlRaeume() {
       let o = d; for (const k of t) o = o[k];
       o[feldName] = v;
       if (o.unsicher && !["geprueft", "beheizt"].includes(feldName)) { o.unsicher = null; i.closest(".unsicher") && i.closest(".unsicher").classList.remove("unsicher"); }
-      if (i.dataset.neu || feldName === "katalog" || feldName === "name" || feldName === "geprueft" || feldName === "beheizt") hlRaeume();
+      if (i.dataset.neu || ["katalog", "name", "geprueft", "beheizt", "flaeche", "geschoss"].includes(feldName)) hlRaeume();
       hlRechnen(); hlSpeichern();
     };
   });
@@ -703,8 +739,9 @@ function hlHinweise() {
   const e = HL.erg, box = $("#hl-hinweise"); if (!box || !e) return;
   const alle = [...e.hinweise, ...(e.pruefung || []), ...((HL.p.daten.ki && HL.p.daten.ki.hinweise) || []).map((t) => ({ stufe: "info", text: "KI: " + t, raum: "" }))];
   const offenRaeume = (HL.p.daten.raeume || []).filter((r) => !r.geprueft).length;
-  const te = hlZahl((HL.p.daten.gebaeude || {}).theta_e);
-  if (te != null && (te > 0 || te < -24)) alle.unshift({ stufe: "fehler", raum: "", text: `Norm-Außentemperatur ${hlF(te, 1)} °C ist unplausibel (in Deutschland etwa −5 bis −20 °C). Bitte prüfen.` });
+  if (!offenRaeume && (HL.p.daten.raeume || []).length && !e.hinweise.some((h) => h.stufe === "fehler") && ["Erfassung", "Prüfen"].includes(HL.p.status)) {
+    HL.p.status = "Berechnet"; const sel = document.querySelector('.hl-kopf [data-feld="status"]'); if (sel) sel.value = "Berechnet"; hlSpeichern();
+  }
   box.innerHTML = `<b>Prüfliste</b> <span class="meta">${offenRaeume ? `${offenRaeume} Räume noch nicht als geprüft markiert` : "alle Räume geprüft"}</span>
     ${hlParameterGeprueft() ? "" : `<div class="hl-warn">Rechenwerte noch nicht gegen die Norm geprüft (⋯ → Rechenwerte).</div>`}
     <ul class="hl-hinweise">${alle.map((h) => `<li class="${h.stufe}">${h.raum ? `<b>${esc(h.raum)}:</b> ` : ""}${esc(h.text)}</li>`).join("") || `<li class="ok">Keine Auffälligkeiten.</li>`}</ul>`;
