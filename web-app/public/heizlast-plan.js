@@ -230,7 +230,7 @@ async function hlZeichnen() {
   function waehleNaechsten() {
     const belegt = new Set(HL.p.daten.zeichnungen.flatMap((b) => Object.keys(b.raeume)));
     const n = HL.p.daten.raeume.find((r) => !belegt.has(r.id));
-    Z.raum = n ? n.id : Z.raum || (HL.p.daten.raeume[0] && HL.p.daten.raeume[0].id); liste(); zeichne();
+    Z.raum = n ? n.id : Z.raum || (HL.p.daten.raeume[0] && HL.p.daten.raeume[0].id); liste(); zeichne(); if ($("#hlz-hilfe")) hilfe();
   }
   function liste() {
     const erg = hlzErg();
