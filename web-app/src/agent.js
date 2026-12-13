@@ -19,7 +19,7 @@ import {
 } from "./anfragen.js";
 import { Imap, smtpSenden, baueMail, binAus } from "./post.js";
 import { KATALOG_STANDARD } from "./heizlast/erfassen.js";
-import { heizlastUebernehmen, heizlastRechnen, excelDatei, kiEinst, planAuslesen } from "./heizlast/api.js";
+import { heizlastUebernehmen, heizlastRechnen, excelDatei, berichtDatei, austauschDatei, kiEinst, planAuslesen } from "./heizlast/api.js";
 import { ordnerVormerken, vorschauZuPdfs } from "./drive.js";
 import { kundenAngaben, dateiLinks, fremdeLinks, eigenerText } from "./kundendaten.js";
 
@@ -566,7 +566,7 @@ async function ergebnisEntwurf(env, p) {
   return {
     an: p.kunde_mail || (an && an.von_mail) || "",
     betreff: `Ihre Heizlastberechnung${p.adresse ? " – " + p.adresse : ""}`,
-    text: `Guten Tag,\n\nanbei erhalten Sie die raumweise Heizlastberechnung für Ihr Gebäude${p.adresse ? " in " + p.adresse : ""}.\n\nDie Norm-Heizlast des Gebäudes beträgt ${kw} kW. Die Werte für die einzelnen Räume finden Sie im Bericht und in der Excel-Tabelle.\n\nBei Fragen melden Sie sich gern.\n\n${sig}`,
+    text: `Guten Tag,\n\nanbei erhalten Sie die raumweise Heizlastberechnung für Ihr Gebäude${p.adresse ? " in " + p.adresse : ""}.\n\nDie Norm-Heizlast des Gebäudes beträgt ${kw} kW. Die Werte für die einzelnen Räume finden Sie im beigefügten Bericht (PDF) und in der Excel-Tabelle.\n\nBei Fragen melden Sie sich gern.\n\n${sig}`,
   };
 }
 
@@ -587,6 +587,16 @@ export async function ergebnisSenden(env, verbinde, pid, body) {
   if (body.excel !== false) {
     const x = await excelDatei(env, pid);
     anhaenge.push({ name: x.name, typ: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", base64: btoa(binAus(x.bytes)) });
+  }
+  // Bericht-PDF vom Server (mit eingezeichneten Grundrissen aus dem Browser)
+  if (body.bericht) {
+    const x = await berichtDatei(env, pid, body.plaene || []);
+    anhaenge.push({ name: x.name, typ: "application/pdf", base64: btoa(binAus(x.bytes)) });
+  }
+  // Dateien für die Weiterplanung (CAD, Rohrnetz-Programme)
+  for (const art of (Array.isArray(body.austausch) ? body.austausch : []).filter((a) => ["dxf", "ifc", "csv"].includes(a))) {
+    const x = await austauschDatei(env, pid, art);
+    anhaenge.push({ name: x.name, typ: x.typ.split(";")[0], base64: btoa(binAus(x.bytes)) });
   }
   for (const d of body.dateien || []) {
     if (!d || !d.base64 || !d.name) continue;

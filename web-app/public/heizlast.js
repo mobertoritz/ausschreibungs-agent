@@ -96,12 +96,15 @@ function hlProjektAnsicht(el) {
       <input data-feld="kunde" placeholder="Kunde" value="${esc(p.kunde)}">
       <input data-feld="adresse" placeholder="Adresse" value="${esc(p.adresse)}">
       <select data-feld="status">${HL_STATUS.map((s) => `<option ${s === p.status ? "selected" : ""}>${s}</option>`).join("")}</select>
+      ${p.vorgang_id && typeof zeigeVorgang === "function" ? `<button class="btn klein" id="hl-vorgang" title="Angebot, Zusage und Rechnung zu diesem Projekt">📁 ${esc((p.daten.vorgang && (p.daten.vorgang.projekt_nr || p.daten.vorgang.angebot_nr)) || "Projekt")}</button>` : ""}
       <span class="gespeichert" id="hl-gesp"></span>
       <span style="flex:1"></span>
       <button class="btn" id="hl-ki" title="${HL.ki ? `${esc(HL.modell)} liest Räume, Maße und Fenster aus dem Plan` : "Keine Bilderkennung bereit"}" ${HL.ki ? "" : "disabled"}>✨ Mit KI auslesen</button>
       <button class="btn" id="hl-bsp" title="Erfundenes Beispielhaus laden (ohne KI)">Beispiel laden</button>
-      <button class="btn" id="hl-bericht">Bericht / PDF</button>
-      <button class="btn" id="hl-excel">Excel</button>
+      <button class="btn" id="hl-zeichnen" title="Heizlast je Raum in den Grundriss setzen (für Bericht, DXF, IFC)">✏️ Im Grundriss</button>
+      <button class="btn" id="hl-bericht" title="Kundenbericht als PDF">📄 Bericht</button>
+      <button class="btn" id="hl-export" title="Excel, DXF, IFC, CSV">Export ▾</button>
+      <button class="btn haupt" id="hl-senden" title="Bericht und Dateien an den Kunden mailen (nur nach deinem Klick)">📤 Ergebnis senden</button>
       <button class="btn klein" id="hl-mehr">⋯</button>
     </div>
     <div class="hl-raster">
@@ -116,14 +119,19 @@ function hlProjektAnsicht(el) {
         <div class="knoepfe" style="margin:10px 0 40px"><button class="btn" id="hl-raum-neu">＋ Raum</button></div>
       </div>
     </div>`;
-  $("#hl-zurueck").onclick = () => { HL.p = null; HL.liste = null; inhalt(); };
+  // Erst speichern, dann zurück (sonst gingen Änderungen der letzten Sekunde verloren)
+  $("#hl-zurueck").onclick = async (ev) => { ev.target.disabled = true; try { await hlSpeichernJetzt(); } catch (e) { ev.target.disabled = false; return; } HL.p = null; HL.liste = null; inhalt(); };
+  const vg = $("#hl-vorgang"); if (vg) vg.onclick = async () => { await hlSpeichernJetzt(); zeigeVorgang(p.vorgang_id); };
   el.querySelectorAll(".hl-kopf [data-feld]").forEach((i) => i.onchange = () => { p[i.dataset.feld] = i.value; hlSpeichern(true); });
   $("#hl-ki").onclick = hlKi;
   $("#hl-bsp").onclick = hlBeispiel;
-  $("#hl-bericht").onclick = hlBericht;
-  $("#hl-excel").onclick = () => { hlSpeichernJetzt().then(() => { location.href = "/api/heizlast/" + encodeURIComponent(p.id) + "/excel"; }); };
+  $("#hl-bericht").onclick = () => hlBerichtPdf().catch((e) => toast(e.message, 6000));
+  $("#hl-export").onclick = (e) => hlExportMenue(e.currentTarget);
+  $("#hl-zeichnen").onclick = () => hlZeichnen().catch((e) => toast(e.message, 6000));
+  $("#hl-senden").onclick = () => hlErgebnisDialog().catch((e) => toast(e.message, 6000));
   $("#hl-mehr").onclick = (e) => kleinesMenue(e.currentTarget, [
     ["Rechenwerte (Parameter)", "", hlParameterDialog],
+    ["Druckansicht (HTML)", "", hlBericht],
     ["Projekt löschen", "", hlLoeschen],
   ]);
   $("#hl-raum-neu").onclick = () => { p.daten.raeume.push({ id: hlId("r"), name: "Neuer Raum", nutzung: "wohnen", beheizt: true, bauteile: [] }); hlRaeume(); hlRechnen(); hlSpeichern(); };
@@ -236,29 +244,53 @@ function hlDateiB64(f) {
 async function hlErgebnisDialog() {
   await hlSpeichernJetzt();
   await speichere(`/heizlast/${encodeURIComponent(HL.p.id)}/rechnen`, "POST", {});
+  if (!HL.erg) await hlRechnen();
   const a = await api("/agent/projekt/" + encodeURIComponent(HL.p.id));
   const w = a.entwurf;
   const fehler = HL.erg ? HL.erg.hinweise.filter((h) => h.stufe === "fehler").length : 0;
+  const ungeprueft = (HL.p.daten.raeume || []).filter((r) => !r.geprueft).length;
+  const plaeneN = hlzAnzahl();
+  const warn = [
+    fehler ? `${fehler} Angabe(n) fehlen noch in der Berechnung (siehe Prüfliste).` : "",
+    ungeprueft ? `${ungeprueft} von ${(HL.p.daten.raeume || []).length} Räumen sind noch nicht als „von mir geprüft“ markiert.` : "",
+    hlParameterGeprueft() ? "" : "Die Rechenwerte sind noch nicht als geprüft eingetragen (Bericht zeigt „Entwurf“).",
+  ].filter(Boolean);
+  const haken = (id, an, text, hilfe) => `<div><label class="hl-haken"><input type="checkbox" id="${id}" ${an ? "checked" : ""}> ${text}</label>${hilfe ? `<div class="meta" style="margin:-2px 0 6px 24px">${hilfe}</div>` : ""}</div>`;
   dialog(`<h2>Ergebnis an den Kunden</h2>
-    ${fehler ? `<div class="hl-warn">Achtung: ${fehler} Angaben fehlen noch in der Berechnung (Prüfliste).</div>` : ""}
-    <div class="feld"><label>An</label><input id="eg-an" value="${esc(w.an)}"></div>
+    ${warn.length ? `<div class="hl-warn">${warn.map(esc).join("<br>")}</div>` : `<div class="meta" style="margin-bottom:8px">✓ Alle Räume geprüft, keine fehlenden Angaben.</div>`}
+    <div class="feld"><label>An</label><input id="eg-an" type="email" value="${esc(w.an)}" placeholder="kunde@beispiel.de"></div>
     <div class="feld"><label>Betreff</label><input id="eg-betreff" value="${esc(w.betreff)}"></div>
-    <div class="feld"><label>Text</label><textarea id="eg-text" rows="11">${esc(w.text)}</textarea></div>
-    <label class="hl-haken"><input type="checkbox" id="eg-excel" checked> Excel-Tabelle anhängen</label>
-    <div class="feld"><label>Bericht als PDF anhängen (vorher „Bericht / PDF“ → Als PDF speichern)</label><input type="file" id="eg-pdf" accept="application/pdf" multiple></div>
-    <p class="meta">Gesendet wird von ${esc("info@heizlast-profi.de")} als Antwort im Mailverlauf des Kunden, mit Kopie in „Gesendet“.</p>
-    <div class="knoepfe"><button class="btn haupt" id="eg-senden">Jetzt senden</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    <div class="feld"><label>Text</label><textarea id="eg-text" rows="10">${esc(w.text)}</textarea></div>
+    <div class="meta" style="margin:4px 0"><b>Anhänge</b></div>
+    ${haken("eg-bericht", true, "📄 Heizlast-Bericht (PDF)", plaeneN ? `mit Grundriss und ${plaeneN} eingezeichneten Räumen` : "ohne Grundriss – mit „✏️ Im Grundriss“ kommen die Werte auch in den Plan")}
+    ${haken("eg-excel", true, "Excel-Tabelle")}
+    ${haken("eg-ifc", false, "IFC (für Rohrnetz-/TGA-Programme)", "für Planer und Fachbetriebe, die weiterrechnen")}
+    ${haken("eg-dxf", false, "DXF (Grundriss-Overlay für CAD)")}
+    ${haken("eg-csv", false, "Raumliste CSV")}
+    <div class="feld"><label>Weitere Dateien (optional)</label><input type="file" id="eg-pdf" multiple></div>
+    <p class="meta">Gesendet wird von info@heizlast-profi.de${a.mails && a.mails.length ? " als Antwort im Mailverlauf des Kunden" : ""}, mit Kopie in „Gesendet“. Nichts geht ohne deinen Klick raus.</p>
+    <div class="knoepfe"><button class="btn haupt" id="eg-senden">Jetzt senden</button><button class="btn" id="eg-vorschau">Bericht ansehen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    $("#eg-vorschau", hg).onclick = () => hlBerichtPdf().catch((x) => toast(x.message, 6000));
     $("#eg-senden", hg).onclick = async (e) => {
-      const dateien = [];
-      for (const f of $("#eg-pdf", hg).files) dateien.push({ name: f.name, typ: f.type || "application/pdf", base64: await hlDateiB64(f) });
-      if (!dateien.length && !confirm("Ohne PDF-Bericht senden?")) return;
-      if (!confirm(`Ergebnis jetzt an ${$("#eg-an", hg).value} senden?`)) return;
-      e.target.disabled = true; e.target.textContent = "Sende …";
+      const an = $("#eg-an", hg).value.trim();
+      if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(an)) return toast("Bitte eine gültige Empfängeradresse eintragen.");
+      if (warn.length && !confirm("Achtung:\n• " + warn.join("\n• ") + "\n\nTrotzdem senden?")) return;
+      if (!confirm(`Ergebnis jetzt an ${an} senden?`)) return;
+      e.target.disabled = true; e.target.textContent = "Bereite vor …";
       try {
+        const dateien = [];
+        for (const f of $("#eg-pdf", hg).files) dateien.push({ name: f.name, typ: f.type || "application/octet-stream", base64: await hlDateiB64(f) });
+        const bericht = $("#eg-bericht", hg).checked;
+        const plaene = bericht ? await hlPlaeneFuerBericht() : [];
+        e.target.textContent = "Sende …";
         await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/ergebnis", "POST", {
-          an: $("#eg-an", hg).value, betreff: $("#eg-betreff", hg).value, text: $("#eg-text", hg).value, excel: $("#eg-excel", hg).checked, dateien });
-        hg.remove(); toast("Ergebnis gesendet"); await hlOeffnen(HL.p.id);
-      } catch (x) { toast(x.message); e.target.disabled = false; e.target.textContent = "Jetzt senden"; }
+          an, betreff: $("#eg-betreff", hg).value, text: $("#eg-text", hg).value, excel: $("#eg-excel", hg).checked,
+          bericht, plaene, austausch: ["ifc", "dxf", "csv"].filter((x) => $("#eg-" + x, hg).checked), dateien });
+        hg.remove(); toast("Ergebnis gesendet");
+        HL.p.status = "Geliefert";
+        await hlOeffnen(HL.p.id);
+        if (HL.p.vorgang_id && typeof zeigeVorgang === "function") toast("Jetzt die Rechnung schreiben: oben auf „📁 Projekt“ klicken.", 8000);
+      } catch (x) { toast(x.message, 8000); e.target.disabled = false; e.target.textContent = "Jetzt senden"; }
     };
   });
 }
@@ -592,7 +624,7 @@ function hlRaeume() {
         ${r.flaeche_plan != null ? `<span class="meta">Plan: ${hlF(r.flaeche_plan)} m²</span>` : ""}
       </div>
       <div class="hl-scroll"><table class="hl-tab hl-bt"><tr><th>Typ</th><th>Bezeichnung</th><th>grenzt an</th><th>Katalog / U</th><th>Länge × Höhe m</th><th>Fläche m² / Stk</th><th>Ri.</th><th></th></tr>${bt}</table></div>
-      <div class="knoepfe"><button class="btn klein" data-bt="${ri}">＋ Bauteil</button><button class="btn klein" data-rweg="${ri}">Raum löschen</button></div>
+      <div class="knoepfe"><button class="btn klein" data-bt="${ri}">＋ Bauteil</button><button class="btn klein" data-rkopie="${ri}" title="Raum mit allen Bauteilen kopieren">Raum kopieren</button><button class="btn klein" data-rweg="${ri}">Raum löschen</button></div>
     </details>`;
   }).join("") || `<div class="karte hl-block hl-leer">Noch keine Räume. Plan hochladen und „Mit KI auslesen“, „Beispiel laden“ oder „＋ Raum“.</div>`;
 
@@ -624,6 +656,13 @@ function hlRaeume() {
     const r = d.raeume[Number(b.dataset.bt)];
     (r.bauteile = r.bauteile || []).push({ id: hlId("b"), typ: "AW", katalog: "AW", bezeichnung: "Außenwand", gegen: "aussen", oeffnungen: [] });
     offen[r.id] = true; hlRaeume(); hlSpeichern();
+  });
+  box.querySelectorAll("[data-rkopie]").forEach((b) => b.onclick = () => {
+    const i = Number(b.dataset.rkopie), r = structuredClone(d.raeume[i]);
+    r.id = hlId("r"); r.name = r.name + " (Kopie)"; r.geprueft = false;
+    for (const x of r.bauteile || []) { x.id = hlId("b"); if (x.raum) x.raum = x.raum; }
+    d.raeume.splice(i + 1, 0, r); offen[r.id] = true; hlRaeume(); hlRechnen(); hlSpeichern();
+    toast("Raum kopiert. Name und Maße anpassen.");
   });
   box.querySelectorAll("[data-rweg]").forEach((b) => b.onclick = () => {
     const r = d.raeume[Number(b.dataset.rweg)];
@@ -664,6 +703,8 @@ function hlHinweise() {
   const e = HL.erg, box = $("#hl-hinweise"); if (!box || !e) return;
   const alle = [...e.hinweise, ...(e.pruefung || []), ...((HL.p.daten.ki && HL.p.daten.ki.hinweise) || []).map((t) => ({ stufe: "info", text: "KI: " + t, raum: "" }))];
   const offenRaeume = (HL.p.daten.raeume || []).filter((r) => !r.geprueft).length;
+  const te = hlZahl((HL.p.daten.gebaeude || {}).theta_e);
+  if (te != null && (te > 0 || te < -24)) alle.unshift({ stufe: "fehler", raum: "", text: `Norm-Außentemperatur ${hlF(te, 1)} °C ist unplausibel (in Deutschland etwa −5 bis −20 °C). Bitte prüfen.` });
   box.innerHTML = `<b>Prüfliste</b> <span class="meta">${offenRaeume ? `${offenRaeume} Räume noch nicht als geprüft markiert` : "alle Räume geprüft"}</span>
     ${hlParameterGeprueft() ? "" : `<div class="hl-warn">Rechenwerte noch nicht gegen die Norm geprüft (⋯ → Rechenwerte).</div>`}
     <ul class="hl-hinweise">${alle.map((h) => `<li class="${h.stufe}">${h.raum ? `<b>${esc(h.raum)}:</b> ` : ""}${esc(h.text)}</li>`).join("") || `<li class="ok">Keine Auffälligkeiten.</li>`}</ul>`;
@@ -679,6 +720,26 @@ function hlErgebnisseInRaeume() {
 // ---------------------------------------------------------------------
 //  Rechenwerte (Parameter) prüfen und anpassen
 // ---------------------------------------------------------------------
+// Klartext für die Rechenwerte (Schlüssel bleiben als Tooltip sichtbar)
+const HL_PARAM_NAMEN = {
+  "luft.rho_cp": "Wärmekapazität Luft ρ·c_p (Wh/m³K)", "luft.n_min_raum": "Mindestluftwechsel je Raum n_min (1/h)",
+  "luft.n_min_gebaeude": "Mindestluftwechsel Gebäude (1/h)", "luft.e": "Abschirmungskoeffizient e", "luft.epsilon": "Höhenkorrektur ε",
+  "luft.geb_faktor_inf": "Gleichzeitigkeit Infiltration (Gebäude)", "luft.geb_faktor_min": "Gleichzeitigkeit Mindestluftwechsel (Gebäude)",
+  "luft.e_z": "Windanteil e_z (nur Hüllflächen-Verfahren)", "luft.kueche_klein_bis_m3": "Kleine Küche bis (m³)", "luft.n_min_kueche_klein": "n_min kleine Küche (1/h)",
+  "erdreich.b_boden": "Faktor b Boden gegen Erdreich", "erdreich.b_wand": "Faktor b Wand gegen Erdreich", "erdreich.f_g1": "Jahresschwankung f_g1",
+  "erdreich.g_w_normal": "Grundwasser-Faktor G_w normal", "erdreich.g_w_grundwasser": "Grundwasser-Faktor G_w hoch", "erdreich.lambda_boden": "Wärmeleitfähigkeit Erdreich λ (W/mK)",
+  "nachbar.wohnung": "Temperatur Nachbarwohnung (°C)", "nachbar.gebaeude": "Temperatur Nachbargebäude (°C)", "aufheiz_w_m2": "Aufheizleistung (W/m²)",
+  "plausibel.flaeche_abweichung": "Prüfung: zulässige Flächenabweichung", "plausibel.w_m2_min": "Prüfung: W/m² mindestens", "plausibel.w_m2_max": "Prüfung: W/m² höchstens",
+  "plausibel.fensteranteil_max": "Prüfung: Fensteranteil höchstens",
+};
+const HL_PARAM_GRUPPE = { innentemperatur: "Innentemperatur", waermebruecke: "Wärmebrückenzuschlag ΔU_WB", "luft.n50": "Luftdichtheit n50", b_u: "Faktor b_u unbeheizt" };
+function hlParamName(p) {
+  if (HL_PARAM_NAMEN[p]) return HL_PARAM_NAMEN[p];
+  const t = p.split("."), k = t.pop(), g = t.join(".");
+  const nutz = HL.stamm && HL.stamm.nutzungen && HL.stamm.nutzungen[k];
+  if (HL_PARAM_GRUPPE[g]) return `${HL_PARAM_GRUPPE[g]}: ${nutz || k.replace(/_/g, " ")}${g === "innentemperatur" ? " (°C)" : ""}`;
+  return p.replace(/_/g, " ").replace(/\./g, " → ");
+}
 async function hlParameterDialog() {
   if (!HL.stamm) await hlLaden();
   const std = HL.stamm.standard, eig = HL.eigene || {};
@@ -689,7 +750,7 @@ async function hlParameterDialog() {
   const pruefen = (p) => HL.stamm.zu_pruefen.some((z) => p === z || p.startsWith(z + "."));
   dialog(`<h2>Rechenwerte</h2>
     <p class="meta">Startwerte aus öffentlichen Quellen und deinen alten Berechnungen. Die normgenauen Werte liest du einmal mit „Normwerte-Datei laden“ ein (Datei liegt in deinen Projektdateien, nicht im öffentlichen Code). Leeres Feld = Startwert. Orange = besonders prüfen. Deine Werte bleiben nur in deiner App-Datenbank.</p>
-    <div class="hl-param">${blaetter.map(([p, v]) => `<label class="${pruefen(p) ? "unsicher" : ""}"><span>${esc(p)}</span><input data-pp="${p}" inputmode="decimal" placeholder="${hlF(v, 3)}" value="${esc(hole(eig, p) ?? "")}"></label>`).join("")}</div>
+    <div class="hl-param">${blaetter.map(([p, v]) => `<label class="${pruefen(p) ? "unsicher" : ""}" title="${esc(p)}"><span>${esc(hlParamName(p))}</span><input data-pp="${p}" inputmode="decimal" placeholder="${hlF(v, 3)}" value="${esc(hole(eig, p) ?? "")}"></label>`).join("")}</div>
     <div class="feld"><label>Geprüft (z. B. „12.12.2026, Moritz Eisbach, gegen DIN/TS 12831-1:2020-04“). Leer = Bericht zeigt einen Warnhinweis.</label><input id="pp-geprueft" value="${esc(eig._geprueft || "")}"></div>
     <div class="knoepfe"><button class="btn haupt" id="pp-ok">Speichern</button><label class="btn">Normwerte-Datei laden<input type="file" accept=".json,application/json" id="pp-datei" hidden></label><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
     $("#pp-datei", hg).onchange = async (ev) => {
