@@ -230,11 +230,16 @@ function sortiert(liste) {
 // ---------------------------------------------------------------------
 //  Oberfläche
 // ---------------------------------------------------------------------
+// Navigation nach dem Arbeitsablauf (wie Büro-/CAFM-Programme): Start → Akquise → Projekte → Finanzen → Stammdaten.
+// shk.js und karte.js hängen sich in „Akquise“ ein, kontakte.js legt „Stammdaten“ an.
 const REITER = [
-  ["Arbeit", [["heute", "Übersicht", "home"], ["todos", "To-dos", "check"], ["kalender", "Kalender", "kalender"], ["heizlast", "Heizlast", "flamme"]]],
+  ["Start", [["heute", "Übersicht", "home"], ["todos", "To-dos", "check"], ["kalender", "Kalender", "kalender"]]],
   ["Akquise", [["anfragen", "Anfragen", "brief"], ["auftraege", "Aufträge", "inbox"], ["pipeline", "Pipeline", "spalten"], ["bueros", "Büros", "gebaeude"]]],
-  ["Büro", [["projekte", "Projekte", "ordner"], ["nachfassen", "Nachfassen", "nachfassen"], ["zeit", "Zeiterfassung", "uhr"], ["geld", "Geld", "euro"], ["kennzahlen", "Kennzahlen", "diagramm"]]],
+  ["Projekte", [["projekte", "Projekte", "ordner"], ["heizlast", "Heizlast", "flamme"], ["zeit", "Zeiterfassung", "uhr"], ["nachfassen", "Nachfassen", "nachfassen"]]],
+  ["Finanzen", [["geld", "Geld", "euro"], ["kennzahlen", "Kennzahlen", "diagramm"]]],
 ];
+// Handy: feste Leiste unten mit den vier häufigsten Reitern, alles andere unter „Mehr“
+const UNTEN = [["heute", "Übersicht", "home"], ["todos", "To-dos", "check"], ["projekte", "Projekte", "ordner"], ["heizlast", "Heizlast", "flamme"]];
 const REITER_NAME = Object.fromEntries(REITER.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 function render() {
   const n = S.treffer.filter((d) => (d.wvfaellig || d.fristbald) && !ausgeblendet(d)).length;
@@ -265,7 +270,11 @@ function render() {
         <button id="tasten" title="Tastenkürzel (?)">${i.tastatur || "⌨"}<span class="r-text">Tastenkürzel</span></button>
       </div>
     </nav>
-    ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "projekte", "heizlast", "nachfassen", "kennzahlen"].includes(S.reiter) ? "" : `
+    <nav class="unten" aria-label="Hauptnavigation">
+      ${UNTEN.map(([k, t, ic]) => `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${i[ic] || ""}<span>${t}</span>${zahl(k)}</button>`).join("")}
+      <button id="mehr-reiter" class="${UNTEN.some(([k]) => k === S.reiter) ? "" : "an"}">${i.mehrfach || "☰"}<span>${UNTEN.some(([k]) => k === S.reiter) ? "Mehr" : esc(REITER_NAME[S.reiter] || "Mehr")}</span>${REITER.some(([, l]) => l.some(([k]) => !UNTEN.some(([u]) => u === k) && zahl(k))) ? '<span class="punkt"></span>' : ""}</button>
+    </nav>
+    ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "projekte", "heizlast", "nachfassen", "kennzahlen", "kontakte"].includes(S.reiter) ? "" : `
     <div class="filter">
       <input type="search" id="suche" placeholder="Liste filtern …" value="${esc(S.suche)}">
       ${S.reiter === "auftraege" ? `<select id="ansicht">${ANSICHTEN.map((a) => `<option ${a === S.ansicht ? "selected" : ""}>${a}</option>`).join("")}</select>
@@ -277,7 +286,8 @@ function render() {
       ${S.umkreis && !S.heimat ? `<span class="klein">Für den Umkreis im Menü unter Einstellungen deine PLZ eintragen.</span>` : ""}
     </div>`}
     <main id="inhalt"></main>`;
-  document.querySelectorAll(".reiter button[data-r]").forEach((b) => b.onclick = () => geheZu(b.dataset.r));
+  document.querySelectorAll(".reiter button[data-r], .unten button[data-r]").forEach((b) => b.onclick = () => geheZu(b.dataset.r));
+  $("#mehr-reiter").onclick = () => mehrReiter(zahl);
   $("#holen").onclick = holen;
   $("#plus").onclick = (e) => (window.neuMenue ? neuMenue(e) : eigenerAuftrag());
   if (window.kopfBinden) kopfBinden();
@@ -287,6 +297,29 @@ function render() {
   const u = $("#umkreis"); if (u) u.onchange = () => { S.umkreis = u.value; render(); };
   const s = $("#suche"); if (s) s.oninput = () => { S.suche = s.value; S.grenze = 60; clearTimeout(s.t); s.t = setTimeout(inhalt, 200); };
   inhalt();
+}
+
+// Handy: alle Reiter nach Gruppen als Blatt von unten
+function mehrReiter(zahl) {
+  const i = window.ICON || {};
+  const hg = document.createElement("div");
+  hg.className = "mehr-hg";
+  hg.innerHTML = `<div class="mehr-blatt" role="dialog" aria-label="Alle Bereiche">
+    ${REITER.map(([g, l]) => `<div class="mehr-gruppe">${esc(g)}</div><div class="mehr-raster">${l.map(([k, t, ic]) =>
+      `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${i[ic] || ""}<span>${esc(t)}</span>${zahl(k)}</button>`).join("")}</div>`).join("")}
+    <div class="mehr-raster mehr-fuss"><button data-x="thema">${i.mond || "◐"}<span>Hell / Dunkel</span></button><button data-x="menue">${i.mehr || "⋮"}<span>Menü</span></button></div>
+  </div>`;
+  document.body.appendChild(hg);
+  const zu = () => hg.remove();
+  hg.onclick = (e) => {
+    if (e.target === hg) return zu();
+    const b = e.target.closest("button");
+    if (!b) return;
+    zu();
+    if (b.dataset.r) geheZu(b.dataset.r);
+    else if (b.dataset.x === "thema") { const t = $("#thema"); if (t) t.click(); }
+    else if (b.dataset.x === "menue") menue();
+  };
 }
 
 function geheZu(r) { S.reiter = r; localStorage.setItem("reiter", r); render(); window.scrollTo(0, 0); }
@@ -341,8 +374,8 @@ function heuteHtml() {
     ["Neue Stellenanzeigen", S.treffer.filter((d) => !d.gelesen && d.art === "Stellenanzeige").length, "Stellenanzeigen"],
     ["Fristen ≤ 7 Tage", offen.filter((d) => d.fristbald).length, "Frist in 7 Tagen", true],
     ["Wiedervorlage fällig", offen.filter((d) => d.wvfaellig).length, "Wiedervorlage fällig", true],
-    ["Anfragen / Angebote offen", S.treffer.filter((d) => ["Angefragt", "Angebot abgegeben"].includes(d.status)).length, "Angefragt"],
-    ["Laufende Projekte", S.treffer.filter((d) => PROJEKT.has(d.status)).length, "Laufende Projekte"],
+    ["Treffer angefragt / Angebot", S.treffer.filter((d) => ["Angefragt", "Angebot abgegeben"].includes(d.status)).length, "Angefragt"],
+    ["Treffer in Arbeit", S.treffer.filter((d) => PROJEKT.has(d.status)).length, "Laufende Projekte"],
     ["Neue Treffer diesen Monat", S.treffer.filter((d) => String(d.gefunden).startsWith(monat)).length],
     ["Erfolgsquote", entschieden ? Math.round(100 * gewonnen.length / entschieden) + " %" : "–"],
     ["Wert in der Pipeline", euro(summe(S.treffer.filter((d) => ["Interessant", "Angefragt", "Angebot abgegeben"].includes(d.status)))) || "–"],
@@ -362,8 +395,8 @@ function heuteHtml() {
   const gruss = std < 11 ? "Guten Morgen" : std < 18 ? "Hallo" : "Guten Abend";
   const name = String(S.einst.sig_name || "").split(" ")[0];
   return `<div class="h-kopf"><h2>${gruss}${name ? ", " + esc(name) : ""}</h2><span class="meta">${wt}</span></div>
-    <div class="kacheln">${kacheln.map(([t, z, a, rot, r, extra]) => `<div class="kachel ${rot && z ? "rot" : ""}" ${a ? `data-a="${a}"` : ""} ${r ? `data-r="${r}"` : ""} ${extra || ""}><b>${z}</b><span>${t}</span></div>`).join("")}</div>
-    <div class="bereiche">${bereiche.map(([t, l, art]) => `<div class="karte bereich"><h3>${t} (${l.length})</h3>
+    ${heuteKachelGruppen(kacheln)}
+    <div class="bereiche">${bereiche.filter(([, l]) => l.length).map(([t, l, art]) => `<div class="karte bereich"><h3>${t} (${l.length})</h3>
       ${l.length ? l.slice(0, 8).map((x) => art === "g" ? `<div class="zeile" data-g="1">${esc(x.text)} <span class="meta">${x.zeit ? "" : "· ganztägig"}</span></div>` : art === "t"
         ? `<div class="zeile" data-todo="1">${esc(x.titel)} <span class="meta">${x.projekt ? "· # " + esc(x.projekt) : ""}${aFaellig(x) < h ? " · überfällig" : ""}</span></div>`
         : art === "h" ? `<div class="zeile" data-hl="${esc(x.id)}">${esc(x.name || "Heizlast-Projekt")} <span class="meta">· ${esc(x.phaseText)}</span></div>`
@@ -373,7 +406,23 @@ function heuteHtml() {
         : `<div class="zeile" data-b="${esc(x.id)}">${esc(x.name)} <span class="meta">· ${esc(x.status)} · WV ${de(x.wv_d)}</span></div>`).join("")
         + (l.length > 8 ? `<div class="meta">… und ${l.length - 8} weitere</div>` : "")
       : `<div class="meta">Nichts zu tun.</div>`}</div>`).join("")}</div>
+    ${bereiche.some(([, l]) => !l.length) ? `<p class="leer-zeile">✓ Nichts offen bei: ${bereiche.filter(([, l]) => !l.length).map(([t]) => esc(t.replace(/\s*\(.*\)$/, ""))).join(" · ")}</p>` : ""}
     <p class="hinweis" style="margin-top:16px">Letzter Abruf: ${esc(S.einst.stand || "noch nie")}. Neue Treffer kommen Mo–Fr morgens automatisch.</p>`;
+}
+// Kacheln wie in Büro-/CAFM-Dashboards: drei Gruppen, leere Zahlen ausgeblendet (außer den Kernzahlen)
+const K_GRUPPE = {
+  "Heute zu tun": ["Heizlast offen", "Fristen ≤ 7 Tage", "Wiedervorlage fällig", "Nachfassen"],
+  "Geld": ["Angebote offen", "Rechnungen unbezahlt", "Offene Rechnungen", "Stunden diese Woche", "Wert in der Pipeline", "Wert gewonnene Aufträge"],
+};
+const K_IMMER = new Set(["Heizlast offen", "Angebote offen", "Rechnungen unbezahlt"]);
+function heuteKachelGruppen(kacheln) {
+  const leer = (z) => z === 0 || z === "0" || z === "–" || z === "" || z == null;
+  const gruppe = (t) => Object.keys(K_GRUPPE).find((g) => K_GRUPPE[g].includes(t)) || "Akquise";
+  const gruppen = { "Heute zu tun": [], "Geld": [], "Akquise": [] };
+  for (const k of kacheln) if (K_IMMER.has(k[0]) || !leer(k[1])) gruppen[gruppe(k[0])].push(k);
+  const kachel = ([t, z, a, rot, r, extra]) => `<div class="kachel ${rot && z ? "rot" : ""}" ${a ? `data-a="${a}"` : ""} ${r ? `data-r="${r}"` : ""} ${extra || ""}><b>${z}</b><span>${t}</span></div>`;
+  return `<div class="k-gruppen">${Object.entries(gruppen).map(([g, l]) => `<div class="k-gruppe"><h3>${g}</h3>
+    ${l.length ? `<div class="kacheln">${l.map(kachel).join("")}</div>` : `<div class="meta">${g === "Heute zu tun" ? "Nichts Dringendes." : "Gerade nichts Neues."}</div>`}</div>`).join("")}</div>`;
 }
 function heuteBinden() {
   document.querySelectorAll(".kachel[data-a]").forEach((k) => k.onclick = () => { S.ansicht = k.dataset.a; S.reiter = "auftraege"; render(); });
