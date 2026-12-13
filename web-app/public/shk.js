@@ -28,32 +28,42 @@ function shkFristSatz() {
 }
 
 const SHK_KOND_STANDARD = {
-  basis: "390 €", foerder: "690 €", plus: "890 €",
-  partner_basis: "320 €", partner_foerder: "550 €", partner_plus: "720 €", partner_ab: "5",
+  basis: "200 €", foerder: "690 €", plus: "890 €",
+  partner_basis: "180 €", partner_foerder: "550 €", partner_plus: "720 €", partner_ab: "5",
   lieferzeit: "48 Stunden",
-  probe: "Das erste Haus rechne ich zum Partnerpreis, auch wenn Sie danach nicht weitermachen.",
+  kundenpreis: "700 €",
+  probe: "Schon das erste Haus rechne ich Ihnen zum Partnerpreis (Basis 180 € statt 200 €), ohne weitere Verpflichtung.",
 };
+// Ton (Mo 12-13): Nutzen statt Belehrung. Keine Gesetze/Fristen erklären, das wissen die Betriebe.
+// Kern: Sie verdienen an der Heizlast, ohne sie zu rechnen. Zeit, Tempo, kein Risiko, Kunde bleibt beim Betrieb.
 const SHK_VORLAGEN_STANDARD = {
   "SHK Erstbrief": {
-    betreff: "Heizlast und hydraulischer Abgleich für Ihre Wärmepumpen-Angebote – für die Wochen, in denen es eng wird",
-    text: "Sehr geehrte Damen und Herren,\n\n{bezug}Sie rechnen Ihre Heizlast wahrscheinlich selbst. Dieser Brief ist für die Wochen, in denen dafür keine Zeit bleibt.\n\n{frist_satz}\n\nFür jedes geförderte Angebot brauchen Sie eine raumweise Heizlast und den hydraulischen Abgleich nach Verfahren B. Das sind pro Haus schnell mehrere Stunden Büroarbeit, meist am Abend nach der Baustelle.\n\nDiese Arbeit übernehme ich als Zuarbeit im Hintergrund:\n– raumweise Heizlast nach DIN EN 12831-1 aus Grundriss, Fotos oder Ihrem Aufmaß\n– Heizkörper-Check: Reichen die vorhandenen Heizkörper bei 55 °C Vorlauf, welche müssen getauscht werden?\n– Einstellwerte für den hydraulischen Abgleich (Verfahren B) als Tabelle für Ihren Monteur\n– Bericht als PDF, nachvollziehbar für Ihren Kunden und für eine Prüfung durch die KfW\n\nSie schicken die Unterlagen per Mail und haben das Ergebnis in der Regel nach {lieferzeit}. Keine Software, kein Abo, kein Vertrag: Abgerechnet wird pro Haus. Die Bestätigung für die KfW geben weiterhin Sie als Fachbetrieb ab, und Ihre Kunden bleiben Ihre Kunden.\n\nMein Vorschlag: Schicken Sie mir ein laufendes Projekt. {probe}\n\nDie Preise stehen auf dem beiliegenden Blatt. Sie erreichen mich unter {telefon} oder {mail}.",
+    betreff: "Heizlast für Ihre Wärmepumpen-Angebote: Sie verdienen daran, ich rechne sie",
+    text: "Sehr geehrte Damen und Herren,\n\n{bezug}ich bin {name}, technischer Systemplaner aus {mein_ort}. Für Heizungsbauer rechne ich die raumweise Heizlast nach DIN EN 12831-1, auf Wunsch mit Heizkörper-Check und hydraulischem Abgleich.\n\nSo läuft es: Sie mailen mir Grundriss mit Maßen, Baujahr, Sanierungsstand und Fotos der Heizkörper. Offene Fragen kläre ich kurz telefonisch mit Ihnen, nicht mit Ihrem Kunden. In der Regel haben Sie nach {lieferzeit} einen nachvollziehbaren Bericht als PDF und die Einstellwerte für Ihren Monteur.\n\nWas Sie davon haben:\n– Sie verdienen an der Heizlast, ohne sie selbst zu rechnen. {marge_satz}\n– Ihr Meister bleibt auf der Baustelle statt abends am Schreibtisch.\n– Ihr Angebot geht schneller raus.\n– Kein Abo, keine Software, kein Vertrag. Sie zahlen pro Haus und nur, wenn Sie etwas schicken.\n\nIch trete bei Ihren Kunden nicht auf. Angebot, Unterschrift und Kundenkontakt bleiben bei Ihnen.\n\nMein Vorschlag: Schicken Sie mir das nächste Haus, das bei Ihnen auf dem Tisch liegt. {probe}\n\nPreise und Ablauf stehen auf dem beiliegenden Blatt. Sie erreichen mich unter {telefon} oder {mail}.",
+    ps: "P.S. Sie rechnen lieber selbst? Dann nehmen Sie mich für die Wochen, in denen sich die Angebote stapeln.",
   },
   "SHK Nachfassbrief": {
-    betreff: "Noch einmal kurz: Heizlast und Abgleich B als Zuarbeit",
-    text: "Sehr geehrte Damen und Herren,\n\nvor einigen Wochen habe ich Ihnen angeboten, Heizlast und hydraulischen Abgleich für Ihre Wärmepumpen-Angebote zu übernehmen. Ich melde mich noch ein letztes Mal, weil die Zeit drängt.\n\n{frist_satz}\n\nDrei Gründe, es mit einem einzigen Projekt auszuprobieren:\n1. Ihr Angebot ist schneller beim Kunden als das des Mitbewerbers, der noch rechnet.\n2. Ihr Meister bleibt auf der Baustelle statt am Schreibtisch.\n3. Bei einer Prüfung durch die KfW liegt eine saubere, raumweise Berechnung vor.\n\n{probe} Ein kurzer Anruf unter {telefon} oder eine Mail an {mail} genügt.\n\nWenn das für Sie kein Thema ist, ist das völlig in Ordnung. Dann schreibe ich Ihnen nicht noch einmal.",
+    betreff: "Ein Haus zum Ausprobieren: Heizlast und Abgleich als Zuarbeit",
+    text: "Sehr geehrte Damen und Herren,\n\nvor ein paar Wochen habe ich Ihnen geschrieben, dass ich für Heizungsbauer die raumweise Heizlast und den hydraulischen Abgleich rechne. Im Alltag geht so ein Brief schnell unter, deshalb melde ich mich noch einmal kurz.\n\nZur Erinnerung: {marge_satz}\n\nMein Vorschlag: Schicken Sie mir ein Haus, an dem Sie gerade sitzen. {probe} In der Regel haben Sie nach {lieferzeit} den Bericht und sehen am eigenen Fall, wie viel Schreibtischzeit er Ihnen spart.\n\nDafür reicht eine Mail an {mail} mit Grundriss mit Maßen, Baujahr, Sanierungsstand und Fotos der Heizkörper, oder ein kurzer Anruf unter {telefon}.\n\nWenn das für Sie kein Thema ist, ist das völlig in Ordnung. Dann war das mein letzter Brief.",
+    ps: "",
   },
   "Energieberater Erstbrief": {
-    betreff: "Raumweise Heizlast und Abgleich B als Zuarbeit für Ihre Beratungen",
-    text: "Sehr geehrte Damen und Herren,\n\n{bezug}für Heizungsförderung, Sanierungsfahrplan und Wärmepumpen-Planung brauchen Ihre Kunden immer öfter eine raumweise Heizlast nach DIN EN 12831-1 und den hydraulischen Abgleich nach Verfahren B.\n\nDiese Rechenarbeit übernehme ich als Zuarbeit: aus Grundrissen, Bauteilaufbauten und Fotos, mit Heizkörper-Check und Einstellwerten für den Abgleich. Sie bekommen einen nachvollziehbaren Bericht als PDF, den Sie prüfen und für Ihre Bestätigung verwenden. Unterschrift und Verantwortung bleiben bei Ihnen.\n\n{frist_satz}\n\nLieferzeit in der Regel {lieferzeit} nach vollständigen Unterlagen, abgerechnet pro Gebäude. {probe}\n\nDie Preise stehen auf dem beiliegenden Blatt. Sie erreichen mich unter {telefon} oder {mail}.",
+    betreff: "Raumweise Heizlast als Zuarbeit: Sie beraten, ich rechne",
+    text: "Sehr geehrte Damen und Herren,\n\n{bezug}ich bin {name}, technischer Systemplaner aus {mein_ort}. Für Energieberater übernehme ich die Rechenarbeit rund um die Heizlast.\n\nSie schicken mir Ihre Aufnahme: Grundrisse, Bauteilaufbauten, Fotos. Ich rechne die raumweise Heizlast nach DIN EN 12831-1, auf Wunsch mit Heizkörper-Check und Einstellwerten für den Abgleich. In der Regel bekommen Sie nach {lieferzeit} einen Bericht als PDF, in dem jeder Eingabewert nachvollziehbar ist. Sie prüfen ihn und verwenden ihn für Ihre Beratung. Unterschrift und Verantwortung bleiben bei Ihnen.\n\nWas Sie davon haben:\n– Mehr Beratungen im Monat, weil die Eingabe- und Rechenstunden wegfallen.\n– Ein fester Preis pro Gebäude, Basis {basis}. Legen Sie Ihre eigenen Eingabe- und Rechenstunden daneben.\n– Die Heizlast stellen Sie Ihrem Kunden wie bisher in Rechnung, die Differenz bleibt bei Ihnen.\n– Kein Abo, kein Vertrag. Sie zahlen nur, was Sie schicken.\n\nMein Vorschlag: Schicken Sie mir ein Gebäude aus Ihrer laufenden Arbeit. {probe}\n\nDie Preise stehen auf dem beiliegenden Blatt. Sie erreichen mich unter {telefon} oder {mail}.",
+    ps: "",
   },
 };
 const SHK_EINWAENDE = [
-  ["Mach ich selber", "Genau dafür ist es gedacht: nicht statt Ihnen, sondern wenn es sich staut. Bis Ende Januar wollen viele Kunden noch den höheren Bonus. Geben Sie mir nur die Häuser, für die Sie abends keine Zeit mehr haben. Ein Projekt zum Ausprobieren, danach entscheiden Sie."],
-  ["Wir haben eine Software (z. B. Reonic, Hottgenroth)", "Die Software rechnet, aber jemand muss die Räume, Bauteile und Heizkörper eingeben und prüfen. Das ist die Zeit, die ich Ihnen abnehme. Sie bekommen das Ergebnis so, dass Sie es in Ihr Angebot übernehmen können."],
-  ["Zu teuer / Kunde zahlt das nicht", "Rechnen Sie Ihre eigene Stunde dagegen: Für ein Haus sind es mehrere Stunden Erfassen, Rechnen und Abgleich. Die Kosten können Sie als Planungsleistung ins Angebot schreiben, sie sind bei der KfW förderfähig. Und ein schnelleres Angebot gewinnt öfter."],
-  ["Macht bei uns der Großhandel / Hersteller", "Wie lange warten Sie dort auf das Ergebnis? Bei mir sind es in der Regel 48 Stunden, mit Heizkörper-Check und Abgleichtabelle für Ihren Monteur. Gut als zweite Quelle, wenn es dort Wochen dauert."],
-  ["Kein Bedarf / kaum Wärmepumpen", "Danke für die ehrliche Antwort. Darf ich mich in einem halben Jahr noch einmal melden? Dann setze ich den Status auf „Später“ (Wiedervorlage in 6 Monaten)."],
-  ["Keine Zeit für was Neues", "Es ist nichts Neues einzurichten: Sie schicken Grundriss und Fotos per Mail, ich schicke den Bericht zurück. Keine Anmeldung, kein Vertrag."],
+  ["Mach ich selber", "Verstehe. Ich bin für die Häuser da, für die abends keine Zeit mehr bleibt. Ihrem Kunden berechnen Sie die Heizlast trotzdem, mir zahlen Sie weniger, und die Stunden haben Sie für die Baustelle. Ein Haus zum Ausprobieren, dann entscheiden Sie."],
+  ["Wir haben eine Software (z. B. Reonic, Hottgenroth)", "Die Software rechnet, aber jemand muss Räume, Bauteile und Heizkörper eingeben und prüfen. Diese Zeit nehme ich Ihnen ab. Das Ergebnis bekommen Sie so, dass Sie es direkt ins Angebot übernehmen können. Schicken Sie mir ein Haus, dann sehen Sie es selbst."],
+  ["Zu teuer / Kunde zahlt das nicht", "Rechnen Sie Ihre eigenen Stunden dagegen: Erfassen, Rechnen und Abgleich sind pro Haus mehrere Stunden. Selbst wenn Sie die Heizlast nicht extra berechnen: 200 € sind weniger als das, was Sie diese Stunden kosten."],
+  ["Macht bei uns der Großhandel / Hersteller", "Wenn das bei Ihnen gut und schnell läuft, bleiben Sie dabei. Ich bin die Alternative, wenn es dort dauert oder herstellerneutral sein soll: in der Regel 48 Stunden, mit Heizkörper-Check und Abgleichtabelle für Ihren Monteur. Probieren Sie es beim nächsten eiligen Haus aus."],
+  ["Kein Bedarf / kaum Wärmepumpen", "Danke für die ehrliche Antwort. Darf ich mich in einem halben Jahr noch einmal melden?"],
+  ["Keine Zeit für was Neues", "Es ist nichts einzurichten: eine Mail mit Grundriss und Fotos, mehr ist es nicht. Ich schicke den Bericht zurück. Keine Anmeldung, kein Vertrag. Das nächste Haus genügt."],
+  ["Wer haftet, wenn die Heizlast falsch ist?", "Jeder Eingabewert steht im Bericht, damit Sie die Berechnung vor der Unterschrift prüfen können. Rückfragen beantworte ich jederzeit."],
+  ["200 €, ist das nicht zu billig?", "Ich bin Einzelunternehmer ohne Büro und Außendienst und fahre nicht raus, ich rechne nur. Deshalb der Preis. Schauen Sie sich den ersten Bericht an und urteilen Sie dann."],
+  ["Wer sind Sie, haben Sie Referenzen?", "Deshalb das Haus zum Ausprobieren: Sie sehen das Ergebnis an Ihrem eigenen Fall, bevor Sie sich festlegen."],
+  ["Darf ich Kundenunterlagen weitergeben?", "Ich brauche weder Namen noch Adresse Ihres Kunden, Grundriss, Baujahr und PLZ reichen. Die Unterlagen nutze ich nur für Ihren Auftrag."],
 ];
 const SHK_UNTERLAGEN = "- Grundrisse aller Geschosse mit Maßen (Foto, PDF oder Skizze reicht)\n- Baujahr und was schon saniert ist (Fenster, Dach, Fassade, Kellerdecke)\n- Fotos der Heizkörper mit Zollstock (Höhe, Breite, Bautiefe) und Raumzuordnung\n- Standort (PLZ) und gewünschte Vorlauftemperatur\n- falls vorhanden: Energieausweis, Schnitt, Bauteilaufbauten";
 
@@ -178,7 +188,7 @@ function shkDetail() {
   $("#smail").onclick = () => {
     if (!SHK_AKTIV.has(b.status) && b.einwand !== "Interesse" && !confirm("Dieser Betrieb hat sich noch nicht gemeldet. Werbe-Mails ohne Einwilligung sind unzulässig, für den Erstkontakt bitte einen Brief nehmen.\n\nTrotzdem eine Mail öffnen (weil ihr schon in Kontakt seid)?")) return;
     const a = absender();
-    mailto(b.mail, "Heizlast und Abgleich – so schicken Sie mir ein Projekt", `Guten Tag${b.ansprechpartner ? " " + b.ansprechpartner : ""},\n\ndanke für das Gespräch. Wie besprochen: Für ein Haus brauche ich\n${SHK_UNTERLAGEN}\n\nSie bekommen die raumweise Heizlast nach DIN EN 12831-1, den Heizkörper-Check und die Einstellwerte für den hydraulischen Abgleich (Verfahren B) als PDF, in der Regel ${SHK.kond.lieferzeit} nach vollständigen Unterlagen.\n\nPreise pro Haus: ${SHK.kond.basis} (nur Heizlast), ${SHK.kond.foerder} (förderfertig mit Heizkörper-Check und Abgleich). Ab ${SHK.kond.partner_ab} Häusern im Monat gilt der Partnerpreis: ${SHK.kond.partner_basis} / ${SHK.kond.partner_foerder}.\n\nViele Grüße\n${a.name}\n${a.telefon}`);
+    mailto(b.mail, "Heizlast und Abgleich – so schicken Sie mir ein Projekt", `Guten Tag${b.ansprechpartner ? " " + b.ansprechpartner : ""},\n\ndanke für das Gespräch. Wie besprochen: Für ein Haus brauche ich\n${SHK_UNTERLAGEN}\n\nSie bekommen die raumweise Heizlast nach DIN EN 12831-1, den Heizkörper-Check und die Einstellwerte für den hydraulischen Abgleich (Verfahren B) als PDF, in der Regel ${SHK.kond.lieferzeit} nach vollständigen Unterlagen.\n\nPreise pro Haus: ${SHK.kond.basis} (nur Heizlast), ${SHK.kond.foerder} (komplett mit Heizkörper-Check und Abgleich). Ab ${SHK.kond.partner_ab} Häusern im Monat gilt der Partnerpreis: ${SHK.kond.partner_basis} / ${SHK.kond.partner_foerder}.\n\nViele Grüße\n${a.name}\n${a.telefon}`);
   };
   $("#seinw").onclick = () => shkEinwaende(b);
   if ($("#sweb")) $("#sweb").onclick = () => oeffnen(/^https?:/.test(b.web) ? b.web : "https://" + b.web);
@@ -217,11 +227,20 @@ async function shkSetze(b, felder, verlaufText) {
 }
 
 // --- Briefe ---
+// "700 €" → 700; leer/ungültig → NaN
+const shkEuro = (x) => parseFloat(String(x || "").replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, ""));
+// Rechenbeispiel Marge: was der Betrieb dem Kunden berechnet minus Basis-Preis
+function shkMargeSatz(k) {
+  const kp = shkEuro(k.kundenpreis), bp = shkEuro(k.basis);
+  if (kp > bp && bp > 0) return `Berechnen Sie Ihrem Kunden die Heizlast zum Beispiel mit ${kp.toLocaleString("de-DE")} € und zahlen mir ${bp.toLocaleString("de-DE")} €, bleiben ${(kp - bp).toLocaleString("de-DE")} € bei Ihnen.`;
+  return "Sie berechnen Ihrem Kunden die Heizlast wie gewohnt, mein Preis liegt darunter, die Differenz bleibt bei Ihnen.";
+}
 function shkFuellen(t, b) {
   const a = absender(), k = SHK.kond;
   let bezug = String((b && b.bezug) || "").trim();
   if (bezug && !/[.!?]$/.test(bezug)) bezug += ".";
-  const w = { ...a, ...k, bezug: bezug ? bezug + "\n\n" : "", firma: (b && b.name) || "", ort: (b && b.ortname) || "", frist_satz: shkFristSatz() };
+  const w = { ...a, ...k, bezug: bezug ? bezug + "\n\n" : "", firma: (b && b.name) || "", ort: (b && b.ortname) || "", frist_satz: shkFristSatz(),
+    marge_satz: shkMargeSatz(k), mein_ort: String(a.ort || "").replace(/^\d{5}\s*/, "") || "der Region" };
   return t.replace(/\{(\w+)\}/g, (m, x) => (x in w ? w[x] : m));
 }
 function shkBriefHtml(b, vorlage) {
@@ -238,38 +257,42 @@ function shkBriefHtml(b, vorlage) {
     <div class="betreff">${esc(shkFuellen(v.betreff, b))}</div>
     <div class="text">${absatz(shkFuellen(v.text, b))}</div>
     <div class="gruss">Mit freundlichen Grüßen<br><br><br>${esc(a.name)}${a.firma ? "<br>" + esc(a.firma) : ""}<br>${esc([a.strasse, a.ort].filter(Boolean).join(" · "))}<br>${esc([a.telefon, a.mail, a.web].filter(Boolean).join(" · "))}</div>
+    ${v.ps ? `<div class="text ps">${absatz(shkFuellen(v.ps, b))}</div>` : ""}
     <div class="fuss">${esc(AUSTRAGEN)}${datenschutz ? "<br>" + esc(datenschutz) : ""}</div>
   </section>`;
 }
-function shkBlattHtml() {
-  const a = absender(), k = SHK.kond;
+function shkBlattHtml(art) {
+  const a = absender(), k = SHK.kond, eb = art === "Energieberater";
   return `<section class="brief blatt">
-    <h1>Heizlast und hydraulischer Abgleich – als Zuarbeit für Ihren Betrieb</h1>
+    <h1>Heizlast und hydraulischer Abgleich – als Zuarbeit für Ihr${eb ? " Büro" : "en Betrieb"}</h1>
     <p class="unter">${esc([a.name, a.firma].filter(Boolean).join(" · "))} · ${esc([a.telefon, a.mail, a.web].filter(Boolean).join(" · "))}</p>
     <h2>So läuft es</h2>
-    <ol><li><b>Sie schicken</b> Grundrisse, Fotos der Heizkörper und das Baujahr per Mail. Ein Handyfoto reicht.</li>
-      <li><b>Ich rechne</b> raumweise nach DIN EN 12831-1 und prüfe jeden Heizkörper für die geplante Vorlauftemperatur.</li>
-      <li><b>Sie bekommen</b> nach in der Regel ${esc(k.lieferzeit)} einen Bericht als PDF und die Einstellwerte für den Abgleich nach Verfahren B.</li>
-      <li><b>Sie geben das Angebot ab</b> und bestätigen gegenüber der KfW als Fachbetrieb. Ihre Kunden bleiben Ihre Kunden.</li></ol>
+    <ol><li><b>Sie schicken</b> Grundriss mit Maßen, Baujahr, Sanierungsstand und Fotos der Heizkörper per Mail. Handyfotos reichen, wenn die Maße lesbar sind. Rückfragen kläre ich mit Ihnen, nicht mit Ihrem Kunden.</li>
+      <li><b>Ich rechne</b> raumweise nach DIN EN 12831-1 und prüfe ab Paket Komplett jeden Heizkörper für die geplante Vorlauftemperatur.</li>
+      <li><b>Sie bekommen</b> in der Regel nach ${esc(k.lieferzeit)} einen nachvollziehbaren Bericht als PDF mit allen Eingabewerten, ab Paket Komplett auch mit den Einstellwerten für den Abgleich nach Verfahren B.</li>
+      ${eb ? "<li><b>Sie prüfen</b> den Bericht und verwenden ihn für Ihre Beratung. Unterschrift und Verantwortung bleiben bei Ihnen.</li>" : "<li><b>Sie geben das Angebot ab</b>, unter Ihrem Namen und mit Ihrer Unterschrift. Ich trete bei Ihren Kunden nicht auf.</li>"}</ol>
     <h2>Preise pro Einfamilienhaus</h2>
     <table><tr><th></th><th>Einzeln</th><th>Partner (ab ${esc(k.partner_ab)} Häusern / Monat)</th></tr>
       <tr><td><b>Basis</b>: raumweise Heizlast mit Bericht</td><td>${esc(k.basis)}</td><td>${esc(k.partner_basis)}</td></tr>
-      <tr><td><b>Förderfertig</b>: Heizlast, Heizkörper-Check, Abgleich Verfahren B</td><td>${esc(k.foerder)}</td><td>${esc(k.partner_foerder)}</td></tr>
-      <tr><td><b>Plus</b>: wie Förderfertig, dazu Schallnachweis für die Außeneinheit</td><td>${esc(k.plus)}</td><td>${esc(k.partner_plus)}</td></tr></table>
+      <tr><td><b>Komplett</b>: Heizlast, Heizkörper-Check, Abgleich Verfahren B</td><td>${esc(k.foerder)}</td><td>${esc(k.partner_foerder)}</td></tr>
+      <tr><td><b>Plus</b>: wie Komplett, dazu Schallberechnung für die Außeneinheit</td><td>${esc(k.plus)}</td><td>${esc(k.partner_plus)}</td></tr></table>
     <p class="klein">Mehrfamilienhäuser und Neubau nach Aufwand, Angebot innerhalb von 24 Stunden. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>
+    <h2>Nachvollziehbar</h2>
+    <p>Ich rechne und dokumentiere so, dass Sie jeden Wert nachprüfen können. Unterschrift und Bestätigungen bleiben bei Ihnen. Rückfragen zu meiner Berechnung beantworte ich jederzeit.</p>
     <h2>Warum das für Sie rechnet</h2>
-    <ul><li>Ihr Angebot ist schneller beim Kunden, gerade vor Förder-Stichtagen.</li>
+    <ul>${eb ? `<li>Mehr Beratungen im Monat, weil die Eingabe- und Rechenstunden wegfallen.</li>
+      <li>Ein fester Preis pro Gebäude, unter dem, was Sie diese Stunden selbst kosten.</li>` : `<li><b>Sie verdienen an der Heizlast, ohne sie zu rechnen.</b> ${esc(shkMargeSatz(k))}</li>
       <li>Ihr Meister bleibt auf der Baustelle statt abends am Schreibtisch.</li>
-      <li>Keine Software, kein Abo, kein Vertrag. Abgerechnet wird nur, was Sie schicken.</li>
-      <li>Saubere, raumweise Unterlagen, falls die KfW nachprüft.</li></ul>
-    <h2>Zum Ausprobieren</h2><p>${esc(k.probe)}</p>
+      <li>Ihr Angebot geht schneller raus.</li>`}
+      <li>Keine Software, kein Abo, kein Vertrag. Abgerechnet wird nur, was Sie schicken.</li></ul>
+    <h2>Zum Ausprobieren</h2><p>${esc(k.probe)} Eine Mail an ${esc(a.mail)} oder ein Anruf unter ${esc(a.telefon)} genügt.</p>
   </section>`;
 }
 // liste: [[betrieb, vorlage, mitInfoblatt], …]; leer = nur das Infoblatt
 function shkDrucken(liste) {
   const w = window.open("", "_blank");
   if (!w) return toast("Bitte Pop-ups für diese Seite erlauben.", 5000);
-  const seiten = liste.map(([b, v, blatt]) => shkBriefHtml(b, v) + (blatt ? shkBlattHtml() : "")).join("") || shkBlattHtml();
+  const seiten = liste.map(([b, v, blatt]) => shkBriefHtml(b, v) + (blatt ? shkBlattHtml(b.art) : "")).join("") || shkBlattHtml();
   const mitBlatt = liste.filter((x) => x[2]).length;
   w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>SHK-Briefe</title><style>
     @page { size: A4; margin: 0; }
@@ -281,6 +304,7 @@ function shkDrucken(liste) {
     .betreff { font-weight: bold; margin-bottom: 7mm; }
     .gruss { margin-top: 6mm; }
     .fuss { position: absolute; bottom: 15mm; left: 25mm; right: 20mm; font-size: 7.5pt; font-style: italic; color: #444; }
+    .ps { margin-top: 6mm; }
     .blatt { padding-top: 20mm; } .blatt h1 { font-size: 17pt; margin: 0 0 2mm; color: #9a3412; } .blatt h2 { font-size: 12pt; margin: 7mm 0 2mm; border-bottom: .5pt solid #ccc; }
     .blatt .unter { color: #444; margin: 0 0 4mm; } .blatt table { width: 100%; border-collapse: collapse; margin-top: 2mm; }
     .blatt th, .blatt td { border: .5pt solid #bbb; padding: 2mm 3mm; text-align: left; vertical-align: top; } .blatt th { background: #f3f4f6; }
@@ -370,27 +394,29 @@ function shkQuellen() {
 }
 function shkEinstellungen() {
   const v = SHK.vorlagen, k = SHK.kond;
-  const kf = [["basis", "Basis einzeln"], ["foerder", "Förderfertig einzeln"], ["plus", "Plus einzeln"], ["partner_basis", "Basis Partner"],
-    ["partner_foerder", "Förderfertig Partner"], ["partner_plus", "Plus Partner"], ["partner_ab", "Partnerpreis ab … Häusern/Monat"], ["lieferzeit", "Lieferzeit"]];
+  const kf = [["basis", "Basis einzeln"], ["foerder", "Komplett einzeln"], ["plus", "Plus einzeln"], ["partner_basis", "Basis Partner"],
+    ["partner_foerder", "Komplett Partner"], ["partner_plus", "Plus Partner"], ["partner_ab", "Partnerpreis ab … Häusern/Monat"], ["lieferzeit", "Lieferzeit"],
+    ["kundenpreis", "Was ein Betrieb seinem Kunden für die Heizlast berechnet (Rechenbeispiel)"]];
   dialog(`<h2>SHK: Preise und Briefvorlagen</h2>
     <p class="hinweis">Die Preise sind der Vorschlag aus dem Business-Plan. Vor dem ersten Brief bitte prüfen. Sie stehen auf dem Infoblatt und in der Mail nach Kontakt.</p>
     <div class="reihe">${kf.map(([x, t]) => `<div class="feld"><label>${t}</label><input id="k_${x}" value="${esc(k[x])}"></div>`).join("")}</div>
     <div class="feld"><label>Angebot zum Ausprobieren ({probe})</label><textarea id="k_probe">${esc(k.probe)}</textarea></div>
-    <p class="hinweis">Platzhalter: {bezug} {frist_satz} {probe} {lieferzeit} {telefon} {mail} {name} {firma} {ort} sowie die Preise ({basis}, {foerder}, {partner_basis} …). {frist_satz} rechnet die Wochen bis zum nächsten Förder-Stichtag selbst aus.</p>
+    <p class="hinweis">Platzhalter: {bezug} {marge_satz} {probe} {lieferzeit} {telefon} {mail} {name} {mein_ort} {firma} {ort} sowie die Preise ({basis}, {foerder}, {partner_basis} …). {marge_satz} rechnet „Kundenpreis minus Basis“ als Beispiel aus. Optional: {frist_satz} (Wochen bis zum nächsten Förder-Stichtag, in den Standardbriefen bewusst nicht drin).</p>
     ${Object.keys(v).map((n, i) => `<h3>${esc(n)}</h3><div class="feld"><label>Betreff</label><input id="vb_${i}" value="${esc(v[n].betreff)}"></div>
-      <div class="feld"><label>Text</label><textarea id="vt_${i}" style="min-height:240px">${esc(v[n].text)}</textarea></div>`).join("")}
+      <div class="feld"><label>Text</label><textarea id="vt_${i}" style="min-height:240px">${esc(v[n].text)}</textarea></div>
+      <div class="feld"><label>P.S. unter der Unterschrift (leer = keins)</label><input id="vp_${i}" value="${esc(v[n].ps || "")}"></div>`).join("")}
     <div class="knoepfe"><button class="btn haupt" id="ok">Speichern</button><button class="btn" id="std">Alles auf Standard</button><button class="btn" id="zu">Abbrechen</button></div>`, (d) => {
     const namen = Object.keys(v);
     $("#ok", d).onclick = async () => {
       const kond = Object.fromEntries([...kf.map(([x]) => x), "probe"].map((x) => [x, $("#k_" + x, d).value.trim()]));
-      const vorl = Object.fromEntries(namen.map((n, i) => [n, { betreff: $("#vb_" + i, d).value, text: $("#vt_" + i, d).value }]));
+      const vorl = Object.fromEntries(namen.map((n, i) => [n, { betreff: $("#vb_" + i, d).value, text: $("#vt_" + i, d).value, ps: $("#vp_" + i, d).value }]));
       await speichere("/einstellungen", "PUT", { shk_konditionen: JSON.stringify(kond), shk_vorlagen: JSON.stringify(vorl) });
       SHK.kond = { ...SHK_KOND_STANDARD, ...kond }; SHK.vorlagen = vorl;
       d.remove(); toast("Gespeichert");
     };
     $("#std", d).onclick = () => {
       [...kf.map(([x]) => x), "probe"].forEach((x) => { $("#k_" + x, d).value = SHK_KOND_STANDARD[x]; });
-      namen.forEach((n, i) => { if (SHK_VORLAGEN_STANDARD[n]) { $("#vb_" + i, d).value = SHK_VORLAGEN_STANDARD[n].betreff; $("#vt_" + i, d).value = SHK_VORLAGEN_STANDARD[n].text; } });
+      namen.forEach((n, i) => { if (SHK_VORLAGEN_STANDARD[n]) { $("#vb_" + i, d).value = SHK_VORLAGEN_STANDARD[n].betreff; $("#vt_" + i, d).value = SHK_VORLAGEN_STANDARD[n].text; $("#vp_" + i, d).value = SHK_VORLAGEN_STANDARD[n].ps || ""; } });
     };
   });
 }

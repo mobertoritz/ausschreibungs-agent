@@ -14,7 +14,7 @@ import { ablaufApi, ABLAUF_SPALTEN } from "../src/ablauf.js";
 import { fehlerStatus, NutzerFehler } from "../src/fehler.js";
 import { firmaLaden, ibanGueltig } from "../src/firma.js";
 import { mahnstufe, nachfassenListe } from "../src/nachfassen.js";
-import { kennzahlen, leistungVon } from "../src/kennzahlen.js";
+import { kennzahlen, leistungVon, monatsTeile } from "../src/kennzahlen.js";
 import { qrCode, epcText } from "../src/qr.js";
 import { belegPdf } from "../src/beleg-pdf.js";
 
@@ -231,6 +231,28 @@ test("Kennzahlen: Umsatz je Leistung, Abschlussquote, Durchlaufzeit, Auftragswer
   assert.equal(k.ku.umsatz_jahr, 1050);
   assert.equal(k.monate.length, 12);
   assert.equal(leistungVon({ marke: "bim", text: "TGA-Planung Heizung LPH 3" }), "TGA");
+});
+
+test("Kennzahlen: Rechnung über mehrere Monate wird nach Leistungsmonat verteilt", async () => {
+  const env = await umgebung();
+  const heute = "2026-12-13";
+  await env.DB.prepare(`INSERT INTO buchungen (id, art, bereich, datum, betrag, status, beschreibung, aufteilung) VALUES
+      ('t1','einnahme','training','2026-03-23',2670.5,'bezahlt','Trainerstunden Januar bis März','{"2026-01":1067,"2026-02":827,"2026-03":776.5}'),
+      ('t2','einnahme','training','2026-11-30',2364.83,'bezahlt','Trainerstunden Oktober bis November','{"2026-10":1325.15,"2026-11":1039.68}'),
+      ('t3','einnahme','training','2025-12-31',1402.5,'bezahlt','Trainerstunden Juli bis Dezember 2025','{"2025-11":270,"2025-12":1132.5}'),
+      ('p1','einnahme','planung','2026-06-19',250,'bezahlt','Heizlastberechnung',''),
+      ('x1','einnahme','planung','2026-09-10',999,'storniert','Heizlastberechnung','')`).run();
+  const k = await kennzahlen(env, heute);
+  const w = (m, l) => (k.umsatz.je_monat.find((x) => x.monat === m).werte[l] || 0);
+  assert.equal(w("2026-01", "Training"), 1067); assert.equal(w("2026-02", "Training"), 827); assert.equal(w("2026-03", "Training"), 776.5);
+  assert.equal(w("2026-10", "Training"), 1325.15); assert.equal(w("2026-11", "Training"), 1039.68);
+  assert.equal(w("2026-12", "Training"), 0, "Dezember-Anteil 2025 liegt außerhalb der letzten 12 Monate");
+  assert.equal(w("2026-06", "Heizlast"), 250, "ohne Aufteilung zählt das Rechnungsdatum");
+  assert.equal(w("2026-09", "Heizlast"), 0, "Stornierte Rechnungen zählen nicht");
+  assert.equal(k.umsatz.gesamt.Training, 5035.33);
+  // Aufteilung brutto erfasst, USt ausgewiesen → anteilig netto
+  assert.deepEqual(monatsTeile({ betrag: 119, ust: 19, aufteilung: '{"2026-01":59.5,"2026-02":59.5}' }), [["2026-01", 50], ["2026-02", 50]]);
+  assert.deepEqual(monatsTeile({ betrag: 100, ust: 0, datum: "2026-05-02", aufteilung: "kaputt" }), [["2026-05", 100]]);
 });
 
 test("Datensicherung: Export ohne Datei-Stücke, Einspielen nur mit Bestätigung", async () => {

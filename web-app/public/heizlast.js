@@ -119,7 +119,8 @@ function hlProjektAnsicht(el) {
         <div id="hl-raeume"></div>
         <div class="knoepfe" style="margin:10px 0 40px"><button class="btn" id="hl-raum-neu">＋ Raum</button></div>
       </div>
-    </div>`;
+    </div>
+    <details class="karte hl-block hl-hf" id="hl-hf"></details>`;
   // Erst speichern, dann zurück (sonst gingen Änderungen der letzten Sekunde verloren)
   $("#hl-zurueck").onclick = async (ev) => { ev.target.disabled = true; try { await hlSpeichernJetzt(); } catch (e) { ev.target.disabled = false; return; } HL.p = null; HL.liste = null; inhalt(); };
   const vg = $("#hl-vorgang"); if (vg) vg.onclick = async () => { await hlSpeichernJetzt(); zeigeVorgang(p.vorgang_id); };
@@ -732,6 +733,7 @@ async function hlRechnen() {
     HL.erg = HL.p.ergebnis;
   }
   hlErgebnis(); hlHinweise(); hlErgebnisseInRaeume();
+  if (typeof hfAktualisieren === "function") hfAktualisieren().catch((e) => console.warn("Heizkörper-Check:", e));
 }
 function hlErgebnis() {
   const e = HL.erg, box = $("#hl-ergebnis"); if (!box || !e) return;

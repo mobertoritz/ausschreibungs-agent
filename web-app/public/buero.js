@@ -153,7 +153,7 @@ async function kennzahlenAnsicht(el) {
   const kuStufe = ku.umsatz_jahr > ku.grenze_laufend ? "rot" : ku.umsatz_jahr > ku.grenze_vorjahr ? "rot" : ku.umsatz_jahr > 0.8 * ku.grenze_vorjahr ? "gelb" : "gruen";
   el.innerHTML = `
     <div class="kacheln">
-      ${kachel(buEurRund(k.umsatz.summe), "Umsatz letzte 12 Monate", "netto, nach Rechnungsdatum")}
+      ${kachel(buEurRund(k.umsatz.summe), "Umsatz letzte 12 Monate", "netto, nach Leistungsmonat")}
       ${kachel(buProzent(t.quote_abschluss), "Abschlussquote", `${t.zusagen} von ${t.angebote} Angeboten zugesagt`)}
       ${kachel(w.mittel == null ? "–" : buEurRund(w.mittel), "Ø Auftragswert", `${w.anzahl} ${w.anzahl === 1 ? w.basis.replace("Rechnungen", "Rechnung").replace("Angebote", "Angebot") : w.basis}`)}
       ${kachel(buTage(d.tage_mittel), "Ø Durchlaufzeit", `Anfrage bis Ergebnis, ${d.anzahl} ${d.anzahl === 1 ? "Auftrag" : "Aufträge"}`)}
@@ -164,7 +164,7 @@ async function kennzahlenAnsicht(el) {
         <div class="kz-balken" role="img" aria-label="Umsatz je Monat der letzten 12 Monate">${balken}</div>
         <div class="kz-legende">${legende}</div></div>
       <div class="karte diagramm"><h3>Anfragen → Angebote → Zusagen</h3>
-        <p class="meta">Letzte 12 Monate. Aussortierte Mails und Nachträge zählen nicht.</p>
+        <p class="meta">Letzte 12 Monate, nach Leistungsmonat (Rechnungen über mehrere Monate laut Aufteilung im Reiter Geld, sonst Rechnungsdatum). Aussortierte Mails und Nachträge zählen nicht.</p>
         <div class="kz-trichter">
           <div><span>Anfragen</span>${stufe(t.anfragen, tMax)}<b>${t.anfragen}</b></div>
           <div><span>Angebote</span>${stufe(t.angebote, tMax)}<b>${t.angebote}</b></div>

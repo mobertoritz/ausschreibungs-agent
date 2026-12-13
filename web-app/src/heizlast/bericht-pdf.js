@@ -8,6 +8,7 @@
 import { Pdf, A4, mm, umbrechen, breite } from "../pdf.js";
 import { MARKEN } from "../beleg-pdf.js";
 import { BAUTEIL_TYPEN, GEGEN, NUTZUNGEN } from "./rechnen.js";
+import { heizflaechenSeiten } from "./heizflaechen-pdf.js";
 
 const GRAU = "#5b6372", TEXT = "#1a1a1a", LINIE = "#c9c9c9", HELL = "#f0f2f5";
 const L = mm(18), R = A4.b - mm(16), BREIT = R - L;
@@ -20,7 +21,7 @@ export const griechisch = (t) => String(t ?? "").replace(/Φ_?/g, "Phi ").replac
  * p = Heizlast-Projekt, e = Ergebnis berechne(), firma = firmaLaden(),
  * plaene = [{ jpeg: Uint8Array, b, h, titel }]
  */
-export function berichtPdf(p, e, { firma = {}, plaene = [], norm } = {}) {
+export function berichtPdf(p, e, { firma = {}, plaene = [], norm, heizflaechen = null } = {}) {
   const M = MARKEN.heizlast;
   const g = e.gebaeude, gd = (p.daten && p.daten.gebaeude) || {};
   const raeume = (p.daten && p.daten.raeume) || [];
@@ -414,6 +415,9 @@ export function berichtPdf(p, e, { firma = {}, plaene = [], norm } = {}) {
     if (notizen.length) { y += 2; absatz("Hinweise: " + notizen.join(" · "), { groesse: 7.3, farbe: GRAU }); }
     absatz("e = Außenluft, u = unbeheizter Raum, b = beheizter Raum / Nachbar, g = Erdreich. Wärmeströme zu gleich warmen Nachbarn entfallen (ΔT = 0).".replace("ΔT", "dT"), { groesse: 7.3, farbe: GRAU });
   });
+
+  // ---------------- H 1/H 2 Heizkörper-Check und Abgleich (wenn erfasst) ----------------
+  if (heizflaechen) heizflaechenSeiten(pdf, p, heizflaechen, { titel });
 
   // ---------------- G 1 Gebäudedaten ----------------
   blattKopf("GEBÄUDEDATEN", "G 1");

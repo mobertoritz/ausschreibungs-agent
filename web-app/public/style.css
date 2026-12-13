@@ -741,3 +741,15 @@ a.btn { text-decoration: none; }
 .pj-ctrl .rot { border-color: var(--rot); background: rgba(220,38,38,.07); }
 @media (max-width: 600px) { .pj-ctrl { grid-template-columns: 1fr 1fr; } }
 .ko-suche { width: 100%; padding: 8px 10px; border: 1px solid var(--rand); border-radius: 8px; background: var(--weiss); color: inherit; margin: 8px 0; font: inherit; }
+
+/* Heizkörper-Check und Abgleich */
+.hf-tab tr.hf-raum td { background: var(--linie); padding-top: 6px; padding-bottom: 6px; }
+.hf-tab td.z, .hf-tab th.z { text-align: right; }
+.hf-tab .hf-mass { white-space: nowrap; }
+.hf-tab input.kurz { width: 58px; }
+.hf-tab select { max-width: 132px; }
+.hl-hf { margin-top: 12px; }
+.hf-st { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 12px; font-weight: 600; }
+.hf-st.ok { background: #dcfce7; color: #166534; }
+.hf-st.knapp { background: #fef3c7; color: #92400e; }
+.hf-st.schlecht { background: var(--rot-hell); color: var(--rot); }
