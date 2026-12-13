@@ -233,7 +233,7 @@ function sortiert(liste) {
 const REITER = [
   ["Arbeit", [["heute", "Übersicht", "home"], ["todos", "To-dos", "check"], ["kalender", "Kalender", "kalender"], ["heizlast", "Heizlast", "flamme"]]],
   ["Akquise", [["anfragen", "Anfragen", "brief"], ["auftraege", "Aufträge", "inbox"], ["pipeline", "Pipeline", "spalten"], ["bueros", "Büros", "gebaeude"]]],
-  ["Büro", [["projekte", "Projekte", "ordner"], ["zeit", "Zeiterfassung", "uhr"], ["geld", "Geld", "euro"]]],
+  ["Büro", [["projekte", "Projekte", "ordner"], ["nachfassen", "Nachfassen", "nachfassen"], ["zeit", "Zeiterfassung", "uhr"], ["geld", "Geld", "euro"], ["kennzahlen", "Kennzahlen", "diagramm"]]],
 ];
 const REITER_NAME = Object.fromEntries(REITER.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
 function render() {
@@ -243,6 +243,7 @@ function render() {
     : k === "todos" && aHeuteZahl() ? `<span class="zahl blau">${aHeuteZahl()}</span>`
     : k === "projekte" && typeof pjOffenZahl === "function" && pjOffenZahl() ? `<span class="zahl blau">${pjOffenZahl()}</span>`
     : k === "anfragen" && typeof anOffenZahl === "function" && anOffenZahl() ? `<span class="zahl">${anOffenZahl()}</span>`
+    : k === "nachfassen" && typeof nachfassenZahl === "function" && nachfassenZahl() ? `<span class="zahl gelb">${nachfassenZahl()}</span>`
     : k === "auftraege" && S.treffer.some((d) => !d.gelesen && !ausgeblendet(d)) ? `<span class="zahl grau">${S.treffer.filter((d) => !d.gelesen && !ausgeblendet(d)).length}</span>` : "";
   const i = window.ICON || {};
   $("#app").innerHTML = `
@@ -256,7 +257,7 @@ function render() {
       <button id="menue" class="ikon" title="Menü">${i.mehr || "⋮"}</button>
     </header>
     <nav class="reiter">
-      <div class="marke"><img src="/icon-192.png" alt=""><div><b>Auftragsmanager</b><small>BIM und CAD</small></div></div>
+      <div class="marke"><img src="/icon-192.png" alt=""><div><b>Auftragsmanager</b><small>Heizlast · BIM und CAD</small></div></div>
       ${REITER.map(([g, l]) => `<div class="r-gruppe">${g}</div>` + l.map(([k, t, ic]) =>
         `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${i[ic] || ""}<span class="r-text">${t}</span>${zahl(k)}</button>`).join("")).join("")}
       <div class="r-fuss">
@@ -264,7 +265,7 @@ function render() {
         <button id="tasten" title="Tastenkürzel (?)">${i.tastatur || "⌨"}<span class="r-text">Tastenkürzel</span></button>
       </div>
     </nav>
-    ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "projekte", "heizlast"].includes(S.reiter) ? "" : `
+    ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "projekte", "heizlast", "nachfassen", "kennzahlen"].includes(S.reiter) ? "" : `
     <div class="filter">
       <input type="search" id="suche" placeholder="Liste filtern …" value="${esc(S.suche)}">
       ${S.reiter === "auftraege" ? `<select id="ansicht">${ANSICHTEN.map((a) => `<option ${a === S.ansicht ? "selected" : ""}>${a}</option>`).join("")}</select>
@@ -301,6 +302,8 @@ function inhalt() {
   else if (S.reiter === "anfragen") anfragen(el);
   else if (S.reiter === "projekte") projekte(el);
   else if (S.reiter === "heizlast") heizlast(el);
+  else if (S.reiter === "nachfassen") nachfassen(el);
+  else if (S.reiter === "kennzahlen") kennzahlenAnsicht(el);
   else bueros(el);
 }
 
@@ -314,7 +317,9 @@ function heuteHtml() {
     return m ? Math.round((h - new Date(+m[3], +m[2] - 1, +m[1])) / 864e5) : 0;
   };
   const gHeute = (typeof K !== "undefined" ? kGoogleTermine() : []).filter((x) => x.tag === iso(h));
+  const gs = heuteGeschaeft();
   const bereiche = [
+    ...gs.bereiche,
     ...(gHeute.length ? [["Termine heute (Google Kalender)", gHeute.sort((a, b) => String(a.zeit || "").localeCompare(b.zeit || "")), "g"]] : []),
     ["To-dos für heute", aOffen().filter((a) => aFaellig(a) && aFaellig(a) <= h)
       .sort((a, b) => a.prioritaet - b.prioritaet), "t"],
@@ -331,6 +336,7 @@ function heuteHtml() {
   const summe = (l) => l.reduce((s, d) => s + (alsEuro(d.auftragswert) || 0), 0);
   const monat = iso(h).slice(0, 7);
   const kacheln = [
+    ...gs.kacheln,
     ["Neue Zuschläge", S.treffer.filter((d) => !d.gelesen && d.art === "Zuschlag").length, "Zuschläge"],
     ["Neue Stellenanzeigen", S.treffer.filter((d) => !d.gelesen && d.art === "Stellenanzeige").length, "Stellenanzeigen"],
     ["Fristen ≤ 7 Tage", offen.filter((d) => d.fristbald).length, "Frist in 7 Tagen", true],
@@ -356,10 +362,12 @@ function heuteHtml() {
   const gruss = std < 11 ? "Guten Morgen" : std < 18 ? "Hallo" : "Guten Abend";
   const name = String(S.einst.sig_name || "").split(" ")[0];
   return `<div class="h-kopf"><h2>${gruss}${name ? ", " + esc(name) : ""}</h2><span class="meta">${wt}</span></div>
-    <div class="kacheln">${kacheln.map(([t, z, a, rot, r]) => `<div class="kachel ${rot && z ? "rot" : ""}" ${a ? `data-a="${a}"` : ""} ${r ? `data-r="${r}"` : ""}><b>${z}</b><span>${t}</span></div>`).join("")}</div>
+    <div class="kacheln">${kacheln.map(([t, z, a, rot, r, extra]) => `<div class="kachel ${rot && z ? "rot" : ""}" ${a ? `data-a="${a}"` : ""} ${r ? `data-r="${r}"` : ""} ${extra || ""}><b>${z}</b><span>${t}</span></div>`).join("")}</div>
     <div class="bereiche">${bereiche.map(([t, l, art]) => `<div class="karte bereich"><h3>${t} (${l.length})</h3>
       ${l.length ? l.slice(0, 8).map((x) => art === "g" ? `<div class="zeile" data-g="1">${esc(x.text)} <span class="meta">${x.zeit ? "" : "· ganztägig"}</span></div>` : art === "t"
         ? `<div class="zeile" data-todo="1">${esc(x.titel)} <span class="meta">${x.projekt ? "· # " + esc(x.projekt) : ""}${aFaellig(x) < h ? " · überfällig" : ""}</span></div>`
+        : art === "h" ? `<div class="zeile" data-hl="${esc(x.id)}">${esc(x.name || "Heizlast-Projekt")} <span class="meta">· ${esc(x.phaseText)}</span></div>`
+        : art === "v" ? `<div class="zeile" data-v="${esc(x.v.id)}">${esc(x.text)} <span class="meta">· ${esc(x.meta)}</span></div>`
         : art === "a"
         ? `<div class="zeile" data-t="${esc(x.id)}">${esc(x.titel)} <span class="meta">· ${esc(x.auftraggeber || "")}${x.frist_d && t.startsWith("Fristen") ? " · Frist " + de(x.frist_d) : x.wv_d ? " · WV " + de(x.wv_d) : " · " + esc(x.status)}</span></div>`
         : `<div class="zeile" data-b="${esc(x.id)}">${esc(x.name)} <span class="meta">· ${esc(x.status)} · WV ${de(x.wv_d)}</span></div>`).join("")
@@ -373,8 +381,51 @@ function heuteBinden() {
   document.querySelectorAll(".zeile[data-t]").forEach((z) => z.onclick = () => zeigeTreffer(z.dataset.t));
   document.querySelectorAll(".zeile[data-b]").forEach((z) => z.onclick = () => zeigeBuero(z.dataset.b));
   document.querySelectorAll(".zeile[data-g]").forEach((z) => z.onclick = () => geheZu("kalender"));
+  document.querySelectorAll(".zeile[data-hl]").forEach((z) => z.onclick = () => heizlastOeffnen(z.dataset.hl));
+  document.querySelectorAll(".zeile[data-v]").forEach((z) => z.onclick = () => zeigeVorgang(z.dataset.v));
+  document.querySelectorAll(".kachel[data-pjf]").forEach((k) => k.onclick = () => { PJ.filter = k.dataset.pjf; PJ.seite = "Alle"; PJ.aktuell = null; geheZu("projekte"); });
+  document.querySelectorAll(".kachel[data-hlk]").forEach((k) => k.onclick = () => geheZu("heizlast"));
+  // Heizlast-Projekte, Angebote und Nachfassen nachladen, falls noch nicht da (dann Übersicht neu zeichnen)
+  const fehlt = [];
+  if (typeof HL !== "undefined" && !HL.liste && !heuteBinden.hl) { heuteBinden.hl = 1; fehlt.push(hlLaden().catch(() => {})); }
+  if (typeof PJ !== "undefined" && !PJ.liste && !heuteBinden.pj) { heuteBinden.pj = 1; fehlt.push(projekteLaden().catch(() => {})); }
+  if (typeof BU !== "undefined" && !BU.nachfassen && !heuteBinden.nf) { heuteBinden.nf = 1; fehlt.push(nachfassenLaden().catch(() => {})); }
+  if (fehlt.length) Promise.all(fehlt).then(() => { if (S.reiter === "heute" && !$(".dialog-hg") && !$(".palette-hg")) render(); });
   document.querySelectorAll(".zeile[data-todo]").forEach((z) => z.onclick = () => { S.reiter = "todos"; S.aAnsicht = "heute"; localStorage.setItem("reiter", "todos"); render(); });
 }
+// Übersicht: Heizlast (Kerngeschäft), offene Angebote und unbezahlte Rechnungen
+const HL_PHASE_TEXT = { unterlagen_fehlen: "Unterlagen fehlen", dateien_laden: "Anhänge werden geladen", bereit: "Bereit zum Auslesen", ergebnis_pruefen: "Ergebnis prüfen", abgeschlossen: "Ergebnis gesendet" };
+function heuteGeschaeft() {
+  const kacheln = [], bereiche = [];
+  if (typeof HL !== "undefined" && HL.liste) {
+    const offen = HL.liste.filter((p) => !["Abgeschlossen", "Archiv", "Geliefert"].includes(p.status) && p.phase !== "abgeschlossen");
+    const phase = (p) => HL_PHASE_TEXT[p.phase] || p.status || "Erfassung";
+    const prio = { ergebnis_pruefen: 0, bereit: 1, dateien_laden: 2, unterlagen_fehlen: 3 };
+    const l = offen.map((p) => ({ ...p, phaseText: phase(p) })).sort((a, b) => (prio[a.phase] ?? 1.5) - (prio[b.phase] ?? 1.5));
+    const zaehl = {};
+    for (const p of l) zaehl[p.phaseText] = (zaehl[p.phaseText] || 0) + 1;
+    const pruefen = offen.filter((p) => p.phase === "ergebnis_pruefen" || p.status === "Prüfen").length;
+    kacheln.push(["Heizlast offen", offen.length, "", pruefen > 0, "", `data-hlk="1" title="${esc(Object.entries(zaehl).map(([k, n]) => n + " " + k).join(", "))}"`]);
+    bereiche.push([`Heizlast-Projekte${Object.keys(zaehl).length ? " · " + Object.entries(zaehl).map(([k, n]) => `${n} ${k}`).join(" · ") : ""}`, l, "h"]);
+  }
+  if (typeof PJ !== "undefined" && PJ.liste) {
+    const summe = (pos) => (pos || []).reduce((s, p) => s + (Number(p.menge) || 0) * (Number(p.preis) || 0), 0);
+    const angebote = PJ.liste.filter((v) => ["Angebot in Arbeit", "Angebot gesendet"].includes(v.status));
+    const rechnungen = PJ.liste.filter((v) => v.status === "Rechnung gestellt");
+    const ueber = rechnungen.filter((v) => v.rechnung.faellig && datum(v.rechnung.faellig) < heute());
+    kacheln.push(["Angebote offen", angebote.length, "", false, "", `data-pjf="Angebote"`]);
+    kacheln.push(["Rechnungen unbezahlt", rechnungen.length ? `${rechnungen.length} · ${euro(rechnungen.reduce((s, v) => s + summe(v.rechnung.positionen), 0)) || "0 €"}` : 0, "", ueber.length > 0, "", `data-pjf="Rechnung offen"`]);
+    const zeile = (v, meta) => ({ v, text: `${v.angebot.nummer || ""} ${v.kunde.firma || v.kunde.name || v.titel}`.trim(), meta });
+    if (angebote.length || rechnungen.length) bereiche.push(["Offene Angebote und Rechnungen", [
+      ...ueber.map((v) => zeile(v, `Rechnung ${v.rechnung.nummer} überfällig seit ${de(datum(v.rechnung.faellig))}`)),
+      ...rechnungen.filter((v) => !ueber.includes(v)).map((v) => zeile(v, `Rechnung ${v.rechnung.nummer} · ${euro(summe(v.rechnung.positionen))}`)),
+      ...angebote.map((v) => zeile(v, `${v.status === "Angebot gesendet" ? "gesendet" : "Entwurf, noch nicht gesendet"} · ${euro(summe(v.angebot.positionen)) || "ohne Preis"}`)),
+    ], "v"]);
+  }
+  if (typeof BU !== "undefined" && BU.nachfassen && BU.nachfassen.anzahl) kacheln.push(["Nachfassen", BU.nachfassen.anzahl, "", false, "nachfassen"]);
+  return { kacheln, bereiche };
+}
+function zeigeVorgang(id) { PJ.aktuell = id; PJ.filter = "Alle"; PJ.seite = "Alle"; detailVerlauf(); geheZu("projekte"); }
 function zeigeTreffer(id) { S.ansicht = "Alle"; S.suche = ""; S.reiter = "auftraege"; S.aktuell = id; detailVerlauf(); render(); }
 function zeigeBuero(id) { S.bStatus = "Alle"; S.suche = ""; S.reiter = "bueros"; S.bAktuell = id; detailVerlauf(); render(); }
 
@@ -912,6 +963,7 @@ function eigenerAuftrag() {
   });
 }
 function einstellungen() {
+  if (typeof firmaDialog === "function") return firmaDialog(); // eine Stelle für Firma, Absender, Bank (public/buero.js)
   const f = [["standort_plz", "Dein Standort (PLZ, für Umkreis und Entfernung)"], ["sig_name", "Dein Name"], ["sig_firma", "Firmenname"],
     ["sig_strasse", "Straße und Hausnummer (Briefabsender)"], ["sig_ort", "PLZ und Ort (Briefabsender)"], ["sig_tel", "Telefon"],
     ["sig_mail", "E-Mail"], ["sig_web", "Website"]];
@@ -985,6 +1037,7 @@ function zeigeLogin(fehler = "") {
 }
 
 async function start() {
+  try { const z = await api("/sitzung"); if (z && z.angemeldet === false) return zeigeLogin(); } catch (e) { /* älterer Server: weiter wie bisher */ }
   try { await laden(); }
   catch (e) { if (!/anmelden/i.test(e.message)) $("#app").innerHTML = `<p class="laden">Fehler: ${esc(e.message)}</p>`; return; }
   render();

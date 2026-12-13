@@ -79,8 +79,29 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 | DELETE | /api/vorgang/{id} | nur ohne festgeschriebene Rechnung |
 | GET | /api/vorgang/{id}/pdf?art=angebot\|rechnung[&download=1] | PDF |
 | GET | /api/vorgang/{id}/mail?art=… | Vorschlag für die Begleitmail |
-| POST | /api/vorgang/{id}/senden | `{art, an, betreff, text}` Mail mit PDF über das Postfach der Website (nur auf Knopfdruck) |
-| POST | /api/vorgang/{id}/zusage | `{frist, todo, drive}` Projektnummer JJJJ-NNN, To-do, Pipeline, Drive + Projektliste |
+| POST | /api/vorgang/{id}/senden | `{art, an, betreff, text, zweck?, stufe?}` Mail mit PDF über das Postfach der Website (nur auf Knopfdruck). `zweck`: nachfassen, erinnerung (Stufe 1–3), bewertung (ohne Anhang) |
+| PUT | /api/vorgang/{id} `{als_gesendet: "angebot"\|"rechnung"}` | im Mailprogramm gesendet markieren |
+| POST | /api/vorgang/{id}/zusage | `{frist, todo, drive, heizlast?}` Projektnummer JJJJ-NNN, To-do, Pipeline, Drive + Projektliste; bei heizlast-profi.de Heizlast-Projekt anlegen/verknüpfen → `heizlast_id` |
+| POST | /api/vorgang/{id}/heizlast-projekt | Heizlast-Projekt anlegen oder vorhandenes (gleiche Anfrage) verknüpfen |
+| GET | /api/vorgang/{id}/bewertung | Entwurf „Bitte um Bewertung“ (Link aus Einstellung `bewertung_link`) |
 | POST | /api/vorgang/{id}/festschreiben | `{rechnung}` Nummer RE-JJJJ-NNN, Buchung im Reiter Geld, Zeiten abgerechnet |
 
 Google: `web-app/google/projektablage.gs` als Web-App im Konto von Mo (an die Projektliste gebunden), Einstellungen `google_hook_url` und `google_hook_token`.
+
+## Büro (src/ablauf.js)
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | /api/sitzung | `{angemeldet}` immer 200 (App-Start) |
+| POST | /api/anfragen/{id}/heizlast-projekt | Heizlast-Projekt aus einer Anfrage (auch manuell eingefügt) |
+| GET/PUT | /api/firma | Firmen- und Absenderdaten, eine Stelle (Einstellung `firma`, gespiegelt nach `sig_*`, `beleg_absender`) |
+| GET | /api/kennzahlen | Umsatz je Leistung/Monat, Anfragen → Angebote → Zusagen, Durchlaufzeit, Auftragswert, KU-Grenze |
+| GET | /api/nachfassen | Angebote ohne Antwort > 5 Tage, überfällige Rechnungen mit Mahnstufe, Bewertungen |
+| POST | /api/nachfassen/entwurf | `{art, id, stufe?}` nur Entwurf, nichts wird gesendet |
+| GET | /api/sicherung | alle Tabellen als JSON (ohne `heizlast_teile`) |
+| POST | /api/sicherung | `{sicherung, bestaetigt: true}` einspielen (überschreibt gleiche IDs, löscht nichts) |
+
+Verknüpfung Projekt ↔ Heizlast: Spalte `heizlast_projekte.vorgang_id` (wird von PUT /api/heizlast/{id} nicht überschrieben)
+und zur Anzeige `heizlast_projekte.daten.vorgang = {id, angebot_nr, projekt_nr, titel}`.
+
+Fehler: Eingabe- und Prüffehler antworten mit 400 (404 nicht gefunden, 409 Zustand), Programmfehler mit 500 (src/fehler.js).

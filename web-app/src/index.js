@@ -10,8 +10,11 @@ import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
 import { connect } from "cloudflare:sockets";
 import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, eingerichtetePostfaecher } from "./anfragen.js";
 import { VORGANG_SCHEMA, vorgaengeApi } from "./vorgaenge.js";
-import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi, agentSchritt } from "./agent.js";
+import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi, agentSchritt, planEingegangen } from "./agent.js";
+import { DRIVE_SCHEMA, scriptAngemeldet, driveScriptApi, driveAppApi } from "./drive.js";
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
+import { fehlerStatus } from "./fehler.js";
+import { ABLAUF_SPALTEN, ablaufApi } from "./ablauf.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
 const SITZUNG_TAGE = 120;
@@ -49,6 +52,8 @@ const SCHEMA = [
   // Heizlast-Projekte: Grundriss → KI-Erfassung → Prüfung → Rechnung (src/heizlast/)
   ...HEIZLAST_SCHEMA,
   ...AGENT_SCHEMA,
+  // Google-Drive-Ablage der Heizlast-Projekte (src/drive.js, Gegenstück: google/projektablage.gs)
+  ...DRIVE_SCHEMA,
 ];
 let schemaFertig = false;
 
@@ -69,7 +74,9 @@ export default {
       await schema(env);
       return await api(request, env, url);
     } catch (e) {
-      return json({ fehler: String((e && e.message) || e) }, 500);
+      const st = fehlerStatus(e);
+      if (st >= 500) console.log("Fehler:", url.pathname, (e && e.stack) || e);
+      return json({ fehler: String((e && e.message) || e) }, st);
     }
   },
 
@@ -100,7 +107,7 @@ async function schema(env) {
   // Nachträglich ergänzte Spalten (bei bestehender Datenbank); Fehler = Spalte gibt es schon
   for (const sql of ["ALTER TABLE buchungen ADD COLUMN aufteilung TEXT DEFAULT ''",
     "ALTER TABLE anfragen ADD COLUMN freigabe_code TEXT DEFAULT ''",
-    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'", ...AGENT_SPALTEN]) {
+    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'", ...AGENT_SPALTEN, ...ABLAUF_SPALTEN]) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* schon vorhanden */ }
   }
   schemaFertig = true;
@@ -116,16 +123,32 @@ async function api(request, env, url) {
   if (pfad === "/login" && m === "POST") return login(request, env);
   if (pfad === "/logout" && m === "POST") return json({ ok: true }, 200, { "Set-Cookie": cookie("", 0) });
 
+  // Google Apps Script (Drive-Abgleich) meldet sich mit eigenem Schlüssel an, nur für /api/drive/…
+  if (pfad.startsWith("/drive/") && request.headers.get("x-ablage-token")) {
+    if (!(await scriptAngemeldet(request, env))) return json({ fehler: "Schlüssel falsch" }, 401);
+    const b = m === "GET" ? {} : await request.json().catch(() => ({}));
+    const d = await driveScriptApi(env, pfad, m, b, { neuerPlan: (pid) => planEingegangen(env, pid) });
+    return d ? json(d) : json({ fehler: "unbekannt" }, 404);
+  }
+
+  // Beim App-Start: angemeldet? (immer 200, damit die Konsole ohne Sitzung sauber bleibt)
+  if (pfad === "/sitzung" && m === "GET") return json({ angemeldet: await angemeldet(request, env) });
   if (!(await angemeldet(request, env))) return json({ fehler: "nicht angemeldet" }, 401);
   const body = m === "GET" || m === "DELETE" ? null : await request.json().catch(() => ({}));
 
   if (pfad === "/alles" && m === "GET") return json(await alles(env));
+  { const z = await ablaufApi(env, pfad, m, body); if (z instanceof Response) return z; if (z) return json(z); }
   if (pfad === "/treffer/holen" && m === "POST") return json(await trefferHolen(env));
   if (pfad === "/treffer/ki" && m === "POST") return json(await kiNachholen(env, 15));
 
   if (pfad.startsWith("/agent")) {
     const a = await agentApi(env, connect, pfad, m, body || {});
     if (a) return json(a);
+  }
+
+  if (pfad.startsWith("/drive/")) {
+    const d = await driveAppApi(env, pfad, m);
+    if (d) return json(d);
   }
 
   if (pfad.startsWith("/heizlast")) {

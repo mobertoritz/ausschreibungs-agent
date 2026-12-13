@@ -162,10 +162,12 @@ function anDetail() {
         ${AN.postfach.freigabe_an && !gesendet ? `<button class="btn" id="an-freigabe" title="Entwurf an ${esc(AN.postfach.freigabe_an)} mailen, Antwort mit SENDEN schickt ihn ab">Zur Freigabe mailen</button>` : ""}
         <button class="btn" id="an-pruefen" title="KI prüft die Anfrage mit den aktuellen Regeln neu">Neu prüfen</button>
       </div>
+      ${pfA.eingerichtet ? "" : `<p class="meta">„Freigeben und senden“ geht, sobald das Postfach ${esc(AN_SEITE[seite])} verbunden ist. Bis dahin: „Im Mailprogramm öffnen“.</p>`}
     </div>
 
     <div class="knoepfe">
-      ${a.projekt_id ? `<button class="btn haupt" id="an-projekt">🤖 Heizlast-Projekt öffnen</button>` : ""}
+      ${a.projekt_id ? `<button class="btn haupt" id="an-projekt">🔥 Heizlast-Projekt öffnen</button>`
+        : seite === "heizlast" && a.status !== "Aussortiert" ? `<button class="btn haupt" id="an-hl-neu" title="Projekt im Reiter Heizlast anlegen, Angaben aus der Anfrage übernehmen">🔥 Heizlast-Projekt anlegen</button>` : ""}
       <button class="btn" id="an-auftrag">Als Auftrag übernehmen</button>
       ${a.status === "Erledigt" || a.status === "Aussortiert" || a.status === "Passt nicht"
         ? `<button class="btn" id="an-oeffnen">Wieder öffnen</button>`
@@ -200,7 +202,19 @@ function anDetail() {
       toast(r.ok ? `Entwurf an ${AN.postfach.freigabe_an} gemailt. Antworte dort mit SENDEN.` : "Nicht gemailt: " + (r.grund || ""), 5000);
     } finally { await neuLaden(); }
   };
-  if ($("#an-projekt")) $("#an-projekt").onclick = async () => { geheZu("heizlast"); if (typeof hlOeffnen === "function") { if (!HL.liste) await hlLaden(); await hlOeffnen(a.projekt_id); } };
+  if ($("#an-projekt")) $("#an-projekt").onclick = () => heizlastOeffnen(a.projekt_id);
+  const hlNeu = $("#an-hl-neu");
+  if (hlNeu) hlNeu.onclick = async () => {
+    hlNeu.disabled = true; hlNeu.textContent = "Lege an …";
+    try {
+      const r = await speichere("/anfragen/" + encodeURIComponent(a.id) + "/heizlast-projekt", "POST", {});
+      a.projekt_id = r.id;
+      if (typeof HL !== "undefined") HL.liste = null;
+      if (typeof PJ !== "undefined") PJ.liste = null;
+      toast(r.neu ? "Heizlast-Projekt angelegt. Baujahr und Ort sind übernommen." : "Das Heizlast-Projekt gab es schon.", 4000);
+      await heizlastOeffnen(r.id);
+    } catch (e) { hlNeu.disabled = false; hlNeu.textContent = "🔥 Heizlast-Projekt anlegen"; }
+  };
   $("#an-notiz").onchange = (e) => speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { notiz: e.target.value }).then(() => { a.notiz = e.target.value; });
   $("#an-pruefen").onclick = async (e) => {
     if (a.entwurf_text && !confirm("Neu prüfen ersetzt den jetzigen Entwurf. Weiter?")) return;
@@ -324,6 +338,7 @@ async function anRegelnDialog(k) {
     <div class="feld"><label>Entwürfe zur Freigabe mailen an (leer = nur in der App freigeben, gilt für beide Websites)</label><input id="r-freigabe" type="email" value="${esc(AN.postfach.freigabe_an || "")}"></div>
     <div class="feld"><label>Absendername in der Mail (z. B. „${k === "bim" ? "BIM und CAD · Moritz Eisbach" : "Heizlast-Profi · Moritz …"}“)</label><input id="r-absender" value="${esc(q.absender_name || "")}"></div>
     ${felder.map(feld).join("")}
+    <p class="meta">Platzhalter in der Signatur wie {sig_name}, {sig_tel}, {sig_mail} kommen aus ⋮ → Einstellungen → Firma und Absender (eine Stelle für alle Absenderdaten).</p>
     ${k === "heizlast" ? `<p class="meta">Die KI-Prüfungen pro Tag gelten für beide Websites zusammen.</p>` : ""}
     <div class="knoepfe"><button class="btn haupt" id="r-ok">Speichern</button><button class="btn" id="r-standard">Auf Standard zurücksetzen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
     $("#r-ok", hg).onclick = async () => {

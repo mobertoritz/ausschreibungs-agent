@@ -10,6 +10,9 @@ import { grundrissAuslesenFrei, FREIE_MODELLE, FREI_STANDARD } from "./erfassen-
 import { bewerten } from "./vision-test.js";
 import { BEISPIEL_ERFASSUNG, BEISPIEL_GEBAEUDE } from "./beispiel.js";
 import { xlsx } from "./xlsx.js";
+import { berichtPdf, jpegAusBase64 } from "./bericht-pdf.js";
+import { dxf, ifc, csv, cp1252 } from "./austausch.js";
+import { firmaLaden } from "../firma.js";
 
 export const HEIZLAST_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS heizlast_projekte (id TEXT PRIMARY KEY, name TEXT DEFAULT '', kunde TEXT DEFAULT '',
@@ -175,6 +178,16 @@ export async function heizlastApi(env, pfad, m, body) {
       env.DB.prepare("DELETE FROM heizlast_dateien WHERE projekt_id=?").bind(id),
       env.DB.prepare("DELETE FROM heizlast_projekte WHERE id=?").bind(id),
     ]);
+    // Ablage-Anhänge und Drive-Zuordnung entfernen (der Ordner in Google Drive bleibt, gelöscht wird dort nie etwas)
+    try {
+      const ab = (await env.DB.prepare("SELECT id FROM ablage_dateien WHERE projekt_id IN (?, ?)").bind(id, "vorschau:" + id).all()).results;
+      await env.DB.batch([
+        ...ab.map((d) => env.DB.prepare("DELETE FROM heizlast_teile WHERE datei_id=?").bind(d.id)),
+        env.DB.prepare("DELETE FROM ablage_dateien WHERE projekt_id IN (?, ?)").bind(id, "vorschau:" + id),
+        env.DB.prepare("DELETE FROM drive_dateien WHERE projekt_id=?").bind(id),
+        env.DB.prepare("DELETE FROM drive_ordner WHERE projekt_id=?").bind(id),
+      ]);
+    } catch (e) { /* Tabellen gibt es erst mit der Drive-Ablage */ }
     return { ok: true };
   }
   if (aktion === "datei" && m === "POST") {
@@ -199,7 +212,8 @@ export async function heizlastApi(env, pfad, m, body) {
   }
   if (aktion === "beispiel" && m === "POST") {
     const p = await projektLaden(env, id);
-    p.daten.gebaeude = { ...structuredClone(BEISPIEL_GEBAEUDE), ...(body.gebaeude_behalten ? p.daten.gebaeude : {}) };
+    const alt = p.daten.gebaeude || {};
+    p.daten.gebaeude = { ...structuredClone(BEISPIEL_GEBAEUDE), ...(body.gebaeude_behalten ? alt : {}), ...(alt.baujahr ? { baujahr: alt.baujahr } : {}) }; // Baujahr aus der Anfrage behalten
     return uebernehmen(env, p, BEISPIEL_ERFASSUNG, { modell: "Beispiel (ohne KI)", dateien: [] });
   }
   if (aktion === "rechnen" && m === "POST") {
@@ -207,14 +221,47 @@ export async function heizlastApi(env, pfad, m, body) {
     const ergebnis = rechnenUndSpeichern(p, await eigeneParameter(env));
     return projektSpeichern(env, id, { ergebnis, status: p.status === "Erfassung" ? "Berechnet" : p.status });
   }
+  // Kundenbericht als PDF; POST mit { plaene: [{ daten: JPEG-Base64, titel }] } bettet Grundrisse mit Raum-Heizlasten ein
+  if (aktion === "bericht" && (m === "GET" || m === "POST")) {
+    const x = await berichtDatei(env, id, (body && body.plaene) || []);
+    return new Response(x.bytes, { headers: { "content-type": "application/pdf",
+      "content-disposition": `${m === "GET" ? "inline" : "attachment"}; filename="${encodeURIComponent(x.name)}"; filename*=UTF-8''${encodeURIComponent(x.name)}`, "cache-control": "no-store" } });
+  }
+  // Austauschformate für CAD und Rohrnetz-Programme
+  if (["dxf", "ifc", "csv"].includes(aktion) && m === "GET") {
+    const x = await austauschDatei(env, id, aktion);
+    return new Response(x.bytes, { headers: { "content-type": x.typ,
+      "content-disposition": `attachment; filename="${dateiName(x.name)}"; filename*=UTF-8''${encodeURIComponent(x.name)}`, "cache-control": "no-store" } });
+  }
   if (aktion === "excel" && m === "GET") {
     const x = await excelDatei(env, id);
     return new Response(x.bytes, { headers: {
       "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "content-disposition": `attachment; filename="${x.name}"`,
+      "content-disposition": `attachment; filename="${dateiName(x.name)}"; filename*=UTF-8''${encodeURIComponent(x.name)}`,
       "cache-control": "no-store" } });
   }
   return null;
+}
+
+const dateiName = (t) => String(t).replace(/[^\w .-]/g, "_");
+const projektDateiName = (p) => String(p.name || "Projekt").replace(/[^\w äöüÄÖÜß.-]/g, "_").slice(0, 80);
+export async function berichtDatei(env, id, plaene = []) {
+  const p = await projektLaden(env, id);
+  const e = rechnenUndSpeichern(p, await eigeneParameter(env));
+  const bilder = (Array.isArray(plaene) ? plaene : []).slice(0, 8).map((x) => ({ ...jpegAusBase64(x.daten), titel: String(x.titel || "Grundriss").slice(0, 120) }));
+  return { name: `Heizlast ${projektDateiName(p)}.pdf`, bytes: berichtPdf(p, e, { firma: await firmaLaden(env), plaene: bilder }) };
+}
+export async function austauschDatei(env, id, art) {
+  const p = await projektLaden(env, id);
+  const e = rechnenUndSpeichern(p, await eigeneParameter(env));
+  const firma = await firmaLaden(env);
+  const projekt = { id: p.id, name: p.name, gebaeude: p.daten.gebaeude || {}, raeume: p.daten.raeume || [], zeichnungen: p.daten.zeichnungen || [] };
+  const meta = { id: p.id, projekt: p.name, adresse: p.adresse, autor: firma.name, firma: firma.firma || "heizlast-profi.de", absender: [firma.name, "heizlast-profi.de"].filter(Boolean).join(" · "),
+    norm: "Raumweise Heizlast " + ((e.parameter && e.parameter._norm) || "nach DIN EN 12831 mit Beiblatt 1"), zeit: e.zeit };
+  const n = `Heizlast ${projektDateiName(p)}`;
+  if (art === "dxf") return { name: n + ".dxf", typ: "application/dxf", bytes: cp1252(dxf(projekt, e, meta)) };
+  if (art === "ifc") return { name: n + ".ifc", typ: "application/x-step", bytes: new TextEncoder().encode(ifc(projekt, e, meta)) };
+  return { name: n + " Raumliste.csv", typ: "text/csv; charset=utf-8", bytes: new TextEncoder().encode(csv(projekt, e)) };
 }
 
 // Für den Projekt-Agenten (src/agent.js)
