@@ -96,7 +96,7 @@ export async function nachfassenEntwurf(env, { art, id, stufe }, heute = heuteIS
   const sig = await signatur(env, v.marke);
   const gruss = anrede(v.kunde);
   const postfach_ok = postfachEingerichtet(env, v.marke === "bim" ? "bim" : "heizlast");
-  const basis = { art, an: v.kunde.mail || "", postfach_ok, senden_moeglich: true, vorgang_id: v.id };
+  const basis = { art, an: v.kunde.mail || "", postfach_ok, senden_moeglich: true, vorgang_id: v.id, marke: v.marke };
   if (art === "angebot") {
     const a = v.angebot;
     if (!a.nummer) throw new NutzerFehler("Zu diesem Projekt gibt es kein Angebot.");
@@ -112,21 +112,21 @@ export async function nachfassenEntwurf(env, { art, id, stufe }, heute = heuteIS
     const s = Math.min(3, Math.max(1, Number(stufe) || mahnstufe(tageZwischen(b.faellig || heute, heute), l ? l.stufe : 0)));
     return { ...basis, beleg: "rechnung", zweck: "erinnerung", stufe: s,
       betreff: `${s === 3 ? "Mahnung" : s === 2 ? "Zweite Zahlungserinnerung" : "Zahlungserinnerung"}: Rechnung ${b.nummer}`,
-      text: rechnungText({ anrede: gruss, nummer: b.nummer, datum: b.datum, betrag: summe(b.positionen), faellig: b.faellig, stufe: s, heute, sig, anhang: true }) };
+      text: rechnungText({ anrede: gruss, nummer: b.nummer, datum: b.datum, betrag: summe(b.positionen), faellig: b.faellig, stufe: s, heute, sig, anhang: true, vorher: (b.erinnerungen || []).length }) };
   }
   if (art === "bewertung") return bewertungEntwurf(env, v, { ...basis, sig, gruss });
   throw new NutzerFehler("Unbekannte Art.");
 }
 
-function rechnungText({ anrede: gruss, nummer, datum, betrag, faellig, stufe, heute, sig, anhang }) {
+function rechnungText({ anrede: gruss, nummer, datum, betrag, faellig, stufe, heute, sig, anhang, vorher = 0 }) {
   const frist = datumDE(plusTage(heute, 7));
   const kopf = `meine Rechnung ${nummer}${datum ? " vom " + datumDE(datum) : ""} über ${euro(betrag)}${faellig ? ` war am ${datumDE(faellig)} fällig` : " ist noch offen"}.`;
   const nochmal = anhang ? " Die Rechnung hänge ich noch einmal an." : "";
   const schon = "Falls Sie schon überwiesen haben, betrachten Sie diese Mail bitte als gegenstandslos.";
-  if (stufe >= 3) return `${gruss}\n\n${kopf} Trotz meiner Erinnerungen habe ich bisher keinen Zahlungseingang gesehen.\n\n`
+  if (stufe >= 3) return `${gruss}\n\n${kopf} ${vorher ? "Trotz meiner Erinnerung" + (vorher > 1 ? "en" : "") + " habe ich" : "Ich habe"} bisher keinen Zahlungseingang gesehen.\n\n`
     + `Bitte überweisen Sie den offenen Betrag von ${euro(betrag)} bis spätestens ${frist} unter Angabe der Rechnungsnummer ${nummer}.${nochmal} `
     + `Geht bis dahin keine Zahlung ein, muss ich weitere Schritte prüfen. Gibt es ein Problem mit der Rechnung, melden Sie sich bitte kurz bei mir.\n\n${schon}\n\n${sig}`;
-  if (stufe === 2) return `${gruss}\n\n${kopf} Auf meine erste Erinnerung habe ich noch keinen Zahlungseingang gesehen.\n\n`
+  if (stufe === 2) return `${gruss}\n\n${kopf} ${vorher ? "Auf meine Erinnerung habe ich" : "Ich habe"} noch keinen Zahlungseingang gesehen.\n\n`
     + `Bitte überweisen Sie den Betrag bis ${frist} unter Angabe der Rechnungsnummer ${nummer}.${nochmal}\n\n${schon}\n\n${sig}`;
   return `${gruss}\n\nsicher ist es im Alltag untergegangen: ${kopf.charAt(0).toUpperCase() + kopf.slice(1)} Bisher habe ich noch keinen Zahlungseingang gesehen.\n\n`
     + `Bitte überweisen Sie den Betrag in den nächsten Tagen unter Angabe der Rechnungsnummer ${nummer}.${nochmal}\n\n${schon}\n\n${sig}`;
@@ -138,7 +138,7 @@ export async function bewertungEntwurf(env, v, extra = {}) {
   const sig = extra.sig || (await signatur(env, v.marke));
   const gruss = extra.gruss || anrede(v.kunde);
   const leistung = v.marke === "heizlast" ? "Heizlastberechnung" : (v.titel || "Planung");
-  return { art: "bewertung", beleg: "rechnung", zweck: "bewertung", an: v.kunde.mail || "", vorgang_id: v.id, senden_moeglich: true,
+  return { art: "bewertung", beleg: "rechnung", zweck: "bewertung", an: v.kunde.mail || "", vorgang_id: v.id, marke: v.marke, senden_moeglich: true,
     postfach_ok: extra.postfach_ok ?? postfachEingerichtet(env, v.marke === "bim" ? "bim" : "heizlast"), link_fehlt: !link,
     betreff: "Eine kurze Bitte: Ihre Bewertung",
     text: `${gruss}\n\nvielen Dank für Ihren Auftrag und die Zahlung. Ich hoffe, die ${leistung} hilft Ihnen gut weiter.\n\n`

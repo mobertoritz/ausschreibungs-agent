@@ -392,7 +392,8 @@ export function regelEntwurf(a, regeln, signatur, k = "heizlast") {
   const angaben = angabenErgaenzen({}, a.text);
   const unterlagen = unterlagenErkennen(a, bim ? bimPflichtFiltern(regeln.pflicht || [], a) : regeln.pflicht || [], angaben);
   const fehlt = unterlagen.filter((u) => u.status !== "vorhanden");
-  const gruss = `Guten Tag${a.von_name && !/@/.test(a.von_name) ? " " + a.von_name : ""},`;
+  const person = a.von_name && !/@/.test(a.von_name) && !/gmbh|\bag\b|\bkg\b|büro|buero|ingenieur|planung|architekt|\bgbr\b|\bug\b/i.test(a.von_name);
+  const gruss = `Guten Tag${person ? " " + a.von_name : ""},`;
   const notiert = [angaben.baujahr ? "Baujahr " + angaben.baujahr : "", angaben.flaeche_m2 ? "ca. " + String(angaben.flaeche_m2).replace(".", ",") + " m²" : "",
     angaben.plz ? "PLZ " + angaben.plz : ""].filter(Boolean);
   const zeile = (u) => "- " + u.name + (u.status === "unklar" ? " (falls noch nicht dabei)" : "");

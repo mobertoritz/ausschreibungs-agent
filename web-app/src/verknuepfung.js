@@ -85,7 +85,7 @@ async function leeresProjekt(env, v) {
   const name = `${k.firma || k.name || v.titel || "Neues Projekt"}${k.ort ? " – " + k.ort : ""}`.slice(0, 120);
   await env.DB.prepare(`INSERT INTO heizlast_projekte (id, name, kunde, adresse, anfrage_id, status, daten, angelegt, geaendert, kunde_mail, vorgang_id)
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
-    .bind(id, name, k.firma || k.name || "", adresse, v.anfrage_id || "", "Unterlagen", JSON.stringify(daten), jetzt(), jetzt(),
+    .bind(id, name, k.firma || k.name || "", adresse, v.anfrage_id || "", "Erfassung", JSON.stringify(daten), jetzt(), jetzt(),
       String(k.mail || "").toLowerCase(), v.id).run();
   await ordnerVormerken(env, id).catch(() => {});
   return id;

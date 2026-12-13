@@ -131,6 +131,8 @@ async function api(request, env, url) {
     return d ? json(d) : json({ fehler: "unbekannt" }, 404);
   }
 
+  // Beim App-Start: angemeldet? (immer 200, damit die Konsole ohne Sitzung sauber bleibt)
+  if (pfad === "/sitzung" && m === "GET") return json({ angemeldet: await angemeldet(request, env) });
   if (!(await angemeldet(request, env))) return json({ fehler: "nicht angemeldet" }, 401);
   const body = m === "GET" || m === "DELETE" ? null : await request.json().catch(() => ({}));
 
