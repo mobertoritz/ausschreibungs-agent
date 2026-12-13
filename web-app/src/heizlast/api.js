@@ -212,7 +212,8 @@ export async function heizlastApi(env, pfad, m, body) {
   }
   if (aktion === "beispiel" && m === "POST") {
     const p = await projektLaden(env, id);
-    p.daten.gebaeude = { ...structuredClone(BEISPIEL_GEBAEUDE), ...(body.gebaeude_behalten ? p.daten.gebaeude : {}) };
+    const alt = p.daten.gebaeude || {};
+    p.daten.gebaeude = { ...structuredClone(BEISPIEL_GEBAEUDE), ...(body.gebaeude_behalten ? alt : {}), ...(alt.baujahr ? { baujahr: alt.baujahr } : {}) }; // Baujahr aus der Anfrage behalten
     return uebernehmen(env, p, BEISPIEL_ERFASSUNG, { modell: "Beispiel (ohne KI)", dateien: [] });
   }
   if (aktion === "rechnen" && m === "POST") {
@@ -236,7 +237,7 @@ export async function heizlastApi(env, pfad, m, body) {
     const x = await excelDatei(env, id);
     return new Response(x.bytes, { headers: {
       "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "content-disposition": `attachment; filename="${x.name}"`,
+      "content-disposition": `attachment; filename="${dateiName(x.name)}"; filename*=UTF-8''${encodeURIComponent(x.name)}`,
       "cache-control": "no-store" } });
   }
   return null;

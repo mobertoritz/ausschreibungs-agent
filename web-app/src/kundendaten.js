@@ -39,6 +39,8 @@ const WORT = "[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ]?[a-zäöüß]+)*";
 const STRASSE = new RegExp(`((?:(?:Am|An der|An den|Auf dem|Auf der|Im|In der|In den|Zum|Zur|Alte|Alter|Neue|Neuer|Kleine|Große|Obere|Untere|Hinter der|Unter den|Vor dem)\\s)?` +
   `(?:${WORT}[- ])?(?:[A-ZÄÖÜ][a-zäöüß]*(?:straße|strasse|str\\.|weg|allee|platz|ring|gasse|damm|pfad|steig|ufer|chaussee|hof|berg|feld|markt|graben|kamp|wall)|Straße|Strasse|Str\\.|Weg|Allee|Platz|Ring|Gasse|Damm)|` +
   `(?:Am|An der|Auf dem|Auf der|Im|In der|Zum|Zur)\\s${WORT})\\s+(\\d{1,4}\\s?[a-zA-Z]?(?:\\s?[-–]\\s?\\d{1,4}[a-zA-Z]?)?)\\b`);
+// Vorwörter wie „Adresse Teststraße 12“ nicht als Teil des Straßennamens übernehmen
+export const VORWORT = /^(?:Adresse|Anschrift|Objekt|Objektadresse|Gebäude|Haus|Standort|Lage|Bauvorhaben|Straße|Strasse)[\s:,-]+/i;
 const PLZ_ORT = new RegExp(`\\b(\\d{5})\\s+((?:Bad|Sankt|St\\.|Bergisch|Königs|Hansestadt|Lutherstadt)\\s${WORT}|${WORT}(?:\\s(?:am|an der|im|in der|bei|ob der|vor der)\\s${WORT}|\\s\\(${WORT}\\))?)`);
 const TELEFON = /(?:(?:tel(?:efon)?|mobil|handy|fon|phone)\.?\s*:?\s*)?((?:\+49|0049|0)[\s\-/()]*\d(?:[\s\-/()]*\d){6,13})/i;
 
@@ -51,7 +53,7 @@ export function kundenAngaben(text, { eigeneTelefone = [] } = {}) {
   if (f.gebaeudetyp) g.gebaeudetyp = f.gebaeudetyp;
   const quelle = [f.strasse, f.ort, t].filter(Boolean).join("\n");
   const s = quelle.match(STRASSE);
-  if (s) g.strasse = `${s[1].trim()} ${s[2].replace(/\s+/g, "")}`;
+  if (s) g.strasse = `${s[1].trim().replace(VORWORT, "")} ${s[2].replace(/\s+/g, "")}`;
   const o = quelle.match(PLZ_ORT);
   if (o && !/^0{5}$/.test(o[1])) { g.plz = o[1]; g.ort = o[2].replace(/[.,]$/, ""); }
   const eigene = eigeneTelefone.map((x) => String(x).replace(/\D/g, "").replace(/^49/, "0"));

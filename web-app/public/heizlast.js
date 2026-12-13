@@ -287,7 +287,7 @@ async function hlErgebnisDialog() {
         const id = encodeURIComponent(HL.p.id), holen = async (url, opt, name) => {
           const r = await fetch(url, { credentials: "same-origin", ...opt }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || "Fehler " + r.status);
           const m = (r.headers.get("content-disposition") || "").match(/filename\*=UTF-8''([^;]+)/);
-          const x = document.createElement("a"); x.href = URL.createObjectURL(await r.blob()); x.download = m ? decodeURIComponent(m[1]) : name; document.body.appendChild(x); x.click(); x.remove();
+          const x = document.createElement("a"); x.href = URL.createObjectURL(await r.blob()); x.download = m ? decodeURIComponent(m[1]) : name.replace(/\.excel$/, ".xlsx"); document.body.appendChild(x); x.click(); x.remove();
           await new Promise((ok) => setTimeout(ok, 400));
         };
         if ($("#eg-bericht", hg).checked) await holen(`/api/heizlast/${id}/bericht`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ plaene: await hlPlaeneFuerBericht() }) }, "Heizlast.pdf");

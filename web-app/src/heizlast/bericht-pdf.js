@@ -186,9 +186,9 @@ export function berichtPdf(p, e, { firma = {}, plaene = [], norm } = {}) {
   const kat = Object.entries(gd.katalog || {}).filter(([, v]) => v && v.u != null && v.u !== "");
   if (kat.length) { y += 8; tabelle([{ t: "Kürzel", b: 12 }, { t: "Bauteil", b: 70 }, { t: "U W/(m²K)", b: 18, rechts: true }], kat.map(([k, v]) => [k, v.bezeichnung || "", F(v.u, 3)])); }
 
+  if (firma.name) { y += 6; absatz(`Erstellt von ${firma.name}${firma.ort ? ", " + firma.ort.replace(/^\d{5}\s*/, "") : ""}, ${new Date().toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })}`, { groesse: 8.5 }); }
   y += 10;
   absatz("Die Berechnung ermittelt die Norm-Heizlast unter den genannten Randbedingungen. Sie ersetzt keine Prüfung vor Ort. Abweichungen zwischen Plan und Ausführung (Fenster, Dämmung, Raumnutzung) verändern das Ergebnis. Bitte die Werte vor der Bestellung des Wärmeerzeugers mit dem ausführenden Fachbetrieb abstimmen.", { groesse: 8, farbe: GRAU });
-  if (firma.name) { y += 10; absatz(`Erstellt von ${firma.name}${firma.ort ? ", " + firma.ort.replace(/^\d{5}\s*/, "") : ""}, ${new Date().toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })}`, { groesse: 8.5 }); }
 
   // Seitenzahlen
   const n = pdf.seiten.length;
