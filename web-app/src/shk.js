@@ -3,11 +3,13 @@
 //  Eigene Tabelle shk_betriebe (getrennt von den Planungsbüros), Oberfläche in public/shk.js
 //  Routen:  GET  /shk              → { betriebe, vorlagen, konditionen }
 //           POST /shk              → { betriebe: [...] } anlegen/ergänzen (CSV-Import), gleiche Namen werden ergänzt
+//           POST /shk/osm          → { lat, lon, km, max } Betriebe aus OpenStreetMap übernehmen (src/shk-osm.js)
 //           PUT  /shk/<id>         → Felder ändern, optional verlauf_eintrag
 //           DELETE /shk/<id>
 //  Gesendet wird hier nichts: Briefe druckt Mo selbst, Mails öffnen sich als Entwurf.
 // =====================================================================
 import { SHK_STARTLISTE } from "./shk-startliste.js";
+import { osmUebernehmen } from "./shk-osm.js";
 
 export const SHK_SCHEMA =
   `CREATE TABLE IF NOT EXISTS shk_betriebe (id TEXT PRIMARY KEY, name TEXT DEFAULT '', art TEXT DEFAULT 'SHK-Betrieb',
@@ -53,6 +55,9 @@ export async function shkApi(env, pfad, m, body) {
     };
   }
   if (pfad === "/shk" && m === "POST") return shkListe(env, (body && body.betriebe) || []);
+  if (pfad === "/shk/osm" && m === "POST") {
+    try { return await osmUebernehmen(env, body || {}, shkListe); } catch (e) { return { ok: false, fehler: e.message }; }
+  }
   const r = pfad.match(/^\/shk\/(.+)$/);
   if (r) {
     const id = decodeURIComponent(r[1]);
