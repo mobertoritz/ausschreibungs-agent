@@ -334,6 +334,21 @@ seite("bim-datenarbeit.html", "BIM-Datenarbeit: Attribute, Positionsnummern, OKS
 </div></section>''' +
  cta("Viele Bauteile, wenig Zeit?", "Schicken Sie einen Modellausschnitt und die Vorgaben. Sie bekommen Aufwand und Termin.", "Anfrage BIM-Datenarbeit", bogen="bim"))
 
+ENTW_UNTERLAGEN = [
+ ("Lageplan","Grundstücksgrenzen, Gebäude, befestigte Flächen, Höhen. Amtlicher Lageplan oder Lageplan zum Bauantrag."),
+ ("Grundrisse","Alle Geschosse mit Sanitärgegenständen, Bodenabläufen und Fallleitungen, soweit geplant."),
+ ("Schnitt","Mit Geländehöhe und Kellerfußboden, für Rückstauebene und Hebeanlage."),
+ ("Kanalauskunft","Lage und Tiefe des öffentlichen Kanals, Misch- oder Trennsystem. Gibt es beim Tiefbauamt oder Abwasserbetrieb."),
+ ("Bodengutachten","Für Versickerung: Durchlässigkeit (kf-Wert) und Grundwasserstand."),
+ ("Vorgaben","Entwässerungssatzung oder Formulare der Kommune, Drosselabfluss, falls schon bekannt.")]
+ENTW_FAQ_LABEL = ["Überflutung","Unterschrift","Ohne Kanal","Einzugsgebiet"]
+ENTW_FAQ = [
+ ("Wann ist ein Überflutungsnachweis nötig?","Nach DIN 1986-100 bei mehr als 800 m² abflusswirksamer Fläche. Viele Kommunen verlangen ihn auch darunter, das prüfe ich vorab."),
+ ("Wer unterschreibt den Antrag?","Bauherr und, je nach Kommune, der Entwurfsverfasser. Sie bekommen alles unterschriftsreif mit den Formularen der Kommune."),
+ ("Geht das auch ohne Kanalanschluss?","Ja. Dann mit Versickerung, Rückhaltung oder Kleinkläranlage und den Nachweisen dazu."),
+ ("Arbeiten Sie nur in NRW?","Nein. Bearbeitung digital, für jede Kommune mit deren Satzung und Formularen. Büro in Wermelskirchen.")]
+ENTW_FAQ_LD = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in ENTW_FAQ]}
+
 # ================= ENTWAESSERUNG =================
 seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM und CAD",
  "Entwässerungsantrag mit Bemessung, Überflutungsnachweis nach DIN 1986-100, Versickerung und Rückhaltung. Ab 750 €, prüffähig in 5 Werktagen.",
@@ -349,8 +364,13 @@ seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM
 </div></section>
 <section class="grau"><div class="wrap">{blattkopf("02","Ablauf","Vom Plan zum Antrag.")}
 {ablauf([("Pläne","Grundrisse, Schnitte, Lageplan als PDF, DWG oder IFC."),("Festpreis","Verbindliches Angebot mit Termin."),("5 Werktage","Unterlagen liegen prüffähig vor."),("Einreichen","Sie unterschreiben, auf Wunsch reiche ich ein.")])}
-</div></section>''' +
- cta("Antrag fällig?", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"))
+</div></section>
+<section><div class="wrap">{blattkopf("03","Unterlagen","Was auf den Tisch muss.","Je vollständiger, desto schneller. Fehlt etwas, frage ich einmal gesammelt nach.")}
+{spez(ENTW_UNTERLAGEN)}
+<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=entw#anfragebogen">Anfragebogen öffnen</a></div></div></section>
+<section class="grau"><div class="wrap">{blattkopf("04","Fragen","Kurz beantwortet.")}
+{spez([(l, f"<b>{q}</b><small>{a}</small>") for l, (q, a) in zip(ENTW_FAQ_LABEL, ENTW_FAQ)])}</div></section>''' +
+ cta("Antrag fällig?", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"), daten=[ENTW_FAQ_LD])
 
 # ================= ZUSAMMENARBEIT =================
 PAKETE = [("#e5484d","Paket A","TGA-Fachplanung",["HLS und Entwässerung","LPH 1–9 oder einzelne Phasen","als Subplaner Ihres Büros"]),
