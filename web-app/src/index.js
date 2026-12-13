@@ -15,6 +15,8 @@ import { DRIVE_SCHEMA, scriptAngemeldet, driveScriptApi, driveAppApi } from "./d
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
 import { fehlerStatus } from "./fehler.js";
 import { ABLAUF_SPALTEN, ablaufApi } from "./ablauf.js";
+import { KUNDENLINK_SCHEMA, kundenApi, kundenSeite, linkFuer, einstellungen as kundenlinkEinst, appUrlMerken } from "./kundenlink.js";
+import { wochenberichtSenden, wochenberichtFaellig } from "./wochenbericht.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
 const SITZUNG_TAGE = 120;
@@ -54,6 +56,8 @@ const SCHEMA = [
   ...AGENT_SCHEMA,
   // Google-Drive-Ablage der Heizlast-Projekte (src/drive.js, Gegenstück: google/projektablage.gs)
   ...DRIVE_SCHEMA,
+  // Kunden-Links (Upload, Angebot online beauftragen; src/kundenlink.js)
+  KUNDENLINK_SCHEMA,
 ];
 let schemaFertig = false;
 
@@ -69,6 +73,9 @@ const BEARB_FELDER = ["status", "notiz", "grund", "wiedervorlage", "gelesen", "a
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Kunden-Link: öffentliche Seite ohne Login (nur mit geheimem Schlüssel)
+    const k = url.pathname.match(/^\/k\/([\w-]{20,40})\/?$/);
+    if (k) { try { await schema(env); return await kundenSeite(env, k[1]); } catch (e) { return new Response("Fehler", { status: 500 }); } }
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       await schema(env);
@@ -98,6 +105,8 @@ export default {
     }
     // Morgen-Cron: Treffer übernehmen, danach fehlende KI-Noten nachholen (meist hat der Agent schon bewertet)
     ctx.waitUntil(trefferHolen(env).then(() => kiNachholen(env, 20)).catch((e) => console.log("Treffer/KI:", e.message)));
+    // Montags: Wochenüberblick nur an Mo (src/wochenbericht.js)
+    ctx.waitUntil(wochenberichtFaellig(env, connect).catch((e) => console.log("Wochenbericht:", e.message)));
   },
 };
 
@@ -131,12 +140,37 @@ async function api(request, env, url) {
     return d ? json(d) : json({ fehler: "unbekannt" }, 404);
   }
 
+  // Kunden-Link: Daten für die öffentliche Seite (nur mit Schlüssel, ohne Login)
+  if (pfad.startsWith("/kunde/")) {
+    const b = m === "GET" ? {} : await request.json().catch(() => ({}));
+    const d = await kundenApi(env, pfad, m, b);
+    if (d instanceof Response) return d;
+    return d ? json(d) : json({ fehler: "unbekannt" }, 404);
+  }
+
   // Beim App-Start: angemeldet? (immer 200, damit die Konsole ohne Sitzung sauber bleibt)
   if (pfad === "/sitzung" && m === "GET") return json({ angemeldet: await angemeldet(request, env) });
   if (!(await angemeldet(request, env))) return json({ fehler: "nicht angemeldet" }, 401);
   const body = m === "GET" || m === "DELETE" ? null : await request.json().catch(() => ({}));
 
+  appUrlMerken(env, url.origin).catch(() => {});
   if (pfad === "/alles" && m === "GET") return json(await alles(env));
+  { const r = pfad.match(/^\/kundenlink\/(heizlast|vorgang)\/([^/]+)$/); if (r && m === "GET") return json(await linkFuer(env, r[1], decodeURIComponent(r[2]))); }
+  if (pfad === "/kundenlink" && m === "GET") return json(await kundenlinkEinst(env));
+  if (pfad === "/kundenlink" && m === "PUT") {
+    if ("aktiv" in body) await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('kundenlink_aus', ?)").bind(body.aktiv ? "0" : "1").run();
+    if ("hinweis" in body) await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('kundenlink_hinweis', ?)").bind(String(body.hinweis || "").slice(0, 2000)).run();
+    return json(await kundenlinkEinst(env));
+  }
+  if (pfad === "/wochenbericht" && m === "PUT") {
+    await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('wochenbericht_aus', ?)").bind(body && body.aktiv === false ? "1" : "0").run();
+    return json({ ok: true, aktiv: !(body && body.aktiv === false) });
+  }
+  if (pfad === "/wochenbericht" && m === "GET") {
+    const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='wochenbericht_aus'").first();
+    return json({ aktiv: !(r && r.wert === "1"), ...(await wochenberichtSenden(env, connect, { nurVorschau: true })) });
+  }
+  if (pfad === "/wochenbericht" && m === "POST") return json(await wochenberichtSenden(env, connect, { nurVorschau: !!(body && body.vorschau) }));
   { const z = await ablaufApi(env, pfad, m, body); if (z instanceof Response) return z; if (z) return json(z); }
   if (pfad === "/treffer/holen" && m === "POST") return json(await trefferHolen(env));
   if (pfad === "/treffer/ki" && m === "POST") return json(await kiNachholen(env, 15));
