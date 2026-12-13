@@ -611,3 +611,47 @@ label.unsicher span { color: var(--gelb); font-weight: 600; }
 .hl-agent-spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 4px; }
 .hl-agent-zeile { font-size: 13px; padding: 2px 0; overflow-wrap: anywhere; }
 @media (max-width: 1000px) { .hl-agent-spalten { grid-template-columns: 1fr; } }
+
+/* ===== Release Teil B: Nachfassen, Kennzahlen, Projekte ===== */
+.reiter .zahl.gelb { background: #d97706; }
+.pj-kpi { cursor: pointer; border-radius: 8px; padding: 2px 6px; margin: -2px -6px; }
+.pj-kpi:hover { background: var(--akzent-hell); }
+.pj-hl { margin: 8px 0 2px; align-items: center; }
+.pj-anrede { max-width: 110px; }
+.pflicht { color: var(--rot); font-weight: 700; }
+input.fehlt { border-color: var(--rot-rand) !important; background: var(--rot-hell); }
+.pj-ohne-preis { margin: 6px 0; }
+.nf-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; margin-top: 12px; }
+.nf-block { padding: 12px 14px; }
+.nf-block h3 { margin: 0 0 2px; font-size: 15px; }
+.nf-zeile { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--rand); }
+.nf-text { min-width: 0; }
+.nf-knoepfe { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.nf-leer { color: var(--gruen); }
+.nf-stufen { margin-bottom: 10px; }
+.chip.gelb { color: var(--gelb); border-color: #f3d19c; background: #fff7e8; }
+[data-thema="dunkel"] .chip.gelb { border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.12); }
+.kachel small { display: block; margin-top: 2px; font-size: 11.5px; }
+.kz-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+.kz-umsatz { grid-column: 1 / -1; }
+.kz-balken { display: flex; align-items: stretch; gap: 6px; height: 230px; margin: 14px 0 8px; }
+.kz-spalte { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.kz-wert { font-size: 10.5px; color: var(--text2); height: 16px; white-space: nowrap; }
+.kz-saeule { flex: 1; width: 100%; max-width: 46px; display: flex; flex-direction: column-reverse; background: var(--hell); border-radius: 6px 6px 2px 2px; overflow: hidden; }
+.kz-teil { width: 100%; min-height: 2px; }
+.kz-monat { font-size: 11px; color: var(--text2); text-align: center; line-height: 1.25; margin-top: 4px; }
+.kz-monat span { opacity: .7; }
+.kz-legende { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--text2); }
+.kz-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.kz-legende b { color: var(--text); font-weight: 600; margin-left: 3px; }
+.kz-trichter { display: grid; gap: 8px; margin: 10px 0 12px; }
+.kz-trichter > div { display: grid; grid-template-columns: 80px 1fr 40px; align-items: center; gap: 8px; font-size: 13px; }
+.kz-trichter b { text-align: right; }
+.kz-trichter-balken { height: 18px; border-radius: 5px; background: linear-gradient(90deg, var(--akzent), #60a5fa); }
+.kz-tab td.z { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  .nf-raster, .kz-raster { grid-template-columns: 1fr; }
+  .nf-zeile { flex-direction: column; align-items: flex-start; }
+  .kz-balken { gap: 3px; height: 180px; }
+  .kz-wert { display: none; }
+}

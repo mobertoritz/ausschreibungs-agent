@@ -36,6 +36,8 @@ async function projekteLaden() {
 const pjOffenZahl = () => (PJ.liste || []).filter((v) => v.status === "Rechnung gestellt" || v.status === "Beauftragt").length;
 function pjErsetzen(v) {
   const i = PJ.liste.findIndex((x) => x.id === v.id);
+  // Die Verknüpfung zum Heizlast-Projekt kommt nur mit der Liste; beim Ersetzen nicht verlieren
+  if (i >= 0 && !v.heizlast_id && PJ.liste[i].heizlast_id) v.heizlast_id = PJ.liste[i].heizlast_id;
   if (i >= 0) PJ.liste[i] = v; else PJ.liste.unshift(v);
 }
 
@@ -46,15 +48,18 @@ async function projekte(el) {
   const nachSeite = PJ.liste.filter((v) => PJ.seite === "Alle" || v.marke === PJ.seite);
   const liste = nachSeite.filter(PJ_FILTER[PJ.filter] || (() => true));
   const offenSumme = PJ.liste.filter((v) => v.status === "Rechnung gestellt").reduce((s, v) => s + pjSumme(v.rechnung.positionen), 0);
-  const angebotSumme = PJ.liste.filter((v) => v.status === "Angebot gesendet").reduce((s, v) => s + pjSumme(v.angebot.positionen), 0);
+  // Offen = alle noch nicht entschiedenen Angebote (Entwurf und gesendet)
+  const angeboteOffen = PJ.liste.filter((v) => ["Angebot in Arbeit", "Angebot gesendet"].includes(v.status));
+  const angebotSumme = angeboteOffen.reduce((s, v) => s + pjSumme(v.angebot.positionen), 0);
+  const entwuerfe = angeboteOffen.filter((v) => v.status === "Angebot in Arbeit").length;
   el.innerHTML = `
     <div class="an-kopf karte">
-      ${fehlt.length ? `<div class="an-fehler">⚠ Für Rechnungen fehlt noch: <b>${fehlt.join(" und ")}</b>. <a href="#" id="pj-einst-link">Jetzt eintragen</a></div>` : ""}
+      ${fehlt.length ? `<div class="an-fehler">⚠ Für Rechnungen fehlt noch: <b>${fehlt.join(" und ")}</b>. <a href="#" id="pj-einst-link">Jetzt eintragen</a> (Einstellungen → Firma und Absender)</div>` : ""}
       ${e.google && !e.google.eingerichtet ? `<div class="meta">Google Drive ist noch nicht verbunden: Ordner und Projektliste werden dann nicht automatisch angelegt. <a href="#" id="pj-google-link">Einrichten</a></div>` : ""}
       <div class="pj-zahlen">
-        <div><b>${PJ.liste.filter((v) => v.status === "Angebot gesendet").length}</b> Angebote offen <span class="meta">${pjEur(angebotSumme)}</span></div>
-        <div><b>${PJ.liste.filter((v) => v.status === "Beauftragt").length}</b> in Arbeit</div>
-        <div><b>${PJ.liste.filter((v) => v.status === "Rechnung gestellt").length}</b> Rechnungen offen <span class="meta">${pjEur(offenSumme)}</span></div>
+        <div class="pj-kpi" data-f="Angebote" title="Angebote filtern"><b>${angeboteOffen.length}</b> Angebote offen <span class="meta">${pjEur(angebotSumme)}${entwuerfe ? ` · ${entwuerfe} noch nicht gesendet` : ""}</span></div>
+        <div class="pj-kpi" data-f="In Arbeit" title="Projekte in Arbeit filtern"><b>${PJ.liste.filter((v) => v.status === "Beauftragt").length}</b> in Arbeit</div>
+        <div class="pj-kpi" data-f="Rechnung offen" title="Offene Rechnungen filtern"><b>${PJ.liste.filter((v) => v.status === "Rechnung gestellt").length}</b> Rechnungen offen <span class="meta">${pjEur(offenSumme)}</span></div>
       </div>
       <div class="knoepfe">
         <button class="btn haupt" id="pj-neu">＋ Neues Angebot</button>
@@ -72,11 +77,11 @@ async function projekte(el) {
     const k = ev.target.closest(".eintrag");
     if (k) { PJ.aktuell = k.dataset.id; detailVerlauf(); pjDetail(); pjMarkiere(); }
   };
-  el.querySelectorAll(".pj-status button").forEach((b) => b.onclick = () => { PJ.filter = b.dataset.f; projekte(el); });
+  el.querySelectorAll(".pj-status button, .pj-kpi").forEach((b) => b.onclick = () => { PJ.filter = b.dataset.f; projekte(el); });
   el.querySelectorAll(".pj-seiten button").forEach((b) => b.onclick = () => { PJ.seite = b.dataset.s; projekte(el); });
   $("#pj-neu").onclick = pjNeuDialog;
   $("#pj-einst").onclick = () => pjEinstellungen();
-  const l1 = $("#pj-einst-link"); if (l1) l1.onclick = (ev) => { ev.preventDefault(); pjEinstellungen(); };
+  const l1 = $("#pj-einst-link"); if (l1) l1.onclick = (ev) => { ev.preventDefault(); einstellungen(); };
   const l2 = $("#pj-google-link"); if (l2) l2.onclick = (ev) => { ev.preventDefault(); pjEinstellungen("google"); };
   pjDetail();
 }
@@ -114,23 +119,30 @@ function pjDetail() {
     <div class="feld"><input id="pj-titel" class="pj-titel" value="${esc(v.titel)}" title="Projekttitel"></div>
     <div class="meta"><span class="chip an-seite ${v.marke}">${PJ_MARKE[v.marke]}</span> <span class="chip ${PJ_FARBE[v.status] || ""}">${esc(v.status)}</span>
       ${v.projekt_nr ? ` · Projekt <b>${esc(v.projekt_nr)}</b>` : ""}${v.drive && v.drive.url ? ` · <a href="${esc(v.drive.url)}" target="_blank" rel="noopener">Drive-Ordner öffnen</a>` : ""}</div>
+    ${v.marke === "heizlast" ? `<div class="knoepfe pj-hl">${v.heizlast_id
+      ? `<button class="btn haupt" id="pj-hl-oeffnen">🔥 Heizlast öffnen</button><span class="meta">Raumweise Berechnung zu diesem Projekt</span>`
+      : `<button class="btn" id="pj-hl-anlegen">🔥 Heizlast-Projekt anlegen</button><span class="meta">${beauftragt ? "" : "passiert sonst automatisch bei „Kunde hat zugesagt“"}</span>`}</div>` : ""}
     <div class="pj-schritte">${schritt(1, "Angebot", !!a.gesendet_am || beauftragt, !beauftragt)}${schritt(2, "Auftrag", beauftragt, beauftragt && !fest)}${schritt(3, "Rechnung", fest, false)}</div>
 
-    <details class="an-block" ${k.name || k.firma ? "" : "open"}><summary><b>Kunde</b> · ${esc([k.firma, k.name].filter(Boolean).join(", ") || "noch leer")}${k.ort ? " · " + esc(k.ort) : ""}</summary>
+    ${(() => {
+      const fehltK = [!(k.name || k.firma) && "Name", !k.strasse && "Straße", !k.ort && "PLZ und Ort"].filter(Boolean);
+      const pf = (key, label, extra = "") => `<div class="feld"><label for="pk-${key}">${label}${["name", "strasse", "ort"].includes(key) ? ' <span class="pflicht" title="Pflicht auf der Rechnung">*</span>' : ""}</label>
+        <input id="pk-${key}" data-k="${key}" value="${esc(k[key] || "")}" ${["strasse", "ort"].includes(key) && !k[key] ? 'class="fehlt" aria-invalid="true"' : ""} ${extra}></div>`;
+      return `<details class="an-block" ${fehltK.length && !fest ? "open" : ""}><summary><b>Kunde</b> · ${esc([k.firma, [k.anrede, k.name].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "noch leer")}${k.strasse ? " · " + esc(k.strasse) : ""}${k.ort ? " · " + esc(k.ort) : ""}
+        ${fehltK.length ? `<span class="chip rot">fehlt: ${fehltK.join(", ")}</span>` : ""}</summary>
       <div class="reihe">
-        <div class="feld"><label>Name / Ansprechpartner</label><input data-k="name" value="${esc(k.name || "")}"></div>
-        <div class="feld"><label>Firma (optional)</label><input data-k="firma" value="${esc(k.firma || "")}"></div>
+        <div class="feld pj-anrede"><label for="pk-anrede">Anrede</label><select id="pk-anrede" data-k="anrede" ${fest ? "disabled" : ""}>${["", "Frau", "Herr"].map((x) => `<option value="${x}" ${x === (k.anrede || "") ? "selected" : ""}>${x || "–"}</option>`).join("")}</select></div>
+        ${pf("name", "Name / Ansprechpartner", 'autocomplete="name"')}
+        ${pf("firma", "Firma (optional)", 'autocomplete="organization"')}
       </div>
+      <div class="reihe">${pf("strasse", "Straße und Hausnummer", 'autocomplete="street-address"')}${pf("ort", "PLZ und Ort", 'autocomplete="address-level2"')}</div>
       <div class="reihe">
-        <div class="feld"><label>Straße und Hausnummer</label><input data-k="strasse" value="${esc(k.strasse || "")}"></div>
-        <div class="feld"><label>PLZ und Ort</label><input data-k="ort" value="${esc(k.ort || "")}"></div>
+        ${pf("mail", "E-Mail", 'type="email" autocomplete="email"')}
+        <div class="feld"><label for="pj-marke">Website / Absender</label><select id="pj-marke" ${fest ? "disabled" : ""}>${Object.entries(PJ_MARKE).map(([x, t]) => `<option value="${x}" ${x === v.marke ? "selected" : ""}>${t}</option>`).join("")}</select></div>
       </div>
-      <div class="reihe">
-        <div class="feld"><label>E-Mail</label><input data-k="mail" value="${esc(k.mail || "")}"></div>
-        <div class="feld"><label>Website / Absender</label><select id="pj-marke" ${fest ? "disabled" : ""}>${Object.entries(PJ_MARKE).map(([x, t]) => `<option value="${x}" ${x === v.marke ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-      </div>
-      <p class="hinweis">Die vollständige Anschrift ist Pflicht auf der Rechnung.</p>
-    </details>
+      <p class="hinweis">* Die vollständige Anschrift ist Pflicht auf der Rechnung.${v.anfrage_id ? " Vorbelegt aus der Anfrage, bitte prüfen." : ""}</p>
+    </details>`;
+    })()}
 
     <details class="an-block pj-block" ${beauftragt ? "" : "open"}>
       <summary><h3>1. Angebot ${esc(a.nummer || "")} · ${pjEur(pjSumme(a.positionen))} ${a.gesendet_am ? `<span class="chip gruen">gesendet ${pjZeit(a.gesendet_am)}</span>` : ""}</h3></summary>
@@ -210,7 +222,8 @@ function pjBelegEditor(p, b, gesperrt) {
     ${gesperrt ? "" : `<div class="knoepfe">
       <button class="btn klein" id="${p}-plus">＋ Position</button>
       <select id="${p}-paket" class="btn klein"><option value="">＋ Paket einfügen …</option>${(paket[v.marke] || []).map((x, i) =>
-        `<option value="${i}">${esc(x.text.slice(0, 60))}${x.text.length > 60 ? "…" : ""} (${x.stunden ? "je Std." : pjEur(x.preis)})</option>`).join("")}</select></div>`}
+        `<option value="${i}">${esc(x.text.slice(0, 60))}${x.text.length > 60 ? "…" : ""} (${x.stunden ? "je Std." : x.preis ? pjEur(x.preis) : "Preis eintragen"})</option>`).join("")}</select></div>`}
+    ${pos.some((x) => !Number(x.preis)) && !gesperrt ? `<p class="an-fehler pj-ohne-preis">⚠ Mindestens eine Position hat noch keinen Preis.</p>` : ""}
     <div class="pj-summe">${p === "re" ? "Rechnungsbetrag" : "Gesamtbetrag"}: <b id="${p}-summe">${pjEur(pjSumme(pos))}</b> <span class="meta">(Kleinunternehmer, ohne USt.)</span></div>
     <div class="feld"><label>Schlusstext</label><textarea id="${p}-schluss" rows="3" ${d}>${esc(b.schluss || "")}</textarea></div>`;
 }
@@ -274,7 +287,24 @@ function pjBinden(el, v) {
   const put = async (felder) => { const r = await speichere("/vorgang/" + id, "PUT", felder); pjErsetzen(r.vorgang); return r.vorgang; };
   const zu = $("#zurueck"); if (zu) zu.onclick = () => history.back();
   $("#pj-titel").onchange = async (e) => { await put({ titel: e.target.value }); projekte($("#inhalt")); };
-  el.querySelectorAll("[data-k]").forEach((i) => i.onchange = () => put({ kunde: { [i.dataset.k]: i.value.trim() } }).then(() => toast("Gespeichert")));
+  el.querySelectorAll("[data-k]").forEach((i) => i.onchange = async () => {
+    const x = await put({ kunde: { [i.dataset.k]: i.value.trim() } });
+    i.classList.toggle("fehlt", ["strasse", "ort"].includes(i.dataset.k) && !i.value.trim());
+    // Anrede/Name geändert: der Server zieht die erste Zeile der Einleitung mit
+    const ein = $("#an-einleitung");
+    if (ein && x.angebot && x.angebot.einleitung && ein.value !== x.angebot.einleitung && ein.value.split("\n").slice(1).join("\n") === x.angebot.einleitung.split("\n").slice(1).join("\n")) ein.value = x.angebot.einleitung;
+    toast("Gespeichert");
+  });
+  const hlo = $("#pj-hl-oeffnen"); if (hlo) hlo.onclick = () => heizlastOeffnen(v.heizlast_id);
+  const hla = $("#pj-hl-anlegen"); if (hla) hla.onclick = async () => {
+    hla.disabled = true;
+    try {
+      const r = await speichere(`/vorgang/${id}/heizlast-projekt`, "POST", {});
+      pjErsetzen(r.vorgang); if (typeof HL !== "undefined") HL.liste = null;
+      toast(r.neu ? "Heizlast-Projekt angelegt" : "Mit dem vorhandenen Heizlast-Projekt verknüpft", 4000);
+      pjDetail();
+    } catch (e) { hla.disabled = false; }
+  };
   const mk = $("#pj-marke"); if (mk) mk.onchange = async () => { await put({ marke: mk.value }); projekte($("#inhalt")); };
   $("#pj-notiz").onchange = (e) => put({ notiz: e.target.value });
 
@@ -305,7 +335,8 @@ function pjBinden(el, v) {
     zs.disabled = true; zs.textContent = "Lege Projekt an …";
     try {
       const r = await speichere(`/vorgang/${id}/zusage`, "POST", { frist: $("#pj-frist").value, todo: $("#pj-todo").checked, drive: $("#pj-gdrive").checked });
-      toast(`Projekt ${r.vorgang.projekt_nr} angelegt${r.hinweise && r.hinweise.length ? ". " + r.hinweise.join(" ") : ""}`, 6000);
+      if (r.heizlast_id) { r.vorgang.heizlast_id = r.heizlast_id; if (typeof HL !== "undefined") HL.liste = null; }
+      toast(`Projekt ${r.vorgang.projekt_nr} angelegt${r.heizlast_id ? ", Heizlast-Projekt ist bereit" : ""}${r.hinweise && r.hinweise.length ? ". " + r.hinweise.join(" ") : ""}`, 6000);
       if (window.aufgabenLaden) aufgabenLaden().then(() => window.aZahlAktualisieren && aZahlAktualisieren());
       laden().catch(() => {});
       await neu(r);
@@ -369,6 +400,11 @@ function pjBinden(el, v) {
     await put({ verlauf_eintrag: "Zahlung eingegangen" });
     if (window.geldLaden) geldLaden().catch(() => {});
     await projekteLaden(); projekte($("#inhalt")); toast("Als bezahlt gebucht");
+    if (typeof BU !== "undefined") BU.nachfassen = null;
+    // Gleich um eine Bewertung bitten? Nur ein Entwurf, gesendet wird erst nach Freigabe.
+    if (!v.rechnung.bewertung_angefragt && typeof entwurfDialog === "function") {
+      try { entwurfDialog(await api(`/vorgang/${id}/bewertung`), async () => { await projekteLaden(); projekte($("#inhalt")); }); } catch (e) { /* egal */ }
+    }
   };
   const gg = $("#pj-geld"); if (gg) gg.onclick = () => geheZu("geld");
   const lo = $("#pj-loeschen"); if (lo) lo.onclick = async () => {
@@ -413,6 +449,12 @@ async function pjSendenDialog(v, art) {
       const x = w();
       oeffnen(pjUrl(v, art, true));
       mailto(x.an, x.betreff, x.text + "\n\n(PDF bitte anhängen: " + m.datei + ")");
+      // Ohne Postfach in der App: danach von Hand als gesendet markieren (zählt dann für Nachfassen)
+      setTimeout(async () => {
+        if (!confirm(`Hast du ${art === "rechnung" ? "die Rechnung" : "das Angebot"} im Mailprogramm abgeschickt? Dann markiere ich es als gesendet.`)) return;
+        const r = await speichere("/vorgang/" + id, "PUT", { als_gesendet: art, an: x.an });
+        hg.remove(); pjErsetzen(r.vorgang); projekte($("#inhalt")); toast("Als gesendet markiert");
+      }, 1200);
     };
   });
 }
@@ -452,13 +494,12 @@ function pjEinstellungen(fokus) {
   const e = PJ.einst;
   const a = e.absender;
   const paketText = (k) => (e.pakete[k] || []).map((p) => `${p.stunden ? "Std" : String(p.preis).replace(".", ",")} | ${p.einheit} | ${p.text}`).join("\n");
-  const felder = [["name", "Name"], ["strasse", "Straße und Hausnummer"], ["ort", "PLZ und Ort"], ["tel", "Telefon"],
-    ["steuernummer", "Steuernummer (Pflicht auf Rechnungen)"], ["iban", "IBAN"], ["bic", "BIC (optional)"], ["bank", "Bank (optional)"]];
   dialog(`<h2>Projekte: Einstellungen</h2>
-    <details class="an-block" ${fokus === "google" ? "" : "open"}><summary><b>Absender, Bank und Steuernummer</b></summary>
-      <div class="pj-raster">${felder.map(([k, t]) => `<div class="feld"><label>${t}</label><input id="pe-${k}" value="${esc(a[k] || "")}"></div>`).join("")}</div>
-      <p class="hinweis">Diese Angaben stehen auf jedem Angebot und jeder Rechnung. Sie werden nur in deiner App-Datenbank gespeichert, nicht auf GitHub.</p>
-    </details>
+    <div class="an-block"><b>Absender, Bank und Steuernummer</b>
+      <p class="meta">${esc([a.name, a.strasse, a.ort].filter(Boolean).join(" · ") || "noch leer")}${a.steuernummer ? " · St.-Nr. " + esc(a.steuernummer) : " · <b>Steuernummer fehlt</b>"}${a.iban ? " · IBAN " + esc(String(a.iban).slice(0, 4)) + " …" + esc(String(a.iban).replace(/\s/g, "").slice(-4)) : " · <b>IBAN fehlt</b>"}</p>
+      <p class="hinweis">Diese Angaben pflegst du an <b>einer</b> Stelle: ⋮ → Einstellungen → Firma und Absender. Sie gelten für Briefe, Angebote, Rechnungen und Signaturen.</p>
+      <button class="btn klein" id="pe-firma">Firma und Absender bearbeiten</button>
+    </div>
     <details class="an-block"><summary><b>Nummern und Fristen</b></summary>
       <div class="reihe">
         <div class="feld"><label>Nächste Rechnung</label><input id="pe-nr-rechnung" inputmode="numeric" value="${e.naechste.rechnung}"><div class="meta">wird RE-${e.jahr}-${String(e.naechste.rechnung).padStart(3, "0")}</div></div>
@@ -500,6 +541,7 @@ function pjEinstellungen(fokus) {
         <button class="btn klein" id="pe-g-neu">Schlüssel erzeugen</button><button class="btn klein" id="pe-g-test">Verbindung testen</button></div>
     </details>
     <div class="knoepfe"><button class="btn haupt" id="pe-ok">Speichern</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    $("#pe-firma", hg).onclick = () => { hg.remove(); einstellungen(); };
     $("#pe-g-neu", hg).onclick = () => {
       const t = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, "0")).join("");
       $("#pe-g-token", hg).value = t;
@@ -509,7 +551,6 @@ function pjEinstellungen(fokus) {
       const paket = (t) => t.split("\n").map((z) => z.split("|").map((s) => s.trim())).filter((x) => x.length >= 3 && x[2]).map(([p, ein, ...txt]) =>
         /^std/i.test(p) ? { text: txt.join(" | "), einheit: ein || "Std.", preis: 0, stunden: true } : { text: txt.join(" | "), einheit: ein || "psch.", preis: alsEuro(p) || 0 });
       return {
-        absender: Object.fromEntries(felder.map(([k]) => [k, $("#pe-" + k, hg).value.trim()])),
         naechste: { rechnung: +$("#pe-nr-rechnung", hg).value, angebot: +$("#pe-nr-angebot", hg).value, projekt: +$("#pe-nr-projekt", hg).value },
         zahlungsziel: +$("#pe-ziel", hg).value, gueltig: +$("#pe-gueltig", hg).value,
         pakete: { heizlast: paket($("#pe-pak-heizlast", hg).value), bim: paket($("#pe-pak-bim", hg).value) },
