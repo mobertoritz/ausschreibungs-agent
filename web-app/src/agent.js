@@ -655,7 +655,7 @@ export async function agentApi(env, verbinde, pfad, m, body) {
     const mails = (await env.DB.prepare(`SELECT id, eingang, von_mail, von_name, betreff, status, gesendet_am, entwurf_betreff
         FROM anfragen WHERE projekt_id=? ORDER BY eingang`).bind(pid).all()).results;
     const anhaenge = (await env.DB.prepare("SELECT name, typ, groesse, status, fehler FROM agent_anhaenge WHERE projekt_id=? ORDER BY angelegt").bind(pid).all()).results;
-    return { agent: p.daten.agent, phase_text: PHASEN[p.daten.agent.phase] || "", kunde_mail: p.kunde_mail || "", mails, anhaenge,
+    return { agent: p.daten.agent, phase_text: PHASEN[p.daten.agent.phase] || "", kunde_mail: p.kunde_mail || "", status: p.status || "", mails, anhaenge,
       entwurf: await ergebnisEntwurf(env, p), postfach_ok: postfachEingerichtet(env, "heizlast") };
   }
   // Ohne Mail geliefert (z. B. aus dem eigenen Mailprogramm gesendet oder persönlich übergeben)

@@ -192,6 +192,15 @@ async function hlAgentBox() {
   try { a = await api("/agent/projekt/" + encodeURIComponent(HL.p.id)); } catch (e) { box.innerHTML = `<p class="meta">Agent: ${esc(e.message)}</p>`; return; }
   HL.agent = a;
   const ag = a.agent || {};
+  // Server-Stand übernehmen (Agent ändert Phase/Status im Hintergrund, z. B. nach Plan-Upload),
+  // sonst schreibt das nächste automatische Speichern den alten Status zurück
+  if (HL.p) {
+    HL.p.daten.agent = ag;
+    if (a.status && a.status !== HL.p.status && !HL.ungespeichert) {
+      HL.p.status = a.status;
+      const sel = document.querySelector('.hl-kopf [data-feld="status"]'); if (sel) sel.value = a.status;
+    }
+  }
   const offen = a.anhaenge.filter((x) => x.status === "offen").length;
   const rot = ["ergebnis_pruefen", "bereit"].includes(ag.phase);
   box.innerHTML = `
@@ -365,11 +374,12 @@ async function hlAgentEinstellungen() {
 const hlId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
 // --- Speichern (verzögert) ---
-function hlSpeichern(sofort) { clearTimeout(HL.t); $("#hl-gesp") && ($("#hl-gesp").textContent = "…"); HL.t = setTimeout(hlSpeichernJetzt, sofort ? 10 : 900); }
+function hlSpeichern(sofort) { clearTimeout(HL.t); HL.ungespeichert = true; $("#hl-gesp") && ($("#hl-gesp").textContent = "…"); HL.t = setTimeout(hlSpeichernJetzt, sofort ? 10 : 900); }
 async function hlSpeichernJetzt() {
   clearTimeout(HL.t);
   const p = HL.p; if (!p) return;
   await speichere("/heizlast/" + encodeURIComponent(p.id), "PUT", { name: p.name, kunde: p.kunde, adresse: p.adresse, status: p.status, daten: p.daten });
+  HL.ungespeichert = false;
   const g = $("#hl-gesp"); if (g) { g.textContent = "gespeichert"; setTimeout(() => g.textContent = "", 1500); }
 }
 async function hlLoeschen() {
