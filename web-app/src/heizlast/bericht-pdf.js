@@ -27,8 +27,9 @@ export function berichtPdf(p, e, { firma = {}, plaene = [], norm } = {}) {
   const titel = `Heizlastberechnung ${p.name || ""}`.trim();
   const pdf = new Pdf({ titel, autor: firma.name || "" });
   // Griechische Formelzeichen gibt es in den PDF-Standardschriften nicht → lesbar umschreiben
-  const roh = pdf.text.bind(pdf);
-  pdf.text = (x, yy, t, o) => roh(x, yy, griechisch(t), o);
+  const roh0 = pdf.text.bind(pdf);
+  pdf.text = (x, yy, t, o) => roh0(x, yy, griechisch(t), o);
+  const roh = (x, yy, t, o) => roh0(x, yy, griechisch(t), o);
   const normText = norm || (e.parameter && e.parameter._norm) || "DIN EN 12831 (Standardverfahren) mit Beiblatt 1";
   const fehler = (e.hinweise || []).filter((h) => h.stufe === "fehler");
   let y = 0;
@@ -127,16 +128,151 @@ export function berichtPdf(p, e, { firma = {}, plaene = [], norm } = {}) {
   if (fehler.length) { y += 3; absatz("Hinweis: Die Berechnung ist noch unvollständig. " + fehler.map((h) => (h.raum ? h.raum + ": " : "") + h.text).slice(0, 6).join(" · "), { farbe: "#9a3412", groesse: 8.8 }); }
   if (!e.parameter_geprueft) { y += 3; absatz("Entwurf: Die Rechenwerte sind noch nicht abschließend gegen die Norm geprüft.", { farbe: "#9a3412", groesse: 8.8 }); }
 
-  // Raumtabelle
-  ueberschrift("Raumheizlasten");
-  const mitRH = !!g.phi_RH;
-  const sp = [{ t: "Raum", b: 30 }, { t: "Geschoss", b: 12 }, { t: "Nutzung", b: 16 }, { t: "θint °C", b: 9, rechts: true }, { t: "A m²", b: 10, rechts: true },
-    { t: "V m³", b: 10, rechts: true }, { t: "ΦT W", b: 10, rechts: true }, { t: "ΦV W", b: 10, rechts: true }, ...(mitRH ? [{ t: "ΦRH W", b: 10, rechts: true }] : []),
-    { t: "ΦHL W", b: 11, rechts: true }, { t: "W/m²", b: 9, rechts: true }];
-  const zeilen = e.raeume.map((r) => [r.name, r.geschoss, NUTZUNGEN[r.nutzung] || "", F(r.theta_int, 1), F(r.flaeche), F(r.volumen, 1), W(r.phi_T), W(r.phi_V), ...(mitRH ? [W(r.phi_RH)] : []), W(r.phi_HL), F(r.w_m2, 0)]);
-  zeilen.push(["Summe Räume", "", "", "", F(g.flaeche, 1), F(g.volumen, 1), W(g.phi_T), "", ...(mitRH ? [W(g.phi_RH)] : []), W(g.summe_raeume), ""]);
-  zeilen.push(["Gebäudeheizlast", "", "", "", "", "", W(g.phi_T), W(g.phi_V), ...(mitRH ? [""] : []), W(g.phi_HL), F(g.w_m2, 0)]);
-  tabelle(sp.map((c) => ({ ...c, t: c.t.replace("Φ", "Phi ").replace("θ", "Theta ") })), zeilen, { fettZeilen: new Set([zeilen.length - 1, zeilen.length - 2]) });
+  // =====================================================================
+  //  Formblätter im Aufbau des Beiblatts: G 3 Gebäudezusammenstellung,
+  //  G 2 Raumliste, Grundrisse, R je Raum, G 1 Gebäudedaten
+  // =====================================================================
+  const datum = new Date(e.zeit || Date.now()).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric" });
+  const SYM = { "Φ": "F", "θ": "q", "Δ": "D", "ε": "e", "Σ": "S", "η": "h", "ρ": "r" };
+  const SYMB = { F: 763, q: 521, D: 612, e: 439, S: 592, h: 603, r: 549 };
+  // Formelzeichen mit Index: haupt = "Φ" | "θ" | "V̇" | "A" …, index klein darunter
+  const formel = (x, yy, haupt, index = "", { groesse = 8.5, fett = false, rechts = false, mitte = false, messen = false } = {}) => {
+    const punkt = haupt.includes("\u0307"); const h0 = haupt.replace("\u0307", "");
+    const bZ = (c) => SYM[c] ? (SYMB[SYM[c]] || 250) * groesse / 1000 : breite(c, groesse, fett);
+    const bH = [...h0].reduce((s, c) => s + bZ(c), 0);
+    const gi = groesse * 0.72, bI = index ? breite(index, gi, fett) : 0;
+    const gesamt = bH + bI + 0.6;
+    if (messen) return gesamt;
+    let xx = rechts ? x - gesamt : mitte ? x - gesamt / 2 : x;
+    const x0 = xx;
+    for (const c of h0) {
+      if (SYM[c]) pdf.symbol(xx, yy, SYM[c], { groesse });
+      else if (c !== " ") roh(xx, yy, c, { groesse, fett });
+      xx += bZ(c);
+    }
+    if (punkt) pdf.rechteck(x0 + bH / 2 - 0.6, yy - groesse * 0.92, 1.2, 1.2, { fuellung: TEXT });
+    if (index) roh(xx + 0.4, yy + groesse * 0.22, index, { groesse: gi, fett });
+    return gesamt;
+  };
+  const fb = { kopfH: 15 };
+  const blattKopf = (titel, kurz) => {
+    neueSeite();
+    pdf.rahmen(L, y, BREIT, fb.kopfH, { farbe: "#555555" });
+    pdf.linie(L + BREIT * 0.5, y, L + BREIT * 0.5, y + fb.kopfH, { farbe: "#555555" });
+    roh(L + 4, y + 10.5, "Projekt-Nr. / Bezeichnung", { groesse: 8.5 });
+    roh(R - 4, y + 10.5, [ (p.daten && p.daten.vorgang && p.daten.vorgang.projekt_nr) || "", p.name ].filter(Boolean).join(" / "), { groesse: 8.5, rechts: true });
+    y += fb.kopfH + 7;
+    pdf.rechteck(L, y, BREIT * 0.5, 17, { fuellung: "#e2e5ea" });
+    pdf.rahmen(L, y, BREIT, 17, { farbe: "#555555" });
+    pdf.linie(L + BREIT * 0.5, y, L + BREIT * 0.5, y + 17, { farbe: "#555555" });
+    roh(L + 5, y + 12, titel, { groesse: 10.5, fett: true });
+    roh(L + BREIT * 0.62, y + 12, `Datum  ${datum}`, { groesse: 8.5 });
+    roh(R - 5, y + 12, `Seite ${kurz}`, { groesse: 8.5, rechts: true });
+    y += 17 + 8;
+  };
+  // Abschnittskopf (graue Leiste links, Einheit rechts) und Kasten
+  const leiste = (titel, einheit = "", hoehe = 16) => {
+    pdf.rechteck(L, y, BREIT * 0.5, hoehe, { fuellung: "#e2e5ea" });
+    pdf.rahmen(L, y, BREIT, hoehe, { farbe: "#555555" });
+    pdf.linie(L + BREIT * 0.5, y, L + BREIT * 0.5, y + hoehe, { farbe: "#555555" });
+    roh(L + 5, y + hoehe - 4.5, titel, { groesse: 9.5, fett: true });
+    if (einheit) roh(R - 5, y + hoehe - 4.5, einheit, { groesse: 8.5, fett: true, rechts: true });
+    y += hoehe;
+  };
+  // Zeile mit Bezeichnung, Formelzeichen, Wert (unterstrichen) und Einheit
+  const wertZeile = (x, breiteSp, text, haupt, index, wert, einheit, { fett = false, gross = false } = {}) => {
+    if (gross) fett = true;
+    roh(x, y + 10, text, { groesse: gross ? 10.5 : 8.5, fett });
+    if (haupt) formel(x + breiteSp * 0.5, y + 10, haupt, index, { groesse: 8.5, fett });
+    const xw = x + breiteSp * 0.86;
+    if (wert !== "" && wert != null) roh(xw, y + 10, String(wert), { groesse: gross ? 10.5 : 8.5, fett: fett || gross, rechts: true });
+    pdf.linie(x + breiteSp * 0.66, y + 12.5, xw + 1, y + 12.5, { staerke: 0.4, farbe: "#333333" });
+    if (einheit) roh(xw + 4, y + 10, einheit, { groesse: 8 });
+  };
+  const istHuelle = (x) => x.gegen !== "beheizt" && x.gegen !== "nachbar_wohnung" && x.gegen !== "nachbar_gebaeude";
+  const htE = e.raeume.reduce((s, r) => s + r.posten.filter(istHuelle).reduce((a, x) => a + x.H, 0), 0);
+  const rhoCp = (e.parameter && e.parameter.luft && e.parameter.luft.rho_cp) || 0.34;
+  const phiVmin = (r) => rhoCp * r.q_min * (r.theta_int - g.theta_e);
+  const phiVinf = (r) => rhoCp * r.q_inf * (r.theta_int - g.theta_e);
+
+  // ---------------- G 3 Gebäudezusammenstellung ----------------
+  blattKopf("GEBÄUDEZUSAMMENSTELLUNG", "G 3");
+  const sp2 = BREIT - 10;
+  const kasten = (titel, einheit, zeilen) => {
+    leiste(titel, einheit);
+    const y0 = y; y += 4;
+    for (const z of zeilen) { wertZeile(L + 5, sp2, z[0], z[1], z[2], z[3], z[4], z[5] || {}); y += z[5] && z[5].gross ? 18 : 14.5; }
+    y += 3; pdf.rahmen(L, y0, BREIT, y - y0, { farbe: "#555555" }); y += 10;
+  };
+  const HV = rhoCp * (g.q_v || 0);
+  kasten("WÄRMEVERLUST-KOEFFIZIENTEN", "W/K", [
+    ["Transmissionswärmeverlust-Koeffizient (Gebäudehülle)", "ΣH", "T,e", F(htE, 1), ""],
+    ["Lüftungswärmeverlust-Koeffizient", "ΣH", "V", F(HV, 1), ""],
+    ["Gebäude-Wärmeverlust-Koeffizient", "H", "Geb", F(htE + HV, 1), "", { fett: true }],
+  ]);
+  kasten("WÄRMEVERLUSTE", "W", [
+    ["Transmissionswärmeverluste (nach außen)", "Φ", "T,Geb", W(g.phi_T), "", { fett: true }],
+    ["  thermisch wirksamer Luftvolumenstrom (mit Gleichzeitigkeit)", "V̇", "Geb", F(g.q_v, 1), "m³/h"],
+    ["Lüftungswärmeverluste", "Φ", "V,Geb", W(g.phi_V), "", { fett: true }],
+  ]);
+  kasten("GEBÄUDEHEIZLAST", "W", [
+    ["Netto-Heizlast", "Φ", "N,Geb", W(g.phi_HL), "", { fett: true }],
+    ["Zusatz-Aufheizleistung", "Φ", "RH,Geb", W(g.phi_RH || 0), "", { fett: true }],
+    ["Norm-Gebäudeheizlast", "Φ", "HL,Geb", fehler.length ? "unvollständig" : W(g.phi_auslegung ?? g.phi_HL), "", { gross: true }],
+  ]);
+  kasten("SPEZIFISCHE WERTE", "", [
+    ["Heizlast je beheizte Gebäudefläche", "Φ/A", "N,Geb", F(g.flaeche ? (g.phi_auslegung ?? g.phi_HL) / g.flaeche : 0, 1), `W/m²  bei ${F(g.flaeche, 1)} m²`],
+    ["Heizlast je beheiztes Gebäudevolumen", "Φ/V", "N,Geb", F(g.volumen ? (g.phi_auslegung ?? g.phi_HL) / g.volumen : 0, 1), `W/m³  bei ${F(g.volumen, 1)} m³`],
+    ["wärmeübertragende Umfassungsfläche (außen)", "A", "", F(g.A_env, 1), "m²"],
+    ["spezifischer Transmissionswärmeverlust", "H'", "T", F(g.A_env ? htE / g.A_env : 0, 2), "W/m²K", { fett: true }],
+  ]);
+
+  // ---------------- G 2 Raumliste ----------------
+  blattKopf("RAUMLISTE", "G 2");
+  const sp = [{ t: "Raum-Nr. / -Name", b: 122 }, { h: "Φ", i: "T,e" }, { h: "Φ", i: "T" }, { h: "Φ", i: "V,min" }, { h: "Φ", i: "V,inf" }, { h: "Φ", i: "V,su", b: 33 },
+    { h: "Φ", i: "mV,inf", b: 35 }, { h: "Φ", i: "HL,Netto", b: 50 }, { h: "Φ", i: "RH", b: 40 }, { h: "Φ", i: "HL", b: 47 }];
+  const rest = BREIT - sp.reduce((s, c) => s + (c.b || 0), 0), frei = sp.filter((c) => !c.b).length;
+  sp.forEach((c) => { if (!c.b) c.b = rest / frei; });
+  const xsp = []; { let x = L; for (const c of sp) { xsp.push(x); x += c.b; } }
+  const g2Kopf = () => {
+    pdf.rahmen(L, y, BREIT, 16, { farbe: "#555555" });
+    sp.forEach((c, i) => {
+      if (i) pdf.linie(xsp[i], y, xsp[i], y + 16, { staerke: 0.4, farbe: "#555555" });
+      if (c.t) roh(xsp[i] + 3, y + 11, c.t, { groesse: 8.5 }); else formel(xsp[i] + c.b / 2, y + 11, c.h, c.i, { groesse: 9, mitte: true });
+    });
+    y += 16;
+  };
+  g2Kopf();
+  const g2Zeile = (name, unten, werte, { fett = false, strich = false } = {}) => {
+    if (y + 26 > A4.h - mm(18)) { blattKopf("RAUMLISTE", "G 2"); g2Kopf(); }
+    const y0 = y;
+    roh(xsp[0] + 3, y + 9.5, name, { groesse: 8.5, fett });
+    unten.forEach((t, k) => roh(xsp[0] + 8 + k * 38, y + 21, t, { groesse: 7.8, fett }));
+    werte.forEach((v, k) => { if (v !== "" && v != null) roh(xsp[k + 1] + sp[k + 1].b - 3, y + 21, v, { groesse: 8.5, fett: fett || k === werte.length - 1, rechts: true }); });
+    y += 26;
+    sp.forEach((c, i) => { if (i) pdf.linie(xsp[i], y0, xsp[i], y, { staerke: 0.3, farbe: "#888888" }); });
+    pdf.linie(L, y0, L, y, { staerke: 0.5, farbe: "#555555" }); pdf.linie(R, y0, R, y, { staerke: 0.5, farbe: "#555555" });
+    pdf.linie(L, y, R, y, { staerke: strich ? 1.2 : 0.3, farbe: strich ? "#222222" : "#bbbbbb" });
+  };
+  const geschosse = [...new Set(e.raeume.map((r) => r.geschoss || ""))];
+  const nrVon = (r) => { const q = raeume.find((x) => x.id === r.id); return (q && q.nummer) || ""; };
+  for (const gs of geschosse) {
+    const rs = e.raeume.filter((r) => (r.geschoss || "") === gs);
+    for (const r of rs) {
+      const tE = r.posten.filter(istHuelle).reduce((a, x) => a + x.phi, 0);
+      const minGilt = r.q_min >= r.q_inf;
+      g2Zeile([nrVon(r), r.name].filter(Boolean).join(" / "), [`${F(r.theta_int, 1)} °C`, `${F(r.flaeche, 1)} m²`, `${F(r.volumen, 1)} m³`],
+        [W(tE), W(r.phi_T), minGilt ? W(phiVmin(r)) : "", minGilt ? "" : W(phiVinf(r)), "", "", W(r.phi_HL), r.phi_RH ? W(r.phi_RH) : "", W(r.phi_auslegung ?? r.phi_HL)]);
+    }
+    const s = (f) => rs.reduce((a, r) => a + f(r), 0);
+    const Wn = (v) => (Math.round(v) ? W(v) : "");
+    g2Zeile(`Summe Geschoss ${gs || "–"}`, ["", `${F(s((r) => r.flaeche), 1)} m²`, `${F(s((r) => r.volumen), 1)} m³`],
+      [Wn(s((r) => r.posten.filter(istHuelle).reduce((a, x) => a + x.phi, 0))), Wn(s((r) => r.phi_T)), Wn(s((r) => (r.q_min >= r.q_inf ? phiVmin(r) : 0))), Wn(s((r) => (r.q_min >= r.q_inf ? 0 : phiVinf(r)))), "", "",
+        Wn(s((r) => r.phi_HL)), Wn(s((r) => r.phi_RH || 0)), Wn(s((r) => r.phi_auslegung ?? r.phi_HL))], { fett: true, strich: true });
+  }
+  g2Zeile("Gebäude", ["", `${F(g.flaeche, 1)} m²`, `${F(g.volumen, 1)} m³`], [W(g.phi_T), "", "", "", "", "", W(g.phi_HL), W(g.phi_RH || 0), W(g.phi_auslegung ?? g.phi_HL)], { fett: true, strich: true });
+  y += 6;
+  absatz("Geschoss-Summen addieren die Raumwerte. Gebäudezeile: Transmission nach außen, Netto-Heizlast mit Gleichzeitigkeit der Lüftung (wie G 3). Wärmeströme zwischen beheizten Räumen sind nur in den Raumwerten enthalten, deshalb ist die Gebäudeheizlast kleiner als die Summe der Räume.", { groesse: 7.5, farbe: GRAU });
 
   // ---------------- Grundrisse ----------------
   for (const pl of plaene) {
@@ -156,38 +292,147 @@ export function berichtPdf(p, e, { firma = {}, plaene = [], norm } = {}) {
     absatz("Eingezeichnet je Raum: Name, Innentemperatur, Fläche, Norm-Heizlast und spezifische Heizlast. Plan nicht maßstäblich.", { groesse: 7.8, farbe: GRAU });
   }
 
-  // ---------------- Bauteile je Raum ----------------
-  neueSeite();
-  pdf.text(L, y + 11, "Berechnung je Raum", { groesse: 11.5, fett: true, farbe: M.dunkel }); y += 20;
-  for (const r of e.raeume) {
-    platz(80);
-    pdf.text(L, y + 10, r.name, { groesse: 10, fett: true });
-    pdf.text(R, y + 10, `${r.geschoss} · θint ${F(r.theta_int, 1)} °C · A ${F(r.flaeche)} m² · V ${F(r.volumen, 1)} m³`.replace("θint", "Innentemp."), { groesse: 8, farbe: GRAU, rechts: true });
-    y += 15;
-    const z = r.posten.map((x) => [x.bezeichnung + (x.info ? ` (${x.info})` : ""), BAUTEIL_TYPEN[x.typ] || x.typ, GEGEN[x.gegen] || x.gegen, x.orientierung === "unbekannt" ? "" : x.orientierung || "",
-      F(x.A), F(x.u_korr ?? x.u, 3), x.faktor === 1 ? "" : F(x.faktor), F(x.dT, 1), W(x.phi)]);
-    z.push(["Transmission ΦT".replace("Φ", "Phi "), "", "", "", "", "", "", "", W(r.phi_T)]);
-    z.push([`Lüftung (q_v ${F(r.q_v, 1)} m³/h)`, "", "", "", "", "", "", F(r.theta_int - g.theta_e, 1), W(r.phi_V)]);
-    z.push([`Norm-Heizlast (${F(r.w_m2, 0)} W/m²)`, "", "", "", "", "", "", "", W(r.phi_HL)]);
-    tabelle([{ t: "Bauteil", b: 34 }, { t: "Typ", b: 15 }, { t: "grenzt an", b: 17 }, { t: "Ri.", b: 6 }, { t: "A m²", b: 9, rechts: true }, { t: "U korr.", b: 9, rechts: true },
-      { t: "Faktor", b: 8, rechts: true }, { t: "ΔT K".replace("Δ", "d"), b: 8, rechts: true }, { t: "Phi W", b: 10, rechts: true }], z, { groesse: 7.6, fettZeilen: new Set([z.length - 1]) });
+  // ---------------- R je Raum ----------------
+  const KZ = { aussen: "e", unbeheizt: "u", erdreich: "g", beheizt: "b", nachbar_wohnung: "b", nachbar_gebaeude: "b" };
+  e.raeume.forEach((r, ri) => {
+    blattKopf("RAUM-HEIZLAST", `R ${ri + 1}`);
+    const q = raeume.find((x) => x.id === r.id) || {};
+    // Kopfblock
+    const y0 = y, h2 = BREIT / 2 - 10, xl = L + 5, xr = L + BREIT / 2 + 5;
+    y += 4;
+    const zeileL = [["Geschoss", "", "", r.geschoss || "–", "", { fett: true }], ["Innentemperatur", "θ", "int", F(r.theta_int, 1), "°C", { fett: true }],
+      ["Geometrie", "", "", "", "", { fett: true }], ["  Raumbreite", "b", "R", F(q.breite), "m"], ["  Raumlänge", "l", "R", F(q.laenge), "m"],
+      ["  Raumfläche", "A", "R", F(r.flaeche), "m²"], ["  Raumhöhe", "h", "R", F(r.hoehe), "m"], ["  Raumvolumen", "V", "R", F(r.volumen), "m³"]];
+    const zeileR = [["Raum-Nr. / -Name", "", "", [q.nummer, r.name].filter(Boolean).join(" / "), "", { fett: true }], ["Lüftung", "", "", "", "", { fett: true }],
+      ["  Mindest-Luftwechsel", "n", "min", F(r.n_min, 2), "1/h"], ["  Luftwechselrate bei 50 Pa", "n", "50", F(g.n50, 2), "1/h"],
+      ["  Koeffizient Abschirmklasse", "e", "", F(r.e, 2), "–"], ["  Höhen-Korrekturfaktor", "ε", "", F(g.epsilon ?? 1, 2), "–"],
+      ["Zusatzheizung", "", "", "", "", { fett: true }], ["  Wiederaufheizfaktor", "f", "RH", r.phi_RH && r.flaeche ? F(r.phi_RH / r.flaeche, 1) : "", "W/m²"]];
+    const zeilenZeichnen = (x, liste) => {
+      const yy = y;
+      liste.forEach(([t, hz, iz, v, u, o], k) => {
+        y = yy + k * 13.5;
+        if (!hz && !u && v !== "" && v != null) { roh(x, y + 10, t, { groesse: 8.5, fett: true }); roh(x + h2 * 0.45, y + 10, String(v), { groesse: 8.5, fett: true }); return; }
+        if (!hz && !u) { roh(x, y + 10, t, { groesse: 8.5, fett: !!(o && o.fett) }); return; }
+        wertZeile(x, h2, t, hz === "ε" ? "ε" : hz, iz, v, u, o || {});
+      });
+      y = yy;
+    };
+    zeilenZeichnen(xl, zeileL); zeilenZeichnen(xr, zeileR);
+    y += 8 * 13.5 + 4;
+    pdf.rahmen(L, y0, BREIT, y - y0, { farbe: "#555555" });
     y += 8;
-  }
 
-  // ---------------- Randbedingungen ----------------
-  ueberschrift("Randbedingungen");
-  const rb = [["Norm-Außentemperatur θe", `${F(g.theta_e, 1)} °C`], ["Jahresmittel der Außentemperatur", g.theta_m_e != null ? `${F(g.theta_m_e, 1)} °C` : "–"],
-    ["Luftdichtheit n50", `${F(g.n50, 2)} 1/h`], ["Wärmebrückenzuschlag ΔU_WB", `${F(g.delta_u_wb, 2)} W/(m²K)`],
-    ["Lüftung", g.lueftung_verfahren === "huelle" ? "Gebäudewert nach Hüllfläche verteilt" : "je Raum (Infiltration und Mindestluftwechsel)"],
-    ["Erdreich", { b_faktor: "vereinfacht mit Temperatur-Korrekturfaktor", jahresmittel: "über Jahresmittel der Außentemperatur" }[g.erdreich_verfahren] || g.erdreich_verfahren || "–"],
-    ["Beheizte Nachbarbereiche", { gleich: "gleich warm (ΔT = 0)", jahresmittel: "nach Norm (Mittelwert)", fest: "feste Temperatur" }[g.nachbar_modus] || g.nachbar_modus || "–"]]
-    .map(([a, b]) => [a.replace("θe", "").replace("ΔU_WB", "").trim(), String(b).replace("ΔT", "dT")]);
-  tabelle([{ t: "Randbedingung", b: 45 }, { t: "Wert", b: 55 }], rb);
+    // Bauteiltabelle
+    const cols = [
+      { t: "Orientierung", b: 22 }, { t: "Bauteil", b: 40 }, { t: "Anzahl", b: 17, s: "n" }, { t: "Breite", b: 30, s: "b" }, { t: "Länge / Höhe", b: 30, s: "l / h" },
+      { t: "Bruttofläche", b: 31, s: ["A", "Brutto"] }, { t: "Abzugsfläche", b: 30, s: ["A", "Abzug"] }, { t: "Nettofläche", b: 31, s: ["A", "Netto"] },
+      { t: "grenzt an", b: 22, s: "e/u/b/g" }, { t: "angrenzende Temperatur", b: 28, s: ["θ", "u/b"] }, { t: "Korrektur-Faktor", b: 28, s: "b / f" },
+      { t: "U-Wert", b: 29, s: "U" }, { t: "Korrekturwert Wärmebrücken", b: 29, s: ["ΔU", "WB"] }, { t: "korrigierter U-Wert", b: 29, s: ["U", "korr"] },
+      { t: "Wärmeverlust- koeffizient", b: 35, s: ["H", "T"] }, { t: "Transmissions- wärmeverlust", b: 38, s: ["Φ", "T"] }];
+    const sk = BREIT / cols.reduce((s, c) => s + c.b, 0); cols.forEach((c) => { c.b *= sk; });
+    const xc = []; { let x = L; for (const c of cols) { xc.push(x); x += c.b; } }
+    const einheiten = ["", "", "", "m", "", "m²", "", "", "", "°C", "", "W/m²K", "", "", "W/K", "W"];
+    const tabKopf = () => {
+      const yk = y, hk = 70;
+      pdf.rahmen(L, yk, BREIT, hk + 26, { farbe: "#555555" });
+      cols.forEach((c, i) => {
+        if (i) pdf.linie(xc[i], yk, xc[i], yk + hk + 26, { staerke: 0.4, farbe: "#555555" });
+        const z = umbrechen(c.t, hk - 6, 7, false).slice(0, 2);
+        z.forEach((t, k) => pdf.textHoch(xc[i] + c.b / 2 + (k - (z.length - 1) / 2) * 8 + 2.5, yk + hk - 4, t, { groesse: 7 }));
+        if (c.s) Array.isArray(c.s) ? formel(xc[i] + c.b / 2, yk + hk + 10, c.s[0], c.s[1], { groesse: 7.5, mitte: true }) : roh(xc[i] + c.b / 2 - breite(c.s, 7.5) / 2, yk + hk + 10, c.s, { groesse: 7.5 });
+      });
+      pdf.linie(L, yk + hk, R, yk + hk, { staerke: 0.4, farbe: "#555555" });
+      pdf.linie(L, yk + hk + 13, R, yk + hk + 13, { staerke: 0.3, farbe: "#888888" });
+      roh(xc[3] + (cols[3].b + cols[4].b) / 2 - 3, yk + hk + 23, "m", { groesse: 7.5 });
+      roh(xc[5] + (cols[5].b + cols[6].b + cols[7].b) / 2 - 5, yk + hk + 23, "m²", { groesse: 7.5 });
+      roh(xc[9] + cols[9].b / 2 - 4, yk + hk + 23, "°C", { groesse: 7.5 });
+      roh(xc[11] + (cols[11].b + cols[12].b + cols[13].b) / 2 - 10, yk + hk + 23, "W/m²K", { groesse: 7.5 });
+      roh(xc[14] + cols[14].b / 2 - 6, yk + hk + 23, "W/K", { groesse: 7.5 });
+      roh(xc[15] + cols[15].b / 2 - 3, yk + hk + 23, "W", { groesse: 7.5 });
+      y = yk + hk + 26;
+    };
+    // Spaltenmitte für Zahlen, die im Kopf als Symbol stehen
+    tabKopf();
+    const zh = 12;
+    for (const x of r.posten) {
+      if (y + zh > A4.h - mm(60)) { blattKopf("RAUM-HEIZLAST", `R ${ri + 1} (Forts.)`); tabKopf(); }
+      const geo = x.geo || {};
+      const uAnz = (x.u_korr ?? x.u) - (x.du_wb || 0);
+      const zellen = [x.orientierung === "unbekannt" ? "" : x.orientierung || "", x.kuerzel || x.typ, geo.n != null ? String(geo.n) : "",
+        F(geo.b), F(geo.l), F(geo.brutto, 1), geo.abzug ? F(geo.abzug, 1) : "", F(x.A, 1), KZ[x.gegen] || "",
+        x.gegen === "aussen" ? "" : F(x.theta_a, 0), x.kf != null ? F(x.kf, 2) : x.faktor !== 1 ? F(x.faktor, 2) : "",
+        F(uAnz, 2), x.du_wb ? F(x.du_wb, 2) : "", F(x.u_korr ?? x.u, 2), F(x.H, 2), W(x.phi)];
+      zellen.forEach((t, i) => { if (t) roh(i < 2 ? xc[i] + 3 : xc[i] + cols[i].b - 3, y + 9, t, { groesse: 7.6, rechts: i >= 2 }); });
+      cols.forEach((c, i) => { if (i) pdf.linie(xc[i], y, xc[i], y + zh, { staerke: 0.3, farbe: "#999999" }); });
+      pdf.linie(L, y, L, y + zh, { staerke: 0.5, farbe: "#555555" }); pdf.linie(R, y, R, y + zh, { staerke: 0.5, farbe: "#555555" });
+      y += zh;
+      pdf.linie(L, y, R, y, { staerke: 0.2, farbe: "#cccccc" });
+    }
+    const hT = r.posten.reduce((s, x) => s + x.H, 0);
+    pdf.rechteck(L, y, BREIT, 14, { fuellung: "#eef0f3" });
+    pdf.rahmen(L, y, BREIT, 14, { farbe: "#555555" });
+    roh(L + 4, y + 10, "TRANSMISSIONSWÄRMEVERLUST", { groesse: 8.5, fett: true });
+    { let xx = xc[6]; xx += formel(xx, y + 10, "H", "T", { groesse: 8.5, fett: true }); roh(xx + 1, y + 10, "/", { groesse: 8.5, fett: true }); formel(xx + 5, y + 10, "Φ", "T", { groesse: 8.5, fett: true }); }
+    roh(xc[14] + cols[14].b - 3, y + 10, F(hT, 2), { groesse: 8.5, fett: true, rechts: true });
+    roh(R - 3, y + 10, W(r.phi_T), { groesse: 8.5, fett: true, rechts: true });
+    y += 14 + 8;
+
+    // Lüftung
+    const yl = y; y += 3;
+    const dT = r.theta_int - g.theta_e, minGilt = r.q_min >= r.q_inf;
+    const lz = [["Mindest-Luftwechsel", "V̇", "min", F(r.q_min, 2), minGilt ? W(phiVmin(r)) : ""], ["natürliche Infiltration", "V̇", "inf", F(r.q_inf, 2), minGilt ? "" : W(phiVinf(r))],
+      ["mechanischer Zuluftvolumenstrom", "V̇", "su", "", ""], ["Abluftvolumenüberschuss", "V̇", "mech,inf", "", ""]];
+    for (const [t, hz, iz, v, ph] of lz) {
+      roh(L + 10, y + 10, t, { groesse: 8.5 }); formel(L + BREIT * 0.42, y + 10, hz, iz, { groesse: 8.5 });
+      pdf.linie(L + BREIT * 0.6, y + 12.5, L + BREIT * 0.73, y + 12.5, { staerke: 0.4, farbe: "#333333" }); if (v) roh(L + BREIT * 0.73, y + 10, v, { groesse: 8.5, rechts: true });
+      roh(L + BREIT * 0.74, y + 10, "m³/h", { groesse: 8 });
+      pdf.linie(R - 50, y + 12.5, R - 3, y + 12.5, { staerke: 0.4, farbe: "#333333" }); if (ph) roh(R - 3, y + 10, ph, { groesse: 8.5, rechts: true });
+      y += 14;
+    }
+    roh(L + 4, y + 10, "thermisch wirksamer Luftvolumenstrom", { groesse: 8.5, fett: true }); formel(L + BREIT * 0.42, y + 10, "V̇", "therm", { groesse: 8.5, fett: true });
+    roh(L + BREIT * 0.73, y + 10, F(r.q_v, 2), { groesse: 8.5, fett: true, rechts: true }); roh(L + BREIT * 0.74, y + 10, "m³/h", { groesse: 8, fett: true });
+    y += 16;
+    pdf.rahmen(L, yl, BREIT, y - yl, { farbe: "#555555" });
+    y += 6;
+    const summenLeiste = (titel, hz, iz, mitte, wert, { gross = false } = {}) => {
+      const hh = gross ? 17 : 14;
+      pdf.rechteck(L, y, BREIT * 0.44, hh, { fuellung: "#e2e5ea" });
+      pdf.rahmen(L, y, BREIT, hh, { farbe: "#555555" });
+      pdf.linie(L + BREIT * 0.44, y, L + BREIT * 0.44, y + hh, { farbe: "#555555" });
+      pdf.linie(R - 52, y, R - 52, y + hh, { farbe: "#555555" });
+      roh(L + 4, y + hh - 4, titel, { groesse: gross ? 10 : 8.5, fett: true });
+      formel(L + BREIT * 0.3, y + hh - 4, hz, iz, { groesse: gross ? 10 : 8.5, fett: true });
+      if (mitte) roh(R - 58, y + hh - 4, mitte, { groesse: 8.5, rechts: true });
+      roh(R - 3, y + hh - 4, wert, { groesse: gross ? 10.5 : 8.5, fett: true, rechts: true });
+      y += hh + 5;
+    };
+    summenLeiste("LÜFTUNGSWÄRMEVERLUST", "Φ", "V", `H_V = ${F(rhoCp * r.q_v, 2)} W/K   ·   ΔT = ${F(dT, 1)} K`.replace("ΔT", "dT").replace("H_V", "HV"), W(r.phi_V));
+    summenLeiste("NETTO-HEIZLAST", "Φ", "HL,Netto", `${F(r.w_m2, 1)} W/m²      ${F(r.volumen ? r.phi_HL / r.volumen : 0, 1)} W/m³`, W(r.phi_HL));
+    summenLeiste("ZUSATZ-AUFHEIZLEISTUNG", "Φ", "RH", "", W(r.phi_RH || 0));
+    summenLeiste("NORM-HEIZLAST", "Φ", "HL", "", W(r.phi_auslegung ?? r.phi_HL), { gross: true });
+    const notizen = r.posten.filter((x) => x.info).map((x) => `${x.kuerzel || x.typ} ${x.bezeichnung}: ${x.info}`);
+    if (notizen.length) { y += 2; absatz("Hinweise: " + notizen.join(" · "), { groesse: 7.3, farbe: GRAU }); }
+    absatz("e = Außenluft, u = unbeheizter Raum, b = beheizter Raum / Nachbar, g = Erdreich. Wärmeströme zu gleich warmen Nachbarn entfallen (ΔT = 0).".replace("ΔT", "dT"), { groesse: 7.3, farbe: GRAU });
+  });
+
+  // ---------------- G 1 Gebäudedaten ----------------
+  blattKopf("GEBÄUDEDATEN", "G 1");
+  kasten("TEMPERATUREN UND KENNGRÖSSEN", "", [
+    ["Norm-Außentemperatur", "θ", "e", F(g.theta_e, 1), "°C"],
+    ["Jahresmittel der Außentemperatur", "θ", "m,e", g.theta_m_e != null ? F(g.theta_m_e, 1) : "–", "°C"],
+    ["mittlere Innentemperatur (Volumenmittel)", "θ", "m,int", F(g.theta_mittel, 1), "°C"],
+    ["Luftwechselrate bei 50 Pa", "n", "50", F(g.n50, 2), "1/h"],
+    ["Höhen-Korrekturfaktor", "ε", "", F(g.epsilon ?? 1, 2), "–"],
+    ["Wärmebrückenzuschlag", "ΔU", "WB", F(g.delta_u_wb, 2), "W/m²K"],
+    ["Baujahr", "", "", gd.baujahr || "–", ""],
+  ]);
+  y -= 4;
+  absatz(`Lüftung: ${g.lueftung_verfahren === "huelle" ? "Gebäudewert nach Hüllfläche verteilt" : "je Raum aus Infiltration und Mindestluftwechsel"}. Erdreich: ${{ b_faktor: "vereinfacht mit Temperatur-Korrekturfaktor b", jahresmittel: "über das Jahresmittel der Außentemperatur" }[g.erdreich_verfahren] || g.erdreich_verfahren || "–"}. Beheizte Nachbarbereiche: ${{ gleich: "gleich warm (dT = 0)", jahresmittel: "Mittelwert nach Norm", fest: "feste Temperatur" }[g.nachbar_modus] || g.nachbar_modus || "–"}.`, { groesse: 8, farbe: GRAU });
+  y += 8;
   const kat = Object.entries(gd.katalog || {}).filter(([, v]) => v && v.u != null && v.u !== "");
-  if (kat.length) { y += 8; tabelle([{ t: "Kürzel", b: 12 }, { t: "Bauteil", b: 70 }, { t: "U W/(m²K)", b: 18, rechts: true }], kat.map(([k, v]) => [k, v.bezeichnung || "", F(v.u, 3)])); }
-
-  if (firma.name) { y += 6; absatz(`Erstellt von ${firma.name}${firma.ort ? ", " + firma.ort.replace(/^\d{5}\s*/, "") : ""}, ${new Date().toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })}`, { groesse: 8.5 }); }
-  y += 10;
+  if (kat.length) { leiste("BAUTEILE", "U in W/m²K"); y += 2; tabelle([{ t: "Kürzel", b: 14 }, { t: "Bauteil", b: 70 }, { t: "U", b: 16, rechts: true }], kat.map(([k, v]) => [k, v.bezeichnung || "", F(v.u, 2)])); }
+  y += 12;
+  if (firma.name) { absatz(`Erstellt von ${firma.name}${firma.ort ? ", " + firma.ort.replace(/^\d{5}\s*/, "") : ""}, ${datum}`, { groesse: 8.5 }); y += 4; }
   absatz("Die Berechnung ermittelt die Norm-Heizlast unter den genannten Randbedingungen. Sie ersetzt keine Prüfung vor Ort. Abweichungen zwischen Plan und Ausführung (Fenster, Dämmung, Raumnutzung) verändern das Ergebnis. Bitte die Werte vor der Bestellung des Wärmeerzeugers mit dem ausführenden Fachbetrieb abstimmen.", { groesse: 8, farbe: GRAU });
 
   // Seitenzahlen

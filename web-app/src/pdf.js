@@ -76,6 +76,16 @@ export class Pdf {
     this.s.push(`BT /${fett ? "F2" : "F1"} ${zahl(groesse)} Tf ${farbe(f)} rg ${zahl(xx)} ${zahl(A4.h - y)} Td (${pdfText(t)}) Tj ET`);
     return this;
   }
+  // Formelzeichen aus der Standardschrift „Symbol“ (Φ θ Δ ε Σ η ρ), Code = Buchstabe der Symbol-Kodierung
+  symbol(x, y, code, { groesse = 10, farbe: f = "#1a1a1a" } = {}) {
+    this.s.push(`BT /F3 ${zahl(groesse)} Tf ${farbe(f)} rg ${zahl(x)} ${zahl(A4.h - y)} Td (${code}) Tj ET`);
+    return this;
+  }
+  // Text um 90° gedreht (von unten nach oben lesbar), x/y = Anfang unten
+  textHoch(x, y, t, { groesse = 8, fett = false, farbe: f = "#1a1a1a" } = {}) {
+    this.s.push(`BT /${fett ? "F2" : "F1"} ${zahl(groesse)} Tf ${farbe(f)} rg 0 1 -1 0 ${zahl(x)} ${zahl(A4.h - y)} Tm (${pdfText(t)}) Tj ET`);
+    return this;
+  }
   linie(x1, y1, x2, y2, { staerke = 0.5, farbe: f = "#999999" } = {}) {
     this.s.push(`${zahl(staerke)} w ${farbe(f)} RG ${zahl(x1)} ${zahl(A4.h - y1)} m ${zahl(x2)} ${zahl(A4.h - y2)} l S`);
     return this;
@@ -102,6 +112,7 @@ export class Pdf {
     const katalog = add(null), seitenId = add(null);
     const f1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
     const f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+    const f3 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>");
     const kinder = [];
     // Bilder: Platzhalter im Text, Binärdaten werden beim Zusammensetzen eingefügt
     const binaer = {};
@@ -110,7 +121,7 @@ export class Pdf {
     for (const s of this.seiten) {
       const inhalt = s.join("\n");
       const c = add(`<< /Length ${inhalt.length} >>\nstream\n${inhalt}\nendstream`);
-      kinder.push(add(`<< /Type /Page /Parent ${seitenId} 0 R /MediaBox [0 0 ${A4.b} ${A4.h}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xo} >> /Contents ${c} 0 R >>`));
+      kinder.push(add(`<< /Type /Page /Parent ${seitenId} 0 R /MediaBox [0 0 ${A4.b} ${A4.h}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R >>${xo} >> /Contents ${c} 0 R >>`));
     }
     obj[katalog - 1] = `<< /Type /Catalog /Pages ${seitenId} 0 R >>`;
     obj[seitenId - 1] = `<< /Type /Pages /Kids [${kinder.map((k) => k + " 0 R").join(" ")}] /Count ${kinder.length} >>`;
