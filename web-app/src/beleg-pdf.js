@@ -6,6 +6,7 @@
 //  Art und Umfang der Leistung, Zeitpunkt der Leistung, Entgelt.
 // =====================================================================
 import { Pdf, A4, mm, breite, umbrechen } from "./pdf.js";
+import { qrCode, epcText } from "./qr.js";
 
 export const MARKEN = {
   heizlast: { name: "heizlast-profi.de", zusatz: "Heizlastberechnung nach DIN EN 12831", web: "heizlast-profi.de",
@@ -142,6 +143,30 @@ export function belegPdf(d) {
   absatz("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).", { farbe: GRAU });
   y += 10;
   if (d.schluss) { absatz(d.schluss); y += 10; }
+  // GiroCode (EPC-QR): Kunde scannt mit der Banking-App, Betrag und Verwendungszweck sind eingetragen
+  if (istRechnung && d.girocode && !d.entwurf) {
+    let q = null;
+    try { q = qrCode(epcText(d.girocode), { stufe: "M" }); } catch (e) { q = null; }
+    if (q) {
+      const kante = mm(27), modul = kante / (q.groesse + 2);
+      seitenUmbruch(kante + 20);
+      const x0 = L, y0 = y - 6;
+      pdf.rechteck(x0, y0, kante, kante, { fuellung: "#ffffff" });
+      for (let r = 0; r < q.groesse; r++) {
+        for (let c = 0; c < q.groesse; c++) {
+          if (!q.module[r][c]) continue;
+          let n = 1; while (c + n < q.groesse && q.module[r][c + n]) n++;
+          pdf.rechteck(x0 + (c + 1) * modul, y0 + (r + 1) * modul, n * modul + 0.05, modul + 0.05, { fuellung: "#000000" });
+          c += n - 1;
+        }
+      }
+      const tx = x0 + kante + mm(5);
+      pdf.text(tx, y0 + 16, "Bequem bezahlen mit GiroCode", { groesse: 9.5, fett: true });
+      pdf.text(tx, y0 + 29, "Mit der Banking-App scannen: Empfänger, Betrag und", { groesse: 8.5, farbe: GRAU });
+      pdf.text(tx, y0 + 40, "Verwendungszweck sind schon eingetragen.", { groesse: 8.5, farbe: GRAU });
+      y = y0 + kante + 18;
+    }
+  }
   seitenUmbruch(40);
   pdf.text(L, y, "Mit freundlichen Grüßen", { groesse: 10 }); y += 26;
   pdf.text(L, y, a.name || "", { groesse: 10 });

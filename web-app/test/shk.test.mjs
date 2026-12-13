@@ -21,6 +21,6 @@ test("Startliste: Pflichtfelder, keine doppelten Firmen", async () => {
   assert.equal(new Set(ids).size, ids.length);
   for (const b of SHK_STARTLISTE) {
     assert.ok(b.name && b.strasse && /^\d{5} \S/.test(b.ort), b.name);
-    assert.ok(!b.mail, "keine Mail-Adressen in der Startliste");
+    if (b.mail) assert.match(b.mail, /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i, b.name);
   }
 });

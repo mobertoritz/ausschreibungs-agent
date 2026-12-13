@@ -86,6 +86,7 @@ export function berechne(projekt, eigeneParameter) {
 
   const thetaE = zahl(g.theta_e);
   if (thetaE == null) hinweis("fehler", "Norm-Außentemperatur θ_e fehlt (Gebäudedaten).");
+  else if (thetaE > 0 || thetaE < -24) hinweis("fehler", `Norm-Außentemperatur θ_e = ${thetaE} °C ist unplausibel (in Deutschland etwa −5 bis −20 °C).`);
   const te = thetaE ?? -12;
   const thetaME = zahl(g.theta_m_e);
 
@@ -120,6 +121,7 @@ export function berechne(projekt, eigeneParameter) {
     const h = zahl(r.hoehe) ?? zahl(g.raumhoehe) ?? 2.5;
     const V = zahl(r.volumen) ?? A * h;
     if (!A) hinweis("fehler", "Raumfläche fehlt.", r.name);
+    else if (A < 0) hinweis("fehler", "Raumfläche ist negativ.", r.name);
     const posten = [];
 
     for (const b0 of r.bauteile || []) {
@@ -132,8 +134,12 @@ export function berechne(projekt, eigeneParameter) {
       const netto = brutto - oeff.reduce((s, o) => s + o.A, 0);
       if (netto < -0.01) hinweis("fehler", `${b.bezeichnung || b.typ}: Öffnungen größer als die Wand.`, r.name);
 
-      const teile = [{ ...b, A: Math.max(0, netto), istOeffnung: false }, ...oeff.map((o) => ({
+      // geo: nur für die Anzeige im Formblatt (Anzahl, Breite, Länge/Höhe, Brutto, Abzug), ändert nichts an der Rechnung
+      const mitFlaeche = zahl(b.flaeche) != null || b.flaeche_wie_raum;
+      const geoWand = { n: anz, b: mitFlaeche ? null : zahl(b.laenge), l: mitFlaeche ? null : hw, brutto, abzug: brutto - Math.max(0, netto) };
+      const teile = [{ ...b, A: Math.max(0, netto), istOeffnung: false, geo: geoWand }, ...oeff.map((o) => ({
         ...b, ...o, u: o.u, u_aequiv: undefined, b_u: b.gegen === "erdreich" ? undefined : b.b_u, A: o.A, istOeffnung: true,
+        geo: { n: zahl(o.anzahl) ?? 1, b: zahl(o.breite), l: zahl(o.hoehe), brutto: o.A, abzug: 0 },
         // Fenster/Türen in einer Wand am Erdreich (Lichtschacht, Kellerfenster) grenzen an Außenluft
         gegen: b.gegen === "erdreich" ? "aussen" : b.gegen, oeffnungen: undefined,
       }))];
@@ -222,13 +228,13 @@ function postenRechnen(t, c) {
   const name = t.bezeichnung || BAUTEIL_TYPEN[t.typ] || t.typ;
   if (u == null) { hinweis("fehler", `${name}: U-Wert fehlt.`, r.name); return null; }
   const gegen = t.gegen || "aussen";
-  let thetaA, uK = u, faktor = 1, info = "", gerechnet = false;
+  let thetaA, uK = u, faktor = 1, info = "", gerechnet = false, kf = null;
 
   if (gegen === "aussen") { thetaA = te; uK = u + dUwb; }
   else if (gegen === "unbeheizt") {
     const bu = zahl(t.b_u) ?? P.b_u[t.b_u_art] ?? null;
     if (zahl(t.theta_a) != null) thetaA = Number(t.theta_a);
-    else if (bu != null) { thetaA = ti - bu * (ti - te); info = `b_u = ${bu}`; gerechnet = true; }
+    else if (bu != null) { thetaA = ti - bu * (ti - te); info = `b_u = ${String(bu).replace(".", ",")}`; gerechnet = true; kf = bu; }
     else { hinweis("fehler", `${name}: Temperatur oder b_u des unbeheizten Raums fehlt.`, r.name); return null; }
     uK = u + dUwb;
   } else if (gegen === "erdreich" && c.erdVerf !== "jahresmittel") {
@@ -236,7 +242,7 @@ function postenRechnen(t, c) {
     const bE = zahl(t.b_u) ?? (t.typ === "KW" ? P.erdreich.b_wand : P.erdreich.b_boden);
     if (bE == null) { hinweis("fehler", `${name}: Temperaturfaktor b für Erdreich fehlt.`, r.name); return null; }
     thetaA = ti - bE * (ti - te);
-    info = `b = ${bE}`; gerechnet = true;
+    info = `b = ${String(bE).replace(".", ",")}`; gerechnet = true; kf = bE;
     uK = u + dUwb;
   } else if (gegen === "erdreich") {
     let uAeq = zahl(t.u_aequiv);
@@ -259,7 +265,7 @@ function postenRechnen(t, c) {
     }
     thetaA = c.thetaME;
     uK = uAeq + dUwb;
-    faktor = c.fG1 * c.gW;
+    faktor = c.fG1 * c.gW; kf = faktor;
   } else if (gegen === "beheizt") {
     const nb = t.raum && c.nachId[t.raum];
     thetaA = zahl(t.theta_a) ?? (nb ? c.thetaInt(nb) : null);
@@ -279,8 +285,9 @@ function postenRechnen(t, c) {
   if (thetaA === ti && gegen !== "aussen") return null;
   const H = t.A * uK * faktor;
   return {
-    typ: t.typ, bezeichnung: name, gegen, orientierung: t.orientierung || "", A: t.A, u, u_korr: uK,
+    typ: t.typ, kuerzel: t.katalog || t.typ, bezeichnung: name, gegen, orientierung: t.orientierung || "", A: t.A, u, u_korr: uK,
     faktor, theta_a: thetaA, dT: ti - thetaA, H, phi: H * (ti - thetaA), info,
+    geo: t.geo || null, kf, du_wb: uK - (gegen === "erdreich" && c.erdVerf === "jahresmittel" ? uK - dUwb : u), oeffnung: !!t.istOeffnung,
   };
 }
 
