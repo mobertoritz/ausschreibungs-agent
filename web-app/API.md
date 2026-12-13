@@ -105,3 +105,28 @@ Verknüpfung Projekt ↔ Heizlast: Spalte `heizlast_projekte.vorgang_id` (wird v
 und zur Anzeige `heizlast_projekte.daten.vorgang = {id, angebot_nr, projekt_nr, titel}`.
 
 Fehler: Eingabe- und Prüffehler antworten mit 400 (404 nicht gefunden, 409 Zustand), Programmfehler mit 500 (src/fehler.js).
+
+## Kunden-Link und Wochenbericht (src/kundenlink.js, src/wochenbericht.js)
+
+Öffentlich, ohne Login, nur mit geheimem Schlüssel (24 Zeichen, 90 Tage gültig, Tabelle `kunden_links`):
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | /k/{schluessel} | Kundenseite (HTML, noindex) im Stil der Marke |
+| GET | /api/kunde/{schluessel} | Angebot (Positionen, Summe), Stand, was fehlt |
+| GET | /api/kunde/{schluessel}/angebot.pdf | Angebots-PDF |
+| POST | /api/kunde/{schluessel}/beauftragen | `{name, bestaetigt: true}` → gleiche Zusage wie „Kunde hat zugesagt“ + To-do |
+| POST | /api/kunde/{schluessel}/datei | `{name, typ, groesse, teile}` PDF/JPG/PNG ≤ 15 MB, max. 30 Dateien je Link |
+| PUT | /api/kunde/{schluessel}/datei/{id}/{nr} | Dateistück (Base64 ≤ 1,5 Mio. Zeichen), nur eigene Dateien |
+| POST | /api/kunde/{schluessel}/fertig | `{notiz}` → Projekt-Log, `planEingegangen`, To-do für Mo |
+
+Nach Login:
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | /api/kundenlink/{heizlast\|vorgang}/{id} | Link holen/anlegen `{url, ablauf, aktiv}` |
+| GET/PUT | /api/kundenlink | `{aktiv, hinweis}`: Link automatisch in Rückfrage- und Angebotsentwürfe; Hinweis über dem Beauftragen-Knopf |
+| GET/PUT | /api/wochenbericht | Vorschau `{aktiv, betreff, text}` / `{aktiv}` ein- und ausschalten |
+| POST | /api/wochenbericht | sofort an Mo senden (`{vorschau: true}` nur Text) |
+
+Montags im Morgen-Cron geht der Wochenüberblick an die Freigabe-Adresse (einmal je Tag). Die App-Adresse für Links merkt sich der Worker beim ersten Aufruf (Einstellung `app_url`).

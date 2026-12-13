@@ -13,6 +13,7 @@ import { NutzerFehler } from "./fehler.js";
 import { firmaLaden, firmaSpeichern } from "./firma.js";
 import { heizlastFuerVorgang, heizlastZuVorgang } from "./verknuepfung.js";
 import { kundenAngaben } from "./kundendaten.js";
+import { linkFuer } from "./kundenlink.js";
 
 export const VORGANG_SCHEMA =
   `CREATE TABLE IF NOT EXISTS vorgaenge (id TEXT PRIMARY KEY, marke TEXT DEFAULT 'heizlast', status TEXT DEFAULT 'Angebot in Arbeit',
@@ -100,12 +101,12 @@ async function naechsteNummer(env, art) {
 function zeile(r) {
   return { ...r, kunde: js(r.kunde, {}), angebot: js(r.angebot, {}), rechnung: js(r.rechnung, {}), drive: js(r.drive, {}), verlauf: js(r.verlauf, []) };
 }
-async function laden(env, id) {
+export async function laden(env, id) {
   const r = await env.DB.prepare("SELECT * FROM vorgaenge WHERE id=?").bind(id).first();
   if (!r) throw new NutzerFehler("Projekt nicht gefunden.", 404);
   return zeile(r);
 }
-async function speichern(env, v, eintrag) {
+export async function speichern(env, v, eintrag) {
   if (eintrag) v.verlauf = [...(v.verlauf || []), [zeitDE(), eintrag]];
   v.geaendert = jetzt();
   await env.DB.prepare(`UPDATE vorgaenge SET marke=?, status=?, titel=?, anfrage_id=?, kunde=?, projekt_nr=?, angebot=?, rechnung=?, frist=?,
@@ -218,7 +219,7 @@ function sauberBeleg(b) {
 }
 
 // PDF bauen (Entwurf einer Rechnung ohne Nummer wird deutlich markiert)
-async function pdfVon(env, v, art) {
+export async function pdfVon(env, v, art) {
   const e = await belegEinstellungen(env);
   const b = art === "rechnung" ? v.rechnung : v.angebot;
   if (!b || !(b.positionen || []).length) throw new NutzerFehler(art === "rechnung" ? "Noch keine Rechnung angelegt." : "Noch kein Angebot angelegt.");
@@ -236,6 +237,15 @@ export const dateiName = (v, art) => {
   return `${art === "rechnung" ? "Rechnung" : "Angebot"}_${b.nummer || "Entwurf"}${k ? "_" + k : ""}.pdf`;
 };
 
+// Beauftragung: per Antwortmail oder mit einem Klick über den Kunden-Link (src/kundenlink.js)
+async function annahmeZeile(env, v) {
+  try {
+    const l = await linkFuer(env, "vorgang", v.id);
+    if (l.aktiv) return `Zur Beauftragung genügt eine kurze Antwort auf diese Mail oder ein Klick auf diesen Link:\n${l.url}${v.marke !== "bim" ? "\nÜber denselben Link können Sie danach auch gleich Ihre Pläne hochladen." : ""}`;
+  } catch (e) { /* ohne Link weiter */ }
+  return "Zur Beauftragung genügt eine kurze Antwort auf diese Mail.";
+}
+
 // Vorschlag für die Begleitmail (Mo kann alles ändern, bevor er sendet)
 async function mailVorschlag(env, v, art) {
   const b = art === "rechnung" ? v.rechnung : v.angebot;
@@ -244,7 +254,7 @@ async function mailVorschlag(env, v, art) {
   const betrag = euro(summe(b.positionen));
   const text = art === "rechnung"
     ? `${anrede(v.kunde)}\n\nvielen Dank für Ihren Auftrag. Im Anhang finden Sie meine Rechnung ${b.nummer} über ${betrag}${b.faellig ? ", zahlbar bis " + datumDE(b.faellig) : ""}.\n\n${sig}`
-    : `${anrede(v.kunde)}\n\nvielen Dank für Ihre Anfrage. Im Anhang finden Sie mein Angebot ${b.nummer} über ${betrag}.\nZur Beauftragung genügt eine kurze Antwort auf diese Mail.\n\n${sig}`;
+    : `${anrede(v.kunde)}\n\nvielen Dank für Ihre Anfrage. Im Anhang finden Sie mein Angebot ${b.nummer} über ${betrag}.\n${await annahmeZeile(env, v)}\n\n${sig}`;
   let antwortAuf = "";
   if (v.anfrage_id) { const a = await env.DB.prepare("SELECT message_id, betreff FROM anfragen WHERE id=?").bind(v.anfrage_id).first(); antwortAuf = (a && a.message_id) || ""; }
   return { an: (v.kunde && v.kunde.mail) || "", betreff: `${art === "rechnung" ? "Rechnung" : "Angebot"} ${b.nummer}: ${b.betreff || v.titel}`.slice(0, 180),
@@ -283,7 +293,7 @@ async function senden(env, verbinde, id, body) {
 }
 
 // Kunde hat zugesagt: Projektnummer, To-do mit Frist, Pipeline-Karte, Drive-Ordner + Projektliste
-async function zusage(env, id, body) {
+export async function zusage(env, id, body) {
   const v = await laden(env, id);
   const hinweise = [];
   if (!v.projekt_nr) v.projekt_nr = await naechsteNummer(env, "projekt");

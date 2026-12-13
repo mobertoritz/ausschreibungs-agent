@@ -1,0 +1,148 @@
+// Tests Kunden-Link (Upload + Angebot online beauftragen) und Wochenbericht. Datenbank: SQLite im Speicher.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { ANFRAGE_SCHEMA } from "../src/anfragen.js";
+import { AGENT_SCHEMA, AGENT_SPALTEN } from "../src/agent.js";
+import { HEIZLAST_SCHEMA } from "../src/heizlast/api.js";
+import { DRIVE_SCHEMA } from "../src/drive.js";
+import { VORGANG_SCHEMA, vorgaengeApi } from "../src/vorgaenge.js";
+import { ABLAUF_SPALTEN } from "../src/ablauf.js";
+import { KUNDENLINK_SCHEMA, kundenApi, kundenSeite, linkFuer, linkEinfuegen, linkInRueckfrage } from "../src/kundenlink.js";
+import { wochenberichtDaten, wochenberichtText, istMontag } from "../src/wochenbericht.js";
+
+function d1() {
+  const db = new DatabaseSync(":memory:");
+  const wert = (v) => (v === undefined ? null : typeof v === "boolean" ? Number(v) : v);
+  const stmt = (sql) => {
+    const s = { sql, args: [],
+      bind(...a) { s.args = a.map(wert); return s; },
+      async first() { return db.prepare(sql).get(...s.args) ?? null; },
+      async all() { return { results: db.prepare(sql).all(...s.args) }; },
+      async run() { db.prepare(sql).run(...s.args); return { success: true }; } };
+    return s;
+  };
+  return { prepare: stmt, async batch(l) { for (const x of l) await x.run(); return []; } };
+}
+
+const BASIS = [
+  `CREATE TABLE IF NOT EXISTS einstellungen (schluessel TEXT PRIMARY KEY, wert TEXT)`,
+  `CREATE TABLE IF NOT EXISTS anmeldeversuche (ip TEXT, zeit INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS treffer (id TEXT PRIMARY KEY, daten TEXT NOT NULL, gefunden TEXT, eigen INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS bearbeitung (id TEXT PRIMARY KEY, status TEXT DEFAULT 'Neu', notiz TEXT DEFAULT '', grund TEXT DEFAULT '', wiedervorlage TEXT DEFAULT '',
+     gelesen INTEGER DEFAULT 0, auftragswert TEXT DEFAULT '', verlauf TEXT DEFAULT '[]', geaendert TEXT)`,
+  `CREATE TABLE IF NOT EXISTS aufgaben (id TEXT PRIMARY KEY, titel TEXT DEFAULT '', notiz TEXT DEFAULT '', projekt TEXT DEFAULT '', faellig TEXT DEFAULT '',
+     prioritaet INTEGER DEFAULT 4, wiederholung TEXT DEFAULT '', erledigt INTEGER DEFAULT 0, erledigt_am TEXT DEFAULT '', bezug TEXT DEFAULT '',
+     reihenfolge REAL DEFAULT 0, angelegt TEXT, geaendert TEXT)`,
+  `CREATE TABLE IF NOT EXISTS buchungen (id TEXT PRIMARY KEY, art TEXT DEFAULT 'einnahme', bereich TEXT DEFAULT 'planung', datum TEXT DEFAULT '',
+     bezahlt_am TEXT DEFAULT '', nummer TEXT DEFAULT '', partner TEXT DEFAULT '', beschreibung TEXT DEFAULT '', kategorie TEXT DEFAULT '',
+     betrag REAL DEFAULT 0, ust REAL DEFAULT 0, status TEXT DEFAULT 'offen', notiz TEXT DEFAULT '', beleg TEXT DEFAULT '', angelegt TEXT, geaendert TEXT, aufteilung TEXT DEFAULT '')`,
+  ANFRAGE_SCHEMA, VORGANG_SCHEMA, ...HEIZLAST_SCHEMA, ...AGENT_SCHEMA, ...DRIVE_SCHEMA, KUNDENLINK_SCHEMA,
+];
+async function umgebung() {
+  const DB = d1();
+  for (const s of BASIS) await DB.prepare(s).run();
+  for (const s of [...AGENT_SPALTEN, ...ABLAUF_SPALTEN]) { try { await DB.prepare(s).run(); } catch (e) { /* da */ } }
+  return { DB };
+}
+const vApi = (env, pfad, m, body) => vorgaengeApi(env, null, pfad, m, body, new URL("https://x" + pfad));
+
+const schl = (url) => url.split("/k/")[1];
+
+test("Link: ein gültiger Link je Ziel, Adresse aus der Einstellung", async () => {
+  const env = await umgebung();
+  const a = await linkFuer(env, "heizlast", "p1");
+  const b = await linkFuer(env, "heizlast", "p1");
+  assert.equal(a.url, b.url);
+  assert.match(a.url, /^https:\/\/auftragsmanager\.eisbach-moritz\.workers\.dev\/k\/[\w-]{24}$/);
+  await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('app_url','https://app.example.org/')").run();
+  const c = await linkFuer(env, "vorgang", "v1");
+  assert.match(c.url, /^https:\/\/app\.example\.org\/k\//);
+  await assert.rejects(kundenApi(env, "/kunde/falsch-falsch-falsch-falsch", "GET", {}), /ungültig/);
+});
+
+test("Link vor den Gruß einfügen, nicht doppelt", () => {
+  const t = "Guten Tag,\n\nbitte schicken Sie die Grundrisse.\n\nViele Grüße\nMo";
+  const n = linkEinfuegen(t, "LINK https://x/k/abc");
+  assert.match(n, /Grundrisse\.\n\nLINK https:\/\/x\/k\/abc\n\nViele Grüße/);
+  assert.equal(linkEinfuegen(n, "LINK https://x/k/abc"), n);
+});
+
+test("Upload über den Link: Datei landet im Projekt, Agent geht auf bereit, To-do für Mo", async () => {
+  const env = await umgebung();
+  const daten = { gebaeude: {}, raeume: [], agent: { phase: "unterlagen_fehlen", fehlt: ["Grundrisse aller Geschosse"], log: [] } };
+  await env.DB.prepare("INSERT INTO heizlast_projekte (id, name, kunde, adresse, anfrage_id, daten, angelegt, geaendert) VALUES (?,?,?,?,?,?,?,?)")
+    .bind("p1", "EFH Probe", "Erika Beispiel", "", "a1", JSON.stringify(daten), "x", "x").run();
+  await env.DB.prepare("INSERT INTO einstellungen VALUES ('anfrage_regeln', ?)").bind(JSON.stringify({ pflicht: ["Grundrisse aller Geschosse"] })).run();
+  // Rückfrage-Entwurf bekommt den Link
+  await env.DB.prepare("INSERT INTO anfragen (id, quelle, eingang, von_mail, betreff, text, status, entwurf_text, postfach, projekt_id, verlauf, angelegt, geaendert) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind("a1", "mail", new Date().toISOString(), "erika@example.org", "Heizlast", "Hallo", "Entwurf bereit", "Guten Tag,\n\nbitte Grundrisse schicken.\n\nViele Grüße\nMo", "heizlast", "p1", "[]", "x", "x").run();
+  assert.equal(await linkInRueckfrage(env, "p1", "a1"), true);
+  const a = await env.DB.prepare("SELECT entwurf_text FROM anfragen WHERE id='a1'").first();
+  const url = a.entwurf_text.match(/https:\/\/\S+\/k\/[\w-]+/)[0];
+  const s = schl(url);
+
+  const v = await kundenApi(env, `/kunde/${s}`, "GET", {});
+  assert.deepEqual(v.upload.fehlt, ["Grundrisse aller Geschosse"]);
+  assert.equal(v.kunde, "Erika Beispiel");
+  await assert.rejects(kundenApi(env, `/kunde/${s}/datei`, "POST", { name: "x.exe", typ: "application/x-msdownload", groesse: 10 }), /PDF, JPG/);
+  const d = await kundenApi(env, `/kunde/${s}/datei`, "POST", { name: "EG.pdf", typ: "application/pdf", groesse: 100, teile: 1 });
+  await assert.rejects(kundenApi(env, `/kunde/${s}/datei/fremd123/0`, "PUT", { daten: "QUJD" }), /gehört nicht/);
+  await kundenApi(env, `/kunde/${s}/datei/${d.id}/0`, "PUT", { daten: "JVBERi0xLjQK" });
+  await kundenApi(env, `/kunde/${s}/fertig`, "POST", { notiz: "Baujahr 1968, Keller unbeheizt" });
+
+  const h = await env.DB.prepare("SELECT daten FROM heizlast_projekte WHERE id='p1'").first();
+  const ag = JSON.parse(h.daten).agent;
+  assert.deepEqual(ag.fehlt, []);
+  assert.equal(ag.phase, "bereit");
+  assert.equal(ag.kunden_nachrichten[0].text, "Baujahr 1968, Keller unbeheizt");
+  const f = await env.DB.prepare("SELECT name FROM heizlast_dateien WHERE projekt_id='p1'").first();
+  assert.equal(f.name, "Kunde – EG.pdf");
+  const t = await env.DB.prepare("SELECT titel, bezug FROM aufgaben").first();
+  assert.match(t.titel, /Unterlagen geschickt/);
+  assert.equal(t.bezug, "h:p1");
+  // Seite selbst
+  const r = await kundenSeite(env, s);
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /noindex/);
+  assert.equal((await kundenSeite(env, "abcdefghijklmnopqrstuvwx")).status, 404);
+});
+
+test("Angebot online beauftragen: Zusage wie Mos Knopf, Angebotsmail enthält den Link", async () => {
+  const env = await umgebung();
+  const { vorgang } = await vApi(env, "/vorgaenge", "POST", { marke: "heizlast", titel: "EFH Probe", kunde: { name: "Erika Beispiel", mail: "erika@example.org" } });
+  await vApi(env, `/vorgang/${encodeURIComponent(vorgang.id)}`, "PUT", { angebot: { nummer: "AN-2026-001", positionen: [{ text: "Heizlast EFH", menge: 1, einheit: "psch.", preis: 390 }] } });
+  const l = await linkFuer(env, "vorgang", vorgang.id);
+  const s = schl(l.url);
+  const v = await kundenApi(env, `/kunde/${s}`, "GET", {});
+  assert.equal(v.angebot.summe, 390);
+  assert.equal(v.beauftragt, false);
+  await assert.rejects(kundenApi(env, `/kunde/${s}/beauftragen`, "POST", { name: "Erika Beispiel" }), /Häkchen/);
+  const r = await kundenApi(env, `/kunde/${s}/beauftragen`, "POST", { name: "Erika Beispiel", bestaetigt: true });
+  assert.ok(r.projekt_nr);
+  const v2 = await kundenApi(env, `/kunde/${s}`, "GET", {});
+  assert.equal(v2.beauftragt, true);
+  assert.ok(v2.upload, "nach Zusage: Upload für das neue Heizlast-Projekt");
+  const nochmal = await kundenApi(env, `/kunde/${s}/beauftragen`, "POST", { name: "Erika Beispiel", bestaetigt: true });
+  assert.equal(nochmal.schon, true);
+  const roh = await env.DB.prepare("SELECT status, angebot, verlauf FROM vorgaenge WHERE id=?").bind(vorgang.id).first();
+  assert.equal(roh.status, "Beauftragt");
+  assert.equal(JSON.parse(roh.angebot).online_beauftragt.name, "Erika Beispiel");
+  assert.match(roh.verlauf, /Online beauftragt/);
+  // Mailvorschlag zum Angebot nennt den Link (neuer Vorgang)
+  const { vorgang: v3 } = await vApi(env, "/vorgaenge", "POST", { marke: "heizlast", titel: "Zweites", kunde: { name: "Max" } });
+  await vApi(env, `/vorgang/${encodeURIComponent(v3.id)}`, "PUT", { angebot: { nummer: "AN-2026-002", positionen: [{ text: "x", menge: 1, preis: 1 }] } });
+  const mv = await vorgaengeApi(env, null, `/vorgang/${encodeURIComponent(v3.id)}/mail`, "GET", null, new URL("https://x/?art=angebot"));
+  assert.match(mv.text, /\/k\/[\w-]+/);
+});
+
+test("Wochenbericht: Text mit Abschnitten, Montag erkannt", async () => {
+  const env = await umgebung();
+  await env.DB.prepare("INSERT INTO aufgaben (id, titel, faellig, erledigt) VALUES ('t1','Bericht Müller','2026-12-15',0)").run();
+  const d = await wochenberichtDaten(env, "2026-12-14");
+  const t = wochenberichtText(d);
+  assert.match(t, /WARTET AUF DICH/);
+  assert.match(t, /15\.12\. Bericht Müller/);
+  assert.equal(istMontag(new Date("2026-12-14T07:00:00Z")), true);
+  assert.equal(istMontag(new Date("2026-12-15T07:00:00Z")), false);
+});
