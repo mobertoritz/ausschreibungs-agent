@@ -130,3 +130,11 @@ Nach Login:
 | POST | /api/wochenbericht | sofort an Mo senden (`{vorschau: true}` nur Text) |
 
 Montags im Morgen-Cron geht der Wochenüberblick an die Freigabe-Adresse (einmal je Tag). Die App-Adresse für Links merkt sich der Worker beim ersten Aufruf (Einstellung `app_url`).
+
+## Heizkörper-Check und hydraulischer Abgleich
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | /api/heizlast/stammdaten | enthält jetzt `heizflaechen: {standard, arten, bezug, platten, auslegung, ventile}` |
+| PUT | /api/heizlast/ventile | `{ventile:[{name, art: stufen|dynamisch, raster?, stufen:[[stufe, kv], …]}]}` |
+| GET | /api/heizlast/{id}/abgleich | PDF „Heizkörper-Check“ (H 1) + „Abgleich-Einstellwerte“ (H 2) für den Monteur |
