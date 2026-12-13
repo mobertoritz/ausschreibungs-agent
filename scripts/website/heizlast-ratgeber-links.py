@@ -20,6 +20,8 @@ RATGEBER = [
     ('ratgeber-gebaeudemodernisierungsgesetz-2026.html', 'Gebäudemodernisierungsgesetz'),
     ('ratgeber-heizlast-neubau.html', 'Heizlast im Neubau'),
 ]
+# weitere eigene Seiten aus dem Repo, die nur in die sitemap kommen
+WEITERE_SEITEN = [('fuer-shk-betriebe.html', 'Für SHK-Betriebe')]
 MARKE = '<!-- ratgeber-links -->'
 BLOCK = (MARKE + '\n  <div class="section">\n    <h2>Ratgeber zur <em>Heizlast</em></h2>\n'
          '    <p>Hintergründe zu Berechnung, Wärmepumpe, Förderung und Gesetz, unabhängig vom Standort.</p>\n'
@@ -96,7 +98,7 @@ sm = os.path.join(quelle, 'sitemap.xml')
 if os.path.exists(sm):
     s = open(sm, encoding='utf-8').read()
     neu = ''.join(f'<url><loc>{BASIS}{d}</loc><lastmod>{date.today().isoformat()}</lastmod></url>\n'
-                  for d, _ in RATGEBER if f'{BASIS}{d}<' not in s)
+                  for d, _ in RATGEBER + WEITERE_SEITEN if f'{BASIS}{d}<' not in s)
     if neu:
         s = s.replace('</urlset>', neu + '</urlset>')
         open(os.path.join(ziel, 'sitemap.xml'), 'w', encoding='utf-8').write(s)
