@@ -1,5 +1,6 @@
 ---
 titel: Gebäudemodernisierungsgesetz: Was sich für die TGA-Planung ändert
+seo_titel: GModG: Was sich für die TGA-Planung ändert
 beschreibung: Die 65-%-Regel ist weg, die Bio-Treppe kommt, die Gebäudeautomation rutscht auf 70 kW. Was das GModG für Heizungsplanung, Neubau und Bestand bedeutet.
 datum: 2026-12-10
 thema: Recht
