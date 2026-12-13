@@ -4,14 +4,16 @@
 //  - Liste mit Status-Trichter (Neu → Brief 1 → Brief 2 → Gespräch → Probeprojekt → Partner), Region/Umkreis wie bei Büros
 //  - Briefe: Erstbrief SHK, Nachfassbrief, Erstbrief Energieberater, Partner-Infoblatt als Beilage
 //  - Einwand-Hilfe („Mach ich selber“ usw.), Gesprächsnotizen, Wiedervorlage, Quellen-Suche je Ort
-//  Erstkontakt nur per Brief (UWG § 7: E-Mail/Fax/Kaltanruf ohne Einwilligung unzulässig).
+//  - Anrufliste: Betriebe der Reihe nach anrufen, Kommentar + Ergebnis-Knopf (interessiert / nachhaken / aussortieren)
+//  - Betriebe aus OpenStreetMap im Umkreis übernehmen (Server: src/shk-osm.js)
+//  UWG § 7: Werbe-Mail/Fax nur mit Einwilligung. Anruf bei Firmen nur bei mutmaßlichem Interesse, bei Nein sofort sperren.
 //  Server: src/shk.js (Tabelle shk_betriebe). Hängt sich selbst in REITER und inhalt() von app.js ein.
 // =====================================================================
 "use strict";
 
 const SHK = { liste: null, vorlagen: {}, kond: {}, aktuell: null, status: "Alle", art: "Alle" };
-const SHK_STATUS = ["Neu", "Brief geplant", "Brief 1 geschickt", "Brief 2 geschickt", "Gespräch", "Probeprojekt", "Partner", "Später", "Kein Interesse / Sperre"];
-const SHK_TRICHTER = ["Neu", "Brief 1 geschickt", "Brief 2 geschickt", "Gespräch", "Probeprojekt", "Partner"];
+const SHK_STATUS = ["Neu", "Angerufen", "Brief geplant", "Brief 1 geschickt", "Brief 2 geschickt", "Gespräch", "Probeprojekt", "Partner", "Später", "Kein Interesse / Sperre"];
+const SHK_TRICHTER = ["Neu", "Angerufen", "Brief 1 geschickt", "Brief 2 geschickt", "Gespräch", "Probeprojekt", "Partner"];
 const SHK_AKTIV = new Set(["Gespräch", "Probeprojekt", "Partner"]);
 const SHK_ARTEN = ["SHK-Betrieb", "Energieberater", "Großhandel / Hersteller", "Sonstige"];
 
@@ -96,6 +98,7 @@ async function shk(el) {
   const zahl = (s) => alle.filter((b) => b.status === s).length;
   const wv = shkWvZahl();
   el.innerHTML = `<div class="knoepfe">
+      <button class="btn haupt" id="sanruf">📞 Anrufliste</button>
       <button class="btn" id="sneu">＋ Betrieb</button>
       <label class="btn">CSV importieren<input type="file" id="scsv" accept=".csv,text/csv" hidden></label>
       <button class="btn" id="sserie">Briefe für diese Liste</button>
@@ -111,7 +114,7 @@ async function shk(el) {
       <select id="sart"><option>Alle</option>${SHK_ARTEN.map((a) => `<option ${a === SHK.art ? "selected" : ""}>${a}</option>`).join("")}</select>
       <select id="sstatus"><option>Alle</option>${SHK_STATUS.map((a) => `<option ${a === SHK.status ? "selected" : ""}>${a}</option>`).join("")}</select>
     </div>
-    <p class="hinweis">Erstkontakt nur per Brief, Mail und Anruf erst, wenn der Betrieb sich gemeldet hat. Nicht „Heizlast machen“ verkaufen, sondern Entlastung, wenn es sich staut. Ziel ist ein erstes Probeprojekt.</p>
+    <p class="hinweis">Erstkontakt per Brief oder kurzem Anruf (nur bei Firmen, sachlich, bei Nein sofort aussortieren). Mails erst, wenn der Betrieb am Telefon ja gesagt hat. Nicht „Heizlast machen“ verkaufen, sondern Entlastung, wenn es sich staut. Ziel ist ein erstes Probeprojekt.</p>
     <div class="zwei"><div class="liste" id="sliste"></div><div class="detail karte ${SHK.aktuell ? "" : "leer"}" id="sdetail"></div></div>`;
   $("#sliste").innerHTML = `<div class="meta" style="margin-bottom:8px">${liste.length} Einträge${alle.length ? "" : " · Noch leer: oben „Betriebe finden“ oder „CSV importieren“."}</div>` + liste.slice(0, S.grenze).map((b) => `
     <div class="eintrag ${b.id === SHK.aktuell ? "an" : ""} ${b.wv_d && b.wv_d <= heute() ? "dringend" : ""} ${b.status === "Kein Interesse / Sperre" ? "erledigt" : ""} ${SHK_AKTIV.has(b.status) ? "projekt" : ""}" data-id="${esc(b.id)}">
@@ -129,6 +132,7 @@ async function shk(el) {
   $("#sart").onchange = (e) => { SHK.art = e.target.value; shk(el); };
   $("#sstatus").onchange = (e) => { SHK.status = e.target.value; shk(el); };
   if ($("#smehr")) $("#smehr").onclick = () => { S.grenze += 60; shk(el); };
+  $("#sanruf").onclick = () => shkAnrufliste(liste);
   $("#sneu").onclick = shkNeu;
   $("#scsv").onchange = (e) => shkCsv(e.target.files[0]);
   $("#sserie").onclick = () => shkSerie(liste);
@@ -176,9 +180,8 @@ function shkDetail() {
   $("#splus").onclick = () => shkSetze(b, { projekte: (b.projekte || 0) + 1, ...(b.status !== "Partner" && (b.projekte || 0) + 1 >= 2 ? { status: "Partner" } : b.status !== "Partner" ? { status: "Probeprojekt", wiedervorlage: iso(plusTage(7)) } : {}) }, "Projekt erhalten");
   el.querySelectorAll(".sbrief").forEach((x) => x.onclick = () => shkBriefEinzeln(b, x.dataset.v));
   $("#smail").onclick = () => {
-    if (!SHK_AKTIV.has(b.status) && b.einwand !== "Interesse" && !confirm("Dieser Betrieb hat sich noch nicht gemeldet. Werbe-Mails ohne Einwilligung sind unzulässig, für den Erstkontakt bitte einen Brief nehmen.\n\nTrotzdem eine Mail öffnen (weil ihr schon in Kontakt seid)?")) return;
-    const a = absender();
-    mailto(b.mail, "Heizlast und Abgleich – so schicken Sie mir ein Projekt", `Guten Tag${b.ansprechpartner ? " " + b.ansprechpartner : ""},\n\ndanke für das Gespräch. Wie besprochen: Für ein Haus brauche ich\n${SHK_UNTERLAGEN}\n\nSie bekommen die raumweise Heizlast nach DIN EN 12831-1, den Heizkörper-Check und die Einstellwerte für den hydraulischen Abgleich (Verfahren B) als PDF, in der Regel ${SHK.kond.lieferzeit} nach vollständigen Unterlagen.\n\nPreise pro Haus: ${SHK.kond.basis} (nur Heizlast), ${SHK.kond.foerder} (förderfertig mit Heizkörper-Check und Abgleich). Ab ${SHK.kond.partner_ab} Häusern im Monat gilt der Partnerpreis: ${SHK.kond.partner_basis} / ${SHK.kond.partner_foerder}.\n\nViele Grüße\n${a.name}\n${a.telefon}`);
+    if (!SHK_AKTIV.has(b.status) && b.einwand !== "Interesse" && !confirm("Dieser Betrieb hat sich noch nicht gemeldet. Werbe-Mails ohne Einwilligung sind unzulässig, für den Erstkontakt bitte einen Brief oder Anruf nehmen.\n\nTrotzdem eine Mail öffnen (weil ihr schon in Kontakt seid)?")) return;
+    shkKontaktMail(b);
   };
   $("#seinw").onclick = () => shkEinwaende(b);
   if ($("#sweb")) $("#sweb").onclick = () => oeffnen(/^https?:/.test(b.web) ? b.web : "https://" + b.web);
@@ -190,8 +193,13 @@ function shkDetail() {
     SHK.liste = SHK.liste.filter((x) => x.id !== b.id); SHK.aktuell = null; shkNeuZeichnen();
   };
 }
+function shkKontaktMail(b) {
+    const a = absender();
+    mailto(b.mail, "Heizlast und Abgleich – so schicken Sie mir ein Projekt", `Guten Tag${b.ansprechpartner ? " " + b.ansprechpartner : ""},\n\ndanke für das Gespräch. Wie besprochen: Für ein Haus brauche ich\n${SHK_UNTERLAGEN}\n\nSie bekommen die raumweise Heizlast nach DIN EN 12831-1, den Heizkörper-Check und die Einstellwerte für den hydraulischen Abgleich (Verfahren B) als PDF, in der Regel ${SHK.kond.lieferzeit} nach vollständigen Unterlagen.\n\nPreise pro Haus: ${SHK.kond.basis} (nur Heizlast), ${SHK.kond.foerder} (förderfertig mit Heizkörper-Check und Abgleich). Ab ${SHK.kond.partner_ab} Häusern im Monat gilt der Partnerpreis: ${SHK.kond.partner_basis} / ${SHK.kond.partner_foerder}.\n\nViele Grüße\n${a.name}\n${a.telefon}`);
+}
 function shkNaechster(b) {
   if (b.status === "Kein Interesse / Sperre") return "nichts mehr schicken.";
+  if (b.status === "Angerufen") return "zum vereinbarten Termin nachhaken (Anrufliste).";
   if (b.status === "Neu" || b.status === "Brief geplant") return b.strasse && b.ort ? "Erstbrief drucken und mit Infoblatt verschicken." : "Adresse aus dem Impressum eintragen, dann Erstbrief.";
   if (b.status === "Brief 1 geschickt") return "ca. 3 Wochen nach dem Erstbrief den Nachfassbrief schicken.";
   if (b.status === "Brief 2 geschickt") return "Kommt nichts, auf „Später“ setzen (Wiedervorlage in 6 Monaten).";
@@ -322,6 +330,101 @@ function shkSerie(liste) {
   }, 800);
 }
 
+// --- Anrufliste: der Reihe nach anrufen, Ergebnis mit einem Klick festhalten ---
+const SHK_NICHT_ANRUFEN = new Set(["Kein Interesse / Sperre", "Partner", "Probeprojekt", "Später"]);
+function shkAnrufQueue(liste) {
+  return liste.filter((b) => b.telefon && !SHK_NICHT_ANRUFEN.has(b.status) && (!b.wv_d || b.wv_d <= heute()))
+    .sort((a, b) => (a.km ?? 9999) - (b.km ?? 9999) || (a.plz || "").localeCompare(b.plz || "") || a.name.localeCompare(b.name));
+}
+function shkWerktag(n) { const d = plusTage(n); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return d; }
+const shkVersuche = (b) => (b.verlauf || []).filter((v) => String(v[1]).startsWith("Anruf: nicht erreicht")).length;
+// Ergebnis eines Anrufs → Felder + Verlaufstext (auch für Tests)
+function shkAnrufErgebnis(b, art, kommentar, datumWv) {
+  const k = String(kommentar || "").trim();
+  const E = {
+    interessiert: [{ status: "Gespräch", einwand: "Interesse", wiedervorlage: iso(plusTage(7)) }, "interessiert, Mail am Telefon erlaubt"],
+    nachhaken: [{ status: "Angerufen", wiedervorlage: datumWv || iso(shkWerktag(7)) }, "nachhaken am " + de(datum(datumWv || iso(shkWerktag(7))))],
+    nicht: [{ wiedervorlage: iso(shkWerktag(shkVersuche(b) >= 2 ? 7 : 1)) }, "nicht erreicht (" + (shkVersuche(b) + 1) + ". Versuch)"],
+    kein: [{ status: "Kein Interesse / Sperre" }, "kein Interesse, aussortiert"],
+    spaeter: [{ status: "Später" }, "später noch einmal (6 Monate)"],
+  }[art];
+  const felder = { ...E[0] };
+  if (k) felder.notiz = (b.notiz ? b.notiz.trim() + "\n" : "") + de(heute()) + " Anruf: " + k;
+  return [felder, "Anruf: " + E[1] + (k ? " – " + k : "")];
+}
+function shkAnrufliste(liste) {
+  const q = shkAnrufQueue(liste);
+  if (!q.length) return toast("Niemand zum Anrufen: Alle mit Telefon sind erledigt oder haben eine spätere Wiedervorlage. Filter oben ändern oder Betriebe laden.", 6500);
+  let i = 0;
+  const a = absender();
+  dialog(`<div id="anruf"></div>`, (d) => {
+    const zeige = () => {
+      const el = $("#anruf", d);
+      if (i >= q.length) {
+        el.innerHTML = `<h2>Fertig für heute</h2><p>${q.length} Betriebe durch. Nicht erreichte und Nachhaken-Termine kommen am Wiedervorlage-Tag wieder in die Liste.</p><div class="knoepfe"><button class="btn haupt" id="aende">Schließen</button></div>`;
+        $("#aende", d).onclick = () => d.remove(); return;
+      }
+      const b = q[i], n = shkVersuche(b);
+      el.innerHTML = `<div class="meta">Anruf ${i + 1} von ${q.length}${b.km != null ? ` · ${b.km} km` : ""}</div>
+        <h2 style="margin:4px 0">${esc(b.name)}</h2>
+        <div class="meta">${esc([b.strasse, [b.plz, b.ortname].filter(Boolean).join(" ")].filter(Boolean).join(", "))}${b.schwerpunkt ? " · " + esc(b.schwerpunkt) : ""}${b.status !== "Neu" ? " · " + esc(b.status) : ""}${n ? ` · ${n}× nicht erreicht` : ""}</div>
+        <div class="knoepfe" style="margin:10px 0">
+          <a class="btn haupt" style="font-size:18px" href="tel:${esc(b.telefon.replace(/[^\d+]/g, ""))}">📞 ${esc(b.telefon)}</a>
+          ${b.web ? `<button class="btn" id="aweb">Website</button>` : ""}
+        </div>
+        <details><summary class="meta">Gesprächsleitfaden</summary><div class="box">Guten Tag, ${esc(a.name || "…")} hier. Ich rechne Heizlast und hydraulischen Abgleich als Zuarbeit für Heizungsbauer, pro Haus, ohne Software oder Abo.
+Kurze Frage: Wer macht das bei Ihnen, und staut es sich gerade vor dem Förder-Stichtag?
+→ Bei Interesse: „Darf ich Ihnen die Infos per Mail schicken? An welche Adresse?“
+→ Bei Nein: bedanken, aussortieren, nicht wieder anrufen.</div></details>
+        ${(b.verlauf || []).length > 1 ? `<div class="meta" style="margin:6px 0">${b.verlauf.slice(-3).reverse().map((v) => esc(v[0] + "  " + v[1])).join("<br>")}</div>` : ""}
+        <div class="reihe"><div class="feld"><label>Ansprechpartner</label><input id="aap" value="${esc(b.ansprechpartner || "")}"></div>
+          <div class="feld"><label>E-Mail (wenn ja gesagt)</label><input id="amail" type="email" value="${esc(b.mail || "")}"></div></div>
+        <div class="feld"><label>Kommentar zum Gespräch</label><textarea id="akom" style="min-height:70px" placeholder="z. B. Meister Herr X, rechnet selbst mit Hottgenroth, im Januar wieder anrufen"></textarea></div>
+        <div class="knoepfe">
+          <button class="btn haupt" data-e="interessiert">✓ Interessiert – Mail schicken</button>
+          <span class="reihe" style="gap:4px"><input type="date" id="awv" value="${iso(shkWerktag(7))}" style="width:auto"><button class="btn" data-e="nachhaken">Nachhaken</button></span>
+          <button class="btn" data-e="nicht">Nicht erreicht</button>
+          <button class="btn" data-e="spaeter">Später (6 Mon.)</button>
+          <button class="btn" data-e="kein">✕ Kein Interesse</button>
+        </div>
+        <div class="knoepfe"><button class="btn klein" id="azur" ${i ? "" : "disabled"}>← Vorheriger</button><button class="btn klein" id="aweiter">Überspringen →</button><button class="btn klein" id="azu">Pause</button></div>
+        <div class="gespeichert" id="agesp"></div>`;
+      if ($("#aweb", d)) $("#aweb", d).onclick = () => oeffnen(/^https?:/.test(b.web) ? b.web : "https://" + b.web);
+      $("#azur", d).onclick = () => { i = Math.max(0, i - 1); zeige(); };
+      $("#aweiter", d).onclick = () => { i++; zeige(); };
+      $("#azu", d).onclick = () => d.remove();
+      el.querySelectorAll("[data-e]").forEach((x) => x.onclick = async () => {
+        const art = x.dataset.e;
+        const mail = $("#amail", d).value.trim(), ap = $("#aap", d).value.trim();
+        if (art === "interessiert" && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(mail)) { toast("Bitte die E-Mail-Adresse eintragen, die der Betrieb genannt hat."); $("#amail", d).focus(); return; }
+        const [felder, text] = shkAnrufErgebnis(b, art, $("#akom", d).value, $("#awv", d).value);
+        if (mail !== (b.mail || "")) felder.mail = mail;
+        if (ap !== (b.ansprechpartner || "")) felder.ansprechpartner = ap;
+        el.querySelectorAll("button").forEach((y) => y.disabled = true);
+        try { await shkSetze(b, felder, text); } catch { el.querySelectorAll("button").forEach((y) => y.disabled = false); return; }
+        if (art === "interessiert") shkKontaktMail(b);
+        i++; zeige();
+      });
+    };
+    zeige();
+  });
+}
+
+// --- Betriebe aus OpenStreetMap übernehmen ---
+async function shkOsmLaden(d) {
+  const kmW = +$("#okm", d).value || 80, max = +$("#omax", d).value || 1000;
+  const h = S.heimat || [51.139, 7.217];
+  const k = $("#olos", d); k.disabled = true; k.textContent = "Lade … (bis zu 1 Minute)";
+  try {
+    const r = await speichere("/shk/osm", "POST", { lat: h[0], lon: h[1], km: kmW, max });
+    if (!r.ok) throw new Error(r.fehler || "unbekannter Fehler");
+    $("#oerg", d).textContent = `${r.neu} neue Betriebe übernommen (${r.mit_telefon} mit Telefon, bis ${r.bis_km} km). ${r.gefunden} im Umkreis gefunden, ${r.schon_da} waren schon in der Liste.`
+      + (r.neu < max && r.gefunden - r.schon_da <= r.neu ? " Für mehr den Umkreis vergrößern." : "");
+    await shkLaden(); shkNeuZeichnen();
+  } catch (e) { $("#oerg", d).textContent = "Fehler: " + e.message; }
+  k.disabled = false; k.textContent = "Betriebe übernehmen";
+}
+
 // --- Hilfen ---
 function shkEinwaende(b) {
   dialog(`<h2>„Mach ich selber“ und andere Antworten</h2>
@@ -347,6 +450,14 @@ function shkQuellen() {
   const ort = (S.einst.standort_plz || "Wermelskirchen");
   dialog(`<h2>SHK-Betriebe und Energieberater finden</h2>
     <p class="hinweis">Nur Geschäftsadressen aus dem Impressum übernehmen. Gut passen Betriebe mit 3 bis 20 Mitarbeitern und Schwerpunkt Wärmepumpe, ohne eigenen Planer. Stellenanzeigen für „Kundendienst“ oder „Techniker Planung“ zeigen, dass die Zeit fehlt.</p>
+    <h3>Automatisch aus OpenStreetMap</h3>
+    <p class="hinweis">Holt Heizungs-, Sanitär- und Klimabetriebe rund um deinen Standort${S.heimat ? "" : " (Wermelskirchen; eigene PLZ unter Einstellungen)"}, die nächsten zuerst. Nur öffentliche Firmendaten. Doppelte werden nicht neu angelegt.</p>
+    <div class="reihe"><div class="feld"><label>Umkreis (km)</label><input id="okm" type="number" min="5" max="300" value="80"></div>
+      <div class="feld"><label>Höchstens neue Betriebe</label><input id="omax" type="number" min="1" max="1500" value="1000"></div></div>
+    <div class="knoepfe"><button class="btn haupt" id="olos">Betriebe übernehmen</button></div>
+    <p class="meta" id="oerg"></p>
+    <p class="meta">Daten © OpenStreetMap-Mitwirkende (ODbL), über den deutschen Server des FOSSGIS e. V.</p>
+    <h3>Von Hand suchen</h3>
     <div class="feld"><label>Ort oder PLZ</label><input id="qort" value="${esc(ort)}"></div>
     <div class="knoepfe" id="qknoepfe">
       <button class="btn" data-q="Heizungsbauer Wärmepumpe {o}">Google: Heizungsbauer Wärmepumpe</button>
@@ -359,6 +470,7 @@ function shkQuellen() {
     </div>
     <p class="hinweis">Gefundene Betriebe mit „＋ Betrieb“ anlegen oder als CSV importieren (Spalten: name;art;strasse;plz;ort;telefon;website;schwerpunkt;quelle;quelle_url;notiz).</p>
     <div class="knoepfe"><button class="btn" id="zu">Schließen</button></div>`, (d) => {
+    $("#olos", d).onclick = () => shkOsmLaden(d);
     $("#qknoepfe", d).onclick = (e) => {
       const x = e.target.closest("button"); if (!x) return;
       const o = $("#qort", d).value.trim();
