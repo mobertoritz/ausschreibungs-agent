@@ -290,14 +290,14 @@ function kaPasse(alle) {
     kaNeuBerechnen();
   }
 }
-function kaZoom(faktor, x, y) {
+function kaZoom(faktor, x, y, x2 = x, y2 = y) {
   const c = KA.canvas;
-  if (x == null) { x = c.width / 2; y = c.height / 2; }
+  if (x == null) { x = x2 = c.width / 2; y = y2 = c.height / 2; }
   const [la, lo] = kaLL(x, y), v = KA.ansicht;
   const z0 = Math.min(c.height / 8.3, c.width / (9.6 * KA_KOS));
-  v.z = Math.max(z0 * 0.8, Math.min(z0 * 12, v.z * faktor));
-  // Punkt unter dem Zeiger bleibt stehen
-  v.lat = la + (y - c.height / 2) / v.z; v.lon = lo - (x - c.width / 2) / (KA_KOS * v.z);
+  v.z = Math.max(z0 * 0.8, Math.min(z0 * 25, v.z * faktor));
+  // Punkt unter dem Zeiger bleibt stehen (bzw. wandert beim Zwei-Finger-Zoom mit den Fingern nach x2/y2)
+  v.lat = la + (y2 - c.height / 2) / v.z; v.lon = lo - (x2 - c.width / 2) / (KA_KOS * v.z);
   kaNeuBerechnen();
 }
 
@@ -318,7 +318,9 @@ function karte(el) {
         <button class="btn klein" id="ka-de">Ganz Deutschland</button>${S.heimat ? `<button class="btn klein" id="ka-heim">Mein Umkreis</button>` : ""}</span>
     </div>
     <div class="zwei ka-zwei">
-      <div class="ka-karte karte"><canvas id="ka-canvas" aria-label="Karte der PLZ-Gebiete"></canvas>
+      <div class="ka-karte karte"><div class="ka-flaeche"><canvas id="ka-canvas" aria-label="Karte der PLZ-Gebiete"></canvas>
+          <div class="ka-knoepfe"><button id="ka-plus2" title="Hineinzoomen" aria-label="Hineinzoomen">+</button><button id="ka-minus2" title="Herauszoomen" aria-label="Herauszoomen">−</button></div></div>
+        <div class="meta ka-hilfe">Zoomen: Mausrad, Doppelklick oder zwei Finger · Verschieben: ziehen · Gebiet öffnen: antippen</div>
         <div class="ka-legende">
           ${KA_STATUS.map((s) => `<span><i style="background:${KA_FARBE[s] ? `rgb(${KA_FARBE[s]})` : "var(--flaeche2)"}"></i>${s}</span>`).join("")}
           <span><i style="background:var(--akzent-hell);border-color:var(--akzent-rand)"></i>schon Kontakte</span>
@@ -334,11 +336,12 @@ function karte(el) {
   Promise.all([kaUmriss(), laden]).then(() => {
     if (!KA.canvas || !KA.canvas.isConnected) return;
     KA.kontakte = kaKontakte(); KA.zahlen = kaZaehlen(KA.kontakte);
-    kaPasse(true); kaBinden(); kaPanel();
+    kaPasse(!KA.ansicht); kaBinden(); kaPanel();
   });
   kaPanel();
   $("#ka-ebenen").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; KA.ebenen[b.dataset.e] = !KA.ebenen[b.dataset.e]; b.classList.toggle("an"); kaZeichnen(); kaPanel(); };
-  $("#ka-plus").onclick = () => kaZoom(1.6);
+  $("#ka-plus").onclick = $("#ka-plus2").onclick = () => kaZoom(1.6);
+  $("#ka-minus2").onclick = () => kaZoom(1 / 1.6);
   $("#ka-minus").onclick = () => kaZoom(1 / 1.6);
   $("#ka-de").onclick = () => kaPasse(true);
   if ($("#ka-heim")) $("#ka-heim").onclick = () => { KA.ansicht.lat = S.heimat[0]; KA.ansicht.lon = S.heimat[1]; KA.ansicht.z = Math.min(KA.canvas.height / 8.3, KA.canvas.width / (9.6 * KA_KOS)) * 3.2; kaNeuBerechnen(); };
@@ -351,16 +354,39 @@ async function kaUmriss() {
 function kaBinden() {
   const c = KA.canvas, tipp = $("#ka-tipp");
   let zug = null;
-  const punkt = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.ondblclick = (e) => e.preventDefault();
+  // Maße vom Rahmen, nicht vom Canvas: der wird während einer Geste per CSS verschoben/skaliert
+  const punkt = (e) => { const r = c.parentElement.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
   const gebiet = (x, y) => { const i = Math.floor(y) * KA.raster.w + Math.floor(x); const k = KA.raster.id[i]; return k >= 0 ? String(k).padStart(2, "0") : null; };
-  c.onpointerdown = (e) => { zug = { x: e.clientX, y: e.clientY, lat: KA.ansicht.lat, lon: KA.ansicht.lon, bewegt: false }; c.setPointerCapture(e.pointerId); };
+  // Gesten: ein Finger/Maus = verschieben oder Gebiet wählen, zwei Finger = zoomen, Mausrad/Touchpad = zoomen, Doppelklick = hineinzoomen.
+  // Während der Geste wird nur das Bild verschoben/skaliert (flüssig), danach die Karte neu berechnet.
+  const finger = new Map();
+  const vorschau = (dx, dy, s, ox, oy) => {
+    const k = c.parentElement.getBoundingClientRect().width / c.width; // Canvas-Pixel → CSS-Pixel
+    c.style.transformOrigin = `${ox * k}px ${oy * k}px`;
+    c.style.transform = `translate(${dx * k}px, ${dy * k}px) scale(${s})`;
+  };
+  const mitte = () => { const l = [...finger.values()]; return [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2, Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]) || 1]; };
+  c.onpointerdown = (e) => {
+    c.setPointerCapture(e.pointerId);
+    finger.set(e.pointerId, punkt(e));
+    if (finger.size === 2) { const [mx, my, d] = mitte(); zug = { pinch: true, mx, my, d, s: 1, m2: [mx, my] }; tipp.hidden = true; }
+    else if (finger.size === 1) { const [x, y] = punkt(e); zug = { x, y, dx: 0, dy: 0, bewegt: false }; }
+  };
   c.onpointermove = (e) => {
-    if (zug) {
-      const dx = e.clientX - zug.x, dy = e.clientY - zug.y;
-      if (Math.abs(dx) + Math.abs(dy) > 5) zug.bewegt = true;
-      if (zug.bewegt) { c.style.transform = `translate(${dx}px, ${dy}px)`; tipp.hidden = true; return; }
+    if (finger.has(e.pointerId)) finger.set(e.pointerId, punkt(e));
+    if (zug && zug.pinch && finger.size === 2) {
+      const [mx, my, d] = mitte();
+      zug.s = d / zug.d; zug.m2 = [mx, my];
+      vorschau(mx - zug.mx, my - zug.my, zug.s, zug.mx, zug.my); return;
     }
-    if (e.pointerType !== "mouse") return;
+    if (zug && !zug.pinch) {
+      const [x, y] = punkt(e);
+      zug.dx = x - zug.x; zug.dy = y - zug.y;
+      if (Math.abs(zug.dx) + Math.abs(zug.dy) > 6) zug.bewegt = true;
+      if (zug.bewegt) { vorschau(zug.dx, zug.dy, 1, 0, 0); tipp.hidden = true; return; }
+    }
+    if (e.pointerType !== "mouse" || zug) return;
     const [x, y] = punkt(e), k = KA.raster && gebiet(x, y);
     if (!k) { tipp.hidden = true; c.style.cursor = ""; return; }
     c.style.cursor = "pointer";
@@ -370,24 +396,42 @@ function kaBinden() {
     tipp.style.left = Math.min(e.clientX - r.left + 14, r.width - 200) + "px"; tipp.style.top = e.clientY - r.top + 14 + "px"; tipp.hidden = false;
   };
   c.onpointerleave = () => { tipp.hidden = true; };
-  c.onpointerup = (e) => {
+  const ende = (e) => {
+    finger.delete(e.pointerId);
     if (!zug) return;
-    const z = zug; zug = null; c.style.transform = "";
+    const z = zug;
+    if (z.pinch) {
+      if (finger.size) return; // erst wenn beide Finger weg sind
+      zug = null; c.style.transform = "";
+      kaZoom(z.s, z.mx, z.my, z.m2[0], z.m2[1]); return;
+    }
+    zug = null; c.style.transform = "";
+    if (e.type === "pointercancel") return;
     if (z.bewegt) {
-      const r = c.getBoundingClientRect(), s = c.width / r.width;
-      KA.ansicht.lat = z.lat + (e.clientY - z.y) * s / KA.ansicht.z;
-      KA.ansicht.lon = z.lon - (e.clientX - z.x) * s / (KA_KOS * KA.ansicht.z);
+      KA.ansicht.lat += z.dy / KA.ansicht.z;
+      KA.ansicht.lon -= z.dx / (KA_KOS * KA.ansicht.z);
       kaNeuBerechnen(); return;
     }
-    const [x, y] = punkt(e), k = gebiet(x, y);
-    kaWaehle(k);
+    // Doppeltipp/Doppelklick = hineinzoomen, einfacher Tipp = Gebiet wählen
+    const jetzt = Date.now();
+    if (KA.letzterTipp && jetzt - KA.letzterTipp.t < 320 && Math.hypot(z.x - KA.letzterTipp.x, z.y - KA.letzterTipp.y) < 30) {
+      KA.letzterTipp = null; clearTimeout(kaBinden.tt); kaZoom(2, z.x, z.y); return;
+    }
+    KA.letzterTipp = { t: jetzt, x: z.x, y: z.y };
+    const k = gebiet(z.x, z.y);
+    clearTimeout(kaBinden.tt); kaBinden.tt = setTimeout(() => kaWaehle(k), 280);
   };
+  c.onpointerup = ende; c.onpointercancel = ende;
   c.onwheel = (e) => {
     e.preventDefault();
     const [x, y] = punkt(e);
+    // Touchpad liefert viele kleine Schritte, Mausrad wenige große
+    const f = Math.exp(-Math.max(-300, Math.min(300, e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY)) / 450);
+    if (!KA.rad) KA.rad = { f: 1, x, y };
+    KA.rad.f = Math.max(0.2, Math.min(8, KA.rad.f * f));
+    vorschau(0, 0, KA.rad.f, KA.rad.x, KA.rad.y);
     clearTimeout(kaBinden.t);
-    KA.rad = (KA.rad || 1) * (e.deltaY < 0 ? 1.15 : 1 / 1.15);
-    kaBinden.t = setTimeout(() => { const f = KA.rad; KA.rad = 1; kaZoom(f, x, y); }, 120);
+    kaBinden.t = setTimeout(() => { const r = KA.rad; KA.rad = null; c.style.transform = ""; kaZoom(r.f, r.x, r.y); }, 180);
   };
   if (!kaBinden.rs) kaBinden.rs = window.addEventListener("resize", () => { clearTimeout(kaBinden.rt); kaBinden.rt = setTimeout(() => { if (KA.canvas && KA.canvas.isConnected) kaPasse(false); }, 200); }) || 1;
 }
@@ -500,6 +544,12 @@ function kaBadge() {
     .ka-zoom { display: inline-flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
     .ka-zwei { grid-template-columns: minmax(320px, 1.25fr) minmax(320px, 1fr); }
     .ka-karte { position: relative; overflow: hidden; padding: 8px; }
+    .ka-flaeche { position: relative; overflow: hidden; border-radius: 8px; }
+    .ka-knoepfe { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; border: 1px solid var(--rand); border-radius: 10px; overflow: hidden; box-shadow: var(--schatten); }
+    .ka-knoepfe button { width: 40px; height: 40px; border: 0; background: var(--weiss); color: var(--text); font: 600 22px/1 system-ui, sans-serif; cursor: pointer; }
+    .ka-knoepfe button + button { border-top: 1px solid var(--rand); }
+    .ka-knoepfe button:active { background: var(--akzent-hell); }
+    .ka-hilfe { font-size: 12px; margin-top: 4px; }
     .ka-karte canvas { display: block; width: 100%; touch-action: none; user-select: none; }
     .ka-legende { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text2); margin-top: 6px; }
     .ka-legende i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--rand); }
