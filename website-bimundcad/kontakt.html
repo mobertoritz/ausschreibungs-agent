@@ -17,7 +17,7 @@
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <link rel="alternate" type="application/rss+xml" title="BIM und CAD: Fachartikel" href="feed.xml">
 <script>document.documentElement.className='js'</script>
 </head>
@@ -41,6 +41,34 @@
 <div class="bk-titel"><h2>Was ich von Ihnen brauche.</h2></div></div>
 <dl class="spez"><div><dt>TGA-Planung</dt><dd>Pläne, gewünschte Leistungsphasen, Terminrahmen.</dd></div><div><dt>BIM-Datenarbeit</dt><dd>Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl.</dd></div><div><dt>Entwässerung</dt><dd>Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin.</dd></div></dl>
 </div></section>
+<section class="nur-js" id="anfragebogen"><div class="wrap"><div class="blattkopf"><div class="bk-zeile mono"><span class="bk-nr">03</span><span>Anfragebogen</span><i class="bk-tick l"></i><i class="bk-tick r"></i></div>
+<div class="bk-titel"><h2>Anfrage in einer Minute.</h2><p class="lead">Ausfüllen, was Sie wissen. Daraus entsteht eine fertige E-Mail in Ihrem Mailprogramm. Diese Seite speichert und sendet nichts.</p></div></div>
+<form class="bogen" id="bogen" novalidate>
+<fieldset class="b-zeile"><legend>Leistung</legend><div class="b-wahl">
+<label><input type="radio" name="leistung" value="tga" checked><span>TGA-Planung</span></label>
+<label><input type="radio" name="leistung" value="bim"><span>BIM-Datenarbeit</span></label>
+<label><input type="radio" name="leistung" value="entw"><span>Entwässerungsgesuch</span></label>
+<label><input type="radio" name="leistung" value="sonst"><span>Berechnung / Zeichnung</span></label>
+</div></fieldset>
+<div class="b-zeile b-felder">
+<label><span>Projekt / Objekt</span><input name="objekt" placeholder="z. B. MFH, 12 WE, Neubau"></label>
+<label><span>Ort</span><input name="ort" placeholder="Stadt oder PLZ"></label>
+<label><span>Termin</span><input name="termin" placeholder="z. B. KW 6 oder Ende Februar"></label>
+</div>
+<fieldset class="b-zeile"><legend>Umfang</legend><div class="b-haken" data-feld="umfang"></div></fieldset>
+<fieldset class="b-zeile"><legend>Unterlagen vorhanden</legend><div class="b-haken" data-feld="unterlagen"></div></fieldset>
+<div class="b-zeile b-felder">
+<label class="b-breit"><span>Hinweise</span><textarea name="text" rows="3" placeholder="Was sonst wichtig ist: Standards, Software, Ansprechpartner"></textarea></label>
+</div>
+<div class="b-zeile b-felder">
+<label><span>Name / Büro</span><input name="name" autocomplete="organization"></label>
+<label><span>Telefon für Rückfragen</span><input name="tel" type="tel" autocomplete="tel"></label>
+</div>
+<div class="b-aus"><p class="b-label">Vorschau der E-Mail an info@bimundcad.de</p><pre id="bogen-vorschau" aria-live="polite"></pre>
+<div class="b-knoepfe"><a class="knopf" id="bogen-mail" href="mailto:info@bimundcad.de">E-Mail öffnen</a><button type="button" class="knopf zweit" id="bogen-kopie">Text kopieren</button></div>
+<p class="b-klein">Pläne und Modelle hängen Sie in Ihrem Mailprogramm an oder schicken einen Download-Link.</p></div>
+</form>
+</div></section>
 </main>
 <footer class="fuss"><div class="fuss-linie"></div><div class="wrap">
 <div class="schriftfeld">
@@ -53,6 +81,6 @@
 </div>
 <div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="datenschutz.html#cookies" class="rechtlink">Keine Cookies, kein Tracking</a></nav></div>
 </div></footer>
-<script src="assets/js/site.js?v=4" defer></script>
+<script src="assets/js/site.js?v=5" defer></script>
 </body>
 </html>

@@ -95,3 +95,63 @@
     });
   }
 })();
+
+/* Anfragebogen (kontakt.html): stellt aus den Angaben eine E-Mail zusammen. Speichert und sendet nichts. */
+(function () {
+  var f = document.getElementById('bogen');
+  if (!f) return;
+  var LISTEN = {
+    tga: { name: 'TGA-Planung', umfang: ['Heizung', 'Lüftung', 'Sanitär', 'Entwässerung', 'LPH 1–4', 'LPH 5', 'LPH 6–7', 'LPH 8–9'],
+      unterlagen: ['Architektenpläne (PDF)', 'DWG / IFC', 'Raumbuch', 'Baubeschreibung', 'Terminplan'] },
+    bim: { name: 'BIM-Datenarbeit', umfang: ['Attribute ein-/auslesen', 'Positionsnummern', 'Ortskennzeichnung', 'Modellprüfung', 'Mengen / Listen'],
+      unterlagen: ['IFC-Modell', 'Revit-Modell', 'AIA / BAP', 'Merkmalliste', 'Beispiel-Bauteil'] },
+    entw: { name: 'Entwässerungsgesuch', umfang: ['Einfamilienhaus', 'Mehrfamilienhaus', 'Gewerbe', 'Überflutungsnachweis', 'Versickerung / Rückhaltung', 'Einreichung durch mich', 'Express'],
+      unterlagen: ['Grundrisse', 'Schnitte', 'Lageplan', 'Bodengutachten', 'Formulare der Kommune'] },
+    sonst: { name: 'Berechnung / Zeichnung', umfang: ['Heizlast DIN EN 12831', 'Rohrnetz', 'Luftmengen', 'TGA-Zeichnungen nach Vorlage'],
+      unterlagen: ['Pläne (PDF)', 'DWG / IFC', 'Vorlagen / Plankopf', 'Bauteilaufbauten'] }
+  };
+  var vorschau = document.getElementById('bogen-vorschau'), mail = document.getElementById('bogen-mail'), kopie = document.getElementById('bogen-kopie');
+  function wert(n) { var e = f.elements[n]; return e ? e.value.trim() : ''; }
+  function leistung() { var e = f.querySelector('input[name=leistung]:checked'); return e ? e.value : 'tga'; }
+  function haken() {
+    var l = LISTEN[leistung()];
+    Array.prototype.forEach.call(f.querySelectorAll('.b-haken'), function (box) {
+      var feld = box.getAttribute('data-feld');
+      box.innerHTML = l[feld].map(function (t) { return '<label><input type="checkbox" value="' + t + '"><span>' + t + '</span></label>'; }).join('');
+    });
+  }
+  function gewaehlt(feld) {
+    return Array.prototype.map.call(f.querySelectorAll('.b-haken[data-feld=' + feld + '] input:checked'), function (x) { return x.value; });
+  }
+  function text() {
+    var l = LISTEN[leistung()], z = [];
+    z.push('Guten Tag Herr Eisbach,', '', 'ich habe eine Anfrage: ' + l.name + '.', '');
+    if (wert('objekt')) z.push('Projekt:     ' + wert('objekt'));
+    if (wert('ort')) z.push('Ort:         ' + wert('ort'));
+    if (wert('termin')) z.push('Termin:      ' + wert('termin'));
+    var u = gewaehlt('umfang'); if (u.length) z.push('Umfang:      ' + u.join(', '));
+    var d = gewaehlt('unterlagen'); if (d.length) z.push('Unterlagen:  ' + d.join(', '));
+    if (wert('text')) z.push('', wert('text'));
+    z.push('', 'Bitte um Preis und Liefertermin.', '', 'Viele Grüße');
+    if (wert('name')) z.push(wert('name'));
+    if (wert('tel')) z.push('Tel. ' + wert('tel'));
+    return z.join('\n');
+  }
+  function betreff() { var b = 'Anfrage ' + LISTEN[leistung()].name; if (wert('objekt')) b += ': ' + wert('objekt'); if (wert('ort')) b += ', ' + wert('ort'); return b; }
+  function neu() {
+    var t = text();
+    vorschau.textContent = t;
+    mail.href = 'mailto:info@bimundcad.de?subject=' + encodeURIComponent(betreff()) + '&body=' + encodeURIComponent(t);
+  }
+  f.addEventListener('change', function (e) { if (e.target.name === 'leistung') haken(); neu(); });
+  f.addEventListener('input', neu);
+  f.addEventListener('submit', function (e) { e.preventDefault(); });
+  kopie.addEventListener('click', function () {
+    var t = 'An: info@bimundcad.de\nBetreff: ' + betreff() + '\n\n' + text();
+    var ok = function () { kopie.textContent = 'Kopiert'; setTimeout(function () { kopie.textContent = 'Text kopieren'; }, 1800); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () {}); 
+  });
+  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', entw: 'entw', sonst: 'sonst' };
+  if (m[h]) { var r = f.querySelector('input[name=leistung][value=' + m[h] + ']'); if (r) r.checked = true; }
+  haken(); neu();
+})();

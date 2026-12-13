@@ -165,7 +165,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
     nav = "".join(f'<li><a href="{d}"{" aria-current=\"page\"" if d==datei else ""}>{n}</a></li>' for d,n in MENUE)
     nav += '<li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li>'
     kopf_extra = '<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js">' if start else ''
-    skripte = '<script src="assets/js/site.js?v=4" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
+    skripte = '<script src="assets/js/site.js?v=5" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
     html = f'''<!DOCTYPE html>
 <html lang="de" class="ohne-js">
 <head>
@@ -185,7 +185,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <link rel="alternate" type="application/rss+xml" title="BIM und CAD: Fachartikel" href="feed.xml">
 <script>document.documentElement.className='js'</script>
 </head>
@@ -227,10 +227,11 @@ def held(eyebrow, h1, text, rechts="", knoepfe="", felder=None, klein=False):
     return f'''<section class="held{' klein' if klein else ''}"><div class="wrap held-raster"><div><span class="eyebrow">{eyebrow}</span><h1>{h1}</h1><p>{text}</p>{f'<div class="knopfreihe">{knoepfe}</div>' if knoepfe else ''}</div>{f'<div>{rechts}</div>' if rechts else ''}</div>
 {STRAENGE}{schriftkopf(felder) if felder else ''}</section>'''
 
-def cta(h, t, betreff="Projektanfrage", label="Projekt anfragen"):
+def cta(h, t, betreff="Projektanfrage", label="Projekt anfragen", bogen=""):
+    ziel = f"kontakt.html?l={bogen}#anfragebogen" if bogen else "kontakt.html"
     return f'''<section class="cta"><div class="wrap"><span class="mono">Kontakt</span><h2>{h}</h2><p>{t}</p>
 <a class="grossmail" href="mailto:{MAIL}?subject={betreff.replace(' ','%20')}">{MAIL}</a>
-<div class="kontaktzeile"><span>Telefon <a href="tel:{TEL}">{TEL_ANZ}</a></span><span><a href="kontakt.html">{label} →</a></span></div></div></section>'''
+<div class="kontaktzeile"><span>Telefon <a href="tel:{TEL}">{TEL_ANZ}</a></span><span><a href="{ziel}">{label} →</a></span></div></div></section>'''
 
 def punkte(items): return '<ul class="punkte">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
 def spez(zeilen, gross=False): return f'<dl class="spez{" gross" if gross else ""}">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a,b in zeilen) + "</dl>"
@@ -312,7 +313,7 @@ seite("tga-planung.html", "TGA-Planung Heizung, Lüftung, Sanitär, Entwässerun
  f'''<section><div class="wrap">{blattkopf("01","Gewerke","Was ich plane.")}{gew_spez}</div></section>
 <section class="grau"><div class="wrap">{blattkopf("02","Ergebnisse","Was Sie bekommen.","Auszug. Den genauen Umfang legen wir im Angebot je Phase fest.")}{liefer}</div></section>
 <section class="dunkel eng"><div class="wrap">{blattkopf("03","Konditionen","Ohne Überraschungen.")}{spez([KONDITIONEN[0],KONDITIONEN[1],KONDITIONEN[2],("Honorar","Nach HOAI oder pauschal je Leistungsphase.<small>Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</small>")])}</div></section>''' +
- cta("Welche Phasen fehlen Ihnen?", "Pläne und gewünschte Leistungsphasen schicken. Sie bekommen Honorar und Termine.", "Anfrage TGA-Planung", "Planung anfragen"))
+ cta("Welche Phasen fehlen Ihnen?", "Pläne und gewünschte Leistungsphasen schicken. Sie bekommen Honorar und Termine.", "Anfrage TGA-Planung", "Planung anfragen", "tga"))
 
 # ================= BIM =================
 BIM_UMFANG = [("Attribute befüllen","Merkmale nach Merkmalliste oder AIA: Hersteller, Typ, Leistung, Wartung, Brandschutz."),
@@ -331,7 +332,7 @@ seite("bim-datenarbeit.html", "BIM-Datenarbeit: Attribute, Positionsnummern, OKS
 <section class="grau"><div class="wrap">{blattkopf("02","Übergabe","Nachvollziehbar, Bauteil für Bauteil.","Bearbeitetes Modell, Bauteilliste und Änderungsprotokoll. Fehlende Angaben stehen in der Prüfspalte, nicht in einer Mail.")}
 <div class="zwei"><div>{datentabelle()}</div><div>{spez([("Modell","RVT oder IFC, in Ihrer Struktur"),("Liste","XLSX mit allen geprüften Merkmalen"),("Protokoll","Was geändert wurde und was offen ist")])}<ul class="chips"><li>Revit</li><li>IFC</li><li>Excel</li></ul></div></div>
 </div></section>''' +
- cta("Viele Bauteile, wenig Zeit?", "Schicken Sie einen Modellausschnitt und die Vorgaben. Sie bekommen Aufwand und Termin.", "Anfrage BIM-Datenarbeit"))
+ cta("Viele Bauteile, wenig Zeit?", "Schicken Sie einen Modellausschnitt und die Vorgaben. Sie bekommen Aufwand und Termin.", "Anfrage BIM-Datenarbeit", bogen="bim"))
 
 # ================= ENTWAESSERUNG =================
 seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM und CAD",
@@ -349,7 +350,7 @@ seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM
 <section class="grau"><div class="wrap">{blattkopf("02","Ablauf","Vom Plan zum Antrag.")}
 {ablauf([("Pläne","Grundrisse, Schnitte, Lageplan als PDF, DWG oder IFC."),("Festpreis","Verbindliches Angebot mit Termin."),("5 Werktage","Unterlagen liegen prüffähig vor."),("Einreichen","Sie unterschreiben, auf Wunsch reiche ich ein.")])}
 </div></section>''' +
- cta("Antrag fällig?", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen"))
+ cta("Antrag fällig?", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"))
 
 # ================= ZUSAMMENARBEIT =================
 PAKETE = [("#e5484d","Paket A","TGA-Fachplanung",["HLS und Entwässerung","LPH 1–9 oder einzelne Phasen","als Subplaner Ihres Büros"]),
@@ -366,6 +367,35 @@ seite("planungsbueros.html", "Zusammenarbeit mit Planungsbüros, GU und TGA-Firm
 <section class="dunkel"><div class="wrap">{blattkopf("02","Konditionen","Ihre Standards. <em>Mein Aufwand.</em>")}{spez(KONDITIONEN)}</div></section>''' +
  cta("Was steht bei Ihnen an?", "Kurz schreiben, was ansteht. Sie bekommen eine ehrliche Einschätzung, ob und wann es passt.", "Anfrage Zusammenarbeit", "Kontakt aufnehmen"))
 
+
+# Anfragebogen auf kontakt.html: baut nur eine E-Mail im eigenen Mailprogramm (mailto), nichts wird gespeichert/gesendet.
+# Logik in assets/js/site.js (Abschnitt "Anfragebogen"), ohne JavaScript bleibt der Abschnitt verborgen.
+ANFRAGEBOGEN = '''<form class="bogen" id="bogen" novalidate>
+<fieldset class="b-zeile"><legend>Leistung</legend><div class="b-wahl">
+<label><input type="radio" name="leistung" value="tga" checked><span>TGA-Planung</span></label>
+<label><input type="radio" name="leistung" value="bim"><span>BIM-Datenarbeit</span></label>
+<label><input type="radio" name="leistung" value="entw"><span>Entwässerungsgesuch</span></label>
+<label><input type="radio" name="leistung" value="sonst"><span>Berechnung / Zeichnung</span></label>
+</div></fieldset>
+<div class="b-zeile b-felder">
+<label><span>Projekt / Objekt</span><input name="objekt" placeholder="z. B. MFH, 12 WE, Neubau"></label>
+<label><span>Ort</span><input name="ort" placeholder="Stadt oder PLZ"></label>
+<label><span>Termin</span><input name="termin" placeholder="z. B. KW 6 oder Ende Februar"></label>
+</div>
+<fieldset class="b-zeile"><legend>Umfang</legend><div class="b-haken" data-feld="umfang"></div></fieldset>
+<fieldset class="b-zeile"><legend>Unterlagen vorhanden</legend><div class="b-haken" data-feld="unterlagen"></div></fieldset>
+<div class="b-zeile b-felder">
+<label class="b-breit"><span>Hinweise</span><textarea name="text" rows="3" placeholder="Was sonst wichtig ist: Standards, Software, Ansprechpartner"></textarea></label>
+</div>
+<div class="b-zeile b-felder">
+<label><span>Name / Büro</span><input name="name" autocomplete="organization"></label>
+<label><span>Telefon für Rückfragen</span><input name="tel" type="tel" autocomplete="tel"></label>
+</div>
+<div class="b-aus"><p class="b-label">Vorschau der E-Mail an info@bimundcad.de</p><pre id="bogen-vorschau" aria-live="polite"></pre>
+<div class="b-knoepfe"><a class="knopf" id="bogen-mail" href="mailto:info@bimundcad.de">E-Mail öffnen</a><button type="button" class="knopf zweit" id="bogen-kopie">Text kopieren</button></div>
+<p class="b-klein">Pläne und Modelle hängen Sie in Ihrem Mailprogramm an oder schicken einen Download-Link.</p></div>
+</form>'''
+
 # ================= KONTAKT =================
 seite("kontakt.html", "Kontakt | BIM und CAD",
  "Projekt anfragen: Unterlagen schicken, Preis und Liefertermin bekommen. Telefon 01525 2190276.",
@@ -375,6 +405,9 @@ seite("kontakt.html", "Kontakt | BIM und CAD",
 {spez([("E-Mail",f'<a href="mailto:{MAIL}?subject=Projektanfrage">{MAIL}</a><small>Pläne und Modelle als Anhang oder Download-Link.</small>'),("Telefon",f'<a href="tel:{TEL}">{TEL_ANZ}</a><small>Wenn ich nicht rangehe, rufe ich zurück.</small>'),("Post","Hasenpfad 63, 42929 Wermelskirchen")], gross=True)}</div></section>
 <section class="grau"><div class="wrap">{blattkopf("02","Für ein schnelles Angebot","Was ich von Ihnen brauche.")}
 {spez([("TGA-Planung","Pläne, gewünschte Leistungsphasen, Terminrahmen."),("BIM-Datenarbeit","Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl."),("Entwässerung","Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin.")])}
+</div></section>
+<section class="nur-js" id="anfragebogen"><div class="wrap">{blattkopf("03","Anfragebogen","Anfrage in einer Minute.","Ausfüllen, was Sie wissen. Daraus entsteht eine fertige E-Mail in Ihrem Mailprogramm. Diese Seite speichert und sendet nichts.")}
+{ANFRAGEBOGEN}
 </div></section>''')
 
 # ================= LEISTUNGEN (alte Adresse, leitet weiter) =================
