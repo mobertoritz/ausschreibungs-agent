@@ -384,17 +384,81 @@ export async function signaturText(env, regeln) {
   return String(regeln.signatur || "").replace(/\{(sig_\w+)\}/g, (_, k) => e[k] || "").replace(/\n{2,}$/, "").trim();
 }
 
-// Ersatz, wenn die KI nicht erreichbar ist: Entwurf nur aus den Regeln
-function regelEntwurf(a, regeln, signatur, k = "heizlast") {
+// Ersatz, wenn die KI nicht erreichbar ist: Entwurf nur aus den Regeln.
+// Fester Code erkennt, was schon da ist (Baujahr, PLZ/Adresse, Fläche, Pläne als Anhang, Raumhöhen,
+// Angaben zur Dämmung), und fragt nur nach dem Rest.
+export function regelEntwurf(a, regeln, signatur, k = "heizlast") {
   const bim = k === "bim";
+  const angaben = angabenErgaenzen({}, a.text);
+  const unterlagen = unterlagenErkennen(a, bim ? bimPflichtFiltern(regeln.pflicht || [], a) : regeln.pflicht || [], angaben);
+  const fehlt = unterlagen.filter((u) => u.status !== "vorhanden");
+  const gruss = `Guten Tag${a.von_name && !/@/.test(a.von_name) ? " " + a.von_name : ""},`;
+  const notiert = [angaben.baujahr ? "Baujahr " + angaben.baujahr : "", angaben.flaeche_m2 ? "ca. " + String(angaben.flaeche_m2).replace(".", ",") + " m²" : "",
+    angaben.plz ? "PLZ " + angaben.plz : ""].filter(Boolean);
+  const zeile = (u) => "- " + u.name + (u.status === "unklar" ? " (falls noch nicht dabei)" : "");
+  const dank = `vielen Dank für Ihre Anfrage${notiert.length ? ` und die Angaben (${notiert.join(", ")})` : ""}.`;
+  const anhangDa = unterlagen.some((u) => u.status === "vorhanden" && u.quelle === "anhang");
+  let text;
+  if (!fehlt.length) {
+    text = `${gruss}\n\n${dank} ${anhangDa ? "Die Unterlagen sind angekommen und sehen vollständig aus." : "Die Angaben sehen vollständig aus."} Ich prüfe alles und melde mich kurzfristig${bim ? " mit einem Angebot." : " mit einem verbindlichen Angebot."}\n\n${bim ? "" : (regeln.hinweise || []).slice(1, 2).join(" ") + "\n\n"}${signatur}`;
+  } else if (bim) {
+    text = `${gruss}\n\n${dank} Für ein Angebot mit Preis und Termin brauche ich noch:\n${fehlt.map(zeile).join("\n")}\n\n${signatur}`;
+  } else {
+    text = `${gruss}\n\n${dank}${anhangDa ? " Ihre Anhänge sind angekommen." : ""} Damit ich die Heizlast berechnen kann, brauche ich noch:\n${fehlt.map(zeile).join("\n")}\n\n${(regeln.hinweise || []).slice(0, 2).join(" ")}\n\n${signatur}`;
+  }
   return {
     art: "anfrage", passt: "unklar", grund: "KI nicht verfügbar, bitte selbst prüfen.", zusammenfassung: "",
-    angaben: {}, unterlagen: (regeln.pflicht || []).map((name) => ({ name, status: "unklar" })), rueckfragen: [],
+    angaben, unterlagen: unterlagen.map(({ name, status }) => ({ name, status })), rueckfragen: [],
     antwort_betreff: "Re: " + (a.betreff || "Ihre Anfrage"),
-    antwort_text: bim
-      ? `Guten Tag${a.von_name ? " " + a.von_name : ""},\n\nvielen Dank für Ihre Anfrage. Für ein Angebot mit Preis und Termin brauche ich, soweit noch nicht geschickt:\n${(regeln.pflicht || []).map((p) => "- " + p).join("\n")}\n\n${signatur}`
-      : `Guten Tag${a.von_name ? " " + a.von_name : ""},\n\nvielen Dank für Ihre Anfrage. Damit ich die Heizlast berechnen kann, brauche ich folgende Unterlagen, soweit noch nicht geschickt:\n${(regeln.pflicht || []).map((p) => "- " + p).join("\n")}\n\n${(regeln.hinweise || []).slice(0, 2).join(" ")}\n\n${signatur}`,
+    antwort_text: text.replace(/\n{3,}/g, "\n\n"),
   };
+}
+
+// bimundcad.de: nur die Pflichtpunkte der Leistung, um die es in der Mail geht (Präfix „TGA:“, „BIM:“, „Entwässerung:“)
+export function bimPflichtFiltern(pflicht, a) {
+  const t = `${a.betreff || ""} ${a.text || ""}`.toLowerCase();
+  const bereiche = [
+    ["entwässerung", /entwässer|entwaesser|kanal|regenwasser|schmutzwasser|1986|versicker/],
+    ["bim", /\bbim\b|\bifc\b|revit|attribut|\baia\b|merkmal|modellpr|oks|ortskennz/],
+    ["tga", /\btga\b|heizung|lüftung|lueftung|sanitär|sanitaer|hoai|\blph\b|leistungsphase/],
+  ].filter(([, re]) => re.test(t)).map(([k]) => k);
+  if (!bereiche.length) return pflicht;
+  const l = pflicht.filter((p) => { const m = String(p).match(/^(TGA|BIM|Entwässerung)\s*:/i); return !m || bereiche.includes(m[1].toLowerCase()); });
+  return l.length ? l : pflicht;
+}
+
+// Pflicht-Unterlagen gegen Mailtext und Anhang-Namen prüfen (ohne KI).
+// status: vorhanden | fehlt | unklar (es gibt Anhänge, deren Inhalt der Code nicht kennt)
+export function unterlagenErkennen(a, pflicht, angaben = {}) {
+  const text = String(a.text || "");
+  let anh = [];
+  try { anh = Array.isArray(a.anhaenge) ? a.anhaenge : JSON.parse(a.anhaenge || "[]"); } catch (e) { anh = []; }
+  anh = anh.map((x) => String((x && x.name) || x)).filter(Boolean);
+  const anhPlan = anh.filter((n) => /grundriss|grundriß|geschoss|\b(eg|og|dg|kg|ug)\b|erdgeschoss|obergeschoss|keller|dachgeschoss|zeichnung|bauplan|\bplan|plaene|pläne|\.(dwg|dxf|ifc)$/i.test(n.replace(/[_.-]/g, " ").replace(/ (dwg|dxf|ifc)$/i, ".$1")));
+  const anhDok = anh.filter((n) => /\.(pdf|jpe?g|png|heic|webp|dwg|dxf|tiff?)$/i.test(n));
+  const erkenne = (name) => {
+    const n = name.toLowerCase();
+    if (/grundriss|plan|zeichnung/.test(n) && !/lageplan/.test(n)) {
+      if (anhPlan.length) return ["vorhanden", "anhang"];
+      return anhDok.length ? ["unklar", "anhang"] : ["fehlt", ""];
+    }
+    if (/schnitt|raumhöhe|raumhoehe/.test(n)) {
+      if (anh.some((x) => /schnitt/i.test(x)) || /raumh(ö|oe)he|deckenh(ö|oe)he|lichte h(ö|oe)he|schnitt/i.test(text)) return ["vorhanden", "text"];
+      return ["fehlt", ""];
+    }
+    if (/baujahr/.test(n)) return Number(angaben.baujahr) ? ["vorhanden", "text"] : ["fehlt", ""];
+    if (/adresse|postleitzahl|plz|standort|ort des grundstücks|gemeinde/.test(n)) return angaben.plz || /\b\d{5}\b/.test(text) ? ["vorhanden", "text"] : ["fehlt", ""];
+    if (/wohnfläche|fläche|flaeche/.test(n)) return Number(angaben.flaeche_m2) ? ["vorhanden", "text"] : ["fehlt", ""];
+    if (/außenw|aussenw|dämm|daemm|fenster|dach/.test(n)) {
+      const treffer = ["wand|wände|mauerwerk|klinker|wdvs", "dach|geschossdecke", "fenster|verglasung", "keller|bodenplatte", "dämm|daemm|saniert|sanierung|u-wert|energieausweis"]
+        .filter((w) => new RegExp(w, "i").test(text)).length;
+      if (treffer >= 3 || anh.some((x) => /energieausweis|baubeschreibung|wärmeschutz|waermeschutz|geg/i.test(x))) return ["vorhanden", "text"];
+      return ["fehlt", ""];
+    }
+    if (/lageplan/.test(n)) return anh.some((x) => /lageplan/i.test(x)) ? ["vorhanden", "anhang"] : anhDok.length ? ["unklar", "anhang"] : ["fehlt", ""];
+    return anhDok.length ? ["unklar", "anhang"] : ["fehlt", ""];
+  };
+  return pflicht.map((name) => { const [status, quelle] = erkenne(String(name)); return { name, status, quelle }; });
 }
 
 // Was die KI übersieht, aus dem Text holen (Fläche, Baujahr, PLZ)
@@ -409,7 +473,7 @@ export function angabenErgaenzen(g, text) {
     const m = t.match(/(?:baujahr|gebaut|errichtet|von|aus dem jahr)\D{0,12}((?:18|19|20)\d{2})/i);
     if (m) g.baujahr = +m[1];
   } else g.baujahr = zahl(g.baujahr);
-  if (!g.plz) { const m = t.match(/\b(\d{5})\s+[A-ZÄÖÜ][a-zäöüß]/); if (m) g.plz = m[1]; }
+  if (!g.plz) { const m = t.match(/\b(\d{5})\s+[A-ZÄÖÜ][a-zäöüß]/) || t.match(/\b(?:PLZ|Postleitzahl)\s*:?\s*(\d{5})\b/i); if (m) g.plz = m[1]; }
   return g;
 }
 
@@ -494,7 +558,7 @@ export async function anfrageSenden(env, verbinde, id, body) {
   const k = pfSchluessel(a.postfach);
   const p = postfach(env, k);
   if (!p.benutzer || !p.passwort) throw new Error(`Postfach ${pf(k).name} nicht eingerichtet.`);
-  const vonName = (await einst(env, pf(k).einst + "absender_name")) || "";
+  const vonName = (await einst(env, pf(k).einst + "absender_name")) || (await einst(env, "sig_name")) || "";
   const referenzen = [String(a.bezug || "").split(" ").slice(-8).join(" "), a.message_id].filter(Boolean).join(" ");
   const { id: neueId, nachricht } = baueMail({ vonName, von: p.benutzer, an, betreff, text, antwortAuf: a.message_id || "", referenzen });
   await smtpSenden(verbinde, { host: p.smtp, benutzer: p.benutzer, passwort: p.passwort }, { von: p.benutzer, an, nachricht });

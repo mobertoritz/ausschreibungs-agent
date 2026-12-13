@@ -13,6 +13,8 @@ import { VORGANG_SCHEMA, vorgaengeApi } from "./vorgaenge.js";
 import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi, agentSchritt, planEingegangen } from "./agent.js";
 import { DRIVE_SCHEMA, scriptAngemeldet, driveScriptApi, driveAppApi } from "./drive.js";
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
+import { fehlerStatus } from "./fehler.js";
+import { ABLAUF_SPALTEN, ablaufApi } from "./ablauf.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
 const SITZUNG_TAGE = 120;
@@ -72,7 +74,9 @@ export default {
       await schema(env);
       return await api(request, env, url);
     } catch (e) {
-      return json({ fehler: String((e && e.message) || e) }, 500);
+      const st = fehlerStatus(e);
+      if (st >= 500) console.log("Fehler:", url.pathname, (e && e.stack) || e);
+      return json({ fehler: String((e && e.message) || e) }, st);
     }
   },
 
@@ -103,7 +107,7 @@ async function schema(env) {
   // Nachträglich ergänzte Spalten (bei bestehender Datenbank); Fehler = Spalte gibt es schon
   for (const sql of ["ALTER TABLE buchungen ADD COLUMN aufteilung TEXT DEFAULT ''",
     "ALTER TABLE anfragen ADD COLUMN freigabe_code TEXT DEFAULT ''",
-    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'", ...AGENT_SPALTEN]) {
+    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'", ...AGENT_SPALTEN, ...ABLAUF_SPALTEN]) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* schon vorhanden */ }
   }
   schemaFertig = true;
@@ -131,6 +135,7 @@ async function api(request, env, url) {
   const body = m === "GET" || m === "DELETE" ? null : await request.json().catch(() => ({}));
 
   if (pfad === "/alles" && m === "GET") return json(await alles(env));
+  { const z = await ablaufApi(env, pfad, m, body); if (z instanceof Response) return z; if (z) return json(z); }
   if (pfad === "/treffer/holen" && m === "POST") return json(await trefferHolen(env));
   if (pfad === "/treffer/ki" && m === "POST") return json(await kiNachholen(env, 15));
 
