@@ -13,3 +13,14 @@ test("nur erlaubte Felder, Projekte als Zahl", () => {
   assert.deepEqual(s, { name: "A", projekte: 3, status: "Partner" });
   assert.equal(shkSauber({ projekte: "-2" }).projekte, 0);
 });
+
+test("Startliste: Pflichtfelder, keine doppelten Firmen", async () => {
+  const { SHK_STARTLISTE } = await import("../src/shk-startliste.js");
+  assert.ok(SHK_STARTLISTE.length >= 30);
+  const ids = SHK_STARTLISTE.map((b) => shkId(b.name));
+  assert.equal(new Set(ids).size, ids.length);
+  for (const b of SHK_STARTLISTE) {
+    assert.ok(b.name && b.strasse && /^\d{5} \S/.test(b.ort), b.name);
+    assert.ok(!b.mail, "keine Mail-Adressen in der Startliste");
+  }
+});

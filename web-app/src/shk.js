@@ -7,6 +7,7 @@
 //           DELETE /shk/<id>
 //  Gesendet wird hier nichts: Briefe druckt Mo selbst, Mails öffnen sich als Entwurf.
 // =====================================================================
+import { SHK_STARTLISTE } from "./shk-startliste.js";
 
 export const SHK_SCHEMA =
   `CREATE TABLE IF NOT EXISTS shk_betriebe (id TEXT PRIMARY KEY, name TEXT DEFAULT '', art TEXT DEFAULT 'SHK-Betrieb',
@@ -40,6 +41,7 @@ export function shkSauber(b) {
 
 export async function shkApi(env, pfad, m, body) {
   if (pfad === "/shk" && m === "GET") {
+    await startlisteEinmal(env);
     const [b, e] = await env.DB.batch([
       env.DB.prepare("SELECT * FROM shk_betriebe"),
       env.DB.prepare("SELECT schluessel, wert FROM einstellungen WHERE schluessel IN ('shk_vorlagen','shk_konditionen')"),
@@ -104,4 +106,12 @@ async function shkAendern(env, id, body) {
   sets.push("geaendert=?"); werte.push(jetzt());
   const r = await env.DB.prepare(`UPDATE shk_betriebe SET ${sets.join(", ")} WHERE id=?`).bind(...werte, id).run();
   return { ok: true, geaendert: (r.meta && r.meta.changes) || 0 };
+}
+
+// Startliste (Heizungsbauer rund um Wermelskirchen) genau einmal übernehmen; gelöschte Einträge kommen nicht wieder
+export async function startlisteEinmal(env) {
+  const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='shk_startliste'").first();
+  if (r && r.wert) return null;
+  await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('shk_startliste', ?)").bind(new Date().toISOString().slice(0, 10)).run();
+  return shkListe(env, SHK_STARTLISTE);
 }
