@@ -7,6 +7,7 @@
 // =====================================================================
 
 import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
+import { SHK_SCHEMA, shkApi } from "./shk.js";
 import { connect } from "cloudflare:sockets";
 import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, eingerichtetePostfaecher } from "./anfragen.js";
 import { VORGANG_SCHEMA, vorgaengeApi } from "./vorgaenge.js";
@@ -26,6 +27,8 @@ const SCHEMA = [
      leistung TEXT DEFAULT '', bezug TEXT DEFAULT '', quelle TEXT DEFAULT '', quelle_url TEXT DEFAULT '',
      status TEXT DEFAULT 'Neu', angeschrieben TEXT DEFAULT '', wiedervorlage TEXT DEFAULT '', notiz TEXT DEFAULT '',
      herkunft TEXT DEFAULT '[]', verlauf TEXT DEFAULT '[]', angelegt TEXT)`,
+  // SHK-Betriebe und Energieberater als Partner für Heizlast (src/shk.js)
+  SHK_SCHEMA,
   `CREATE TABLE IF NOT EXISTS einstellungen (schluessel TEXT PRIMARY KEY, wert TEXT)`,
   `CREATE TABLE IF NOT EXISTS anmeldeversuche (ip TEXT, zeit INTEGER)`,
   // To-dos (wie Todoist): Projekt, Fälligkeit, Priorität 1 (hoch) bis 4, Wiederholung
@@ -122,6 +125,10 @@ async function api(request, env, url) {
   if (pfad === "/alles" && m === "GET") return json(await alles(env));
   if (pfad === "/treffer/holen" && m === "POST") return json(await trefferHolen(env));
   if (pfad === "/treffer/ki" && m === "POST") return json(await kiNachholen(env, 15));
+  if (pfad === "/shk" || pfad.startsWith("/shk/")) {
+    const x = await shkApi(env, pfad, m, body || {});
+    if (x) return json(x);
+  }
 
   if (pfad.startsWith("/agent")) {
     const a = await agentApi(env, connect, pfad, m, body || {});
