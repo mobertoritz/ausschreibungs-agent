@@ -15,9 +15,9 @@ URL = BASIS + DATEI
 MAIL = 'info@heizlast-profi.de'
 BETREFF = 'SHK-Partner%3A%20Projekt%20anfragen'
 
-TITEL = 'Heizlastberechnung für SHK-Fachbetriebe: raumweise, mit Abgleich, in 48 h'
-BESCHR = ('Heizlast nach DIN EN 12831-1, Heizkörper-Check und hydraulischer Abgleich nach Verfahren B als Zuarbeit für '
-          'SHK-Betriebe. Unterlagen schicken, Ergebnis in 48 Stunden, Ihr Kunde bleibt Ihr Kunde.')
+TITEL = 'Heizlastberechnung für SHK-Betriebe in 48 h'
+BESCHR = ('Raumweise Heizlast nach DIN EN 12831-1, Heizkörper-Check und Abgleich nach Verfahren B als Zuarbeit für '
+          'SHK-Betriebe. Festpreis, 48 Stunden.')
 
 STIL = open(os.path.join(HIER, 'ratgeber', 'stil.css'), encoding='utf-8').read() + """
     .wrap{max-width:1000px;margin:0 auto;padding:0 5%}

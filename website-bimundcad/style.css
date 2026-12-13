@@ -571,3 +571,9 @@ section.artikel{padding:88px 0 110px}
 .b-knoepfe button{cursor:pointer;font-family:inherit}
 .b-klein{color:var(--grau);font-size:.88rem;margin:14px 0 0}
 @media(max-width:900px){.b-zeile legend{float:none;width:auto;margin:0 0 10px}.b-zeile legend+div{margin-left:0}.b-felder{grid-template-columns:1fr}}
+
+/* Handy: lange Wörter im Seitenkopf trennen statt abschneiden, Tabellen nicht breiter als der Bildschirm */
+.held h1,.recht h1,.recht h2{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+.held p{overflow-wrap:break-word}
+.grafik{max-width:100%;overflow-x:auto}
+@media(max-width:600px){.datentab{font-size:.68rem}.datentab th,.datentab td{padding:8px 6px}.datentab th{font-size:.62rem}.knopfreihe .knopf{min-width:0}}
