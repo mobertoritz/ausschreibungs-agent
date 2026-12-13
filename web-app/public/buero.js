@@ -214,8 +214,9 @@ async function firmaDialog() {
     ${FIRMA_FELDER_UI.map(([g, l]) => `<details class="an-block" open><summary><b>${g}</b></summary><div class="pj-raster">${l.map(([k, t]) =>
       `<div class="feld"><label for="fi-${k}">${t}</label><input id="fi-${k}" value="${esc(f[k] || "")}" ${k === "iban" ? 'autocomplete="off" spellcheck="false"' : ""}></div>`).join("")}</div>
       ${g === "Rechnungen" ? `<p class="meta">Mit IBAN steht auf jeder festgeschriebenen Rechnung ein GiroCode: Der Kunde scannt ihn mit der Banking-App und zahlt ohne Abtippen.${f.iban && !ibanOk ? ` <b style="color:var(--rot)">Die IBAN scheint einen Tippfehler zu haben.</b>` : ""}</p>` : ""}</details>`).join("")}
-    <details class="an-block"><summary><b>Standort</b></summary>
-      <div class="feld"><label for="fi-standort">Dein Standort (PLZ, für Umkreis und Entfernung)</label><input id="fi-standort" inputmode="numeric" value="${esc(S.einst.standort_plz || "")}"></div></details>
+    <details class="an-block"><summary><b>Standort und Stundensatz</b></summary>
+      <div class="feld"><label for="fi-standort">Dein Standort (PLZ, für Umkreis und Entfernung)</label><input id="fi-standort" inputmode="numeric" value="${esc(S.einst.standort_plz || "")}"></div>
+      <div class="feld"><label for="fi-satz">Ziel-Stundensatz in € (für Zeiterfassung und Soll/Ist im Projekt)</label><input id="fi-satz" inputmode="decimal" value="${esc(S.einst.stundensatz || "")}" placeholder="z. B. 65"></div></details>
     <details class="an-block"><summary><b>Datensicherung</b></summary>
       <p class="meta">Lädt alle Daten der App als eine Datei herunter (Projekte, Anfragen, Heizlast-Projekte, Buchungen, To-dos, Einstellungen). Die Plan-Dateien selbst (Grundrisse, Anhänge) sind nicht dabei: bitte im Google-Drive-Ordner oder beim Kunden aufbewahren. Die eingezeichneten Werte und alle Räume sind dabei. Die Datei enthält Zugangsschlüssel: sicher aufbewahren.</p>
       <div class="knoepfe"><button class="btn" id="fi-sicherung">Sicherung herunterladen</button><button class="btn" id="fi-einspielen">Sicherung einspielen …</button></div>
@@ -226,8 +227,9 @@ async function firmaDialog() {
       const neu = Object.fromEntries(FIRMA_FELDER_UI.flatMap(([, l]) => l).map(([k]) => [k, $("#fi-" + k, hg).value.trim()]));
       const r = await speichere("/firma", "PUT", neu);
       const standort = $("#fi-standort", hg).value.trim();
-      await speichere("/einstellungen", "PUT", { standort_plz: standort });
-      Object.assign(S.einst, { standort_plz: standort, sig_name: r.firma.name, sig_firma: r.firma.firma, sig_strasse: r.firma.strasse, sig_ort: r.firma.ort,
+      const satz = String(alsEuro($("#fi-satz", hg).value) || "");
+      await speichere("/einstellungen", "PUT", { standort_plz: standort, stundensatz: satz });
+      Object.assign(S.einst, { standort_plz: standort, stundensatz: satz, sig_name: r.firma.name, sig_firma: r.firma.firma, sig_strasse: r.firma.strasse, sig_ort: r.firma.ort,
         sig_tel: r.firma.tel, sig_mail: r.firma.mail, sig_web: r.firma.web, bewertung_link: r.firma.bewertung_link });
       if (typeof PJ !== "undefined" && PJ.einst) PJ.einst.absender = { ...PJ.einst.absender, ...r.firma };
       hg.remove();

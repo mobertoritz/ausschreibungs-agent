@@ -32,7 +32,10 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 
 ## Was sie kann
 
-- **Heute:** fällige Wiedervorlagen, Fristen der nächsten 7 Tage, laufende Projekte, Nachfassen, Kennzahlen.
+- **Aufbau:** Seitenleiste nach Arbeitsablauf (Start → Akquise → Projekte → Finanzen → Stammdaten). Am Handy feste Leiste unten (Übersicht, To-dos, Projekte, Heizlast) und „Mehr“ für alle anderen Bereiche.
+- **Übersicht:** Kacheln in drei Gruppen (Heute zu tun, Geld, Akquise); Zahlen, die gerade 0 sind, werden ausgeblendet, leere Listen stehen gesammelt in einer Zeile. Fällige Wiedervorlagen, Fristen der nächsten 7 Tage, Heizlast-Projekte, offene Angebote und Rechnungen.
+- **Kontakte (Kundenakte):** eine Kartei für Kunden, Planungsbüros und SHK-Betriebe, automatisch zusammengesetzt aus Anfragen, Projekten, Heizlast, Büros, SHK-Liste und Rechnungen (gleiche E-Mail oder gleicher Name = ein Kontakt). Je Kontakt: Anschrift, Projekte, Umsatz, offene Rechnungen, Arbeitszeit, Kennzeichen „wiederkehrend“ und die Akte mit allem, was dazugehört. Von dort direkt Mail, neues Angebot oder To-do.
+- **Soll/Ist im Projekt:** Honorar gegen erfasste Stunden, Stundenbudget beim Ziel-Stundensatz (Menü → Einstellungen) und tatsächlicher Stundensatz mit Ampel.
 - **To-dos (wie Todoist):** Aufgaben mit Fälligkeit, Priorität P1–P4, Projekten und Wiederholung; Ansichten Heute, Eingang, Demnächst, Erledigt. Schnelleingabe versteht z. B. „Angebot Müller morgen p1 #Akquise“ oder „Belege sortieren jeden montag“. Abhaken mit Rückgängig. Taste Q = neue Aufgabe.
 - **Kalender:** Monatsansicht mit Fristen, Wiedervorlagen, Büro-Nachfassen, To-dos, erwarteten Zahlungen und erfassten Stunden. To-dos und Wiedervorlagen per Ziehen verschieben, Doppelklick = neues To-do.
 - **Zeiterfassung:** Uhr starten/stoppen (auch direkt aus einem Auftrag, Taste T), Zeiten nachtragen, Wochenübersicht, Stunden je Projekt und daraus eine offene Rechnung im Reiter Geld anlegen.
