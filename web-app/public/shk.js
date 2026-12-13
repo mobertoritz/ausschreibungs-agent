@@ -60,7 +60,7 @@ const SHK_EINWAENDE = [
   ["Macht bei uns der Großhandel / Hersteller", "Wenn das bei Ihnen gut und schnell läuft, bleiben Sie dabei. Ich bin die Alternative, wenn es dort dauert oder herstellerneutral sein soll: in der Regel 48 Stunden, mit Heizkörper-Check und Abgleichtabelle für Ihren Monteur. Probieren Sie es beim nächsten eiligen Haus aus."],
   ["Kein Bedarf / kaum Wärmepumpen", "Danke für die ehrliche Antwort. Darf ich mich in einem halben Jahr noch einmal melden?"],
   ["Keine Zeit für was Neues", "Es ist nichts einzurichten: eine Mail mit Grundriss und Fotos, mehr ist es nicht. Ich schicke den Bericht zurück. Keine Anmeldung, kein Vertrag. Das nächste Haus genügt."],
-  ["Wer haftet, wenn die Heizlast falsch ist?", "Für Angebot und Anlage sind Sie verantwortlich, für meine Berechnung bin ich es. Damit Sie sie prüfen können, steht jeder Eingabewert im Bericht. Rückfragen beantworte ich jederzeit."],
+  ["Wer haftet, wenn die Heizlast falsch ist?", "Jeder Eingabewert steht im Bericht, damit Sie die Berechnung vor der Unterschrift prüfen können. Rückfragen beantworte ich jederzeit."],
   ["200 €, ist das nicht zu billig?", "Ich bin Einzelunternehmer ohne Büro und Außendienst und fahre nicht raus, ich rechne nur. Deshalb der Preis. Schauen Sie sich den ersten Bericht an und urteilen Sie dann."],
   ["Wer sind Sie, haben Sie Referenzen?", "Deshalb das Haus zum Ausprobieren: Sie sehen das Ergebnis an Ihrem eigenen Fall, bevor Sie sich festlegen."],
   ["Darf ich Kundenunterlagen weitergeben?", "Ich brauche weder Namen noch Adresse Ihres Kunden, Grundriss, Baujahr und PLZ reichen. Die Unterlagen nutze ich nur für Ihren Auftrag."],
