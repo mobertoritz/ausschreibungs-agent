@@ -33,6 +33,8 @@ window.ICON = {
   ordner: svg('<path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9.5A1.5 1.5 0 0 0 19 8h-7l-2-2.5H5A1.5 1.5 0 0 0 3.5 7z"/><path d="M8 13.5h8"/>'),
   flamme: svg('<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.4-5.4 3.6-8.3.5 1.6 1.4 2.7 2.6 3.3.1-2.6 1.3-5 3.3-6.8.3 3.4 3.5 5.6 3.5 10 0 4.6-2.7 8-6.5 8z"/><path d="M12 21c-1.6 0-2.7-1.1-2.7-2.7 0-1.8 1.6-2.7 2.2-4.3 1.6 1.1 3.2 2.4 3.2 4.3 0 1.6-1.1 2.7-2.7 2.7z"/>'),
   pfeil: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  diagramm: svg('<path d="M4 20V4M4 20h16"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="12" y="8" width="3" height="9" rx="1"/><rect x="17" y="5" width="3" height="12" rx="1"/>'),
+  nachfassen: svg('<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>'),
 };
 const ICON = window.ICON;
 
@@ -221,7 +223,10 @@ function paletteEintraege() {
     { art: "Aktion", t: "Ausgabe erfassen", los: () => geldNeu("ausgabe") },
     { art: "Aktion", t: "Neue Treffer holen", los: holen },
     { art: "Aktion", t: "Hell / Dunkel umschalten", k: "Strg ⇧ L", los: themaWechseln },
-    { art: "Aktion", t: "Einstellungen", los: einstellungen },
+    { art: "Aktion", t: "Einstellungen (Firma, Absender, Bank)", los: einstellungen },
+    { art: "Aktion", t: "Datensicherung herunterladen", los: () => sicherungHerunterladen() },
+    { art: "Aktion", t: "Nachfassen: Angebote und Rechnungen", los: () => geheZu("nachfassen") },
+    { art: "Aktion", t: "Kennzahlen ansehen", los: () => geheZu("kennzahlen") },
     { art: "Aktion", t: "Fristen in den Kalender (.ics)", los: icsExport },
     { art: "Aktion", t: "Feedback für Claude kopieren", los: feedback },
     { art: "Aktion", t: "Tastenkürzel anzeigen", k: "?", los: tastenHilfe },
@@ -232,6 +237,41 @@ function paletteEintraege() {
     such: [b.name, b.ort, b.plz, b.ansprechpartner, b.notiz].join(" "), los: () => zeigeBuero(b.id), rang: 0 });
   for (const a of S.aufgaben || []) e.push({ art: "To-do", t: a.titel, u: [a.projekt ? "# " + a.projekt : "", a.faellig ? de(datum(a.faellig)) : "", a.erledigt ? "erledigt" : ""].filter(Boolean).join(" · "),
     such: [a.titel, a.notiz, a.projekt].join(" "), los: () => aBearbeiten(a), rang: a.erledigt ? 0 : 2 });
+  // Heizlast-Projekte, Anfragen, Angebote/Rechnungen/Projektnummern und Kunden
+  const kunden = new Map();
+  const kunde = (name, mail, los, u) => {
+    const n = String(name || "").trim(), m = String(mail || "").trim().toLowerCase();
+    if (!n && !m) return;
+    const k = m || n.toLowerCase();
+    const alt = kunden.get(k) || { t: n || m, mail: m, u: [], los };
+    if (n && alt.t === alt.mail) alt.t = n;
+    if (u && !alt.u.includes(u)) alt.u.push(u);
+    kunden.set(k, alt);
+  };
+  const phase = (p) => (typeof HL_PHASE_TEXT !== "undefined" && HL_PHASE_TEXT[p.phase]) || p.status || "";
+  if (typeof HL !== "undefined") for (const p of HL.liste || []) {
+    e.push({ art: "Heizlast-Projekt", t: p.name || "Heizlast-Projekt", u: [p.kunde, p.adresse, phase(p)].filter(Boolean).join(" · "),
+      such: [p.name, p.kunde, p.adresse, p.status, phase(p), "heizlast"].join(" "), los: () => heizlastOeffnen(p.id), rang: ["Abgeschlossen", "Archiv"].includes(p.status) ? 1 : 3 });
+    kunde(p.kunde, "", () => heizlastOeffnen(p.id), "Heizlast");
+  }
+  if (typeof AN !== "undefined") for (const a of AN.liste || []) {
+    if (a.quelle === "agent") continue;
+    const ang = (a.pruefung && a.pruefung.angaben) || {};
+    e.push({ art: "Anfrage", t: `${a.von_name || a.von_mail}: ${a.betreff || "(ohne Betreff)"}`, u: [a.status, a.eingang ? de(datum(String(a.eingang).slice(0, 10))) : "", [ang.plz, ang.ort].filter(Boolean).join(" ")].filter(Boolean).join(" · "),
+      such: [a.von_name, a.von_mail, a.betreff, ang.ort, ang.plz, a.notiz].join(" "), los: () => { AN.aktuell = a.id; AN.filter = "Alle"; AN.seite = "Alle"; geheZu("anfragen"); },
+      rang: ["Erledigt", "Aussortiert", "Gesendet"].includes(a.status) ? 0 : 2 });
+    if (a.status !== "Aussortiert") kunde(a.von_name, a.von_mail, () => { AN.aktuell = a.id; AN.filter = "Alle"; AN.seite = "Alle"; geheZu("anfragen"); }, "Anfrage");
+  }
+  if (typeof PJ !== "undefined") for (const v of PJ.liste || []) {
+    const nr = [v.angebot.nummer, v.projekt_nr && "Projekt " + v.projekt_nr, v.rechnung.nummer].filter(Boolean);
+    const k = v.kunde.firma || v.kunde.name || "";
+    e.push({ art: "Projekt", t: `${nr[0] ? nr.join(" · ") + " – " : ""}${v.titel}`, u: [k, v.status].filter(Boolean).join(" · "),
+      such: [v.titel, k, v.kunde.mail, v.kunde.ort, v.angebot.nummer, v.rechnung.nummer, v.projekt_nr, v.status].join(" "),
+      los: () => zeigeVorgang(v.id), rang: ["Bezahlt", "Abgelehnt"].includes(v.status) ? 1 : 3 });
+    kunde(k, v.kunde.mail, () => zeigeVorgang(v.id), nr[0] || "Projekt");
+  }
+  for (const k of kunden.values()) e.push({ art: "Kunde", t: k.t, u: [k.mail !== k.t ? k.mail : "", k.u.slice(0, 3).join(", ")].filter(Boolean).join(" · "),
+    such: [k.t, k.mail].join(" "), los: k.los, rang: 2 });
   for (const b of G.buchungen || []) e.push({ art: b.art === "einnahme" ? "Rechnung" : "Ausgabe", t: [b.nummer, b.partner].filter(Boolean).join(" · ") || b.beschreibung,
     u: [de(datum(b.datum)), eur(b.betrag), b.status].join(" · "), such: [b.nummer, b.partner, b.beschreibung, b.kategorie, b.betrag].join(" "),
     los: () => { geheZu("geld"); buchungDialog(b, () => geld($("#inhalt"))); }, rang: 0 });
@@ -239,10 +279,16 @@ function paletteEintraege() {
 }
 function palette() {
   if ($(".palette-hg")) return;
-  const alle = paletteEintraege();
+  let alle = paletteEintraege();
+  // Heizlast-Projekte, Anfragen und Projekte nachladen, falls der Reiter noch nicht offen war
+  const laden = [];
+  if (typeof HL !== "undefined" && !HL.liste) laden.push(hlLaden().catch(() => {}));
+  if (typeof AN !== "undefined" && !AN.liste) laden.push(anfragenLaden().catch(() => {}));
+  if (typeof PJ !== "undefined" && !PJ.liste) laden.push(projekteLaden().catch(() => {}));
+  if (laden.length) Promise.all(laden).then(() => { if (!document.body.contains(hg)) return; alle = paletteEintraege(); zeichnen(); });
   const hg = document.createElement("div");
   hg.className = "palette-hg";
-  hg.innerHTML = `<div class="palette"><div class="p-eingabe">${ICON.suche}<input id="p-q" placeholder="Aufträge, Büros, To-dos, Rechnungen oder Befehl suchen …" autocomplete="off"><kbd>Esc</kbd></div>
+  hg.innerHTML = `<div class="palette"><div class="p-eingabe">${ICON.suche}<input id="p-q" placeholder="Kunden, Heizlast-Projekte, Anfragen, AN-/RE-Nummern, Aufträge oder Befehl …" autocomplete="off"><kbd>Esc</kbd></div>
     <div class="p-liste" id="p-liste"></div><div class="p-fuss"><span><kbd>↑</kbd><kbd>↓</kbd> wählen</span><span><kbd>Enter</kbd> öffnen</span><span><kbd>Esc</kbd> schließen</span></div></div>`;
   document.body.appendChild(hg);
   const q = $("#p-q", hg), liste = $("#p-liste", hg);
