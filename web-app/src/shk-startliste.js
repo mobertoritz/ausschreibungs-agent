@@ -1,5 +1,5 @@
 // Startliste: SHK-Betriebe rund um Wermelskirchen (Branchenverzeichnis Das Örtliche, recherchiert 13.12.2026).
-// Nur Firmenname, Geschäftsadresse und Firmentelefon. Wird einmalig übernommen (Einstellung shk_startliste).
+// Nur Firmendaten: Name, Geschäftsadresse, Telefon, allgemeine Firmen-E-Mail, Website. Wird einmalig übernommen (Einstellung shk_startliste).
 export const SHK_STARTLISTE = [
  {
   "name": "Freund + Freund Heizung und Sanitär",
@@ -10,7 +10,8 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "freund.frank@t-online.de"
  },
  {
   "name": "hilverkus-tga GmbH & Co. KG",
@@ -21,7 +22,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Heizung, Sanitär, Klima",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@hilverkus-tga.de",
+  "web": "www.hilverkus-tga.de"
  },
  {
   "name": "Kalthoff Heizung - Sanitär",
@@ -32,7 +35,8 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "arnd-kalthoff@t-online.de"
  },
  {
   "name": "Ventura-Voetmann GmbH Sanitär - Heizung - Solartechnik",
@@ -43,7 +47,7 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Heizung, Solar",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen."
  },
  {
   "name": "Andreas Günther Sanitär- und Heizungstechnik",
@@ -54,7 +58,7 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen."
  },
  {
   "name": "Albert Haas KG Heizung-Sanitär-Installation",
@@ -65,7 +69,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@haas-kg.de",
+  "web": "www.haas-heizung.de"
  },
  {
   "name": "Hausmann Versorgungstechnik GmbH & Co. KG",
@@ -76,7 +82,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Heizung, Sanitär",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@hausmann-versorgungstechnik.de",
+  "web": "hausmann-versorgungstechnik.de"
  },
  {
   "name": "Hoffmüller Heizung-Sanitär",
@@ -87,7 +95,7 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen."
  },
  {
   "name": "Meurer Dietel Gesellschaft für Heizungsbau und sanitäre Installationsarbeiten mbH",
@@ -98,7 +106,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@dietel-meurer-gmbh.de",
+  "web": "www.dietel-meurer-gmbh.de"
  },
  {
   "name": "Sanitär Hausmann Meisterbetrieb",
@@ -109,7 +119,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Sanitär, Heizung, Klima",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@hausmann-shk.de",
+  "web": "www.hausmann-shk.de"
  },
  {
   "name": "Christoph vom Stein Heizung Sanitär",
@@ -120,7 +132,7 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen."
  },
  {
   "name": "Wiesmann-SHK",
@@ -131,7 +143,10 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@wiesmann-shk.de",
+  "web": "wiesmann-shk.de",
+  "ansprechpartner": "Christoph Wiesmann"
  },
  {
   "name": "Armin Zache GmbH & Co. KG Sanitär Heizung",
@@ -142,7 +157,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Wärmetechnik/Remscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@zache.com",
+  "web": "www.zache.com"
  },
  {
   "name": "Christian Schmidt Sanitär Heizung Erneuerbare Energien",
@@ -153,7 +170,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Erneuerbare Energien",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Wermelskirchen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "christian@schmidt-shk.com",
+  "web": "www.schmidt-shk.com"
  },
  {
   "name": "Börsch Heizungs- u. Sanitärtechnik Solaranlagen Wärmepumpen GmbH & Co. KG",
@@ -164,7 +183,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Wärmepumpe, Solar",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Wärmetechnik/Remscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@boerschweb.com",
+  "web": "www.boerschweb.com"
  },
  {
   "name": "Hartmut Gattinger GmbH & Co. KG",
@@ -175,7 +196,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Wärmetechnik/Remscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@gattinger.de",
+  "web": "www.gattinger.de"
  },
  {
   "name": "Althaus GmbH",
@@ -186,7 +209,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Wärmetechnik/Remscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@althaus.de",
+  "web": "www.althaus.de"
  },
  {
   "name": "Krüger Heizung",
@@ -197,7 +222,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Heizung",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Wärmetechnik/Remscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@krueger-sanitaer.de",
+  "web": "www.krueger-sanitaer.de"
  },
  {
   "name": "Eduard Herbers",
@@ -208,7 +235,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Wärmetechnik/Remscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@eduard-herbers-rs.de",
+  "web": "www.eduard-herbers-rs.de"
  },
  {
   "name": "Marcus Schürmann Heizung - Sanitär",
@@ -219,7 +248,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Wärmetechnik/Remscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@schuermann-shk.de",
+  "web": "www.schuermann-shk.de"
  },
  {
   "name": "Vogt Heizung Sanitär",
@@ -230,7 +261,8 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Wärmetechnik/Remscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@sanitär-vogt.de"
  },
  {
   "name": "Karl Schneider GmbH & Co. KG",
@@ -241,7 +273,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Wärmetechnik/Remscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@schneider-waerme.de",
+  "web": "schneider-waerme.de"
  },
  {
   "name": "Scholz Heizungstechnik GmbH & Cie. KG",
@@ -252,7 +286,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Heizung",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Solingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@scholz-heizungstechnik.de",
+  "web": "www.scholz-heizungstechnik.de"
  },
  {
   "name": "Müller & Pott KG",
@@ -263,7 +299,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Solingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@mueller-pott.de",
+  "web": "www.mueller-pott.de"
  },
  {
   "name": "Leinen e.K. Sanitär Heizung",
@@ -274,7 +312,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Solingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "service@leinen-shk.de",
+  "web": "www.leinen-shk.de"
  },
  {
   "name": "Dirk Hölzer GmbH Heizung Klima Sanitär",
@@ -285,7 +325,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Solingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@dirk-hoelzer.de",
+  "web": "www.dirk-hoelzer.de"
  },
  {
   "name": "BSK Wärme & Sanitär GmbH",
@@ -296,7 +338,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Solingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@bsk-waerme.de",
+  "web": "www.bsk-waerme.de"
  },
  {
   "name": "Heizung Sanitär Meisterbetrieb M. Karademir",
@@ -307,7 +351,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Solingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@heizung-karademir.de",
+  "web": "www.heizung-karademir.de"
  },
  {
   "name": "Rama Sanitär Heizung Meisterbetrieb e.K.",
@@ -318,7 +364,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Burscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@rama-shk.de",
+  "web": "www.rama-shk.de"
  },
  {
   "name": "Frank Dietze Heizungstechnik",
@@ -329,7 +377,7 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Heizung",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Solingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen."
  },
  {
   "name": "Enthalpie Wärmepumpenservice",
@@ -340,7 +388,8 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Wärmepumpe",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Solingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "web": "enthalpie-solingen.de"
  },
  {
   "name": "Strutz GmbH Sanitär- und Heizungsbau",
@@ -351,7 +400,7 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Burscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen."
  },
  {
   "name": "Heizung Sanitär Weißhuhn",
@@ -362,7 +411,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Burscheid.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@shk-weisshuhn.de",
+  "web": "www.shk-weisshuhn.de"
  },
  {
   "name": "Peter Heimes Heizung Sanitär Klima Meisterbetrieb",
@@ -373,7 +424,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Leichlingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@peter-heimes.de",
+  "web": "www.peter-heimes.de"
  },
  {
   "name": "Gebr. Strutz GmbH",
@@ -384,7 +437,8 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Leichlingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "web": "www.strutzgmbh.de"
  },
  {
   "name": "Hilgers GmbH",
@@ -395,7 +449,7 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Leichlingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen."
  },
  {
   "name": "Raatschen Heizung",
@@ -406,7 +460,7 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Heizung",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Leichlingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen."
  },
  {
   "name": "Gräf Sanitär- und Heizungstechnik",
@@ -417,7 +471,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Leichlingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@graef-heizung.de",
+  "web": "graef-heizung.de"
  },
  {
   "name": "Membro Energietechnik GmbH & Co. KG",
@@ -428,7 +484,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Energietechnik",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Leichlingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@membro.de",
+  "web": "membro.de"
  },
  {
   "name": "W. Lüsebrink Nachf. Klaus Bock GmbH",
@@ -439,7 +497,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Leichlingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "zentrale@badundheizung.de",
+  "web": "www.badundheizung.de"
  },
  {
   "name": "Energietechnik Watzke",
@@ -450,7 +510,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Energietechnik",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Leichlingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@energietechnik-watzke.de",
+  "web": "energietechnik-watzke.de"
  },
  {
   "name": "Werner Burghoff GmbH Installation und Heizungsbau",
@@ -461,7 +523,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Hückeswagen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@burghoff-gmbh.de",
+  "web": "www.burghoff-gmbh.de"
  },
  {
   "name": "Günther Plötz GmbH",
@@ -472,7 +536,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Hückeswagen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@ploetz-gmbh.de",
+  "web": "ploetz-gmbh.de"
  },
  {
   "name": "Kurtz und Paffrath GmbH",
@@ -483,7 +549,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Hückeswagen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@kup-hw.de",
+  "web": "www.kurtz-paffrath.de"
  },
  {
   "name": "Thermo-Technik Noatzke",
@@ -494,7 +562,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Hückeswagen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@thermo-technik-noatzke.de",
+  "web": "thermo-technik-noatzke.de"
  },
  {
   "name": "Jörg Blumberg Heizung, Sanitär, Klima, Solar",
@@ -505,7 +575,7 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "Heizung, Solar",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Leichlingen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen."
  },
  {
   "name": "Marc Hollfelder Installationen Heizungsbau",
@@ -516,7 +586,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Hückeswagen.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "haustechnik-Hollfelder@t-online.de",
+  "web": "www.marc-hollfelder.de"
  },
  {
   "name": "Armin Christ Heizung + Sanitär",
@@ -527,7 +599,7 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Radevormwald.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen."
  },
  {
   "name": "Raimund Beste Heizungs- und Sanitärtechnik (Beste GmbH)",
@@ -538,7 +610,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Radevormwald.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@beste-heizung.com",
+  "web": "www.beste-heizung.com"
  },
  {
   "name": "Osenberg GmbH Heizung-Sanitär-Klima",
@@ -549,7 +623,9 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Radevormwald.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@osenberg-gmbh.de",
+  "web": "www.osenberg-gmbh.de"
  },
  {
   "name": "Lars Zieß Sanitär und Heizungstechnik",
@@ -560,6 +636,8 @@ export const SHK_STARTLISTE = [
   "schwerpunkt": "",
   "quelle": "Das Örtliche",
   "quelle_url": "https://www.dasoertliche.de/Themen/Heizungsbau/Radevormwald.html",
-  "notiz": "Adresse aus dem Branchenverzeichnis (Stand 10–12/2026). Vor dem Brief im Impressum prüfen, Inhaber als Ansprechpartner eintragen."
+  "notiz": "Adresse, E-Mail und Website aus Das Örtliche (Stand 12/2026). E-Mail erst nutzen, wenn der Betrieb sich gemeldet hat. Vor dem Brief Inhaber im Impressum nachsehen.",
+  "mail": "info@ziess.de",
+  "web": "www.ziess.de"
  }
 ];
