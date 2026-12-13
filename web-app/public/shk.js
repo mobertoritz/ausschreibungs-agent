@@ -28,8 +28,8 @@ function shkFristSatz() {
 }
 
 const SHK_KOND_STANDARD = {
-  basis: "390 €", foerder: "690 €", plus: "890 €",
-  partner_basis: "320 €", partner_foerder: "550 €", partner_plus: "720 €", partner_ab: "5",
+  basis: "200 €", foerder: "690 €", plus: "890 €",
+  partner_basis: "180 €", partner_foerder: "550 €", partner_plus: "720 €", partner_ab: "5",
   lieferzeit: "48 Stunden",
   kundenpreis: "700 €",
   probe: "Das erste Haus rechne ich zum Partnerpreis, auch wenn Sie danach nicht weitermachen.",
