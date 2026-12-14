@@ -881,3 +881,9 @@ button.p-kpi { cursor: pointer; }
   .an-kopf .an-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .an-kopf .an-filter .btn { flex: none; }
 }
+.a-zeile.wischt { position: relative; z-index: 2; background: var(--weiss); }
+.a-zeile.wischt[data-wisch="gut"] { background: color-mix(in srgb, var(--gruen-hell) calc(var(--wisch) * 100%), var(--weiss)); }
+.a-zeile.wischt[data-wisch="schlecht"] { background: color-mix(in srgb, var(--akzent-hell) calc(var(--wisch) * 100%), var(--weiss)); }
+.a-zeile.wischt[data-wisch]::after { position: absolute; top: 10px; right: 14px; font-size: 13px; font-weight: 600; opacity: var(--wisch); }
+.a-zeile.wischt[data-wisch="gut"]::after { content: "✓ erledigt"; color: var(--gruen); }
+.a-zeile.wischt[data-wisch="schlecht"]::after { content: "→ morgen"; color: var(--akzent); }

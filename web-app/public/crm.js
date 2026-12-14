@@ -494,7 +494,9 @@ function aktDialog(d, art) {
 // ---------------------------------------------------------------------
 (function () {
   let st = null;
-  const karteVon = (e) => S.reiter === "auftraege" && !AW.an && e.target.closest("#liste .eintrag");
+  // Aufträge: Karte in der Liste · To-dos: Zeile (rechts = erledigt, links = auf morgen)
+  const karteVon = (e) => (S.reiter === "auftraege" && !AW.an && e.target.closest("#liste .eintrag"))
+    || (S.reiter === "todos" && !e.target.closest(".a-haken") && e.target.closest(".a-zeile:not(.fertig)"));
   document.addEventListener("touchstart", (e) => {
     const k = karteVon(e);
     if (!k || e.touches.length !== 1) return;
@@ -517,13 +519,21 @@ function aktDialog(d, art) {
     if (!st) return;
     const { k, dx, an } = st; st = null;
     if (!an) return;
-    const d = eintrag(k.dataset.id);
-    const fertig = Math.abs(dx) > 110 && d;
+    const todo = k.classList.contains("a-zeile") && (S.aufgaben || []).find((x) => x.id === k.dataset.id);
+    const d = todo ? null : eintrag(k.dataset.id);
+    const fertig = Math.abs(dx) > 110 && (d || todo);
     k.style.transition = "transform .18s ease-out, opacity .18s";
     if (!fertig) { k.style.transform = ""; setTimeout(() => { k.classList.remove("wischt"); k.style.transition = ""; delete k.dataset.wisch; }, 200); return; }
     k.style.transform = `translateX(${dx > 0 ? 120 : -120}%)`; k.style.opacity = "0";
-    const alt = d.status, neu = dx > 0 ? "Interessant" : "Passt nicht";
     if (navigator.vibrate) navigator.vibrate(12);
+    if (todo) {
+      if (dx > 0) return aAbhaken(todo, k);
+      const vorher = { faellig: todo.faellig || "" }, morgen = plusTage(1);
+      await aSpeichern(todo.id, { faellig: iso(morgen) });
+      aRueckgaengig(`Auf morgen verschoben`, todo.id, vorher);
+      return setTimeout(() => aNeu(), 200);
+    }
+    const alt = d.status, neu = dx > 0 ? "Interessant" : "Passt nicht";
     trefferAendern(d, { status: neu, gelesen: 1 }, `Status: ${alt} → ${neu} (gewischt)`).catch(() => {});
     setTimeout(() => inhalt(), 200);
     rueckgaengig(`${neu === "Interessant" ? "👍 Interessant" : "👎 Passt nicht"}: ${d.titel.slice(0, 34)}${d.titel.length > 34 ? "…" : ""}`, async () => {

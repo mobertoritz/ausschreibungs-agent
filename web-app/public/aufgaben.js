@@ -178,7 +178,7 @@ function aHaupt() {
     ${gruppen.every(([, l]) => !l.length) && v !== "demnaechst"
       ? `<div class="a-leer">${v === "heute" ? "🎉 Alles erledigt für heute." : v === "erledigt" ? "Noch nichts erledigt." : "Keine Aufgaben."}</div>` : ""}
     <p class="hinweis" style="margin-top:18px">Schnelleingabe: <b>heute</b>, <b>morgen</b>, <b>freitag</b>, <b>12.1.</b>, <b>in 3 tagen</b>, <b>nächste woche</b> ·
-      Priorität <b>p1</b>–<b>p4</b> · Projekt <b>#Name</b> · Wiederholung <b>täglich</b>, <b>werktags</b>, <b>jeden montag</b>, <b>monatlich</b>. Taste <b>Q</b> = neue Aufgabe.</p>`;
+      Priorität <b>p1</b>–<b>p4</b> · Projekt <b>#Name</b> · Wiederholung <b>täglich</b>, <b>werktags</b>, <b>jeden montag</b>, <b>monatlich</b>. Taste <b>Q</b> = neue Aufgabe.${schmal() ? " Am Handy: Zeile nach rechts wischen = erledigt, nach links = morgen." : ""}</p>`;
   aBinden(box);
 }
 
