@@ -459,7 +459,7 @@ Kurze Frage: Wer rechnet das bei Ihnen? Sie berechnen die Heizlast Ihrem Kunden 
           <button class="btn" data-e="spaeter">Später (6 Mon.)</button>
           <button class="btn" data-e="kein">✕ Kein Interesse</button>
         </div>
-        <div class="meta" style="margin:-2px 0 6px">Tasten: 1 interessiert · 2 nachhaken · 3 nicht erreicht · 4 später · 5 kein Interesse · → überspringen</div>
+        <div class="meta shk-tasten" style="margin:-2px 0 6px">Tasten: 1 interessiert · 2 nachhaken · 3 nicht erreicht · 4 später · 5 kein Interesse · → überspringen</div>
         <div class="knoepfe"><button class="btn klein" id="azur" ${i ? "" : "disabled"}>← Vorheriger</button><button class="btn klein" id="aweiter">Überspringen →</button><button class="btn klein" id="azu">Pause</button></div>
         <div class="gespeichert" id="agesp"></div>`;
       if ($("#aweb", d)) $("#aweb", d).onclick = () => oeffnen(/^https?:/.test(b.web) ? b.web : "https://" + b.web);
@@ -656,6 +656,7 @@ function shkBadge() {
     .shk-trichter .shk-wahl select { margin-left: 0; }
     .shk-fort { height: 4px; border-radius: 2px; background: var(--flaeche2); margin: -4px 0 10px; overflow: hidden; }
     .shk-fort i { display: block; height: 100%; background: var(--akzent); transition: width .3s; }
+    @media (hover: none) { .shk-tasten { display: none; } }
     .shk-zahl { background: rgba(255,255,255,.25); border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: 2px; }
     .shk-mehr { position: relative; display: inline-block; }
     .shk-mehr > summary { list-style: none; cursor: pointer; }
