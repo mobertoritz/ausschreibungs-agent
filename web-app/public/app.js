@@ -394,15 +394,22 @@ function heuteHtml() {
   const std = new Date().getHours();
   const gruss = std < 11 ? "Guten Morgen" : std < 18 ? "Hallo" : "Guten Abend";
   const name = String(S.einst.sig_name || "").split(" ")[0];
+  const neuStart = !S.treffer.length && !(S.aufgaben || []).length && !(typeof PJ !== "undefined" && PJ.liste && PJ.liste.length);
   return `<div class="h-kopf"><h2>${gruss}${name ? ", " + esc(name) : ""}</h2><span class="meta">${wt}</span></div>
+    ${neuStart ? `<div class="karte h-start"><h3>Los geht's: drei Schritte zum ersten Auftrag</h3>
+      <div class="h-schritte">
+        <button class="h-schritt" data-start="holen"><b>1. Treffer holen</b><span>Lädt die Ausschreibungen und Zuschläge, die der Agent gefunden hat.</span></button>
+        <button class="h-schritt" data-start="kontakt"><b>2. Kontakt anlegen</b><span>Planungsbüro oder Kunde, mit dem du schon zu tun hast.</span></button>
+        <button class="h-schritt" data-start="angebot"><b>3. Angebot schreiben</b><span>Angebot als PDF, später mit einem Klick zur Rechnung.</span></button>
+      </div></div>` : ""}
     ${heuteKachelGruppen(kacheln)}
     <div class="bereiche">${bereiche.filter(([, l]) => l.length).map(([t, l, art]) => `<div class="karte bereich"><h3>${t} (${l.length})</h3>
       ${l.length ? l.slice(0, 8).map((x) => art === "g" ? `<div class="zeile" data-g="1">${esc(x.text)} <span class="meta">${x.zeit ? "" : "· ganztägig"}</span></div>` : art === "t"
-        ? `<div class="zeile" data-todo="1">${esc(x.titel)} <span class="meta">${x.projekt ? "· # " + esc(x.projekt) : ""}${aFaellig(x) < h ? " · überfällig" : ""}</span></div>`
+        ? `<div class="zeile h-todo" data-todo="${esc(x.id)}"><button class="h-haken" data-ab="${esc(x.id)}" title="Erledigt"></button><span>${esc(x.titel)} <span class="meta">${x.projekt ? "· # " + esc(x.projekt) : ""}${aFaellig(x) < h ? " · überfällig" : ""}</span></span></div>`
         : art === "h" ? `<div class="zeile" data-hl="${esc(x.id)}">${esc(x.name || "Heizlast-Projekt")} <span class="meta">· ${esc(x.phaseText)}</span></div>`
         : art === "v" ? `<div class="zeile" data-v="${esc(x.v.id)}">${esc(x.text)} <span class="meta">· ${esc(x.meta)}</span></div>`
         : art === "a"
-        ? `<div class="zeile" data-t="${esc(x.id)}">${esc(x.titel)} <span class="meta">· ${esc(x.auftraggeber || "")}${x.frist_d && t.startsWith("Fristen") ? " · Frist " + de(x.frist_d) : x.wv_d ? " · WV " + de(x.wv_d) : " · " + esc(x.status)}</span></div>`
+        ? `<div class="zeile ${t.startsWith("Wiedervorlagen") ? "h-wv" : ""}" data-t="${esc(x.id)}"><span>${esc(x.titel)} <span class="meta">· ${esc(x.auftraggeber || "")}${x.frist_d && t.startsWith("Fristen") ? " · Frist " + de(x.frist_d) : x.wv_d ? " · WV " + de(x.wv_d) : " · " + esc(x.status)}</span></span>${t.startsWith("Wiedervorlagen") ? `<span class="h-schieb"><button class="btn klein" data-wvs="1" title="Auf morgen schieben">morgen</button><button class="btn klein" data-wvs="7" title="Eine Woche später">+1 W</button></span>` : ""}</div>`
         : `<div class="zeile" data-b="${esc(x.id)}">${esc(x.name)} <span class="meta">· ${esc(x.status)} · WV ${de(x.wv_d)}</span></div>`).join("")
         + (l.length > 8 ? `<div class="meta">… und ${l.length - 8} weitere</div>` : "")
       : `<div class="meta">Nichts zu tun.</div>`}</div>`).join("")}</div>
@@ -441,6 +448,34 @@ function heuteBinden() {
   if (typeof BU !== "undefined" && !BU.nachfassen && !heuteBinden.nf) { heuteBinden.nf = 1; fehlt.push(nachfassenLaden().catch(() => {})); }
   if (fehlt.length) Promise.all(fehlt).then(() => { if (S.reiter === "heute" && !$(".dialog-hg") && !$(".palette-hg")) render(); });
   document.querySelectorAll(".zeile[data-todo]").forEach((z) => z.onclick = () => { S.reiter = "todos"; S.aAnsicht = "heute"; localStorage.setItem("reiter", "todos"); render(); });
+  // Direkt auf der Übersicht abhaken bzw. Wiedervorlage verschieben (ohne den Reiter zu wechseln)
+  document.querySelectorAll(".h-haken").forEach((b) => b.onclick = async (e) => {
+    e.stopPropagation();
+    const a = (S.aufgaben || []).find((x) => x.id === b.dataset.ab);
+    if (!a) return;
+    b.classList.add("an");
+    await aAbhaken(a, b.closest(".zeile"));
+    setTimeout(() => { if (S.reiter === "heute") render(); }, 300);
+  });
+  document.querySelectorAll(".h-wv [data-wvs]").forEach((b) => b.onclick = async (e) => {
+    e.stopPropagation();
+    const d = eintrag(b.closest(".zeile").dataset.t);
+    if (!d) return;
+    const alt = d.wiedervorlage || "", neu = iso(plusTage(+b.dataset.wvs));
+    d.wiedervorlage = neu; ableiten(d); render();
+    await speichere("/bearbeitung/" + encodeURIComponent(d.id), "PUT", { wiedervorlage: neu, verlauf_eintrag: "Wiedervorlage: " + de(datum(neu)) }).catch(() => {});
+    if (window.rueckgaengig) rueckgaengig(`Wiedervorlage → ${de(datum(neu))}`, async () => {
+      d.wiedervorlage = alt; ableiten(d);
+      await speichere("/bearbeitung/" + encodeURIComponent(d.id), "PUT", { wiedervorlage: alt, verlauf_eintrag: "Wiedervorlage: " + (de(datum(alt)) || "entfernt") });
+      if (S.reiter === "heute") render();
+    });
+  });
+  document.querySelectorAll("[data-start]").forEach((b) => b.onclick = () => {
+    const w = b.dataset.start;
+    if (w === "holen") holen();
+    else if (w === "kontakt") { geheZu("kontakte"); setTimeout(() => window.koBearbeiten && koBearbeiten(null), 300); }
+    else if (w === "angebot") { geheZu("projekte"); setTimeout(() => window.pjNeuDialog && pjNeuDialog(), 300); }
+  });
 }
 // Übersicht: Heizlast (Kerngeschäft), offene Angebote und unbezahlte Rechnungen
 const HL_PHASE_TEXT = { unterlagen_fehlen: "Unterlagen fehlen", dateien_laden: "Anhänge werden geladen", bereit: "Bereit zum Auslesen", ergebnis_pruefen: "Ergebnis prüfen", abgeschlossen: "Ergebnis gesendet" };

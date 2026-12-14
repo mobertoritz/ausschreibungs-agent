@@ -1,7 +1,7 @@
 // Service Worker: App-Oberfläche zwischenspeichern, damit sie schnell startet.
 // Daten (/api/) werden nie zwischengespeichert.
-const CACHE = "auftragsmanager-v22";
-const DATEIEN = ["/", "/index.html", "/app.js", "/aufgaben.js", "/geld.js", "/zeit.js", "/anfragen.js", "/heizlast.js", "/heizlast-plan.js", "/heizflaechen.js", "/projekte.js", "/kalender.js", "/buero.js", "/pro.js", "/kontakte.js", "/style.css", "/manifest.webmanifest", "/icon-192.png"];
+const CACHE = "auftragsmanager-v23";
+const DATEIEN = ["/", "/index.html", "/app.js", "/aufgaben.js", "/geld.js", "/zeit.js", "/anfragen.js", "/heizlast.js", "/heizlast-plan.js", "/heizflaechen.js", "/projekte.js", "/kalender.js", "/buero.js", "/pro.js", "/kontakte.js", "/crm.js", "/style.css", "/manifest.webmanifest", "/icon-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))));
