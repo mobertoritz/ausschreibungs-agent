@@ -185,7 +185,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <link rel="alternate" type="application/rss+xml" title="BIM und CAD: Fachartikel" href="feed.xml">
 <script>document.documentElement.className='js'</script>
 </head>
@@ -254,7 +254,7 @@ leg_html = "".join(f'<button type="button" data-gruppe="{g}" style="--f:{c}" ari
 def ix(nr, href, titel, text, tags, bild):
     return f'''<li><a href="{href}"><span class="ix-nr">{nr}</span><div class="ix-text"><h3>{titel}</h3><div class="tags">{"".join(f"<span>{t}</span>" for t in tags)}</div></div><p>{text}</p><div class="ix-bild">{bild}</div><span class="ix-pfeil">{PFEIL}</span></a></li>'''
 
-seite("index.html", "TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche | BIM und CAD",
+seite("index.html", "TGA-Planung, BIM-Daten, Entwässerung | BIM und CAD",
  "TGA-Planung HLS und Entwässerung (LPH 1–9), BIM-Datenarbeit und Entwässerungsgesuche in 5 Werktagen. Für Planungsbüros, GU und TGA-Firmen.",
  f'''<section class="buehne" id="buehne" aria-label="Interaktives Gebäudemodell" style="padding:0">
 <div id="modell"><div class="poster" role="img" aria-label="Krankenhaus-Modell mit sichtbaren Rohrleitungen"></div></div>
@@ -309,7 +309,7 @@ TGA_ABLAUF = [("Unterlagen","Pläne, gewünschte Leistungsphasen und Terminrahme
  ("Bearbeitung","In Ihren Vorlagen und Ihrer Software. Zwischenstände zu den vereinbarten Terminen."),
  ("Übergabe","Pläne als PDF und DWG oder RVT/IFC, Berechnungen und Listen. Änderungen aus Ihrer Prüfung arbeite ich ein.")]
 liefer = '<div class="vier">' + "".join(f'<div class="spalte" style="--f:{f}"><div class="sp-kopf"><i></i>{a}</div><h3>{b}</h3>{punkte(c)}</div>' for f,a,b,c in LIEFER) + '</div>'
-seite("tga-planung.html", "TGA-Planung Heizung, Lüftung, Sanitär, Entwässerung | BIM und CAD",
+seite("tga-planung.html", "TGA-Planung Heizung, Lüftung, Sanitär | BIM und CAD",
  "Fachplanung HLS und Entwässerung, LPH 1–9 oder einzelne Phasen. Als Fachplaner oder Subplaner für Planungsbüros, GU und TGA-Firmen.",
  held("TGA-Planung", "Heizung, Lüftung, Sanitär. <em>LPH 1–9.</em>",
       "Als Fachplaner für Ihr Projekt oder als Subplaner Ihres Büros. Ganz oder in den Phasen, die bei Ihnen fehlen.",
@@ -334,7 +334,7 @@ BIM_ABLAUF = [("Vorgaben","Modell oder Ausschnitt, AIA oder Merkmalliste, ungef�
  ("Angebot","Aufwand und Termin, pauschal oder nach Aufwand. Schriftlich, bevor es losgeht."),
  ("Ausschnitt","Ein Geschoss oder ein Gewerk zuerst. Sie prüfen Schreibweise und Struktur."),
  ("Ganzes Modell","Bearbeitung nach dem abgestimmten Muster, Übergabe mit Liste und Protokoll.")]
-seite("bim-datenarbeit.html", "BIM-Datenarbeit: Attribute, Positionsnummern, OKS | BIM und CAD",
+seite("bim-datenarbeit.html", "BIM-Datenarbeit: Attribute, Positionsnummern | BIM und CAD",
  "Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung in Revit- und IFC-Modellen. Zuarbeit nach AIA und Merkmalliste Ihres Auftraggebers.",
  held("BIM-Datenarbeit", "Das Modell steht. <em>Die Daten fehlen noch.</em>",
       "Attribute, Positionsnummern, OKS und Modellprüfung als Zuarbeit für Ihr Team. Nach AIA und Merkmalliste Ihres Auftraggebers, auch bei vierstelligen Bauteilzahlen.",
@@ -398,7 +398,7 @@ PAKETE = [("#e5484d","Paket A","TGA-Fachplanung",["HLS und Entwässerung","LPH 1
           ("#a8713d","Paket C","Entwässerungsgesuche",["zur Unterschrift durch Ihr Büro","prüffähig in 5 Werktagen","Festpreis"]),
           ("#3d7bf0","Einzeln","Berechnungen und Pläne",["Heizlast nach DIN EN 12831","Rohrnetz, Luftmengen","TGA-Zeichnungen nach Ihren Vorlagen"])]
 pakete = '<div class="vier">' + "".join(f'<div class="spalte" style="--f:{f}"><div class="sp-kopf"><i></i>{a}</div><h3>{b}</h3>{punkte(c)}</div>' for f,a,b,c in PAKETE) + '</div>'
-seite("planungsbueros.html", "Zusammenarbeit mit Planungsbüros, GU und TGA-Firmen | BIM und CAD",
+seite("planungsbueros.html", "Zusammenarbeit mit Planungsbüros und GU | BIM und CAD",
  "TGA-Fachplanung als Subplaner, BIM-Datenarbeit und Entwässerungsgesuche als Zuarbeit. In Ihren Standards, pauschal oder nach Aufwand.",
  held("Zusammenarbeit", "Sie behalten das Projekt. <em>Ich nehme Arbeit ab.</em>",
       "Für Planungsbüros, Generalunternehmer und TGA-Firmen, wenn mehr auf dem Tisch liegt als Leute am Tisch sitzen.",

@@ -583,3 +583,5 @@ section.artikel{padding:88px 0 110px}
  .kopf-anfrage{display:inline-block;margin-left:auto;margin-right:8px;background:var(--tusche);color:#fff;font-size:.82rem;font-weight:600;padding:8px 14px;border-radius:2px;text-decoration:none}
  body.start header.kopf .kopf-anfrage{background:var(--cyan);color:var(--tusche)}
 }
+/* Handy: Fußzeilen-Links groß genug zum Tippen */
+@media(max-width:900px){.fuss-unten nav{display:flex;flex-wrap:wrap;gap:4px 18px}.rechtlink{display:inline-block;padding:10px 0}}
