@@ -67,12 +67,28 @@ export function neuerTeil(text) {
 }
 const ZUSAGE = /(beauftrag|auftrag\s+(erteil|geben|an\s+sie)|erteile[n]?\s+(ich|wir|ihnen)?\s*(hiermit\s+)?(den\s+)?auftrag|nehme[n]?\s+(ich|wir)?\s*(das|ihr)\s+angebot\s+an|angebot\s+(an(genommen)?|nehme)|einverstanden|zusage|legen\s+sie\s+(gerne?\s+)?los|können\s+(gerne?\s+)?(loslegen|starten|anfangen)|machen\s+wir\s+so|gerne?\s+so\s+machen|passt\s+(so|für\s+(mich|uns))|bitte\s+(gerne?\s+)?(beginnen|starten|anfangen|loslegen))/i;
 const ABSAGE = /(kein(en)?\s+(bedarf|interesse|auftrag)|absage|absagen|anderweitig|anderen?\s+(anbieter|planer|büro)|zu\s+teuer|nicht\s+(mehr\s+)?(nötig|notwendig|benötigt|beauftragen|interessiert)|verzichten|hat\s+sich\s+erledigt|leider\s+(nicht|kein|doch\s+nicht|anders\s+entschieden)|doch\s+nicht)/i;
+// Satz für Satz: ein Treffer zählt nur, wenn er nicht verneint, nicht bedingt und keine Frage ist.
+const ABSAGE_SATZ = /(beauftragen\s+(sie|wir|euch|ihr\s+büro)?\s*(doch\s+)?nicht|ander(e[nm]?)?\s+([a-zäöüß-]+\s+){0,2}(beauftragt|genommen|entschieden)|anders\s+entschieden)/i;
+const VERNEINT = /\b(nicht|nie|kein(e[nmrs]?)?)\b/i;
+const OFFEN = /\b(ob|bevor|sobald|erst\s+wenn|noch\s+nicht)\b/i;          // Entscheidung steht noch aus
+const BEDINGT = /\b(wenn|falls|sofern|vorausgesetzt|aber|allerdings|jedoch)\b/i; // Ja mit Haken
 export function antwortDeuten(text) {
   const t = neuerTeil(text);
-  const ja = ZUSAGE.test(t), nein = ABSAGE.test(t);
-  if (ja && !nein) return "zusage";
-  if (nein && !ja) return "absage";
-  return ja && nein ? "unklar" : "frage";
+  const saetze = t.split(/(?<=[.!?;])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+  let ja = false, bedingt = false, nein = false;
+  for (const satz of saetze) {
+    const s = satz.replace(/kein\s+problem|keine\s+frage|nicht\s+nur|nichts\s+dagegen/gi, " ");
+    const absage = ABSAGE.test(s) || ABSAGE_SATZ.test(s);
+    if (absage) { nein = true; continue; }
+    if (!ZUSAGE.test(s)) continue;
+    if (VERNEINT.test(s) || OFFEN.test(s)) continue;     // „keine Zusage“, „ob wir beauftragen“
+    if (BEDINGT.test(s) || satz.includes("?")) { bedingt = true; continue; }
+    ja = true;
+  }
+  if (ja && t.includes("?")) bedingt = true;           // Zusage plus offene Frage → Mo soll draufschauen
+  if (nein) return ja || bedingt ? "unklar" : "absage";
+  if (ja && !bedingt) return "zusage";
+  return ja || bedingt ? "unklar" : "frage";
 }
 
 // ---------------------------------------------------------------------
@@ -283,9 +299,10 @@ export async function freigabenListe(env) {
     const antworten = anfragen.filter((a) => String(a.von_mail).toLowerCase() === String(v.kunde.mail).toLowerCase() && a.eingang > v.angebot.gesendet_am);
     if (!antworten.length) continue;
     const a = antworten[0];
-    antworten.forEach((x) => verbraucht.add(x.id));
     const d = antwortDeuten(a.text);
     if (d === "frage") continue; // normale Rückfrage: bleibt als Anfrage-Antwort in der Liste
+    // Bei „unklar“ bleibt der normale Antwort-Entwurf zusätzlich sichtbar
+    if (d !== "unklar") antworten.forEach((x) => verbraucht.add(x.id));
     dazu({ id: `zusage:${v.id}`, art: "zusage", marke: v.marke, vorgang_id: v.id, anfrage_id: a.id, kunde: kundeName(v.kunde), betrag: summe(v.angebot.positionen),
       titel: d === "zusage" ? "Zusage erkannt" : d === "absage" ? "Absage erkannt" : "Antwort auf Angebot",
       text: `${kundeName(v.kunde)} hat auf Angebot ${v.angebot.nummer} geantwortet (${zeitKurz(a.eingang)}):`,

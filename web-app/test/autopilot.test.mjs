@@ -105,6 +105,22 @@ test("Antwort auf ein Angebot lesen: Zusage, Absage, Frage, Zitat wird ignoriert
   assert.equal(antwortDeuten("Wie lange dauert das denn?"), "frage");
   // „beauftragen“ steht nur im zitierten Angebot → keine Zusage
   assert.equal(antwortDeuten("Haben Sie auch Samstag Zeit?\n\nAm 10.12.2026 schrieb Moritz:\n> Zur Beauftragung genügt eine Antwort"), "frage");
+  // Fälle aus der Prüfung: im Zweifel nie „Zusage“
+  const faelle = [
+    ["Ich muss das noch mit meiner Frau abstimmen, ob wir Sie beauftragen.", "frage"],
+    ["Bevor wir beauftragen: Ist die Heizkörperauslegung enthalten?", "frage"],
+    ["Ich bin einverstanden, wenn Sie den Preis auf 600 € senken können.", "unklar"],
+    ["Wir beauftragen Sie nicht, haben uns anders entschieden.", "absage"],
+    ["Der Termin passt für mich, aber was kostet die Lüftung zusätzlich?", "unklar"],
+    ["Wir haben keine Zusage vom Bauherrn bisher.", "frage"],
+    ["Wir haben einen anderen Planer beauftragt.", "absage"],
+    ["Kein Problem, wir beauftragen Sie hiermit.", "zusage"],
+    ["Vielen Dank für das Angebot. Wir sind einverstanden und erteilen Ihnen den Auftrag.", "zusage"],
+    ["Wir beauftragen Sie gerne. Können Sie auch nächste Woche schon kommen?", "unklar"],
+    ["Danke, das hat sich erledigt.", "absage"],
+    ["Können Sie mir noch die Unterlagen schicken?", "frage"],
+  ];
+  for (const [satz, soll] of faelle) assert.equal(antwortDeuten(satz), soll, satz);
   assert.equal(neuerTeil("Ja gerne\n> alt\nVon: x"), "Ja gerne");
   assert.match(vorGruss("Hallo,\n\nText.\n\nViele Grüße\nMo", "ANGEBOT"), /Text\.\n\nANGEBOT\n\nViele Grüße/);
 });
