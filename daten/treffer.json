@@ -1,6 +1,980 @@
 {
- "stand": "2026-12-11T06:26:58.116Z",
+ "stand": "2026-12-14T06:55:13.217Z",
  "treffer": [
+  {
+   "id": "entwaesserung|oev:36b7f116-33c3-4e4b-b784-f51b5ebbd515",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-14",
+   "titel": "Energiezentrale Breisach - Planerleistungen",
+   "auftraggeber": "Badenova Wärmeplus GmbH & Co.KG",
+   "ort": "79108 Freiburg",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 12,
+   "top": true,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "harry.mohr@badenovanetze.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/36b7f116-33c3-4e4b-b784-f51b5ebbd515",
+   "gruende": [
+    "entwässerungsplanung",
+    "entwässerungsplan",
+    "entwässerung"
+   ],
+   "cpv": [
+    "71314000",
+    "71310000"
+   ],
+   "beschreibung": "Die Badenova Wärmeplus GmbH & Co. KG hat sich das Ziel gesetzt, bis zum Jahr 2035 klimaneutral zu werden. Folglich wird für die neue Heizzentrale ein Erzeugerkonzept auf Basis von erneuerbaren Energien angestrebt. Die Wärmeerzeugung soll daher durch mehrere Grundwasser-Wärmepumpen mit einer kumulierten Leistung von etwa 1,5 MWth in Kombination mit mehreren Spitzenlastkesseln (Brennstoff Biomethan) mit einer kumulierten Leistung von etwa 4 MWth erfolgen. Neben den Erzeugungsanlagen ist typische Anlagentechnik wie Druckhaltung, Netzpumpen, Wasseraufbereitung, Wassernachspeisung, Lüftungstechnik, Wärmeübertragung aus Grundwasser mittels Wärmeübertrager, etc. zu projektieren. Energiezentrale Breisach - Planerleistungen - HOAI §34 Leistungsbild Gebäude und Innenräume Sonderleistungen: Erschließungs- und Entwässerungsplanung - HOAI §51 Leistungsbild Tragwerksplanung - HOAI §55 Leistungsbild Technische Ausrüstung Planungsschwerpunkte u.a. Heizungs- und Anlagentechnik, Lüftungstechnik, Sanitär",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Energiezentrale Breisach - Planerleistungen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Energiezentrale Breisach - Planerleistungen“ (Badenova Wärmeplus GmbH & Co.KG).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/36b7f116-33c3-4e4b-b784-f51b5ebbd515\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:582ef177-1398-4917-9752-7731ca43999a",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Neubau Feuerwehrhaus Affalterbach",
+   "auftraggeber": "Gemeinde Affalterbach",
+   "ort": "71563 Affalterbach",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 11,
+   "top": true,
+   "frist": "",
+   "gewinner": "Bunse GmbH",
+   "mailGewinner": "",
+   "mailAuftraggeber": "t.branitsch@affalterbach.de",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/582ef177-1398-4917-9752-7731ca43999a",
+   "gruende": [
+    "hls",
+    "anlagengruppen 1",
+    "Großprojekt (neubau)",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71321000",
+    "71320000"
+   ],
+   "beschreibung": "Gegenstand der Ausschreibung sind Planungsleistungen gemäß §55 HOAI - Bereich HLS - LP1-9 für den Neubau eines modernen Feuerwehrhauses zur Sicherstellung des Brandschutzes und der technischen Hilfeleistung in der Gemeinde Affalterbach. Die Feuerwehr hat aktuell 52 Mitglieder in der Einsatzabteilung, 12 in der Altersabteilung und 16 in der Jugendfeuerwehr. Das Gebäude soll den aktuellen technischen, funktionalen und gesetzlichen Anforderungen an Feuerwehrbauten entsprechen und einen zukunftsfähigen Betrieb ermöglichen. Neben kurzen Ausrückzeiten sollen sichere Arbeitsabläufe, zeitgemäße Hygienestandards sowie eine flexible Nutzung für Ausbildung und Organisation gewährleistet werden. Für den Neubau wurde neben dem aktuellen Feuerwehrhaus ein großes Grundstück erworben. Es ergibt sich die Möglichkeit den Betrieb des aktuellen Feuerwehrhauses während dem Neubau aufrecht zu erhalten, sodass der Neubau den aktuellen Betrieb nicht beeinflussen würde. Die Grundfläche des aktuellen Grundstücks sowie des neu gekauften Grundstücks liegt addiert bei 5.300 m². Das neue Feuerwehrhaus soll mit 5 Stellplätze ausgestattet sein. Allerdings soll es die Möglichkeit geben zu einem späteren Zeitpunkt die Anzahl der Stellplätze um ein oder zwei Stellplätze zu erweitern. \"Das Feuerwehrhaus soll u.a. folgende Räumlichkeiten enthalten: - Umkleiden (getrennt nach Männer und Frauen) - Besprechungsräume - Verwaltungsräume/Sozialräume/Schulungsräume - Kommandantenbüro - Einsatzzentrale - Küche - Toilett",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau Feuerwehrhaus Affalterbach",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Feuerwehrhaus Affalterbach“ (Gemeinde Affalterbach).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/582ef177-1398-4917-9752-7731ca43999a\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:5502e0e8-7014-4eb8-b87a-5bc54a6e0d66",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Energieliefer-Contracting Steinenbronn",
+   "auftraggeber": "Gemeinde Steinenbronn",
+   "ort": "71144 Steinenbronn",
+   "art": "Zuschlag",
+   "kategorie": "Heizlast / Wärmebedarf",
+   "punkte": 10,
+   "top": true,
+   "frist": "",
+   "gewinner": "SPIE Energy Solutions GmbH",
+   "mailGewinner": "aaron-sebastian.eissner@spie.com",
+   "mailAuftraggeber": "daniel.nieffer@steinenbronn.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/5502e0e8-7014-4eb8-b87a-5bc54a6e0d66",
+   "gruende": [
+    "wärmebedarf",
+    "hydraulischer abgleich",
+    "wärmeversorgung",
+    "minus: lieferung, pv-anlage",
+    "CPV 71314000"
+   ],
+   "cpv": [
+    "09300000",
+    "71314000"
+   ],
+   "beschreibung": "Die Gemeinde Steinenbronn möchte für 5 gemeindeeigene Liegenschaften im Ortskern eine Wärmelieferung auf Grundlage eines energieeffizienten, CO2-sparenden und wirtschaftlichen Wärmeversorgungskonzept durchführen. Energieliefer-Contracting Steinenbronn Die Gemeinde Steinenbronn möchte für fünf gemeindeeigene Liegenschaften im Ortskern ein energieeffizientes, CO2-sparendes und wirtschaftliches Wärmeversorgungskonzept umsetzen. In Kombination mit der wirtschaftlichen und umweltverträglichen Energieversorgung soll ein Nahwärmenetz inkl. Heizzentrale errichtet und weitere Effizienzmaßnahmen in den Bestands-gebäuden (Erneuerung des Heizkreisverteilers, Aufbau MSR-Technik, Hydraulischer Abgleich) durchgeführt werden. Zudem sollen PV-Anlagen installiert werden. Die zukünftige Wärmever-sorgung ist auf den reduzierten Energiebedarf durch die Effizienzmaßnahmen auszulegen. Die Umsetzung soll als Energieliefer-Contracting erfolgen. Der Nutzwärmebedarf für die Liegenschaften beträgt ca. 780.000 kWh/a und der Strombedarf ca. 127.000 kWh/a.",
+   "entwurf": {
+    "an": "aaron-sebastian.eissner@spie.com",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Energieliefer-Contracting Steinenbronn",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Energieliefer-Contracting Steinenbronn“ (Gemeinde Steinenbronn).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/5502e0e8-7014-4eb8-b87a-5bc54a6e0d66\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:654d0858-4277-41a5-b2d2-d2824df5fa1a",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Pink Haus - Neubau Jugendzentrum_TGA",
+   "auftraggeber": "Sprinkenhof GmbH",
+   "ort": "20095 Hamburg",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 10,
+   "top": true,
+   "frist": "",
+   "gewinner": "Elektroplanung Graue & Heukamp GbR",
+   "mailGewinner": "silke.graue@mg-plan.de",
+   "mailAuftraggeber": "vergabestelle@sprinkenhof.de",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/654d0858-4277-41a5-b2d2-d2824df5fa1a",
+   "gruende": [
+    "technischen gebäudeausrüstung",
+    "geg",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71300000",
+    "71240000"
+   ],
+   "beschreibung": "Die Freie und Hansestadt Hamburg beabsichtigt den Neubau eines Jugendzentrums im Bezirk Hamburg-Bergedorf. Der bestehende Altbau auf dem Grundstück soll vollständig zurückgebaut und durch einen modernen, nachhaltigen Neubau ersetzt werden. Ziel ist die Schaffung eines zukunftsfähigen, identitätsstiftenden Ortes für Kinder und Jugendliche im Stadtteil. Der geplante Neubau umfasst eine Bruttogrundfläche (BGF) von ca. 1.400 m². Grundlage der Planung ist eine bereits erstellte und abgestimmte Bedarfsplanung, welche die funktionalen, pädagogischen und betrieblichen Anforderungen definiert. Vorgesehen sind unter anderem offene Treffbereiche, Gruppen- und Mehrzweckräume, Kreativ- und Bewegungsflächen, Beratungsräume, Verwaltungsbereiche sowie Neben- und Technikflächen. Das Gebäude soll flexibel nutzbar, barrierefrei und wirtschaftlich im Betrieb sein. Es handelt sich um ein öffentliches Gebäude, das den geltenden vergabe- und baurechtlichen Anforderungen entspricht. Die Planung und Ausführung haben insbesondere die Vorgaben des Hamburgisches Klimaschutzgesetz sowie des aktuell gültigen Gebäudeenergiegesetz (GEG) einzuhalten. Angestrebt wird eine energieeffiziente, ressourcen-schonende Bauweise mit minimierten Lebenszykluskosten. Nachhaltigkeitsaspekte, insbesondere hinsichtlich Energieversorgung, Materialwahl, CO₂-Reduktion und Klimaanpassung (z. B. Dachbegrünung, sommerlicher Wärmeschutz), sind integraler Bestandteil der Planung. Gegenstand der Ausschreibung sind Fachplanungsleistu",
+   "entwurf": {
+    "an": "silke.graue@mg-plan.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Pink Haus - Neubau Jugendzentrum_TGA",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Pink Haus - Neubau Jugendzentrum_TGA“ (Sprinkenhof GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/654d0858-4277-41a5-b2d2-d2824df5fa1a\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|job:10000-1209009532-S",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Ingenieur\\*in (m/w/d) der Fachrichtung HLS bzw. Versorgungstechnik",
+   "auftraggeber": "Bundesstadt Bonn",
+   "ort": "53111 Bonn",
+   "art": "Stellenanzeige",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 10,
+   "top": true,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1209009532-S",
+   "gruende": [
+    "hls",
+    "versorgungstechnik",
+    "NRW (bonn)",
+    "Stellensuche „Versorgungstechnik“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "heizlast|oev:4a5dc5b3-e6dd-4b82-b79c-8dbfc4da065d",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Sanierung, Umbau u. Erweiterung Mehrfunktionshaus - Technische Ausrüstung",
+   "auftraggeber": "Gemeinde Borstel-Hohenraden über Amt Pinnau",
+   "ort": "25462 Rellingen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "IPP ESN Power Engineering GmbH",
+   "mailGewinner": "info@ipp-esn.de",
+   "mailAuftraggeber": "info@amt-pinnau.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/4a5dc5b3-e6dd-4b82-b79c-8dbfc4da065d",
+   "gruende": [
+    "wärmeversorgung",
+    "anlagengruppe 1",
+    "anlagengruppen 1"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Planungsleistungen der Fachplanung gem. HOAI Teil 4, Abschnitt 2, § 55 Technische Ausrüstung, Anlagengruppen 1-5,7,8, Lph 1-9 Sanierung, Umbau u. Erweiterung Mehrfunktionshaus - Technische Ausrüstung Die Gemeinde Borstel-Hohenraden plant die Sanierung und Erweiterung der bestehenden alten Turnhalle in Borstel-Hohenraden mit dem Ziel, das Gebäude zu einem modernen Multifunktionsgebäude umzunutzen. Es sollen Räumlichkeiten für die Dorfgemeinschaft, Vereine, Schule und weitere Nutzergruppen geschaffen werden. Vorgesehen sind ein großer Veranstaltungssaal, ein multifunktionales Foyer mit Nutzung als Sitzungssaal, eine Küche mit Ausgabebereich, eine fest installierte Bühne mit Backstage- und Lagerbereich sowie Büro- und Archivflächen. Die bestehenden Gymnastikräume bleiben erhalten und werden in das Gesamtkonzept integriert. Ergänzend werden ausreichend Lager-, Abstell- und flexibel nutzbare Mehrzweckflächen geschaffen, um eine wirtschaftliche und bedarfsgerechte Nutzung des Gebäudes sicherzustellen. Die Kosten der Kostengruppen 200-700 werden auf ca. 3.968.422,30 € netto geschätzt. Dabei entfallen auf die KG 300 ca. 1.624.994,02 € netto und auf die KG 400 ca. 976.359,34 € netto. Zu diesem Zweck werden Planungsbüros zur Teilnahme am Wettbewerb aufgefordert, die das Leistungsbild Fachplanung Technische Ausrüstung in den Anlagengruppen: Anlagengruppe 1 (Abwasser, Wasser und Gasanlagen), Anlagengruppe 2 (Wärmeversorgungsanlagen), Anlagengruppe 3 (Lufttechnische Anlagen), Anlagengrupp",
+   "entwurf": {
+    "an": "info@ipp-esn.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung, Umbau u. Erweiterung Mehrfunktionshaus - Technische Ausrüstung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung, Umbau u. Erweiterung Mehrfunktionshaus - Technische Ausrüstung“ (Gemeinde Borstel-Hohenraden über Amt Pinnau).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/4a5dc5b3-e6dd-4b82-b79c-8dbfc4da065d\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:994afaa8-19cb-41bf-8697-9d9bd757b32d",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Fachplanung Technische Ausrüstung (HLS)  nach § 55 HOAI / Zukunft Badezentrum Sindelfingen",
+   "auftraggeber": "Stadt Sindelfingen - Sport- und Bäderamt",
+   "ort": "71063 Sindelfingen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "L & P Beratende Ingenieure GmbH",
+   "mailGewinner": "info@lpbi.de",
+   "mailAuftraggeber": "zukunft-badezentrum@sindelfingen.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/994afaa8-19cb-41bf-8697-9d9bd757b32d",
+   "gruende": [
+    "hls",
+    "wärmeversorgung",
+    "anlagengruppe 1"
+   ],
+   "cpv": [
+    "71300000"
+   ],
+   "beschreibung": "Gegenstand der vorliegenden Ausschreibung sind die Fachplanungsleistungen nach § 55 HOAI für das Leistungsbild Technische Ausrüstung (HLS) für den Ersatzneubau des Badezentrums Sindelfingen. Fachplanung Technische Ausrüstung (HLS) nach § 55 HOAI / Zukunft Badezentrum Sindelfingen Die Stadt Sindelfingen I Sport- und Bäderamt plant den Ersatzneubau des Badezentrums Sindelfingen mit ergänzenden Profitcentern am Standort heutigen Hallenbads, in unmittelbarer Nähe des Freibades. Das Badezentrum soll als Sport- und Familienbad inkl. Saunabereich konzipiert werden. Für das Badezentrum Sindelfingen mit Gastronomie und Sauna wird nach dem aktuellen Stand von geschätzten Kosten in Höhe von 84,0 Mio. EUR (netto) für die KG 300 - 700 ausgegangen. Gegenstand der vorliegenden Ausschreibung sind die Fachplanungsleistungen nach § 55 HOAI für das Leistungsbild Technische Ausrüstung (HLS). Anlagengruppe 1 - Abwasser-, Wasser- oder Gasanlagen, Anlagengruppe 2 - Wärmeversorgungsanlagen, Anlagengruppe 3 - Lufttechnische Anlagen, Anlagengruppe 7 - Nutzungsspezifische oder verfahrenstechnische Anlagen (Badewassertechnik), Anlagengruppe 8 - Gebäudeautomation.",
+   "entwurf": {
+    "an": "info@lpbi.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Fachplanung Technische Ausrüstung (HLS)  nach § 55 HOAI / Zukunft Badezentrum Sindelfingen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Fachplanung Technische Ausrüstung (HLS)  nach § 55 HOAI / Zukunft Badezentrum Sindelfingen“ (Stadt Sindelfingen - Sport- und Bäderamt).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/994afaa8-19cb-41bf-8697-9d9bd757b32d\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:96cc8ea1-d78a-44d2-bd08-f33cf8073e52",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-14",
+   "titel": "Neubau Faulungsanlage KA Müllekoven - Los 01 Ingenieurbau",
+   "auftraggeber": "Abwasserbetrieb Troisdorf, AöR",
+   "ort": "53840 Troisdorf",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "Bietergemeinschaft enwacon engineering GmbH & Co. KG und Dünser.Aigner.Kollegen GmbH",
+   "mailGewinner": "paterson@enwacon.de",
+   "mailAuftraggeber": "troisdorf@Bieteranfrage.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/96cc8ea1-d78a-44d2-bd08-f33cf8073e52",
+   "gruende": [
+    "abwasser",
+    "mischwasser",
+    "Großprojekt (neubau)",
+    "Wunsch-Auftraggeber (abwasserbetrieb)",
+    "minus: bauarbeiten, reinigung, kläranlage, los \\d+",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71000000",
+    "71300000",
+    "71310000",
+    "71312000",
+    "71320000",
+    "71323000"
+   ],
+   "beschreibung": "Neubau Faulungsanlage auf dem Klärwerk Troisdorf-Müllekoven: Die Kläranlage Troisdorf-Müllekoven ist derzeit für eine Ausbaugröße von 84.000 EW ausgebaut. Die Stadtteile Troisdorf, Troisdorf West, Friedrich-Wilhelms-Hütte, Oberlar, Sieglar, Eschmar, Rotter See, Kriegsdorf, Müllekoven und Bergheim bilden das Einzugsgebiet der Kläranlage. Das überwiegend kommunale Abwasser fließt der Kläranlage über einen Mischwassersammler DN 1200 zu. Einer der beiden Faulbehälter hat nach DIN 1995 die technische Lebensdauer von 50 Jahren überschritten, der zweite Faulbehälter die maximal technische Lebensdauer fast erreicht. Zudem sind beide Behälter asbestbelastet. Die Rührwerke sind veraltet. Das Projekt umfasst den Neubau von Faulbehältern (die aktuelle Bedarfsplanung sieht zwei Faulbehälter vor), die Erneuerung der Heizungsanlage (zzgl. Gebäude), die Installation neuer oder Bestands-Blockheizkraftwerke (BHKW), die Vergrößerung des Gasbehältervolumens sowie die Erweiterung der Stromeinspeisung (Notstromeinspeisung, in Zukunft zus. Einspeisung durch AGRI-PV-Anlage). Der Neubau hat unter Aufrechterhaltung des bestehenden Kläranlagenbetriebs zu erfolgen. Die Multifunktionsheizungsanlage für Faulbehälter- und Gebäudebeheizung (verbrennt Faulgas oder Öl) ist ca. 30 Jahre alt und muss dringend technisch ersetzt werden. Sie dient ebenfalls als Notfallanlage bei Ausfall der BHKWs. Es sind keine Ersatzteile mehr zu bekommen. Die bisherigen BHKWs sind über 10 Jahre alt und werden in Kürze durch neue",
+   "entwurf": {
+    "an": "paterson@enwacon.de",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Neubau Faulungsanlage KA Müllekoven - Los 01 Ingenieurbau",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Faulungsanlage KA Müllekoven - Los 01 Ingenieurbau“ (Abwasserbetrieb Troisdorf, AöR).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/96cc8ea1-d78a-44d2-bd08-f33cf8073e52\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:325afdba-fedd-41ef-acb5-46b462185d12",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-14",
+   "titel": "Neubau Faulungsanlage KA Müllekoven - Los 02 Technische Ausrüstung",
+   "auftraggeber": "Abwasserbetrieb Troisdorf, AöR",
+   "ort": "53840 Troisdorf",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "Bietergemeinschaft: enwacon engineering GmbH & Co. KG und Dünser.Aigner.Kollegen GmbH",
+   "mailGewinner": "paterson@enwacon.de",
+   "mailAuftraggeber": "troisdorf@Bieteranfrage.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/325afdba-fedd-41ef-acb5-46b462185d12",
+   "gruende": [
+    "abwasser",
+    "mischwasser",
+    "Großprojekt (neubau)",
+    "Wunsch-Auftraggeber (abwasserbetrieb)",
+    "minus: bauarbeiten, reinigung, kläranlage, los \\d+",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71000000",
+    "71321000",
+    "71321200",
+    "71321300",
+    "71321400",
+    "71323000",
+    "71323100"
+   ],
+   "beschreibung": "Neubau Faulungsanlage auf dem Klärwerk Troisdorf-Müllekoven: Die Kläranlage Troisdorf-Müllekoven ist derzeit für eine Ausbaugröße von 84.000 EW ausgebaut. Die Stadtteile Troisdorf, Troisdorf West, Friedrich-Wilhelms-Hütte, Oberlar, Sieglar, Eschmar, Rotter See, Kriegsdorf, Müllekoven und Bergheim bilden das Einzugsgebiet der Kläranlage. Das überwiegend kommunale Abwasser fließt der Kläranlage über einen Mischwassersammler DN 1200 zu. Einer der beiden Faulbehälter hat nach DIN 1995 die technische Lebensdauer von 50 Jahren überschritten, der zweite Faulbehälter die maximal technische Lebensdauer fast erreicht. Zudem sind beide Behälter asbestbelastet. Die Rührwerke sind veraltet. Das Projekt umfasst den Neubau von Faulbehältern (die aktuelle Bedarfsplanung sieht zwei Faulbehälter vor), die Erneuerung der Heizungsanlage (zzgl. Gebäude), die Installation neuer oder Bestands-Blockheizkraftwerke (BHKW), die Vergrößerung des Gasbehältervolumens sowie die Erweiterung der Stromeinspeisung (Notstromeinspeisung, in Zukunft zus. Einspeisung durch AGRI-PV-Anlage). Der Neubau hat unter Aufrechterhaltung des bestehenden Kläranlagenbetriebs zu erfolgen. Die Multifunktionsheizungsanlage für Faulbehälter- und Gebäudebeheizung (verbrennt Faulgas oder Öl) ist ca. 30 Jahre alt und muss dringend technisch ersetzt werden. Sie dient ebenfalls als Notfallanlage bei Ausfall der BHKWs. Es sind keine Ersatzteile mehr zu bekommen. Die bisherigen BHKWs sind über 10 Jahre alt und werden in Kürze durch neue",
+   "entwurf": {
+    "an": "paterson@enwacon.de",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Neubau Faulungsanlage KA Müllekoven - Los 02 Technische Ausrüstung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Faulungsanlage KA Müllekoven - Los 02 Technische Ausrüstung“ (Abwasserbetrieb Troisdorf, AöR).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/325afdba-fedd-41ef-acb5-46b462185d12\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:53658044-f3c3-48f9-b0d0-bcefa1c7bfa2",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Energieliefercontracting Schulzentrum Liblar und Lechenich in Erftstadt",
+   "auftraggeber": "Stadt Erftstadt",
+   "ort": "50374 Erftstadt",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "GVG Rhein-Erft GmbH",
+   "mailGewinner": "handel@gvg.de",
+   "mailAuftraggeber": "vergabestelle@erftstadt.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/53658044-f3c3-48f9-b0d0-bcefa1c7bfa2",
+   "gruende": [
+    "wärmeversorgung",
+    "Großprojekt (schulzentrum)",
+    "CPV 71314000"
+   ],
+   "cpv": [
+    "71314000"
+   ],
+   "beschreibung": "Nachhaltige Wärmeversorgung der Schulzentren Lechenich und Liblar der Stadt Erftstadt Energieliefercontracting Schulzentrum Liblar und Lechenich in Erftstadt Die Stadt Erftstadt (im Folgenden \"Auftraggeberin\") betreibt in ihrem Stadtgebiet zwei Schulzentren, nämlich das Schulzentrum Erftstadt-Lechenich und das Schulzentrum Erftstadt-Liblar. Aktuell werden die beiden Standorte im Rahmen von Energieliefer-Contracting-Modellen dezentral mit Wärme für die Zwecke der Beheizung und der Warmwasserbereitung versorgt. Hierzu verfügt jeder Standort über ein eigenes Nahwärmenetz, das aus den Rohrverbindungen von allen angeschlossenen Wärmeverbrauchern mit der jeweiligen Heizzentrale besteht. Mit der gegenständlichen Vergabe wird ein Unternehmen bzw. ein Zusammenschluss von Unternehmen zur Konzeption eines nachhaltigen Versorgungsmodells mit Wärme sowie zur Umsetzung (inkl. aller erforderlichen Planungsleistungen) sowie zum Betrieb einer nachhaltigen Wärmeversorgung für die beiden Standorte gesucht. Die Einzelheiten können der Leistungsbeschreibung Projektraum entnommen werden.",
+   "entwurf": {
+    "an": "handel@gvg.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Energieliefercontracting Schulzentrum Liblar und Lechenich in Erftstadt",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Energieliefercontracting Schulzentrum Liblar und Lechenich in Erftstadt“ (Stadt Erftstadt).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/53658044-f3c3-48f9-b0d0-bcefa1c7bfa2\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:fa242fcd-acb0-43c8-a739-b9015d430823",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "ST 26029 Fachplanung Technische Gebäudeausrüstung, Umbau und Modernisierung des Berufsbildungszentrums Dormagen, Willy-Brandt-Platz 5, 41539 Dormagen",
+   "auftraggeber": "Rhein-Kreis Neuss - Die Landrätin - Zentrales Vergabemanagement",
+   "ort": "41515 Grevenbroich",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "Assmann GmbH",
+   "mailGewinner": "info@assmanngruppe.com",
+   "mailAuftraggeber": "submissionsstelle@rhein-kreis-neuss.de",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/fa242fcd-acb0-43c8-a739-b9015d430823",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "wärmeversorgung",
+    "anlagengruppe 1",
+    "minus: pv-anlage, los \\d+",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71000000",
+    "71240000"
+   ],
+   "beschreibung": "Der Rhein-Kreis Neuss beabsichtigt den Umbau und die Modernisierung des Berufsbildungszentrums Dormagen (BBZ DO). Hierzu liegen zwei Machbarkeitsstudien vor. Zur Übernahme der erforderlichen Architektur- und Ingenieurleistungen sucht der Rhein-Kreis-Neuss geeignete Auftragnehmer. Die erforderlichen Leistungen werden, in folgende Lose getrennt, voneinander ausgeschrieben: Los 1: Objektplanung Gebäude und Freianlagen Los 2: Fachplanung Tragwerksplanung Los 3: Fachplanung Technische Ausrüstung Die Umsetzung der Maßnahmen wird durch einen externen Projektsteuerer begleitet. Mit diesem Verfahren werden die Leistungen zum Los 3 ausgeschrieben: Los 3: Fachplanung Technische Ausrüstung Das Gebäude stammt aus den siebziger Jahren und ist hinsichtlich seiner technischen Ausstattung, der Bausubstanz aber auch aufgrund der nicht mehr zeitgemäßen Zuschnitte der Räumlichkeiten sanierungsbedürftig. Es wird daher vollständig kernsaniert und bis auf das Beton-Skelett und das tragende Mauerwerk rückgebaut. Anschließend werden Fassade, Dächer und Innenräume saniert; Gleiches gilt für den Schulhof. Projekt- und Planungsziele: Alle Planungen sollen grundsätzlich die in der Projektbeschreibung genannten Ziele verfolgen. Außerdem gelten insbesondere folgende Planungsziele: 1. Der Kostenrahmen ist zwingend einzuhalten. 2. Einhaltung der in dem Förderantrag und dessen Zuwendungsbescheid formulierten Aufgaben und Ziele. 3. Die oben genannten Termine zur Umsetzung der Maßnahmen sind einzuhalten. 4. Die",
+   "entwurf": {
+    "an": "info@assmanngruppe.com",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: ST 26029 Fachplanung Technische Gebäudeausrüstung, Umbau und Modernisierung des Berufsbildungszentrums Dormagen, Willy-Brandt-Platz 5, 41539 Dormagen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „ST 26029 Fachplanung Technische Gebäudeausrüstung, Umbau und Modernisierung des Berufsbildungszentrums Dormagen, Willy-Brandt-Platz 5, 41539 Dormagen“ (Rhein-Kreis Neuss - Die Landrätin - Zentrales Vergabemanagement).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/fa242fcd-acb0-43c8-a739-b9015d430823\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:3f967cfa-1dfa-4653-ab87-ac3a2410e003",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Neubau OGS Grundschule Brektehegel, Technische Ausrüstung",
+   "auftraggeber": "Stadt Bargteheide",
+   "ort": "22941 Bargteheide",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "Boll+Hauser",
+   "mailGewinner": "hauser@boll-hauser.de",
+   "mailAuftraggeber": "info@bargteheide.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/3f967cfa-1dfa-4653-ab87-ac3a2410e003",
+   "gruende": [
+    "tga-planung",
+    "anlagengruppen 1",
+    "Großprojekt (neubau)"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Fachplanung gem. HOAI § 55 Technische Ausrüstung, Anlagengruppen 1-8, Leistungsphasen 1-3 und 5-9 Neubau OGS Grundschule Brektehegel, Technische Ausrüstung Es ist die Errichtung eines Neubaus an der Grundschule Brektehegel (GSB) zur Erweiterung der Flächen für die Offene Ganztagsschule (OGS) zu planen und baulich umzusetzen. Kürzlich wurde der Name der Grundschule geändert. Zuvor hieß die Schule Emil-Nolde-Schule (ENS). Nach Vorlage der OGS an der Carl-Orff-Schule (COS) aus dem Jahr 2019 ist ein baugleiches Gebäude zu errichten. Für die Maßnahme ist ein Förderantrag positiv beschieden worden. Die Projektkosten werden zum Großteil gefördert. Der Neubau soll bis Ende des Jahres 2027 fertigstellt sein. Ab August 2026 besteht ein Rechtsanspruch auf einen Platz in der OGS. Bis Ende 2027 kann der Bedarf an der GSB noch innerhalb der Bestandflächen gedeckt werden. In Anlehnung an das bereits 2019 errichtete Gebäude, welches als Grundlage für die Förderung verwendet worden ist, soll der Neubau für die Grundschule Brektehegel ebenfalls in Holzrahmenbauweise errichtet werden. Der Bauantrag wurde im Oktober 2025 eingereicht. Seit Anfang des Jahres 2026 liegt die Baugenehmigung vor. Auf Grundlage der Baugenehmigung sind die Leistungsphasen (LPH) 5 bis 9 für den Bereich der Objektplanung vorzunehmen. Als Teilleistung aus vorangegangenen LPH ist zudem die Aufstellung einer Kostenberechnung zu erbringen. Die TGA-Planung ist für die LPH 1 bis 3 sowie 5 bis 9 durchzuführen. Aufgrund der vorli",
+   "entwurf": {
+    "an": "hauser@boll-hauser.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau OGS Grundschule Brektehegel, Technische Ausrüstung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau OGS Grundschule Brektehegel, Technische Ausrüstung“ (Stadt Bargteheide).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/3f967cfa-1dfa-4653-ab87-ac3a2410e003\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:d719be9b-11ed-43f7-9d2f-a2eb046153d3",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Atriumhaus - Umbau und Sanierung, Wiesbaden; Fachplanung Technische Ausrüstung ALG 1-4+8 /  LPH 5-9 und Besonderen Leistungen ",
+   "auftraggeber": "WiBau Gesellschaft mbH",
+   "ort": "65187 Wiesbaden",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "vergabe@wibau-wiesbaden.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/d719be9b-11ed-43f7-9d2f-a2eb046153d3",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "hls",
+    "anlagengruppen 1",
+    "minus: montage, abbruch",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000",
+    "71321000"
+   ],
+   "beschreibung": "Atriumhaus - Umbau und Sanierung, Wiesbaden; Fachplanung Technische Ausrüstung ALG 1-4+8 / LPH 5-9 und Besonderen Leistungen Atriumhaus - Umbau und Sanierung, Wiesbaden; Fachplanung Technische Ausrüstung ALG 1-4+8 / LPH 5-9 und Besonderen Leistungen AUSGANGSSITUATION - GRUNDSTÜCK UND BESTANDSGEBÄUDE Das Bürogebäude Gustav-Stresemann-Ring 3 (das sogenannte Atrium-Haus) ist Eigentum der WVV Wiesbaden Holding GmbH. Seit 2010 sind sämtliche Büroflächen an die Juristische Fakultät der European Business School (EBS) vermietet. Für die Umnutzung zu Zwecken der Hochschule sind befristete Baugenehmigungen erteilt worden. In diesem Zusammenhang wurden verschiedene Umbauten vorgenommen. Das Mietverhältnis mit der EBS ist beendet. Die EBS ist Anfang 2025 ausgezogen. Das sogenannte \"Atriumhaus\" wurde in den Jahren 1993/94 als freistehendes Büro- und Verwaltungsgebäude in massiver Bauweise errichtet. Das Gebäude besitzt oberirdisch Abmessungen von ca. 55 m x 55 m und umfasst ein Garagengeschoss (Ebene 0) sowie drei Obergeschosse (Ebene 1-3). In den Jahren ab 2010 wurde das Gebäude im Rahmen einer befristeten Baugenehmigung teilweise als Hochschulstandort der European Business School genutzt. Diese Genehmigung ist inzwischen erloschen, sodass aktuell wieder die ursprüngliche Baugenehmigung für ein Bürogebäude aus dem Jahr 1994 maßgeblich ist. Im Rahmen eines Bauantrags ist nun eine Nutzungsänderung von einem Verwaltungsgebäude zu einem Bürogebäude mit Beratungscenter und Schulungsräumen vor",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Atriumhaus - Umbau und Sanierung, Wiesbaden; Fachplanung Technische Ausrüstung ALG 1-4+8 /  LPH 5-9 und Besonderen Leistungen ",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Atriumhaus - Umbau und Sanierung, Wiesbaden; Fachplanung Technische Ausrüstung ALG 1-4+8 /  LPH 5-9 und Besonderen Leistungen “ (WiBau Gesellschaft mbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/d719be9b-11ed-43f7-9d2f-a2eb046153d3\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:867477-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "EOP IPA-Paket Nr. 2 - TGA-Planung",
+   "auftraggeber": "Universitätsklinikum Aachen AöR",
+   "ort": "Aachen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "PWR Innovia GmbH",
+   "mailGewinner": "vergabe@pwr-innovia.de",
+   "mailAuftraggeber": "vergabestelle@ukaachen.de",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/867477-2026",
+   "gruende": [
+    "tga-planung",
+    "NRW (aachen)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71000000",
+    "71220000",
+    "71240000",
+    "71321000",
+    "71000000",
+    "71220000",
+    "71240000",
+    "71321000"
+   ],
+   "beschreibung": "Gegenstand dieses Verfahrens ist das IPA Paket 2: TGA-Planung",
+   "entwurf": {
+    "an": "vergabe@pwr-innovia.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: EOP IPA-Paket Nr. 2 - TGA-Planung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „EOP IPA-Paket Nr. 2 - TGA-Planung“ (Universitätsklinikum Aachen AöR).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/867477-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:325afdba-fedd-41ef-acb5-46b462185d12",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Neubau Faulungsanlage KA Müllekoven - Los 02 Technische Ausrüstung",
+   "auftraggeber": "Abwasserbetrieb Troisdorf, AöR",
+   "ort": "53840 Troisdorf",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Bietergemeinschaft: enwacon engineering GmbH & Co. KG und Dünser.Aigner.Kollegen GmbH",
+   "mailGewinner": "paterson@enwacon.de",
+   "mailAuftraggeber": "troisdorf@Bieteranfrage.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/325afdba-fedd-41ef-acb5-46b462185d12",
+   "gruende": [
+    "anlagengruppen 1",
+    "Großprojekt (neubau)",
+    "Wunsch-Auftraggeber (abwasserbetrieb)",
+    "minus: bauarbeiten, reinigung, erneuerung der heizung, pv-anlage, los \\d+",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71000000",
+    "71321000",
+    "71321200",
+    "71321300",
+    "71321400",
+    "71323000",
+    "71323100"
+   ],
+   "beschreibung": "Neubau Faulungsanlage auf dem Klärwerk Troisdorf-Müllekoven: Die Kläranlage Troisdorf-Müllekoven ist derzeit für eine Ausbaugröße von 84.000 EW ausgebaut. Die Stadtteile Troisdorf, Troisdorf West, Friedrich-Wilhelms-Hütte, Oberlar, Sieglar, Eschmar, Rotter See, Kriegsdorf, Müllekoven und Bergheim bilden das Einzugsgebiet der Kläranlage. Das überwiegend kommunale Abwasser fließt der Kläranlage über einen Mischwassersammler DN 1200 zu. Einer der beiden Faulbehälter hat nach DIN 1995 die technische Lebensdauer von 50 Jahren überschritten, der zweite Faulbehälter die maximal technische Lebensdauer fast erreicht. Zudem sind beide Behälter asbestbelastet. Die Rührwerke sind veraltet. Das Projekt umfasst den Neubau von Faulbehältern (die aktuelle Bedarfsplanung sieht zwei Faulbehälter vor), die Erneuerung der Heizungsanlage (zzgl. Gebäude), die Installation neuer oder Bestands-Blockheizkraftwerke (BHKW), die Vergrößerung des Gasbehältervolumens sowie die Erweiterung der Stromeinspeisung (Notstromeinspeisung, in Zukunft zus. Einspeisung durch AGRI-PV-Anlage). Der Neubau hat unter Aufrechterhaltung des bestehenden Kläranlagenbetriebs zu erfolgen. Die Multifunktionsheizungsanlage für Faulbehälter- und Gebäudebeheizung (verbrennt Faulgas oder Öl) ist ca. 30 Jahre alt und muss dringend technisch ersetzt werden. Sie dient ebenfalls als Notfallanlage bei Ausfall der BHKWs. Es sind keine Ersatzteile mehr zu bekommen. Die bisherigen BHKWs sind über 10 Jahre alt und werden in Kürze durch neue",
+   "entwurf": {
+    "an": "paterson@enwacon.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau Faulungsanlage KA Müllekoven - Los 02 Technische Ausrüstung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Faulungsanlage KA Müllekoven - Los 02 Technische Ausrüstung“ (Abwasserbetrieb Troisdorf, AöR).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/325afdba-fedd-41ef-acb5-46b462185d12\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:3b3019c0-da2a-4eaa-9f39-888c374753eb",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Neubau Feuerwehrhaus Ober-Lais, Nidda - Leistungen der Tragwerksplanung (§51 HOAI) und Leistungen der Bauphysik gemäß Anlage 1.2 HOAI: Wärmeschutz und Energiebilanzierung, Bauakustik und Raumakustik",
+   "auftraggeber": "Magistrat der Stadt Nidda",
+   "ort": "63667 Nidda",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Rimbach Ingenieure",
+   "mailGewinner": "",
+   "mailAuftraggeber": "nfw@goedeking.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/3b3019c0-da2a-4eaa-9f39-888c374753eb",
+   "gruende": [
+    "bauphysik",
+    "Großprojekt (neubau)",
+    "CPV 71314310"
+   ],
+   "cpv": [
+    "71327000",
+    "71313200",
+    "71314310",
+    "71240000"
+   ],
+   "beschreibung": "Die Stadt Nidda plant den Neubau eines Feuerwehrhauses im Ortsteil Ober-Lais. Ausgeschrieben werden die Fachplanungsleistungen Tragwerksplanung gemäß §51 HOAI, LPH 1-9 und Leistungen der Bauphysik gemäß Anlage 1.2 HOAI (Wärmeschutz und Energiebilanzierung, Bauakustik und Raumakustik). Die Beauftragung erfolgt stufenweise: Stufe 1 HOAI LPH 1, 2, 3, 4 und Stufe 2 HOAI LPH 5, 6. Das Raumprogramm des geplanten Neubaus umfasst eine Nettofläche von 490,00 m². Die Baukosten KG 200-400 betragen 3,12 Mio. Euro brutto, davon entfallen 2,07 Mio. Euro auf KG 300 und 0,87 Mio. Euro auf KG 400. Neubau Feuerwehrhaus Ober-Lais, Nidda - Leistungen der Tragwerksplanung (§51 HOAI) und Leistungen der Bauphysik gemäß Anlage 1.2 HOAI: Wärmeschutz und Energiebilanzierung, Bauakustik und Raumakustik Die Stadt Nidda plant den Neubau eines Feuerwehrhauses im Ortsteil Ober-Lais. Auf Basis einer vorangegangenen Standortuntersuchung wurde ein Grundstück südlich von Ober-Lais bzw. nördlich von Unter-Lais nahe dem Friedhof ausgewählt; das Planungsrecht ist über den Bebauungsplan OL 9 \"Feuerwehrhaus Ober-Lais\" gesichert. Es ist vorgesehen, das Gebäude in einer einstöckigen Bauweise zu errichten. Das Raumprogramm des geplanten Neubaus umfasst eine Nettofläche von 490,00 m². Die Baukosten KG 200-400 betragen 3,12 Mio. Euro brutto, davon entfallen 2,07 Mio. Euro auf KG 300 und 0,87 Mio. Euro auf KG 400. Ausgeschrieben werden die Fachplanungsleistungen Tragwerksplanung gemäß §51 HOAI, LPH 1-9 und Leistungen der",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau Feuerwehrhaus Ober-Lais, Nidda - Leistungen der Tragwerksplanung (§51 HOAI) und Leistungen der Bauphysik gemäß Anlage 1.2 HOAI: Wärmeschutz und Energiebilanzierung, Bauakustik und Raumakustik",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Feuerwehrhaus Ober-Lais, Nidda - Leistungen der Tragwerksplanung (§51 HOAI) und Leistungen der Bauphysik gemäß Anlage 1.2 HOAI: Wärmeschutz und Energiebilanzierung, Bauakustik und Raumakustik“ (Magistrat der Stadt Nidda).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/3b3019c0-da2a-4eaa-9f39-888c374753eb\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:01a0f632-f87d-4b47-86c0-b6df4a44b04f",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-14",
+   "titel": "Erneuerung Stephaniplatz in Leipzig-Reudnitz an der Dresdner Str./Täubchenweg Vergabe der Freianlagenplanung, Verkehrsanlagenplanung, Niederschlagswassermanagement",
+   "auftraggeber": "Stadt Leipzig, Amt für Stadtgrün und Gewässer",
+   "ort": "04317 Leipzig",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Planorama GmbH",
+   "mailGewinner": "akquise@planorma.eu",
+   "mailAuftraggeber": "Freiraumentwicklung@leipzig.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/01a0f632-f87d-4b47-86c0-b6df4a44b04f",
+   "gruende": [
+    "niederschlagswasser",
+    "freianlagenplanung",
+    "CPV 71322500"
+   ],
+   "cpv": [
+    "71300000",
+    "71222000",
+    "71322500"
+   ],
+   "beschreibung": "Erneuerung Stephaniplatz in Leipzig-Reudnitz an der Dresdner Str./Täubchenweg Vergabe der Freianlagenplanung, Verkehrsanlagenplanung, Niederschlagswassermanagement Erneuerung Stephaniplatz in Leipzig-Reudnitz an der Dresdner Str./Täubchenweg Vergabe der Freianlagenplanung, Verkehrsanlagenplanung, Niederschlagswassermanagement Ausgeschrieben werden Planungsleistungen der Leistungsphasen 1 – 8 für die Objektplanung Freianlagen gemäß § 39 HOAI, die Objektplanung Verkehrsanlagen gemäß § 47 HOAI, und die Planung des Niederschlagswassermanagements als besondere Leistung. Es erfolgt zuerst die Beauftragung der LP 1 – 3 (4) und anschließend eine stufenweise Weiterbeauftragung.",
+   "entwurf": {
+    "an": "akquise@planorma.eu",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Erneuerung Stephaniplatz in Leipzig-Reudnitz an der Dresdner Str./Täubchenweg Vergabe der Freianlagenplanung, Verkehrsanlagenplanung, Niederschlagswassermanagement",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Erneuerung Stephaniplatz in Leipzig-Reudnitz an der Dresdner Str./Täubchenweg Vergabe der Freianlagenplanung, Verkehrsanlagenplanung, Niederschlagswassermanagement“ (Stadt Leipzig, Amt für Stadtgrün und Gewässer).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/01a0f632-f87d-4b47-86c0-b6df4a44b04f\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:3f967cfa-1dfa-4653-ab87-ac3a2410e003",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-14",
+   "titel": "Neubau OGS Grundschule Brektehegel, Technische Ausrüstung",
+   "auftraggeber": "Stadt Bargteheide",
+   "ort": "22941 Bargteheide",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Boll+Hauser",
+   "mailGewinner": "hauser@boll-hauser.de",
+   "mailAuftraggeber": "info@bargteheide.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/3f967cfa-1dfa-4653-ab87-ac3a2410e003",
+   "gruende": [
+    "regenwasser",
+    "bauantrag",
+    "Großprojekt (neubau)"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Fachplanung gem. HOAI § 55 Technische Ausrüstung, Anlagengruppen 1-8, Leistungsphasen 1-3 und 5-9 Neubau OGS Grundschule Brektehegel, Technische Ausrüstung Es ist die Errichtung eines Neubaus an der Grundschule Brektehegel (GSB) zur Erweiterung der Flächen für die Offene Ganztagsschule (OGS) zu planen und baulich umzusetzen. Kürzlich wurde der Name der Grundschule geändert. Zuvor hieß die Schule Emil-Nolde-Schule (ENS). Nach Vorlage der OGS an der Carl-Orff-Schule (COS) aus dem Jahr 2019 ist ein baugleiches Gebäude zu errichten. Für die Maßnahme ist ein Förderantrag positiv beschieden worden. Die Projektkosten werden zum Großteil gefördert. Der Neubau soll bis Ende des Jahres 2027 fertigstellt sein. Ab August 2026 besteht ein Rechtsanspruch auf einen Platz in der OGS. Bis Ende 2027 kann der Bedarf an der GSB noch innerhalb der Bestandflächen gedeckt werden. In Anlehnung an das bereits 2019 errichtete Gebäude, welches als Grundlage für die Förderung verwendet worden ist, soll der Neubau für die Grundschule Brektehegel ebenfalls in Holzrahmenbauweise errichtet werden. Der Bauantrag wurde im Oktober 2025 eingereicht. Seit Anfang des Jahres 2026 liegt die Baugenehmigung vor. Auf Grundlage der Baugenehmigung sind die Leistungsphasen (LPH) 5 bis 9 für den Bereich der Objektplanung vorzunehmen. Als Teilleistung aus vorangegangenen LPH ist zudem die Aufstellung einer Kostenberechnung zu erbringen. Die TGA-Planung ist für die LPH 1 bis 3 sowie 5 bis 9 durchzuführen. Aufgrund der vorli",
+   "entwurf": {
+    "an": "hauser@boll-hauser.de",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Neubau OGS Grundschule Brektehegel, Technische Ausrüstung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau OGS Grundschule Brektehegel, Technische Ausrüstung“ (Stadt Bargteheide).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/3f967cfa-1dfa-4653-ab87-ac3a2410e003\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:7c40c1c6-1bc8-474e-aea2-1d6446e5c2e9",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-14",
+   "titel": "Neubau 3-Feld-Sporthalle Horb - HLS-Planung",
+   "auftraggeber": "Große Kreisstadt Horb am Neckar",
+   "ort": "72160 Horb",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Keppler + Kähn GmbH Ingenieurbüro für Gebäudetechnik",
+   "mailGewinner": "",
+   "mailAuftraggeber": "hochbau@horb.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/7c40c1c6-1bc8-474e-aea2-1d6446e5c2e9",
+   "gruende": [
+    "abwasser",
+    "freianlagenplanung",
+    "Großprojekt (neubau)"
+   ],
+   "cpv": [
+    "71300000"
+   ],
+   "beschreibung": "Im Rahmen des Vergabeverfahrens nach VgV mit Teilnahmewettbewerb nach § 17 und § 74 VgV, soll ein Büro für die Planung der technischen Gebäudeausrüstung, Anlagengruppe 1,2,3 und 8 des Neubaus einer 3-Feld- Sporthalle in Horb am Neckar gefunden werden. Als Ersatz für die in die Jahre gekommenen städtischen Stadionhallen wird der Neubau einer 3-Feld-Sporthalle erforderlich. Genutzt wird der Neubau für den Schul- und Vereinssport. Die Nutzung als Versammlungsstätte bzw. Veranstaltungshalle ist nicht vorgesehen. Für die Architektur und Freianlagenplanung wurde im Rahmen eines Realisierungswettbewerbs bereits der Entwurf von Birk Heilmeyer Frenzel Architekten und Bäuerle Landschaftsarchitektur ausgewählt. Die Bruttogrundfläche der 3-Feld-Sporthalle mit 199 Zuschauerplätzen umfasst ca. 3.000 m². Die anrechenbaren Kosten der KGR 300 + 400 liegen bei 10,6 Mio. Euro brutto. Die Planung startet unmittelbar nach der Auftragsvergabe. Das Auswahlgremium ist für KW 36/2026 vorgesehen, die Bietergespräche sollen nach aktuellem Stand in KW 43/2026 stattfinden. Der Siegerentwurf wird den Bietern für die 2. Phase des Verfahrens zur Verfügung gestellt. Die Bewerbung als Arbeitsgemeinschaft ist möglich (das Formblatt 234 ist entsprechend auszufüllen). Bei Bewerbergemeinschaften gelten die Angaben und die Referenzen in Summe für die ARGE. Die Referenz gilt auch als erfüllt, wenn die Leistung als verantwortlicher Projektleiter in einem anderen Büro erbracht wurde. In diesem Fall ist über die veran",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Neubau 3-Feld-Sporthalle Horb - HLS-Planung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau 3-Feld-Sporthalle Horb - HLS-Planung“ (Große Kreisstadt Horb am Neckar).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/7c40c1c6-1bc8-474e-aea2-1d6446e5c2e9\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:d56f2db0-3ad5-4ff2-b3ec-65a18208f637",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Planung Modul 1 LPH 2-4 netztechnische Maßnahmen FW-Netz Dessau in Dessau-Roßlau",
+   "auftraggeber": "Dessauer Versorgungs- und Verkehrsgesellschaft GmbH - DVV - Stadtwerke",
+   "ort": "06844 Dessau-Roßlau",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Fokus Versorgung GmbH",
+   "mailGewinner": "vertrieb@fokus-versorgung.de",
+   "mailAuftraggeber": "vergabestelle@dvv-dessau.de",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/d56f2db0-3ad5-4ff2-b3ec-65a18208f637",
+   "gruende": [
+    "wärmeversorgung",
+    "CPV 71321200"
+   ],
+   "cpv": [
+    "71300000",
+    "71321200",
+    "71322200"
+   ],
+   "beschreibung": "Die Fernwärmeversorgungs- GmbH (FWV) eine Tochtergesellschaft der DVV-Stadtwerke Dessau und plant das bestehende Fernwärmenetz technisch, wirtschaftlich und energetisch weiterzuentwickeln. Ziel der Planung ist die Schaffung einer belastbaren technischen Grundlage für die spätere Umsetzung von Maßnahmen zur: - Erweiterung und Verdichtung des Fernwärmenetzes, - hydraulischen Optimierung, - Temperaturabsenkung, - Reduzierung von Netzverlusten, - Verbesserung der Rücklauftemperaturen, - Erhöhung der Energieeffizienz, - Dezentralisierung unwirtschaftlicher Netzbereiche, - Digitalisierung der Hausanschlussstationen, - Verbesserung der Betriebsführung, - Integration intelligenter Mess-, Steuer- und Regelungstechnik. Die ingenieurtechnischen Leistungen (LPH 2 mit Option LPH 3 und Option LPH 4) enthält die folgenden Maßnahmenpakete: - Maßnahmenpaket 1 - Netzausbau und Netzverdichtung - Maßnahmenpaket 2 - Leitungsoptimierung, Temperaturabsenkung und Dezentralisierung - Maßnahmenpaket 3 - Intelligente Hausanschlussstationen Der Auftrag wird stufenweise beauftragt. Stufe 1: Leistungsphase 2 - Vorplanung Stufe 2: Leistungsphase 3 - Entwurfsplanung Stufe 3: Leistungsphase 4 - Genehmigungsplanung Eine Beauftragung erfolgt mit dem Zuschlag zunächst nur für die Stufe 1 - Leistungsphase 2 (Vorplanung), für alle drei Maßnahmenpakete. Die Stufe 2 - Leistungsphase 3 (Entwurfsplanung) der Maßnahmenpakete erfolgt als Option. Die Stufe 3 - Leistungsphase 4 (Genehmigungsplanung) erfolgt als Option. P",
+   "entwurf": {
+    "an": "vertrieb@fokus-versorgung.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Planung Modul 1 LPH 2-4 netztechnische Maßnahmen FW-Netz Dessau in Dessau-Roßlau",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planung Modul 1 LPH 2-4 netztechnische Maßnahmen FW-Netz Dessau in Dessau-Roßlau“ (Dessauer Versorgungs- und Verkehrsgesellschaft GmbH - DVV - Stadtwerke).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/d56f2db0-3ad5-4ff2-b3ec-65a18208f637\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:47426b8c-8add-4143-9ad8-808137689624",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "Umbau und Erweiterung des A- und C-Traktes einschließlich einer Einfachturnhalle beim Gymnasium in Vilshofen einschließlich Neuerrichtung einer Einfachturnhalle - HLS",
+   "auftraggeber": "Landkreis Passau",
+   "ort": "94032 Passau",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Peter Schöftenhuber",
+   "mailGewinner": "ibs@ibs-versorgungstechnik.de",
+   "mailAuftraggeber": "claudia.ruderer-wieland@landkreis-passau.de",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/47426b8c-8add-4143-9ad8-808137689624",
+   "gruende": [
+    "hls",
+    "energetische sanierung",
+    "Großprojekt (gymnasium)",
+    "minus: fenster, pv-anlage",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000"
+   ],
+   "beschreibung": "Der Auftrag umfasst die Planungsleistungen Technische Ausrüstung nach § 53 ff HOAI in Verbindung mit Anlage 15 HOAI – HLS, ALG 1-3, 7, 8, Leistungsphasen 1-9 für den Umbau und Erweiterung des A- und C-Traktes einschließlich einer Einfachturnhalle beim Gymnasium in Vilshofen einschließlich Neuerrichtung einer Einfachturnhalle. Umbau und Erweiterung des A- und C-Traktes einschließlich einer Einfachturnhalle beim Gymnasium in Vilshofen einschließlich Neuerrichtung einer Einfachturnhalle - HLS Der Landkreis Passau beabsichtigt eine Generalsanierung des A- und C-Traktes beim Gymnasium Vilshofen durchzuführen. Zudem ist aufgrund von gestiegenen Schülerzahlen eine Erweiterung der bestehenden Klassenräume und die Errichtung einer zusätzlichen Einfachturnhalle erforderlich. Das Gymnasium in Vilshofen stellt einen additiven Schulkomplex dar, der im Wesentlichen aus drei Baukörpern, dem A-, B- und C-Trakt, besteht. Der A-Trakt, ein Vierseitbau mit Lichthof, in welchem sich die Klassenräume und Fachräume befinden wurde im Jahr 1968 erbaut. 1995 wurde der Innenhof des A-Trakts überdacht und ein Austausch von Fensterelementen in einem Teilbereich vollzogen. Der überdachte Innenhof, das Atrium, dient sowohl der Schule als auch der Stadt Vilshofen und dem Landkreis Passau für Veranstaltungen. 2019 erfolgte die Sanierung des Atriumdaches und 2025 wurde in diesem Bereich die Licht- und Tontechnik erneuert. Der überdachte Innenhofbereich bleibt bei der Generalsanierung größtenteils unangetastet",
+   "entwurf": {
+    "an": "ibs@ibs-versorgungstechnik.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Umbau und Erweiterung des A- und C-Traktes einschließlich einer Einfachturnhalle beim Gymnasium in Vilshofen einschließlich Neuerrichtung einer Einfachturnhalle - HLS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Umbau und Erweiterung des A- und C-Traktes einschließlich einer Einfachturnhalle beim Gymnasium in Vilshofen einschließlich Neuerrichtung einer Einfachturnhalle - HLS“ (Landkreis Passau).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/47426b8c-8add-4143-9ad8-808137689624\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:654d0858-4277-41a5-b2d2-d2824df5fa1a",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-14",
+   "titel": "Pink Haus - Neubau Jugendzentrum_TGA",
+   "auftraggeber": "Sprinkenhof GmbH",
+   "ort": "20095 Hamburg",
+   "art": "Zuschlag",
+   "kategorie": "Bauantrag / Freianlagen",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Elektroplanung Graue & Heukamp GbR",
+   "mailGewinner": "silke.graue@mg-plan.de",
+   "mailAuftraggeber": "vergabestelle@sprinkenhof.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/654d0858-4277-41a5-b2d2-d2824df5fa1a",
+   "gruende": [
+    "genehmigungsplanung",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71300000",
+    "71240000"
+   ],
+   "beschreibung": "Die Freie und Hansestadt Hamburg beabsichtigt den Neubau eines Jugendzentrums im Bezirk Hamburg-Bergedorf. Der bestehende Altbau auf dem Grundstück soll vollständig zurückgebaut und durch einen modernen, nachhaltigen Neubau ersetzt werden. Ziel ist die Schaffung eines zukunftsfähigen, identitätsstiftenden Ortes für Kinder und Jugendliche im Stadtteil. Der geplante Neubau umfasst eine Bruttogrundfläche (BGF) von ca. 1.400 m². Grundlage der Planung ist eine bereits erstellte und abgestimmte Bedarfsplanung, welche die funktionalen, pädagogischen und betrieblichen Anforderungen definiert. Vorgesehen sind unter anderem offene Treffbereiche, Gruppen- und Mehrzweckräume, Kreativ- und Bewegungsflächen, Beratungsräume, Verwaltungsbereiche sowie Neben- und Technikflächen. Das Gebäude soll flexibel nutzbar, barrierefrei und wirtschaftlich im Betrieb sein. Es handelt sich um ein öffentliches Gebäude, das den geltenden vergabe- und baurechtlichen Anforderungen entspricht. Die Planung und Ausführung haben insbesondere die Vorgaben des Hamburgisches Klimaschutzgesetz sowie des aktuell gültigen Gebäudeenergiegesetz (GEG) einzuhalten. Angestrebt wird eine energieeffiziente, ressourcen-schonende Bauweise mit minimierten Lebenszykluskosten. Nachhaltigkeitsaspekte, insbesondere hinsichtlich Energieversorgung, Materialwahl, CO₂-Reduktion und Klimaanpassung (z. B. Dachbegrünung, sommerlicher Wärmeschutz), sind integraler Bestandteil der Planung. Gegenstand der Ausschreibung sind Fachplanungsleistu",
+   "entwurf": {
+    "an": "silke.graue@mg-plan.de",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Pink Haus - Neubau Jugendzentrum_TGA",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Pink Haus - Neubau Jugendzentrum_TGA“ (Sprinkenhof GmbH).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/654d0858-4277-41a5-b2d2-d2824df5fa1a\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:3ec85469-9f22-4b8e-b642-fda7fd855460",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-14",
+   "titel": "Stadtentwicklungsmaßnahme Ostfeld, Wiesbaden",
+   "auftraggeber": "SEG Stadtentwicklungsgesellschaft Wiesbaden mbH",
+   "ort": "65187 Wiesbaden",
+   "art": "Zuschlag",
+   "kategorie": "Bauantrag / Freianlagen",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Schüßler-Plan Ingenieurgesellschaft mbH",
+   "mailGewinner": "vergabe-frankfurt@schuessler-plan.de",
+   "mailAuftraggeber": "vergabe@wibau-wiesbaden.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/3ec85469-9f22-4b8e-b642-fda7fd855460",
+   "gruende": [
+    "genehmigungsplanung",
+    "entwässerung",
+    "CPV 71322500"
+   ],
+   "cpv": [
+    "71000000",
+    "71322500",
+    "71222000"
+   ],
+   "beschreibung": "Äußere Erschließung: Fachplanung Verkerhrsanlagen LPH 3, 4 - 9 sowie Fachplanung Freianlagen LPH 1 - 9 sowie Fachplanung Ingenieurbauwerke LPH 3, 4 - 9 Stadtentwicklungsmaßnahme Ostfeld, Wiesbaden Titel: Stadtentwicklungsmaßnahme Ostfeld, Wiesbaden Beschreibung: Im Rahmen der städtebaulichen Entwicklungsmaßnahme Ostfeld der Landeshauptstadt Wiesbaden ist zur Sicherstellung einer leistungsfähigen äußeren Erschließung des Entwicklungsgebiets der Neubau verschiedener Erschließungsmaßnahmen erforderlich - diese sollen Anschlüsse des Entwicklungsgebiets an das Verkehrsnetz sicherstellen. Es handelt sich um die folgenden Erschließungspunkte: - Punkt A: Zwei Kreisverkehrsplätze an der Anschlussstelle Wiesbaden-Erbenheim-Nord / B455 - Punkt B: Erschließung Nord - nördliche Erschließungsstraße einschließlich provisorischem Baustellenanschluss und Radweg - Punkt C: Erschließung Süd - südliche Erschließungsstraße bis Bahnhaltepunkt Ländchesbahn Grundlage der Planungen sind der aktuelle Erschließungsplan, die vorliegenden Ergebnisse der integrierten Verkehrsuntersuchung Ostfeld sowie die hierzu erstellten Leistungsfähigkeitsnachweise und Mikrosimulationen. Für die Erschließung Ost ist eine Lösung mit zwei Kreisverkehrsplätzen vorgesehen. Der Nachweis der Leistungsfähigkeit wurde auf Grundlage der Mikrosimulation erbracht. Die beiden aderen Planung haben Schnittstellen zu den angrenzenden Maßnahmen der äußeren Erschließung, insbesondere zu den beiden Kreisverkehrsplätzen an der Anschlusss",
+   "entwurf": {
+    "an": "vergabe-frankfurt@schuessler-plan.de",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Stadtentwicklungsmaßnahme Ostfeld, Wiesbaden",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Stadtentwicklungsmaßnahme Ostfeld, Wiesbaden“ (SEG Stadtentwicklungsgesellschaft Wiesbaden mbH).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/3ec85469-9f22-4b8e-b642-fda7fd855460\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|oev:1503667f-4ba8-4065-a43b-8e402412393f",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-14",
+   "titel": "Planungsleistungen Brandschutz für: Umstrukturierung und Modernisierung des bbz Arnsberg",
+   "auftraggeber": "Handwerkskammer Südwestfalen",
+   "ort": "59821 Arnsberg",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "nees Ingenieure GmbH",
+   "mailGewinner": "v.nees@nees-ingenieure.de",
+   "mailAuftraggeber": "vergabe@comp-ar.de",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/1503667f-4ba8-4065-a43b-8e402412393f",
+   "gruende": [
+    "bim",
+    "NRW (arnsberg)"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Die Handwerkskammer Südwestfalen beabsichtigt eine Umstrukturierung und Modernisierung des bbz Arnsberg durchzuführen. Das bbz Arnsberg bietet ein umfassendes Schulungsangebot in unterschiedlicher Ausprägung für die Fachrichtungen Kfz, Elektro, Metall, SHK, Holz, Bau/Ausbau, Friseure und betriebswirtschaftlichen Bereiche in erster Linie für die Überbetriebliche Ausbildung und die Meistervorbereitung. Die Gebäude sind größtenteils auf dem baulichen Stand des jeweiligen Errichtungsjahres. Die meisten Gebäude entsprechen aufgrund des Baualters technisch sowie energetisch nicht mehr dem Stand der Technik. Eine Modernisierung ist erforderlich. Bestandteil der Maßnahmen ist neben dem Neubau eines Technikums mit ca. 4.000 qm BGF ebenfalls der Ersatzneubau des Gebäudes G und die Modernisierung der Bestandsflächen. Das Vorhaben soll in verschiedenen Maßnahmenpaketen entsprechend der Priorisierung der Maßnahmen, d.h. bauabschnittsweise umgesetzt werden. -------------------------------------------------------------------------------------------------------------------------------------- Die Planung sollte im Vorfeld, um einen reibungslosen Ablauf zu gewährleisten, übergreifend erfolgen. Zudem sind die Förderantragsunterlagen (Z-Bau) nach Abschluss der Leistungsphase 3 gemeinsam für alle Maßnahmen einzureichen. Die grundsätzliche Genehmigungsfähigkeit ist hierzu im Vorfeld bereits zu klären. Die Umsetzung aller Maßnahmen erfolgt im laufenden Betrieb. Weitere förderfähige Maßnahmen (z.B. ",
+   "entwurf": {
+    "an": "v.nees@nees-ingenieure.de",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Planungsleistungen Brandschutz für: Umstrukturierung und Modernisierung des bbz Arnsberg",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planungsleistungen Brandschutz für: Umstrukturierung und Modernisierung des bbz Arnsberg“ (Handwerkskammer Südwestfalen).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/1503667f-4ba8-4065-a43b-8e402412393f\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|oev:01a25b56-25bd-4e13-a720-47eabcc3656f",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-14",
+   "titel": "Wartburgkreis | Ersatzneubau der Werrabrücke Sallmannshausen, Objektplanung für Ingenieurbauwerke",
+   "auftraggeber": "Wartburgkreis, Amt für Liegenschaften und Schulverwaltung",
+   "ort": "36433 Bad Salzungen",
+   "art": "Zuschlag",
+   "kategorie": "CAD / Bestandsdokumentation",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Schulze & Rank Ingenieurgesellschaft m.b.H.",
+   "mailGewinner": "kontakt@schulze-rank.de",
+   "mailAuftraggeber": "liegenschaften@wartburgkreis.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/01a25b56-25bd-4e13-a720-47eabcc3656f",
+   "gruende": [
+    "aufmaß",
+    "Wunsch-Auftraggeber (liegenschaft)"
+   ],
+   "cpv": [
+    "71300000"
+   ],
+   "beschreibung": "Wartburgkreis | Ersatzneubau der Werrabrücke Sallmannshausen, Objektplanung für Ingenieurbauwerke Wartburgkreis Ersatzneubau der Werrabrücke Sallmannshausen Objektplanung für Ingenieurbauwerke Im Verlauf der Kreisstraße K505 innerhalb der Gemarkung der Gemeinde Gerstungen plant der Wartburgkreis aufgrund des schlechten baulichen Zustandes einen Ersatzneubau der Straßenbrücke über die Werra bei Sallmannshausen. Die vorhandene Werrabrücke verbindet die Ortschaften Neustädt und Sallmannshausen nach Lauchröden direkt mit der parallel zur Werra verlaufenden Landesstraße 1021 und stellt eine wichtige Querung der Werra in der Region dar. Die Gesamtstützweite beträgt 51,10 m. Die vorhandene Fahrbahnbreite (Breite zw. den Stahlgleitwänden) beträgt i. M. 5 m, die Breite zwischen den Geländern 7 m. Im Ergebnis einer Machbarkeitsstudie aus dem Jahr 2024 und in Abstimmung mit den TÖB, insbesondere der TLUBN, wurde empfohlen, ein „integrales Bauwerk“, welches die vorhandenen Straßendämme in Kubatur und Lage nicht nennenswert verändert, zu errichten. Aufgrund des notwendigen gedrungenen Brückenbauwerks sollte die Anzahl der Zwischenlager reduziert werden. Das neue Bauwerk soll im Ergebnis der Machbarkeitsstudie als dreifeldrige Brücke mit asymmetrischer Anordnung der Joche errichtet werden. Der Ersatzneubau soll mithilfe des kommunalen Investitionsprogrammes Thüringen realisiert werden. Die Maßnahme ist in Planung und Umsetzung bis spätestens 2031 abzuschließen. Gemäß der Voruntersuchung im",
+   "entwurf": {
+    "an": "kontakt@schulze-rank.de",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Wartburgkreis | Ersatzneubau der Werrabrücke Sallmannshausen, Objektplanung für Ingenieurbauwerke",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Wartburgkreis | Ersatzneubau der Werrabrücke Sallmannshausen, Objektplanung für Ingenieurbauwerke“ (Wartburgkreis, Amt für Liegenschaften und Schulverwaltung).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/01a25b56-25bd-4e13-a720-47eabcc3656f\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:ec657375-e48b-42af-b694-9635503ad731",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-14",
+   "titel": "RV zur Prüfung elektr. Geräte gem. EVPG, ÖkodesignG und EnVKG",
+   "auftraggeber": "Landesamt für Natur, Umwelt und Klima NRW",
+   "ort": "45659 Recklinghausen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "TÜV SÜD Product Service GmbH; VDE Prüf-und Zertifizierungsinstitut GmbH; TÜV SÜD Industrie Service GmbH; SLG Prüf- und Zertifizierungs GmbH",
+   "mailGewinner": "",
+   "mailAuftraggeber": "poststelle@lanuk.nrw.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/ec657375-e48b-42af-b694-9635503ad731",
+   "gruende": [
+    "wärmepumpe",
+    "NRW (nrw)"
+   ],
+   "cpv": [
+    "71600000",
+    "71630000"
+   ],
+   "beschreibung": "Das LAVE NRW ist u. a. die zuständige Behörde im Bereich der Marktüberwachung energieverbrauchsrelevanter Produkte (Ökodesign) und deren Energieverbrauchskennzeichnung. Die extern zu vergebene Dienstleistung zur Überprüfung unterschiedlicher Geräte wird als Rahmenvereinbarung europaweit ausgeschrieben. Kühlgeräte Nachweis der Prüffähigkeit anhand der zur jeweiligen Produktgruppe (Kühlgeräte) gültigen Akkreditierung. Waschmaschinen Nachweis der Prüffähigkeit anhand der zur jeweiligen Produktgruppe (Waschmaschinen) gültigen Akkreditierung. Waschtrockner Nachweis der Prüffähigkeit anhand der zur jeweiligen Produktgruppe (Waschtrockner) gültigen Akkreditierung. Die Details zur Geräteprüfung sind der jeweiligen Leistungsbeschreibung zu entnehmen. Haushaltswäschetrockner Nachweis der Prüffähigkeit anhand der zur jeweiligen Produktgruppe (Haushaltswäschetrockner) gültigen Akkreditierung. Die Details zur Geräteprüfung sind der jeweiligen Leistungsbeschreibung zu entnehmen. Haushaltsgeschirrspüler Nachweis der Prüffähigkeit anhand der zur jeweiligen Produktgruppe (Haushaltsgeschirrspüler) gültigen Akkreditierung. Die Details zur Geräteprüfung sind der jeweiligen Leistungsbeschreibung zu entnehmen. Raumklimageräte Nachweis der Prüffähigkeit anhand der zur jeweiligen Produktgruppe (Raumklimageräte) gültigen Akkreditierung. Die Details zur Geräteprüfung sind der jeweiligen Leistungsbeschreibung zu entnehmen. Haushaltsbeleuchtung Nachweis der Prüffähigkeit anhand der zur jeweiligen Produk",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: RV zur Prüfung elektr. Geräte gem. EVPG, ÖkodesignG und EnVKG",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „RV zur Prüfung elektr. Geräte gem. EVPG, ÖkodesignG und EnVKG“ (Landesamt für Natur, Umwelt und Klima NRW).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/ec657375-e48b-42af-b694-9635503ad731\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:bf52c3bc-c511-42e7-81ee-1327b2b6fd22",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-14",
+   "titel": "Fachplanung Technische Ausrüstung Anlagengruppe 6 gem. §53 Abs. 2 HOAI - Ablösung WETEC",
+   "auftraggeber": "Fraport AG",
+   "ort": "60547 Frankfurt am Main",
+   "art": "Zuschlag",
+   "kategorie": "Kanal / Siedlungswasserwirtschaft (Planung)",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "ausschreibung@fraport.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/bf52c3bc-c511-42e7-81ee-1327b2b6fd22",
+   "gruende": [
+    "gep",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000",
+    "71240000",
+    "71321000"
+   ],
+   "beschreibung": "Fachplanung Technische Ausrüstung Anlagengruppe 6 gem. §53 Abs. 2 HOAI - Ablösung WETEC Fachplanung Technische Ausrüstung Anlagengruppe 6 gem. §53 Abs. 2 HOAI - Ablösung WETEC Die Auftragsbekanntmachung bezieht sich auf eine Modernisierung innerhalb der Gepäckförderanlage im Terminal 1 (T1) am Flughafen Frankfurt/Main. In mehreren Bereichen der Gepäckförderanlage ist derzeit noch eine \"WETEC-Steuerungstechnik\" aus den 1970er Jahren im Einsatz. Aufgrund des fortgeschrittenen Alters der technischen Anlagen und durch Schadstoffbelastungen aufgrund von asbesthaltigem Brandschutz an der elektrischen Anlage (Kabelanlage) besteht ein dringender Sanierungsbedarf. Die Ersatzteilverfügbarkeit ist nicht mehr gewährleistet und die Anzahl an Experten mit Spezialkenntnissen im Bereich WETEC nimmt kontinuierlich ab, was die Instandhaltung zunehmend erschwert. Darüber hinaus ist die Flexibilität zur Anpassung der Systeme infolge der Komplexität und des Alters der Anlagen stark eingeschränkt. Der Projektumfang beinhaltet 19 Anlagen mit ca. 1.540 Antrieben. Für alle Anlagen ist zunächst die Erstellung der Projektstufe 1 bis 3 (Grundlagenermittlung, Vorplanung und Entwurfsplanung) vorgesehen. Für die Pilotanlage \"HAG021\" erfolgt anschließend die Ausarbeitung der Projektstufe 5 bis 8 (Ausführungsplanung, Vorbereitung der Vergabe, Mitwirkung bei der Vergabe und Objektüberwachung). Die Erkenntnisse und Erfahrungen aus der Umsetzung der Pilotanlage werden im weiteren Projektverlauf berücksichtigt u",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Fachplanung Technische Ausrüstung Anlagengruppe 6 gem. §53 Abs. 2 HOAI - Ablösung WETEC",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Fachplanung Technische Ausrüstung Anlagengruppe 6 gem. §53 Abs. 2 HOAI - Ablösung WETEC“ (Fraport AG).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/bf52c3bc-c511-42e7-81ee-1327b2b6fd22\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:cba67997-3881-4590-b9da-9b9284de6204",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-14",
+   "titel": "BIM-Planungsleistungen ZKB Modernisierung Empfangsgebäude Westerland",
+   "auftraggeber": "DB InfraGO AG – Geschäftsbereich Personenbahnhöfe (Bukr 11)",
+   "ort": "10557 Berlin",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "GKKS Generalplanungsgesellschaft mb; DB Engineering & Consulting GmbH",
+   "mailGewinner": "bieterportal-alt@deutschebahn.com",
+   "mailAuftraggeber": "Vitali.Kisselmann@deutschebahn.com",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/cba67997-3881-4590-b9da-9b9284de6204",
+   "gruende": [
+    "kg 410",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000"
+   ],
+   "beschreibung": "BIM-Planungsleistungen ZKB Modernisierung Empfangsgebäude Westerland Hochbau + TWP Westerland ZKB Hochbau + TWP + Vermessung (BIM-Modellierung) TGA Westerland ZKB TGA + GA KG 410,420,430,480 50Hz 50Hz (KG440)",
+   "entwurf": {
+    "an": "bieterportal-alt@deutschebahn.com",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: BIM-Planungsleistungen ZKB Modernisierung Empfangsgebäude Westerland",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BIM-Planungsleistungen ZKB Modernisierung Empfangsgebäude Westerland“ (DB InfraGO AG – Geschäftsbereich Personenbahnhöfe (Bukr 11)).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/cba67997-3881-4590-b9da-9b9284de6204\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
   {
    "id": "heizlast|ted:861967-2026",
    "fachgebiet": "heizlast",
