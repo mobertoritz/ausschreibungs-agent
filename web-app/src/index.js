@@ -15,7 +15,7 @@ import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi, agentSchritt, planEingegangen } 
 import { DRIVE_SCHEMA, scriptAngemeldet, driveScriptApi, driveAppApi } from "./drive.js";
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
 import { fehlerStatus } from "./fehler.js";
-import { ABLAUF_SPALTEN, ablaufApi } from "./ablauf.js";
+import { ABLAUF_SPALTEN, ablaufApi, ablaufCron, ablaufMorgen } from "./ablauf.js";
 import { KUNDENLINK_SCHEMA, kundenApi, kundenSeite, linkFuer, einstellungen as kundenlinkEinst, appUrlMerken } from "./kundenlink.js";
 import { wochenberichtSenden, wochenberichtFaellig } from "./wochenbericht.js";
 
@@ -102,14 +102,17 @@ export default {
         const k = ks[Math.floor(new Date(event.scheduledTime || Date.now()).getUTCMinutes() / 10) % ks.length];
         // Danach der Projekt-Agent: Anhänge laden, fertige Heizlast-Projekte auslesen und rechnen
         ctx.waitUntil(postAbholen(env, connect, { postfach: k }).catch((e) => console.log("Post:", e.message))
-          .then(() => agentSchritt(env, connect)).catch((e) => console.log("Agent:", e.message)));
-      }
+          .then(() => agentSchritt(env, connect)).catch((e) => console.log("Agent:", e.message))
+          .then(() => ablaufCron(env)).catch((e) => console.log("Autopilot:", e.message)));
+      } else ctx.waitUntil(ablaufCron(env).catch((e) => console.log("Autopilot:", e.message)));
       return;
     }
     // Morgen-Cron: Treffer übernehmen, danach fehlende KI-Noten nachholen (meist hat der Agent schon bewertet)
     ctx.waitUntil(trefferHolen(env).then(() => kiNachholen(env, 20)).catch((e) => console.log("Treffer/KI:", e.message)));
     // Montags: Wochenüberblick nur an Mo (src/wochenbericht.js)
     ctx.waitUntil(wochenberichtFaellig(env, connect).catch((e) => console.log("Wochenbericht:", e.message)));
+    // Autopilot: Mo–Fr morgens eine Mail an Mo, wenn Freigaben warten (src/autopilot.js)
+    ctx.waitUntil(ablaufMorgen(env, connect).catch((e) => console.log("Freigaben-Mail:", e.message)));
   },
 };
 
@@ -174,7 +177,7 @@ async function api(request, env, url) {
     return json({ aktiv: !(r && r.wert === "1"), ...(await wochenberichtSenden(env, connect, { nurVorschau: true })) });
   }
   if (pfad === "/wochenbericht" && m === "POST") return json(await wochenberichtSenden(env, connect, { nurVorschau: !!(body && body.vorschau) }));
-  { const z = await ablaufApi(env, pfad, m, body); if (z instanceof Response) return z; if (z) return json(z); }
+  { const z = await ablaufApi(env, pfad, m, body, connect); if (z instanceof Response) return z; if (z) return json(z); }
   if (pfad === "/treffer/holen" && m === "POST") return json(await trefferHolen(env));
   if (pfad === "/treffer/ki" && m === "POST") return json(await kiNachholen(env, 15));
   if (pfad === "/shk" || pfad.startsWith("/shk/")) {

@@ -8,17 +8,24 @@
 //   GET  /api/vorgang/{id}/bewertung           Entwurf „Bitte um Bewertung“
 //   GET  /api/sicherung                        Datensicherung als JSON herunterladen
 //   POST /api/sicherung                        Sicherung einspielen (nur mit bestaetigt: true)
+//   GET|PUT /api/autopilot, POST /api/autopilot/lauf|ausfuehren   Freigaben-Eingang (src/autopilot.js)
 // =====================================================================
 import { heizlastAusAnfrage, VERKNUEPFUNG_SPALTEN } from "./verknuepfung.js";
 import { firmaLaden, firmaSpeichern, ibanGueltig } from "./firma.js";
 import { kennzahlen } from "./kennzahlen.js";
 import { nachfassenListe, nachfassenEntwurf } from "./nachfassen.js";
 import { sicherungErstellen, sicherungEinspielen } from "./sicherung.js";
+import { autopilotApi, autopilotLauf, autopilotMorgen } from "./autopilot.js";
+
+// Cron alle 10 Minuten (nur Datenbank) und Mo–Fr morgens (Mail nur an Mo)
+export const ablaufCron = (env) => autopilotLauf(env);
+export const ablaufMorgen = (env, verbinde) => autopilotMorgen(env, verbinde);
 
 export const ABLAUF_SPALTEN = [...VERKNUEPFUNG_SPALTEN];
 
-export async function ablaufApi(env, pfad, m, body) {
+export async function ablaufApi(env, pfad, m, body, verbinde = null) {
   let r;
+  if (pfad === "/autopilot" || pfad.startsWith("/autopilot/")) return autopilotApi(env, verbinde, pfad, m, body || {});
   if ((r = pfad.match(/^\/anfragen?\/([^/]+)\/heizlast-projekt$/)) && m === "POST") return heizlastAusAnfrage(env, decodeURIComponent(r[1]));
   if (pfad === "/firma" && m === "GET") { const f = await firmaLaden(env); return { firma: f, iban_ok: !f.iban || ibanGueltig(f.iban) }; }
   if (pfad === "/firma" && m === "PUT") { const f = await firmaSpeichern(env, body || {}); return { ok: true, firma: f, iban_ok: !f.iban || ibanGueltig(f.iban) }; }

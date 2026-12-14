@@ -1,0 +1,519 @@
+// =====================================================================
+//  Autopilot: Mo gibt nur noch frei.
+//  Ein Eingang „Freigaben“ für alles, was als Nächstes rausgehen oder entschieden werden muss:
+//   Anfrage beantworten (mit Angebot im Anhang) → Zusage/Absage aus der Kundenmail erkennen →
+//   Heizlast prüfen → Rechnung (automatisch vorbereitet, nach Lieferung) festschreiben und senden →
+//   Zahlungserinnerung / Nachfrage zum Angebot / Bitte um Bewertung.
+//  Im Hintergrund (Cron, nur Datenbank, nichts geht nach außen):
+//   - Angebots-Entwurf zu jeder passenden neuen Anfrage (Paketpreis aus Projekte → Einstellungen)
+//   - Rechnungs-Entwurf, sobald geliefert ist (Heizlast-Ergebnis gesendet oder To-do „… liefern“ abgehakt)
+//   - Zahlung eingegangen (Reiter Geld „bezahlt“): Projekt „Bezahlt“, Heizlast-Projekt „Abgeschlossen“
+//  Gesendet wird NUR auf Mos Klick „Freigeben und senden“. Die einzige automatische Mail geht an Mo selbst
+//  (Morgen-Übersicht, abschaltbar, nur wenn eine Freigabe-Adresse eingetragen ist).
+//
+//  API (nur nach Login, Aufruf aus ablauf.js):
+//   GET  /api/autopilot                 Liste der Freigaben + Einstellungen
+//   PUT  /api/autopilot                 Einstellungen speichern
+//   POST /api/autopilot/lauf            Hintergrund-Schritt sofort ausführen
+//   POST /api/autopilot/ausfuehren      { id, aktion, an, betreff, text }  (Freigabe)
+// =====================================================================
+import { euro, datumDE, summe } from "./beleg-pdf.js";
+import { anfrageSenden, postfachEingerichtet, mailAnMo, regelnLaden, signaturText } from "./anfragen.js";
+import { vorgaengeApi, laden as vorgangLaden, speichern as vorgangSpeichern, belegEinstellungen, zusage, anrede, pdfVon, dateiName } from "./vorgaenge.js";
+import { heizlastZuVorgang, heizlastFuerVorgang } from "./verknuepfung.js";
+import { nachfassenListe, nachfassenEntwurf } from "./nachfassen.js";
+import { linkFuer } from "./kundenlink.js";
+import { mailIdMerken } from "./agent.js";
+import { NutzerFehler } from "./fehler.js";
+
+export const AUTOPILOT_STANDARD = {
+  angebot_auto: true,     // zu neuen passenden Anfragen gleich einen Angebots-Entwurf anlegen
+  rechnung_auto: true,    // nach der Lieferung gleich den Rechnungs-Entwurf vorbereiten
+  zusage_erkennen: true,  // Antworten auf Angebote lesen (Zusage/Absage), Mo bestätigt mit einem Klick
+  abschluss_auto: true,   // bezahlt → Projekt „Bezahlt“, Heizlast-Projekt „Abgeschlossen“, To-do erledigt
+  morgen_mail: true,      // Mo–Fr morgens eine Mail an Mo: „So viele Freigaben warten“
+};
+const PAUSE_TAGE = 3;       // „Später“ blendet einen Eintrag so lange aus
+const ANFRAGE_MAX_TAGE = 30; // ältere Anfragen bekommen kein automatisches Angebot mehr
+
+const js = (t, d) => { try { const v = t ? JSON.parse(t) : d; return v == null ? d : v; } catch (e) { return d; } };
+const jetzt = () => new Date().toISOString();
+const heuteISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+const zeitDE = () => new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
+const tageSeit = (iso) => (iso ? Math.floor((Date.now() - Date.parse(iso)) / 864e5) : 0);
+const mailOk = (m) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(m || "").trim());
+const vApi = (env, verbinde, pfad, m, body) => vorgaengeApi(env, verbinde, pfad.split("?")[0], m, body, new URL("https://app/api" + pfad));
+const kundeName = (k) => (k && (k.firma || k.name || k.mail)) || "Kunde";
+
+async function einst(env, k) {
+  const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel=?").bind(k).first();
+  return r ? r.wert : "";
+}
+const setzeEinst = (env, k, v) => env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES (?,?)").bind(k, String(v)).run();
+
+export async function autopilotEinst(env) {
+  return { ...AUTOPILOT_STANDARD, ...js(await einst(env, "autopilot"), {}) };
+}
+async function pausen(env) { return js(await einst(env, "autopilot_pause"), {}); }
+
+// ---------------------------------------------------------------------
+//  Antwort des Kunden auf ein Angebot lesen (fester Code, keine KI)
+// ---------------------------------------------------------------------
+// Nur der neue Teil der Mail (ohne zitierten Verlauf)
+export function neuerTeil(text) {
+  return String(text || "").replace(/\r\n/g, "\n")
+    .split(/\n\s*(?:Am .{5,120}schrieb|On .{5,120}wrote|-{3,}\s*(?:Original|Ursprüngliche)|Von:\s|From:\s)/)[0]
+    .split("\n").filter((z) => !/^\s*>/.test(z)).join("\n").trim().slice(0, 1500);
+}
+const ZUSAGE = /(beauftrag|auftrag\s+(erteil|geben|an\s+sie)|erteile[n]?\s+(ich|wir|ihnen)?\s*(hiermit\s+)?(den\s+)?auftrag|nehme[n]?\s+(ich|wir)?\s*(das|ihr)\s+angebot\s+an|angebot\s+(an(genommen)?|nehme)|einverstanden|zusage|legen\s+sie\s+(gerne?\s+)?los|können\s+(gerne?\s+)?(loslegen|starten|anfangen)|machen\s+wir\s+so|gerne?\s+so\s+machen|passt\s+(so|für\s+(mich|uns))|bitte\s+(gerne?\s+)?(beginnen|starten|anfangen|loslegen))/i;
+const ABSAGE = /(kein(en)?\s+(bedarf|interesse|auftrag)|absage|absagen|anderweitig|anderen?\s+(anbieter|planer|büro)|zu\s+teuer|nicht\s+(mehr\s+)?(nötig|notwendig|benötigt|beauftragen|interessiert)|verzichten|hat\s+sich\s+erledigt|leider\s+(nicht|kein|doch\s+nicht|anders\s+entschieden)|doch\s+nicht)/i;
+export function antwortDeuten(text) {
+  const t = neuerTeil(text);
+  const ja = ZUSAGE.test(t), nein = ABSAGE.test(t);
+  if (ja && !nein) return "zusage";
+  if (nein && !ja) return "absage";
+  return ja && nein ? "unklar" : "frage";
+}
+
+// ---------------------------------------------------------------------
+//  Rechnung vorbereiten (Entwurf aus dem Angebot, ohne Nummer)
+// ---------------------------------------------------------------------
+export async function rechnungsEntwurf(env, v, { geliefert = heuteISO(), grund = "" } = {}) {
+  if (v.rechnung && (v.rechnung.festgeschrieben || (v.rechnung.positionen || []).length)) return false;
+  const pos = (v.angebot && v.angebot.positionen) || [];
+  if (!pos.length) return false;
+  const e = await belegEinstellungen(env);
+  const zusageTag = ((v.verlauf || []).find((x) => /^Zusage/.test(String(x[1]))) || [])[0] || "";
+  const m = String(zusageTag).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  v.rechnung = {
+    datum: "", betreff: v.angebot.betreff || v.titel,
+    einleitung: `${anrede(v.kunde)}\n${e.texte.rechnung_einleitung}`,
+    positionen: pos.map((p) => ({ ...p })), schluss: e.texte.rechnung_schluss,
+    leistung_von: m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : "", leistung_bis: String(geliefert).slice(0, 10),
+    vorbereitet: jetzt(),
+  };
+  await vorgangSpeichern(env, v, `Rechnungs-Entwurf automatisch vorbereitet${grund ? " (" + grund + ")" : ""} – wartet auf deine Freigabe`);
+  return true;
+}
+
+// Vorgang (Angebot/Rechnung) zu einem Heizlast-Projekt finden, sonst mit Paketpreis anlegen
+async function vorgangFuerHeizlast(env, pid) {
+  const p = await env.DB.prepare("SELECT * FROM heizlast_projekte WHERE id=?").bind(pid).first();
+  if (!p) throw new NutzerFehler("Heizlast-Projekt nicht gefunden.", 404);
+  let v = null;
+  if (p.vorgang_id) v = await vorgangLaden(env, p.vorgang_id).catch(() => null);
+  if (!v && p.anfrage_id) {
+    const r = await env.DB.prepare("SELECT id FROM vorgaenge WHERE anfrage_id=? ORDER BY angelegt DESC LIMIT 1").bind(p.anfrage_id).first();
+    if (r) v = await vorgangLaden(env, r.id);
+  }
+  let neu = false;
+  if (!v) {
+    // Heizlast ohne Angebot (z. B. SHK-Partner, der per Mail beauftragt hat): Projekt mit Paketpreis anlegen
+    const d = js(p.daten, {});
+    const ang = (d.agent && d.agent.angaben) || {};
+    const r = await vApi(env, null, "/vorgaenge", "POST", { marke: "heizlast", anfrage_id: p.anfrage_id || "",
+      titel: ["Heizlastberechnung", p.adresse || ang.ort].filter(Boolean).join(", "),
+      kunde: { name: /@/.test(p.kunde || "") ? "" : p.kunde || "", mail: p.kunde_mail || "" } });
+    v = r.vorgang; neu = true;
+    v.status = "Beauftragt";
+    await vorgangSpeichern(env, v, "Automatisch angelegt: Heizlast wurde ohne Angebot geliefert");
+    await heizlastFuerVorgang(env, v).catch(() => {});
+  }
+  if (["Angebot in Arbeit", "Angebot gesendet"].includes(v.status)) { v.status = "Beauftragt"; await vorgangSpeichern(env, v, "Geliefert, also beauftragt"); }
+  const g = (js(p.daten, {}).agent || {}).ergebnis_gesendet;
+  return { v, neu, geliefert: (g && g.zeit) || heuteISO() };
+}
+
+// Heizlast-Projekt geliefert: Rechnungs-Entwurf vorbereiten (erscheint unter Freigaben)
+export async function nachLieferung(env, pid) {
+  const E = await autopilotEinst(env);
+  if (!E.rechnung_auto) return { ok: true, aus: true };
+  const { v, neu, geliefert } = await vorgangFuerHeizlast(env, pid);
+  const ok = await rechnungsEntwurf(env, v, { geliefert, grund: "Heizlast geliefert" });
+  return { ok: true, vorgang_id: v.id, neu, rechnung: ok };
+}
+
+// „Rechnung gleich mitschicken“ beim Heizlast-Ergebnis: festschreiben und PDF zurückgeben
+export async function rechnungFuerErgebnis(env, pid) {
+  let { v } = await vorgangFuerHeizlast(env, pid);
+  await rechnungsEntwurf(env, v, { grund: "mit dem Ergebnis" });
+  v = await vorgangLaden(env, v.id);
+  if (!v.rechnung.festgeschrieben) {
+    const e = await belegEinstellungen(env);
+    const fehlt = fehltFuerRechnung(e, v);
+    if (fehlt.length) throw new NutzerFehler(`Für die Rechnung fehlt noch: ${fehlt.join(", ")}. Ohne Rechnung senden oder erst im Projekt eintragen.`);
+    v = (await vApi(env, null, `/vorgang/${encodeURIComponent(v.id)}/festschreiben`, "POST", {})).vorgang;
+  }
+  const pdf = await pdfVon(env, v, "rechnung");
+  return { vorgang_id: v.id, nummer: v.rechnung.nummer, name: dateiName(v, "rechnung"), base64: b64(pdf) };
+}
+export async function rechnungAlsGesendet(env, vid, an, messageId = "") {
+  const v = await vorgangLaden(env, vid);
+  v.rechnung.gesendet_am = jetzt(); v.rechnung.gesendet_an = an; v.rechnung.gesendet_wie = "mit dem Heizlast-Ergebnis";
+  await vorgangSpeichern(env, v, `Rechnung ${v.rechnung.nummer} mit dem Heizlast-Ergebnis gesendet an ${an}`);
+}
+const b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
+
+// ---------------------------------------------------------------------
+//  Hintergrund-Schritt (Cron alle 10 Minuten, nur Datenbank)
+// ---------------------------------------------------------------------
+export async function autopilotLauf(env) {
+  const E = await autopilotEinst(env);
+  const erg = { angebote: 0, rechnungen: 0, abgeschlossen: 0 };
+  // 1. Angebots-Entwürfe zu neuen Anfragen
+  if (E.angebot_auto) {
+    const grenze = new Date(Date.now() - ANFRAGE_MAX_TAGE * 864e5).toISOString();
+    const l = (await env.DB.prepare(`SELECT a.* FROM anfragen a WHERE a.status='Entwurf bereit' AND a.eingang>? AND a.quelle<>'agent'
+        AND NOT EXISTS (SELECT 1 FROM vorgaenge v WHERE v.anfrage_id=a.id) ORDER BY a.eingang LIMIT 5`).bind(grenze).all()).results;
+    for (const a of l) {
+      const pr = js(a.pruefung, {});
+      if (pr.art !== "anfrage" || pr.passt !== "ja") continue;
+      // Gleicher Kunde hat schon ein offenes Projekt (z. B. zweite Mail zur selben Sache): kein zweites Angebot
+      const da = await env.DB.prepare(`SELECT 1 FROM vorgaenge WHERE lower(json_extract(kunde,'$.mail'))=lower(?) AND status IN ('Angebot in Arbeit','Angebot gesendet','Beauftragt')`)
+        .bind(a.von_mail || "-").first();
+      if (da) continue;
+      try {
+        const r = await vApi(env, null, "/vorgaenge", "POST", { anfrage_id: a.id });
+        r.vorgang.angebot.automatisch = jetzt();
+        await vorgangSpeichern(env, r.vorgang, "Angebots-Entwurf automatisch angelegt – wartet auf deine Freigabe");
+        erg.angebote++;
+      } catch (e) { console.log("Autopilot Angebot:", e.message); }
+    }
+  }
+  // 2. Rechnung nach Lieferung
+  if (E.rechnung_auto) {
+    // Heizlast geliefert, Rechnung noch leer
+    const hl = (await env.DB.prepare(`SELECT h.id FROM heizlast_projekte h WHERE h.status='Geliefert' AND h.geaendert>?
+        AND NOT EXISTS (SELECT 1 FROM vorgaenge v WHERE (v.id=h.vorgang_id OR (h.anfrage_id<>'' AND v.anfrage_id=h.anfrage_id))
+          AND (json_array_length(json_extract(v.rechnung,'$.positionen'))>0 OR json_extract(v.rechnung,'$.festgeschrieben') IS NOT NULL))
+        LIMIT 5`).bind(new Date(Date.now() - 60 * 864e5).toISOString()).all()).results;
+    for (const h of hl) {
+      try { const r = await nachLieferung(env, h.id); if (r.rechnung) erg.rechnungen++; } catch (e) { console.log("Autopilot Rechnung:", e.message); }
+    }
+    // Andere Projekte (BIM, Entwässerung): To-do „… liefern“ abgehakt = geliefert
+    const bv = (await env.DB.prepare(`SELECT v.id, t.erledigt_am FROM vorgaenge v JOIN aufgaben t ON t.id=v.aufgabe_id
+        WHERE v.status='Beauftragt' AND t.erledigt=1 AND (v.rechnung IS NULL OR v.rechnung='{}' OR json_extract(v.rechnung,'$.positionen') IS NULL) LIMIT 5`).all()).results;
+    for (const x of bv) {
+      try { if (await rechnungsEntwurf(env, await vorgangLaden(env, x.id), { geliefert: x.erledigt_am || heuteISO(), grund: "To-do „liefern“ erledigt" })) erg.rechnungen++; }
+      catch (e) { console.log("Autopilot Rechnung:", e.message); }
+    }
+  }
+  // 3. Bezahlt: alles abschließen
+  if (E.abschluss_auto) {
+    const l = (await env.DB.prepare(`SELECT v.id, b.bezahlt_am FROM vorgaenge v JOIN buchungen b ON b.id=v.buchung_id
+        WHERE b.status='bezahlt' AND v.status='Rechnung gestellt'`).all()).results;
+    for (const x of l) {
+      const v = await vorgangLaden(env, x.id);
+      v.status = "Bezahlt";
+      const t = jetzt();
+      const h = await heizlastZuVorgang(env, v).catch(() => null);
+      if (h) await env.DB.prepare("UPDATE heizlast_projekte SET status='Abgeschlossen', geaendert=? WHERE id=? AND status<>'Archiv'").bind(t, h.id).run();
+      if (v.aufgabe_id) await env.DB.prepare("UPDATE aufgaben SET erledigt=1, erledigt_am=?, geaendert=? WHERE id=? AND erledigt=0").bind(t.slice(0, 10), t, v.aufgabe_id).run();
+      if (v.treffer_id) await env.DB.prepare("UPDATE bearbeitung SET status='Abgeschlossen', geaendert=? WHERE id=?").bind(t, v.treffer_id).run();
+      await vorgangSpeichern(env, v, `Zahlung eingegangen${x.bezahlt_am ? " am " + datumDE(x.bezahlt_am) : ""}: Projekt abgeschlossen${h ? ", Heizlast-Projekt abgeschlossen" : ""}`);
+      erg.abgeschlossen++;
+    }
+  }
+  return { ok: true, ...erg };
+}
+
+// Mo–Fr morgens: eine Mail an Mo selbst, wenn Freigaben warten (einmal am Tag)
+export async function autopilotMorgen(env, verbinde) {
+  const E = await autopilotEinst(env);
+  if (!E.morgen_mail || !(await einst(env, "freigabe_an")).trim() || !postfachEingerichtet(env, "heizlast")) return { ok: false, grund: "aus" };
+  const tag = heuteISO();
+  if ((await einst(env, "autopilot_morgen_tag")) === tag) return { ok: false, grund: "heute schon" };
+  await autopilotLauf(env).catch(() => {});
+  const { schritte } = await freigabenListe(env);
+  await setzeEinst(env, "autopilot_morgen_tag", tag);
+  if (!schritte.length) return { ok: true, anzahl: 0 };
+  const geld = schritte.filter((s) => s.betrag && ["rechnung", "erinnerung"].includes(s.art)).reduce((n, s) => n + s.betrag, 0);
+  const text = `Guten Morgen,\n\nim Auftragsmanager warten ${schritte.length} Freigabe${schritte.length > 1 ? "n" : ""} auf dich${geld ? ` (darin ${euro(geld)} Rechnungen/Erinnerungen)` : ""}:\n\n`
+    + schritte.slice(0, 15).map((s) => `- ${s.titel}: ${s.kunde}${s.betrag ? " · " + euro(s.betrag) : ""}`).join("\n")
+    + `${schritte.length > 15 ? `\n… und ${schritte.length - 15} weitere` : ""}\n\nAlles ist vorbereitet. Öffne Übersicht → Freigaben und klick dich durch. Ohne deinen Klick geht nichts an Kunden raus.`;
+  await mailAnMo(env, verbinde, `${schritte.length} Freigabe${schritte.length > 1 ? "n" : ""} warten`, text);
+  return { ok: true, anzahl: schritte.length };
+}
+
+// ---------------------------------------------------------------------
+//  Liste der Freigaben
+// ---------------------------------------------------------------------
+const PRIO = { zusage: 1, rechnung: 2, erinnerung: 3, anfrage_angebot: 4, heizlast: 5, anfrage: 6, angebot: 7, nachfassen: 8, bewertung: 9 };
+
+async function signatur(env, marke) { return signaturText(env, await regelnLaden(env, marke === "bim" ? "bim" : "heizlast")); }
+
+// Angebots-Absatz für die Antwort auf die Anfrage (vor den Gruß gesetzt)
+async function angebotAbsatz(env, v) {
+  const a = v.angebot;
+  let link = "";
+  try { const l = await linkFuer(env, "vorgang", v.id); if (l.aktiv) link = l.url; } catch (e) { /* ohne Link */ }
+  return `Mein verbindliches Angebot ${a.nummer} über ${euro(summe(a.positionen))} (Kleinunternehmer, ohne Umsatzsteuer) finden Sie im Anhang.`
+    + ` Zur Beauftragung genügt eine kurze Antwort auf diese Mail${link ? ` oder ein Klick auf diesen Link:\n${link}` : "."}`;
+}
+export function vorGruss(text, absatz) {
+  const t = String(text || "").replace(/\s+$/, "");
+  const m = t.match(/\n\s*\n(?=(Viele Grüße|Mit freundlichen Grüßen|Freundliche Grüße|Beste Grüße|Herzliche Grüße|Gruß|Grüße)\b)/i);
+  if (m) return t.slice(0, m.index) + "\n\n" + absatz + t.slice(m.index);
+  return t + "\n\n" + absatz;
+}
+
+function fehltFuerRechnung(e, v) {
+  return [!e.absender.steuernummer && "Steuernummer", !e.absender.iban && "IBAN",
+    !(v.kunde.name || v.kunde.firma) && "Kundenname", !(v.kunde.strasse && v.kunde.ort) && "Anschrift des Kunden"].filter(Boolean);
+}
+
+export async function freigabenListe(env) {
+  const E = await autopilotEinst(env);
+  const pause = await pausen(env);
+  const heute = heuteISO();
+  const e = await belegEinstellungen(env);
+  const pf = { heizlast: postfachEingerichtet(env, "heizlast"), bim: postfachEingerichtet(env, "bim") };
+  const vorgaenge = (await env.DB.prepare(`SELECT v.*, b.status AS zahlung FROM vorgaenge v LEFT JOIN buchungen b ON b.id=v.buchung_id
+      WHERE v.status NOT IN ('Bezahlt','Abgelehnt') ORDER BY v.geaendert DESC LIMIT 500`).all()).results
+    .map((r) => ({ ...r, kunde: js(r.kunde, {}), angebot: js(r.angebot, {}), rechnung: js(r.rechnung, {}), verlauf: js(r.verlauf, []) }));
+  const anfragen = (await env.DB.prepare(`SELECT * FROM anfragen WHERE status IN ('Entwurf bereit','Neu') AND quelle<>'agent'
+      AND eingang>? ORDER BY eingang DESC LIMIT 200`).bind(new Date(Date.now() - 60 * 864e5).toISOString()).all()).results;
+  const schritte = [];
+  const dazu = (s) => { if (!(pause[s.id] && pause[s.id] > heute)) schritte.push({ prio: PRIO[s.art] || 9, ...s }); };
+  const verbraucht = new Set(); // Anfragen, die schon in einem anderen Schritt stecken
+
+  // Zusage/Absage: Kundenmail nach dem gesendeten Angebot
+  for (const v of vorgaenge.filter((x) => x.status === "Angebot gesendet" && x.angebot.gesendet_am && x.kunde.mail)) {
+    if (!E.zusage_erkennen) break;
+    const antworten = anfragen.filter((a) => String(a.von_mail).toLowerCase() === String(v.kunde.mail).toLowerCase() && a.eingang > v.angebot.gesendet_am);
+    if (!antworten.length) continue;
+    const a = antworten[0];
+    antworten.forEach((x) => verbraucht.add(x.id));
+    const d = antwortDeuten(a.text);
+    if (d === "frage") continue; // normale Rückfrage: bleibt als Anfrage-Antwort in der Liste
+    dazu({ id: `zusage:${v.id}`, art: "zusage", marke: v.marke, vorgang_id: v.id, anfrage_id: a.id, kunde: kundeName(v.kunde), betrag: summe(v.angebot.positionen),
+      titel: d === "zusage" ? "Zusage erkannt" : d === "absage" ? "Absage erkannt" : "Antwort auf Angebot",
+      text: `${kundeName(v.kunde)} hat auf Angebot ${v.angebot.nummer} geantwortet (${zeitKurz(a.eingang)}):`,
+      zitat: neuerTeil(a.text).slice(0, 600), deutung: d,
+      folge: d === "absage" ? "„Absage bestätigen“ setzt das Projekt auf Abgelehnt." : "„Zusage bestätigen“ vergibt die Projektnummer, legt To-do, Drive-Ordner und Heizlast-Projekt an. Es geht keine Mail raus.",
+      aktionen: d === "absage" ? [["absage", "Absage bestätigen", 1], ["zusage", "Doch Zusage"], ["oeffnen", "Projekt öffnen"]]
+        : [["zusage", "Zusage bestätigen", 1], ["absage", "Ist eine Absage"], ["oeffnen", "Projekt öffnen"]] });
+  }
+
+  // Anfragen mit Antwort-Entwurf (mit Angebot im Anhang, wenn eins vorbereitet ist)
+  for (const a of anfragen.filter((x) => x.status === "Entwurf bereit" && !verbraucht.has(x.id) && String(x.entwurf_text || "").trim())) {
+    const pr = js(a.pruefung, {});
+    if (["werbung"].includes(pr.art)) continue;
+    const k = a.postfach === "bim" ? "bim" : "heizlast";
+    const v = vorgaenge.find((x) => x.anfrage_id === a.id && x.status === "Angebot in Arbeit");
+    const basis = { marke: k, anfrage_id: a.id, kunde: a.von_name || a.von_mail, postfach_ok: pf[k],
+      zusammenfassung: pr.zusammenfassung || "", passt: pr.passt || "", fehlt_unterlagen: pr.fehlt || [] };
+    if (v) {
+      verbraucht.add("v:" + v.id);
+      const betrag = summe(v.angebot.positionen);
+      dazu({ ...basis, id: `anfrage:${a.id}`, art: "anfrage_angebot", vorgang_id: v.id, betrag,
+        titel: "Anfrage beantworten + Angebot", text: `Antwort auf „${a.betreff || "Anfrage"}“ mit Angebot ${v.angebot.nummer} als PDF im Anhang.`,
+        fehlt: betrag ? [] : ["Preis im Angebot"],
+        mail: { an: a.von_mail, betreff: a.entwurf_betreff || "Re: " + a.betreff, text: vorGruss(a.entwurf_text, await angebotAbsatz(env, v)), anhang: [`Angebot ${v.angebot.nummer}.pdf`] },
+        aktionen: [["senden", "Freigeben und senden", 1], ["nur_antwort", "Nur Antwort, ohne Angebot"], ["oeffnen", "Angebot bearbeiten"], ["spaeter", "Später"]] });
+    } else {
+      dazu({ ...basis, id: `anfrage:${a.id}`, art: "anfrage", titel: pr.passt === "nein" ? "Anfrage passt nicht – Antwort?" : "Anfrage beantworten",
+        text: `Antwort auf „${a.betreff || "Anfrage"}“${pr.passt === "unklar" ? " (KI unsicher, bitte lesen)" : ""}.`,
+        mail: { an: a.von_mail, betreff: a.entwurf_betreff || "Re: " + a.betreff, text: a.entwurf_text, anhang: [] },
+        aktionen: [["senden", "Freigeben und senden", 1], ["angebot", "Angebot dazu erstellen"], ["oeffnen", "In Anfragen öffnen"], ["spaeter", "Später"]] });
+    }
+  }
+
+  for (const v of vorgaenge) {
+    const k = v.marke === "bim" ? "bim" : "heizlast";
+    const basis = { marke: k, vorgang_id: v.id, kunde: kundeName(v.kunde), postfach_ok: pf[k] };
+    // Angebot fertig, aber nicht gesendet (und nicht schon oben mit der Anfrage)
+    if (v.status === "Angebot in Arbeit" && !verbraucht.has("v:" + v.id) && (v.angebot.positionen || []).length) {
+      const betrag = summe(v.angebot.positionen);
+      const m = await mailVorschlagLeicht(env, v, "angebot");
+      dazu({ ...basis, id: `angebot:${v.id}`, art: "angebot", betrag, titel: "Angebot senden", text: `Angebot ${v.angebot.nummer}: ${v.titel}`,
+        fehlt: [!betrag && "Preis", !mailOk(v.kunde.mail) && "Mail-Adresse des Kunden"].filter(Boolean),
+        mail: { ...m, anhang: [`Angebot ${v.angebot.nummer}.pdf`] }, aktionen: [["senden", "Freigeben und senden", 1], ["oeffnen", "Angebot bearbeiten"], ["spaeter", "Später"]] });
+    }
+    // Rechnung: Entwurf liegt bereit (nach Lieferung) oder festgeschrieben, aber noch nicht gesendet
+    const r = v.rechnung || {};
+    if ((r.positionen || []).length && !r.gesendet_am && ["Beauftragt", "Rechnung gestellt", "Angebot gesendet", "Angebot in Arbeit"].includes(v.status)) {
+      const betrag = summe(r.positionen);
+      const fehlt = r.festgeschrieben ? [] : fehltFuerRechnung(e, v);
+      if (!mailOk(v.kunde.mail)) fehlt.push("Mail-Adresse des Kunden");
+      if (!betrag) fehlt.push("Betrag");
+      const m = await mailVorschlagLeicht(env, v, "rechnung");
+      dazu({ ...basis, id: `rechnung:${v.id}`, art: "rechnung", betrag, titel: r.festgeschrieben ? "Rechnung senden" : "Rechnung stellen",
+        text: `${r.festgeschrieben ? "Rechnung " + r.nummer : "Rechnung (Entwurf)"} zu ${v.projekt_nr ? "Projekt " + v.projekt_nr : v.titel}${r.leistung_bis ? ", geliefert " + datumDE(r.leistung_bis) : ""}.`,
+        folge: r.festgeschrieben ? "" : `„Freigeben und senden“ vergibt die nächste Rechnungsnummer (RE-${e.jahr}-${String(e.naechste.rechnung).padStart(3, "0")}), bucht sie im Reiter Geld und sendet sie als PDF. Danach ist sie nicht mehr änderbar.`,
+        fehlt, mail: { ...m, anhang: [`Rechnung ${r.nummer || "RE-…"}.pdf`] },
+        aktionen: [["senden", r.festgeschrieben ? "Freigeben und senden" : "Festschreiben und senden", 1], ["oeffnen", "Rechnung bearbeiten"], ["spaeter", "Später"]] });
+    }
+  }
+
+  // Heizlast: Ergebnis liegt zur Prüfung bereit (Prüfen braucht Mos Blick in die Räume)
+  const hl = (await env.DB.prepare(`SELECT id, name, kunde, adresse, daten, status FROM heizlast_projekte WHERE status NOT IN ('Geliefert','Abgeschlossen','Archiv')
+      ORDER BY geaendert DESC LIMIT 200`).all()).results;
+  for (const p of hl) {
+    const ag = js(p.daten, {}).agent || {};
+    if (ag.phase !== "ergebnis_pruefen") continue;
+    const raeume = js(p.daten, {}).raeume || [];
+    const offen = raeume.filter((x) => !x.geprueft).length;
+    dazu({ id: `heizlast:${p.id}`, art: "heizlast", marke: "heizlast", heizlast_id: p.id, kunde: p.kunde || p.name, titel: "Heizlast prüfen und senden",
+      text: `${p.name}: die KI hat ausgelesen und gerechnet.${raeume.length ? ` ${raeume.length - offen} von ${raeume.length} Räumen geprüft.` : ""}`,
+      folge: "Öffnet das Projekt. Dort „Ergebnis an Kunden“: Bericht und Excel, auf Wunsch mit Rechnung in derselben Mail.",
+      aktionen: [["oeffnen", "Prüfen", 1], ["spaeter", "Später"]] });
+  }
+
+  // Nachfassen (Angebote ohne Antwort, überfällige Rechnungen, Bewertung)
+  const nf = await nachfassenListe(env).catch(() => ({ angebote: [], rechnungen: [], bewertungen: [] }));
+  for (const x of nf.rechnungen) {
+    const m = await nachfassenEntwurf(env, { art: "rechnung", id: x.vorgang_id, stufe: x.stufe }).catch(() => null);
+    if (!m) continue;
+    dazu({ id: `erinnerung:${x.vorgang_id}:${x.stufe}`, art: "erinnerung", marke: x.marke, vorgang_id: x.vorgang_id, kunde: x.kunde, betrag: x.betrag, stufe: x.stufe,
+      postfach_ok: m.postfach_ok, titel: x.stufe >= 3 ? "Mahnung" : x.stufe === 2 ? "Zweite Zahlungserinnerung" : "Zahlungserinnerung",
+      text: `Rechnung ${x.nummer} über ${euro(x.betrag)} ist seit ${x.tage_ueber} Tagen fällig.`, folge: "Schon bezahlt? Dann „Ist bezahlt“: Buchung im Reiter Geld, Projekt wird abgeschlossen.",
+      mail: { an: m.an, betreff: m.betreff, text: m.text, anhang: [`Rechnung ${x.nummer}.pdf`] },
+      aktionen: [["senden", "Freigeben und senden", 1], ["bezahlt", "Ist bezahlt"], ["oeffnen", "Projekt öffnen"], ["spaeter", "Später"]] });
+  }
+  for (const x of nf.angebote) {
+    const m = await nachfassenEntwurf(env, { art: "angebot", id: x.vorgang_id }).catch(() => null);
+    if (!m) continue;
+    dazu({ id: `nachfassen:${x.vorgang_id}:${x.erinnert}`, art: "nachfassen", marke: x.marke, vorgang_id: x.vorgang_id, kunde: x.kunde, betrag: x.betrag,
+      postfach_ok: m.postfach_ok, titel: "Beim Angebot nachfragen", text: `Angebot ${x.nummer} ist seit ${x.seit_tage} Tagen ohne Antwort${x.erinnert ? `, schon ${x.erinnert}× nachgefragt` : ""}.`,
+      mail: { an: m.an, betreff: m.betreff, text: m.text, anhang: [`Angebot ${x.nummer}.pdf`] },
+      aktionen: [["senden", "Freigeben und senden", 1], ["zusage", "Hat zugesagt"], ["absage", "Hat abgesagt"], ["spaeter", "Später"]] });
+  }
+  if (nf.bewertung_link) for (const x of nf.bewertungen) {
+    const m = await nachfassenEntwurf(env, { art: "bewertung", id: x.vorgang_id }).catch(() => null);
+    if (!m) continue;
+    dazu({ id: `bewertung:${x.vorgang_id}`, art: "bewertung", marke: x.marke, vorgang_id: x.vorgang_id, kunde: x.kunde, postfach_ok: m.postfach_ok,
+      titel: "Um Bewertung bitten", text: `Rechnung ${x.nummer} ist bezahlt. Jetzt ist der beste Moment für eine Bewertung.`,
+      mail: { an: m.an, betreff: m.betreff, text: m.text, anhang: [] }, aktionen: [["senden", "Freigeben und senden", 1], ["nie", "Nicht fragen"], ["spaeter", "Später"]] });
+  }
+  schritte.sort((a, b) => a.prio - b.prio);
+  return { schritte, einstellungen: E, standard: AUTOPILOT_STANDARD, postfaecher: pf, pausiert: Object.values(pause).filter((d) => d > heute).length };
+}
+const zeitKurz = (iso) => (iso ? new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+
+// Mail-Vorschlag aus vorgaenge.js; die Rechnungsnummer gibt es erst beim Festschreiben → Platzhalter
+export const NR_PLATZHALTER = "[Rechnungsnummer]";
+async function mailVorschlagLeicht(env, v, art) {
+  const r = await vApi(env, null, `/vorgang/${encodeURIComponent(v.id)}/mail?art=${art}`, "GET");
+  const nr = (t) => String(t || "").replace(/\b(Rechnung|Angebot) (undefined|null)\b/g, `$1 ${NR_PLATZHALTER}`);
+  return { an: r.an, betreff: nr(r.betreff), text: nr(r.text) };
+}
+
+// ---------------------------------------------------------------------
+//  Freigabe ausführen
+// ---------------------------------------------------------------------
+async function ausfuehren(env, verbinde, body) {
+  const id = String(body.id || ""), aktion = String(body.aktion || "");
+  const art = id.split(":")[0];
+  const ref = String(body.anfrage_id || ""), vid = String(body.vorgang_id || "");
+  const mail = { an: String(body.an || "").trim(), betreff: String(body.betreff || ""), text: String(body.text || "") };
+  if (aktion === "spaeter" || aktion === "nie") {
+    const p = await pausen(env);
+    const bis = new Date(Date.now() + (aktion === "nie" ? 3650 : PAUSE_TAGE) * 864e5).toISOString().slice(0, 10);
+    p[id] = bis;
+    for (const [k, d] of Object.entries(p)) if (d < heuteISO()) delete p[k];
+    await setzeEinst(env, "autopilot_pause", JSON.stringify(p));
+    return { ok: true, meldung: aktion === "nie" ? "Wird nicht mehr vorgeschlagen." : `Ausgeblendet bis ${datumDE(bis)}.` };
+  }
+  const brauchtMail = () => {
+    if (!mailOk(mail.an)) throw new NutzerFehler("Bitte eine gültige Empfängeradresse eintragen.");
+    if (!mail.text.trim()) throw new NutzerFehler("Der Text ist leer.");
+  };
+  if (art === "anfrage") {
+    const a = await env.DB.prepare("SELECT * FROM anfragen WHERE id=?").bind(ref).first();
+    if (!a) throw new NutzerFehler("Anfrage nicht gefunden.", 404);
+    if (a.status === "Gesendet") throw new NutzerFehler("Diese Anfrage wurde schon beantwortet.", 409);
+    if (aktion === "angebot") {
+      const r = await vApi(env, null, "/vorgaenge", "POST", { anfrage_id: a.id });
+      return { ok: true, vorgang_id: r.vorgang.id, meldung: `Angebot ${r.vorgang.angebot.nummer} angelegt.` };
+    }
+    if (aktion === "nur_antwort" || (aktion === "senden" && !body.vorgang_id)) {
+      brauchtMail();
+      const r = await anfrageSenden(env, verbinde, a.id, mail);
+      return { ok: true, meldung: `Antwort an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.` };
+    }
+    if (aktion === "senden") {
+      brauchtMail();
+      const v = await vorgangLaden(env, body.vorgang_id);
+      if (!summe(v.angebot.positionen)) throw new NutzerFehler("Im Angebot fehlt noch der Preis. Bitte erst im Angebot eintragen.");
+      const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(v.id)}/senden`, "POST", { art: "angebot", ...mail });
+      if (r.message_id) {
+        const pid = a.projekt_id || "";
+        await mailIdMerken(env, r.message_id, pid).catch(() => {});
+      }
+      await env.DB.prepare(`UPDATE anfragen SET status='Gesendet', gesendet_am=?, antwort_id=COALESCE(?, antwort_id), entwurf_betreff=?, entwurf_text=?,
+          verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
+        .bind(jetzt(), r.message_id || null, mail.betreff, mail.text, JSON.stringify([zeitDE(), `Antwort mit Angebot ${v.angebot.nummer} gesendet an ${mail.an}`]), jetzt(), a.id).run();
+      return { ok: true, meldung: `Antwort mit Angebot ${v.angebot.nummer} an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.` };
+    }
+  }
+  if (aktion === "oeffnen") return { ok: true, oeffnen: true };
+  if (aktion === "zusage") {
+    const r = await zusage(env, vid, {});
+    if (ref) await anfrageErledigt(env, ref, "Als Zusage übernommen");
+    return { ok: true, meldung: `Zusage übernommen: Projekt ${r.vorgang.projekt_nr}.`, hinweise: r.hinweise, heizlast_id: r.heizlast_id };
+  }
+  if (aktion === "absage") {
+    const v = await vorgangLaden(env, vid);
+    v.status = "Abgelehnt";
+    await vorgangSpeichern(env, v, "Absage des Kunden übernommen");
+    if (ref) await anfrageErledigt(env, ref, "Als Absage übernommen");
+    return { ok: true, meldung: "Projekt auf „Abgelehnt“ gesetzt." };
+  }
+  if (aktion === "bezahlt") {
+    const v = await vorgangLaden(env, vid);
+    if (!v.buchung_id) throw new NutzerFehler("Zu diesem Projekt gibt es keine Buchung.");
+    await env.DB.prepare("UPDATE buchungen SET status='bezahlt', bezahlt_am=COALESCE(NULLIF(bezahlt_am,''), ?), geaendert=? WHERE id=?").bind(heuteISO(), jetzt(), v.buchung_id).run();
+    await autopilotLauf(env);
+    return { ok: true, meldung: "Als bezahlt gebucht, Projekt abgeschlossen." };
+  }
+  if (aktion !== "senden") throw new NutzerFehler("Unbekannte Aktion.");
+  brauchtMail();
+  if (art === "angebot") {
+    const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "angebot", ...mail });
+    return { ok: true, meldung: `Angebot an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.` };
+  }
+  if (art === "rechnung") {
+    let v = await vorgangLaden(env, vid);
+    let hinweise = [];
+    if (!v.rechnung.festgeschrieben) {
+      const f = await vApi(env, null, `/vorgang/${encodeURIComponent(vid)}/festschreiben`, "POST", {});
+      v = f.vorgang; hinweise = f.hinweise || [];
+      // Platzhalter im Text durch die echte Nummer ersetzen
+      mail.betreff = mail.betreff.split(NR_PLATZHALTER).join(v.rechnung.nummer);
+      mail.text = mail.text.split(NR_PLATZHALTER).join(v.rechnung.nummer);
+    }
+    const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "rechnung", ...mail });
+    return { ok: true, meldung: `Rechnung ${v.rechnung.nummer} an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.`, hinweise };
+  }
+  if (art === "erinnerung") {
+    const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "rechnung", zweck: "erinnerung", stufe: Number(body.stufe) || 1, ...mail });
+    return { ok: true, meldung: `Erinnerung an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.` };
+  }
+  if (art === "nachfassen") {
+    const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "angebot", zweck: "nachfassen", ...mail });
+    return { ok: true, meldung: `Nachfrage an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.` };
+  }
+  if (art === "bewertung") {
+    await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "rechnung", zweck: "bewertung", ...mail });
+    return { ok: true, meldung: `Bitte um Bewertung an ${mail.an} gesendet.` };
+  }
+  throw new NutzerFehler("Unbekannte Freigabe.");
+}
+async function anfrageErledigt(env, id, text) {
+  await env.DB.prepare(`UPDATE anfragen SET status='Erledigt', verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=? AND status<>'Gesendet'`)
+    .bind(JSON.stringify([zeitDE(), text]), jetzt(), id).run();
+}
+
+export async function autopilotApi(env, verbinde, pfad, m, body) {
+  if (pfad === "/autopilot" && m === "GET") { await autopilotLauf(env).catch((e) => console.log("Autopilot:", e.message)); return freigabenListe(env); }
+  if (pfad === "/autopilot" && m === "PUT") {
+    const e = await autopilotEinst(env);
+    for (const k of Object.keys(AUTOPILOT_STANDARD)) if (body && k in body) e[k] = !!body[k];
+    await setzeEinst(env, "autopilot", JSON.stringify(e));
+    return { ok: true, einstellungen: e };
+  }
+  if (pfad === "/autopilot/lauf" && m === "POST") return autopilotLauf(env);
+  if (pfad === "/autopilot/ausfuehren" && m === "POST") return ausfuehren(env, verbinde, body || {});
+  return null;
+}
