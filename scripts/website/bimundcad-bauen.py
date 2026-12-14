@@ -292,6 +292,10 @@ seite("index.html", "TGA-Planung, BIM-Daten, Entwässerung | BIM und CAD",
 </div></section>''' +
  cta("Was liegt bei Ihnen auf dem Tisch?", "Pläne, Modell oder Leistungsbeschreibung schicken. Sie bekommen Preis und Liefertermin."), start=True, daten=[FIRMA])
 
+def service_ld(name, typ, url):
+    return {"@context":"https://schema.org","@type":"Service","name":name,"serviceType":typ,"provider":{"@id":"https://bimundcad.de/#firma"},
+            "areaServed":{"@type":"Country","name":"Deutschland"},"url":"https://bimundcad.de/"+url}
+
 # ================= TGA =================
 PH=[("1","Grundlagen"),("2","Vorplanung"),("3","Entwurf"),("4","Genehmigung"),("5","Ausführung"),("6","Vergabe vorb."),("7","Vergabe"),("8","Objektüberw."),("9","Betreuung")]
 phasen_held = '<div><div class="phasen" id="phasen" role="group" aria-label="Leistungsphasen auswählen">' + "".join(f'<button type="button" class="phase" data-lph="{n}" aria-pressed="false"><b>LPH {n}</b><span>{t}</span></button>' for n,t in PH) + '</div><div class="fenster-fuss"><span id="phasen-text">Phasen anklicken, die Sie brauchen</span><span>HOAI § 55</span></div></div>'
@@ -321,7 +325,8 @@ seite("tga-planung.html", "TGA-Planung Heizung, Lüftung, Sanitär | BIM und CAD
 {ablauf(TGA_ABLAUF)}
 <div class="knopfreihe"><a class="knopf" href="kontakt.html?l=tga#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="assets/muster-strangschema.pdf" target="_blank" rel="noopener">Muster Strangschema (PDF)</a></div></div></section>
 <section class="dunkel eng"><div class="wrap">{blattkopf("04","Konditionen","Ohne Überraschungen.")}{spez([KONDITIONEN[0],KONDITIONEN[1],KONDITIONEN[2],("Honorar","Nach HOAI oder pauschal je Leistungsphase.<small>Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</small>")])}</div></section>''' +
- cta("Welche Phasen fehlen Ihnen?", "Pläne und gewünschte Leistungsphasen schicken. Sie bekommen Honorar und Termine.", "Anfrage TGA-Planung", "Planung anfragen", "tga"))
+ cta("Welche Phasen fehlen Ihnen?", "Pläne und gewünschte Leistungsphasen schicken. Sie bekommen Honorar und Termine.", "Anfrage TGA-Planung", "Planung anfragen", "tga"),
+ daten=[service_ld("TGA-Planung Heizung, Lüftung, Sanitär", "Technische Gebäudeausrüstung, Leistungsphasen 1–9 nach HOAI", "tga-planung.html")])
 
 # ================= BIM =================
 BIM_UMFANG = [("Attribute befüllen","Merkmale nach Merkmalliste oder AIA: Hersteller, Typ, Leistung, Wartung, Brandschutz."),
@@ -347,7 +352,8 @@ seite("bim-datenarbeit.html", "BIM-Datenarbeit: Attribute, Positionsnummern | BI
 <section><div class="wrap">{blattkopf("03","Ablauf","So läuft ein Auftrag.","Erst ein Ausschnitt, dann das ganze Modell. So sehen Sie das Ergebnis, bevor die Menge kommt.")}
 {ablauf(BIM_ABLAUF)}
 <div class="knopfreihe"><a class="knopf" href="kontakt.html?l=bim#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="assets/muster-bauteilliste.xlsx" download>Muster-Bauteilliste (XLSX)</a></div></div></section>''' +
- cta("Viele Bauteile, wenig Zeit?", "Schicken Sie einen Modellausschnitt und die Vorgaben. Sie bekommen Aufwand und Termin.", "Anfrage BIM-Datenarbeit", bogen="bim"))
+ cta("Viele Bauteile, wenig Zeit?", "Schicken Sie einen Modellausschnitt und die Vorgaben. Sie bekommen Aufwand und Termin.", "Anfrage BIM-Datenarbeit", bogen="bim"),
+ daten=[service_ld("BIM-Datenarbeit", "Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung in Revit- und IFC-Modellen", "bim-datenarbeit.html")])
 
 ENTW_UNTERLAGEN = [
  ("Lageplan","Grundstücksgrenzen, Gebäude, befestigte Flächen, Höhen. Amtlicher Lageplan oder Lageplan zum Bauantrag."),
