@@ -75,6 +75,8 @@ FAQ = [
      'Grundrisse aller beheizten Geschosse mit Maßen, das Baujahr und was saniert wurde. Für den Heizkörper-Check zusätzlich Typ und Maße der Heizkörper, gerne als Fotos.'),
     ('Wie wird abgerechnet?',
      'Pro Projekt zum Festpreis, den Sie vor Beginn kennen. Für Betriebe mit regelmäßigen Aufträgen gibt es Partnerkonditionen. Keine Mindestmenge, kein Vertrag.'),
+    ('Arbeiten Sie auch für Energieberater?',
+     'Ja, genauso: Sie schicken Ihre Aufnahme, ich rechne. Prüfung, Beratung und Unterschrift bleiben bei Ihnen.'),
     ('Rechnen Sie auch Mehrfamilienhäuser und Neubauten?',
      'Ja. Für größere Objekte gibt es ein eigenes Angebot nach Unterlagen.'),
 ]
