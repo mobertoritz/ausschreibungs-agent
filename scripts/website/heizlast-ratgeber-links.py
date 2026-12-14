@@ -19,6 +19,7 @@ RATGEBER = [
     ('ratgeber-foerderung-waermepumpe-2026.html', 'Förderung 2026'),
     ('ratgeber-gebaeudemodernisierungsgesetz-2026.html', 'Gebäudemodernisierungsgesetz'),
     ('ratgeber-heizlast-neubau.html', 'Heizlast im Neubau'),
+    ('ratgeber-hydraulischer-abgleich-mehrfamilienhaus.html', 'Abgleich im Mehrfamilienhaus'),
 ]
 # weitere eigene Seiten aus dem Repo, die nur in die sitemap kommen
 WEITERE_SEITEN = [('fuer-shk-betriebe.html', 'Für SHK-Betriebe')]
