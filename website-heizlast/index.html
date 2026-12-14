@@ -715,6 +715,7 @@
           <div class="form-group"><label>Sie fragen an als</label>
             <select name="anfrage_als"><option value="">Bitte wählen...</option><option>Eigentümer / Bauherr</option><option>SHK-Fachbetrieb</option><option>Energieberater</option><option>Hausverwaltung</option><option>Planungsbüro</option></select>
           </div>
+          <script>(function(){var m=/[?&]als=([a-z]+)/.exec(location.search),k={shk:'SHK-Fachbetrieb',eb:'Energieberater',hv:'Hausverwaltung'};if(m&&k[m[1]]){var e=document.querySelector('select[name=anfrage_als]');if(e)e.value=k[m[1]];}})();</script>
           <div class="form-group"><label>Nachricht (optional)</label><textarea name="nachricht" placeholder="Weitere Informationen..."></textarea></div>
           <div class="form-group">
             <label>Unterlagen hochladen</label>

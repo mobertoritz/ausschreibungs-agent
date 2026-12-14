@@ -174,7 +174,7 @@ def seite():
   <div class="cta-box">
     <h3>Ein Projekt zum Testen</h3>
     <p>Schicken Sie das nächste Haus, das auf dem Tisch liegt. Sie bekommen den Festpreis vorab und sehen am Ergebnis, ob es passt.</p>
-    <div class="knoepfe"><a href="{mailto()}" class="btn-orange">Unterlagen per E-Mail →</a><a href="index.html#kontakt" class="btn-zweit">Über das Formular</a></div>
+    <div class="knoepfe"><a href="{mailto()}" class="btn-orange">Unterlagen per E-Mail →</a><a href="index.html?als=shk#kontakt" class="btn-zweit">Über das Formular</a></div>
   </div>
 </div>
 
