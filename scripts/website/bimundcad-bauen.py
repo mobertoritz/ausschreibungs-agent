@@ -347,6 +347,11 @@ ENTW_FAQ = [
  ("Wer unterschreibt den Antrag?","Bauherr und, je nach Kommune, der Entwurfsverfasser. Sie bekommen alles unterschriftsreif mit den Formularen der Kommune."),
  ("Geht das auch ohne Kanalanschluss?","Ja. Dann mit Versickerung, Rückhaltung oder Kleinkläranlage und den Nachweisen dazu."),
  ("Arbeiten Sie nur in NRW?","Nein. Bearbeitung digital, für jede Kommune mit deren Satzung und Formularen. Büro in Wermelskirchen.")]
+ENTW_SERVICE_LD = {"@context":"https://schema.org","@type":"Service","name":"Entwässerungsgesuch erstellen",
+ "serviceType":"Entwässerungsantrag mit Bemessung und Überflutungsnachweis nach DIN 1986-100","provider":{"@id":"https://bimundcad.de/#firma"},
+ "areaServed":{"@type":"Country","name":"Deutschland"},"url":"https://bimundcad.de/entwaesserungsgesuche.html",
+ "offers":[{"@type":"Offer","name":"Einfamilienhaus","priceCurrency":"EUR","priceSpecification":{"@type":"PriceSpecification","minPrice":750,"priceCurrency":"EUR"}},
+           {"@type":"Offer","name":"Mehrfamilienhaus","priceCurrency":"EUR","priceSpecification":{"@type":"PriceSpecification","minPrice":1000,"priceCurrency":"EUR"}}]}
 ENTW_FAQ_LD = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in ENTW_FAQ]}
 
 # ================= ENTWAESSERUNG =================
@@ -370,7 +375,7 @@ seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM
 <div class="knopfreihe"><a class="knopf" href="kontakt.html?l=entw#anfragebogen">Anfragebogen öffnen</a></div></div></section>
 <section class="grau"><div class="wrap">{blattkopf("04","Fragen","Kurz beantwortet.")}
 {spez([(l, f"<b>{q}</b><small>{a}</small>") for l, (q, a) in zip(ENTW_FAQ_LABEL, ENTW_FAQ)])}</div></section>''' +
- cta("Antrag fällig?", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"), daten=[ENTW_FAQ_LD])
+ cta("Antrag fällig?", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"), daten=[ENTW_SERVICE_LD, ENTW_FAQ_LD])
 
 # ================= ZUSAMMENARBEIT =================
 PAKETE = [("#e5484d","Paket A","TGA-Fachplanung",["HLS und Entwässerung","LPH 1–9 oder einzelne Phasen","als Subplaner Ihres Büros"]),
