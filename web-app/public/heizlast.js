@@ -374,12 +374,13 @@ async function hlAgentEinstellungen() {
 const hlId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
 // --- Speichern (verzögert) ---
-function hlSpeichern(sofort) { clearTimeout(HL.t); HL.ungespeichert = true; $("#hl-gesp") && ($("#hl-gesp").textContent = "…"); HL.t = setTimeout(hlSpeichernJetzt, sofort ? 10 : 900); }
+function hlSpeichern(sofort) { clearTimeout(HL.t); HL.ungespeichert = true; HL.aenderung = (HL.aenderung || 0) + 1; $("#hl-gesp") && ($("#hl-gesp").textContent = "…"); HL.t = setTimeout(hlSpeichernJetzt, sofort ? 10 : 900); }
 async function hlSpeichernJetzt() {
   clearTimeout(HL.t);
   const p = HL.p; if (!p) return;
+  const stand = HL.aenderung;
   await speichere("/heizlast/" + encodeURIComponent(p.id), "PUT", { name: p.name, kunde: p.kunde, adresse: p.adresse, status: p.status, daten: p.daten });
-  HL.ungespeichert = false;
+  if (HL.aenderung === stand) HL.ungespeichert = false; // während des Speicherns neu geändert: Flag bleibt, Timer speichert gleich nach
   const g = $("#hl-gesp"); if (g) { g.textContent = "gespeichert"; setTimeout(() => g.textContent = "", 1500); }
 }
 async function hlLoeschen() {

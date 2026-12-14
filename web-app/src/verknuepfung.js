@@ -155,12 +155,17 @@ export async function heizlastAusAnfrage(env, anfrageId) {
 export async function bezahlteHeizlastAbschliessen(env) {
   try {
     await heizlastZuVorgang(env, { id: "", anfrage_id: "" }).catch(() => {}); // Spalte vorgang_id sicherstellen
-    const ids = (await env.DB.prepare(`SELECT h.id FROM heizlast_projekte h
+    const zeilen = (await env.DB.prepare(`SELECT h.id, h.daten FROM heizlast_projekte h
         JOIN vorgaenge v ON v.id = h.vorgang_id JOIN buchungen b ON b.id = v.buchung_id
-        WHERE h.status = 'Geliefert' AND b.status = 'bezahlt'`).all()).results.map((r) => r.id);
-    if (!ids.length) return 0;
+        WHERE h.status = 'Geliefert' AND b.status = 'bezahlt'`).all()).results;
+    if (!zeilen.length) return 0;
     const t = new Date().toISOString();
-    await env.DB.batch(ids.map((id) => env.DB.prepare("UPDATE heizlast_projekte SET status='Abgeschlossen', geaendert=? WHERE id=?").bind(t, id)));
-    return ids.length;
+    await env.DB.batch(zeilen.map((z) => {
+      let d = {}; try { d = JSON.parse(z.daten || "{}") || {}; } catch { /* leer */ }
+      d.agent = d.agent || { phase: "unterlagen_fehlen", fehlt: [], log: [] };
+      (d.agent.log = d.agent.log || []).push([zeitDE(), "Rechnung bezahlt, Projekt abgeschlossen"]); // im Projektverlauf sichtbar
+      return env.DB.prepare("UPDATE heizlast_projekte SET status='Abgeschlossen', daten=?, geaendert=? WHERE id=?").bind(JSON.stringify(d), t, z.id);
+    }));
+    return zeilen.length;
   } catch { return 0; }
 }

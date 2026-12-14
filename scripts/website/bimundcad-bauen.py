@@ -165,7 +165,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
     nav = "".join(f'<li><a href="{d}"{" aria-current=\"page\"" if d==datei else ""}>{n}</a></li>' for d,n in MENUE)
     nav += '<li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li>'
     kopf_extra = '<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js">' if start else ''
-    skripte = '<script src="assets/js/site.js?v=5" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
+    skripte = '<script src="assets/js/site.js?v=6" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
     html = f'''<!DOCTYPE html>
 <html lang="de" class="ohne-js">
 <head>

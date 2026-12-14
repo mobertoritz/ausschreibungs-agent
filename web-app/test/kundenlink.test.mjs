@@ -158,5 +158,7 @@ test("Bezahlt schließt das verknüpfte Heizlast-Projekt (nur wenn geliefert)", 
   assert.equal(await bezahlteHeizlastAbschliessen(env), 1);
   const st = Object.fromEntries((await env.DB.prepare("SELECT id, status FROM heizlast_projekte").all()).results.map((r) => [r.id, r.status]));
   assert.deepEqual(st, { h1: "Abgeschlossen", h2: "Geliefert", h3: "Berechnet" });
+  const d1 = JSON.parse((await env.DB.prepare("SELECT daten FROM heizlast_projekte WHERE id='h1'").first()).daten);
+  assert.match(d1.agent.log.at(-1)[1], /Rechnung bezahlt/);
   assert.equal(await bezahlteHeizlastAbschliessen(env), 0);
 });
