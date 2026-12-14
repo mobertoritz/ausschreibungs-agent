@@ -161,15 +161,16 @@ function fgZeigen(id) { FG.offen = id; geheZu("freigaben"); }
     const alt = inhalt;
     inhalt = function () { if (S.reiter === "freigaben") return freigaben($("#inhalt")); return alt(); };
   }
-  if (typeof K_GRUPPE !== "undefined" && !K_GRUPPE["Heute zu tun"].includes("Freigaben")) K_GRUPPE["Heute zu tun"].unshift("Freigaben");
-  if (typeof K_IMMER !== "undefined") K_IMMER.add("Freigaben");
+  if (typeof K_GRUPPE !== "undefined" && !K_GRUPPE["Heute zu tun"].some((t) => /^Freigaben/.test(t))) { K_GRUPPE["Heute zu tun"].unshift("Freigaben"); if (typeof K_IMMER !== "undefined") K_IMMER.add("Freigaben"); }
   if (typeof heuteGeschaeft === "function") {
     const altG = heuteGeschaeft;
     heuteGeschaeft = function () {
       const r = altG();
       if (FG.daten) {
+        // Hat app.js schon eine eigene Kachel „Freigaben warten“ (CRM-Umbau), keine zweite zeigen
+        const eigene = typeof K_GRUPPE !== "undefined" && K_GRUPPE["Heute zu tun"].includes("Freigaben warten");
         const l = FG.daten.schritte, geld = l.filter((s) => ["rechnung", "erinnerung"].includes(s.art)).reduce((n, s) => n + (s.betrag || 0), 0);
-        r.kacheln.unshift(["Freigaben", l.length ? `${l.length}${geld ? " · " + euro(geld) : ""}` : 0, "", l.length > 0, "freigaben",
+        if (!eigene) r.kacheln.unshift(["Freigaben", l.length ? `${l.length}${geld ? " · " + euro(geld) : ""}` : 0, "", l.length > 0, "freigaben",
           `title="${esc(l.slice(0, 6).map((s) => s.titel + ": " + s.kunde).join(" · ") || "Nichts freizugeben")}"`]);
         if (l.length) r.bereiche.unshift([`Freigaben (alles vorbereitet, nur noch freigeben)`, l.map((s) => ({ fg: s })), "fg"]);
       }
