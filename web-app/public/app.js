@@ -274,7 +274,7 @@ function render() {
       ${UNTEN.map(([k, t, ic]) => `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${i[ic] || ""}<span>${t}</span>${zahl(k)}</button>`).join("")}
       <button id="mehr-reiter" class="${UNTEN.some(([k]) => k === S.reiter) ? "" : "an"}">${i.mehrfach || "☰"}<span>${UNTEN.some(([k]) => k === S.reiter) ? "Mehr" : esc(REITER_NAME[S.reiter] || "Mehr")}</span>${REITER.some(([, l]) => l.some(([k]) => !UNTEN.some(([u]) => u === k) && zahl(k))) ? '<span class="punkt"></span>' : ""}</button>
     </nav>
-    ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "projekte", "heizlast", "nachfassen", "kennzahlen", "kontakte"].includes(S.reiter) ? "" : `
+    ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "projekte", "heizlast", "nachfassen", "kennzahlen", "kontakte", "freigaben"].includes(S.reiter) ? "" : `
     <div class="filter">
       <input type="search" id="suche" placeholder="Liste filtern …" value="${esc(S.suche)}">
       ${S.reiter === "auftraege" ? `<select id="ansicht">${ANSICHTEN.map((a) => `<option ${a === S.ansicht ? "selected" : ""}>${a}</option>`).join("")}</select>

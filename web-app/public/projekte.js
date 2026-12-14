@@ -39,10 +39,13 @@ function pjErsetzen(v) {
   // Die Verknüpfung zum Heizlast-Projekt kommt nur mit der Liste; beim Ersetzen nicht verlieren
   if (i >= 0 && !v.heizlast_id && PJ.liste[i].heizlast_id) v.heizlast_id = PJ.liste[i].heizlast_id;
   if (i >= 0) PJ.liste[i] = v; else PJ.liste.unshift(v);
+  // Freigaben (nächster Schritt) im Hintergrund auffrischen
+  if (typeof FG !== "undefined" && FG.daten && !FG.laeuft) { FG.laeuft = true; freigabenLaden().then(() => { FG.laeuft = false; if (S.reiter === "projekte" && PJ.aktuell === v.id) pjDetail(); }); }
 }
 
 async function projekte(el) {
   if (!PJ.liste) { el.innerHTML = `<p class="laden">Lade Projekte …</p>`; await projekteLaden(); }
+  if (typeof FG !== "undefined" && !FG.daten && !FG.laeuft) { FG.laeuft = true; freigabenLaden().then(() => { FG.laeuft = false; if (S.reiter === "projekte") pjDetail(); }); }
   const e = PJ.einst || { absender: {} };
   const fehlt = [!e.absender.steuernummer && "Steuernummer", !e.absender.iban && "IBAN"].filter(Boolean);
   const nachSeite = PJ.liste.filter((v) => PJ.seite === "Alle" || v.marke === PJ.seite);
@@ -122,6 +125,11 @@ function pjDetail() {
     ${v.marke === "heizlast" ? `<div class="knoepfe pj-hl">${v.heizlast_id
       ? `<button class="btn haupt" id="pj-hl-oeffnen">🔥 Heizlast öffnen</button><span class="meta">Raumweise Berechnung zu diesem Projekt</span>`
       : `<button class="btn" id="pj-hl-anlegen">🔥 Heizlast-Projekt anlegen</button><span class="meta">${beauftragt ? "" : "passiert sonst automatisch bei „Kunde hat zugesagt“"}</span>`}</div>` : ""}
+    ${(() => { // Autopilot: nächster Schritt zu diesem Projekt (public/freigaben.js)
+      const n = typeof fgFuerVorgang === "function" && fgFuerVorgang(v.id);
+      return n ? `<div class="pj-naechster"><span>👉 <b>Nächster Schritt:</b> ${esc(n.titel)}${n.betrag ? " · " + pjEur(n.betrag) : ""}${(n.fehlt || []).length ? ` <span class="chip rot">fehlt: ${esc(n.fehlt.join(", "))}</span>` : ""}</span>
+        <button class="btn klein haupt" id="pj-fg" data-fg="${esc(n.id)}">In Freigaben ansehen</button></div>` : "";
+    })()}
     <div class="pj-schritte">${schritt(1, "Angebot", !!a.gesendet_am || beauftragt, !beauftragt)}${schritt(2, "Auftrag", beauftragt, beauftragt && !fest)}${schritt(3, "Rechnung", fest, false)}</div>
 
     ${(() => {
@@ -326,6 +334,7 @@ function pjBinden(el, v) {
   const neu = async (r) => { if (r && r.vorgang) pjErsetzen(r.vorgang); projekte($("#inhalt")); };
   const put = async (felder) => { const r = await speichere("/vorgang/" + id, "PUT", felder); pjErsetzen(r.vorgang); return r.vorgang; };
   const zu = $("#zurueck"); if (zu) zu.onclick = () => history.back();
+  const fg = $("#pj-fg"); if (fg) fg.onclick = () => fgZeigen(fg.dataset.fg);
   $("#pj-titel").onchange = async (e) => { await put({ titel: e.target.value }); projekte($("#inhalt")); };
   el.querySelectorAll("[data-k]").forEach((i) => i.onchange = async () => {
     const x = await put({ kunde: { [i.dataset.k]: i.value.trim() } });
