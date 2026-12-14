@@ -106,6 +106,36 @@ function akqPlan() {
   return { warm, anrufe, briefeShk, briefeBuero, neu, woche };
 }
 
+// Firma hinter einem Treffer: Gewinner (Zuschlag) oder Auftraggeber (Stellenanzeige)
+const akqFirma = (d) => String(d.gewinner || d.auftraggeber || "").split(";")[0].trim();
+const akqBueroDa = (name) => typeof bueroId === "function" && (S.bueros || []).some((b) => b.id === bueroId(name));
+const AKQ_LEISTUNG = { entwaesserung: "Entwässerung", heizlast: "Heizlast", bim: "BIM" };
+// Gewinner/Auftraggeber als Büro anlegen (mit Bezug auf den Treffer) und gleich öffnen; Brief dann mit einem Klick im Büro
+async function akqAlsBuero(d) {
+  const name = akqFirma(d);
+  if (!name) return;
+  if (!akqBueroDa(name)) {
+    const bezug = d.art === "Zuschlag" ? `Sie haben den Zuschlag für „${String(d.titel || "").slice(0, 120)}“ erhalten.` : `Sie suchen derzeit Unterstützung („${String(d.titel || "").slice(0, 100)}“).`;
+    await speichere("/bueros", "POST", { bueros: [{ name, ort: [d.plz, d.ort].filter(Boolean).join(" "), leistung: AKQ_LEISTUNG[d.fachgebiet] || "", bezug,
+      herkunft: { id: d.id, titel: d.titel, auftraggeber: d.auftraggeber, fachgebiet: d.fachgebiet } }] });
+    if (typeof laden === "function") await laden();
+    toast(`${name} als Büro angelegt. Adresse aus dem Impressum ergänzen, dann Brief.`, 4500);
+  }
+  zeigeBuero(bueroId(name));
+}
+// Wochen-Gebiet für diese Woche planen (wie „Nächste Woche planen“ im Reiter Karte, aber für die laufende Woche)
+async function akqWochePlanen() {
+  if (typeof kaVorschlag !== "function") return "Karte nicht geladen.";
+  kaGebieteLaden();
+  if (!S.heimat) return "Bitte zuerst deine PLZ in den Einstellungen eintragen.";
+  const neu = kaVorschlag(KA.proWoche || 2);
+  if (!neu.length) return "Alle Gebiete sind schon geplant oder erledigt.";
+  const kw = kaKw();
+  for (const k of neu) KA.gebiete[k] = { ...(KA.gebiete[k] || {}), status: "In Arbeit", kw };
+  await kaSpeichern();
+  return `Diese Woche: PLZ ${neu.join(", ")}.`;
+}
+
 // --- Darstellung ---
 function akqRing(wert, ziel) {
   const r = 52, u = 2 * Math.PI * r, q = Math.min(1, wert / ziel);
@@ -162,7 +192,7 @@ async function akquise(el) {
   const schritte = [
     [!!S.heimat, "Deine Postleitzahl eintragen", "Damit Entfernungen, Umkreis und der Lead-Score stimmen.", "akq-e-plz", "Einstellungen"],
     [shkListe.length > 0, "Betriebe in deiner Nähe holen", "Heizungsbauer aus OpenStreetMap im Umkreis übernehmen (ein Klick, kostenlos).", "akq-e-finden", "Betriebe finden"],
-    [gebiete.length > 0, "Wochen-Gebiet festlegen", "Deutschland Stück für Stück: Diese Woche sind diese PLZ-Gebiete dran.", "akq-e-karte", "Karte"],
+    [gebiete.length > 0, "Wochen-Gebiet festlegen", "Deutschland Stück für Stück: Diese Woche sind diese PLZ-Gebiete dran.", "akq-e-karte", "Diese Woche planen"],
     [akt.length > 0, "Ersten Anrufblock machen", "Die App gibt dir die besten Betriebe der Reihe nach, du trägst nur das Ergebnis ein.", "akq-e-start", "Anrufblock starten"],
   ];
   const ersteSchritte = schritte.every(([ok]) => ok) || akt.length > 20 ? "" : `<div class="karte akq-erste"><h3>So startest du mit der Akquise</h3>
@@ -216,7 +246,8 @@ async function akquise(el) {
           plan.briefeShk.length ? `<button class="btn klein" id="akq-briefe2">Drucken</button>` : "",
           "Keine Briefe fällig.")}
         ${schritt(4, "Neue Auftraggeber vom Agenten", plan.neu.length,
-          plan.neu.slice(0, 6).map((d) => zeile({ typ: "treffer", id: d.id, name: d.gewinner || d.auftraggeber, meta: `${d.art}${d.ort ? " · " + d.ort : ""} · ${d.titel || ""}`.slice(0, 140) })).join("")
+          plan.neu.slice(0, 6).map((d) => { const n = akqFirma(d), da = akqBueroDa(n); return zeile({ typ: "treffer", id: d.id, name: n, meta: `${d.art}${d.ort ? " · " + d.ort : ""} · ${d.titel || ""}`.slice(0, 140) },
+            `<button class="btn klein ${da ? "" : "haupt"}" data-stop="1" data-firma="${esc(d.id)}">${da ? "Büro öffnen" : "＋ Als Büro"}</button>`); }).join("")
           + (plan.neu.length > 6 ? `<div class="meta">… und ${plan.neu.length - 6} weitere unter Aufträge</div>` : ""),
           "", "Keine ungelesenen Zuschläge oder Stellenanzeigen. Der Agent liefert Mo–Fr morgens neue.")}
       </div>
@@ -227,8 +258,8 @@ async function akquise(el) {
           ${gebiete.length ? `<div class="akq-gebiete">${gebiete.map((g) => `<span class="chip blau">PLZ ${g}…</span>`).join("")}</div>
             <p class="meta">${gShk.length} SHK-Betriebe (${gOffen} noch neu) · ${gBuero.length} Planungsbüros</p>
             ${gShk.length ? "" : `<p class="meta">In diesem Gebiet sind noch keine Betriebe: im Reiter SHK-Partner „Betriebe finden“.</p>`}`
-          : `<p class="meta">Für diese Woche ist kein Gebiet geplant. Betriebe im Wochen-Gebiet bekommen +12 Punkte im Lead-Score.</p>`}
-          <button class="btn klein" id="akq-karte">${gebiete.length ? "Karte öffnen" : "Gebiet planen"}</button>
+          : `<p class="meta">Für diese Woche ist kein Gebiet geplant. „Diese Woche planen“ nimmt die nächsten offenen PLZ-Gebiete ab deinem Standort. Betriebe darin bekommen +12 Punkte im Lead-Score.</p>`}
+          <div class="knoepfe">${gebiete.length ? "" : `<button class="btn klein haupt" id="akq-planen">Diese Woche planen</button>`}<button class="btn klein" id="akq-karte">Karte öffnen</button></div>
         </div>
         <div class="karte akq-box">
           <h3>Diese Woche</h3>
@@ -259,6 +290,13 @@ async function akquise(el) {
   for (const id of ["#akq-briefe", "#akq-briefe2"]) if ($(id)) $(id).onclick = () => shkSerie(plan.briefeShk);
   if ($("#akq-finden")) $("#akq-finden").onclick = () => { geheZu("shk"); setTimeout(() => typeof shkQuellen === "function" && shkQuellen(), 50); };
   $("#akq-karte").onclick = () => geheZu("karte");
+  if ($("#akq-planen")) $("#akq-planen").onclick = async () => { const t = await akqWochePlanen(); if (t) toast(t, 4000); akquise(el); };
+  if ($("#akq-e-karte")) $("#akq-e-karte").onclick = async () => { const t = await akqWochePlanen(); if (t) toast(t, 4000); akquise(el); };
+  el.querySelectorAll("[data-firma]").forEach((x) => x.onclick = async () => {
+    const d = (S.treffer || []).find((t) => t.id === x.dataset.firma); if (!d) return;
+    x.disabled = true;
+    try { await akqAlsBuero(d); } catch (e) { x.disabled = false; toast("Fehler: " + e.message); }
+  });
   $("#akq-ziel").onchange = async (e) => {
     const n = Math.max(1, Math.min(100, parseInt(e.target.value, 10) || AKQ_ZIEL_STANDARD));
     S.einst.akq_tagesziel = String(n);
@@ -273,7 +311,6 @@ async function akquise(el) {
   });
   if ($("#akq-e-plz")) $("#akq-e-plz").onclick = () => typeof einstellungen === "function" ? einstellungen() : toast("Menü ⋮ → Einstellungen → Standort-PLZ");
   if ($("#akq-e-finden")) $("#akq-e-finden").onclick = () => { geheZu("shk"); setTimeout(() => typeof shkQuellen === "function" && shkQuellen(), 50); };
-  if ($("#akq-e-karte")) $("#akq-e-karte").onclick = () => geheZu("karte");
   if ($("#akq-e-start")) $("#akq-e-start").onclick = starte;
   el.querySelectorAll(".akq-balken").forEach((x) => x.onclick = () => { SHK.status = x.dataset.s; geheZu("shk"); });
   el.querySelectorAll(".akq-zeile").forEach((z) => z.onclick = (e) => {
@@ -300,6 +337,37 @@ function akqBadge() {
   const n = akqProTag(akqAktivitaeten(SHK.liste, S.bueros || []))[akqTag(heute())] || 0;
   const rest = akqZiel() - n;
   if (rest > 0 && SHK.liste.length) k.insertAdjacentHTML("beforeend", `<span class="zahl blau">${rest}</span>`);
+}
+
+// --- Reiter Büros aufwerten: Status-Trichter mit Zahlen, Filter „Wiedervorlage fällig“, Hilfe bei leerer Liste ---
+function akqBuerosAufwerten(el) {
+  if (!el || typeof BUERO_STATUS === "undefined") return;
+  const alle = S.bueros || [], h = heute();
+  const zahl = (st) => alle.filter((b) => b.status === st).length;
+  const wv = alle.filter((b) => b.wv_d && b.wv_d <= h && b.status !== "Kein Interesse / Sperre").length;
+  const knoepfe = el.querySelector(".knoepfe");
+  if (!knoepfe) return;
+  const leiste = document.createElement("div");
+  leiste.className = "shk-trichter akq-btrichter";
+  const reihe = BUERO_STATUS.filter((st) => st !== "Kein Interesse / Sperre");
+  leiste.innerHTML = `<button class="chip ${S.bStatus === "Alle" ? "blau" : ""}" data-s="Alle">Alle ${alle.length}</button>`
+    + reihe.map((st) => `<button class="chip ${S.bStatus === st ? "blau" : BUERO_AKTIV.has(st) && zahl(st) ? "gruen" : ""}" data-s="${esc(st)}">${esc(st)} ${zahl(st)}</button>`).join("<span class='shk-pfeil'>›</span>")
+    + (wv ? `<button class="chip ${S.bStatus === "WV fällig" ? "blau" : "rot"}" data-s="WV fällig">Wiedervorlage fällig ${wv}</button>` : "")
+    + (zahl("Kein Interesse / Sperre") ? `<button class="chip ${S.bStatus === "Kein Interesse / Sperre" ? "blau" : ""}" data-s="Kein Interesse / Sperre">Gesperrt ${zahl("Kein Interesse / Sperre")}</button>` : "");
+  knoepfe.after(leiste);
+  leiste.querySelectorAll("[data-s]").forEach((x) => x.onclick = () => { S.bStatus = x.dataset.s; S.grenze = 60; render(); });
+  if (!alle.length) {
+    const l = $("#bliste", el);
+    if (l) l.innerHTML = `<div class="karte akq-box akq-erste"><h3>Noch keine Planungsbüros</h3>
+      <div class="akq-e"><span class="akq-haken"></span><div><b>Liste importieren</b><div class="meta">CSV mit Name, Straße, PLZ/Ort (z. B. die Büroliste NRW aus den Projektdateien, Ordner kaltakquise).</div></div><button class="btn klein" id="akq-bcsv">CSV importieren</button></div>
+      <div class="akq-e"><span class="akq-haken"></span><div><b>Gewinner aus Zuschlägen übernehmen</b><div class="meta">In „Akquise heute“ unter „Neue Auftraggeber vom Agenten“ mit einem Klick als Büro anlegen.</div></div><button class="btn klein" id="akq-bakq">Akquise heute</button></div>
+      <div class="akq-e"><span class="akq-haken"></span><div><b>Einzeln anlegen</b><div class="meta">Büro aus Empfehlung, Messe oder Website.</div></div><button class="btn klein" id="akq-bneu">＋ Büro</button></div></div>`;
+    if ($("#akq-bcsv")) $("#akq-bcsv").onclick = () => { const f = $("#bcsv"); if (f) f.click(); };
+    if ($("#akq-bakq")) $("#akq-bakq").onclick = () => geheZu("akquise");
+    if ($("#akq-bneu")) $("#akq-bneu").onclick = () => typeof bueroNeu === "function" && bueroNeu();
+  } else if (S.bStatus === "WV fällig") {
+    const m = $("#bliste .meta", el); if (m) m.textContent = m.textContent.replace("Büros", "Büros mit fälliger Wiedervorlage");
+  }
 }
 
 // --- In die App einhängen (ohne app.js zu ändern) ---
@@ -378,7 +446,22 @@ function akqBadge() {
   if (akq && !akq[1].some(([k]) => k === "akquise")) akq[1].unshift(["akquise", "Akquise heute", "ziel"]);
   REITER_NAME.akquise = "Akquise heute";
   const altInhalt = inhalt, altRender = render;
-  inhalt = function () { if (S.reiter === "akquise") return akquise($("#inhalt")); return altInhalt(); };
+  inhalt = function () {
+    if (S.reiter === "akquise") return akquise($("#inhalt"));
+    const r = altInhalt();
+    if (S.reiter === "bueros") akqBuerosAufwerten($("#inhalt"));
+    return r;
+  };
+  // Büro-Filter „WV fällig“ (das Auswahlfeld oben kennt nur echte Status)
+  if (typeof gefilterteBueros === "function") {
+    const altFilter = gefilterteBueros;
+    gefilterteBueros = function () {
+      if (S.bStatus !== "WV fällig") return altFilter();
+      S.bStatus = "Alle";
+      try { return altFilter().filter((b) => b.wv_d && b.wv_d <= heute() && b.status !== "Kein Interesse / Sperre").sort((a, b) => a.wv_d - b.wv_d); }
+      finally { S.bStatus = "WV fällig"; }
+    };
+  }
   render = function () {
     const i = window.ICON;
     if (i && !i.ziel) i.ziel = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>';

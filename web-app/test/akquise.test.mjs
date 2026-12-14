@@ -26,7 +26,7 @@ function laden(einst = {}) {
     const $ = () => null; const esc = (t) => String(t ?? "");
   ` + fs.readFileSync(new URL("../public/shk.js", import.meta.url), "utf8")
     + fs.readFileSync(new URL("../public/akquise.js", import.meta.url), "utf8") + `
-    globalThis.T = { akqZeit, akqAktivitaeten, akqProTag, akqSerie, akqStatistik, akqBesteZeit, akqPlan, shkScore, shkAnrufQueue, SHK, S, REITER };`, ctx);
+    globalThis.T = { akqFirma, akqZeit, akqAktivitaeten, akqProTag, akqSerie, akqStatistik, akqBesteZeit, akqPlan, shkScore, shkAnrufQueue, SHK, S, REITER };`, ctx);
   return ctx.T;
 }
 
@@ -113,4 +113,11 @@ test("Reiter wird oben in „Akquise“ eingehängt", () => {
   const akq = T.REITER.find(([g]) => g === "Akquise")[1];
   assert.equal(akq[0][0], "akquise");
   assert.ok(akq.some(([k]) => k === "shk"));
+});
+
+test("Firma hinter einem Treffer: erster Gewinner, sonst Auftraggeber", () => {
+  const T = laden();
+  assert.equal(T.akqFirma({ gewinner: "Büro A GmbH; Büro B", auftraggeber: "Stadt X" }), "Büro A GmbH");
+  assert.equal(T.akqFirma({ auftraggeber: "Planer Y" }), "Planer Y");
+  assert.equal(T.akqFirma({}), "");
 });
