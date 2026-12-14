@@ -11,7 +11,7 @@
 // =====================================================================
 "use strict";
 
-const SHK = { liste: null, vorlagen: {}, kond: {}, aktuell: null, status: "Alle", art: "Alle" };
+const SHK = { liste: null, vorlagen: {}, kond: {}, aktuell: null, status: "Alle", art: "Alle", sort: (typeof localStorage !== "undefined" && localStorage.getItem("shk_sort")) || "Beste zuerst" };
 const SHK_STATUS = ["Neu", "Angerufen", "Brief geplant", "Brief 1 geschickt", "Brief 2 geschickt", "Gespräch", "Probeprojekt", "Partner", "Später", "Kein Interesse / Sperre"];
 const SHK_TRICHTER = ["Neu", "Angerufen", "Brief 1 geschickt", "Brief 2 geschickt", "Gespräch", "Probeprojekt", "Partner"];
 const SHK_AKTIV = new Set(["Gespräch", "Probeprojekt", "Partner"]);
@@ -77,6 +77,34 @@ function shkAbleiten(b) {
   b.km = S.heimat && g && g.lat != null ? km(S.heimat, [g.lat, g.lon]) : null;
   b.wv_d = datum(b.wiedervorlage);
 }
+// Wochen-Gebiete aus dem Reiter Karte (zweistellige PLZ), die diese Woche dran sind
+function shkWochenGebiete() {
+  if (typeof KA === "undefined" || typeof kaGebieteLaden !== "function") return new Set();
+  try { kaGebieteLaden(); } catch { return new Set(); }
+  const kw = kaKw();
+  return new Set(Object.entries(KA.gebiete || {}).filter(([, g]) => g.kw === kw && g.status !== "Erledigt" && g.status !== "Später").map(([k]) => k));
+}
+// Lead-Score 0–100 (wie „Lead Scoring“ in Pipedrive/HubSpot): Wen rufe ich zuerst an?
+// Warm (Interesse, vereinbarter Rückruf) > passt fachlich (Wärmepumpe) > nah > Wochen-Gebiet > erreichbar. Nicht-Erreichen senkt den Wert.
+function shkScore(b, woche = shkWochenGebiete()) {
+  if (b.status === "Kein Interesse / Sperre") return { punkte: 0, gruende: ["gesperrt"] };
+  let p = 35; const g = [];
+  const plus = (n, t) => { p += n; if (t) g.push((n > 0 ? "+" : "") + n + " " + t); };
+  if (b.einwand === "Interesse" || b.status === "Gespräch") plus(30, "hat Interesse");
+  else if (b.status === "Angerufen" && b.wv_d && b.wv_d <= heute()) plus(25, "Rückruf vereinbart");
+  else if (b.status === "Brief 1 geschickt" || b.status === "Brief 2 geschickt") plus(8, "kennt den Brief");
+  if (/w(ä|ae)rmepumpe|\bwp\b|heizung|energie|solar/i.test([b.schwerpunkt, b.name, b.notiz].join(" "))) plus(12, "Heizung/Wärmepumpe");
+  if (b.km != null) plus(b.km <= 15 ? 18 : b.km <= 30 ? 12 : b.km <= 60 ? 5 : 0, b.km <= 60 ? b.km + " km" : "");
+  if (b.plz && woche.has(b.plz.slice(0, 2))) plus(12, "Wochen-Gebiet");
+  if (!b.telefon) plus(-25, "keine Telefonnummer");
+  if (b.web) plus(4, "");
+  if (parseInt(b.mitarbeiter, 10) >= 5) plus(5, "größerer Betrieb");
+  const n = shkVersuche(b);
+  if (n) plus(-7 * n, n + "× nicht erreicht");
+  if (b.art === "Großhandel / Hersteller") plus(-10, "Großhandel");
+  return { punkte: Math.max(1, Math.min(100, Math.round(p))), gruende: g };
+}
+const shkScoreFarbe = (n) => (n >= 70 ? "gruen" : n >= 50 ? "blau" : "");
 const shkWvZahl = () => (SHK.liste || []).filter((b) => b.wv_d && b.wv_d <= heute() && b.status !== "Kein Interesse / Sperre").length;
 
 async function shkLaden() {
@@ -91,11 +119,16 @@ async function shkLaden() {
 }
 
 function shkGefiltert() {
+  const woche = shkWochenGebiete();
+  for (const b of SHK.liste || []) b.score = shkScore(b, woche).punkte;
   const q = S.suche.toLowerCase().split(/\s+/).filter(Boolean);
   return (SHK.liste || []).filter((b) => (SHK.status === "Alle" || (SHK.status === "WV fällig" ? b.wv_d && b.wv_d <= heute() : b.status === SHK.status))
     && (SHK.art === "Alle" || b.art === SHK.art) && passtRegion(b)
     && (!q.length || q.every((w) => [b.name, b.ort, b.plz, b.schwerpunkt, b.notiz, b.einwand, b.art].join(" ").toLowerCase().includes(w))))
-    .sort((a, b) => (a.plz || "99999").localeCompare(b.plz || "99999") || a.name.localeCompare(b.name));
+    .sort(SHK.sort === "PLZ" ? (a, b) => (a.plz || "99999").localeCompare(b.plz || "99999") || a.name.localeCompare(b.name)
+      : SHK.sort === "Entfernung" ? (a, b) => (a.km ?? 9999) - (b.km ?? 9999) || a.name.localeCompare(b.name)
+      : SHK.sort === "Name" ? (a, b) => a.name.localeCompare(b.name)
+      : (a, b) => b.score - a.score || (a.km ?? 9999) - (b.km ?? 9999));
 }
 
 async function shk(el) {
@@ -107,22 +140,26 @@ async function shk(el) {
   const alle = SHK.liste, liste = shkGefiltert();
   const zahl = (s) => alle.filter((b) => b.status === s).length;
   const wv = shkWvZahl();
+  const anrufbar = shkAnrufQueue(liste).length;
   el.innerHTML = `<div class="knoepfe">
-      <button class="btn haupt" id="sanruf">📞 Anrufliste</button>
-      <button class="btn" id="sneu">＋ Betrieb</button>
-      <label class="btn">CSV importieren<input type="file" id="scsv" accept=".csv,text/csv" hidden></label>
-      <button class="btn" id="sserie">Briefe für diese Liste</button>
-      <button class="btn" id="sblatt">Partner-Infoblatt</button>
+      <button class="btn haupt" id="sanruf">📞 Anrufliste${anrufbar ? ` <span class="shk-zahl">${anrufbar}</span>` : ""}</button>
+      <button class="btn" id="sserie">✉ Briefe für diese Liste</button>
       <button class="btn" id="squellen">Betriebe finden</button>
-      <button class="btn" id="seinwand">„Mach ich selber“ – Antworten</button>
-      <button class="btn" id="seinst">Vorlagen und Preise</button>
+      <button class="btn" id="sneu">＋ Betrieb</button>
+      <details class="shk-mehr"><summary class="btn">Mehr ▾</summary><div class="shk-mehr-liste">
+        <button class="btn" id="seinwand">„Mach ich selber“ – Antworten</button>
+        <button class="btn" id="sblatt">Partner-Infoblatt drucken</button>
+        <label class="btn">CSV importieren<input type="file" id="scsv" accept=".csv,text/csv" hidden></label>
+        <button class="btn" id="seinst">Vorlagen und Preise</button>
+      </div></details>
     </div>
     <div class="shk-trichter">
       <button class="chip ${SHK.status === "Alle" ? "blau" : ""}" data-s="Alle">Alle ${alle.length}</button>
       ${SHK_TRICHTER.map((s) => `<button class="chip ${SHK.status === s ? "blau" : SHK_AKTIV.has(s) && zahl(s) ? "gruen" : ""}" data-s="${s}">${s} ${zahl(s)}</button>`).join("<span class='shk-pfeil'>›</span>")}
       ${wv ? `<button class="chip rot" data-s="WV fällig">Wiedervorlage fällig ${wv}</button>` : ""}
-      <select id="sart"><option>Alle</option>${SHK_ARTEN.map((a) => `<option ${a === SHK.art ? "selected" : ""}>${a}</option>`).join("")}</select>
-      <select id="sstatus"><option>Alle</option>${SHK_STATUS.map((a) => `<option ${a === SHK.status ? "selected" : ""}>${a}</option>`).join("")}</select>
+      <label class="shk-wahl">Art <select id="sart"><option>Alle</option>${SHK_ARTEN.map((a) => `<option ${a === SHK.art ? "selected" : ""}>${a}</option>`).join("")}</select></label>
+      <label class="shk-wahl">Status <select id="sstatus"><option>Alle</option>${SHK_STATUS.map((a) => `<option ${a === SHK.status ? "selected" : ""}>${a}</option>`).join("")}</select></label>
+      <label class="shk-wahl">Sortieren <select id="ssort">${["Beste zuerst", "Entfernung", "PLZ", "Name"].map((a) => `<option ${a === SHK.sort ? "selected" : ""}>${a}</option>`).join("")}</select></label>
     </div>
     <p class="hinweis">Erstkontakt per Brief oder kurzem Anruf (nur bei Firmen, sachlich, bei Nein sofort aussortieren). Mails erst, wenn der Betrieb am Telefon ja gesagt hat. Nicht „Heizlast machen“ verkaufen, sondern Entlastung, wenn es sich staut. Ziel ist ein erstes Probeprojekt.</p>
     <div class="zwei"><div class="liste" id="sliste"></div><div class="detail karte ${SHK.aktuell ? "" : "leer"}" id="sdetail"></div></div>`;
@@ -130,7 +167,7 @@ async function shk(el) {
     <div class="eintrag ${b.id === SHK.aktuell ? "an" : ""} ${b.wv_d && b.wv_d <= heute() ? "dringend" : ""} ${b.status === "Kein Interesse / Sperre" ? "erledigt" : ""} ${SHK_AKTIV.has(b.status) ? "projekt" : ""}" data-id="${esc(b.id)}">
       <div class="t">${esc(b.name)}</div>
       <div class="meta">${esc([b.plz, b.ortname].filter(Boolean).join(" "))}${b.km != null ? ` · ${b.km} km` : ""}${b.schwerpunkt ? " · " + esc(b.schwerpunkt) : ""}</div>
-      <div class="chips">${b.art !== "SHK-Betrieb" ? `<span class="chip blau">${esc(b.art)}</span>` : ""}<span class="chip ${SHK_AKTIV.has(b.status) ? "gruen" : ""}">${esc(b.status)}</span>
+      <div class="chips">${b.status !== "Kein Interesse / Sperre" ? `<span class="chip ${shkScoreFarbe(b.score)}" title="Lead-Score: wie lohnend ein Anruf gerade ist">★ ${b.score}</span>` : ""}${b.art !== "SHK-Betrieb" ? `<span class="chip blau">${esc(b.art)}</span>` : ""}<span class="chip ${SHK_AKTIV.has(b.status) ? "gruen" : ""}">${esc(b.status)}</span>
         ${b.projekte ? `<span class="chip gruen">${b.projekte} Projekt${b.projekte > 1 ? "e" : ""}</span>` : ""}${b.einwand ? `<span class="chip">${esc(b.einwand)}</span>` : ""}
         ${b.wv_d ? `<span class="chip ${b.wv_d <= heute() ? "rot" : ""}">WV ${de(b.wv_d)}</span>` : ""}</div>
     </div>`).join("") + (liste.length > S.grenze ? `<div class="mehr"><button class="btn" id="smehr">Weitere anzeigen</button></div>` : "");
@@ -141,6 +178,7 @@ async function shk(el) {
   el.querySelectorAll(".shk-trichter [data-s]").forEach((x) => x.onclick = () => { SHK.status = x.dataset.s; S.grenze = 60; shk(el); });
   $("#sart").onchange = (e) => { SHK.art = e.target.value; shk(el); };
   $("#sstatus").onchange = (e) => { SHK.status = e.target.value; shk(el); };
+  $("#ssort").onchange = (e) => { SHK.sort = e.target.value; localStorage.setItem("shk_sort", SHK.sort); shk(el); };
   if ($("#smehr")) $("#smehr").onclick = () => { S.grenze += 60; shk(el); };
   $("#sanruf").onclick = () => shkAnrufliste(liste);
   $("#sneu").onclick = shkNeu;
@@ -150,9 +188,14 @@ async function shk(el) {
   $("#squellen").onclick = shkQuellen;
   $("#seinwand").onclick = () => shkEinwaende(null);
   $("#seinst").onclick = shkEinstellungen;
+  el.querySelectorAll(".shk-mehr-liste .btn").forEach((x) => x.addEventListener("click", () => { x.closest("details").open = false; }));
   shkDetail();
 }
-const shkNeuZeichnen = () => { if (S.reiter === "shk") shk($("#inhalt")); shkBadge(); };
+const shkNeuZeichnen = () => {
+  if (S.reiter === "shk") shk($("#inhalt"));
+  else if (S.reiter === "akquise" && typeof akquise === "function") akquise($("#inhalt"));
+  shkBadge();
+};
 
 const SHK_FELDER_UI = [["name", "Name"], ["ansprechpartner", "Ansprechpartner (Inhaber/Meister)"], ["strasse", "Straße"], ["ort", "PLZ und Ort"],
   ["telefon", "Telefon"], ["web", "Website"], ["mail", "E-Mail (erst nach Rückmeldung nutzen)"], ["mitarbeiter", "Größe (Mitarbeiter, geschätzt)"],
@@ -166,6 +209,7 @@ function shkDetail() {
   el.innerHTML = `<button class="btn klein zurueck" id="szurueck">← Zurück zur Liste</button>
     <h2>${esc(b.name)}</h2>
     <p class="hinweis">Nächster Schritt: ${esc(shkNaechster(b))}</p>
+    ${(() => { const sc = shkScore(b); return b.status === "Kein Interesse / Sperre" ? "" : `<p class="meta"><span class="chip ${shkScoreFarbe(sc.punkte)}">★ ${sc.punkte}</span> ${esc(sc.gruende.join(" · ") || "Grundwert")}</p>`; })()}
     <div class="knoepfe">
       ${Object.keys(SHK.vorlagen).map((n) => `<button class="btn ${n === brief ? "haupt" : ""} sbrief" data-v="${esc(n)}">✉ ${esc(n)}</button>`).join("")}
       <button class="btn" id="smail">Mail nach Kontakt</button>
@@ -357,8 +401,9 @@ function shkSerie(liste) {
 // --- Anrufliste: der Reihe nach anrufen, Ergebnis mit einem Klick festhalten ---
 const SHK_NICHT_ANRUFEN = new Set(["Kein Interesse / Sperre", "Partner", "Probeprojekt", "Später"]);
 function shkAnrufQueue(liste) {
+  const woche = shkWochenGebiete();
   return liste.filter((b) => b.telefon && !SHK_NICHT_ANRUFEN.has(b.status) && (!b.wv_d || b.wv_d <= heute()))
-    .sort((a, b) => (a.km ?? 9999) - (b.km ?? 9999) || (a.plz || "").localeCompare(b.plz || "") || a.name.localeCompare(b.name));
+    .map((b) => [b, shkScore(b, woche).punkte]).sort((x, y) => y[1] - x[1] || (x[0].km ?? 9999) - (y[0].km ?? 9999) || x[0].name.localeCompare(y[0].name)).map(([b]) => b);
 }
 function shkWerktag(n) { const d = plusTage(n); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return d; }
 const shkVersuche = (b) => (b.verlauf || []).filter((v) => String(v[1]).startsWith("Anruf: nicht erreicht")).length;
@@ -389,7 +434,9 @@ function shkAnrufliste(liste) {
         $("#aende", d).onclick = () => d.remove(); return;
       }
       const b = q[i], n = shkVersuche(b);
-      el.innerHTML = `<div class="meta">Anruf ${i + 1} von ${q.length}${b.km != null ? ` · ${b.km} km` : ""}</div>
+      const tag = typeof akqHeuteZahl === "function" ? akqHeuteZahl() : null;
+      el.innerHTML = `<div class="shk-fort"><i style="width:${Math.round((i / q.length) * 100)}%"></i></div>
+        <div class="meta">Anruf ${i + 1} von ${q.length}${b.km != null ? ` · ${b.km} km` : ""}${tag ? ` · heute ${tag[0]} von ${tag[1]} Kontakten${tag[0] >= tag[1] ? " ✓" : ""}` : ""}</div>
         <h2 style="margin:4px 0">${esc(b.name)}</h2>
         <div class="meta">${esc([b.strasse, [b.plz, b.ortname].filter(Boolean).join(" ")].filter(Boolean).join(", "))}${b.schwerpunkt ? " · " + esc(b.schwerpunkt) : ""}${b.status !== "Neu" ? " · " + esc(b.status) : ""}${n ? ` · ${n}× nicht erreicht` : ""}</div>
         <div class="knoepfe" style="margin:10px 0">
@@ -400,6 +447,7 @@ function shkAnrufliste(liste) {
 Kurze Frage: Wer rechnet das bei Ihnen? Sie berechnen die Heizlast Ihrem Kunden wie gewohnt, ich rechne sie für ${esc(SHK.kond.basis || "")} pro Haus, die Differenz bleibt bei Ihnen.
 → Bei Interesse: „Darf ich Ihnen die Infos per Mail schicken? An welche Adresse?“
 → Bei Nein: bedanken, aussortieren, nicht wieder anrufen.</div></details>
+        <details><summary class="meta">Einwand-Hilfe („Mach ich selber“ …)</summary>${SHK_EINWAENDE.slice(0, 6).map(([t, a]) => `<div class="box" style="margin-top:6px"><b>${esc(t)}</b>\n${esc(a)}</div>`).join("")}</details>
         ${(b.verlauf || []).length > 1 ? `<div class="meta" style="margin:6px 0">${b.verlauf.slice(-3).reverse().map((v) => esc(v[0] + "  " + v[1])).join("<br>")}</div>` : ""}
         <div class="reihe"><div class="feld"><label>Ansprechpartner</label><input id="aap" value="${esc(b.ansprechpartner || "")}"></div>
           <div class="feld"><label>E-Mail (wenn ja gesagt)</label><input id="amail" type="email" value="${esc(b.mail || "")}"></div></div>
@@ -411,6 +459,7 @@ Kurze Frage: Wer rechnet das bei Ihnen? Sie berechnen die Heizlast Ihrem Kunden 
           <button class="btn" data-e="spaeter">Später (6 Mon.)</button>
           <button class="btn" data-e="kein">✕ Kein Interesse</button>
         </div>
+        <div class="meta" style="margin:-2px 0 6px">Tasten: 1 interessiert · 2 nachhaken · 3 nicht erreicht · 4 später · 5 kein Interesse · → überspringen</div>
         <div class="knoepfe"><button class="btn klein" id="azur" ${i ? "" : "disabled"}>← Vorheriger</button><button class="btn klein" id="aweiter">Überspringen →</button><button class="btn klein" id="azu">Pause</button></div>
         <div class="gespeichert" id="agesp"></div>`;
       if ($("#aweb", d)) $("#aweb", d).onclick = () => oeffnen(/^https?:/.test(b.web) ? b.web : "https://" + b.web);
@@ -431,6 +480,15 @@ Kurze Frage: Wer rechnet das bei Ihnen? Sie berechnen die Heizlast Ihrem Kunden 
       });
     };
     zeige();
+    // Tastatur wie bei einem Power-Dialer: Ergebnis mit einer Taste (nicht beim Tippen in Feldern)
+    const tasten = (e) => {
+      if (!d.isConnected) return document.removeEventListener("keydown", tasten);
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+      const art = { 1: "interessiert", 2: "nachhaken", 3: "nicht", 4: "spaeter", 5: "kein" }[e.key];
+      const k = art ? $(`#anruf [data-e="${art}"]`, d) : e.key === "ArrowRight" ? $("#aweiter", d) : e.key === "ArrowLeft" ? $("#azur", d) : null;
+      if (k && !k.disabled) { e.preventDefault(); k.click(); }
+    };
+    document.addEventListener("keydown", tasten);
   });
 }
 
@@ -591,9 +649,20 @@ function shkBadge() {
   const st = document.createElement("style");
   st.textContent = `.shk-trichter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
     .shk-trichter .chip { cursor: pointer; font-size: 13px; padding: 3px 10px; }
-    .shk-trichter select { width: auto; flex: 0 0 auto; margin-left: auto; padding: 4px 8px; border: 1px solid var(--rand); border-radius: 8px; background: var(--weiss); color: inherit; }
-    .shk-trichter select + select { margin-left: 0; }
-    .shk-pfeil { color: var(--grau); }`;
+    .shk-trichter select { width: auto; flex: 0 0 auto; padding: 4px 8px; border: 1px solid var(--rand); border-radius: 8px; background: var(--weiss); color: inherit; }
+    .shk-pfeil { color: var(--grau); }
+    .shk-trichter .shk-wahl { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text2); }
+    .shk-trichter .shk-wahl:first-of-type { margin-left: auto; }
+    .shk-trichter .shk-wahl select { margin-left: 0; }
+    .shk-fort { height: 4px; border-radius: 2px; background: var(--flaeche2); margin: -4px 0 10px; overflow: hidden; }
+    .shk-fort i { display: block; height: 100%; background: var(--akzent); transition: width .3s; }
+    .shk-zahl { background: rgba(255,255,255,.25); border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: 2px; }
+    .shk-mehr { position: relative; display: inline-block; }
+    .shk-mehr > summary { list-style: none; cursor: pointer; }
+    .shk-mehr > summary::-webkit-details-marker { display: none; }
+    .shk-mehr-liste { position: absolute; z-index: 15; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px;
+      background: var(--weiss); border: 1px solid var(--rand); border-radius: 10px; box-shadow: var(--schatten-gross); min-width: 240px; }
+    .shk-mehr-liste .btn { text-align: left; justify-content: flex-start; }`;
   document.head.appendChild(st);
   const akquise = REITER.find(([g]) => g === "Akquise");
   if (akquise && !akquise[1].some(([k]) => k === "shk")) {
