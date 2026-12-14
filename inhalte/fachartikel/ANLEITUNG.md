@@ -41,7 +41,7 @@ aktuellem Anlass.
 
 ## Datei
 - Neue Datei `inhalte/fachartikel/JJJJ-MM-TT-kurzer-slug.md` (Datum = Erscheinungstag, Slug klein, ohne Umlaute).
-- Kopfbereich wie in den vorhandenen Artikeln: titel, beschreibung (ein Satz, max. 160 Zeichen),
+- Kopfbereich wie in den vorhandenen Artikeln: titel, optional seo_titel (max. 60 Zeichen, für Google, wenn der titel länger ist), beschreibung (ein Satz, max. 160 Zeichen),
   datum, thema (ein Wort: Recht, Förderung, Heizlast, BIM, Entwässerung, Normen, Honorar, Markt),
   quellen (Liste „Name (Datum) | URL“).
 - Danach bauen: `rm website-bimundcad/*.html && python3 scripts/website/bimundcad-bauen.py website-bimundcad`

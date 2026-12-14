@@ -6,7 +6,7 @@ Aufruf: python3 heizlast-ratgeber-links.py <ordner_vom_server> <zielordner> <rep
 - Seiten ohne canonical (Rechner, Wärmepumpen, Energieausweis ...) bekommen einen canonical auf ihre eigene Adresse.
 - sitemap.xml bekommt die Ratgeber-Seiten dazu.
 - Veralteter GEG-2024-Hinweis (Absatz + FAQ) wird durch den Stand nach Gebäudemodernisierungsgesetz ersetzt.
-Wiederholbar: Seiten, die den Block schon haben, bleiben unverändert. Dateien aus dem Repo-Ordner werden nicht angefasst.
+Wiederholbar: Seiten mit Block bekommen nur neu dazugekommene Ratgeber ergänzt. Dateien aus dem Repo-Ordner werden nicht angefasst.
 """
 import glob, os, re, sys
 from datetime import date
@@ -19,7 +19,10 @@ RATGEBER = [
     ('ratgeber-foerderung-waermepumpe-2026.html', 'Förderung 2026'),
     ('ratgeber-gebaeudemodernisierungsgesetz-2026.html', 'Gebäudemodernisierungsgesetz'),
     ('ratgeber-heizlast-neubau.html', 'Heizlast im Neubau'),
+    ('ratgeber-hydraulischer-abgleich-mehrfamilienhaus.html', 'Abgleich im Mehrfamilienhaus'),
 ]
+# weitere eigene Seiten aus dem Repo, die nur in die sitemap kommen
+WEITERE_SEITEN = [('fuer-shk-betriebe.html', 'Für SHK-Betriebe')]
 MARKE = '<!-- ratgeber-links -->'
 BLOCK = (MARKE + '\n  <div class="section">\n    <h2>Ratgeber zur <em>Heizlast</em></h2>\n'
          '    <p>Hintergründe zu Berechnung, Wärmepumpe, Förderung und Gesetz, unabhängig vom Standort.</p>\n'
@@ -67,7 +70,15 @@ for pfad in sorted(glob.glob(os.path.join(quelle, 'heizlastberechnung-*.html')))
     s = FAQ_ALT.sub(faq_neu, s)
     if s != vorher:
         n_geg += 1
+    s = s.replace('src="logo.png"', 'src="logo-klein.png"')  # 1,1 MB Logo durch 45 KB Fassung ersetzen (Original bleibt auf dem Server)
     if MARKE in s:
+        # Block schon da: später dazugekommene Ratgeber in die vorhandene Linkzeile ergänzen
+        i = s.find('<div class="region-links">', s.find(MARKE))
+        j = s.find('</div>', i) if i >= 0 else -1
+        fehlt = [(d, t) for d, t in RATGEBER if f'href="{d}"' not in s[i:j]] if j > 0 else []
+        if fehlt:
+            s = s[:j] + ''.join(f'<a href="{d}" class="region-link">{t}</a>' for d, t in fehlt) + s[j:]
+            n_stadt += 1
         if s != vorher:
             open(os.path.join(ziel, d), 'w', encoding='utf-8', newline='').write(s)
         continue
@@ -96,7 +107,7 @@ sm = os.path.join(quelle, 'sitemap.xml')
 if os.path.exists(sm):
     s = open(sm, encoding='utf-8').read()
     neu = ''.join(f'<url><loc>{BASIS}{d}</loc><lastmod>{date.today().isoformat()}</lastmod></url>\n'
-                  for d, _ in RATGEBER if f'{BASIS}{d}<' not in s)
+                  for d, _ in RATGEBER + WEITERE_SEITEN if f'{BASIS}{d}<' not in s)
     if neu:
         s = s.replace('</urlset>', neu + '</urlset>')
         open(os.path.join(ziel, 'sitemap.xml'), 'w', encoding='utf-8').write(s)

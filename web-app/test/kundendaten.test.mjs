@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { kundenAngaben, dateiLinks, fremdeLinks, formularFelder, eigenerText } from "../src/kundendaten.js";
 
 test("Formspree-Formular: Name, Telefon, Gebäudetyp", () => {
-  const t = "vorname: Erika\nnachname: Musterfrau\nemail: erika@example.org\ntelefon: 0171 2345678\ngebaeudetyp: Doppelhaushälfte\nnachricht: Wir wohnen in der Lindenstraße 12a, 42897 Remscheid. Baujahr 1972.";
+  const t = "vorname: Erika\nnachname: Musterfrau\nemail: erika@example.org\ntelefon: 0171 2345678\ngebaeudetyp: Doppelhaushälfte\nanfrage_als: SHK-Fachbetrieb\nnachricht: Wir wohnen in der Lindenstraße 12a, 42897 Remscheid. Baujahr 1972.";
   const g = kundenAngaben(t);
   assert.equal(g.name, "Erika Musterfrau");
   assert.equal(g.telefon, "0171 2345678");
   assert.equal(g.gebaeudetyp, "Doppelhaushälfte");
+  assert.equal(g.anfrage_als, "SHK-Fachbetrieb");
   assert.equal(g.adresse, "Lindenstraße 12a, 42897 Remscheid");
 });
 

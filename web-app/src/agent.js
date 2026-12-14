@@ -209,7 +209,7 @@ export async function kundendatenUebernehmen(env, pid) {
   }
   const ag = p.daten.agent;
   ag.angaben = ag.angaben || {};
-  for (const k of ["telefon", "strasse", "gebaeudetyp", "plz", "ort"]) if (g[k] && !ag.angaben[k]) ag.angaben[k] = g[k];
+  for (const k of ["telefon", "strasse", "gebaeudetyp", "anfrage_als", "plz", "ort"]) if (g[k] && !ag.angaben[k]) ag.angaben[k] = g[k];
   const neuLinks = [...links].filter((l) => !(ag.links || []).includes(l));
   if (neuLinks.length) { ag.links = [...links]; log(p, `Kunde hat Download-Links geschickt (bitte selbst laden und in den Drive-Ordner legen): ${neuLinks.join(" ")}`); }
   const felder = {};
@@ -655,7 +655,7 @@ export async function agentApi(env, verbinde, pfad, m, body) {
     const mails = (await env.DB.prepare(`SELECT id, eingang, von_mail, von_name, betreff, status, gesendet_am, entwurf_betreff
         FROM anfragen WHERE projekt_id=? ORDER BY eingang`).bind(pid).all()).results;
     const anhaenge = (await env.DB.prepare("SELECT name, typ, groesse, status, fehler FROM agent_anhaenge WHERE projekt_id=? ORDER BY angelegt").bind(pid).all()).results;
-    return { agent: p.daten.agent, phase_text: PHASEN[p.daten.agent.phase] || "", kunde_mail: p.kunde_mail || "", mails, anhaenge,
+    return { agent: p.daten.agent, phase_text: PHASEN[p.daten.agent.phase] || "", kunde_mail: p.kunde_mail || "", status: p.status || "", mails, anhaenge,
       entwurf: await ergebnisEntwurf(env, p), postfach_ok: postfachEingerichtet(env, "heizlast") };
   }
   // Ohne Mail geliefert (z. B. aus dem eigenen Mailprogramm gesendet oder persönlich übergeben)

@@ -543,3 +543,45 @@ section.artikel{padding:88px 0 110px}
 #menue-schalter:focus-visible~.menue-knopf{outline:2px solid #5fd3c4;outline-offset:2px}
 /* Laptop mit niedriger Fensterhöhe: Modellinfo würde die Knöpfe überdecken */
 @media (max-height:820px){.modellinfo{display:none}}
+
+/* Anfragebogen (kontakt.html) */
+.ohne-js .nur-js{display:none}
+.bogen{border-top:1px solid var(--tusche);display:grid;gap:0}
+.b-zeile{border:0;border-bottom:1px solid var(--strich);margin:0;padding:20px 0;min-width:0}
+.b-zeile legend,.bogen label>span,.b-label{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--grau);padding:0;margin:0 0 10px;display:block}
+.b-zeile legend{float:left;width:200px;margin:0}
+.b-zeile legend+div{margin-left:232px}
+.b-wahl,.b-haken{display:flex;flex-wrap:wrap;gap:8px}
+.b-wahl label,.b-haken label{cursor:pointer}
+.b-wahl input,.b-haken input{position:absolute;opacity:0;width:1px;height:1px}
+.b-wahl label>span,.b-haken label>span{font-family:var(--sans);font-size:.95rem;letter-spacing:0;text-transform:none;color:var(--tusche);margin:0;display:inline-block;padding:9px 14px;border:1px solid var(--strich);border-radius:2px;background:var(--weiss);transition:background .15s,border-color .15s,color .15s}
+.b-haken label>span{font-size:.88rem;padding:7px 12px}
+.b-wahl input:checked+span{background:var(--tusche);border-color:var(--tusche);color:#fff}
+.b-haken input:checked+span{border-color:var(--teal);background:rgba(13,110,99,.08);color:var(--teal)}
+.b-haken input:checked+span:before{content:"✓ ";font-weight:700}
+.b-wahl input:focus-visible+span,.b-haken input:focus-visible+span{outline:2px solid var(--teal);outline-offset:2px}
+.b-felder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.b-felder .b-breit{grid-column:1/-1}
+.bogen input:not([type=radio]):not([type=checkbox]),.bogen textarea{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;color:var(--tusche);background:transparent;border:0;border-bottom:1px solid var(--tusche);padding:8px 0;border-radius:0}
+.bogen input:focus,.bogen textarea:focus{outline:0;border-bottom:2px solid var(--teal);padding-bottom:7px}
+.bogen textarea{resize:vertical;min-height:72px}
+.b-aus{padding:26px 0 0}
+.b-aus pre{font-family:var(--mono);font-size:.82rem;line-height:1.6;white-space:pre-wrap;background:var(--tusche);color:#dfe6f0;padding:22px 24px;margin:0 0 18px;border-left:3px solid var(--cyan);max-height:360px;overflow:auto}
+.b-knoepfe{display:flex;flex-wrap:wrap;gap:12px}
+.b-knoepfe button{cursor:pointer;font-family:inherit}
+.b-klein{color:var(--grau);font-size:.88rem;margin:14px 0 0}
+@media(max-width:900px){.b-zeile legend{float:none;width:auto;margin:0 0 10px}.b-zeile legend+div{margin-left:0}.b-felder{grid-template-columns:1fr}}
+
+/* Handy: lange Wörter im Seitenkopf trennen statt abschneiden, Tabellen nicht breiter als der Bildschirm */
+.held h1,.recht h1,.recht h2{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+.held p{overflow-wrap:break-word}
+.grafik{max-width:100%;overflow-x:auto}
+@media(max-width:600px){.datentab{font-size:.68rem}.datentab th,.datentab td{padding:8px 6px}.datentab th{font-size:.62rem}.knopfreihe .knopf{min-width:0}}
+/* Handy: Anfrage-Knopf im Kopf neben dem Menü */
+.kopf-anfrage{display:none}
+@media(max-width:1020px){
+ .kopf-anfrage{display:inline-block;margin-left:auto;margin-right:8px;background:var(--tusche);color:#fff;font-size:.82rem;font-weight:600;padding:8px 14px;border-radius:2px;text-decoration:none}
+ body.start header.kopf .kopf-anfrage{background:var(--cyan);color:var(--tusche)}
+}
+/* Handy: Fußzeilen-Links groß genug zum Tippen */
+@media(max-width:900px){.fuss-unten nav{display:flex;flex-wrap:wrap;gap:4px 18px}.rechtlink{display:inline-block;padding:10px 0}}

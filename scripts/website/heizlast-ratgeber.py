@@ -50,6 +50,7 @@ def artikel(**a):
 artikel(
     datei='ratgeber-heizlastberechnung-din-en-12831.html',
     titel='Heizlastberechnung nach DIN EN 12831: Ablauf, Unterlagen, Ergebnis',
+    seo='Heizlastberechnung DIN EN 12831: Ablauf und Unterlagen',
     h1='Heizlastberechnung nach DIN EN 12831:<br/><em>so läuft sie ab</em>',
     kurz='Heizlastberechnung DIN EN 12831',
     beschreibung='Was eine Heizlastberechnung nach DIN EN 12831-1 ist, welche Unterlagen nötig sind, wie raumweise gerechnet wird und was im Ergebnis steht. Erklärt vom Planer.',
@@ -94,6 +95,7 @@ artikel(
 artikel(
     datei='ratgeber-waermepumpe-altbau-heizlast.html',
     titel='Wärmepumpe im Altbau: Erst die Heizlast, dann das Gerät',
+    seo='Wärmepumpe im Altbau: erst die Heizlast, dann das Gerät',
     h1='Wärmepumpe im Altbau:<br/><em>erst die Heizlast</em>',
     kurz='Wärmepumpe im Altbau',
     beschreibung='Ob eine Wärmepumpe im Bestand gut läuft, hängt an Heizlast, Heizflächen und Vorlauftemperatur. Welche Fragen vor dem Kauf zu klären sind und welche Unterlagen helfen.',
@@ -130,6 +132,7 @@ artikel(
 artikel(
     datei='ratgeber-foerderung-waermepumpe-2026.html',
     titel='Förderung Wärmepumpe 2026: KfW-Heizungsförderung (458) im Überblick',
+    seo='Förderung Wärmepumpe 2026: KfW 458 im Überblick',
     h1='Förderung für die Wärmepumpe 2026:<br/><em>KfW 458 im Überblick</em>',
     kurz='Förderung Wärmepumpe 2026',
     beschreibung='Fördersätze, Höchstbeträge und Voraussetzungen der KfW-Heizungsförderung 458 nach Stand der KfW-Seite 2026, mit Links zu den Originalquellen.',
@@ -169,6 +172,7 @@ artikel(
 artikel(
     datei='ratgeber-gebaeudemodernisierungsgesetz-2026.html',
     titel='Gebäudemodernisierungsgesetz 2026 (GModG): Was jetzt für Heizungen gilt',
+    seo='GModG 2026: Was jetzt für Heizungen gilt',
     h1='Gebäudemodernisierungsgesetz 2026:<br/><em>was jetzt für Heizungen gilt</em>',
     kurz='Gebäudemodernisierungsgesetz 2026',
     beschreibung='Seit 29. Juli 2026 ersetzt das Gebäudemodernisierungsgesetz (GModG) das GEG. Die 65-%-Regel ist entfallen, dafür kommt die Biotreppe. Überblick mit Quellen.',
@@ -202,6 +206,7 @@ artikel(
 artikel(
     datei='ratgeber-heizlast-neubau.html',
     titel='Heizlast im Neubau: Warum sie auch bei guter Dämmung zählt',
+    seo='Heizlast im Neubau: warum sie trotz Dämmung zählt',
     h1='Heizlast im Neubau:<br/><em>klein, aber entscheidend</em>',
     kurz='Heizlast im Neubau',
     beschreibung='Im gut gedämmten Neubau ist die Heizlast klein, Lüftung und einzelne Räume werden wichtiger. Worauf es bei Planung und Wärmepumpenauswahl ankommt.',
@@ -229,6 +234,46 @@ artikel(
     verwandt=['ratgeber-heizlastberechnung-din-en-12831.html', 'ratgeber-gebaeudemodernisierungsgesetz-2026.html', 'ratgeber-waermepumpe-altbau-heizlast.html'],
 )
 
+# ---------------------------------------------------------------------------------------------------------------
+artikel(
+    datei='ratgeber-hydraulischer-abgleich-mehrfamilienhaus.html',
+    datum='2026-12-14',
+    titel='Hydraulischer Abgleich im Mehrfamilienhaus: was § 60c GModG verlangt',
+    seo='Hydraulischer Abgleich im MFH: § 60c GModG',
+    h1='Hydraulischer Abgleich<br/><em>im Mehrfamilienhaus</em>',
+    kurz='Abgleich im Mehrfamilienhaus',
+    beschreibung='Ab sechs Wohnungen schreibt § 60c GModG nach dem Heizungseinbau den hydraulischen Abgleich vor, mit raumweiser Heizlast nach DIN EN 12831-1. Was dazugehört.',
+    kategorie='Mehrfamilienhaus',
+    lesezeit=5,
+    lead='Wird in einem Gebäude mit mindestens sechs Wohnungen eine Heizung eingebaut, muss die Anlage danach hydraulisch abgeglichen werden. Das Gesetz sagt auch, was dazugehört, und am Anfang steht die raumweise Heizlast.',
+    inhalt=[
+        ('h2', 'Wen die Pflicht trifft'),
+        ('p', '<strong>§ 60c des Gebäudemodernisierungsgesetzes (GModG)</strong> gilt für wassergeführte Heizungen in Gebäuden mit <strong>mindestens sechs Wohnungen</strong> oder sonstigen selbständigen Nutzungseinheiten. Der Abgleich ist durchzuführen, nachdem ein Wärmeerzeuger eingebaut oder aufgestellt und in Betrieb genommen wurde. Die Regel stammt aus dem GEG und wurde in das GModG übernommen.'),
+        ('h2', 'Was zum Abgleich gehört'),
+        ('ul', ['eine <strong>raumweise Heizlastberechnung</strong> nach DIN EN 12831-1 mit DIN/TS 12831-1',
+                'eine Prüfung und, wo nötig, Optimierung der Heizflächen, damit die Vorlauftemperatur möglichst niedrig sein kann',
+                'die Anpassung der Vorlauftemperaturregelung']),
+        ('p', 'Gerechnet wird nach <strong>Verfahren B</strong> der ZVSHK-Fachregel „Optimierung von Heizungsanlagen im Bestand“ oder einem gleichwertigen Verfahren. Ein Abgleich nach Schätzwerten (Verfahren A) reicht hier nicht.'),
+        ('h2', 'Was dokumentiert werden muss'),
+        ('p', 'Die Bestätigung des Abgleichs ist schriftlich festzuhalten und dem Verantwortlichen für das Gebäude zu übergeben. Hinein gehören unter anderem die Einstellwerte, die Gebäudeheizlast, die Leistung des Wärmeerzeugers, die raumweise Heizlastberechnung, die Auslegungstemperatur, die Einstellungen der Regelung und der Vordruck des Ausdehnungsgefäßes. Mieter können die Bestätigung verlangen.'),
+        ('h2', 'Warum die raumweise Heizlast im Mehrfamilienhaus aufwendig ist'),
+        ('p', 'In einem Haus mit sechs Wohnungen kommen schnell 30 bis 50 Räume zusammen, jeder mit eigenen Außenflächen, Fenstern und Nachbarräumen. Eckwohnungen und Wohnungen unter dem Dach haben deutlich höhere Raumheizlasten als innenliegende. Genau diese Unterschiede sollen die Ventileinstellungen ausgleichen. Deshalb lohnt es, die Berechnung sauber aufzubauen, bevor der Heizungsbauer die Ventile einstellt.'),
+        ('h2', 'Was wir dafür brauchen'),
+        ('ul', ['Grundrisse aller Geschosse, bei gleichen Etagen reicht ein Regelgeschoss mit Hinweis',
+                'Baujahr und Sanierungsstand von Fenstern, Fassade, Dach und Kellerdecke',
+                'eine Liste oder Fotos der Heizkörper je Raum (Typ, Höhe, Breite, Bautiefe)',
+                'Angaben zum Wärmeerzeuger und zur geplanten Vorlauftemperatur']),
+        ('p', 'Sie bekommen die raumweise Heizlast, den Heizkörper-Check bei der neuen Vorlauftemperatur und die Volumenströme und Voreinstellwerte für den Abgleich nach Verfahren B. Die Bestätigung gibt der Fachbetrieb ab, der die Anlage einstellt.'),
+    ],
+    faq=[
+        ('Ab wie vielen Wohnungen gilt § 60c GModG?', 'Ab sechs Wohnungen oder sonstigen selbständigen Nutzungseinheiten in einem Gebäude mit wassergeführter Heizung.'),
+        ('Reicht ein Abgleich nach Verfahren A?', 'Nein. § 60c verlangt eine raumweise Heizlastberechnung und verweist auf Verfahren B der ZVSHK-Fachregel oder ein gleichwertiges Verfahren.'),
+        ('Wer bestätigt den Abgleich?', 'Der Fachbetrieb, der die Anlage einstellt. Die Berechnung liefert die Grundlage, die Bestätigung wird schriftlich an den Verantwortlichen für das Gebäude übergeben.'),
+    ],
+    quellen=[('§ 60c GModG: Hydraulischer Abgleich und weitere Maßnahmen zur Heizungsoptimierung (buzer.de)', 'https://www.buzer.de/60c_GModG.htm'), Q_BAK, Q_DIN],
+    verwandt=['ratgeber-heizlastberechnung-din-en-12831.html', 'ratgeber-gebaeudemodernisierungsgesetz-2026.html', 'hydraulischer-abgleich.html'],
+)
+
 TITEL = {a['datei']: a['kurz'] for a in ARTIKEL}
 TITEL.update({'hydraulischer-abgleich.html': 'Hydraulischer Abgleich (Rechner)', 'blog-geg-reform-2026.html': 'GEG Reform 2026 (Mai)',
               'heizflaechen-auslegung.html': 'Heizflächen-Auslegung', 'heizlast-rechner.html': 'Heizlast-Rechner'})
@@ -249,12 +294,22 @@ def block(typ, wert):
     raise ValueError(typ)
 
 
+MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
+
+
+def datum_de(d):
+    j, m, t = d.split('-')
+    return f'{int(t)}. {MONATE[int(m) - 1]} {j}'
+
+
 def seite(a):
     url = BASIS + a['datei']
     t = html.escape(a['titel'])
+    _s = a.get('seo') or a['titel']  # kurzer Seitentitel für Google (max. 60 Zeichen), H1 bleibt lang
+    seo_t = html.escape(_s + ' | Heizlast-Profi.de' if len(_s) <= 41 else _s)
     ld = [
         {'@context': 'https://schema.org', '@type': 'Article', 'headline': a['titel'], 'description': a['beschreibung'],
-         'datePublished': DATUM, 'dateModified': DATUM, 'inLanguage': 'de-DE', 'mainEntityOfPage': url,
+         'datePublished': a.get('datum', DATUM), 'dateModified': a.get('datum', DATUM), 'inLanguage': 'de-DE', 'mainEntityOfPage': url,
          'author': {'@type': 'Person', 'name': AUTOR},
          'publisher': {'@type': 'Organization', 'name': 'Heizlast-Profi.de', 'url': BASIS, 'logo': BASIS + 'logo.png'}},
         {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
@@ -294,7 +349,7 @@ def seite(a):
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>{t} | Heizlast-Profi.de</title>
+  <title>{seo_t}</title>
   <meta name="description" content="{html.escape(a['beschreibung'])}"/>
   <link rel="canonical" href="{url}"/>
   <meta property="og:type" content="article"/>
@@ -311,7 +366,7 @@ def seite(a):
 
 <nav>
   <a href="index.html" class="nav-logo">
-    <img src="logo.png" alt="Heizlast-Profi Logo" width="42" height="42"/>
+    <img src="logo-klein.png" alt="Heizlast-Profi Logo" width="42" height="42"/>
     <div class="nav-logo-text"><span class="nblue">heizlast-</span><span class="ngreen">profi</span><span class="nblue">.de</span></div>
   </a>
   <div class="nav-links">
@@ -327,7 +382,7 @@ def seite(a):
     <div class="post-cat">{html.escape(a['kategorie'])}</div>
     <h1>{a['h1']}</h1>
     <div class="post-meta">
-      <span class="post-date">10. Dezember 2026</span>
+      <span class="post-date">{datum_de(a.get("datum", DATUM))}</span>
       <span class="post-author">{AUTOR} · Heizlast-Profi.de</span>
       <span class="post-read">{a['lesezeit']} Min. Lesezeit</span>
     </div>

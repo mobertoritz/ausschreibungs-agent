@@ -118,7 +118,10 @@ def bauen(ziel, seite, held, cta, quelle="inhalte/fachartikel", heute=None):
         if weitere:
             weiter_html = '<div class="artikel-weitere"><h2>Weitere Fachartikel</h2><ul class="artikel-liste">' + "".join(
                 f'<li><a href="{b["datei"]}"><span class="mono">{datum_lang(b["datum"])}{" · " + html.escape(b.get("thema","")) if b.get("thema") else ""}</span><b>{html.escape(b["titel"])}</b></a></li>' for b in weitere) + "</ul></div>"
-        seite(a["datei"], f'{html.escape(a["titel"])} | BIM und CAD', html.escape(a["beschreibung"], quote=True),
+        # Titel für Google/Browser-Tab: optional kürzer (seo_titel), Marke nur, wenn es unter ca. 60 Zeichen bleibt
+        kurz = a.get("seo_titel") or a["titel"]
+        tab = f"{kurz} | BIM und CAD" if len(kurz) <= 46 else kurz
+        seite(a["datei"], html.escape(tab), html.escape(a["beschreibung"], quote=True),
               held("Fachartikel" + (f' · {html.escape(a["thema"])}' if a.get("thema") else ""), html.escape(a["titel"]), html.escape(a["beschreibung"]),
                    felder=[("Datum", datum_lang(a["datum"])), ("Autor", "Moritz Eisbach"), ("Thema", html.escape(a.get("thema", "TGA"))), ("Nr.", f"{len(artikel)-i:03d}")], klein=True) +
               f'''<section class="artikel"><div class="wrap"><article class="artikel-text">
