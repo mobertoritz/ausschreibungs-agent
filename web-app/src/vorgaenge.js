@@ -483,6 +483,9 @@ export async function vorgaengeApi(env, verbinde, pfad, m, body, url) {
       const v = await laden(env, id);
       if (v.rechnung.festgeschrieben) throw new NutzerFehler("Projekte mit festgeschriebener Rechnung werden nicht gelöscht (Aufbewahrungspflicht).", 409);
       await env.DB.prepare("DELETE FROM vorgaenge WHERE id=?").bind(id).run();
+      // zugehörige IFC-Modelle (src/ifc.js) mit entfernen
+      await env.DB.prepare("DELETE FROM ifc_geometrie WHERE id IN (SELECT id FROM ifc_modelle WHERE vorgang_id=?)").bind(id).run().catch(() => {});
+      await env.DB.prepare("DELETE FROM ifc_modelle WHERE vorgang_id=?").bind(id).run().catch(() => {});
       return { ok: true };
     }
   }
