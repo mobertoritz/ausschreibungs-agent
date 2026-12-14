@@ -96,6 +96,41 @@
   }
 })();
 
+/* BIM-Bauteile: Typ wählen, Zeichnung und Typeigenschaften wechseln */
+(function () {
+  document.querySelectorAll('.fenster[data-typen]').forEach(function (fe) {
+    var typen = JSON.parse(fe.getAttribute('data-typen'));
+    var knoepfe = fe.querySelectorAll('.rk-knopf'), bilder = fe.querySelectorAll('.rk-typ');
+    function setze(id, t) { var e = document.getElementById(id); if (e && e.textContent !== t) { e.textContent = t; e.classList.add('neu'); setTimeout(function () { e.classList.remove('neu'); }, 900); } }
+    knoepfe.forEach(function (k) {
+      k.addEventListener('click', function () {
+        var i = +k.getAttribute('data-i'), t = typen[i];
+        knoepfe.forEach(function (x) { var an = x === k; x.classList.toggle('an', an); x.setAttribute('aria-pressed', an ? 'true' : 'false'); });
+        bilder.forEach(function (b) { b.classList.toggle('an', +b.getAttribute('data-i') === i); });
+        setze('rk-typ', t[0]); setze('rk-h', t[1] + ' mm'); setze('rk-l', t[2] + ' mm'); setze('rk-t', t[3] + ' mm');
+      });
+    });
+  });
+})();
+
+/* Revit-Plugins: Werkzeug anklicken, Beispiel-Protokoll zeigen */
+(function () {
+  document.querySelectorAll('.fenster[data-werkzeuge]').forEach(function (fe) {
+    var wz = JSON.parse(fe.getAttribute('data-werkzeuge'));
+    var knoepfe = fe.querySelectorAll('.pl-knopf'), titel = fe.querySelector('#pl-titel'), liste = fe.querySelector('#pl-zeilen'), prot = fe.querySelector('.pl-protokoll');
+    knoepfe.forEach(function (k) {
+      k.addEventListener('click', function () {
+        var w = wz[+k.getAttribute('data-i')];
+        knoepfe.forEach(function (x) { var an = x === k; x.classList.toggle('an', an); x.setAttribute('aria-pressed', an ? 'true' : 'false'); });
+        titel.textContent = w[0];
+        liste.innerHTML = '';
+        w.slice(1).forEach(function (z) { var li = document.createElement('li'); li.textContent = z; liste.appendChild(li); });
+        prot.classList.remove('laeuft'); void prot.offsetWidth; prot.classList.add('laeuft');
+      });
+    });
+  });
+})();
+
 /* Anfragebogen (kontakt.html): stellt aus den Angaben eine E-Mail zusammen. Speichert und sendet nichts. */
 (function () {
   var f = document.getElementById('bogen');
@@ -105,6 +140,10 @@
       unterlagen: ['Architektenpläne (PDF)', 'DWG / IFC', 'Raumbuch', 'Baubeschreibung', 'Terminplan'] },
     bim: { name: 'BIM-Datenarbeit', umfang: ['Attribute ein-/auslesen', 'Positionsnummern', 'Ortskennzeichnung', 'Modellprüfung', 'Mengen / Listen'],
       unterlagen: ['IFC-Modell', 'Revit-Modell', 'AIA / BAP', 'Merkmalliste', 'Beispiel-Bauteil'] },
+    bauteile: { name: 'BIM-Bauteile', umfang: ['Neue Familien', 'Baureihe / Typenkatalog', 'Parameter nach Merkmalliste', 'Rohr- / Kanalanschlüsse', 'IFC-Export', 'Bestand aufräumen'],
+      unterlagen: ['Datenblatt', 'Maßzeichnung', 'STEP / DWG', 'Merkmalliste / AIA', 'Bürostandard', 'Revit-Version'] },
+    plugin: { name: 'Revit-Plugin', umfang: ['Nummerieren', 'Excel-Abgleich', 'Räume / OKS', 'Prüfroutine', 'Pläne / Ansichten', 'Eigener Ablauf'],
+      unterlagen: ['Bildschirmvideo', 'Beispielmodell', 'Excel-Liste', 'Bürostandard', 'Revit-Version'] },
     entw: { name: 'Entwässerungsgesuch', umfang: ['Einfamilienhaus', 'Mehrfamilienhaus', 'Gewerbe', 'Überflutungsnachweis', 'Versickerung / Rückhaltung', 'Einreichung durch BIM und CAD', 'Express'],
       unterlagen: ['Grundrisse', 'Schnitte', 'Lageplan', 'Bodengutachten', 'Formulare der Kommune'] },
     sonst: { name: 'Berechnung / Zeichnung', umfang: ['Heizlast DIN EN 12831', 'Rohrnetz', 'Luftmengen', 'TGA-Zeichnungen nach Vorlage'],
@@ -151,7 +190,7 @@
     var ok = function () { kopie.textContent = 'Kopiert'; setTimeout(function () { kopie.textContent = 'Text kopieren'; }, 1800); };
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () {}); 
   });
-  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', entw: 'entw', sonst: 'sonst' };
+  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', bauteile: 'bauteile', plugin: 'plugin', entw: 'entw', sonst: 'sonst' };
   if (m[h]) { var r = f.querySelector('input[name=leistung][value=' + m[h] + ']'); if (r) r.checked = true; }
   haken(); neu();
 })();
