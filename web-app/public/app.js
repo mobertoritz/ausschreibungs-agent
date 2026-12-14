@@ -249,6 +249,7 @@ function render() {
     : k === "projekte" && typeof pjOffenZahl === "function" && pjOffenZahl() ? `<span class="zahl blau">${pjOffenZahl()}</span>`
     : k === "anfragen" && typeof anOffenZahl === "function" && anOffenZahl() ? `<span class="zahl">${anOffenZahl()}</span>`
     : k === "nachfassen" && typeof nachfassenZahl === "function" && nachfassenZahl() ? `<span class="zahl gelb">${nachfassenZahl()}</span>`
+    : k === "freigaben" && typeof fgZahl === "function" && fgZahl() ? `<span class="zahl">${fgZahl()}</span>`
     : k === "auftraege" && S.treffer.some((d) => !d.gelesen && !ausgeblendet(d)) ? `<span class="zahl grau">${S.treffer.filter((d) => !d.gelesen && !ausgeblendet(d)).length}</span>` : "";
   const i = window.ICON || {};
   $("#app").innerHTML = `
@@ -369,6 +370,7 @@ function heuteHtml() {
   const summe = (l) => l.reduce((s, d) => s + (alsEuro(d.auftragswert) || 0), 0);
   const monat = iso(h).slice(0, 7);
   const kacheln = [
+    ...(typeof fgZahl === "function" && fgZahl() ? [["Freigaben warten", fgZahl(), "", true, "freigaben"]] : []),
     ...gs.kacheln,
     ["Neue Zuschläge", S.treffer.filter((d) => !d.gelesen && d.art === "Zuschlag").length, "Zuschläge"],
     ["Neue Stellenanzeigen", S.treffer.filter((d) => !d.gelesen && d.art === "Stellenanzeige").length, "Stellenanzeigen"],
@@ -418,7 +420,7 @@ function heuteHtml() {
 }
 // Kacheln wie in Büro-/CAFM-Dashboards: drei Gruppen, leere Zahlen ausgeblendet (außer den Kernzahlen)
 const K_GRUPPE = {
-  "Heute zu tun": ["Heizlast offen", "Fristen ≤ 7 Tage", "Wiedervorlage fällig", "Nachfassen"],
+  "Heute zu tun": ["Freigaben warten", "Heizlast offen", "Fristen ≤ 7 Tage", "Wiedervorlage fällig", "Nachfassen"],
   "Geld": ["Angebote offen", "Rechnungen unbezahlt", "Offene Rechnungen", "Stunden diese Woche", "Wert in der Pipeline", "Wert gewonnene Aufträge"],
 };
 const K_IMMER = new Set(["Heizlast offen", "Angebote offen", "Rechnungen unbezahlt"]);
