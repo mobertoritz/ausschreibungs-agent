@@ -131,6 +131,52 @@
   });
 })();
 
+/* BIM-Bauteile: 3D-Brandschutzklappe mit Detailstufen. three.js wird erst geladen, wenn der Abschnitt näher kommt. */
+(function () {
+  var box = document.querySelector('.lod[data-lod-texte]');
+  if (!box) return;
+  var texte = JSON.parse(box.getAttribute('data-lod-texte')), stufen = Object.keys(texte).sort();
+  var knoepfe = box.querySelectorAll('.lod-knopf'), buehne = document.getElementById('lod-buehne'), lade = document.getElementById('lod-lade');
+  var klappe = document.getElementById('lod-klappe'), modell = null, aktuell = '300';
+  function $(id) { return document.getElementById(id); }
+  function zeige(n) {
+    aktuell = n;
+    knoepfe.forEach(function (k) { var an = k.getAttribute('data-lod') === n; k.classList.toggle('an', an); k.setAttribute('aria-pressed', an ? 'true' : 'false'); });
+    $('lod-nr').textContent = n; $('lod-name').textContent = texte[n][0]; $('lod-beschr').textContent = texte[n][1];
+    var liste = [];
+    stufen.forEach(function (s) { if (+s <= +n) texte[s][2].forEach(function (m) { liste.push([m, s === n]); }); });
+    $('lod-merkmale').innerHTML = liste.map(function (m) { return '<li' + (m[1] ? ' class="neu"' : '') + '>' + m[0] + '</li>'; }).join('');
+    $('lod-anzahl').textContent = liste.length;
+    klappe.hidden = +n < 300;
+    if (modell) modell.setzeLod(+n);
+  }
+  knoepfe.forEach(function (k) { k.addEventListener('click', function () { zeige(k.getAttribute('data-lod')); }); });
+  box.querySelector('.lod-wahl').addEventListener('keydown', function (e) {
+    var i = stufen.indexOf(aktuell);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') i = Math.min(stufen.length - 1, i + 1); else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') i = Math.max(0, i - 1); else return;
+    e.preventDefault(); zeige(stufen[i]); box.querySelector('.lod-knopf[data-lod="' + stufen[i] + '"]').focus();
+  });
+  klappe.addEventListener('click', function () {
+    var zu = klappe.getAttribute('aria-pressed') !== 'true';
+    klappe.setAttribute('aria-pressed', zu ? 'true' : 'false'); klappe.textContent = zu ? 'Klappe öffnen' : 'Klappe auslösen';
+    if (modell) modell.klappe(zu);
+  });
+  zeige('300');
+  var geladen = false;
+  function laden() {
+    if (geladen) return; geladen = true;
+    import('./bauteil3d.js?v=2').then(function (m) {
+      modell = m.starteBauteil({ container: buehne, beiStufe: function (n, d) { $('lod-dreiecke').textContent = d.toLocaleString('de-DE') + ' Dreiecke'; } });
+      if (!modell) { lade.textContent = '3D wird von diesem Browser nicht unterstützt'; return; }
+      modell.setzeLod(+aktuell); buehne.classList.add('bereit');
+    }).catch(function () { lade.textContent = '3D-Modell konnte nicht geladen werden'; });
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); laden(); } }, { rootMargin: '400px 0px' });
+    io.observe(buehne);
+  } else laden();
+})();
+
 /* Anfragebogen (kontakt.html): stellt aus den Angaben eine E-Mail zusammen. Speichert und sendet nichts. */
 (function () {
   var f = document.getElementById('bogen');

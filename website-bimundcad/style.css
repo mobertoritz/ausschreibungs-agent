@@ -609,3 +609,35 @@ section.artikel{padding:88px 0 110px}
 @keyframes pl-zeile{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @media(min-width:901px){.vier.drei-sp{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.fenster.bauteil .fenster-inhalt{grid-template-columns:1fr}.fenster.bauteil .eigenschaften{border-left:0;border-top:1px solid rgba(255,255,255,.08)}.pl-gruppe{width:100%;padding:8px 12px}.pl-protokoll{font-size:.7rem;min-height:0}}
+/* BIM-Bauteile: 3D-Modell mit Detailstufen */
+.lod{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);border:1px solid rgba(255,255,255,.12);background:#0b1626}
+.lod-buehne{position:relative;min-height:520px;background:radial-gradient(ellipse at 50% 60%,#13243a 0%,#0b1626 70%);overflow:hidden;cursor:grab}
+.lod-buehne:active{cursor:grabbing}
+.lod-buehne:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(95,211,196,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(95,211,196,.05) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+.lod-buehne canvas{position:absolute;inset:0;display:block}
+.lod-lade{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5a7593;font-size:.75rem;letter-spacing:.06em;transition:opacity .4s}
+.lod-buehne.bereit .lod-lade{opacity:0;pointer-events:none}
+.lod-kopf{position:absolute;left:14px;right:14px;top:12px;display:flex;justify-content:space-between;gap:12px;font-size:.68rem;color:#9fb4cc;pointer-events:none}
+.lod-kopf span:last-child{color:var(--cyan)}
+.lod-hinweis{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:.66rem;color:#5a7593;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;transition:opacity .5s}
+.lod-buehne.gedreht .lod-hinweis{opacity:0}
+.lod-seite{border-left:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column}
+.lod-wahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)}
+.lod-knopf{border:0;background:#0b1626;color:#9fb4cc;text-align:left;padding:12px 14px;cursor:pointer;font:inherit;transition:background .25s;min-height:58px}
+.lod-knopf b{display:block;font-family:var(--mono);font-size:.95rem;color:#fff;font-weight:500}
+.lod-knopf span{font-family:var(--mono);font-size:.64rem;letter-spacing:.04em}
+.lod-knopf:hover{background:#13243a}
+.lod-knopf.an{background:#0f3d3a}.lod-knopf.an b{color:var(--cyan)}
+.lod-knopf:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+.lod-text{padding:20px 18px 8px;flex:1}
+.lod-nr{color:var(--cyan);font-size:.75rem;margin:0 0 10px;letter-spacing:.05em}
+.lod-text p{color:#c6d0de;font-size:.98rem;margin:0 0 18px}
+.lod-text .lod-m-kopf{font-size:.66rem;color:#5a7593;text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px}
+.lod-m-kopf span{color:#fff}
+.lod-merkmale{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.lod-merkmale li{font-family:var(--mono);font-size:.68rem;color:#9fb4cc;border:1px solid rgba(255,255,255,.12);padding:4px 8px}
+.lod-merkmale li.neu{color:var(--cyan);border-color:rgba(95,211,196,.5);animation:rk-ein .5s ease}
+.lod-klappe{margin:14px 18px 18px;align-self:flex-start}
+.lod-klappe[hidden]{display:none}
+@media(max-width:900px){.lod{grid-template-columns:1fr}.lod-buehne{min-height:0;aspect-ratio:1/1}.lod-seite{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media(max-width:600px){.lod-kopf{flex-direction:column;gap:2px}}

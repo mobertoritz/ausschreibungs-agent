@@ -185,7 +185,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
     nav = "".join(f'<li><a href="{d}"{" aria-current=\"page\"" if d==datei else ""}>{n}</a></li>' for d,n in MENUE)
     nav += '<li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li>'
     kopf_extra = '<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js">' if start else ''
-    skripte = '<script src="assets/js/site.js?v=7" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
+    skripte = '<script src="assets/js/site.js?v=8" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
     html = f'''<!DOCTYPE html>
 <html lang="de" class="ohne-js">
 <head>
@@ -205,7 +205,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <link rel="alternate" type="application/rss+xml" title="BIM und CAD: Fachartikel" href="feed.xml">
 <script>document.documentElement.className='js'</script>
 </head>
@@ -430,18 +430,45 @@ BT_ABLAUF = [("Unterlagen","Datenblatt, Maßzeichnung oder STEP/DWG, Merkmallist
  ("Erste Familie","Ein Bauteil komplett. Sie prüfen Parameter, Darstellung und IFC-Export im eigenen Projekt."),
  ("Serie","Alle weiteren nach dem abgestimmten Muster, mit Testprojekt und Parameterliste.")]
 bt_fuer = '<div class="vier drei-sp">' + "".join(f'<div class="spalte" style="--f:{f}"><div class="sp-kopf"><i></i>{a}</div><h3>{b}</h3>{punkte(c)}</div>' for f,a,b,c in BT_FUER) + '</div>'
+
+# 3D-Brandschutzklappe mit Detailstufen (assets/js/bauteil3d.js, geladen von site.js erst kurz vor dem Sichtbarwerden)
+LOD = [("100","Platzhalter","Ein Volumen mit ungefährer Größe und Lage. Reicht für Raumreserve und Kollisionsprüfung im Vorentwurf.",["Kategorie","Abmessung ca."]),
+ ("200","Generisch","Nennmaß und Anschlüsse stimmen, das Bauteil hängt im Kanalnetz und rechnet mit. Noch kein bestimmtes Produkt.",["Nennmaß 400 × 200","Systemklasse","Anschlüsse 2"]),
+ ("300","Genau","Gehäuse, Flansche mit Bohrbild, Klappenblatt, Antrieb, Auslöseeinrichtung und Revisionsöffnung in echten Maßen.",["Feuerwiderstand","Antrieb","Auslösung 72 °C","Länge 500"]),
+ ("350","Schnittstellen","Was andere Gewerke wissen müssen: Abhängung mit Gewindestangen und Traversen, Bedienfreiraum am Antrieb.",["Befestigung M10","Freiraum 300 mm","Gewicht"]),
+ ("400","Montage","Schrauben, Muttern, Dichtung, Endschalter und Kabelweg. So genau, dass danach eingebaut werden kann.",["Schrauben","Dichtung","Endschalter","Kabel"]),
+ ("500","Wie gebaut","Material und Typschild wie auf der Baustelle, mit Seriennummer, Einbau- und Prüfdatum für den Betrieb.",["Serien-Nr.","Einbaudatum","Prüfdatum","Wartung"])]
+def lod_bereich():
+    knoepfe = "".join(f'<button type="button" class="lod-knopf{" an" if n == "300" else ""}" data-lod="{n}" aria-pressed="{"true" if n == "300" else "false"}"><b>{n}</b><span>{t}</span></button>' for n,t,_b,_m in LOD)
+    daten = json.dumps({n:[t,b,m] for n,t,b,m in LOD}, ensure_ascii=False).replace('"','&quot;')
+    n,t,b,_m = LOD[2]
+    merkmale = "".join(f"<li>{x}</li>" for _n,_t,_b,mm in LOD[:3] for x in mm)
+    return f'''<div class="lod" data-lod-texte="{daten}">
+<div class="lod-buehne" id="lod-buehne"><div class="lod-lade mono" id="lod-lade">3D-Modell wird geladen</div>
+<div class="lod-hinweis mono" aria-hidden="true">Ziehen zum Drehen</div>
+<div class="lod-kopf mono"><span>Brandschutzklappe · 400 × 200 · EI 90</span><span id="lod-dreiecke"></span></div></div>
+<div class="lod-seite">
+<div class="lod-wahl" role="group" aria-label="Detailstufe wählen">{knoepfe}</div>
+<div class="lod-text" aria-live="polite"><p class="mono lod-nr">LOD <span id="lod-nr">{n}</span> · <span id="lod-name">{t}</span></p><p id="lod-beschr">{b}</p>
+<p class="mono lod-m-kopf">Merkmale im Bauteil <span id="lod-anzahl">{len(LOD[0][3])+len(LOD[1][3])+len(LOD[2][3])}</span></p><ul class="lod-merkmale" id="lod-merkmale">{merkmale}</ul></div>
+<button type="button" class="knopf zweit lod-klappe" id="lod-klappe" aria-pressed="false">Klappe auslösen</button>
+</div></div>
+<div class="fenster-fuss"><span>Detailstufe wählen, Modell drehen</span><span>Beispielhafte Darstellung, kein Herstellerprodukt</span></div>'''
+
 seite("bim-bauteile.html", "BIM-Bauteile: Revit-Familien mit Daten | BIM und CAD",
  "Revit-Familien und BIM-Objekte: parametrisch, mit Merkmalen nach AIA, Anschlüssen und sauberem IFC-Export. Für Planungsbüros, Hersteller und TGA-Firmen.",
  held("BIM-Bauteile", "Was gebaut wird, <em>steht vorher im Modell.</em>",
       "Revit-Familien und BIM-Objekte mit allen Informationen, die Planung, Ausschreibung und Betrieb brauchen. Parametrisch, nach Ihrem Standard, mit sauberem IFC-Export.",
       rechts=bauteilfenster(), knoepfe='<a class="knopf" href="kontakt.html?l=bauteile#anfragebogen">Bauteile anfragen</a><a class="knopf zweit" href="mailto:info@bimundcad.de?subject=Anfrage%20BIM-Bauteile">Datenblatt schicken</a>',
       felder=[("Blatt","BIM-Bauteile"),("Formate","RFA · IFC · TXT"),("Grundlage","Datenblatt, Merkmalliste"),("Stand",STAND)]) +
- f'''<section><div class="wrap">{blattkopf("01","Umfang","Was in einem Bauteil steckt.")}{spez(BT_UMFANG)}</div></section>
-<section class="grau"><div class="wrap">{blattkopf("02","Für wen","Gleiches Bauteil, anderer Zweck.")}{bt_fuer}</div></section>
-<section><div class="wrap">{blattkopf("03","Ablauf","So läuft ein Auftrag.","Erst eine Familie, dann die Serie. So passt das Muster, bevor die Menge kommt.")}
+ f'''<section class="dunkel nur-js" id="detailtiefe"><div class="wrap">{blattkopf("01","Detailtiefe","Vom ersten Strich <em>bis zum Typschild.</em>","Ein Bauteil, sechs Detailstufen nach LOD 100 bis 500. Sie legen fest, wie genau es in welcher Phase sein muss.")}
+{lod_bereich()}</div></section>
+<section><div class="wrap">{blattkopf("02","Umfang","Was in einem Bauteil steckt.")}{spez(BT_UMFANG)}</div></section>
+<section class="grau"><div class="wrap">{blattkopf("03","Für wen","Gleiches Bauteil, anderer Zweck.")}{bt_fuer}</div></section>
+<section><div class="wrap">{blattkopf("04","Ablauf","So läuft ein Auftrag.","Erst eine Familie, dann die Serie. So passt das Muster, bevor die Menge kommt.")}
 {ablauf(BT_ABLAUF)}
 <div class="knopfreihe"><a class="knopf" href="kontakt.html?l=bauteile#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="revit-plugins.html">Werkzeuge für Revit</a></div></div></section>
-<section class="dunkel eng"><div class="wrap">{blattkopf("04","Übergabe","Was Sie bekommen.")}{spez([("Familien","RFA in der ältesten Revit-Version, die Sie brauchen. Familien lassen sich nur nach oben speichern."),("Typenkatalog","TXT neben der Familie, wenn die Baureihe groß ist"),("Testprojekt","Alle Typen platziert, mit Bauteilliste und IFC-Testexport"),("Parameterliste","XLSX mit Name, GUID, Gruppe und Einheit je Parameter")])}</div></section>''' +
+<section class="dunkel eng"><div class="wrap">{blattkopf("05","Übergabe","Was Sie bekommen.")}{spez([("Familien","RFA in der ältesten Revit-Version, die Sie brauchen. Familien lassen sich nur nach oben speichern."),("Typenkatalog","TXT neben der Familie, wenn die Baureihe groß ist"),("Testprojekt","Alle Typen platziert, mit Bauteilliste und IFC-Testexport"),("Parameterliste","XLSX mit Name, GUID, Gruppe und Einheit je Parameter")])}</div></section>''' +
  cta("Welches Bauteil fehlt Ihnen?", "Datenblatt oder Maßzeichnung und Merkmalliste schicken. Sie bekommen Preis und Liefertermin.", "Anfrage BIM-Bauteile", "Bauteile anfragen", "bauteile"),
  daten=[service_ld("BIM-Bauteile und Revit-Familien", "Erstellung parametrischer Revit-Familien und BIM-Objekte mit Merkmalen und IFC-Export", "bim-bauteile.html")])
 
