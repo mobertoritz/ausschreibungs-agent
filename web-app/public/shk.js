@@ -293,7 +293,7 @@ function shkBlattHtml(art) {
       <li>Ihr Meister bleibt auf der Baustelle statt abends am Schreibtisch.</li>
       <li>Ihr Angebot geht schneller raus.</li>`}
       <li>Keine Software, kein Abo, kein Vertrag. Abgerechnet wird nur, was Sie schicken.</li></ul>
-    <h2>Zum Ausprobieren</h2><p>${esc(k.probe)} Eine Mail an ${esc(a.mail)} oder ein Anruf unter ${esc(a.telefon)} genügt.</p>
+    <h2>Zum Ausprobieren</h2><p>${esc(k.probe)} Eine Mail an ${esc(a.mail)} oder ein Anruf unter ${esc(a.telefon)} genügt.${eb ? "" : " Ablauf und Fragen auch online: www.heizlast-profi.de/fuer-shk-betriebe.html"}</p>
   </section>`;
 }
 // liste: [[betrieb, vorlage, mitInfoblatt], …]; leer = nur das Infoblatt
