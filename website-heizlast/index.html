@@ -735,7 +735,9 @@
             <div class="file-list" id="fileList"></div>
           </div>
           <button type="submit" class="submit-btn">Anfrage absenden →</button>
-          <div class="success-msg" id="successMsg">✓ Vielen Dank! Wir melden uns schnellstmöglich.</div>
+          <p style="font-size:0.78rem;color:var(--muted);margin-top:0.7rem;line-height:1.6">So geht es weiter: Wir prüfen Ihre Unterlagen und senden Ihnen ein verbindliches Festpreis-Angebot per E-Mail, meist innerhalb weniger Stunden. Gerechnet wird erst nach Ihrer Zusage.</p>
+          <div class="success-msg" id="successMsg">✓ Vielen Dank! Ihre Anfrage ist angekommen. Sie bekommen Ihr Festpreis-Angebot per E-Mail, meist innerhalb weniger Stunden.<span id="successNachsenden" style="display:none"><br>Die Pläne konnten nicht mit übertragen werden. Bitte senden Sie sie per E-Mail an <a href="mailto:info@heizlast-profi.de?subject=Unterlagen%20zur%20Anfrage">info@heizlast-profi.de</a>.</span></div>
+          <div class="success-msg" id="fehlerMsg" style="display:none;background:#fff4e5;border-color:#f5a623;color:#7a4b00">Das Formular konnte gerade nicht gesendet werden. <a id="fehlerMail" href="mailto:info@heizlast-profi.de">Anfrage per E-Mail öffnen</a> (Ihre Angaben sind schon eingetragen, Pläne bitte anhängen).</div>
         </form>
       </div>
     </div>
@@ -860,11 +862,24 @@
   const form = document.getElementById('contactForm');
   form.addEventListener('submit', async e => {
     e.preventDefault(); const btn = form.querySelector('.submit-btn'); btn.textContent = 'Wird gesendet...'; btn.disabled = true;
-    try {
-      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } });
-      if (res.ok) { form.reset(); document.getElementById('fileList').innerHTML = ''; document.getElementById('successMsg').style.display = 'block'; btn.textContent = '✓ Gesendet!'; }
-      else { btn.textContent = 'Fehler – bitte E-Mail nutzen'; btn.disabled = false; }
-    } catch { btn.textContent = 'Fehler – bitte E-Mail nutzen'; btn.disabled = false; }
+    const senden = (fd) => fetch(form.action, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } }).then(r => r.ok).catch(() => false);
+    const fd = new FormData(form);
+    const mitDateien = Array.from(form.querySelector('input[type=file]').files).length > 0;
+    let ok = await senden(fd), ohneDateien = false;
+    if (!ok && mitDateien) { // Dateien abgelehnt (Größe/Tarif): Anfrage trotzdem ohne Dateien zustellen
+      const fd2 = new FormData(form); fd2.delete('dateien'); fd2.append('hinweis', 'Dateien konnten nicht übertragen werden, Kunde wurde gebeten, sie per E-Mail zu senden.');
+      ok = await senden(fd2); ohneDateien = ok;
+    }
+    if (ok) {
+      form.reset(); document.getElementById('fileList').innerHTML = ''; document.getElementById('successMsg').style.display = 'block';
+      if (ohneDateien) document.getElementById('successNachsenden').style.display = 'inline';
+      btn.textContent = '✓ Gesendet!';
+    } else { // nichts verlieren: fertige E-Mail mit den Angaben anbieten
+      const t = ['vorname', 'nachname', 'email', 'telefon', 'gebaeudetyp', 'anfrage_als', 'nachricht'].map(k => { const v = (fd.get(k) || '').toString().trim(); return v ? k + ': ' + v : ''; }).filter(Boolean).join('\n');
+      document.getElementById('fehlerMail').href = 'mailto:info@heizlast-profi.de?subject=' + encodeURIComponent('Anfrage Heizlastberechnung') + '&body=' + encodeURIComponent(t + '\n\n');
+      document.getElementById('fehlerMsg').style.display = 'block';
+      btn.textContent = 'Anfrage absenden →'; btn.disabled = false;
+    }
   });
 </script>
 </div><!-- end page-wrap -->
