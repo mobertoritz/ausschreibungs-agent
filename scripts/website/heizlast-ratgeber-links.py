@@ -6,7 +6,7 @@ Aufruf: python3 heizlast-ratgeber-links.py <ordner_vom_server> <zielordner> <rep
 - Seiten ohne canonical (Rechner, Wärmepumpen, Energieausweis ...) bekommen einen canonical auf ihre eigene Adresse.
 - sitemap.xml bekommt die Ratgeber-Seiten dazu.
 - Veralteter GEG-2024-Hinweis (Absatz + FAQ) wird durch den Stand nach Gebäudemodernisierungsgesetz ersetzt.
-Wiederholbar: Seiten, die den Block schon haben, bleiben unverändert. Dateien aus dem Repo-Ordner werden nicht angefasst.
+Wiederholbar: Seiten mit Block bekommen nur neu dazugekommene Ratgeber ergänzt. Dateien aus dem Repo-Ordner werden nicht angefasst.
 """
 import glob, os, re, sys
 from datetime import date
@@ -71,6 +71,13 @@ for pfad in sorted(glob.glob(os.path.join(quelle, 'heizlastberechnung-*.html')))
     if s != vorher:
         n_geg += 1
     if MARKE in s:
+        # Block schon da: später dazugekommene Ratgeber in die vorhandene Linkzeile ergänzen
+        i = s.find('<div class="region-links">', s.find(MARKE))
+        j = s.find('</div>', i) if i >= 0 else -1
+        fehlt = [(d, t) for d, t in RATGEBER if f'href="{d}"' not in s[i:j]] if j > 0 else []
+        if fehlt:
+            s = s[:j] + ''.join(f'<a href="{d}" class="region-link">{t}</a>' for d, t in fehlt) + s[j:]
+            n_stadt += 1
         if s != vorher:
             open(os.path.join(ziel, d), 'w', encoding='utf-8', newline='').write(s)
         continue
