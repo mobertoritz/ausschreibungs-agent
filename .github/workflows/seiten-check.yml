@@ -34,3 +34,19 @@ jobs:
           echo "=== Google-Favicon-Dienst"
           kopf "https://www.google.com/s2/favicons?domain=bimundcad.de&sz=64"
           kopf "https://www.google.com/s2/favicons?domain=heizlast-profi.de&sz=64"
+
+  linkziele:
+    # Prüft, ob alle Seiten, auf die die Dateien im Repo verlinken, live auf dem Server existieren (nur lesen).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Interne Links heizlast-profi.de und bimundcad.de
+        run: |
+          pruefe() { # $1 Ordner, $2 Basis-URL
+            grep -ohE 'href="[a-zA-Z0-9_./-]+\.(html|pdf|xlsx)' "$1"/*.html | sed 's/^href="//' | sed 's#^\./##' | sort -u | while read -r z; do
+              code=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$2/$z")
+              [ "$code" = 200 ] && echo "ok   $z" || echo "FEHLT $code $z"
+            done
+          }
+          echo "=== heizlast-profi.de"; pruefe website-heizlast https://www.heizlast-profi.de
+          echo "=== bimundcad.de"; pruefe website-bimundcad https://bimundcad.de
