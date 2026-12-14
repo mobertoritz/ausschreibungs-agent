@@ -736,6 +736,7 @@ function karte(t, R, farbe, heute) {
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px;border-left:4px solid ${farbe};background:#f7fafc"><tr><td style="padding:8px 12px">
 <a href="${esc(t.link)}" style="font-weight:bold;color:${farbe};text-decoration:none">${esc(t.titel)}</a>
 <div style="color:#4a5568;margin:2px 0 4px">${esc(t.auftraggeber || "Auftraggeber unbekannt")}${t.ort ? " · " + esc(t.ort) : ""}</div>
+${t.art === "Zuschlag" && t.gewinner ? `<div style="margin:0 0 4px"><b>Gewinner:</b> ${esc(t.gewinner)}${[t.gewinnerStrasse, t.gewinnerOrt].filter(Boolean).length ? " · " + esc([t.gewinnerStrasse, t.gewinnerOrt].filter(Boolean).join(", ")) : ""}${t.gewinnerTel ? " · Tel. " + esc(t.gewinnerTel) : ""}</div>` : ""}
 <div>${badge(t.punkte + " Punkte", farbe)}${frist}${t.art === "Vorinformation" ? badge("Vorinformation", "#d69e2e") : ""}${badge(esc(t.kategorie), "#e2e8f0", "#2d3748")}<span style="color:#a0aec0;font-size:12px">${esc(t.quelle)}</span></div>
 ${kiZeile(t, R)}<div style="color:#a0aec0;font-size:12px;margin-top:3px">Gefunden: ${esc(t.gruende.join(", "))}</div>${GEMEINSAM.mailEntwuerfe ? entwurfKnopf(t, R) : ""}
 </td></tr></table>`;
