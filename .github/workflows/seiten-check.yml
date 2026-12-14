@@ -56,3 +56,5 @@ jobs:
             echo "$b: $(curl -s -o /dev/null --max-time 20 -w '%{http_code} %{size_download} B' https://www.heizlast-profi.de/$b)"
           done
           curl -s --max-time 20 https://www.heizlast-profi.de/ | grep -oE "(src|url\()['\"]?[^'\" )]+\.(png|jpe?g|webp)" | sort -u
+          echo "=== Bilder auf einer Stadtseite (Köln)"
+          curl -s --max-time 20 https://www.heizlast-profi.de/heizlastberechnung-koeln.html | grep -oE "(src=|url\()['\"]?[^'\" )]+\.(png|jpe?g|webp|svg)" | sort | uniq -c
