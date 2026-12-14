@@ -5,7 +5,7 @@ Nichts erklären, was die kennen (z. B. was Leistungsphasen sind). Keine Wiederh
 import os, sys, json
 ZIEL = sys.argv[1]
 TEL_ANZ, TEL = "01525 2190276", "+4915252190276"
-MAIL = "info@bimundcad.de"
+MAIL = "m.eisbach@bimundcad.de"
 STAND = "12/2026"
 MENUE = [("tga-planung.html","TGA-Planung"),("bim-datenarbeit.html","BIM-Daten"),("entwaesserungsgesuche.html","Entwässerung"),("planungsbueros.html","Zusammenarbeit")]
 
@@ -343,7 +343,7 @@ seite("bim-datenarbeit.html", "BIM-Datenarbeit: Attribute, Positionsnummern | BI
  "Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung in Revit- und IFC-Modellen. Zuarbeit nach AIA und Merkmalliste Ihres Auftraggebers.",
  held("BIM-Datenarbeit", "Das Modell steht. <em>Die Daten fehlen noch.</em>",
       "Attribute, Positionsnummern, OKS und Modellprüfung als Zuarbeit für Ihr Team. Nach AIA und Merkmalliste Ihres Auftraggebers, auch bei vierstelligen Bauteilzahlen.",
-      rechts=modellfenster(), knoepfe='<a class="knopf" href="mailto:info@bimundcad.de?subject=Anfrage%20BIM-Datenarbeit">Modellausschnitt schicken</a><a class="knopf zweit" href="kontakt.html?l=bim#anfragebogen">Anfragebogen</a>',
+      rechts=modellfenster(), knoepfe='<a class="knopf" href="mailto:m.eisbach@bimundcad.de?subject=Anfrage%20BIM-Datenarbeit">Modellausschnitt schicken</a><a class="knopf zweit" href="kontakt.html?l=bim#anfragebogen">Anfragebogen</a>',
       felder=[("Blatt","BIM-Datenarbeit"),("Formate","RVT · IFC · XLSX"),("Grundlage","AIA, Merkmalliste"),("Stand",STAND)]) +
  f'''<section><div class="wrap">{blattkopf("01","Umfang","Was ich im Modell erledige.")}{spez(BIM_UMFANG)}</div></section>
 <section class="grau"><div class="wrap">{blattkopf("02","Übergabe","Nachvollziehbar, Bauteil für Bauteil.","Bearbeitetes Modell, Bauteilliste und Änderungsprotokoll. Fehlende Angaben stehen in der Prüfspalte, nicht in einer Mail.")}
@@ -380,7 +380,7 @@ seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM
  "Entwässerungsantrag mit Bemessung, Überflutungsnachweis nach DIN 1986-100, Versickerung und Rückhaltung. Ab 750 €, prüffähig in 5 Werktagen.",
  held("Entwässerungsgesuche", "Prüffähig <em>in 5 Werktagen.</em>",
       "Bemessung, Pläne und Nachweise für die Grundstücksentwässerung. Für Architekturbüros, Bauträger und Bauherren.",
-      rechts=entwaesserung_grafik(), knoepfe='<a class="knopf" href="mailto:info@bimundcad.de?subject=Anfrage%20Entw%C3%A4sserungsgesuch">Pläne schicken</a>',
+      rechts=entwaesserung_grafik(), knoepfe='<a class="knopf" href="mailto:m.eisbach@bimundcad.de?subject=Anfrage%20Entw%C3%A4sserungsgesuch">Pläne schicken</a>',
       felder=[("Blatt","Entwässerung"),("Norm","DIN 1986-100"),("Bearbeitung","5 Werktage"),("Preis","ab 750 €")]) +
  f'''<section><div class="wrap">{blattkopf("01","Umfang und Preise","Alles für den Antrag.")}
 <div class="zwei"><div>{punkte(["Bemessung Schmutz- und Regenwasser, Gebäude und Grundstück","Lageplan, Grundrisse und Schnitte der Entwässerung","Überflutungsnachweis nach DIN 1986-100","Versickerung und Rückhaltung, Drosselabfluss","Ohne Kanalanschluss: Grau- und Schwarzwasseraufbereitung","Formulare der Kommune, auf Wunsch Einreichung"])}</div>
@@ -437,8 +437,8 @@ ANFRAGEBOGEN = '''<form class="bogen" id="bogen" novalidate>
 <label><span>Name / Büro</span><input name="name" autocomplete="organization"></label>
 <label><span>Telefon für Rückfragen</span><input name="tel" type="tel" autocomplete="tel"></label>
 </div>
-<div class="b-aus"><p class="b-label">Vorschau der E-Mail an info@bimundcad.de</p><pre id="bogen-vorschau" aria-live="polite"></pre>
-<div class="b-knoepfe"><a class="knopf" id="bogen-mail" href="mailto:info@bimundcad.de">E-Mail öffnen</a><button type="button" class="knopf zweit" id="bogen-kopie">Text kopieren</button></div>
+<div class="b-aus"><p class="b-label">Vorschau der E-Mail an m.eisbach@bimundcad.de</p><pre id="bogen-vorschau" aria-live="polite"></pre>
+<div class="b-knoepfe"><a class="knopf" id="bogen-mail" href="mailto:m.eisbach@bimundcad.de">E-Mail öffnen</a><button type="button" class="knopf zweit" id="bogen-kopie">Text kopieren</button></div>
 <p class="b-klein">Pläne und Modelle hängen Sie in Ihrem Mailprogramm an oder schicken einen Download-Link.</p></div>
 </form>'''
 

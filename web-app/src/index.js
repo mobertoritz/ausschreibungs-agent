@@ -51,7 +51,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS zeiten (id TEXT PRIMARY KEY, beginn TEXT DEFAULT '', ende TEXT DEFAULT '',
      minuten REAL DEFAULT 0, projekt TEXT DEFAULT '', beschreibung TEXT DEFAULT '', bezug TEXT DEFAULT '',
      bereich TEXT DEFAULT 'planung', stundensatz REAL DEFAULT 0, abgerechnet TEXT DEFAULT '', angelegt TEXT, geaendert TEXT)`,
-  // Anfragen aus den Postfächern info@heizlast-profi.de und info@bimundcad.de mit KI-Vorprüfung (src/anfragen.js)
+  // Anfragen aus den Postfächern info@heizlast-profi.de und m.eisbach@bimundcad.de mit KI-Vorprüfung (src/anfragen.js)
   ANFRAGE_SCHEMA,
   // Projekte: Angebot → Zusage → Rechnung (src/vorgaenge.js)
   VORGANG_SCHEMA,

@@ -90,7 +90,7 @@
         var s = spanne(wahl);
         info.textContent = 'Gewählt: LPH ' + s;
         knopf.textContent = 'LPH ' + s + ' anfragen';
-        knopf.href = 'mailto:info@bimundcad.de?subject=' + encodeURIComponent('Anfrage TGA-Planung LPH ' + s);
+        knopf.href = 'mailto:m.eisbach@bimundcad.de?subject=' + encodeURIComponent('Anfrage TGA-Planung LPH ' + s);
       });
     });
   }
@@ -141,13 +141,13 @@
   function neu() {
     var t = text();
     vorschau.textContent = t;
-    mail.href = 'mailto:info@bimundcad.de?subject=' + encodeURIComponent(betreff()) + '&body=' + encodeURIComponent(t);
+    mail.href = 'mailto:m.eisbach@bimundcad.de?subject=' + encodeURIComponent(betreff()) + '&body=' + encodeURIComponent(t);
   }
   f.addEventListener('change', function (e) { if (e.target.name === 'leistung') haken(); neu(); });
   f.addEventListener('input', neu);
   f.addEventListener('submit', function (e) { e.preventDefault(); });
   kopie.addEventListener('click', function () {
-    var t = 'An: info@bimundcad.de\nBetreff: ' + betreff() + '\n\n' + text();
+    var t = 'An: m.eisbach@bimundcad.de\nBetreff: ' + betreff() + '\n\n' + text();
     var ok = function () { kopie.textContent = 'Kopiert'; setTimeout(function () { kopie.textContent = 'Text kopieren'; }, 1800); };
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () {}); 
   });

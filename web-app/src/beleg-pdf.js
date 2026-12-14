@@ -12,7 +12,7 @@ export const MARKEN = {
   heizlast: { name: "heizlast-profi.de", zusatz: "Heizlastberechnung nach DIN EN 12831", web: "heizlast-profi.de",
     mail: "info@heizlast-profi.de", dunkel: "#0f1e33", akzent: "#f5a623" },
   bim: { name: "BIM und CAD", zusatz: "TGA-Planung · BIM-Datenarbeit · Entwässerung", web: "bimundcad.de",
-    mail: "info@bimundcad.de", dunkel: "#0a1220", akzent: "#1aa595" },
+    mail: "m.eisbach@bimundcad.de", dunkel: "#0a1220", akzent: "#1aa595" },
 };
 
 export const euro = (n) => {

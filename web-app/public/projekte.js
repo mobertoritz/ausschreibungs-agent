@@ -471,7 +471,7 @@ function pjBinden(el, v) {
 async function pjSendenDialog(v, art) {
   const id = encodeURIComponent(v.id);
   const m = await speichere(`/vorgang/${id}/mail?art=${art}`, "GET");
-  const absender = v.marke === "bim" ? "info@bimundcad.de" : "info@heizlast-profi.de";
+  const absender = v.marke === "bim" ? "m.eisbach@bimundcad.de" : "info@heizlast-profi.de";
   dialog(`<h2>${art === "rechnung" ? "Rechnung" : "Angebot"} senden</h2>
     <p class="meta">Von <b>${absender}</b> · Anhang: 📎 <a href="${pjUrl(v, art)}" target="_blank" rel="noopener">${esc(m.datei)}</a></p>
     <div class="feld"><label>An</label><input id="pm-an" value="${esc(m.an)}" placeholder="kunde@beispiel.de"></div>

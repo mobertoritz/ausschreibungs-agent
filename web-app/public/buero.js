@@ -81,7 +81,7 @@ async function nachfassen(el) {
 // Entwurf anzeigen: ändern, kopieren, im Mailprogramm öffnen oder (nur nach Bestätigung) über das Postfach senden
 function entwurfDialog(e, nachSenden) {
   const titel = { angebot: "Nachfrage zum Angebot", rechnung: e.stufe >= 3 ? "Mahnung" : "Zahlungserinnerung", bewertung: "Bitte um Bewertung", buchung: "Zahlungserinnerung" }[e.art] || "Entwurf";
-  const absender = e.marke === "bim" ? "info@bimundcad.de" : "info@heizlast-profi.de";
+  const absender = e.marke === "bim" ? "m.eisbach@bimundcad.de" : "info@heizlast-profi.de";
   dialog(`<h2>${titel} <span class="chip">Entwurf</span></h2>
     ${e.art === "rechnung" ? `<div class="segment nf-stufen">${[1, 2, 3].map((s) => `<button class="${s === e.stufe ? "an" : ""}" data-s="${s}">Stufe ${s}</button>`).join("")}</div>` : ""}
     ${e.link_fehlt ? `<p class="an-fehler">Noch kein Bewertungs-Link eingetragen (⋮ → Einstellungen → Firma und Absender).</p>` : ""}

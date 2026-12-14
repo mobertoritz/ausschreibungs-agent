@@ -1,5 +1,5 @@
 // =====================================================================
-//  Anfragen aus den Postfächern info@heizlast-profi.de und info@bimundcad.de vorprüfen
+//  Anfragen aus den Postfächern info@heizlast-profi.de und m.eisbach@bimundcad.de vorprüfen
 //  1. Alle 10 Minuten neue Mails per IMAP holen (nur lesen, nichts markieren)
 //  2. Werbung/Newsletter aussortieren
 //  3. Llama (Cloudflare Workers AI) prüft: passt die Anfrage? fehlen Unterlagen?
@@ -63,7 +63,7 @@ export const STANDARD_REGELN = {
   ki_max_tag: 15,
 };
 
-// Regeln für info@bimundcad.de: TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche.
+// Regeln für m.eisbach@bimundcad.de: TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche.
 // Fakten stammen von der Website (Preise, Fristen, Formate). Mo passt sie in der App an.
 export const STANDARD_REGELN_BIM = {
   leistung: "BIM und CAD (bimundcad.de), Moritz Eisbach, Wermelskirchen: 1) TGA-Planung Heizung, Lüftung, Sanitär, Entwässerung, LPH 1–9 nach HOAI, ganz oder in Teilen, als Fachplaner oder Subplaner. 2) BIM-Datenarbeit als Zuarbeit: Attribute befüllen und auslesen, Positionsnummern, Ortskennzeichnung (OKS), Modellprüfung nach AIA/Merkmalliste. 3) Entwässerungsgesuche nach DIN 1986-100 (Bemessung, Pläne, Überflutungsnachweis, Formulare der Kommune). Kunden: Planungsbüros, Generalunternehmer, TGA-Firmen, Architekten, Bauträger, Bauherren.",

@@ -1,6 +1,6 @@
 // =====================================================================
 //  Auftragsmanager – Reiter "Anfragen"
-//  Mails aus den Postfächern info@heizlast-profi.de und info@bimundcad.de mit KI-Vorprüfung:
+//  Mails aus den Postfächern info@heizlast-profi.de und m.eisbach@bimundcad.de mit KI-Vorprüfung:
 //  passt die Anfrage? welche Unterlagen fehlen? grobe Heizlast-Schätzung
 //  und ein Antwortentwurf. Gesendet wird nur nach "Freigeben und senden".
 //  Server-Teil: src/anfragen.js
