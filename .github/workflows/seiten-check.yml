@@ -56,3 +56,12 @@ jobs:
             echo "$b: $(curl -s -o /dev/null --max-time 20 -w '%{http_code} %{size_download} B' https://www.heizlast-profi.de/$b)"
           done
           curl -s --max-time 20 https://www.heizlast-profi.de/ | grep -oE "(src|url\()['\"]?[^'\" )]+\.(png|jpe?g|webp)" | sort -u
+      - name: Verkleinerte Bilder erzeugen (nur ins Log, ändert nichts auf dem Server)
+        run: |
+          sudo apt-get install -y -q webp imagemagick >/dev/null 2>&1 || true
+          mkdir -p b && cd b
+          for f in hero.png hero2.png hero3.png logo.png; do curl -s --max-time 30 -o "$f" "https://www.heizlast-profi.de/$f"; identify "$f" || true; done
+          convert logo.png -resize 256x256 -strip logo-klein.png
+          for h in hero hero2 hero3; do convert "$h.png" -resize '1920x1920>' -strip "$h-1920.png"; cwebp -quiet -q 72 "$h-1920.png" -o "$h.webp"; done
+          ls -la
+          for f in logo-klein.png hero.webp hero2.webp hero3.webp; do echo "==BEGIN $f"; base64 -w 0 "$f"; echo; echo "==END $f"; done
