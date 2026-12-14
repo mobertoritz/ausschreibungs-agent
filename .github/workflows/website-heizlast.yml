@@ -51,7 +51,7 @@ jobs:
           cd "$GITHUB_WORKSPACE/website-heizlast"
           cp -r fonts fonts.css /tmp/neu/
           for f in *.html; do cp "$f" /tmp/neu/; done
-          for f in *.pdf *.png *.webp; do [ -f "$f" ] && cp "$f" /tmp/neu/; done
+          for f in *.pdf *.png *.webp *.jpg; do [ -f "$f" ] && cp "$f" /tmp/neu/; done
           # 4) Hochladen (ohne Löschen)
           lftp -e "$L mirror -R --verbose /tmp/neu html; bye" -u "$BENUTZER","$PASSWORT" "sftp://$HOST:22" | tail -20
           sleep 5
