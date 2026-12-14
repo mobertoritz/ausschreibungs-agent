@@ -773,7 +773,7 @@ button.p-kpi { cursor: pointer; }
 .p-leer { text-align: center; padding: 26px; margin-bottom: 12px; }
 .p-leer p { color: var(--text2); max-width: 560px; margin: 6px auto 14px; }
 .p-leer .knoepfe { justify-content: center; }
-.pipeline.p-brett { display: grid; grid-template-columns: repeat(6, minmax(190px, 1fr)); overflow-x: auto; scroll-snap-type: x proximity; }
+.pipeline.p-brett { display: grid; grid-template-columns: repeat(6, minmax(165px, 1fr)); overflow-x: auto; scroll-snap-type: x proximity; }
 .p-brett .spalte { min-width: 0; display: flex; flex-direction: column; transition: background .12s, box-shadow .12s; }
 .p-brett .spalte.ueber { background: var(--akzent-hell); box-shadow: inset 0 0 0 2px var(--akzent); }
 .p-kt { display: flex; align-items: center; gap: 6px; font-weight: 600; }

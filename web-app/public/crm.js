@@ -87,7 +87,7 @@ function pipeline(el) {
         <div class="kopfzeile ${PROJEKT.has(st) || st === "Abgeschlossen" ? "gruen" : ""}">
           <div class="p-kt"><span>${esc(st)}</span><span class="p-anz">${karten.length}</span>
             <button class="p-plus" data-neu="${esc(st)}" title="Neuen Auftrag in „${esc(st)}“ anlegen">＋</button></div>
-          <small>${euro(summe) || "–"}${summe && (q[st] ?? 100) < 100 ? ` · gewichtet ${euro(gewichtet)}` : ""}</small>
+          <small>${euro(summe) || "–"}${summe && (q[st] ?? 100) < 100 ? ` · gew. ${euro(gewichtet)}` : ""}</small>
         </div>
         <div class="p-karten">${karten.map(pKarte).join("") || `<div class="p-frei">Hierher ziehen</div>`}</div>
       </div>`).join("")}</div>
