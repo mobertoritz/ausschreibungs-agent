@@ -50,6 +50,7 @@ def artikel(**a):
 artikel(
     datei='ratgeber-heizlastberechnung-din-en-12831.html',
     titel='Heizlastberechnung nach DIN EN 12831: Ablauf, Unterlagen, Ergebnis',
+    seo='Heizlastberechnung DIN EN 12831: Ablauf und Unterlagen',
     h1='Heizlastberechnung nach DIN EN 12831:<br/><em>so läuft sie ab</em>',
     kurz='Heizlastberechnung DIN EN 12831',
     beschreibung='Was eine Heizlastberechnung nach DIN EN 12831-1 ist, welche Unterlagen nötig sind, wie raumweise gerechnet wird und was im Ergebnis steht. Erklärt vom Planer.',
@@ -94,6 +95,7 @@ artikel(
 artikel(
     datei='ratgeber-waermepumpe-altbau-heizlast.html',
     titel='Wärmepumpe im Altbau: Erst die Heizlast, dann das Gerät',
+    seo='Wärmepumpe im Altbau: erst die Heizlast, dann das Gerät',
     h1='Wärmepumpe im Altbau:<br/><em>erst die Heizlast</em>',
     kurz='Wärmepumpe im Altbau',
     beschreibung='Ob eine Wärmepumpe im Bestand gut läuft, hängt an Heizlast, Heizflächen und Vorlauftemperatur. Welche Fragen vor dem Kauf zu klären sind und welche Unterlagen helfen.',
@@ -130,6 +132,7 @@ artikel(
 artikel(
     datei='ratgeber-foerderung-waermepumpe-2026.html',
     titel='Förderung Wärmepumpe 2026: KfW-Heizungsförderung (458) im Überblick',
+    seo='Förderung Wärmepumpe 2026: KfW 458 im Überblick',
     h1='Förderung für die Wärmepumpe 2026:<br/><em>KfW 458 im Überblick</em>',
     kurz='Förderung Wärmepumpe 2026',
     beschreibung='Fördersätze, Höchstbeträge und Voraussetzungen der KfW-Heizungsförderung 458 nach Stand der KfW-Seite 2026, mit Links zu den Originalquellen.',
@@ -169,6 +172,7 @@ artikel(
 artikel(
     datei='ratgeber-gebaeudemodernisierungsgesetz-2026.html',
     titel='Gebäudemodernisierungsgesetz 2026 (GModG): Was jetzt für Heizungen gilt',
+    seo='GModG 2026: Was jetzt für Heizungen gilt',
     h1='Gebäudemodernisierungsgesetz 2026:<br/><em>was jetzt für Heizungen gilt</em>',
     kurz='Gebäudemodernisierungsgesetz 2026',
     beschreibung='Seit 29. Juli 2026 ersetzt das Gebäudemodernisierungsgesetz (GModG) das GEG. Die 65-%-Regel ist entfallen, dafür kommt die Biotreppe. Überblick mit Quellen.',
@@ -202,6 +206,7 @@ artikel(
 artikel(
     datei='ratgeber-heizlast-neubau.html',
     titel='Heizlast im Neubau: Warum sie auch bei guter Dämmung zählt',
+    seo='Heizlast im Neubau: warum sie trotz Dämmung zählt',
     h1='Heizlast im Neubau:<br/><em>klein, aber entscheidend</em>',
     kurz='Heizlast im Neubau',
     beschreibung='Im gut gedämmten Neubau ist die Heizlast klein, Lüftung und einzelne Räume werden wichtiger. Worauf es bei Planung und Wärmepumpenauswahl ankommt.',
@@ -234,6 +239,7 @@ artikel(
     datei='ratgeber-hydraulischer-abgleich-mehrfamilienhaus.html',
     datum='2026-12-14',
     titel='Hydraulischer Abgleich im Mehrfamilienhaus: was § 60c GModG verlangt',
+    seo='Hydraulischer Abgleich im MFH: § 60c GModG',
     h1='Hydraulischer Abgleich<br/><em>im Mehrfamilienhaus</em>',
     kurz='Abgleich im Mehrfamilienhaus',
     beschreibung='Ab sechs Wohnungen schreibt § 60c GModG nach dem Heizungseinbau den hydraulischen Abgleich vor, mit raumweiser Heizlast nach DIN EN 12831-1. Was dazugehört.',
@@ -299,6 +305,8 @@ def datum_de(d):
 def seite(a):
     url = BASIS + a['datei']
     t = html.escape(a['titel'])
+    _s = a.get('seo') or a['titel']  # kurzer Seitentitel für Google (max. 60 Zeichen), H1 bleibt lang
+    seo_t = html.escape(_s + ' | Heizlast-Profi.de' if len(_s) <= 41 else _s)
     ld = [
         {'@context': 'https://schema.org', '@type': 'Article', 'headline': a['titel'], 'description': a['beschreibung'],
          'datePublished': a.get('datum', DATUM), 'dateModified': a.get('datum', DATUM), 'inLanguage': 'de-DE', 'mainEntityOfPage': url,
@@ -341,7 +349,7 @@ def seite(a):
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>{t} | Heizlast-Profi.de</title>
+  <title>{seo_t}</title>
   <meta name="description" content="{html.escape(a['beschreibung'])}"/>
   <link rel="canonical" href="{url}"/>
   <meta property="og:type" content="article"/>
