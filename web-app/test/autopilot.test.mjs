@@ -126,6 +126,7 @@ test("Kompletter Auftrag: Mo klickt nur noch „Freigeben“", async () => {
   assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM vorgaenge").first()).n, 1);
 
   // 2. Freigeben: EINE Mail an die Kundin, mit Angebots-PDF, als Antwort im Verlauf
+  let r2;
   let r = await api("/autopilot/ausfuehren", "POST", { id: s1.id, aktion: "senden", anfrage_id: aid, vorgang_id: s1.vorgang_id, ...s1.mail });
   assert.equal(r.ok, true);
   assert.equal(post.gesendet.length, 1);
@@ -151,6 +152,15 @@ test("Kompletter Auftrag: Mo klickt nur noch „Freigeben“", async () => {
   assert.equal(post.gesendet.length, 1, "Zusage bestätigen schickt keine Mail");
   assert.equal((await env.DB.prepare("SELECT status FROM anfragen WHERE id=?").bind(a2).first()).status, "Erledigt");
 
+  // 3b. Auftragsbestätigung liegt als Entwurf bereit (mit Projektnummer), Senden nur per Klick
+  l = await api("/autopilot");
+  const sb = l.schritte.find((s) => s.art === "bestaetigung");
+  assert.ok(sb, "Auftragsbestätigung vorgeschlagen");
+  assert.match(sb.mail.text, /Projektnummer ist \d{4}-001/);
+  r2 = await api("/autopilot/ausfuehren", "POST", { id: sb.id, aktion: "senden", vorgang_id: sb.vorgang_id, ...sb.mail });
+  assert.equal(post.gesendet.length, 2);
+  assert.ok(!(await api("/autopilot")).schritte.some((s) => s.art === "bestaetigung"), "nur einmal");
+
   // 4. Heizlast geliefert (ohne App-Mail) → Rechnungs-Entwurf sofort da
   const g = await agentApi(env, post.verbinde, `/agent/projekt/${r.heizlast_id}/geliefert`, "POST", { an: "erika@example.org" });
   assert.equal(g.rechnung_entwurf, true);
@@ -164,8 +174,8 @@ test("Kompletter Auftrag: Mo klickt nur noch „Freigeben“", async () => {
   // 5. Freigeben: Nummer vergeben, gebucht, als PDF gesendet, Platzhalter ersetzt
   r = await api("/autopilot/ausfuehren", "POST", { id: s4.id, aktion: "senden", vorgang_id: s4.vorgang_id, ...s4.mail });
   assert.match(r.meldung, /Rechnung RE-\d{4}-001/);
-  assert.equal(post.gesendet.length, 2);
-  const m2 = utf8(qp(post.gesendet[1]));
+  assert.equal(post.gesendet.length, 3);
+  const m2 = utf8(qp(post.gesendet[2]));
   assert.ok(!m2.includes(NR_PLATZHALTER), "Platzhalter ersetzt");
   assert.match(m2, /RE-\d{4}-001/);
   const b = await env.DB.prepare("SELECT * FROM buchungen").first();

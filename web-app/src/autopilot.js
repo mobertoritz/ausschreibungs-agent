@@ -18,11 +18,11 @@
 //   POST /api/autopilot/ausfuehren      { id, aktion, an, betreff, text }  (Freigabe)
 // =====================================================================
 import { euro, datumDE, summe } from "./beleg-pdf.js";
-import { anfrageSenden, postfachEingerichtet, mailAnMo, regelnLaden, signaturText } from "./anfragen.js";
+import { anfrageSenden, postfachEingerichtet, postfachSenden, mailAnMo, regelnLaden, signaturText } from "./anfragen.js";
 import { vorgaengeApi, laden as vorgangLaden, speichern as vorgangSpeichern, belegEinstellungen, zusage, anrede, pdfVon, dateiName } from "./vorgaenge.js";
 import { heizlastZuVorgang, heizlastFuerVorgang } from "./verknuepfung.js";
 import { nachfassenListe, nachfassenEntwurf } from "./nachfassen.js";
-import { linkFuer } from "./kundenlink.js";
+import { linkFuer, uploadAbsatz } from "./kundenlink.js";
 import { mailIdMerken } from "./agent.js";
 import { NutzerFehler } from "./fehler.js";
 
@@ -238,7 +238,7 @@ export async function autopilotMorgen(env, verbinde) {
 // ---------------------------------------------------------------------
 //  Liste der Freigaben
 // ---------------------------------------------------------------------
-const PRIO = { zusage: 1, rechnung: 2, erinnerung: 3, anfrage_angebot: 4, heizlast: 5, anfrage: 6, angebot: 7, nachfassen: 8, bewertung: 9 };
+const PRIO = { zusage: 1, bestaetigung: 2, rechnung: 2, erinnerung: 3, anfrage_angebot: 4, heizlast: 5, anfrage: 6, angebot: 7, nachfassen: 8, bewertung: 9 };
 
 async function signatur(env, marke) { return signaturText(env, await regelnLaden(env, marke === "bim" ? "bim" : "heizlast")); }
 
@@ -330,6 +330,17 @@ export async function freigabenListe(env) {
         fehlt: [!betrag && "Preis", !mailOk(v.kunde.mail) && "Mail-Adresse des Kunden"].filter(Boolean),
         mail: { ...m, anhang: [`Angebot ${v.angebot.nummer}.pdf`] }, aktionen: [["senden", "Freigeben und senden", 1], ["oeffnen", "Angebot bearbeiten"], ["spaeter", "Später"]] });
     }
+    // Nach der Zusage: kurze Auftragsbestätigung (mit Upload-Link, falls noch Unterlagen fehlen)
+    if (v.status === "Beauftragt" && !v.angebot.bestaetigt_am && mailOk(v.kunde.mail) && !(v.rechnung.positionen || []).length) {
+      const z = (v.verlauf || []).find((x) => /^Zusage/.test(String(x[1])));
+      if (z && tageSeit(v.geaendert) <= 14) {
+        const m = await bestaetigungEntwurf(env, v);
+        dazu({ ...basis, id: `bestaetigung:${v.id}`, art: "bestaetigung", betrag: summe(v.angebot.positionen), titel: "Auftrag bestätigen",
+          text: `Projekt ${v.projekt_nr}: kurze Bestätigung an ${kundeName(v.kunde)}${m.upload ? ", mit Link zum Hochladen der fehlenden Unterlagen" : ""}.`,
+          mail: { an: v.kunde.mail, betreff: m.betreff, text: m.text, anhang: [] },
+          aktionen: [["senden", "Freigeben und senden", 1], ["nie", "Nicht nötig"], ["oeffnen", "Projekt öffnen"]] });
+      }
+    }
     // Rechnung: Entwurf liegt bereit (nach Lieferung) oder festgeschrieben, aber noch nicht gesendet
     const r = v.rechnung || {};
     if ((r.positionen || []).length && !r.gesendet_am && ["Beauftragt", "Rechnung gestellt", "Angebot gesendet", "Angebot in Arbeit"].includes(v.status)) {
@@ -390,6 +401,23 @@ export async function freigabenListe(env) {
   return { schritte, einstellungen: E, standard: AUTOPILOT_STANDARD, postfaecher: pf, pausiert: Object.values(pause).filter((d) => d > heute).length };
 }
 const zeitKurz = (iso) => (iso ? new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+
+// Auftragsbestätigung nach der Zusage (nur Entwurf)
+async function bestaetigungEntwurf(env, v) {
+  const sig = await signatur(env, v.marke);
+  let upload = "";
+  if (v.marke === "heizlast") {
+    const h = await heizlastZuVorgang(env, v).catch(() => null);
+    const ag = h ? (js(h.daten, {}).agent || {}) : {};
+    if (h && (ag.fehlt || []).length) {
+      const absatz = await uploadAbsatz(env, h.id).catch(() => "");
+      if (absatz) upload = `Damit ich starten kann, fehlt mir noch:\n${ag.fehlt.map((f) => "- " + f).join("\n")}\n\n${absatz}`;
+    }
+  }
+  const dauer = v.marke === "heizlast" ? "Die Berechnung liegt etwa 48 Stunden nach Eingang der vollständigen Unterlagen vor." : (v.frist ? `Als Termin habe ich den ${datumDE(v.frist)} eingeplant.` : "");
+  return { upload: !!upload, betreff: `Auftragsbestätigung ${v.projekt_nr}: ${v.angebot.betreff || v.titel}`.slice(0, 180),
+    text: `${anrede(v.kunde)}\n\nvielen Dank für Ihren Auftrag. Hiermit bestätige ich ihn gemäß Angebot ${v.angebot.nummer || ""} über ${euro(summe(v.angebot.positionen))}. Ihre Projektnummer ist ${v.projekt_nr}.\n\n${upload ? upload + "\n\n" : ""}${dauer ? dauer + " " : ""}Die Rechnung erhalten Sie nach Lieferung.\n\n${sig}`.replace(/\n{3,}/g, "\n\n") };
+}
 
 // Mail-Vorschlag aus vorgaenge.js; die Rechnungsnummer gibt es erst beim Festschreiben → Platzhalter
 export const NR_PLATZHALTER = "[Rechnungsnummer]";
@@ -469,6 +497,15 @@ async function ausfuehren(env, verbinde, body) {
   }
   if (aktion !== "senden") throw new NutzerFehler("Unbekannte Aktion.");
   brauchtMail();
+  if (art === "bestaetigung") {
+    const v = await vorgangLaden(env, vid);
+    const r = await postfachSenden(env, verbinde, v.marke === "bim" ? "bim" : "heizlast", { ...mail });
+    const h = await heizlastZuVorgang(env, v).catch(() => null);
+    if (r.message_id && h) await mailIdMerken(env, r.message_id, h.id).catch(() => {});
+    v.angebot.bestaetigt_am = jetzt();
+    await vorgangSpeichern(env, v, `Auftragsbestätigung gesendet an ${mail.an}${r.kopie ? " (Kopie in " + r.kopie + ")" : ""}`);
+    return { ok: true, meldung: `Auftragsbestätigung an ${mail.an} gesendet.` };
+  }
   if (art === "angebot") {
     const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "angebot", ...mail });
     return { ok: true, meldung: `Angebot an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.` };
