@@ -178,10 +178,23 @@ function aHaupt() {
     ${gruppen.every(([, l]) => !l.length) && v !== "demnaechst"
       ? `<div class="a-leer">${v === "heute" ? "🎉 Alles erledigt für heute." : v === "erledigt" ? "Noch nichts erledigt." : "Keine Aufgaben."}</div>` : ""}
     <p class="hinweis" style="margin-top:18px">Schnelleingabe: <b>heute</b>, <b>morgen</b>, <b>freitag</b>, <b>12.1.</b>, <b>in 3 tagen</b>, <b>nächste woche</b> ·
-      Priorität <b>p1</b>–<b>p4</b> · Projekt <b>#Name</b> · Wiederholung <b>täglich</b>, <b>werktags</b>, <b>jeden montag</b>, <b>monatlich</b>. Taste <b>Q</b> = neue Aufgabe.</p>`;
+      Priorität <b>p1</b>–<b>p4</b> · Projekt <b>#Name</b> · Wiederholung <b>täglich</b>, <b>werktags</b>, <b>jeden montag</b>, <b>monatlich</b>. Taste <b>Q</b> = neue Aufgabe.${schmal() ? " Am Handy: Zeile nach rechts wischen = erledigt, nach links = morgen." : ""}</p>`;
   aBinden(box);
 }
 
+// Bezug eines To-dos: t: Auftrag, b: Büro, v: Projekt, s: SHK-Betrieb, k: Kontakt (Schlüssel m:mail oder n:name)
+const A_BEZUG = { "t:": "Auftrag", "b:": "Büro", "v:": "Projekt", "s:": "SHK-Betrieb", "k:": "Kontakt" };
+function aBezugOeffnen(v) {
+  const id = v.slice(2);
+  if (v.startsWith("b:")) return zeigeBuero(id);
+  if (v.startsWith("v:") && typeof zeigeVorgang === "function") return zeigeVorgang(id);
+  if (v.startsWith("s:") && typeof SHK !== "undefined") { SHK.aktuell = id; SHK.status = "Alle"; S.suche = ""; return geheZu("shk"); }
+  if (v.startsWith("k:") && typeof kontaktOeffnen === "function") {
+    const m = id.startsWith("m:") ? id.slice(2) : "", n = id.startsWith("n:") ? id.slice(2) : "";
+    return kontaktOeffnen(n, m);
+  }
+  return zeigeTreffer(id);
+}
 function aZeile(a) {
   const d = aFaellig(a), h = heute();
   const [pt, farbe] = A_PRIO[a.prioritaet] || A_PRIO[4];
@@ -195,7 +208,7 @@ function aZeile(a) {
         ${a.notiz ? `<span title="${esc(a.notiz.slice(0, 200))}">📝</span>` : ""}
         ${a.prioritaet < 4 ? `<span style="color:${farbe}">${pt}</span>` : ""}
         ${a.projekt && !S.aAnsicht.startsWith("p:") ? `<span># ${esc(a.projekt)}</span>` : ""}
-        ${a.bezug ? `<span class="a-bezug" data-bezug="${esc(a.bezug)}" title="Zugehörigen Eintrag öffnen">↗ ${a.bezug.startsWith("b:") ? "Büro" : "Auftrag"}</span>` : ""}
+        ${a.bezug ? `<span class="a-bezug" data-bezug="${esc(a.bezug)}" title="Zugehörigen Eintrag öffnen">↗ ${A_BEZUG[a.bezug.slice(0, 2)] || "Auftrag"}</span>` : ""}
         ${a.erledigt && a.erledigt_am ? `<span>erledigt ${de(datum(a.erledigt_am))}</span>` : ""}
       </div>
     </div>
@@ -238,7 +251,7 @@ function aBinden(box) {
     $(".a-haken", z).onclick = (e) => { e.stopPropagation(); aAbhaken(a, z); };
     $(".a-text", z).onclick = (e) => {
       const bz = e.target.closest("[data-bezug]");
-      if (bz) { const v = bz.dataset.bezug; return v.startsWith("b:") ? zeigeBuero(v.slice(2)) : zeigeTreffer(v.slice(2)); }
+      if (bz) return aBezugOeffnen(bz.dataset.bezug);
       aBearbeiten(a);
     };
   });
