@@ -346,7 +346,7 @@ seite("bim-datenarbeit.html", "BIM-Datenarbeit: Attribute, Positionsnummern, OKS
 </div></section>
 <section><div class="wrap">{blattkopf("03","Ablauf","So läuft ein Auftrag.","Erst ein Ausschnitt, dann das ganze Modell. So sehen Sie das Ergebnis, bevor die Menge kommt.")}
 {ablauf(BIM_ABLAUF)}
-<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=bim#anfragebogen">Anfragebogen öffnen</a></div></div></section>''' +
+<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=bim#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="assets/muster-bauteilliste.xlsx" download>Muster-Bauteilliste (XLSX)</a></div></div></section>''' +
  cta("Viele Bauteile, wenig Zeit?", "Schicken Sie einen Modellausschnitt und die Vorgaben. Sie bekommen Aufwand und Termin.", "Anfrage BIM-Datenarbeit", bogen="bim"))
 
 ENTW_UNTERLAGEN = [
@@ -387,7 +387,7 @@ seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM
 </div></section>
 <section><div class="wrap">{blattkopf("03","Unterlagen","Was auf den Tisch muss.","Je vollständiger, desto schneller. Fehlt etwas, frage ich einmal gesammelt nach.")}
 {spez(ENTW_UNTERLAGEN)}
-<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=entw#anfragebogen">Anfragebogen öffnen</a></div></div></section>
+<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=entw#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="assets/muster-entwaesserungsantrag.pdf" target="_blank" rel="noopener">Muster ansehen (PDF)</a></div></div></section>
 <section class="grau"><div class="wrap">{blattkopf("04","Fragen","Kurz beantwortet.")}
 {spez([(l, f"<b>{q}</b><small>{a}</small>") for l, (q, a) in zip(ENTW_FAQ_LABEL, ENTW_FAQ)])}</div></section>''' +
  cta("Antrag fällig?", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"), daten=[ENTW_SERVICE_LD, ENTW_FAQ_LD])
