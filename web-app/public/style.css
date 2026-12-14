@@ -862,3 +862,22 @@ button.p-kpi { cursor: pointer; }
 .aw-hilfe h3 { color: var(--text); margin: 0 0 4px; }
 .aw-hilfe .tasten { margin-top: 14px; font-size: 13px; }
 .aw-hilfe .tasten td { padding: 3px 10px 3px 0; }
+/* Wischen am Handy */
+.eintrag.wischt { position: relative; z-index: 2; }
+.eintrag.wischt[data-wisch="gut"] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gruen) calc(var(--wisch) * 100%), transparent); background: color-mix(in srgb, var(--gruen-hell) calc(var(--wisch) * 100%), var(--weiss)); }
+.eintrag.wischt[data-wisch="schlecht"] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rot) calc(var(--wisch) * 100%), transparent); background: color-mix(in srgb, var(--rot-hell) calc(var(--wisch) * 100%), var(--weiss)); }
+.eintrag.wischt[data-wisch]::after { position: absolute; top: 12px; right: 14px; font-size: 22px; opacity: var(--wisch); }
+.eintrag.wischt[data-wisch="gut"]::after { content: "👍"; left: 14px; right: auto; }
+.eintrag.wischt[data-wisch="schlecht"]::after { content: "👎"; }
+/* Handy: Filter in einer wischbaren Zeile statt fünf Zeilen untereinander (wie Pipedrive-App) */
+@media (max-width: 900px) {
+  .filter { flex-wrap: nowrap; overflow-x: auto; padding: 8px 12px; scrollbar-width: none; }
+  .filter::-webkit-scrollbar { display: none; }
+  .filter input[type=search] { flex: 0 0 58vw; }
+  .filter select { flex: none; max-width: 62vw; font-size: 13.5px; }
+  .filter .klein { flex: none; white-space: nowrap; }
+}
+@media (max-width: 900px) {
+  .an-kopf .an-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .an-kopf .an-filter .btn { flex: none; }
+}

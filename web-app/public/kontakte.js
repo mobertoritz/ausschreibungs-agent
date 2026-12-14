@@ -31,6 +31,8 @@ function koNorm(t) {
 }
 const koMail = (t) => { const m = String(t || "").toLowerCase().match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/); return m ? m[0] : ""; };
 const koTag = (s) => String(s || "").slice(0, 10);
+// „14.12.2026, 05:24“ oder ISO → „2026-12-14“ (zum Sortieren)
+const koIso = (s) => { const t = String(s || ""), m = t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : t.slice(0, 10); };
 const koDe = (s) => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : String(s || ""); };
 
 // Kern: aus allen Listen eine Kontaktliste bauen (rein rechnerisch, ohne Bildschirm → testbar)
@@ -71,11 +73,11 @@ function koSammeln(q) {
   }
   for (const b of q.bueros || []) {
     satz({ rolle: "buero", firma: b.name, name: b.ansprechpartner, mail: b.mail, tel: b.telefon, ort: b.ort, strasse: b.strasse, web: b.web,
-      e: { art: "Büro", typ: "b", id: b.id, titel: b.name, status: b.status, datum: koTag(b.angeschrieben || b.angelegt) } });
+      e: { art: "Büro", typ: "b", id: b.id, titel: b.name, status: b.status, datum: koTag(b.angeschrieben || b.angelegt) }, verlauf: b.verlauf, vtyp: "b", vid: b.id });
   }
   for (const b of q.shk || []) {
     satz({ rolle: "shk", firma: b.name, name: b.ansprechpartner, mail: b.mail, tel: b.telefon, ort: b.ort, strasse: b.strasse, web: b.web,
-      e: { art: "SHK-Betrieb", typ: "s", id: b.id, titel: b.name, status: b.status, datum: koTag(b.angeschrieben || b.angelegt) } });
+      e: { art: "SHK-Betrieb", typ: "s", id: b.id, titel: b.name, status: b.status, datum: koTag(b.angeschrieben || b.angelegt) }, verlauf: b.verlauf, vtyp: "s", vid: b.id });
   }
   for (const b of q.buchungen || []) {
     if (b.art !== "einnahme" || b.status === "storniert" || !b.partner) continue;
@@ -99,6 +101,12 @@ function koSammeln(q) {
     if (s.mail && !k.mails.includes(s.mail)) k.mails.push(s.mail);
     for (const f of ["tel", "ort", "strasse", "web"]) if (!k[f] && s[f]) k[f] = String(s[f]).trim();
     if (s.e) k.eintraege.push(s.e);
+    // Verlauf aus Büro-/SHK-Akquise (Anrufe, Briefe, Antworten) mit in die Akte
+    for (const v of (s.verlauf || []).slice(-30)) {
+      const t = String(v[1] || ""); if (!t) continue;
+      const sym = /^Anruf|Gespräch/i.test(t) ? "📞" : /Brief/i.test(t) ? "✉" : /^Status/.test(t) ? "🔀" : "•";
+      k.eintraege.push({ art: s.vtyp === "s" ? "Akquise" : "Büro", typ: s.vtyp, id: s.vid, titel: t, status: "", datum: koIso(v[0]), sym });
+    }
     if (s.vorgang) {
       k.vorgaenge.push(s.vorgang.id);
       if (s.vorgang.status !== "Abgelehnt") k.projekte++;
@@ -148,6 +156,8 @@ function koSammeln(q) {
 // ---------------------------------------------------------------------
 //  Bildschirm
 // ---------------------------------------------------------------------
+// „Kontakt“ (eigene Angaben) nur zeigen, wenn sonst keine Rolle bekannt ist
+const koRollen = (k) => { const r = [...k.rollen]; return r.length > 1 ? r.filter((x) => x !== "eigen") : r; };
 function koEigen() {
   try { const j = JSON.parse(S.einst.kontakte_eigen || "{}"); return { k: Array.isArray(j.k) ? j.k : [], n: Array.isArray(j.n) ? j.n : [] }; }
   catch { return { k: [], n: [] }; }
@@ -215,7 +225,7 @@ function koListe() {
   el.innerHTML = l.slice(0, 300).map((k) => `<div class="eintrag ${k.id === KO.aktuell ? "an" : ""}" data-id="${esc(k.id)}">
       <div class="titel">${esc(k.anzeige)}${k.wiederkehrer ? ` <span class="chip gruen" title="Mehr als ein Auftrag">wiederkehrend</span>` : ""}</div>
       <div class="meta">${esc([k.firma && k.name ? k.name : "", k.ort, k.mails[0]].filter(Boolean).join(" · "))}</div>
-      <div class="chips">${[...k.rollen].map((r) => `<span class="chip">${KO_ROLLE[r]}</span>`).join("")}
+      <div class="chips">${koRollen(k).map((r) => `<span class="chip">${KO_ROLLE[r]}</span>`).join("")}
         ${k.projekte ? `<span class="chip blau">${k.projekte} Projekt${k.projekte > 1 ? "e" : ""}</span>` : ""}
         ${k.umsatz ? `<span class="chip">${pjEur(k.umsatz)}</span>` : ""}${k.offen ? `<span class="chip gelb">offen ${pjEur(k.offen)}</span>` : ""}
         ${k.tags.map((t) => `<span class="chip lila"># ${esc(t)}</span>`).join("")}</div>
@@ -241,7 +251,7 @@ function koDetail() {
   el.innerHTML = `
     <button class="btn klein zurueck" id="zurueck">← Zurück zur Liste</button>
     <h2 style="margin:0 0 4px">${esc(k.anzeige)}</h2>
-    <div class="meta">${[...k.rollen].map((r) => `<span class="chip">${KO_ROLLE[r]}</span>`).join(" ")}${k.wiederkehrer ? ` <span class="chip gruen">wiederkehrend</span>` : ""}
+    <div class="meta">${koRollen(k).map((r) => `<span class="chip">${KO_ROLLE[r]}</span>`).join(" ")}${k.wiederkehrer ? ` <span class="chip gruen">wiederkehrend</span>` : ""}
       ${k.tags.map((t) => `<span class="chip lila"># ${esc(t)}</span>`).join(" ")}</div>
     <div class="ko-daten">
       ${k.firma && k.name ? `<div><span class="meta">Ansprechpartner</span>${esc(k.name)}</div>` : ""}

@@ -263,7 +263,7 @@ function awErgaenzen(el) {
   leiste.innerHTML = `
     <div class="aw-ansichten">${ans.map((a, i) => `<span class="aw-ans ${gleicheAnsicht(a, jetzt) ? "an" : ""}" data-i="${i}" title="Gespeicherte Ansicht">${esc(a.name)}<button data-weg="${i}" title="Ansicht löschen">×</button></span>`).join("")}
       ${ans.some((a) => gleicheAnsicht(a, jetzt)) ? "" : `<button class="btn klein" id="aw-merken" title="Aktuelle Filter als Ansicht speichern">☆ Ansicht merken</button>`}</div>
-    <div class="aw-zeile"><span class="meta">${liste.length} Einträge${ungelesen ? ` · ${ungelesen} ungelesen` : ""}</span><span style="flex:1"></span>
+    <div class="aw-zeile"><span class="meta">${liste.length} Einträge${ungelesen ? ` · ${ungelesen} ungelesen` : ""}${schmal() && liste.length ? " · wischen: → 👍 ← 👎" : ""}</span><span style="flex:1"></span>
       ${ungelesen ? `<button class="btn klein" id="aw-gelesen">✓ Alle gelesen</button>` : ""}
       <button class="btn klein" id="aw-csv" title="Diese Liste als CSV (Excel)">⤓ CSV</button>
       <button class="btn klein ${AW.an ? "an" : ""}" id="aw-modus" title="Mehrere auswählen (Taste X)">${AW.an ? "Auswahl beenden" : "☐ Auswählen"}</button></div>`;
@@ -488,3 +488,46 @@ function aktDialog(d, art) {
     };
   });
 }
+
+// ---------------------------------------------------------------------
+//  Handy: Treffer wischen (rechts = Interessant, links = Passt nicht)
+// ---------------------------------------------------------------------
+(function () {
+  let st = null;
+  const karteVon = (e) => S.reiter === "auftraege" && !AW.an && e.target.closest("#liste .eintrag");
+  document.addEventListener("touchstart", (e) => {
+    const k = karteVon(e);
+    if (!k || e.touches.length !== 1) return;
+    st = { k, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, an: false };
+  }, { passive: true });
+  document.addEventListener("touchmove", (e) => {
+    if (!st) return;
+    const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+    if (!st.an) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { st = null; return; }   // senkrecht = scrollen
+      if (Math.abs(dx) < 14) return;
+      st.an = true; st.k.classList.add("wischt");
+    }
+    st.dx = dx;
+    st.k.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
+    st.k.dataset.wisch = dx > 0 ? "gut" : "schlecht";
+    st.k.style.setProperty("--wisch", Math.min(1, Math.abs(dx) / 110));
+  }, { passive: true });
+  document.addEventListener("touchend", async () => {
+    if (!st) return;
+    const { k, dx, an } = st; st = null;
+    if (!an) return;
+    const d = eintrag(k.dataset.id);
+    const fertig = Math.abs(dx) > 110 && d;
+    k.style.transition = "transform .18s ease-out, opacity .18s";
+    if (!fertig) { k.style.transform = ""; setTimeout(() => { k.classList.remove("wischt"); k.style.transition = ""; delete k.dataset.wisch; }, 200); return; }
+    k.style.transform = `translateX(${dx > 0 ? 120 : -120}%)`; k.style.opacity = "0";
+    const alt = d.status, neu = dx > 0 ? "Interessant" : "Passt nicht";
+    if (navigator.vibrate) navigator.vibrate(12);
+    trefferAendern(d, { status: neu, gelesen: 1 }, `Status: ${alt} → ${neu} (gewischt)`).catch(() => {});
+    setTimeout(() => inhalt(), 200);
+    rueckgaengig(`${neu === "Interessant" ? "👍 Interessant" : "👎 Passt nicht"}: ${d.titel.slice(0, 34)}${d.titel.length > 34 ? "…" : ""}`, async () => {
+      await trefferAendern(d, { status: alt }, `Status: ${neu} → ${alt} (rückgängig)`); inhalt();
+    });
+  });
+})();

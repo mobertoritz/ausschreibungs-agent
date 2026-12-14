@@ -24,6 +24,9 @@ function kw(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.ge
 function zProjekte() {
   const p = new Set();
   S.treffer.filter((d) => PROJEKT.has(d.status)).forEach((d) => p.add(d.titel.slice(0, 80)));
+  // Laufende Projekte aus „Projekte“ unter dem Namen, den Soll/Ist dort wiedererkennt
+  if (typeof PJ !== "undefined" && PJ.liste && typeof pjName === "function")
+    PJ.liste.filter((v) => !["Abgelehnt", "Bezahlt"].includes(v.status)).forEach((v) => p.add(pjName(v)));
   Z.zeiten.forEach((z) => z.projekt && p.add(z.projekt));
   (S.aufgaben || []).forEach((a) => a.projekt && p.add(a.projekt));
   return [...p].sort((a, b) => a.localeCompare(b, "de"));
