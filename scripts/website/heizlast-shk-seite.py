@@ -143,7 +143,7 @@ def seite():
     <div class="post-cat">Für SHK-Fachbetriebe</div>
     <h1>Die Heizlast rechne ich.<br/><em>Sie bauen die Wärmepumpe ein.</em></h1>
     <div class="post-lead">Raumweise Heizlast, Heizkörper-Check und hydraulischer Abgleich als Zuarbeit für Ihren Betrieb. Herstellerneutral, zum Festpreis, in der Regel in 48 Stunden. Ihr Kunde bleibt Ihr Kunde.</div>
-    <div class="knoepfe"><a class="btn-orange" href="{mailto()}">Erstes Projekt schicken →</a><a class="btn-zweit" href="#ablauf">So läuft es ab</a></div>
+    <div class="knoepfe"><a class="btn-orange" href="{mailto()}">Erstes Projekt schicken →</a><a class="btn-zweit" href="beispiel-heizlastbericht.pdf" target="_blank" rel="noopener">Beispielbericht (PDF)</a></div>
   </div>
 </div>
 
@@ -151,6 +151,7 @@ def seite():
   <h2>Was Sie <em>bekommen</em></h2>
   <p class="lead">Alles, was zwischen Aufmaß und Geräteauswahl gerechnet werden muss, fertig zum Weiterarbeiten.</p>
   <div class="raster">{leistung}</div>
+  <p style="margin-top:1.2rem;font-size:.9rem;color:var(--muted)">So sieht das Ergebnis aus: <a href="beispiel-heizlastbericht.pdf" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:underline">Beispielbericht für ein Musterhaus (PDF, 12 Seiten)</a>.</p>
 </div></section>
 
 <section class="shk-sek" id="ablauf"><div class="wrap">
