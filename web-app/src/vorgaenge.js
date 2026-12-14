@@ -11,7 +11,7 @@ import { belegPdf, MARKEN, summe, euro, datumDE } from "./beleg-pdf.js";
 import { postfachSenden, postfachEingerichtet, regelnLaden } from "./anfragen.js";
 import { NutzerFehler } from "./fehler.js";
 import { firmaLaden, firmaSpeichern } from "./firma.js";
-import { heizlastFuerVorgang, heizlastZuVorgang } from "./verknuepfung.js";
+import { heizlastFuerVorgang, heizlastZuVorgang, bezahlteHeizlastAbschliessen } from "./verknuepfung.js";
 import { kundenAngaben } from "./kundendaten.js";
 import { linkFuer } from "./kundenlink.js";
 
@@ -432,6 +432,7 @@ async function einstellungenSpeichern(env, body) {
 export async function vorgaengeApi(env, verbinde, pfad, m, body, url) {
   if (pfad === "/vorgaenge" && m === "GET") {
     await heizlastZuVorgang(env, { id: "", anfrage_id: "" }).catch(() => {}); // Spalte vorgang_id sicherstellen
+    await bezahlteHeizlastAbschliessen(env);
     const l = (await env.DB.prepare(`SELECT v.*, b.status AS zahlung, b.bezahlt_am,
         (SELECT h.id FROM heizlast_projekte h WHERE h.vorgang_id = v.id
            OR (v.anfrage_id <> '' AND h.anfrage_id = v.anfrage_id AND (h.vorgang_id IS NULL OR h.vorgang_id = '')) ORDER BY h.angelegt LIMIT 1) AS heizlast_id

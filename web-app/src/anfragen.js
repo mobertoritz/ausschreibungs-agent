@@ -120,10 +120,18 @@ export const POSTFAECHER = {
 export const pf = (k) => POSTFAECHER[k] || POSTFAECHER.heizlast;
 export const pfSchluessel = (k) => (POSTFAECHER[k] ? k : "heizlast");
 
+const ALTE_SIGNATUREN = [
+  "Viele Grüße\nMoritz Eisbach\nheizlast-profi.de · Tel. 01525 2190276",
+  "Viele Grüße\nMoritz Eisbach\nBIM und CAD · bimundcad.de · Tel. 01525 2190276",
+  "Viele Grüße\n{sig_name}\nheizlast-profi.de",
+];
 export async function regelnLaden(env, k = "heizlast") {
   const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel=?").bind(pf(k).regeln).first();
   let eigen = {};
   try { eigen = JSON.parse((r && r.wert) || "{}"); } catch (e) { /* kaputt: Standard */ }
+  // Früher gespeicherte Standard-Signaturen (fester Name/Telefon) durch die aktuelle mit Platzhaltern ersetzen,
+  // damit Änderungen unter „Firma und Absender“ auch in Antworten ankommen. Selbst geschriebene bleiben.
+  if (eigen && ALTE_SIGNATUREN.includes(eigen.signatur)) delete eigen.signatur;
   return { ...pf(k).standard, ...eigen };
 }
 

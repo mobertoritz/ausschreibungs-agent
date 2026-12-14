@@ -18,6 +18,7 @@ import { fehlerStatus } from "./fehler.js";
 import { ABLAUF_SPALTEN, ablaufApi, ablaufCron, ablaufMorgen } from "./ablauf.js";
 import { KUNDENLINK_SCHEMA, kundenApi, kundenSeite, linkFuer, einstellungen as kundenlinkEinst, appUrlMerken } from "./kundenlink.js";
 import { wochenberichtSenden, wochenberichtFaellig } from "./wochenbericht.js";
+import { bezahlteHeizlastAbschliessen } from "./verknuepfung.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
 const SITZUNG_TAGE = 120;
@@ -480,6 +481,7 @@ async function buchungenSpeichern(env, liste) {
     ergebnis.push(id);
   }
   for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+  if (liste.some((b) => b.status === "bezahlt")) await bezahlteHeizlastAbschliessen(env);
   return { ok: true, neu, geaendert, ids: ergebnis };
 }
 

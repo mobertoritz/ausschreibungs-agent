@@ -146,3 +146,17 @@ test("Wochenbericht: Text mit Abschnitten, Montag erkannt", async () => {
   assert.equal(istMontag(new Date("2026-12-14T07:00:00Z")), true);
   assert.equal(istMontag(new Date("2026-12-15T07:00:00Z")), false);
 });
+
+test("Bezahlt schließt das verknüpfte Heizlast-Projekt (nur wenn geliefert)", async () => {
+  const { bezahlteHeizlastAbschliessen } = await import("../src/verknuepfung.js");
+  const env = await umgebung();
+  await bezahlteHeizlastAbschliessen(env); // legt Spalte vorgang_id an
+  await env.DB.prepare("INSERT INTO buchungen (id, status) VALUES ('b1','bezahlt'), ('b2','offen'), ('b3','bezahlt')").run();
+  for (const [v, b] of [["v1", "b1"], ["v2", "b2"], ["v3", "b3"]]) await env.DB.prepare("INSERT INTO vorgaenge (id, buchung_id) VALUES (?, ?)").bind(v, b).run();
+  for (const [h, v, st] of [["h1", "v1", "Geliefert"], ["h2", "v2", "Geliefert"], ["h3", "v3", "Berechnet"]])
+    await env.DB.prepare("INSERT INTO heizlast_projekte (id, vorgang_id, status) VALUES (?, ?, ?)").bind(h, v, st).run();
+  assert.equal(await bezahlteHeizlastAbschliessen(env), 1);
+  const st = Object.fromEntries((await env.DB.prepare("SELECT id, status FROM heizlast_projekte").all()).results.map((r) => [r.id, r.status]));
+  assert.deepEqual(st, { h1: "Abgeschlossen", h2: "Geliefert", h3: "Berechnet" });
+  assert.equal(await bezahlteHeizlastAbschliessen(env), 0);
+});

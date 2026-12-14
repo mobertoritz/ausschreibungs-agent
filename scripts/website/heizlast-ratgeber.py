@@ -229,6 +229,45 @@ artikel(
     verwandt=['ratgeber-heizlastberechnung-din-en-12831.html', 'ratgeber-gebaeudemodernisierungsgesetz-2026.html', 'ratgeber-waermepumpe-altbau-heizlast.html'],
 )
 
+# ---------------------------------------------------------------------------------------------------------------
+artikel(
+    datei='ratgeber-hydraulischer-abgleich-mehrfamilienhaus.html',
+    datum='2026-12-14',
+    titel='Hydraulischer Abgleich im Mehrfamilienhaus: was § 60c GModG verlangt',
+    h1='Hydraulischer Abgleich<br/><em>im Mehrfamilienhaus</em>',
+    kurz='Abgleich im Mehrfamilienhaus',
+    beschreibung='Ab sechs Wohnungen schreibt § 60c GModG nach dem Heizungseinbau den hydraulischen Abgleich vor, mit raumweiser Heizlast nach DIN EN 12831-1. Was dazugehört.',
+    kategorie='Mehrfamilienhaus',
+    lesezeit=5,
+    lead='Wird in einem Gebäude mit mindestens sechs Wohnungen eine Heizung eingebaut, muss die Anlage danach hydraulisch abgeglichen werden. Das Gesetz sagt auch, was dazugehört, und am Anfang steht die raumweise Heizlast.',
+    inhalt=[
+        ('h2', 'Wen die Pflicht trifft'),
+        ('p', '<strong>§ 60c des Gebäudemodernisierungsgesetzes (GModG)</strong> gilt für wassergeführte Heizungen in Gebäuden mit <strong>mindestens sechs Wohnungen</strong> oder sonstigen selbständigen Nutzungseinheiten. Der Abgleich ist durchzuführen, nachdem ein Wärmeerzeuger eingebaut oder aufgestellt und in Betrieb genommen wurde. Die Regel stammt aus dem GEG und wurde in das GModG übernommen.'),
+        ('h2', 'Was zum Abgleich gehört'),
+        ('ul', ['eine <strong>raumweise Heizlastberechnung</strong> nach DIN EN 12831-1 mit DIN/TS 12831-1',
+                'eine Prüfung und, wo nötig, Optimierung der Heizflächen, damit die Vorlauftemperatur möglichst niedrig sein kann',
+                'die Anpassung der Vorlauftemperaturregelung']),
+        ('p', 'Gerechnet wird nach <strong>Verfahren B</strong> der ZVSHK-Fachregel „Optimierung von Heizungsanlagen im Bestand“ oder einem gleichwertigen Verfahren. Ein Abgleich nach Schätzwerten (Verfahren A) reicht hier nicht.'),
+        ('h2', 'Was dokumentiert werden muss'),
+        ('p', 'Die Bestätigung des Abgleichs ist schriftlich festzuhalten und dem Verantwortlichen für das Gebäude zu übergeben. Hinein gehören unter anderem die Einstellwerte, die Gebäudeheizlast, die Leistung des Wärmeerzeugers, die raumweise Heizlastberechnung, die Auslegungstemperatur, die Einstellungen der Regelung und der Vordruck des Ausdehnungsgefäßes. Mieter können die Bestätigung verlangen.'),
+        ('h2', 'Warum die raumweise Heizlast im Mehrfamilienhaus aufwendig ist'),
+        ('p', 'In einem Haus mit sechs Wohnungen kommen schnell 30 bis 50 Räume zusammen, jeder mit eigenen Außenflächen, Fenstern und Nachbarräumen. Eckwohnungen und Wohnungen unter dem Dach haben deutlich höhere Raumheizlasten als innenliegende. Genau diese Unterschiede sollen die Ventileinstellungen ausgleichen. Deshalb lohnt es, die Berechnung sauber aufzubauen, bevor der Heizungsbauer die Ventile einstellt.'),
+        ('h2', 'Was wir dafür brauchen'),
+        ('ul', ['Grundrisse aller Geschosse, bei gleichen Etagen reicht ein Regelgeschoss mit Hinweis',
+                'Baujahr und Sanierungsstand von Fenstern, Fassade, Dach und Kellerdecke',
+                'eine Liste oder Fotos der Heizkörper je Raum (Typ, Höhe, Breite, Bautiefe)',
+                'Angaben zum Wärmeerzeuger und zur geplanten Vorlauftemperatur']),
+        ('p', 'Sie bekommen die raumweise Heizlast, den Heizkörper-Check bei der neuen Vorlauftemperatur und die Volumenströme und Voreinstellwerte für den Abgleich nach Verfahren B. Die Bestätigung gibt der Fachbetrieb ab, der die Anlage einstellt.'),
+    ],
+    faq=[
+        ('Ab wie vielen Wohnungen gilt § 60c GModG?', 'Ab sechs Wohnungen oder sonstigen selbständigen Nutzungseinheiten in einem Gebäude mit wassergeführter Heizung.'),
+        ('Reicht ein Abgleich nach Verfahren A?', 'Nein. § 60c verlangt eine raumweise Heizlastberechnung und verweist auf Verfahren B der ZVSHK-Fachregel oder ein gleichwertiges Verfahren.'),
+        ('Wer bestätigt den Abgleich?', 'Der Fachbetrieb, der die Anlage einstellt. Die Berechnung liefert die Grundlage, die Bestätigung wird schriftlich an den Verantwortlichen für das Gebäude übergeben.'),
+    ],
+    quellen=[('§ 60c GModG: Hydraulischer Abgleich und weitere Maßnahmen zur Heizungsoptimierung (buzer.de)', 'https://www.buzer.de/60c_GModG.htm'), Q_BAK, Q_DIN],
+    verwandt=['ratgeber-heizlastberechnung-din-en-12831.html', 'ratgeber-gebaeudemodernisierungsgesetz-2026.html', 'hydraulischer-abgleich.html'],
+)
+
 TITEL = {a['datei']: a['kurz'] for a in ARTIKEL}
 TITEL.update({'hydraulischer-abgleich.html': 'Hydraulischer Abgleich (Rechner)', 'blog-geg-reform-2026.html': 'GEG Reform 2026 (Mai)',
               'heizflaechen-auslegung.html': 'Heizflächen-Auslegung', 'heizlast-rechner.html': 'Heizlast-Rechner'})
@@ -249,12 +288,20 @@ def block(typ, wert):
     raise ValueError(typ)
 
 
+MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
+
+
+def datum_de(d):
+    j, m, t = d.split('-')
+    return f'{int(t)}. {MONATE[int(m) - 1]} {j}'
+
+
 def seite(a):
     url = BASIS + a['datei']
     t = html.escape(a['titel'])
     ld = [
         {'@context': 'https://schema.org', '@type': 'Article', 'headline': a['titel'], 'description': a['beschreibung'],
-         'datePublished': DATUM, 'dateModified': DATUM, 'inLanguage': 'de-DE', 'mainEntityOfPage': url,
+         'datePublished': a.get('datum', DATUM), 'dateModified': a.get('datum', DATUM), 'inLanguage': 'de-DE', 'mainEntityOfPage': url,
          'author': {'@type': 'Person', 'name': AUTOR},
          'publisher': {'@type': 'Organization', 'name': 'Heizlast-Profi.de', 'url': BASIS, 'logo': BASIS + 'logo.png'}},
         {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
@@ -327,7 +374,7 @@ def seite(a):
     <div class="post-cat">{html.escape(a['kategorie'])}</div>
     <h1>{a['h1']}</h1>
     <div class="post-meta">
-      <span class="post-date">10. Dezember 2026</span>
+      <span class="post-date">{datum_de(a.get("datum", DATUM))}</span>
       <span class="post-author">{AUTOR} · Heizlast-Profi.de</span>
       <span class="post-read">{a['lesezeit']} Min. Lesezeit</span>
     </div>

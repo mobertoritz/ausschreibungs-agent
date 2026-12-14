@@ -1,5 +1,6 @@
 ---
 titel: HOAI-Novelle: Entwurf bis Jahresende angekündigt, was für die Technische Ausrüstung drinsteckt
+seo_titel: HOAI-Novelle: was für die Technische Ausrüstung drinsteckt
 beschreibung: Das BMWE kündigt den Referentenentwurf für 2026 an, Abschluss im ersten Quartal 2027. Was das Honorargutachten für die TGA vorschlägt und was offen ist.
 datum: 2026-12-13
 thema: Honorar
