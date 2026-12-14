@@ -13,6 +13,7 @@ BASIS = 'https://www.heizlast-profi.de/'
 DATEI = 'fuer-shk-betriebe.html'
 URL = BASIS + DATEI
 MAIL = 'info@heizlast-profi.de'
+MAPS = 'https://maps.app.goo.gl/HTxGbx2cBHegQALB9'  # Google-Unternehmensprofil
 BETREFF = 'SHK-Partner%3A%20Projekt%20anfragen'
 
 TITEL = 'Heizlastberechnung für SHK-Betriebe in 48 h'
@@ -92,7 +93,7 @@ def seite():
          'serviceType': 'Heizlastberechnung nach DIN EN 12831-1, hydraulischer Abgleich Verfahren B',
          'description': BESCHR, 'areaServed': {'@type': 'Country', 'name': 'Deutschland'},
          'audience': {'@type': 'BusinessAudience', 'audienceType': 'SHK-Fachbetriebe'},
-         'provider': {'@type': 'Organization', 'name': 'Heizlast-Profi.de', 'url': BASIS, 'email': MAIL}, 'url': URL},
+         'provider': {'@type': 'Organization', 'name': 'Heizlast-Profi.de', 'url': BASIS, 'email': MAIL, 'sameAs': [MAPS]}, 'url': URL},
         {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': 'Startseite', 'item': BASIS},
             {'@type': 'ListItem', 'position': 2, 'name': 'Für SHK-Betriebe', 'item': URL}]},
@@ -181,7 +182,7 @@ def seite():
 
 <footer>
   <p>© 2026 Heizlast-Profi.de · Moritz Eisbach · <a href="index.html#impressum">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
-  <p><a href="blog.html">Ratgeber</a> · <a href="staedte.html">Städte</a> · <a href="mailto:{MAIL}">{MAIL}</a></p>
+  <p><a href="blog.html">Ratgeber</a> · <a href="staedte.html">Städte</a> · <a href="mailto:{MAIL}">{MAIL}</a> · <a href="{MAPS}" target="_blank" rel="noopener">Auf Google&nbsp;Maps</a></p>
 </footer>
 
 </body>
