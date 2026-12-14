@@ -1,0 +1,34 @@
+name: Tests (Auftragsmanager)
+
+# Läuft bei jedem Pull Request und nach jedem Merge, sobald die Web-App betroffen ist.
+# Rot = etwas ist kaputt, dann nicht mergen. Ändert nichts und verschickt nichts.
+on:
+  pull_request:
+    paths: ["web-app/**", "src/**", ".github/workflows/tests.yml"]
+  push:
+    branches: [main]
+    paths: ["web-app/**", "src/**", ".github/workflows/tests.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web-app/package-lock.json
+      - name: Pakete installieren
+        run: npm ci
+      - name: Tests
+        run: npm test
+      - name: Oberflächen-Skripte auf Schreibfehler prüfen
+        run: for f in public/*.js; do node --check "$f" || exit 1; done

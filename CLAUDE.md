@@ -14,8 +14,11 @@ Alles, was der Inhaber liest (PR-Texte, Commit-Nachrichten, Oberflächen, README
 ## Prüfen
 - Web-App-Tests: `cd web-app && npm ci && npm test` (node --test, ca. 1 s). Eine Datei: `node --test test/kontakte.test.mjs`.
 - Neue Funktion = neuer oder erweiterter Test in `web-app/test/`.
+- Keine Bildschirmfotos oder Testdateien in `web-app/public/` ablegen (wird mit ausgeliefert).
 - Oberfläche: wie ein Nutzer durchklicken (Skill `app-durchklicken`), Handy und PC, Bildschirmfotos nach `/mnt/project-files/<thema>/`.
 - Im Bericht immer den Befehl und das Ergebnis nennen, nicht nur „alles grün“.
+- Automatisch: GitHub-Ablauf `tests.yml` prüft jeden PR (Tests + Schreibfehler in `public/*.js`). Rot = nicht mergen.
+  Ein Stop-Hook (`.claude/hooks/tests-vor-fertig.sh`) lässt die Tests laufen, bevor eine Sitzung mit Änderungen in `web-app/` oder `src/` fertig meldet.
 
 ## Feste Regeln
 - Nur über Pull Requests auf einem `claude/…`-Zweig. Nie direkt auf `main` pushen, nie selbst mergen.
@@ -29,5 +32,6 @@ Alles, was der Inhaber liest (PR-Texte, Commit-Nachrichten, Oberflächen, README
 - Lizenzen fremder Bausteine vor dem Einbau prüfen (nur MIT/BSD/Apache o. ä. direkt einbauen).
 
 ## Wenn mehrere Threads gleichzeitig arbeiten
+- Ablauf für Nacht-Teams: Skill `nacht-team`. Vor dem Sammel-Merge: Skill `sammel-merge`.
 - Jeder Thread bleibt in seinem Ordner und auf seinem Zweig. Gemeinsame Dateien (z. B. `web-app/src/index.js`, `web-app/public/app.js`) nur klein und gezielt ändern, damit die PRs sich sauber mergen lassen.
 - Vor dem PR `git fetch origin main` und auf Konflikte prüfen.
