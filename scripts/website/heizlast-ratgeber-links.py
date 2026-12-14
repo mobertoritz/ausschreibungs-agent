@@ -70,6 +70,7 @@ for pfad in sorted(glob.glob(os.path.join(quelle, 'heizlastberechnung-*.html')))
     s = FAQ_ALT.sub(faq_neu, s)
     if s != vorher:
         n_geg += 1
+    s = s.replace('<img src="logo.png"', '<img src="logo-klein.png"')  # 1,1 MB Logo durch 45 KB Fassung ersetzen (Original bleibt auf dem Server)
     if MARKE in s:
         # Block schon da: später dazugekommene Ratgeber in die vorhandene Linkzeile ergänzen
         i = s.find('<div class="region-links">', s.find(MARKE))
