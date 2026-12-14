@@ -56,6 +56,8 @@ export default {
     "erneuerung der heizung", "fernwärmeleitung", "kommunale wärmeplanung",
     "installateurarbeiten", "dämmarbeiten", "tiefbau", "metallbau", "stahlbau",
     "elektrotechnikinstallation", "pv-anlage", "photovoltaik",
+    // Elektro-Fachplanung ist nicht Heizlast/HLS
+    "elt-planung", "elektrotechn", "\\belt\\b",
     "\\blos \\d+\\b", "\\blos-nr"
   ],
 

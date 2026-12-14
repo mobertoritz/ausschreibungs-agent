@@ -66,7 +66,9 @@ export default {
 
   // Zusätzliche Abzüge nur für dieses Fachgebiet
   minus: [
-    "tiefbau", "elektroinstallation", "heizungsinstallation"
+    "tiefbau", "elektroinstallation", "heizungsinstallation",
+    // Schulungen/Weiterbildung sind keine Datenarbeit
+    "schulung", "weiterbildung", "seminar"
   ],
 
   // Passende CPV-Codes (Anfang reicht) geben Bonus
