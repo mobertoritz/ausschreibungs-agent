@@ -577,3 +577,9 @@ section.artikel{padding:88px 0 110px}
 .held p{overflow-wrap:break-word}
 .grafik{max-width:100%;overflow-x:auto}
 @media(max-width:600px){.datentab{font-size:.68rem}.datentab th,.datentab td{padding:8px 6px}.datentab th{font-size:.62rem}.knopfreihe .knopf{min-width:0}}
+/* Handy: Anfrage-Knopf im Kopf neben dem Menü */
+.kopf-anfrage{display:none}
+@media(max-width:1020px){
+ .kopf-anfrage{display:inline-block;margin-left:auto;margin-right:8px;background:var(--tusche);color:#fff;font-size:.82rem;font-weight:600;padding:8px 14px;border-radius:2px;text-decoration:none}
+ body.start header.kopf .kopf-anfrage{background:var(--cyan);color:var(--tusche)}
+}
