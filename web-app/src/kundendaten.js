@@ -19,6 +19,7 @@ const FELDER = {
   telefon: /^(telefon|tel|telefonnummer|phone|handy|mobil)$/i,
   mail: /^(e-?mail|mail)$/i,
   gebaeudetyp: /^(gebäudetyp|gebaeudetyp|gebäudeart|objektart)$/i,
+  anfrage_als: /^(anfrage[ _]als|sie fragen an als)$/i,
   strasse: /^(straße|strasse|str|adresse|anschrift)$/i,
   ort: /^(ort|plz\s*\/?\s*ort|wohnort|stadt)$/i,
   nachricht: /^(nachricht|message|text|bemerkung)$/i,
@@ -51,6 +52,7 @@ export function kundenAngaben(text, { eigeneTelefone = [] } = {}) {
   const name = [f.vorname, f.nachname].filter(Boolean).join(" ").trim();
   if (name && !/@/.test(name)) g.name = name;
   if (f.gebaeudetyp) g.gebaeudetyp = f.gebaeudetyp;
+  if (f.anfrage_als) g.anfrage_als = f.anfrage_als; // Eigentümer, SHK-Fachbetrieb, Energieberater … (Formular heizlast-profi.de)
   const quelle = [f.strasse, f.ort, t].filter(Boolean).join("\n");
   const s = quelle.match(STRASSE);
   if (s) g.strasse = `${s[1].trim().replace(VORWORT, "")} ${s[2].replace(/\s+/g, "")}`;

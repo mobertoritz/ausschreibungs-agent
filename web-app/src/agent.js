@@ -209,7 +209,7 @@ export async function kundendatenUebernehmen(env, pid) {
   }
   const ag = p.daten.agent;
   ag.angaben = ag.angaben || {};
-  for (const k of ["telefon", "strasse", "gebaeudetyp", "plz", "ort"]) if (g[k] && !ag.angaben[k]) ag.angaben[k] = g[k];
+  for (const k of ["telefon", "strasse", "gebaeudetyp", "anfrage_als", "plz", "ort"]) if (g[k] && !ag.angaben[k]) ag.angaben[k] = g[k];
   const neuLinks = [...links].filter((l) => !(ag.links || []).includes(l));
   if (neuLinks.length) { ag.links = [...links]; log(p, `Kunde hat Download-Links geschickt (bitte selbst laden und in den Drive-Ordner legen): ${neuLinks.join(" ")}`); }
   const felder = {};
