@@ -151,7 +151,35 @@ async function kennzahlenAnsicht(el) {
   const tMax = Math.max(t.anfragen, t.angebote, t.zusagen, 1);
   const kuP = Math.min(100, 100 * ku.umsatz_jahr / ku.grenze_vorjahr);
   const kuStufe = ku.umsatz_jahr > ku.grenze_laufend ? "rot" : ku.umsatz_jahr > ku.grenze_vorjahr ? "rot" : ku.umsatz_jahr > 0.8 * ku.grenze_vorjahr ? "gelb" : "gruen";
+  const leer = !k.umsatz.summe && !t.anfragen && !t.angebote && !k.offen_forderungen;
+  // Akquise-Zahlen aus „Akquise heute“ (Verläufe von SHK-Partnern und Büros), letzte 12 Monate
+  let akq = null;
+  if (typeof akqAktivitaeten === "function" && typeof SHK !== "undefined") {
+    if (!SHK.liste) { try { await shkLaden(); } catch { /* ohne SHK-Daten */ } }
+    const von = new Date(heute()); von.setFullYear(von.getFullYear() - 1);
+    akq = akqStatistik(akqAktivitaeten(SHK.liste || [], S.bueros || []), iso(von));
+  }
+  const akqKarte = akq ? `<div class="karte diagramm"><h3>Akquise → Aufträge</h3>
+      ${akq.kontakte ? `<div class="kz-trichter">
+        ${[["Kontakte", akq.kontakte], ["Erreicht", akq.erreicht], ["Interesse", akq.interesse + akq.antwort], ["Gespräche", akq.gespraech], ["Probe/Kunde", akq.probe + akq.partner + akq.kunde]]
+          .map(([n, z]) => `<div><span>${n}</span>${stufe(z, akq.kontakte)}<b>${z}</b></div>`).join("")}</div>
+        <table class="g-tab kz-tab">
+          <tr><td>Anrufe / Briefe</td><td class="z">${akq.anruf} / ${akq.brief}</td></tr>
+          <tr><td>Erreicht von den Anrufen</td><td class="z">${buProzent(akq.erreichtQuote)}</td></tr>
+          <tr><td>Interesse von den Erreichten</td><td class="z">${buProzent(akq.interesseQuote)}</td></tr>
+          <tr><td>Kontakte je Zusage</td><td class="z">${t.zusagen ? Math.round(akq.kontakte / t.zusagen) : "–"}</td></tr>
+        </table>
+        <p class="meta">Letzte 12 Monate. Gezählt werden Anrufe und Briefe aus SHK-Partner und Büros.</p>`
+      : `<p class="meta">Noch keine Anrufe oder Briefe erfasst. Sobald du im Reiter „Akquise heute“ telefonierst oder Briefe vermerkst, siehst du hier, wie viele Kontakte du für einen Auftrag brauchst.</p>
+        <button class="btn klein" id="kz-akq">Akquise heute öffnen</button>`}</div>` : "";
   el.innerHTML = `
+    ${leer ? `<div class="karte kz-leer"><h3>Hier entstehen deine Kennzahlen</h3>
+      <p class="meta">Noch gibt es keine Einnahmen, Anfragen oder Angebote. Die Zahlen füllen sich von selbst, sobald du arbeitest:</p>
+      <div class="kz-leer-schritte">
+        <div><b>1. Einnahmen erfassen</b><span class="meta">Rechnungen im Reiter Geld eintragen oder als CSV importieren. Daraus kommen Umsatz und Kleinunternehmer-Grenze.</span><button class="btn klein" data-kz="geld">Zum Reiter Geld</button></div>
+        <div><b>2. Erstes Angebot schreiben</b><span class="meta">Im Reiter Projekte aus einer Anfrage ein Angebot machen. Daraus kommen Abschlussquote und Auftragswert.</span><button class="btn klein" data-kz="projekte">Zu den Projekten</button></div>
+        <div><b>3. Akquise starten</b><span class="meta">Anrufe und Briefe in „Akquise heute“. Daraus kommt „Akquise → Aufträge“.</span><button class="btn klein" data-kz="akquise">Akquise heute</button></div>
+      </div></div>` : ""}
     <div class="kacheln">
       ${kachel(buEurRund(k.umsatz.summe), "Umsatz letzte 12 Monate", "netto, nach Leistungsmonat")}
       ${kachel(buProzent(t.quote_abschluss), "Abschlussquote", `${t.zusagen} von ${t.angebote} Angeboten zugesagt`)}
@@ -192,8 +220,19 @@ async function kennzahlenAnsicht(el) {
           <p class="ku-text ${kuStufe}">${kuStufe === "gruen" ? "✓ Noch " + buEur(ku.grenze_vorjahr - ku.umsatz_jahr) + " bis 25.000 €." : "⚠ Bitte die Grenze im Blick behalten und mit der Steuerberatung klären."}</p>
           ${ku.umsatz_vorjahr ? `<p class="meta">${ku.jahr - 1}: ${buEur(ku.umsatz_vorjahr)}</p>` : ""}
           <p class="meta">Regel seit 2025: Vorjahr höchstens 25.000 €, laufendes Jahr höchstens 100.000 € (netto).</p></div></div>
+      ${akqKarte}
     </div>
     <p class="hinweis">Stand ${buDe(k.stand)}. Grundlage sind die Einnahmen im Reiter Geld, die Projekte und die Anfragen.</p>`;
+  el.querySelectorAll("[data-kz]").forEach((b) => b.onclick = () => geheZu(b.dataset.kz));
+  if ($("#kz-akq")) $("#kz-akq").onclick = () => geheZu("akquise");
+  if (!$("#kz-leer-stil")) {
+    const st = document.createElement("style"); st.id = "kz-leer-stil";
+    st.textContent = `.kz-leer { padding: 16px 18px; margin-bottom: 14px; background: linear-gradient(135deg, var(--weiss) 55%, var(--akzent-hell)); }
+      .kz-leer h3 { margin: 0 0 4px; }
+      .kz-leer-schritte { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
+      .kz-leer-schritte > div { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--rand); border-radius: 10px; background: var(--weiss); }`;
+    document.head.appendChild(st);
+  }
 }
 
 // ---------------------------------------------------------------------

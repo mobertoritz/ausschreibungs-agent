@@ -42,6 +42,16 @@ export const GEMEINSAM = {
     ],
   },
 
+  // Zuschläge, bei denen als „Gewinner“ eine Behörde, ein Netzbetreiber oder Stadtwerk steht
+  // (oft Auftraggeber statt Büro eingetragen): dort gibt es keine Unteraufträge zu holen -> raus.
+  // Auch raus, wenn der Gewinner gleich dem Auftraggeber ist.
+  gewinnerMinus: [
+    "^stadt\\b", "stadtverwaltung", "^land\\b", "^kreis\\b", "kreisverwaltung", "gemeinde",
+    "bezirksregierung", "landesbetrieb", "bundesanstalt", "bundesamt", "ministerium",
+    "gebäudemanagementbetrieb", "stadtwerke", "wärmegesellschaft", "wärmeplus", "energieversorgung",
+    "\\bdb netz\\b", "db infrago", "db station", "\\bdeges\\b", "autobahn gmbh", "studierendenwerk",
+  ],
+
   // Bonus-Punkte für Auftraggeber und Region (gilt für alle Fachgebiete)
   bonus: [
     { grund: "Wunsch-Auftraggeber", punkte: 3, woerter: [

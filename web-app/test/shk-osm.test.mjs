@@ -115,7 +115,7 @@ function oberflaeche() {
   return ctx.T;
 }
 
-test("Anrufliste: nur mit Telefon, nicht gesperrt, WV fällig, nächste zuerst", () => {
+test("Anrufliste: nur mit Telefon, nicht gesperrt, WV fällig, vereinbarter Rückruf vor neuen, dann nächste zuerst", () => {
   const T = oberflaeche();
   const d = (s) => { const [y, m, t] = s.split("-").map(Number); return new Date(y, m - 1, t); };
   const l = [
@@ -126,7 +126,7 @@ test("Anrufliste: nur mit Telefon, nicht gesperrt, WV fällig, nächste zuerst",
     { name: "später dran", telefon: "1", status: "Angerufen", km: 1, wv_d: d("2026-12-20") },
     { name: "fällig", telefon: "1", status: "Angerufen", km: 30, wv_d: d("2026-12-10") },
   ];
-  assert.deepEqual(T.shkAnrufQueue(l).map((b) => b.name), ["A", "B", "fällig"]);
+  assert.deepEqual(T.shkAnrufQueue(l).map((b) => b.name), ["fällig", "A", "B"]);
 });
 
 test("Anruf-Ergebnisse: Status, Wiedervorlage, Kommentar in Notiz und Verlauf", () => {

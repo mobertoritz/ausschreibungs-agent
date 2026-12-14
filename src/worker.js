@@ -160,6 +160,7 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
         if (!alt.frist && t.frist) alt.frist = t.frist;
         if (!alt.mailAuftraggeber && t.mailAuftraggeber) alt.mailAuftraggeber = t.mailAuftraggeber;
         if (!alt.mailGewinner && t.mailGewinner) alt.mailGewinner = t.mailGewinner;
+        for (const k of ["gewinnerStrasse", "gewinnerOrt", "gewinnerTel", "gewinnerWeb"]) if (!alt[k] && t[k]) alt[k] = t[k];
         alt.ids.push(...t.ids);
       }
     }
@@ -227,6 +228,16 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
 //  Bewertung nach festen Regeln
 // ---------------------------------------------------------------------
 const rx = (w) => new RegExp(w, "iu");
+const GEWINNER_MINUS_RX = (GEMEINSAM.gewinnerMinus || []).map((w) => new RegExp(w, "iu"));
+// Zuschlag ohne ansprechbaren Gewinner (Behörde/Netzbetreiber/Stadtwerk oder gleich dem Auftraggeber)?
+export function gewinnerUnpassend(n) {
+  if (n.art !== "Zuschlag" || !n.gewinner) return false;
+  const namen = String(n.gewinner).split(";").map((x) => x.trim()).filter(Boolean);
+  const ag = String(n.auftraggeber || "").trim().toLowerCase();
+  return namen.length > 0 && namen.every((g) => GEWINNER_MINUS_RX.some((r) => r.test(g)) || (ag && g.toLowerCase() === ag));
+}
+// Doppelte Gewinner-Namen (z. B. „Sweco GmbH; Sweco GmbH“) zusammenfassen
+const einmal = (namen) => [...new Set(namen.map((x) => String(x || "").trim()).filter(Boolean))].join("; ");
 const ARBEITGEBER_MINUS_RX = ((GEMEINSAM.jobs && GEMEINSAM.jobs.arbeitgeberMinus) || []).map((w) => new RegExp(w, "iu"));
 const KOMPILIERT = new Map();
 function kompiliere(R) {
@@ -272,6 +283,9 @@ export function bewerte(n, R) {
     if (ARBEITGEBER_MINUS_RX.some((r) => r.test(n.auftraggeber || "")))
       return { ...n, punkte: -99, gruende, kategorie: null, ids: [...(n.ids || [])] };
   }
+  if (gewinnerUnpassend(n)) return { ...n, punkte: -99, gruende: [...gruende, "Gewinner nicht ansprechbar (Behörde/Stadtwerk)"], kategorie: null, ids: [...(n.ids || [])] };
+  // Zuschlag ohne genannten Gewinner: niemand, den Mo direkt ansprechen kann (Mo, 09.12.) -> Abzug
+  if (n.art === "Zuschlag" && !String(n.gewinner || "").trim()) { punkte -= 4; gruende.push("minus: Gewinner nicht genannt"); }
   const minus = MINUS_RX.filter(([, r]) => r.test(text)).map(([w]) => sauber(w));
   if (minus.length) { punkte += R.MINUS.punkte; gruende.push(`minus: ${minus.join(", ")}`); }
 
@@ -367,11 +381,13 @@ async function holeTED(heute, R) {
     "deadline-receipt-tender-date-lot", "description-proc", "winner-name",
     "buyer-email", "winner-email",
   ];
+  // Ort/Land des Gewinners (für Brief und Büro-Anlage); kennt TED die Felder nicht, geht es ohne sie weiter
+  const felderPlus = [...felderVoll, "winner-city", "winner-country"];
   const felderMin = ["publication-number", "notice-type", "notice-title", "buyer-name", "classification-cpv"];
 
   const ergebnisse = [];
   let token = null;
-  let felder = felderVoll;
+  let felder = felderPlus;
   for (let seite = 0; seite < 5; seite++) {
     const body = {
       query, fields: felder, limit: 100, scope: "ALL",
@@ -382,7 +398,15 @@ async function holeTED(heute, R) {
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(body),
     });
-    // Falls TED ein Feld nicht kennt: einmal mit Minimal-Feldern probieren
+    // Falls TED ein Feld nicht kennt: erst ohne Gewinner-Ort, dann mit Minimal-Feldern probieren
+    if (res.status === 400 && felder === felderPlus) {
+      felder = felderVoll;
+      res = await fetch(TED_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ ...body, fields: felder }),
+      });
+    }
     if (res.status === 400 && felder === felderVoll) {
       felder = felderMin;
       res = await fetch(TED_URL, {
@@ -420,7 +444,7 @@ function ersteMail(v) {
   return m ? m[0] : "";
 }
 
-function tedNormalisieren(n) {
+export function tedNormalisieren(n) {
   const nr = sprachwert(n["publication-number"]);
   const typ = sprachwert(n["notice-type"]).toLowerCase();
   const fristen = liste(n["deadline-receipt-tender-date-lot"]).sort();
@@ -436,9 +460,12 @@ function tedNormalisieren(n) {
     cpv: liste(n["classification-cpv"]),
     frist: fristen[0] ? fristen[0].slice(0, 10) : "",
     art: typ.startsWith("can") ? "Zuschlag" : typ.startsWith("pin") ? "Vorinformation" : "Ausschreibung",
-    gewinner: sprachwert(n["winner-name"]),
+    gewinner: einmal(sprachwert(n["winner-name"]).split(";")),
     mailAuftraggeber: ersteMail(n["buyer-email"]),
     mailGewinner: ersteMail(n["winner-email"]),
+    // nur eindeutig, wenn es genau einen Gewinner gibt
+    gewinnerOrt: einmal(sprachwert(n["winner-name"]).split(";")).includes(";") ? "" : sprachwert(n["winner-city"]).split(";")[0].trim(),
+    gewinnerLand: einmal(sprachwert(n["winner-country"]).split(";")),
     link: `https://ted.europa.eu/de/notice/-/detail/${encodeURIComponent(nr)}`,
   };
 }
@@ -542,7 +569,7 @@ export function ocdsNormalisieren(r) {
   const tags = (r.tag || []).join(",");
   const uuid = (String(r.id || "").match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i) || [])[0];
   const lieferanten = parteien.filter((p) => (p.roles || []).includes("supplier"));
-  const gewinner = lieferanten.map((p) => p.name).join("; ");
+  const gewinner = einmal(lieferanten.map((p) => p.name));
   const lots = Array.isArray(t.lots) ? t.lots : [];
   return {
     quelle: "oeffentlichevergabe.de",
@@ -558,7 +585,22 @@ export function ocdsNormalisieren(r) {
     gewinner,
     mailAuftraggeber: ersteMail(buyer.contactPoint && buyer.contactPoint.email),
     mailGewinner: ersteMail(lieferanten.map((p) => p.contactPoint && p.contactPoint.email)),
+    // Anschrift/Telefon/Website des Gewinners, wenn die Bekanntmachung sie enthält (nur bei genau einem Gewinner)
+    ...(lieferanten.length === 1 ? ocdsKontakt(lieferanten[0]) : {}),
+    gewinnerLand: lieferanten.map((p) => (p.address || {}).countryName || (p.address || {}).country || "").filter(Boolean).join(";"),
     link: uuid ? `https://oeffentlichevergabe.de/ui/de/notice/${uuid}` : "https://oeffentlichevergabe.de/ui/de/search",
+  };
+}
+
+// Kontakt einer OCDS-Partei (Firmendaten aus der Bekanntmachung, keine Personennamen)
+export function ocdsKontakt(p) {
+  const a = p.address || {}, c = p.contactPoint || {};
+  const web = String(c.url || p.url || "").trim();
+  return {
+    gewinnerStrasse: String(a.streetAddress || "").trim(),
+    gewinnerOrt: [a.postalCode, a.locality].filter(Boolean).join(" ").trim(),
+    gewinnerTel: String(c.telephone || "").trim(),
+    gewinnerWeb: /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}/i.test(web) ? web : "",
   };
 }
 
@@ -694,6 +736,7 @@ function karte(t, R, farbe, heute) {
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px;border-left:4px solid ${farbe};background:#f7fafc"><tr><td style="padding:8px 12px">
 <a href="${esc(t.link)}" style="font-weight:bold;color:${farbe};text-decoration:none">${esc(t.titel)}</a>
 <div style="color:#4a5568;margin:2px 0 4px">${esc(t.auftraggeber || "Auftraggeber unbekannt")}${t.ort ? " · " + esc(t.ort) : ""}</div>
+${t.art === "Zuschlag" && t.gewinner ? `<div style="margin:0 0 4px"><b>Gewinner:</b> ${esc(t.gewinner)}${[t.gewinnerStrasse, t.gewinnerOrt].filter(Boolean).length ? " · " + esc([t.gewinnerStrasse, t.gewinnerOrt].filter(Boolean).join(", ")) : ""}${t.gewinnerTel ? " · Tel. " + esc(t.gewinnerTel) : ""}</div>` : ""}
 <div>${badge(t.punkte + " Punkte", farbe)}${frist}${t.art === "Vorinformation" ? badge("Vorinformation", "#d69e2e") : ""}${badge(esc(t.kategorie), "#e2e8f0", "#2d3748")}<span style="color:#a0aec0;font-size:12px">${esc(t.quelle)}</span></div>
 ${kiZeile(t, R)}<div style="color:#a0aec0;font-size:12px;margin-top:3px">Gefunden: ${esc(t.gruende.join(", "))}</div>${GEMEINSAM.mailEntwuerfe ? entwurfKnopf(t, R) : ""}
 </td></tr></table>`;
@@ -774,6 +817,7 @@ export function trefferFuerApp(ergebnis, tag) {
         art: t.art, kategorie: t.kategorie || "", punkte: t.punkte,
         top: t.punkte >= R.SCHWELLE_TOP, frist: t.frist || "",
         gewinner: t.gewinner || "", mailGewinner: t.mailGewinner || "", mailAuftraggeber: t.mailAuftraggeber || "",
+        ...Object.fromEntries(["gewinnerStrasse", "gewinnerOrt", "gewinnerTel", "gewinnerWeb", "gewinnerLand"].filter((k) => t[k]).map((k) => [k, t[k]])),
         quelle: t.quelle, link: t.link,
         gruende: t.gruende || [], cpv: (t.cpv || []).slice(0, 10),
         beschreibung: String(t.beschreibung || "").replace(/\s+/g, " ").trim().slice(0, 1500),

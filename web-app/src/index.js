@@ -513,6 +513,8 @@ async function trefferHolen(env) {
     const namen = t.gewinner.split(";").map((n) => n.trim()).filter(Boolean);
     for (const name of namen) bueros.push({
       name, mail: namen.length === 1 ? t.mailGewinner || "" : "", leistung: fach[t.fachgebiet] || "",
+      // Anschrift aus der Bekanntmachung (nur bei genau einem Gewinner), dann geht der Brief sofort
+      ...(namen.length === 1 ? { strasse: t.gewinnerStrasse || "", ort: t.gewinnerOrt || "", telefon: t.gewinnerTel || "", web: t.gewinnerWeb || "" } : {}),
       bezug: `Sie haben den Zuschlag für „${t.titel}“ erhalten, herzlichen Glückwunsch. Bei Projekten dieser Art biete ich Unterstützung an`,
       quelle: `Zuschlagsbekanntmachung ${t.quelle || ""}`.trim(), quelle_url: t.link || "",
       herkunft: { id: t.id, titel: t.titel, fachgebiet: t.fachgebiet, auftraggeber: t.auftraggeber || "" },
