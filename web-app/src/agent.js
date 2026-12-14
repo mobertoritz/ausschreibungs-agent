@@ -13,6 +13,7 @@
 //  5. Ist alles da, liest die KI die Pläne aus (Claude oder kostenloses Modell, Tageslimit) und das
 //     Programm rechnet. Das Ergebnis prüft Mo, erst dann geht es an den Kunden.
 // =====================================================================
+import { nachLieferung, rechnungFuerErgebnis, rechnungAlsGesendet } from "./autopilot.js";
 import {
   einst, setzeEinst, jetzt, zeitDE, tag, postfach, regelnLaden, kiAuswerten, pruefungSpeichern,
   anfrageSenden, freigabeMailSenden, mailAnMo, kuerzen, signaturText, anfragePruefen, postfachEingerichtet,
@@ -601,6 +602,12 @@ export async function ergebnisSenden(env, verbinde, pid, body) {
     const x = await austauschDatei(env, pid, art);
     anhaenge.push({ name: x.name, typ: x.typ.split(";")[0], base64: btoa(binAus(x.bytes)) });
   }
+  // Rechnung gleich mitschicken (Autopilot): Entwurf vorbereiten, festschreiben, als PDF anhängen
+  let rechnung = null;
+  if (body.rechnung_mit) {
+    rechnung = await rechnungFuerErgebnis(env, pid);
+    anhaenge.push({ name: rechnung.name, typ: "application/pdf", base64: rechnung.base64 });
+  }
   for (const d of body.dateien || []) {
     if (!d || !d.base64 || !d.name) continue;
     if (d.base64.length > 14_000_000) throw new Error(`${d.name} ist zu groß.`);
@@ -626,12 +633,16 @@ export async function ergebnisSenden(env, verbinde, pid, body) {
   p.daten.agent.ergebnis_gesendet = { zeit: jetzt(), an, anhaenge: anhaenge.map((a) => a.name) };
   log(p, `Ergebnis an ${an} gesendet (${anhaenge.map((a) => a.name).join(", ")})${kopie ? ", Kopie in " + kopie : ""}`);
   await projektSchreiben(env, p, { status: "Geliefert" });
+  // Rechnung: mitgeschickt → als gesendet merken; sonst gleich den Entwurf vorbereiten (Freigaben)
+  let naechster = null;
+  if (rechnung) await rechnungAlsGesendet(env, rechnung.vorgang_id, an, mid).catch((e) => console.log("Rechnung gesendet:", e.message));
+  else naechster = await nachLieferung(env, pid).catch((e) => { console.log("Autopilot:", e.message); return null; });
   if (letzte) {
     await env.DB.prepare(`UPDATE anfragen SET status=CASE WHEN status='Gesendet' THEN status ELSE 'Erledigt' END,
         verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
       .bind(JSON.stringify([zeitDE(), "Heizlast-Ergebnis gesendet"]), jetzt(), letzte.id).run();
   }
-  return { ok: true, kopie };
+  return { ok: true, kopie, rechnung: rechnung ? rechnung.nummer : "", rechnung_entwurf: !!(naechster && naechster.rechnung), vorgang_id: (rechnung && rechnung.vorgang_id) || (naechster && naechster.vorgang_id) || "" };
 }
 
 // ---------------------------------------------------------------------
@@ -666,7 +677,8 @@ export async function agentApi(env, verbinde, pfad, m, body) {
     p.daten.agent.ergebnis_gesendet = { zeit: jetzt(), an: String(body.an || ""), anhaenge: [], weg: "von Hand" };
     log(p, "Als geliefert markiert" + (body.an ? ` (an ${body.an})` : ""));
     await projektSchreiben(env, p, { status: "Geliefert" });
-    return { ok: true };
+    const n = await nachLieferung(env, pid).catch(() => null);
+    return { ok: true, rechnung_entwurf: !!(n && n.rechnung), vorgang_id: (n && n.vorgang_id) || "" };
   }
   if (aktion === "pruefen" && m === "POST") {
     const r = await agentPruefen(env, pid, "", { erzwingen: true, grund: "Von Hand neu geprüft" });

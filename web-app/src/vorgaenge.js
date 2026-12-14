@@ -8,7 +8,7 @@
 //  Kleinunternehmer nach § 19 UStG: keine Umsatzsteuer, Hinweis steht auf jedem Beleg.
 // =====================================================================
 import { belegPdf, MARKEN, summe, euro, datumDE } from "./beleg-pdf.js";
-import { postfachSenden, postfachEingerichtet, regelnLaden } from "./anfragen.js";
+import { postfachSenden, postfachEingerichtet, regelnLaden, signaturText } from "./anfragen.js";
 import { NutzerFehler } from "./fehler.js";
 import { firmaLaden, firmaSpeichern } from "./firma.js";
 import { heizlastFuerVorgang, heizlastZuVorgang, bezahlteHeizlastAbschliessen } from "./verknuepfung.js";
@@ -250,7 +250,7 @@ async function annahmeZeile(env, v) {
 async function mailVorschlag(env, v, art) {
   const b = art === "rechnung" ? v.rechnung : v.angebot;
   const regeln = await regelnLaden(env, v.marke === "bim" ? "bim" : "heizlast");
-  const sig = String(regeln.signatur || "").replace(/\{sig_\w+\}/g, "").trim();
+  const sig = await signaturText(env, regeln); // Platzhalter {sig_name}, {sig_tel} aus „Firma und Absender“
   const betrag = euro(summe(b.positionen));
   const text = art === "rechnung"
     ? `${anrede(v.kunde)}\n\nvielen Dank für Ihren Auftrag. Im Anhang finden Sie meine Rechnung ${b.nummer} über ${betrag}${b.faellig ? ", zahlbar bis " + datumDE(b.faellig) : ""}.\n\n${sig}`
@@ -283,13 +283,13 @@ async function senden(env, verbinde, id, body) {
     if (zweck === "bewertung") v.rechnung.bewertung_angefragt = jetzt();
     else (b.erinnerungen = b.erinnerungen || []).push({ zeit: jetzt(), stufe: zweck === "erinnerung" ? Math.min(3, Math.max(1, Number(body.stufe) || 1)) : 0, an });
     await speichern(env, v, `${was} gesendet an ${an}${r.kopie ? " (Kopie in " + r.kopie + ")" : ""}`);
-    return { ok: true, kopie: r.kopie, vorgang: v };
+    return { ok: true, kopie: r.kopie, message_id: r.message_id, vorgang: v };
   }
   b.gesendet_am = jetzt(); b.gesendet_an = String(body.an || "").trim();
   if (art === "angebot" && v.status === "Angebot in Arbeit") v.status = "Angebot gesendet";
   if (!v.kunde.mail) v.kunde.mail = b.gesendet_an;
   await speichern(env, v, `${art === "rechnung" ? "Rechnung" : "Angebot"} ${b.nummer} gesendet an ${b.gesendet_an}${r.kopie ? " (Kopie in " + r.kopie + ")" : ""}`);
-  return { ok: true, kopie: r.kopie, vorgang: v };
+  return { ok: true, kopie: r.kopie, message_id: r.message_id, vorgang: v };
 }
 
 // Kunde hat zugesagt: Projektnummer, To-do mit Frist, Pipeline-Karte, Drive-Ordner + Projektliste

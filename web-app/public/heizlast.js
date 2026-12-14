@@ -283,6 +283,7 @@ async function hlErgebnisDialog() {
     ${haken("eg-ifc", false, "IFC (für Rohrnetz-/TGA-Programme)", "für Planer und Fachbetriebe, die weiterrechnen")}
     ${haken("eg-dxf", false, "DXF (Grundriss-Overlay für CAD)")}
     ${haken("eg-csv", false, "Raumliste CSV")}
+    ${haken("eg-rechnung", false, "🧾 Rechnung gleich mitschicken", "vergibt die nächste Rechnungsnummer, bucht sie im Reiter Geld und hängt sie als PDF an (ohne Haken: Rechnung liegt danach unter Freigaben bereit)")}
     <div class="feld"><label>Weitere Dateien (optional)</label><input type="file" id="eg-pdf" multiple></div>
     ${a.postfach_ok
       ? `<p class="meta">Gesendet wird von info@heizlast-profi.de${a.mails && a.mails.length ? " als Antwort im Mailverlauf des Kunden" : ""}, mit Kopie in „Gesendet“. Nichts geht ohne deinen Klick raus.</p>`
@@ -322,13 +323,15 @@ async function hlErgebnisDialog() {
         const bericht = $("#eg-bericht", hg).checked;
         const plaene = bericht ? await hlPlaeneFuerBericht() : [];
         e.target.textContent = "Sende …";
-        await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/ergebnis", "POST", {
+        const r = await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/ergebnis", "POST", {
           an, betreff: $("#eg-betreff", hg).value, text: $("#eg-text", hg).value, excel: $("#eg-excel", hg).checked,
-          bericht, plaene, austausch: ["ifc", "dxf", "csv"].filter((x) => $("#eg-" + x, hg).checked), dateien });
-        hg.remove(); toast("Ergebnis gesendet");
+          bericht, plaene, austausch: ["ifc", "dxf", "csv"].filter((x) => $("#eg-" + x, hg).checked), dateien, rechnung_mit: $("#eg-rechnung", hg).checked });
+        hg.remove();
         HL.p.status = "Geliefert";
+        if (typeof FG !== "undefined") FG.daten = null;
+        if (typeof PJ !== "undefined") PJ.liste = null;
         await hlOeffnen(HL.p.id);
-        if (HL.p.vorgang_id && typeof zeigeVorgang === "function") toast("Jetzt die Rechnung schreiben: oben auf „📁 Projekt“ klicken.", 8000);
+        toast(r.rechnung ? `Ergebnis mit Rechnung ${r.rechnung} gesendet.` : r.rechnung_entwurf ? "Ergebnis gesendet. Die Rechnung liegt unter Freigaben bereit." : "Ergebnis gesendet", 8000);
       } catch (x) { toast(x.message, 8000); e.target.disabled = false; e.target.textContent = "Jetzt senden"; }
     };
   });
@@ -337,9 +340,11 @@ async function hlErgebnisDialog() {
 // Ergebnis ohne App-Mail geliefert: Status setzen, auf Rechnung hinweisen
 async function hlGeliefert(an) {
   await hlSpeichernJetzt();
-  await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/geliefert", "POST", { an: an || "" });
+  const r = await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/geliefert", "POST", { an: an || "" });
+  if (typeof FG !== "undefined") FG.daten = null;
+  if (typeof PJ !== "undefined") PJ.liste = null;
   await hlOeffnen(HL.p.id);
-  toast(HL.p.vorgang_id ? "Als geliefert markiert. Jetzt die Rechnung schreiben: oben auf „📁“ klicken." : "Als geliefert markiert.", 7000);
+  toast(r.rechnung_entwurf ? "Als geliefert markiert. Die Rechnung liegt unter Freigaben bereit." : "Als geliefert markiert.", 7000);
 }
 
 async function hlAgentEinstellungen() {
