@@ -1,6 +1,41 @@
 {
- "stand": "2026-12-14T06:55:13.217Z",
+ "stand": "2026-12-15T06:28:50.553Z",
  "treffer": [
+  {
+   "id": "bim|ted:869877-2026",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-15",
+   "titel": "Tragwerksplanung",
+   "auftraggeber": "Staatl. Bauamt München 1",
+   "ort": "München",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Leonhardt, Andrä und Partner Beratende Ingenieure VBI AG253",
+   "mailGewinner": "evergabe@lap-consult.com",
+   "mailAuftraggeber": "vergabe@stbam1.bayern.de",
+   "gewinnerOrt": "München",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/869877-2026",
+   "gruende": [
+    "bim",
+    "CPV 71327000"
+   ],
+   "cpv": [
+    "71327000",
+    "71327000"
+   ],
+   "beschreibung": "Tragwerksplanung inkl. BIM-Leistungen für die Generalsanierung Prinzregentenstraße 7 in den Leistungsphasen (LPH) 1-6 und 8 der HOAI, Abruf nach Leistungsstufen. Ort der Ausführung: Prinzregentenstraße 7, 80538 München Generalsanierung eines Einzeldenkmals mit denkmalgerechter Instandsetzung der Bausubstanz, Umbau des historischen Gebäudes für die zeitgemäße Nutzung als Verwaltungsgebäude (Technik, Barrierefreiheit, Energie, Betriebssicherheit, Nutzungsanforderungen) mit vollständiger Erneuerung der Haus- und Gebäudetechnik incl. neuem Aufzugskern. Informationen zum Gebäude: Einzeldenkmal im Ensembleschutz, Verwaltungsgebäude mit 7 Vollgeschossen und 2 Zwischengeschossen, erbaut 1907-1909, Bruttogrundfläche ca. 3.830 m², Bauweise siehe Pkt. 10 der Projektbeschreibung, Angaben zum statischen Instandsetzungsbedarf siehe Pkt.10.1 der Projektbeschreibung, Angaben zu zahlreichen weiteren Voruntersuchungen siehe Pkt.10.2-10.11 der Projektbeschreibung. Kostenobergrenze für Kostengruppen 200 bis 600 nach DIN 276:2018-12: 13,8 Mio Euro brutto.",
+   "entwurf": {
+    "an": "evergabe@lap-consult.com",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Tragwerksplanung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Tragwerksplanung“ (Staatl. Bauamt München 1).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/869877-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
   {
    "id": "entwaesserung|oev:36b7f116-33c3-4e4b-b784-f51b5ebbd515",
    "fachgebiet": "entwaesserung",
