@@ -96,6 +96,87 @@
   }
 })();
 
+/* BIM-Bauteile: Typ wählen, Zeichnung und Typeigenschaften wechseln */
+(function () {
+  document.querySelectorAll('.fenster[data-typen]').forEach(function (fe) {
+    var typen = JSON.parse(fe.getAttribute('data-typen'));
+    var knoepfe = fe.querySelectorAll('.rk-knopf'), bilder = fe.querySelectorAll('.rk-typ');
+    function setze(id, t) { var e = document.getElementById(id); if (e && e.textContent !== t) { e.textContent = t; e.classList.add('neu'); setTimeout(function () { e.classList.remove('neu'); }, 900); } }
+    knoepfe.forEach(function (k) {
+      k.addEventListener('click', function () {
+        var i = +k.getAttribute('data-i'), t = typen[i];
+        knoepfe.forEach(function (x) { var an = x === k; x.classList.toggle('an', an); x.setAttribute('aria-pressed', an ? 'true' : 'false'); });
+        bilder.forEach(function (b) { b.classList.toggle('an', +b.getAttribute('data-i') === i); });
+        setze('rk-typ', t[0]); setze('rk-h', t[1] + ' mm'); setze('rk-l', t[2] + ' mm'); setze('rk-t', t[3] + ' mm');
+      });
+    });
+  });
+})();
+
+/* Revit-Plugins: Werkzeug anklicken, Beispiel-Protokoll zeigen */
+(function () {
+  document.querySelectorAll('.fenster[data-werkzeuge]').forEach(function (fe) {
+    var wz = JSON.parse(fe.getAttribute('data-werkzeuge'));
+    var knoepfe = fe.querySelectorAll('.pl-knopf'), titel = fe.querySelector('#pl-titel'), liste = fe.querySelector('#pl-zeilen'), prot = fe.querySelector('.pl-protokoll');
+    knoepfe.forEach(function (k) {
+      k.addEventListener('click', function () {
+        var w = wz[+k.getAttribute('data-i')];
+        knoepfe.forEach(function (x) { var an = x === k; x.classList.toggle('an', an); x.setAttribute('aria-pressed', an ? 'true' : 'false'); });
+        titel.textContent = w[0];
+        liste.innerHTML = '';
+        w.slice(1).forEach(function (z) { var li = document.createElement('li'); li.textContent = z; liste.appendChild(li); });
+        prot.classList.remove('laeuft'); void prot.offsetWidth; prot.classList.add('laeuft');
+      });
+    });
+  });
+})();
+
+/* BIM-Bauteile: 3D-Brandschutzklappe mit Detailstufen. three.js wird erst geladen, wenn der Abschnitt näher kommt. */
+(function () {
+  var box = document.querySelector('.lod[data-lod-texte]');
+  if (!box) return;
+  var texte = JSON.parse(box.getAttribute('data-lod-texte')), stufen = Object.keys(texte).sort();
+  var knoepfe = box.querySelectorAll('.lod-knopf'), buehne = document.getElementById('lod-buehne'), lade = document.getElementById('lod-lade');
+  var klappe = document.getElementById('lod-klappe'), modell = null, aktuell = '300';
+  function $(id) { return document.getElementById(id); }
+  function zeige(n) {
+    aktuell = n;
+    knoepfe.forEach(function (k) { var an = k.getAttribute('data-lod') === n; k.classList.toggle('an', an); k.setAttribute('aria-pressed', an ? 'true' : 'false'); });
+    $('lod-nr').textContent = n; $('lod-name').textContent = texte[n][0]; $('lod-beschr').textContent = texte[n][1];
+    var liste = [];
+    stufen.forEach(function (s) { if (+s <= +n) texte[s][2].forEach(function (m) { liste.push([m, s === n]); }); });
+    $('lod-merkmale').innerHTML = liste.map(function (m) { return '<li' + (m[1] ? ' class="neu"' : '') + '>' + m[0] + '</li>'; }).join('');
+    $('lod-anzahl').textContent = liste.length;
+    klappe.hidden = +n < 300;
+    if (modell) modell.setzeLod(+n);
+  }
+  knoepfe.forEach(function (k) { k.addEventListener('click', function () { zeige(k.getAttribute('data-lod')); }); });
+  box.querySelector('.lod-wahl').addEventListener('keydown', function (e) {
+    var i = stufen.indexOf(aktuell);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') i = Math.min(stufen.length - 1, i + 1); else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') i = Math.max(0, i - 1); else return;
+    e.preventDefault(); zeige(stufen[i]); box.querySelector('.lod-knopf[data-lod="' + stufen[i] + '"]').focus();
+  });
+  klappe.addEventListener('click', function () {
+    var zu = klappe.getAttribute('aria-pressed') !== 'true';
+    klappe.setAttribute('aria-pressed', zu ? 'true' : 'false'); klappe.textContent = zu ? 'Klappe öffnen' : 'Klappe auslösen';
+    if (modell) modell.klappe(zu);
+  });
+  zeige('300');
+  var geladen = false;
+  function laden() {
+    if (geladen) return; geladen = true;
+    import('./bauteil3d.js?v=2').then(function (m) {
+      modell = m.starteBauteil({ container: buehne, beiStufe: function (n, d) { $('lod-dreiecke').textContent = d.toLocaleString('de-DE') + ' Dreiecke'; } });
+      if (!modell) { lade.textContent = '3D wird von diesem Browser nicht unterstützt'; return; }
+      modell.setzeLod(+aktuell); buehne.classList.add('bereit');
+    }).catch(function () { lade.textContent = '3D-Modell konnte nicht geladen werden'; });
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); laden(); } }, { rootMargin: '400px 0px' });
+    io.observe(buehne);
+  } else laden();
+})();
+
 /* Anfragebogen (kontakt.html): stellt aus den Angaben eine E-Mail zusammen. Speichert und sendet nichts. */
 (function () {
   var f = document.getElementById('bogen');
@@ -105,6 +186,10 @@
       unterlagen: ['Architektenpläne (PDF)', 'DWG / IFC', 'Raumbuch', 'Baubeschreibung', 'Terminplan'] },
     bim: { name: 'BIM-Datenarbeit', umfang: ['Attribute ein-/auslesen', 'Positionsnummern', 'Ortskennzeichnung', 'Modellprüfung', 'Mengen / Listen'],
       unterlagen: ['IFC-Modell', 'Revit-Modell', 'AIA / BAP', 'Merkmalliste', 'Beispiel-Bauteil'] },
+    bauteile: { name: 'BIM-Bauteile', umfang: ['Neue Familien', 'Baureihe / Typenkatalog', 'Parameter nach Merkmalliste', 'Rohr- / Kanalanschlüsse', 'IFC-Export', 'Bestand aufräumen'],
+      unterlagen: ['Datenblatt', 'Maßzeichnung', 'STEP / DWG', 'Merkmalliste / AIA', 'Bürostandard', 'Revit-Version'] },
+    plugin: { name: 'Revit-Plugin', umfang: ['Nummerieren', 'Excel-Abgleich', 'Räume / OKS', 'Prüfroutine', 'Pläne / Ansichten', 'Eigener Ablauf'],
+      unterlagen: ['Bildschirmvideo', 'Beispielmodell', 'Excel-Liste', 'Bürostandard', 'Revit-Version'] },
     entw: { name: 'Entwässerungsgesuch', umfang: ['Einfamilienhaus', 'Mehrfamilienhaus', 'Gewerbe', 'Überflutungsnachweis', 'Versickerung / Rückhaltung', 'Einreichung durch BIM und CAD', 'Express'],
       unterlagen: ['Grundrisse', 'Schnitte', 'Lageplan', 'Bodengutachten', 'Formulare der Kommune'] },
     sonst: { name: 'Berechnung / Zeichnung', umfang: ['Heizlast DIN EN 12831', 'Rohrnetz', 'Luftmengen', 'TGA-Zeichnungen nach Vorlage'],
@@ -151,7 +236,7 @@
     var ok = function () { kopie.textContent = 'Kopiert'; setTimeout(function () { kopie.textContent = 'Text kopieren'; }, 1800); };
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () {}); 
   });
-  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', entw: 'entw', sonst: 'sonst' };
+  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', bauteile: 'bauteile', plugin: 'plugin', entw: 'entw', sonst: 'sonst' };
   if (m[h]) { var r = f.querySelector('input[name=leistung][value=' + m[h] + ']'); if (r) r.checked = true; }
   haken(); neu();
 })();

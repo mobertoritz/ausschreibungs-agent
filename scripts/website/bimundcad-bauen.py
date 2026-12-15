@@ -7,7 +7,7 @@ ZIEL = sys.argv[1]
 TEL_ANZ, TEL = "01525 2190276", "+4915252190276"
 MAIL = "info@bimundcad.de"
 STAND = "12/2026"
-MENUE = [("tga-planung.html","TGA-Planung"),("bim-datenarbeit.html","BIM-Daten"),("entwaesserungsgesuche.html","Entwässerung"),("planungsbueros.html","Zusammenarbeit")]
+MENUE = [("tga-planung.html","TGA-Planung"),("bim-datenarbeit.html","BIM-Daten"),("bim-bauteile.html","Bauteile"),("revit-plugins.html","Plugins"),("entwaesserungsgesuche.html","Entwässerung"),("planungsbueros.html","Zusammenarbeit")]
 
 def logo(hell=False):
     return '''<svg viewBox="0 0 176 32" role="img" aria-label="BIM und CAD"><rect x=".75" y=".75" width="30.5" height="30.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
@@ -20,15 +20,17 @@ PFEIL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width
 FIRMA = {"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://bimundcad.de/#firma",
  "name": "BIM und CAD", "url": "https://bimundcad.de/", "logo": "https://bimundcad.de/assets/icons/icon-512.png",
  "image": "https://bimundcad.de/assets/img/vorschau.jpg", "telephone": TEL, "email": MAIL,
- "description": "TGA-Planung (Heizung, Lüftung, Sanitär, Entwässerung), BIM-Datenarbeit und Entwässerungsgesuche für Planungsbüros, Generalunternehmer und TGA-Firmen.",
+ "description": "TGA-Planung (Heizung, Lüftung, Sanitär, Entwässerung), BIM-Datenarbeit, BIM-Bauteile (Revit-Familien), Revit-Plugins und Entwässerungsgesuche für Planungsbüros, Generalunternehmer und TGA-Firmen.",
  "address": {"@type": "PostalAddress", "streetAddress": "Hasenpfad 63", "postalCode": "42929", "addressLocality": "Wermelskirchen", "addressRegion": "NRW", "addressCountry": "DE"},
  "geo": {"@type": "GeoCoordinates", "latitude": 51.14, "longitude": 7.22},
  "areaServed": {"@type": "Country", "name": "Deutschland"},
  "founder": {"@type": "Person", "name": "Moritz Eisbach", "jobTitle": "Technischer Systemplaner HKLS"},
- "knowsAbout": ["TGA-Planung", "Heizlastberechnung DIN EN 12831", "BIM", "IFC", "Revit", "Grundstücksentwässerung DIN 1986-100", "Entwässerungsgesuch"],
+ "knowsAbout": ["TGA-Planung", "Heizlastberechnung DIN EN 12831", "BIM", "IFC", "Revit", "Revit-Familien", "Revit API", "Grundstücksentwässerung DIN 1986-100", "Entwässerungsgesuch"],
  "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Leistungen", "itemListElement": [
    {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "TGA-Planung LPH 1–9", "url": "https://bimundcad.de/tga-planung.html"}},
    {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "BIM-Datenarbeit", "url": "https://bimundcad.de/bim-datenarbeit.html"}},
+   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "BIM-Bauteile und Revit-Familien", "url": "https://bimundcad.de/bim-bauteile.html"}},
+   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Revit-Plugins und Automatisierung", "url": "https://bimundcad.de/revit-plugins.html"}},
    {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Entwässerungsgesuche", "url": "https://bimundcad.de/entwaesserungsgesuche.html"}}]}}
 
 # ---------- Strichzeichnungen für den Leistungs-Index ----------
@@ -80,6 +82,24 @@ SKIZZE_ENTW = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
 {z("rect",'x="204" y="48" width="14" height="82"')}{z("path",'d="M218 122H234"',"dick")}{z("circle",'cx="246" cy="122" r="12"')}
 <path class="fliess farbe dick" style="--f:#e2c19e" d="M36 60V96L204 118"/>
 <text x="96" y="96">Rigole</text><text x="108" y="124">≥ 1,5 %</text><text x="230" y="146">Kanal</text><text x="190" y="42">KS</text>
+</svg>'''
+
+SKIZZE_BAUTEIL = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
+{z("rect",'x="14" y="40" width="130" height="70"')}{z("path",'d="M24 46V104M34 46V104M44 46V104M54 46V104M64 46V104M74 46V104M84 46V104M94 46V104M104 46V104M114 46V104M124 46V104M134 46V104"',"duenn")}
+{z("path",'d="M14 126H144M14 120V132M144 120V132M6 40V110M1 40H11M1 110H11" style="--f:#5fd3c4"',"farbe")}
+{z("path",'d="M124 110V128M134 110V128" style="--f:#e5484d"',"farbe dick")}
+{z("rect",'x="168" y="22" width="86" height="22"')}{z("path",'d="M168 58H254M168 76H254M168 94H254M168 112H254M168 130H254"',"duenn")}
+<text x="172" y="37">TYP 22</text><text x="170" y="54">H  600</text><text x="170" y="72">L  1000</text><text x="170" y="90">T  100</text><text x="170" y="108">IFC SpaceHeater</text><text x="170" y="126">PRÜF ✓</text>
+<text x="62" y="146">L</text>
+</svg>'''
+SKIZZE_PLUGIN = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
+{z("rect",'x="8" y="10" width="244" height="30"')}{z("rect",'x="16" y="16" width="44" height="18" style="--f:#5fd3c4"',"farbe")}{z("rect",'x="66" y="16" width="44" height="18"')}{z("rect",'x="116" y="16" width="44" height="18"')}
+<text x="21" y="28">NUMM.</text><text x="72" y="28">EXCEL</text><text x="121" y="28">PRÜFEN</text>
+{z("path",'d="M38 40V62H200" style="--f:#5fd3c4"',"farbe")}<path class="fliess farbe dick" style="--f:#9fe7dc" d="M38 40V62H200"/>
+{z("rect",'x="20" y="74" width="16" height="16"')}{z("rect",'x="56" y="74" width="16" height="16"')}{z("rect",'x="92" y="74" width="16" height="16"')}{z("rect",'x="128" y="74" width="16" height="16"')}
+{z("rect",'x="20" y="112" width="16" height="16"')}{z("rect",'x="56" y="112" width="16" height="16"')}{z("rect",'x="92" y="112" width="16" height="16"')}{z("rect",'x="128" y="112" width="16" height="16"')}
+<text x="18" y="102">001</text><text x="54" y="102">002</text><text x="90" y="102">003</text><text x="126" y="102">004</text><text x="18" y="140">005</text><text x="54" y="140">006</text><text x="90" y="140">007</text><text x="126" y="140">008</text>
+{z("path",'d="M176 74H252M176 92H252M176 110H252M176 128H252"',"duenn")}<text x="178" y="86">412 / 412</text><text x="178" y="104">0 doppelt</text><text x="178" y="122">✓ fertig</text>
 </svg>'''
 
 # ---------- Interaktiver Leuchtenplan ----------
@@ -165,7 +185,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
     nav = "".join(f'<li><a href="{d}"{" aria-current=\"page\"" if d==datei else ""}>{n}</a></li>' for d,n in MENUE)
     nav += '<li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li>'
     kopf_extra = '<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js">' if start else ''
-    skripte = '<script src="assets/js/site.js?v=6" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
+    skripte = '<script src="assets/js/site.js?v=8" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
     html = f'''<!DOCTYPE html>
 <html lang="de" class="ohne-js">
 <head>
@@ -185,7 +205,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=11">
 <link rel="alternate" type="application/rss+xml" title="BIM und CAD: Fachartikel" href="feed.xml">
 <script>document.documentElement.className='js'</script>
 </head>
@@ -204,8 +224,8 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
 </main>
 <footer class="fuss"><div class="fuss-linie"></div><div class="wrap">
 <div class="schriftfeld">
-<div><a class="logo" href="index.html">{logo(True)}</a><p>TGA-Planung, BIM-Datenarbeit und Entwässerungsgesuche. Moritz Eisbach, Wermelskirchen.</p></div>
-<div><p class="fk">Leistungen</p><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Zusammenarbeit</a><a href="fachartikel.html">Fachartikel</a></div>
+<div><a class="logo" href="index.html">{logo(True)}</a><p>TGA-Planung, BIM-Datenarbeit, Revit-Familien und Entwässerungsgesuche. Moritz Eisbach, Wermelskirchen.</p></div>
+<div><p class="fk">Leistungen</p><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="bim-bauteile.html">BIM-Bauteile</a><a href="revit-plugins.html">Revit-Plugins</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Zusammenarbeit</a><a href="fachartikel.html">Fachartikel</a></div>
 <div><p class="fk">Kontakt</p><a href="tel:{TEL}">{TEL_ANZ}</a><a href="mailto:{MAIL}">{MAIL}</a><a href="kontakt.html">Projekt anfragen</a></div>
 <div><p class="fk">Büro</p><p>Hasenpfad 63<br>42929 Wermelskirchen</p></div>
 </div>
@@ -264,7 +284,7 @@ seite("index.html", "TGA-Planung, BIM-Daten, Entwässerung | BIM und CAD",
 <div class="buehne-text"><div class="wrap"><div class="block">
 <span class="eyebrow einblenden">Fachplanung HLS · Wermelskirchen</span>
 <h1 class="einblenden v1">Haustechnik, geplant bis in <em>jede Leitung.</em></h1>
-<p class="lead einblenden v2">TGA-Planung, BIM-Datenarbeit und Entwässerungsgesuche. Für Planungsbüros, Generalunternehmer und TGA-Firmen.</p>
+<p class="lead einblenden v2">TGA-Planung, BIM-Daten, Revit-Familien und Plugins, Entwässerungsgesuche. Für Planungsbüros, Generalunternehmer und TGA-Firmen.</p>
 <div class="knopfreihe einblenden v3"><a class="knopf" href="kontakt.html">Projekt anfragen</a><a class="knopf zweit" href="#leistungen">Leistungen</a></div>
 </div></div></div>
 <div class="modellinfo mono einblenden v4"><b>Beispielmodell Klinikum</b><br>3 Baukörper · 7 Geschosse · 6 Gewerke<span class="koord" id="koord">X 0.000 · Y 0.000 · M 1:200</span></div>
@@ -276,11 +296,13 @@ seite("index.html", "TGA-Planung, BIM-Daten, Entwässerung | BIM und CAD",
 <div class="kw" style="--f:#5fd3c4"><b>RVT · IFC · DWG</b><span>Übergabe in Ihrem Format und Standard</span></div>
 <div class="kw" style="--f:#3d7bf0"><b>Pauschal</b><span>je Paket oder nach Aufwand, vorher schriftlich</span></div>
 </div></div>
-<section id="leistungen"><div class="wrap">{blattkopf("01","Leistungen","Planung, Daten, Genehmigung.","Drei Schwerpunkte. Einzeln beauftragbar oder als Paket für Ihr Projekt.","3 Positionen")}
+<section id="leistungen"><div class="wrap">{blattkopf("01","Leistungen","Planung, Modell, Genehmigung.","Einzeln beauftragbar oder als Paket für Ihr Projekt.","5 Positionen")}
 <ul class="index">
 {ix("01","tga-planung.html","TGA-Planung","Heizung, Lüftung, Sanitär und Entwässerung. Als Fachplaner für Ihr Projekt oder als Subplaner Ihres Büros.",["LPH 1–9","Heizlast","Rohrnetz","Strangschemata","LV"],SKIZZE_TGA)}
 {ix("02","bim-datenarbeit.html","BIM-Datenarbeit","Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung nach den Vorgaben Ihres Auftraggebers.",["RVT","IFC","Merkmallisten","OKS","Prüfprotokoll"],SKIZZE_BIM)}
-{ix("03","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Prüffähig in 5 Werktagen, ab 750 €.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
+{ix("03","bim-bauteile.html","BIM-Bauteile","Revit-Familien und BIM-Objekte, parametrisch und mit allen Merkmalen. Für Bürobibliothek, Projekt oder Hersteller.",["RFA","Typenkatalog","Parameter","Anschlüsse","IFC"],SKIZZE_BAUTEIL)}
+{ix("04","revit-plugins.html","Revit-Plugins","Werkzeuge für Revit, die wiederkehrende Arbeit übernehmen. Nach Ihrem Ablauf gebaut.",["Revit API","C#","Dynamo","Excel","Prüfroutinen"],SKIZZE_PLUGIN)}
+{ix("05","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Prüffähig in 5 Werktagen, ab 750 €.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
 </ul></div></section>
 <section class="dunkel"><div class="wrap">{blattkopf("02","Arbeitsweise","Ihre Standards. <em>Mein Aufwand.</em>","Sie behalten Projektleitung und Bauherrenkontakt. Ich liefere zu, so dass es ohne Nacharbeit in Ihr Projekt passt.")}
 {spez(KONDITIONEN)}
@@ -355,6 +377,147 @@ seite("bim-datenarbeit.html", "BIM-Datenarbeit: Attribute, Positionsnummern | BI
  cta("Viele Bauteile, wenig Zeit?", "Schicken Sie einen Modellausschnitt und die Vorgaben. Sie bekommen Aufwand und Termin.", "Anfrage BIM-Datenarbeit", bogen="bim"),
  daten=[service_ld("BIM-Datenarbeit", "Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung in Revit- und IFC-Modellen", "bim-datenarbeit.html")])
 
+# ================= BIM-BAUTEILE (Revit-Familien) =================
+# Typenwahl im Kopf: alle Typen werden fertig gezeichnet, site.js blendet nur um (ohne JavaScript bleibt Typ 1 stehen).
+RK_TYPEN = [("22","600","1000","100"),("22","900","600","100"),("33","300","1600","155")]
+def _rk_typ(i, typ, h, l, t):
+    s = 0.17; H, L, T = int(h)*s, int(l)*s, int(t)*s
+    x0, yb = 34, 204; y0 = yb - H
+    lam = "".join(f"M{x0+k:.1f} {y0+4:.1f}V{yb-4:.1f}" for k in range(6, int(L)-3, 7))
+    platten = 3 if typ == "33" else 2
+    sx = 322; seite = "".join(f'<path d="M{sx + p*(T-3)/(platten-1):.1f} {y0:.1f}V{yb:.1f}" stroke="#9fb4cc" stroke-width="2"/>' for p in range(platten))
+    return f'''<g class="rk-typ{' an' if i == 0 else ''}" data-i="{i}">
+<rect x="{x0}" y="{y0:.1f}" width="{L:.1f}" height="{H:.1f}" fill="#13243a" stroke="#9fb4cc" stroke-width="1.6"/><path d="{lam}" stroke="#2f4a6b" stroke-width="1"/>
+<path d="M{x0+L-14:.1f} {yb:.1f}v12M{x0+L-6:.1f} {yb:.1f}v12" stroke="#e5484d" stroke-width="2.2"/><path d="M{x0+L-6:.1f} {yb:.1f}v12" stroke="#3d7bf0" stroke-width="2.2"/>
+<g stroke="#5fd3c4" stroke-width="1"><path d="M{x0} {yb+26}H{x0+L:.1f}M{x0} {yb+21}v10M{x0+L:.1f} {yb+21}v10"/><path d="M{x0-14} {y0:.1f}V{yb}M{x0-19} {y0:.1f}h10M{x0-19} {yb}h10"/></g>
+<text x="{x0+L/2:.1f}" y="{yb+40}" text-anchor="middle" class="rk-mass">L = {l}</text><text x="{x0-20}" y="{y0+H/2:.1f}" text-anchor="middle" class="rk-mass" transform="rotate(-90 {x0-20} {y0+H/2:.1f})">H = {h}</text>
+{seite}<g stroke="#5fd3c4" stroke-width="1"><path d="M{sx} {y0-12:.1f}H{sx+T-3:.1f}"/></g><text x="{sx+T/2:.1f}" y="{y0-18:.1f}" text-anchor="middle" class="rk-mass">{t}</text>
+</g>'''
+def bauteilfenster():
+    knoepfe = "".join(f'<button type="button" class="rk-knopf{" an" if i == 0 else ""}" data-i="{i}" aria-pressed="{"true" if i == 0 else "false"}">Typ {a} · {b} × {c}</button>' for i,(a,b,c,_t) in enumerate(RK_TYPEN))
+    daten = json.dumps([[a,b,c,t] for a,b,c,t in RK_TYPEN]).replace('"','&quot;')
+    a,b,c,t = RK_TYPEN[0]
+    return f'''<div class="fenster bauteil" data-typen="{daten}">
+<div class="fenster-leiste"><i></i><i></i><i></i><span>Familie · Plattenheizkörper.rfa</span><span class="rechts">3 Typen</span></div>
+<div class="rk-wahl" role="group" aria-label="Typ wählen">{knoepfe}</div>
+<div class="fenster-inhalt">
+<svg viewBox="0 0 360 280" aria-label="Ansicht und Seitenansicht eines Plattenheizkörpers mit Bemaßung. Typ wählen, um die Maße zu ändern."><rect width="360" height="280" fill="#0b1626"/>
+<g stroke="#17283f" stroke-width="1">{"".join(f'<path d="M{x} 0V280"/>' for x in range(0,361,20))}{"".join(f'<path d="M0 {y}H360"/>' for y in range(0,281,20))}</g>
+<path d="M10 216H350" stroke="#5a7593" stroke-width="1" stroke-dasharray="6 3"/>
+<g fill="#5a7593" font-family="ui-monospace,Consolas,monospace" font-size="9"><text x="14" y="270">ANSICHT</text><text x="314" y="270">SEITE</text></g>
+{"".join(_rk_typ(i,*r) for i,r in enumerate(RK_TYPEN))}
+</svg>
+<div class="eigenschaften"><h4>Typeigenschaften</h4><dl>
+<dt>Typ</dt><dd id="rk-typ">{a}</dd><dt>Bauhöhe</dt><dd id="rk-h">{b} mm</dd><dt>Baulänge</dt><dd id="rk-l">{c} mm</dd><dt>Bautiefe</dt><dd id="rk-t">{t} mm</dd>
+<dt>Anschluss</dt><dd>unten rechts</dd><dt>Systeme</dt><dd>VL · RL</dd><dt>IFC</dt><dd>IfcSpaceHeater</dd></dl>
+<div class="pruef">Merkmalliste <span class="ok">✓ 14 von 14</span><div class="balken" style="--w:100%"><b></b></div><div style="margin-top:6px;color:#5a7593">alle Typen geprüft</div></div></div>
+</div></div>
+<div class="fenster-fuss"><span>Typ wählen</span><span>Beispielhafte Darstellung</span></div>'''
+
+
+BT_UMFANG = [("Familien neu","Ladbare Familien für Geräte, Armaturen, Heizkörper, Luftdurchlässe, Halterungen. Aus Datenblatt und Maßzeichnung."),
+ ("Parametrik","Typen über Maße und Formeln, Typenkatalog für große Baureihen. Kein Typ wird von Hand nachgezeichnet."),
+ ("Informationen","Gemeinsam genutzte Parameter nach Ihrer Merkmalliste oder AIA: Hersteller, Artikelnummer, Leistung, Wartung, Brandschutz."),
+ ("Anschlüsse","Rohr- und Kanalanschlüsse mit Systemklasse, Nennweite und Fließrichtung. Das Bauteil rechnet im Netz mit."),
+ ("Darstellung","Grob, mittel, fein. Symbol im Grundriss nach Ihrem Bürostandard, Detailtiefe nach LOIN (DIN EN 17412-1)."),
+ ("IFC","IFC-Klasse, Vordefinierter Typ und Property Sets so gesetzt, dass der Export ohne Nacharbeit stimmt."),
+ ("Bestand aufräumen","Vorhandene Familien auf Ihren Standard bringen: Parameter vereinheitlichen, doppelte Typen raus, Dateigröße runter.")]
+BT_FUER = [("#5fd3c4","Planungsbüros","Bürobibliothek",["Familien nach Bürostandard","fehlende Bauteile für ein Projekt","Bestand vereinheitlichen"]),
+           ("#e5484d","Hersteller","Produkte als BIM-Objekt",["Baureihe aus Datenblatt","Typenkatalog statt Einzeldateien","IFC zum Download für Planer"]),
+           ("#3d7bf0","GU und TGA-Firmen","Montage und Betrieb",["Artikelnummern und Wartungsdaten","Bauteile, die es wirklich gibt","Listen für Bestellung und Betrieb"])]
+BT_ABLAUF = [("Unterlagen","Datenblatt, Maßzeichnung oder STEP/DWG, Merkmalliste und Ihre Revit-Version."),
+ ("Angebot","Pauschal je Familie oder je Baureihe. Schriftlich, bevor es losgeht."),
+ ("Erste Familie","Ein Bauteil komplett. Sie prüfen Parameter, Darstellung und IFC-Export im eigenen Projekt."),
+ ("Serie","Alle weiteren nach dem abgestimmten Muster, mit Testprojekt und Parameterliste.")]
+bt_fuer = '<div class="vier drei-sp">' + "".join(f'<div class="spalte" style="--f:{f}"><div class="sp-kopf"><i></i>{a}</div><h3>{b}</h3>{punkte(c)}</div>' for f,a,b,c in BT_FUER) + '</div>'
+
+# 3D-Brandschutzklappe mit Detailstufen (assets/js/bauteil3d.js, geladen von site.js erst kurz vor dem Sichtbarwerden)
+LOD = [("100","Platzhalter","Ein Volumen mit ungefährer Größe und Lage. Reicht für Raumreserve und Kollisionsprüfung im Vorentwurf.",["Kategorie","Abmessung ca."]),
+ ("200","Generisch","Nennmaß und Anschlüsse stimmen, das Bauteil hängt im Kanalnetz und rechnet mit. Noch kein bestimmtes Produkt.",["Nennmaß 400 × 200","Systemklasse","Anschlüsse 2"]),
+ ("300","Genau","Gehäuse, Flansche mit Bohrbild, Klappenblatt, Antrieb, Auslöseeinrichtung und Revisionsöffnung in echten Maßen.",["Feuerwiderstand","Antrieb","Auslösung 72 °C","Länge 500"]),
+ ("350","Schnittstellen","Was andere Gewerke wissen müssen: Abhängung mit Gewindestangen und Traversen, Bedienfreiraum am Antrieb.",["Befestigung M10","Freiraum 300 mm","Gewicht"]),
+ ("400","Montage","Schrauben, Muttern, Dichtung, Endschalter und Kabelweg. So genau, dass danach eingebaut werden kann.",["Schrauben","Dichtung","Endschalter","Kabel"]),
+ ("500","Wie gebaut","Material und Typschild wie auf der Baustelle, mit Seriennummer, Einbau- und Prüfdatum für den Betrieb.",["Serien-Nr.","Einbaudatum","Prüfdatum","Wartung"])]
+def lod_bereich():
+    knoepfe = "".join(f'<button type="button" class="lod-knopf{" an" if n == "300" else ""}" data-lod="{n}" aria-pressed="{"true" if n == "300" else "false"}"><b>{n}</b><span>{t}</span></button>' for n,t,_b,_m in LOD)
+    daten = json.dumps({n:[t,b,m] for n,t,b,m in LOD}, ensure_ascii=False).replace('"','&quot;')
+    n,t,b,_m = LOD[2]
+    merkmale = "".join(f"<li>{x}</li>" for _n,_t,_b,mm in LOD[:3] for x in mm)
+    return f'''<div class="lod" data-lod-texte="{daten}">
+<div class="lod-buehne" id="lod-buehne"><div class="lod-lade mono" id="lod-lade">3D-Modell wird geladen</div>
+<div class="lod-hinweis mono" aria-hidden="true">Ziehen zum Drehen</div>
+<div class="lod-kopf mono"><span>Brandschutzklappe · 400 × 200 · EI 90</span><span id="lod-dreiecke"></span></div></div>
+<div class="lod-seite">
+<div class="lod-wahl" role="group" aria-label="Detailstufe wählen">{knoepfe}</div>
+<div class="lod-text" aria-live="polite"><p class="mono lod-nr">LOD <span id="lod-nr">{n}</span> · <span id="lod-name">{t}</span></p><p id="lod-beschr">{b}</p>
+<p class="mono lod-m-kopf">Merkmale im Bauteil <span id="lod-anzahl">{len(LOD[0][3])+len(LOD[1][3])+len(LOD[2][3])}</span></p><ul class="lod-merkmale" id="lod-merkmale">{merkmale}</ul></div>
+<button type="button" class="knopf zweit lod-klappe" id="lod-klappe" aria-pressed="false">Klappe auslösen</button>
+</div></div>
+<div class="fenster-fuss"><span>Detailstufe wählen, Modell drehen</span><span>Beispielhafte Darstellung, kein Herstellerprodukt</span></div>'''
+
+seite("bim-bauteile.html", "BIM-Bauteile: Revit-Familien mit Daten | BIM und CAD",
+ "Revit-Familien und BIM-Objekte: parametrisch, mit Merkmalen nach AIA, Anschlüssen und sauberem IFC-Export. Für Planungsbüros, Hersteller und TGA-Firmen.",
+ held("BIM-Bauteile", "Was gebaut wird, <em>steht vorher im Modell.</em>",
+      "Revit-Familien und BIM-Objekte mit allen Informationen, die Planung, Ausschreibung und Betrieb brauchen. Parametrisch, nach Ihrem Standard, mit sauberem IFC-Export.",
+      rechts=bauteilfenster(), knoepfe='<a class="knopf" href="kontakt.html?l=bauteile#anfragebogen">Bauteile anfragen</a><a class="knopf zweit" href="mailto:info@bimundcad.de?subject=Anfrage%20BIM-Bauteile">Datenblatt schicken</a>',
+      felder=[("Blatt","BIM-Bauteile"),("Formate","RFA · IFC · TXT"),("Grundlage","Datenblatt, Merkmalliste"),("Stand",STAND)]) +
+ f'''<section class="dunkel nur-js" id="detailtiefe"><div class="wrap">{blattkopf("01","Detailtiefe","Vom ersten Strich <em>bis zum Typschild.</em>","Ein Bauteil, sechs Detailstufen nach LOD 100 bis 500. Sie legen fest, wie genau es in welcher Phase sein muss.")}
+{lod_bereich()}</div></section>
+<section><div class="wrap">{blattkopf("02","Umfang","Was in einem Bauteil steckt.")}{spez(BT_UMFANG)}</div></section>
+<section class="grau"><div class="wrap">{blattkopf("03","Für wen","Gleiches Bauteil, anderer Zweck.")}{bt_fuer}</div></section>
+<section><div class="wrap">{blattkopf("04","Ablauf","So läuft ein Auftrag.","Erst eine Familie, dann die Serie. So passt das Muster, bevor die Menge kommt.")}
+{ablauf(BT_ABLAUF)}
+<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=bauteile#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="revit-plugins.html">Werkzeuge für Revit</a></div></div></section>
+<section class="dunkel eng"><div class="wrap">{blattkopf("05","Übergabe","Was Sie bekommen.")}{spez([("Familien","RFA in der ältesten Revit-Version, die Sie brauchen. Familien lassen sich nur nach oben speichern."),("Typenkatalog","TXT neben der Familie, wenn die Baureihe groß ist"),("Testprojekt","Alle Typen platziert, mit Bauteilliste und IFC-Testexport"),("Parameterliste","XLSX mit Name, GUID, Gruppe und Einheit je Parameter")])}</div></section>''' +
+ cta("Welches Bauteil fehlt Ihnen?", "Datenblatt oder Maßzeichnung und Merkmalliste schicken. Sie bekommen Preis und Liefertermin.", "Anfrage BIM-Bauteile", "Bauteile anfragen", "bauteile"),
+ daten=[service_ld("BIM-Bauteile und Revit-Familien", "Erstellung parametrischer Revit-Familien und BIM-Objekte mit Merkmalen und IFC-Export", "bim-bauteile.html")])
+
+# ================= REVIT-PLUGINS =================
+# Menüband-Beispiel: Knopf anklicken, Protokoll zeigt, was das Werkzeug tun würde (reine Darstellung, Zahlen sind Beispiele).
+PL_WERKZEUGE = [("Nummerieren","Positionsnummern · Ebene 02",["412 Leuchten gefunden","sortiert nach Raum, dann von links oben","L-02-001 bis L-02-412 vergeben","0 doppelt · 0 übersprungen"]),
+ ("Excel","Parameter aus Liste",["Bauteilliste.xlsx gelesen: 1.180 Zeilen","Zuordnung über Pos.-Nr.","1.164 Bauteile aktualisiert","16 Zeilen ohne Bauteil → Fehlerliste.xlsx"]),
+ ("Räume","Raum und OKS übernehmen",["2.036 Bauteile in 214 Räumen","Raumnummer und OKS geschrieben","9 Bauteile außerhalb von Räumen","markiert und in Ansicht gefiltert"]),
+ ("Prüfen","Merkmalliste prüfen",["Merkmalliste AIA v3 geladen: 38 Merkmale","2.036 Bauteile geprüft","97 % vollständig","61 Lücken → Prüfprotokoll.xlsx"])]
+def pluginfenster():
+    kn = "".join(f'<button type="button" class="pl-knopf{" an" if i == 0 else ""}" data-i="{i}" aria-pressed="{"true" if i == 0 else "false"}">{n}</button>' for i,(n,_t,_z) in enumerate(PL_WERKZEUGE))
+    daten = json.dumps([[t]+z for _n,t,z in PL_WERKZEUGE], ensure_ascii=False).replace('"','&quot;')
+    _n,t,zeilen = PL_WERKZEUGE[0]
+    return f'''<div class="fenster plugin" data-werkzeuge="{daten}">
+<div class="fenster-leiste"><i></i><i></i><i></i><span>Revit · Menüband · Ihr Büro</span><span class="rechts">Add-in</span></div>
+<div class="pl-band" role="group" aria-label="Werkzeug wählen"><span class="pl-gruppe">Werkzeuge</span>{kn}</div>
+<div class="pl-protokoll" aria-live="polite"><p class="pl-titel" id="pl-titel">{t}</p><ol id="pl-zeilen">{"".join(f"<li>{x}</li>" for x in zeilen)}</ol><p class="pl-ende">✓ fertig · Rückgängig mit Strg+Z</p></div>
+</div>
+<div class="fenster-fuss"><span>Werkzeug anklicken</span><span>Beispielhafte Darstellung</span></div>'''
+
+
+PL_BEISPIELE = [("Nummerieren","Positionsnummern nach Ihrem Schlüssel, sortiert nach Raum, Ebene oder Laufrichtung."),
+ ("Excel-Abgleich","Parameter aus Listen ins Modell schreiben und zurück. Mit Fehlerliste für alles, was nicht passt."),
+ ("Räume und OKS","Raumnummer, Geschoss und Ortskennzeichnung automatisch an jedes Bauteil."),
+ ("Prüfroutinen","Merkmalliste gegen das Modell prüfen, vor jeder Abgabe gleich und in Sekunden."),
+ ("Pläne und Ansichten","Ansichten, Planköpfe und Pläne in Serie anlegen, benennen und befüllen."),
+ ("Ihr Ablauf","Was in Ihrem Büro jede Woche von Hand gemacht wird. Sie zeigen es einmal, ich baue den Knopf dafür.")]
+PL_TECHNIK = [("Revit-Versionen","Revit 2025 und neuer auf .NET 8, ältere Versionen auf .NET Framework 4.8. Eine Version je Büro oder mehrere."),
+ ("Form","Add-in mit eigenem Reiter im Menüband. Für kleine Aufgaben auch als Dynamo-Skript, ganz ohne Installation."),
+ ("Sicherheit","Läuft nur in Ihrem Revit, ohne Internet und ohne Cloud. Änderungen lassen sich mit Strg+Z zurücknehmen."),
+ ("Rechte","Nutzungsrechte und Quellcode regeln wir im Angebot. Auf Wunsch gehört der Code Ihnen.")]
+PL_ABLAUF = [("Zeigen","Bildschirmvideo oder kurzer Termin: welcher Schritt, wie oft, wie lange heute."),
+ ("Angebot","Festpreis für das Werkzeug. Schriftlich, bevor es losgeht."),
+ ("Testversion","Erste Version an Ihrem Testmodell. Sie probieren, ich passe an."),
+ ("Einsatz","Installation für Ihr Team, kurze Anleitung, Anpassung bei neuer Revit-Version nach Absprache.")]
+seite("revit-plugins.html", "Revit-Plugins und Automatisierung | BIM und CAD",
+ "Revit-Add-ins nach Ihrem Ablauf: Nummerieren, Excel-Abgleich, Räume und OKS, Prüfroutinen, Pläne in Serie. Für Planungsbüros, GU und TGA-Firmen.",
+ held("Revit-Plugins", "Ein Knopf. <em>Kein Nachmittag.</em>",
+      "Werkzeuge für Revit, die wiederkehrende Arbeit übernehmen. Gebaut für Ihren Ablauf, Ihren Standard und Ihre Revit-Version.",
+      rechts=pluginfenster(), knoepfe='<a class="knopf" href="kontakt.html?l=plugin#anfragebogen">Werkzeug anfragen</a><a class="knopf zweit" href="mailto:info@bimundcad.de?subject=Anfrage%20Revit-Plugin">Ablauf beschreiben</a>',
+      felder=[("Blatt","Revit-Plugins"),("Technik","Revit API · C#"),("Form","Add-in, Dynamo"),("Stand",STAND)]) +
+ f'''<section><div class="wrap">{blattkopf("01","Beispiele","Was sich automatisieren lässt.","Was ich bei der BIM-Datenarbeit sonst Bauteil für Bauteil erledige, geht als Werkzeug in einem Durchlauf.")}{spez(PL_BEISPIELE)}</div></section>
+<section class="grau"><div class="wrap">{blattkopf("02","Technik","Läuft in Ihrem Revit.")}{spez(PL_TECHNIK)}</div></section>
+<section><div class="wrap">{blattkopf("03","Ablauf","So läuft ein Auftrag.","Sie zeigen den Schritt, ich baue das Werkzeug. Erst eine Testversion, dann der Einsatz im Team.")}
+{ablauf(PL_ABLAUF)}
+<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=plugin#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="bim-bauteile.html">BIM-Bauteile</a></div></div></section>''' +
+ cta("Was machen Sie jede Woche von Hand?", "Den Ablauf kurz beschreiben oder als Video schicken. Sie bekommen eine Einschätzung und einen Festpreis.", "Anfrage Revit-Plugin", "Werkzeug anfragen", "plugin"),
+ daten=[service_ld("Revit-Plugins und Automatisierung", "Entwicklung von Revit-Add-ins und Dynamo-Skripten zur Automatisierung wiederkehrender Modellarbeit", "revit-plugins.html")])
+
 ENTW_UNTERLAGEN = [
  ("Lageplan","Grundstücksgrenzen, Gebäude, befestigte Flächen, Höhen. Amtlicher Lageplan oder Lageplan zum Bauantrag."),
  ("Grundrisse","Alle Geschosse mit Sanitärgegenständen, Bodenabläufen und Fallleitungen, soweit geplant."),
@@ -400,7 +563,7 @@ seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM
 
 # ================= ZUSAMMENARBEIT =================
 PAKETE = [("#e5484d","Paket A","TGA-Fachplanung",["HLS und Entwässerung","LPH 1–9 oder einzelne Phasen","als Subplaner Ihres Büros"]),
-          ("#5fd3c4","Paket B","BIM-Datenarbeit",["Attribute und Positionsnummern","Ortskennzeichnung","Modellprüfung mit Fehlerliste"]),
+          ("#5fd3c4","Paket B","BIM-Daten und Bauteile",["Attribute, Positionsnummern, OKS","Revit-Familien nach Ihrem Standard","Plugins für wiederkehrende Schritte"]),
           ("#a8713d","Paket C","Entwässerungsgesuche",["zur Unterschrift durch Ihr Büro","prüffähig in 5 Werktagen","Festpreis"]),
           ("#3d7bf0","Einzeln","Berechnungen und Pläne",["Heizlast nach DIN EN 12831","Rohrnetz, Luftmengen","TGA-Zeichnungen nach Ihren Vorlagen"])]
 pakete = '<div class="vier">' + "".join(f'<div class="spalte" style="--f:{f}"><div class="sp-kopf"><i></i>{a}</div><h3>{b}</h3>{punkte(c)}</div>' for f,a,b,c in PAKETE) + '</div>'
@@ -420,6 +583,8 @@ ANFRAGEBOGEN = '''<form class="bogen" id="bogen" novalidate>
 <fieldset class="b-zeile"><legend>Leistung</legend><div class="b-wahl">
 <label><input type="radio" name="leistung" value="tga" checked><span>TGA-Planung</span></label>
 <label><input type="radio" name="leistung" value="bim"><span>BIM-Datenarbeit</span></label>
+<label><input type="radio" name="leistung" value="bauteile"><span>BIM-Bauteile</span></label>
+<label><input type="radio" name="leistung" value="plugin"><span>Revit-Plugin</span></label>
 <label><input type="radio" name="leistung" value="entw"><span>Entwässerungsgesuch</span></label>
 <label><input type="radio" name="leistung" value="sonst"><span>Berechnung / Zeichnung</span></label>
 </div></fieldset>
@@ -450,7 +615,7 @@ seite("kontakt.html", "Kontakt | BIM und CAD",
  f'''<section><div class="wrap">{blattkopf("01","Kontaktwege","Direkt, ohne Formular.")}
 {spez([("E-Mail",f'<a href="mailto:{MAIL}?subject=Projektanfrage">{MAIL}</a><small>Pläne und Modelle als Anhang oder Download-Link.</small>'),("Telefon",f'<a href="tel:{TEL}">{TEL_ANZ}</a><small>Wenn ich nicht rangehe, rufe ich zurück.</small>'),("Post","Hasenpfad 63, 42929 Wermelskirchen")], gross=True)}</div></section>
 <section class="grau"><div class="wrap">{blattkopf("02","Für ein schnelles Angebot","Was ich von Ihnen brauche.")}
-{spez([("TGA-Planung","Pläne, gewünschte Leistungsphasen, Terminrahmen."),("BIM-Datenarbeit","Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl."),("Entwässerung","Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin.")])}
+{spez([("TGA-Planung","Pläne, gewünschte Leistungsphasen, Terminrahmen."),("BIM-Datenarbeit","Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl."),("BIM-Bauteile","Datenblatt oder Maßzeichnung, Merkmalliste, Revit-Version."),("Revit-Plugins","Welcher Schritt, wie oft, wie lange heute. Gern als Bildschirmvideo."),("Entwässerung","Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin.")])}
 </div></section>
 <section class="nur-js" id="anfragebogen"><div class="wrap">{blattkopf("03","Anfragebogen","Anfrage in einer Minute.","Ausfüllen, was Sie wissen. Daraus entsteht eine fertige E-Mail in Ihrem Mailprogramm. Diese Seite speichert und sendet nichts.")}
 {ANFRAGEBOGEN}
@@ -492,7 +657,7 @@ seite("404.html", "Seite nicht gefunden | BIM und CAD", "Diese Seite gibt es nic
  held("404", "Diese Seite gibt es <em>nicht.</em>", "Vielleicht wurde sie umbenannt. Hier geht es weiter:", knoepfe='<a class="knopf" href="/">Zur Startseite</a><a class="knopf zweit" href="/kontakt.html">Projekt anfragen</a>', klein=True), noindex=True)
 open(os.path.join(ZIEL,"site.webmanifest"),"w",encoding="utf-8").write(json.dumps({"name":"BIM und CAD","short_name":"BIM und CAD","start_url":"/","display":"browser","background_color":"#0a1220","theme_color":"#0a1220",
  "icons":[{"src":"/assets/icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/assets/icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/assets/icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}, ensure_ascii=False, indent=1))
-seiten=["","tga-planung.html","bim-datenarbeit.html","entwaesserungsgesuche.html","planungsbueros.html","kontakt.html","impressum.html","datenschutz.html"]+artikel_seiten
+seiten=["","tga-planung.html","bim-datenarbeit.html","bim-bauteile.html","revit-plugins.html","entwaesserungsgesuche.html","planungsbueros.html","kontakt.html","impressum.html","datenschutz.html"]+artikel_seiten
 open(os.path.join(ZIEL,"sitemap.xml"),"w",encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"<url><loc>https://bimundcad.de/{p}</loc></url>\n" for p in seiten)+"</urlset>\n")
 open(os.path.join(ZIEL,"robots.txt"),"w",encoding="utf-8").write("User-agent: *\nAllow: /\nSitemap: https://bimundcad.de/sitemap.xml\n")
 open(os.path.join(ZIEL,"google966658cb8f6c18d9.html"),"w",encoding="utf-8").write("google-site-verification: google966658cb8f6c18d9.html")
