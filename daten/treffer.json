@@ -1,6 +1,269 @@
 {
- "stand": "2026-12-15T06:28:50.553Z",
+ "stand": "2026-12-16T05:29:44.449Z",
  "treffer": [
+  {
+   "id": "heizlast|ted:872066-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-16",
+   "titel": "Sanierung und Erweiterung Rathaus Dischingen, Interdisziplinäre Planungsleistungen (Objektplanung, Tragwerksplanung, HLS-Planung, Elektro-Planung)",
+   "auftraggeber": "Gemeinde Dischingen Hauptamt",
+   "ort": "Dischingen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "ARGE Wilhelm Architekten GmbH + Philipp Kammerer Architekt mit Dr. Schuetz Ingenieure (TWP) und Ingenieurgesellschaft Stark GmbH (HLS+ELT)",
+   "mailGewinner": "info@wilhelmarchitekten.de",
+   "mailAuftraggeber": "info@dischingen.de",
+   "gewinnerOrt": "Gempfing",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/872066-2026",
+   "gruende": [
+    "hls",
+    "anlagengruppen 1",
+    "Großprojekt (rathaus)"
+   ],
+   "cpv": [
+    "71000000",
+    "71000000"
+   ],
+   "beschreibung": "Die Gemeinde Dischingen plant das bestehende sanierungsbedürftige historische Rathaus grundlegend zu sanieren und durch eine Zusammenlegung mit dem freistehenden angrenzenden Gebäude zu erweitern. Aufgrund der Komplexität der Aufgabe und der erforderlichen hohen interdisziplinären Zusammenarbeit, sowie zur Sicherung einer Planungskonsistenz, erfolgt die Ausschreibung als interdisziplinäre Planungsleistung. Dabei sind folgende Planungsleistungen Gegenstand der gemeinsamen Ausschreibung: Objektplanung Gebäude gem. §34 ff HOAI inkl. direkt angrenzende Freianlagen; Tragwerksplanung gem. §51 HOAI; Technische Ausrüstung (HLS, Anlagengruppen 1, 2, 3, 8) gem. §55 HOAI; Technische Ausrüstung (Elektro, Anlagengruppen 4 und 5) gem. §55 HOAI;",
+   "entwurf": {
+    "an": "info@wilhelmarchitekten.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung und Erweiterung Rathaus Dischingen, Interdisziplinäre Planungsleistungen (Objektplanung, Tragwerksplanung, HLS-Planung, Elektro-Planung)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung und Erweiterung Rathaus Dischingen, Interdisziplinäre Planungsleistungen (Objektplanung, Tragwerksplanung, HLS-Planung, Elektro-Planung)“ (Gemeinde Dischingen Hauptamt).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/872066-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|job:12288-5021730681-S",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-16",
+   "titel": "Technischer Systemplaner (m/w/d) Gebäudetechnik",
+   "auftraggeber": "YER",
+   "ort": "45899 Gelsenkirchen",
+   "art": "Stellenanzeige",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12288-5021730681-S",
+   "gruende": [
+    "gebäudetechnik",
+    "NRW (gelsenkirchen)",
+    "Stellensuche „Technischer Systemplaner“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "heizlast|job:12790-pmsS97225-97225-S",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-16",
+   "titel": "Ingenieur Versorgungstechnik als Sachverständiger Lüftungs-, Rauchabzugs-, Feuerlöschanlagen (m/w/d)",
+   "auftraggeber": "DEKRA Automobil GmbH",
+   "ort": "42279 Wuppertal",
+   "art": "Stellenanzeige",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12790-pmsS97225-97225-S",
+   "gruende": [
+    "versorgungstechnik",
+    "NRW (wuppertal)",
+    "Stellensuche „Versorgungstechnik“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "entwaesserung|job:12288-5022631894-S",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-16",
+   "titel": "Bauingenieur Siedlungswasserwirtschaft (w/m/d) Essen",
+   "auftraggeber": "WeMatch",
+   "ort": "45127 Essen, Ruhr",
+   "art": "Stellenanzeige",
+   "kategorie": "Kanal / Siedlungswasserwirtschaft (Planung)",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12288-5022631894-S",
+   "gruende": [
+    "siedlungswasserwirtschaft",
+    "NRW (essen)",
+    "Stellensuche „Siedlungswasserwirtschaft“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "heizlast|ted:872346-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-16",
+   "titel": "Los Heizung, Lüftung Sanitär (HLS) gemäß § 53 bis § 56 HOAI, Anlage 15, Anlagegruppen 1-3 n. 15.2 HOAI Erweiterungsbau BZS Grimma",
+   "auftraggeber": "Landratsamt Landkreis Leipzig",
+   "ort": "Borna",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "GW PLAN Ingenieurgesellschaft Gebäudetechnik",
+   "mailGewinner": "",
+   "mailAuftraggeber": "einkauf-vergabe@lk-l.de",
+   "gewinnerOrt": "Leipzig",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/872346-2026",
+   "gruende": [
+    "hls",
+    "CPV 71321200"
+   ],
+   "cpv": [
+    "71321200",
+    "71321300",
+    "71321200",
+    "71321300"
+   ],
+   "beschreibung": "Heizung, Lüftung Sanitär (HLS) gemäß § 53 bis § 56 HOAI, Anlage 15, Anlagegruppen 1-3 n. 15.2 HOAI",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Los Heizung, Lüftung Sanitär (HLS) gemäß § 53 bis § 56 HOAI, Anlage 15, Anlagegruppen 1-3 n. 15.2 HOAI Erweiterungsbau BZS Grimma",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Los Heizung, Lüftung Sanitär (HLS) gemäß § 53 bis § 56 HOAI, Anlage 15, Anlagegruppen 1-3 n. 15.2 HOAI Erweiterungsbau BZS Grimma“ (Landratsamt Landkreis Leipzig).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/872346-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:874262-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-16",
+   "titel": "Umbau und Sanierung der Grundschule Wegscheid mit Schaffung von Ganztagesplätzen",
+   "auftraggeber": "Markt Wegscheid",
+   "ort": "Wegscheid",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Haydn Ingenieure GmbH & Co. KG",
+   "mailGewinner": "",
+   "mailAuftraggeber": "ausschreibung@wegscheid.de",
+   "gewinnerOrt": "Passau",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/874262-2026",
+   "gruende": [
+    "hls",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000",
+    "71320000"
+   ],
+   "beschreibung": "Der Auftrag umfasst die Planungsleistungen Technische Ausrüstung nach § 53 ff HOAI in Verbindung mit Anlage 15 HOAI – HLS, ALG 1-3+7-8, Leistungsphasen 3-9 für den Umbau und die Sanierung der Grundschule Wegscheid mit Schaffung von Ganztagesplätzen",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Umbau und Sanierung der Grundschule Wegscheid mit Schaffung von Ganztagesplätzen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Umbau und Sanierung der Grundschule Wegscheid mit Schaffung von Ganztagesplätzen“ (Markt Wegscheid).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/874262-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "bim|ted:872684-2026",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-16",
+   "titel": "VKE 5191;Aus- und Neubau B 7 Altenburg bis LGr. TH/SN - Objekt- und Tragwerksplanung Ingenieurbauwerke BW 01TH, BW 02TH Pleißebr., BW 05TH, 3 LSW, ISW u. ISZ, Bes. Leistungen, BIM",
+   "auftraggeber": "DEGES Deutsche Einheit Fernstraßenplanungs- und -bau GmbH",
+   "ort": "Berlin",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Grassl GmbH",
+   "mailGewinner": "hh_vergabe@grassl-ing.de",
+   "mailAuftraggeber": "vergabe@deges.de",
+   "gewinnerOrt": "Hamburg",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/872684-2026",
+   "gruende": [
+    "bim",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71300000",
+    "71320000",
+    "71000000",
+    "71300000",
+    "71320000",
+    "71000000"
+   ],
+   "beschreibung": "VKE 5191; Aus- und Neubau B 7 Altenburg bis LGr. TH/SN Objekt- und Tragwerksplanung Ingenieurbauwerke BW 01TH, BW 02TH Pleißebr., BW 05TH, 3 LSW, ISW u. ISZ, Bes. Leistungen, BIM Vertragsnummer A519340101",
+   "entwurf": {
+    "an": "hh_vergabe@grassl-ing.de",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: VKE 5191;Aus- und Neubau B 7 Altenburg bis LGr. TH/SN - Objekt- und Tragwerksplanung Ingenieurbauwerke BW 01TH, BW 02TH Pleißebr., BW 05TH, 3 LSW, ISW u. ISZ, Bes. Leistungen, BIM",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „VKE 5191;Aus- und Neubau B 7 Altenburg bis LGr. TH/SN - Objekt- und Tragwerksplanung Ingenieurbauwerke BW 01TH, BW 02TH Pleißebr., BW 05TH, 3 LSW, ISW u. ISZ, Bes. Leistungen, BIM“ (DEGES Deutsche Einheit Fernstraßenplanungs- und -bau GmbH).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/872684-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:871224-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-16",
+   "titel": "Sanierung und Erweiterung der Grund- und Mittelschule, Neubau eines Feuerwehrhauses, sowie Errichtung einer BRK-Rettungswache in Georgensgmünd - Technische Gebäudeausrüstung nach Teil 4, Abschnitt 2 HOAI 2021, ALG 1 bis 8 LPh. 1-9",
+   "auftraggeber": "Gemeinde Georgensmünd",
+   "ort": "Georgensmünd",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Bietergemeinschaft Hubert + Freihart GbR und Arzenheimer Elektrotechnik GmbH & Co. KG",
+   "mailGewinner": "info@hubert-freihart.de",
+   "mailAuftraggeber": "klaus.wolfsberger@georgensgmuend.de",
+   "gewinnerOrt": "Eichstätt",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/871224-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "Großprojekt (neubau)"
+   ],
+   "cpv": [
+    "71300000",
+    "71300000"
+   ],
+   "beschreibung": "Die Gemeinde Georgensgmünd plant die Erweiterung und Sanierung der bestehenden Grund- und Mittelschule, den Neubau eines Feuerwehrhauses, sowie den Neubau einer BRK-Rettungswache. Es ist beabsichtigt, diese Projekte auf Grundstücksflächen entlang der Wiesenstraße bzw. der Petersgmünder Straße umzusetzen, die alle in direkter räumlicher Verbindung bzw. direkter räumlicher Nähe zueinanderstehen, wobei voraussichtlich eine Anpassung der bestehenden Straßenverläufe angestrebt wird. Die Errichtung des Feuerwehrhauses soll auf einer der Schule gegenüberliegenden Grundstücksfläche erfolgen. Wegen der Hanglage bietet sich eine 2-Geschossigkeit des Feuerwehrgebäudes an. Die Erweiterung der Schule soll auf den bisherigen Grundstücksflächen der Schule umgesetzt werden. Ziel bei der Umsetzung der beiden Projekte ist es, durch eine gemeinsame Planung und eine gut durchdachte Realisierung möglichst viele Synergieeffekte und dadurch Optimierungen im Hinblick auf Kosten und Termine zu erzielen. So sollen beispielsweise die Raumprogramme der beiden Gebäude teilweise überlagert werden, um die neu zu bauenden Flächen zu minimieren und die zeitliche Taktung der beiden Projekte soll so erfolgen, dass Interimsflächen in Containern vermieden werden. Die Projekte werden mit unterschiedlichen öffentlichen Mitteln gefördert. Eine Abstimmung der beabsichtigten gemeinsamen Vergabe der beiden Projekte wurde mit den Fördermittelgebern vorgenommen. Gegenstand der Vergabe sind die Leistungen der Technische ",
+   "entwurf": {
+    "an": "info@hubert-freihart.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung und Erweiterung der Grund- und Mittelschule, Neubau eines Feuerwehrhauses, sowie Errichtung einer BRK-Rettungswache in Georgensgmünd - Technische Gebäudeausrüstung nach Teil 4, Abschnitt 2 HOAI 2021, ALG 1 bis 8 LPh. 1-9",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung und Erweiterung der Grund- und Mittelschule, Neubau eines Feuerwehrhauses, sowie Errichtung einer BRK-Rettungswache in Georgensgmünd - Technische Gebäudeausrüstung nach Teil 4, Abschnitt 2 HOAI 2021, ALG 1 bis 8 LPh. 1-9“ (Gemeinde Georgensmünd).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/871224-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
   {
    "id": "bim|ted:869877-2026",
    "fachgebiet": "bim",
