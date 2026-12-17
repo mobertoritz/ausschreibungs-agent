@@ -1,6 +1,274 @@
 {
- "stand": "2026-12-16T05:29:44.449Z",
+ "stand": "2026-12-17T05:31:52.477Z",
  "treffer": [
+  {
+   "id": "heizlast|ted:876625-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-17",
+   "titel": "BLB NRW / NL Dortmund / IMO 06 / Rahmenvertrag TGA-Planung / TU Dortmund / 010-26-00283",
+   "auftraggeber": "Bau- und Liegenschaftsbetrieb NRW Dortmund",
+   "ort": "Dortmund",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 11,
+   "top": true,
+   "frist": "",
+   "gewinner": "Fuhrmann+Keuthen",
+   "mailGewinner": "info@fuhrmann-keuthen.de",
+   "mailAuftraggeber": "do.einkauf@blb.nrw.de",
+   "gewinnerOrt": "Essen",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/876625-2026",
+   "gruende": [
+    "tga-planung",
+    "anlagengruppen 1",
+    "Wunsch-Auftraggeber (bau- und liegenschaftsbetrieb)",
+    "NRW (nrw)"
+   ],
+   "cpv": [
+    "71000000",
+    "71000000"
+   ],
+   "beschreibung": "Rahmenvertrag zur TGA-Planung an der gesamten TU Do aus den Anlagengruppen 1, 2, 3, 7 und 8. Bei einigen der Abrufe soll BIM verwendet werden.",
+   "entwurf": {
+    "an": "info@fuhrmann-keuthen.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: BLB NRW / NL Dortmund / IMO 06 / Rahmenvertrag TGA-Planung / TU Dortmund / 010-26-00283",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BLB NRW / NL Dortmund / IMO 06 / Rahmenvertrag TGA-Planung / TU Dortmund / 010-26-00283“ (Bau- und Liegenschaftsbetrieb NRW Dortmund).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/876625-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "bim|ted:876625-2026",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-17",
+   "titel": "BLB NRW / NL Dortmund / IMO 06 / Rahmenvertrag TGA-Planung / TU Dortmund / 010-26-00283",
+   "auftraggeber": "Bau- und Liegenschaftsbetrieb NRW Dortmund",
+   "ort": "Dortmund",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 8,
+   "top": true,
+   "frist": "",
+   "gewinner": "Fuhrmann+Keuthen",
+   "mailGewinner": "info@fuhrmann-keuthen.de",
+   "mailAuftraggeber": "do.einkauf@blb.nrw.de",
+   "gewinnerOrt": "Essen",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/876625-2026",
+   "gruende": [
+    "bim",
+    "Wunsch-Auftraggeber (bau- und liegenschaftsbetrieb)",
+    "NRW (nrw)"
+   ],
+   "cpv": [
+    "71000000",
+    "71000000"
+   ],
+   "beschreibung": "Rahmenvertrag zur TGA-Planung an der gesamten TU Do aus den Anlagengruppen 1, 2, 3, 7 und 8. Bei einigen der Abrufe soll BIM verwendet werden.",
+   "entwurf": {
+    "an": "info@fuhrmann-keuthen.de",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: BLB NRW / NL Dortmund / IMO 06 / Rahmenvertrag TGA-Planung / TU Dortmund / 010-26-00283",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BLB NRW / NL Dortmund / IMO 06 / Rahmenvertrag TGA-Planung / TU Dortmund / 010-26-00283“ (Bau- und Liegenschaftsbetrieb NRW Dortmund).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/876625-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:879890-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-17",
+   "titel": "Campus Döbeln Ost - 2. Bauabschnitt - Fachplanungsleistungen Technische Ausrüstung HLS für den Neubau einer Schule mit Förderschwerpuntk Lernen",
+   "auftraggeber": "Große Kreisstadt Döbeln",
+   "ort": "Döbeln",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "ZBP Zimmermann und Becker GmbH",
+   "mailGewinner": "",
+   "mailAuftraggeber": "vergabestelle@doebeln.de",
+   "gewinnerOrt": "Leipzig",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/879890-2026",
+   "gruende": [
+    "hls",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71240000"
+   ],
+   "beschreibung": "Die Große Kreisstadt Döbeln beabsichtigt auf dem Campus Ost die Neuerrichtung einer Schule mit Förderschwerpunkt Lernen mit Bauwerkskosten (KG 300+400) von ca. 15,9 Mio. EUR brutto.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Campus Döbeln Ost - 2. Bauabschnitt - Fachplanungsleistungen Technische Ausrüstung HLS für den Neubau einer Schule mit Förderschwerpuntk Lernen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Campus Döbeln Ost - 2. Bauabschnitt - Fachplanungsleistungen Technische Ausrüstung HLS für den Neubau einer Schule mit Förderschwerpuntk Lernen“ (Große Kreisstadt Döbeln).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/879890-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|job:10000-1209056194-S",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-17",
+   "titel": "Ingenieurin / Ingenieur (m/w/d) Kanalnetzhydraulik als Projektleitung",
+   "auftraggeber": "Wirtschaftsbetriebe Duisburg - AöR",
+   "ort": "47059 Duisburg",
+   "art": "Stellenanzeige",
+   "kategorie": "Kanal / Siedlungswasserwirtschaft (Planung)",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1209056194-S",
+   "gruende": [
+    "kanalnetz",
+    "NRW (duisburg)",
+    "Stellensuche „Siedlungswasserwirtschaft“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "bim|job:17411-0069420128-S",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-17",
+   "titel": "Technischer Zeichner / CAD-Fachkraft (m/w/d)  Brandschutz Duisburg",
+   "auftraggeber": "Stell GmbH",
+   "ort": "47139 Duisburg",
+   "art": "Stellenanzeige",
+   "kategorie": "CAD / Bestandsdokumentation",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/17411-0069420128-S",
+   "gruende": [
+    "cad",
+    "NRW (duisburg)",
+    "Stellensuche „Bauzeichner“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "heizlast|ted:880043-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-17",
+   "titel": "Interdisziplinäre Planungsleistungen gem. Anlage 1 und Aufgabenbeschreibung",
+   "auftraggeber": "Vermögen und Bau Baden-Württemberg, Amt Freiburg",
+   "ort": "Freiburg",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "NICKL PARTNER ARCHITEKTEN SCHWEIZ AG",
+   "mailGewinner": "d.bohl@nickl-partner.ch",
+   "mailAuftraggeber": "poststelle.amtfr@vbv.bwl.de",
+   "gewinnerOrt": "ZÜRICH",
+   "gewinnerLand": "CHE",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/880043-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71320000",
+    "45215120",
+    "71240000",
+    "71320000",
+    "45215120"
+   ],
+   "beschreibung": "Maßnahme: Freiburg, Mathildenstraße1, Universitätsklinikum Freiburg, Ersatzneubau Zahn-, Mund-, Kieferklinik Leistung: Interdisziplinäre Planungsleistungen für ambulante Zahnmedizin in Systembauweise Beschreibung: Mit dem Ersatzneubau ZMK soll ein modernes, zahnmedizinisches Diagnostik-, Therapie- und Lehrzentrum geschaffen werden. Die Nutzfläche des Gebäudes beträgt max. 4.999 m². Der Ersatzneubau ZMK soll in Element-/Modulbauweise mit maximal beschleunigter Bauzeit realisiert werden. Der interdisziplinäre Planungspartner erstellt u.a. eine Funktionale Leistungsbeschreibung für die Vergabe der Ausführungsleistungen an einen Totalunternehmer (TU) und schafft damit die Voraussetzungen für eine systemoffene und funktionsgerechte Lösung der Bauaufgabe. Die Planungsleistungen ist sind auf eine elementierte bzw. modulare Bauweise auszurichten, um eine maximal beschleunigte Bauausführung und die Vermeidung redundanter Planungs- und Abstimmungsprozesse zu gewährleisten. Dabei muss der Planungspartner sämtliche relevanten Architektur- und Fachplanungensleistungen bündeln und koordinieren. Die Aufgabe umfasst u.a die Klärung und Definition der Zielvorgaben in folgenden Bereichen: Betriebsorganisatorisches und funktionales Flächenaudit, Erstellung eines digitalen Raumkatalogs (Raumbücher), Erstellung von Funktionslayouts für Gebäude und Außen- bzw. Freianlagen, Erstellung von Konzeptionen für Informations- und Kommunikationstechnik, Medizin-IT, Technische Gebäudeausrüstung, Medizintech",
+   "entwurf": {
+    "an": "d.bohl@nickl-partner.ch",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Interdisziplinäre Planungsleistungen gem. Anlage 1 und Aufgabenbeschreibung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Interdisziplinäre Planungsleistungen gem. Anlage 1 und Aufgabenbeschreibung“ (Vermögen und Bau Baden-Württemberg, Amt Freiburg).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/880043-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|ted:880043-2026",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-17",
+   "titel": "Interdisziplinäre Planungsleistungen gem. Anlage 1 und Aufgabenbeschreibung",
+   "auftraggeber": "Vermögen und Bau Baden-Württemberg, Amt Freiburg",
+   "ort": "Freiburg",
+   "art": "Zuschlag",
+   "kategorie": "Bauantrag / Freianlagen",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "NICKL PARTNER ARCHITEKTEN SCHWEIZ AG",
+   "mailGewinner": "d.bohl@nickl-partner.ch",
+   "mailAuftraggeber": "poststelle.amtfr@vbv.bwl.de",
+   "gewinnerOrt": "ZÜRICH",
+   "gewinnerLand": "CHE",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/880043-2026",
+   "gruende": [
+    "genehmigungsplanung",
+    "entwässerung",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71320000",
+    "45215120",
+    "71240000",
+    "71320000",
+    "45215120"
+   ],
+   "beschreibung": "Maßnahme: Freiburg, Mathildenstraße1, Universitätsklinikum Freiburg, Ersatzneubau Zahn-, Mund-, Kieferklinik Leistung: Interdisziplinäre Planungsleistungen für ambulante Zahnmedizin in Systembauweise Beschreibung: Mit dem Ersatzneubau ZMK soll ein modernes, zahnmedizinisches Diagnostik-, Therapie- und Lehrzentrum geschaffen werden. Die Nutzfläche des Gebäudes beträgt max. 4.999 m². Der Ersatzneubau ZMK soll in Element-/Modulbauweise mit maximal beschleunigter Bauzeit realisiert werden. Der interdisziplinäre Planungspartner erstellt u.a. eine Funktionale Leistungsbeschreibung für die Vergabe der Ausführungsleistungen an einen Totalunternehmer (TU) und schafft damit die Voraussetzungen für eine systemoffene und funktionsgerechte Lösung der Bauaufgabe. Die Planungsleistungen ist sind auf eine elementierte bzw. modulare Bauweise auszurichten, um eine maximal beschleunigte Bauausführung und die Vermeidung redundanter Planungs- und Abstimmungsprozesse zu gewährleisten. Dabei muss der Planungspartner sämtliche relevanten Architektur- und Fachplanungensleistungen bündeln und koordinieren. Die Aufgabe umfasst u.a die Klärung und Definition der Zielvorgaben in folgenden Bereichen: Betriebsorganisatorisches und funktionales Flächenaudit, Erstellung eines digitalen Raumkatalogs (Raumbücher), Erstellung von Funktionslayouts für Gebäude und Außen- bzw. Freianlagen, Erstellung von Konzeptionen für Informations- und Kommunikationstechnik, Medizin-IT, Technische Gebäudeausrüstung, Medizintech",
+   "entwurf": {
+    "an": "d.bohl@nickl-partner.ch",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Interdisziplinäre Planungsleistungen gem. Anlage 1 und Aufgabenbeschreibung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Interdisziplinäre Planungsleistungen gem. Anlage 1 und Aufgabenbeschreibung“ (Vermögen und Bau Baden-Württemberg, Amt Freiburg).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/880043-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|job:15073-0069444083-S",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-17",
+   "titel": "Ingenieur/-in (m/w/d) Vertragswesen für abwassertechnische Anlagen",
+   "auftraggeber": "Wasserverband Eifel-Rur",
+   "ort": "52353 Düren, Rheinland",
+   "art": "Stellenanzeige",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/15073-0069444083-S",
+   "gruende": [
+    "abwasser",
+    "Stellensuche „Siedlungswasserwirtschaft“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
   {
    "id": "heizlast|ted:872066-2026",
    "fachgebiet": "heizlast",
