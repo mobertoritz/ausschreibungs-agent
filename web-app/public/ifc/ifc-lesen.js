@@ -362,6 +362,7 @@ export function ifcLesen(text, opt = {}) {
       geschoss: gid != null ? geschossName.get(gid) || "" : "", teilVon: ids.has(eltern.get(id)) ? eltern.get(id) : null,
       psets: s.psets, mengen: s.mengen, material: materialVon(id) };
     const ty = typVon.get(id); if (ty != null) b.typname = A(ty)[2] || "";
+    if (/^IFCSLAB/.test(t) && a[8] && a[8].e === "ROOF") { b.kat = "dach"; b.art = "Dachfläche"; }
     if (/^IFC(WINDOW|DOOR)/.test(t)) {
       const h = Number(a[8]), w = Number(a[9]);
       if (h > 0 || w > 0) b.mengen["Abmessungen"] = Object.assign({}, h > 0 && { Höhe: runde(h * einheit.laenge, 1000) }, w > 0 && { Breite: runde(w * einheit.laenge, 1000) });
@@ -369,6 +370,9 @@ export function ifcLesen(text, opt = {}) {
     if (gid != null) { const g = geschosse.find((x) => x.id === gid); if (g) g.bauteile++; }
     bauteile.push(b);
   }
+  // Teile (z. B. Dachplatten eines Daches) bekommen die Farbe/Gruppe des Ganzen
+  const nachId = new Map(bauteile.map((b) => [b.id, b]));
+  for (const b of bauteile) if (b.teilVon != null && nachId.has(b.teilVon)) b.kat = nachId.get(b.teilVon).kat;
   for (const r of raeume) { const g = geschosse.find((x) => x.id === r.geschossId); if (g) g.raeume++; }
   bauteile.sort((a, b) => a.art.localeCompare(b.art, "de") || sortGeschoss(geschosse, geschossVonName(geschosse, a.geschoss), geschossVonName(geschosse, b.geschoss)) || String(a.name).localeCompare(String(b.name), "de", { numeric: true }));
   const artZahl = new Map();

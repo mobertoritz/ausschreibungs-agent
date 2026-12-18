@@ -142,3 +142,9 @@ Fester Code ergänzt die Llama-Prüfung: Formularfelder (Formspree), Name, Ansch
 Felder im Projekt. Download-Links in der Mail (direkte PDF-/Bild-Links, Dropbox, Formspree-Dateien) lädt der Agent in Stücken
 selbst; WeTransfer-, Google-Drive- oder OneDrive-Links zeigt das Projekt als Hinweis (selbst laden, in den Drive-Ordner legen).
 Andere Mail-Anhänge (Word, Excel, HEIC-Fotos, DWG) werden für die Ablage im Drive gespeichert, aber nicht ausgelesen.
+
+## Gebäudemodell (IFC) im Projekt (`public/ifc/`, `src/ifc.js`)
+- Im Reiter Projekte beim Projekt unter „Gebäudemodell (IFC)“ eine IFC-Datei (IFC 2x3, IFC 4, auch *.ifczip) wählen oder hineinziehen.
+- Danach: Raumliste mit Fläche, Höhe, Volumen (als CSV für Excel), Bauteile mit Aufbau, U-Wert und Eigenschaften, 3D-Ansicht mit Geschoss-Filter. Tippen auf ein Bauteil zeigt seine Daten.
+- Gelesen wird auf dem Gerät. Gespeichert werden nur die gelesenen Daten und die 3D-Form, nicht die Datei. Dieselbe Datei nochmal einlesen ersetzt die alte Fassung.
+- Der Leser (`public/ifc/ifc-lesen.js`) und die 3D-Ansicht (`ifc-ansicht.js`) hängen nicht an der App und lassen sich in andere Programme übernehmen. Keine fremde Bibliothek.

@@ -16,6 +16,13 @@ const IFC = { modelle: {}, laden: {}, auf: {}, lesen: null, fehler: {}, fenster:
 const ifcZahl = (n, st = 2) => (n == null || n === "" ? "–" : Number(n).toLocaleString("de-DE", { maximumFractionDigits: st }));
 const ifcMb = (b) => (b >= 1048576 ? ifcZahl(b / 1048576, 1) + " MB" : ifcZahl(Math.max(1, b / 1024), 0) + " KB");
 let ifcModul = null;
+// Gängige englische Namen aus IFC (BaseQuantities, Pset_…Common) auf Deutsch
+const IFC_NAMEN = { Length: "Länge m", Width: "Breite / Dicke m", Height: "Höhe m", Depth: "Tiefe m", Perimeter: "Umfang m",
+  NetSideArea: "Wandfläche netto m²", GrossSideArea: "Wandfläche brutto m²", NetArea: "Fläche netto m²", GrossArea: "Fläche brutto m²",
+  NetVolume: "Volumen netto m³", GrossVolume: "Volumen brutto m³", NetFloorArea: "Nettogrundfläche m²", GrossFloorArea: "Bruttogrundfläche m²",
+  FinishCeilingHeight: "Lichte Höhe m", NetPerimeter: "Umfang netto m", GrossPerimeter: "Umfang brutto m",
+  IsExternal: "Außenbauteil", ThermalTransmittance: "U-Wert W/(m²K)", LoadBearing: "Tragend", FireRating: "Feuerwiderstand",
+  AcousticRating: "Schallschutz", Reference: "Bezeichnung", Status: "Status", Combustible: "Brennbar", HeatOutput: "Wärmeleistung W" };
 const ifcLeser = () => (ifcModul = ifcModul || import("/ifc/ifc-lesen.js"));
 
 // Block im Projekt (aufgerufen aus pjDetail)
@@ -49,7 +56,10 @@ function pjIfcInhalt(v) {
     ${!l.length && !lesen && !f ? `<p class="hinweis">Noch kein Modell. Liegt vom Architekten ein IFC vor, lies es hier ein: Raumliste mit Flächen und Volumen, Bauteile mit Aufbau und U-Werten und ein 3D-Blick aufs Gebäude.</p>` : ""}`;
 }
 
-function pjIfcNeu(v) { const d = $("#pj-ifc"); if (d && (IFC.lesen || IFC.fehler[v.id]) && !d.open) { d.open = true; IFC.auf[v.id] = true; } const el = $("#pj-ifc-inhalt"); if (el && PJ.aktuell === v.id) { el.innerHTML = pjIfcInhalt(v); pjIfcBinden(v); } }
+function pjIfcNeu(v) {
+  const d = $("#pj-ifc"); if (d && (IFC.lesen || IFC.fehler[v.id]) && !d.open) { d.open = true; IFC.auf[v.id] = true; }
+  const n = (IFC.modelle[v.id] || []).length, h = d && d.querySelector("summary h3");
+  if (h) h.innerHTML = `Gebäudemodell (IFC) ${n ? `<span class="chip">${n}</span>` : ""}`; const el = $("#pj-ifc-inhalt"); if (el && PJ.aktuell === v.id) { el.innerHTML = pjIfcInhalt(v); pjIfcBinden(v); } }
 
 async function pjIfcLaden(v) {
   if (IFC.laden[v.id]) return;
@@ -125,6 +135,7 @@ async function pjIfcLesen(v, datei) {
         }
       };
       w.onerror = (e) => { e.preventDefault && e.preventDefault(); w.terminate(); if (!gestartet) return imFenster(); nein(new Error("Der Speicher reicht für diese Datei nicht. Bitte am PC öffnen oder eine kleinere IFC ausgeben.")); };
+      w.postMessage(datei);
     });
   } catch (e) {
     if (!IFC.lesen) return; // abgebrochen
@@ -150,7 +161,10 @@ async function pjIfcLesen(v, datei) {
     if (daten.gekuerzt) hinweis = (hinweis ? hinweis + " " : "") + "Wegen der Größe sind nicht alle Bauteil-Eigenschaften gespeichert.";
     const r = await api("/vorgang/" + encodeURIComponent(v.id) + "/ifc", "POST", { name: datei.name, groesse: datei.size, daten, geometrie: geo });
     gespeichert = r.modell;
-    IFC.modelle[v.id] = [gespeichert].concat(IFC.modelle[v.id] || []);
+    // Dieselbe Datei nochmal eingelesen: alte Fassung ersetzen statt doppelt führen
+    const alt = (IFC.modelle[v.id] || []).filter((x) => x.name === datei.name && x.groesse === datei.size);
+    for (const x of alt) await api("/ifc/" + encodeURIComponent(x.id), "DELETE").catch(() => {});
+    IFC.modelle[v.id] = [gespeichert].concat((IFC.modelle[v.id] || []).filter((x) => !alt.includes(x)));
     toast(hinweis ? "Gespeichert. " + hinweis : "Modell gelesen und im Projekt gespeichert", hinweis ? 7000 : 3000);
   } catch (e) {
     IFC.fehler[v.id] = "Gelesen, aber nicht gespeichert: " + e.message + " Die Ansicht geht trotzdem.";
@@ -308,7 +322,7 @@ function ifcListe() {
   const r = m.raeume.find((x) => x.id === F.auswahl), b = !r && m.bauteile.find((x) => x.id === F.auswahl);
   if (!r && !b) { el.innerHTML = `<p class="meta">${F.ansicht ? "Im 3D-Bild auf ein Bauteil tippen oder links in der Liste wählen." : "In der Raum- oder Bauteilliste etwas wählen."}</p>`; return; }
   const satz = (titel, w) => Object.keys(w || {}).length ? `<details class="ifc-gruppe" open><summary><b>${esc(titel)}</b></summary><table class="ifc-tabelle klein">${Object.entries(w).map(([k, x]) =>
-    `<tr><td>${esc(k)}</td><td>${esc(typeof x === "number" ? ifcZahl(x, 3) : x ?? "")}</td></tr>`).join("")}</table></details>` : "";
+    `<tr><td>${esc(IFC_NAMEN[k] || k)}</td><td>${esc(typeof x === "number" ? ifcZahl(x, 3) : x ?? "")}</td></tr>`).join("")}</table></details>` : "";
   const o = r || b;
   el.innerHTML = `<h3 class="ifc-titel">${esc(r ? [r.nr, r.name].filter(Boolean).join(" ") : b.name || b.art)}</h3>
     <div class="meta">${esc(r ? "Raum" : b.art)}${o.geschoss ? " · " + esc(o.geschoss) : ""}${b && b.typname ? " · Typ " + esc(b.typname) : ""}</div>
