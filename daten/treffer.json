@@ -1,6 +1,1037 @@
 {
- "stand": "2026-12-17T05:31:52.477Z",
+ "stand": "2026-12-18T05:29:01.776Z",
  "treffer": [
+  {
+   "id": "heizlast|oev:19c36e97-b525-40d0-8734-a98bc878597e",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Sanierung und den Umbau eines Wohnheims in Stuttgart-Süd",
+   "auftraggeber": "Landeshauptstadt Stuttgart - Liegenschaftsamt, vertreten durch: Stuttgarter Wohnungs- und Städtebaugesellschaft mbH",
+   "ort": "70329 Stuttgart",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 14,
+   "top": true,
+   "frist": "",
+   "gewinner": "IWP Ingenieurbüro für Systemplanung GmbH",
+   "mailGewinner": "",
+   "mailAuftraggeber": "info@swsg.de",
+   "gewinnerStrasse": "Talstraße 41",
+   "gewinnerOrt": "70188 Stuttgart",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/19c36e97-b525-40d0-8734-a98bc878597e",
+   "gruende": [
+    "hls",
+    "anlagengruppen 1",
+    "Großprojekt (wohnheim)",
+    "Wunsch-Auftraggeber (liegenschaft)",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71321000",
+    "71320000"
+   ],
+   "beschreibung": "Das Liegenschaftsamt der Landeshauptstadt Stuttgart, vertreten durch die Stuttgarter Wohnungs- und Städtebaugesellschaft mbH, plant die unbewohnte Sanierung und Umbau eines Wohnheims in Stuttgart-Süd. Fläche: ca. 1.300 m² BGF - 5 Geschosse, Kosten: ca. 3.600.000 €, brutto KG 200-500, Termine: - Voraussichtlich Ende November 2026: Abschluss Vorplanung, - Voraussichtlich Ende Januar 2027: Abschluss Entwurfsplanung, - Voraussichtlich Februar 2027: Abgabe Bauantrag, - Baubeginn: Abhängig von der Erteilung der Baugenehmigung (ca. 6 bis 12 Monate nach Abgabe Bauantrag), - Bauzeit: ca. 18 Monate Sanierung und Umbau eines Wohnheims in Stuttgart-Süd - Planung Technische Ausrüstung HLS Planung Technische Ausrüsung gemäß § 55 HOAI 2021, Anlagengruppen 1-3 + 8, Leistungsphasen 1 - 9. Die Beauftragung der Leistungsphasen erfolgt stufenweise.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung und den Umbau eines Wohnheims in Stuttgart-Süd",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung und den Umbau eines Wohnheims in Stuttgart-Süd“ (Landeshauptstadt Stuttgart - Liegenschaftsamt, vertreten durch: Stuttgarter Wohnungs- und Städtebaugesellschaft mbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/19c36e97-b525-40d0-8734-a98bc878597e\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|ted:881420-2026",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-18",
+   "titel": "Neubau Retentionsbodenfilter Bockschatzhof, Bielefeld - Objektplanung Ingenieurbauwerk, Tragwerksplanung und Technische Ausrüstung",
+   "auftraggeber": "Stadt Bielefeld - Amt für Zentrale Leistungen",
+   "ort": "Bielefeld",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 14,
+   "top": true,
+   "frist": "",
+   "gewinner": "HI-Nord Planungsgesellschaft mbH",
+   "mailGewinner": "michael.kipsieker@hi-nord.de",
+   "mailAuftraggeber": "indira.bukva@bielefeld.de",
+   "gewinnerOrt": "Osnabrück",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/881420-2026",
+   "gruende": [
+    "regenwasserbewirtschaftung",
+    "regenwasser",
+    "Großprojekt (neubau)",
+    "NRW (bielefeld)",
+    "CPV 71322000"
+   ],
+   "cpv": [
+    "71300000",
+    "71322000",
+    "71327000",
+    "71300000",
+    "71322000",
+    "71327000"
+   ],
+   "beschreibung": "Die Stadt Bielefeld beabsichtigt den Neubau eines Retentionsbodenfilter (RBF) am Standort Bockschatzhof zur Behandlung von Niederschlagwasser im Rahmen der Regenwasserbewirtschaftung. Die Anlage wird mit einer Filterfläche von 5.000 m2 und einer Drosselwassermenge von 250 I/s errichtet. Der RBF entsteht auf dem Gelände des bestehenden Sandfangbeckens des HRB Bockschatzhof, das hierfür teilweise überbaut wird. Der Zulauf erfolgt über einen geschlossenen RW-Kanal ON 2400 mit vorgeschaltetem Grobstoffrückhalt. Der zweigeteilte Filter wird gemäß RBF-Handbuch NRW und DWA-A 178 dimensioniert und dient der Regenwasserbehandlung innerhalb des bestehenden Retentionsraum. Die Herstellkosten KG 300/400 sind mit insgesamt 5,0 Mio. EUR netto veranschlagt.",
+   "entwurf": {
+    "an": "michael.kipsieker@hi-nord.de",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Neubau Retentionsbodenfilter Bockschatzhof, Bielefeld - Objektplanung Ingenieurbauwerk, Tragwerksplanung und Technische Ausrüstung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Retentionsbodenfilter Bockschatzhof, Bielefeld - Objektplanung Ingenieurbauwerk, Tragwerksplanung und Technische Ausrüstung“ (Stadt Bielefeld - Amt für Zentrale Leistungen).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/881420-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:881326-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "26-021 Neubau Kindergarten Nadelhof Stegen",
+   "auftraggeber": "Gemeinde Stegen",
+   "ort": "Stegen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 12,
+   "top": true,
+   "frist": "",
+   "gewinner": "Architekturbüro Ruch & Partner mbB",
+   "mailGewinner": "info@ruch-partner.de",
+   "mailAuftraggeber": "gemeinde@stegen.de",
+   "gewinnerOrt": "Bad Krozingen",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/881326-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "wärmepumpe",
+    "wärmeerzeugung",
+    "kfw",
+    "Großprojekt (neubau)",
+    "minus: fenster",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71240000"
+   ],
+   "beschreibung": "Die Gemeinde Stegen plant auf dem Grundstück Flst.-Nr. 92/23 im Ortsteil Oberbirken den Neubau einer dreigruppigen Kindertageseinrichtung. Ziel des Vorhabens ist es, den lokalen Betreuungsbedarf langfristig und bedarfsgerecht zu decken. Der Neubau wird eingeschossig und in nachhaltiger Holzbauweise errichtet. Die Planung basiert auf den Vorgaben des KVJS-Ratgebers „Kindertageseinrichtungen“ (Stand Baden Württemberg 2020) und sieht eine flexible Raumstruktur vor, die sowohl U3, Ü3 als auch altersgemischte Gruppen unterstützt. Die Gebäude und Flächenkennwerte wurden nach DIN 277 ermittelt. Baugrunduntersuchungen haben lokal erhöhte Schadstoffgehalte im Oberboden ergeben, die eine getrennte Behandlung bzw. Entsorgung erfordern können. Die tieferen Bodenschichten sind grundsätzlich wiederverwendbar; weitere Beprobungen erfolgen im Planungsprozess. Der Baukörper fügt sich in die vorhandene Topografie und Siedlungsstruktur ein. Die Erschließung erfolgt ebenerdig bzw. barrierefrei über den geplanten Fußweg. Der Außenbereich wird modelliert und an die Gruppenräume angeschlossen. Die Konstruktion kombiniert Holzständer und Massivholzbauweise. Die Gebäudehülle ist energieeffizient nach dem Standard eines KfW Effizienzhauses 40 ausgerichtet. Vorgesehen sind eine gedämmte und begrünte Flachdachkonstruktion, Holzfassaden sowie hochwertige Fenster- und Türelemente mit Dreifachverglasung. Der Innenausbau folgt einem kindgerechten, natürlichen Materialkonzept mit robusten, pflegeleichten Obe",
+   "entwurf": {
+    "an": "info@ruch-partner.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: 26-021 Neubau Kindergarten Nadelhof Stegen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „26-021 Neubau Kindergarten Nadelhof Stegen“ (Gemeinde Stegen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/881326-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:884171-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Neubau Bauhof mit Dorfgemeinschaftshaus in Stiefenhofen, Fachplanung HLS",
+   "auftraggeber": "Gemeinde Stiefenhofen",
+   "ort": "Stiefenhofen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 11,
+   "top": true,
+   "frist": "",
+   "gewinner": "mlw Haustechnik Architekten Partnerschaft mbB Morent Lutz Winterkorn",
+   "mailGewinner": "info@mlw-haustechnik.de",
+   "mailAuftraggeber": "wettbewerb@lehmannconsult.de",
+   "gewinnerOrt": "Ravensburg",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/884171-2026",
+   "gruende": [
+    "hls",
+    "wärmeversorgung",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71321000",
+    "71300000",
+    "71240000",
+    "71300000",
+    "71321000"
+   ],
+   "beschreibung": "Die Gemeinde Stiefenhofen beabsichtigt, mittels eines Verhandlungsverfahrens mit Teilnahmewettbewerb, die Vergabe der Fachplanung HLS (LPH 1-9) für den Neubau des Bauhofs mit Dorfgemeinschaftshaus am Sportplatz in Stiefenhofen. Die Beauftragung soll stufenweise erfolgen. In der ersten Stufe sollen die LPH 1-4 beauftragt werden. Der Auftraggeber beabsichtigt, bei Fortsetzung der Planung und Ausführung der Baumaßnahme weitere LPH (5-9) abzurufen. Der Auftraggeber behält sich vor, die Beauftragung auf einzelne Leistungsphasen bzw. Teilleistungen einzelner Leistungsstufen oder auf einzelne Abschnitte der Baumaßnahme zu beschränken. Der Auftraggeber behält sich zudem vor, einzelne Teilleistungen der HOAI (z.B. in LPH 6-8) in Abstimmung mit dem Planer in Eigenleistung durchzuführen. Die Fachplanung HLS gem. § 55 HOAI 2021 Absatz 1, (LPH 1-9) soll nach derzeitigem Stand folgende Anlagengruppen abdecken: ALG 1: Abwasser-, Wasser- und Gasanlagen, ALG 2: Wärmeversorgungsanlagen, ALG 3: Raumlufttechnische Anlagen, Optional ALG 7: nutzungsspezifische Anlagen und verfahrenstechnische Anlagen, Optional ALG 8: Gebäudeautomation und Automation von Ingenieurbauwerken. Alle Erschließungs-Maßnahmen (öffentlich und nichtöffentlich), die im Rahmen der KG 200 erforderlich werden, sind vom Fachplaner mit zu berücksichtigen.",
+   "entwurf": {
+    "an": "info@mlw-haustechnik.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau Bauhof mit Dorfgemeinschaftshaus in Stiefenhofen, Fachplanung HLS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Bauhof mit Dorfgemeinschaftshaus in Stiefenhofen, Fachplanung HLS“ (Gemeinde Stiefenhofen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/884171-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:882394-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "2026-0353 Modellvorhaben Stark im Norden - TP04 - Technische Ausrüstung, Neubau Familienzentrum Julius-Birck-Str., 47169 Duisburg",
+   "auftraggeber": "Stadt Duisburg, Sondervermögen-Immobilien Duisburg (SVI), vertreten durch die Wirtschaftsbetriebe Duisburg AöR",
+   "ort": "Duisburg",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 10,
+   "top": true,
+   "frist": "",
+   "gewinner": "Hasenkox Ingenieurges. mbH",
+   "mailGewinner": "Vergabeinfo@hasenkox.eu",
+   "mailAuftraggeber": "svi-einkauf@wb-duisburg.de",
+   "gewinnerOrt": "Düsseldorf",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/882394-2026",
+   "gruende": [
+    "technischen gebäudeausrüstung",
+    "Großprojekt (neubau)",
+    "NRW (duisburg)",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000",
+    "71240000",
+    "71320000",
+    "71240000"
+   ],
+   "beschreibung": "Die Stadt Duisburg beabsichtigt im Rahmen des Modellvorhabens \"Duisburg - Stark im Norden - Alt-Hamborn und Marxloh\" den Neubau eines Familienzentrums, Julius-Birck-Str. 27, Duisburg-Marxloh. In der bestehenden Kindertagestätte bietet das zugehörige Familienzentrum neben Betreuung auch Beratungskurse und offene Sprechstunden an. Die bestehenden Räumlichkeiten der Kita reichen hierfür nicht aus, da die Angebote bislang nur in einem Gemeinschaftsraum stattfinden können und den Bedarfen des Stadtteils nicht gerecht werden. Gegenstand der Leistung ist die Fachplanung der Technischen Gebäudeausrüstung (TGA) für das im Rahmen eines städtebaulichen Förderprogramms umzusetzende Bauvorhaben. Die Leistungen umfassen sämtliche Anlagengruppen (ALG) gemäß §53 Abs.2 HOAI in den jeweils beauftragten Leistungsphasen. Ausgenommen hiervon ist Anlagengruppe 7 (KG 470).",
+   "entwurf": {
+    "an": "Vergabeinfo@hasenkox.eu",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: 2026-0353 Modellvorhaben Stark im Norden - TP04 - Technische Ausrüstung, Neubau Familienzentrum Julius-Birck-Str., 47169 Duisburg",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „2026-0353 Modellvorhaben Stark im Norden - TP04 - Technische Ausrüstung, Neubau Familienzentrum Julius-Birck-Str., 47169 Duisburg“ (Stadt Duisburg, Sondervermögen-Immobilien Duisburg (SVI), vertreten durch die Wirtschaftsbetriebe Duisburg AöR).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/882394-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:882524-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "2026-0400 Modellvorhaben Stark im Norden - TP13 - Technische Ausrüstung, Neubau Jugendzentrum Bahnstr. / Harnackstr., 47166 Duisburg",
+   "auftraggeber": "Stadt Duisburg, Sondervermögen-Immobilien Duisburg (SVI), vertreten durch die Wirtschaftsbetriebe Duisburg AöR",
+   "ort": "Duisburg",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 10,
+   "top": true,
+   "frist": "",
+   "gewinner": "STF Energy GmbH",
+   "mailGewinner": "irina.hoerner@stf-energy.de",
+   "mailAuftraggeber": "svi-einkauf@wb-duisburg.de",
+   "gewinnerOrt": "Dülmen",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/882524-2026",
+   "gruende": [
+    "technischen gebäudeausrüstung",
+    "Großprojekt (neubau)",
+    "NRW (duisburg)",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000",
+    "71240000",
+    "71320000",
+    "71240000"
+   ],
+   "beschreibung": "Die Stadt Duisburg (im Folgenden: Stadt) beabsichtigt im Rahmen des Modellvorhabens \"Duisburg - Stark im Norden - Alt-Hamborn und Marxloh\" den Neubau eines Jugendzentrums (JZ) TP13 in Alt-Hamborn Bahnstraße / Harnackstraße, in 47166 Duisburg. Das Bauvorhaben befindet sich in einer öffentlichen Grünanlage zwischen Bahnstraße und Harnackstra- ße und basiert auf einem partizipativen Planungsprozess unter Einbeziehung von 573 Kindern und Jugendlichen sowie der fachlichen Abstimmung mit den zuständigen Behörden. Geplant ist einkompakter, zweigeschossiger Neubau mit einer Nutzfläche von ca. 344 m2. Gegenstand der Leistung ist die Fachplanung der Technischen Gebäudeausrüstung (TGA) für das im Rahmen eines städtebaulichen Förderprogramms umzusetzende Bauvorhaben.",
+   "entwurf": {
+    "an": "irina.hoerner@stf-energy.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: 2026-0400 Modellvorhaben Stark im Norden - TP13 - Technische Ausrüstung, Neubau Jugendzentrum Bahnstr. / Harnackstr., 47166 Duisburg",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „2026-0400 Modellvorhaben Stark im Norden - TP13 - Technische Ausrüstung, Neubau Jugendzentrum Bahnstr. / Harnackstr., 47166 Duisburg“ (Stadt Duisburg, Sondervermögen-Immobilien Duisburg (SVI), vertreten durch die Wirtschaftsbetriebe Duisburg AöR).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/882524-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:b347a90d-c9c6-4776-8cf4-3e878b4ab735",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Jürgen-Schumann-Kaserne Appen, Sicherstellung Wärmeversorgung",
+   "auftraggeber": "Land Schleswig-Holstein vertreten durch Gebäudemanagement Schleswig-Holstein AöR",
+   "ort": "24103 Kiel",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "Averdung Ingenieure und Berater GmbH",
+   "mailGewinner": "vertrieb@averdung.de",
+   "mailAuftraggeber": "E-Vergabe-Fbdl@gmsh.de",
+   "gewinnerStrasse": "Planckstraße 13",
+   "gewinnerOrt": "22765 Hamburg",
+   "gewinnerTel": "000",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/b347a90d-c9c6-4776-8cf4-3e878b4ab735",
+   "gruende": [
+    "wärmeversorgung",
+    "anlagengruppe 1",
+    "Wunsch-Auftraggeber (gebäudemanagement)"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Fachplanung Technische Ausrüstung Anlagengruppe 1-5 und 8 Jürgen-Schumann-Kaserne Appen, Sicherstellung Wärmeversorgung Fachplanung Technische Ausrüstung Anlagengruppe 1-5 und 8",
+   "entwurf": {
+    "an": "vertrieb@averdung.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Jürgen-Schumann-Kaserne Appen, Sicherstellung Wärmeversorgung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Jürgen-Schumann-Kaserne Appen, Sicherstellung Wärmeversorgung“ (Land Schleswig-Holstein vertreten durch Gebäudemanagement Schleswig-Holstein AöR).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/b347a90d-c9c6-4776-8cf4-3e878b4ab735\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:19c36e97-b525-40d0-8734-a98bc878597e",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-18",
+   "titel": "Sanierung und den Umbau eines Wohnheims in Stuttgart-Süd",
+   "auftraggeber": "Landeshauptstadt Stuttgart - Liegenschaftsamt, vertreten durch: Stuttgarter Wohnungs- und Städtebaugesellschaft mbH",
+   "ort": "70329 Stuttgart",
+   "art": "Zuschlag",
+   "kategorie": "Bauantrag / Freianlagen",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "IWP Ingenieurbüro für Systemplanung GmbH",
+   "mailGewinner": "",
+   "mailAuftraggeber": "info@swsg.de",
+   "gewinnerStrasse": "Talstraße 41",
+   "gewinnerOrt": "70188 Stuttgart",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/19c36e97-b525-40d0-8734-a98bc878597e",
+   "gruende": [
+    "bauantrag",
+    "Großprojekt (wohnheim)",
+    "Wunsch-Auftraggeber (liegenschaft)",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71321000",
+    "71320000"
+   ],
+   "beschreibung": "Das Liegenschaftsamt der Landeshauptstadt Stuttgart, vertreten durch die Stuttgarter Wohnungs- und Städtebaugesellschaft mbH, plant die unbewohnte Sanierung und Umbau eines Wohnheims in Stuttgart-Süd. Fläche: ca. 1.300 m² BGF - 5 Geschosse, Kosten: ca. 3.600.000 €, brutto KG 200-500, Termine: - Voraussichtlich Ende November 2026: Abschluss Vorplanung, - Voraussichtlich Ende Januar 2027: Abschluss Entwurfsplanung, - Voraussichtlich Februar 2027: Abgabe Bauantrag, - Baubeginn: Abhängig von der Erteilung der Baugenehmigung (ca. 6 bis 12 Monate nach Abgabe Bauantrag), - Bauzeit: ca. 18 Monate Sanierung und Umbau eines Wohnheims in Stuttgart-Süd - Planung Technische Ausrüstung HLS Planung Technische Ausrüsung gemäß § 55 HOAI 2021, Anlagengruppen 1-3 + 8, Leistungsphasen 1 - 9. Die Beauftragung der Leistungsphasen erfolgt stufenweise.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Sanierung und den Umbau eines Wohnheims in Stuttgart-Süd",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung und den Umbau eines Wohnheims in Stuttgart-Süd“ (Landeshauptstadt Stuttgart - Liegenschaftsamt, vertreten durch: Stuttgarter Wohnungs- und Städtebaugesellschaft mbH).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/19c36e97-b525-40d0-8734-a98bc878597e\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:880634-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "BvA_Arch_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle",
+   "auftraggeber": "Zweckverband Grund- und Mittelschule Hebertshausen",
+   "ort": "Hebertshausen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "raith architekten GmbH",
+   "mailGewinner": "vgv@raith-architekten.de",
+   "mailAuftraggeber": "vergabe@prof-rauch-baurecht.de",
+   "gewinnerOrt": "Kelheim",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/880634-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "Großprojekt (turnhalle)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71000000",
+    "71200000",
+    "71221000",
+    "71240000",
+    "71250000",
+    "71251000",
+    "71210000",
+    "71000000",
+    "71200000",
+    "71221000"
+   ],
+   "beschreibung": "Der Zweckverband Grund- und Mittelschule Hebertshausen plant die umfassende Sanierung der Dreifachsporthalle aus dem Baujahr 1981 am Standort \"Am Weinberg\" in Hebertshausen. Ziel ist es, den baulichen Zustand, die energetische Qualität, den Brandschutz, die Barrierefreiheit sowie die technische Gebäudeausrüstung auf den aktuellen Stand zu bringen und die Halle damit langfristig für den Schul- und Vereinssport nutzbar zu erhalten. Es werden folgende Leistungen stufenweise vergeben: - Grundleistungen der Leistungsphasen 1-9 für die Objektplanung Gebäude und Innenräume gem. § 34 Abs. 3 HOAI 2021, Teil 3, Abschnitt 1 i. V. m. Anlage 10 HOAI 2021 - Besondere Leistungen",
+   "entwurf": {
+    "an": "vgv@raith-architekten.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: BvA_Arch_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BvA_Arch_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle“ (Zweckverband Grund- und Mittelschule Hebertshausen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/880634-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:3d00196a-fd54-4f2f-97c3-04075f3857e1",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Neubau Begegnungszentrum Westerwaldstraße - Raum- und Bauakustik",
+   "auftraggeber": "Bezirksamt Spandau von Berlin",
+   "ort": "13597 Berlin",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Graner Ingenieure GmbH",
+   "mailGewinner": "buero@graner-leipzig.de",
+   "mailAuftraggeber": "vergabe@ba-spandau.berlin.de",
+   "gewinnerStrasse": "Springerstraße 11",
+   "gewinnerOrt": "04105 Leipzig",
+   "gewinnerTel": "000",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/3d00196a-fd54-4f2f-97c3-04075f3857e1",
+   "gruende": [
+    "bauphysik",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000"
+   ],
+   "beschreibung": "Das Bezirksamt Spandau von Berlin beabsichtigt den Neubau eines Begegnungszentrums am Standort Westerwaldstraße 16/18, 13589 Berlin. Gegenstand der vorliegenden Vergabe sind Planungsleistungen für Raum -und Bauakustik im Leistungsbild Bauphysik. Weitere Details entnehmen Sie bitte der Leistungsbeschreibung sowie dem Vertragsentwurf nebst Anlagen. Neubau Begegnungszentrum Westerwaldstraße - Raum- und Bauakustik Das Bezirksamt Spandau von Berlin beabsichtigt den Neubau eines Begegnungszentrums am Standort Westerwaldstraße 16/18, 13589 Berlin. Gegenstand der vorliegenden Vergabe sind Planungsleistungen für Raum -und Bauakustik im Leistungsbild Bauphysik. Weitere Details entnehmen Sie bitte der Leistungsbeschreibung sowie dem Vertragsentwurf nebst Anlagen.",
+   "entwurf": {
+    "an": "buero@graner-leipzig.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau Begegnungszentrum Westerwaldstraße - Raum- und Bauakustik",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Begegnungszentrum Westerwaldstraße - Raum- und Bauakustik“ (Bezirksamt Spandau von Berlin).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/3d00196a-fd54-4f2f-97c3-04075f3857e1\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:920f5a57-43b3-4b7b-a11f-563d7aef8460",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Energetische Sanierung der Doppelturnhalle AFG in Havixbeck - Fachplaner Technische Ausrüstung",
+   "auftraggeber": "Gemeinde Havixbeck - Der Bürgermeister",
+   "ort": "48329 Havixbeck",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "AIG Osthues & Partner Beratende Ingenieure PartG mbB",
+   "mailGewinner": "",
+   "mailAuftraggeber": "info@gemeinde.havixbeck.de",
+   "gewinnerOrt": "48291 Telgte",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/920f5a57-43b3-4b7b-a11f-563d7aef8460",
+   "gruende": [
+    "energetische sanierung",
+    "Großprojekt (turnhalle)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71300000"
+   ],
+   "beschreibung": "Die Gemeinde Havixbeck plant eine energetische Sanierung der Doppel-turnhalle an der Anne-Frank-Gesamtschule in Havixbeck. Die Turnhalle wird für die Ausübung sportlicher Aktivitäten genutzt. Hierbei handelt es sich um Sportunterricht im Rahmen der schulischen Bildung sowie Trai-nings- und Wettkampfbetrieb. Darüber hinaus finden in der Halle regel-mäßig kulturelle Veranstaltungen durch die Musikschule Havixbeck statt. Die Sporthalle soll energetisch umfassend saniert werden. Dabei wird die Gebäudehülle sowie die Anlagentechnik berücksichtigt und eine Reduzierung des Gesamt-Primärenergieverbrauchs um mindestens 50% erzielt. Das bestehende Gebäude wurde in einem Bauabschnitt erstellt. Später wurde ein Schulgebäude angebaut. Während der Baumaßnahme wird die Halle geschlossen, jedoch ist der laufende Betrieb des angrenzenden Schulgebäudes zu berücksichtigen. Für das Projekt wurden Fördermittel aus dem Programm „EFRE/JTF-Programm NRW 2021-2027“ bewilligt. Die energetische Sanierung muss daher bis spätestens Sommer 2028 fertig gestellt sein. Gemeinde Havixbeck - Energetische Sanierung der Doppelturnhalle an der Anne-Frank-Gesamtschule - Fachplaner Technische Ausrüstung Die Gemeinde Havixbeck plant eine energetische Sanierung der Doppelturnhalle an der Anne-Frank-Gesamtschule in Havixbeck. Der Auftrag umfasst freiberufliche Leistungen für die Fachplanung Tech-nische Ausrüstung der Kostengruppen 410, 420, 430, 440, 450 und 480. Folgende Leistungen sollen vergeben werden: • Fachplanun",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Energetische Sanierung der Doppelturnhalle AFG in Havixbeck - Fachplaner Technische Ausrüstung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Energetische Sanierung der Doppelturnhalle AFG in Havixbeck - Fachplaner Technische Ausrüstung“ (Gemeinde Havixbeck - Der Bürgermeister).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/920f5a57-43b3-4b7b-a11f-563d7aef8460\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:884751-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Abbruch und Neubau von zwei Gemeinde-Wohnhäusern, Gemeinde Gutach i. Br.",
+   "auftraggeber": "Gemeinde Gutach im Breisgau - Bauamt",
+   "ort": "Gutach",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Schmieder GmbH",
+   "mailGewinner": "",
+   "mailAuftraggeber": "gemeinde@gutach.de",
+   "gewinnerOrt": "Waldkirch",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/884751-2026",
+   "gruende": [
+    "technischen gebäudeausrüstung",
+    "hls",
+    "wärmeversorgung",
+    "Großprojekt (neubau)",
+    "minus: wartung, abbruch, instandhaltung"
+   ],
+   "cpv": [
+    "71000000",
+    "71300000"
+   ],
+   "beschreibung": "Die Gemeinde Gutach im Breisgau plant den Neubau von zwei Mehrfamilienhäusern mit sozial gefördertem Wohnraum in der Alexanderstraße 14 und 16. Aufgrund des baulichen Zustands der bestehenden Gebäude sollen diese abgerissen und den heutigen Anforderungen hinsichtlich Grundrissqualität, Barrierefreiheit und Wohnkomfort angepasst werden. Im Vorfeld wurden durch das Büro Schlager Architekten & Ingenieure, sowie durch das Büro Stiefvater jeweils eine Machbarkeitsstudie erarbeitet. Diese Untersuchungen bildeten die Grundlage für die Entscheidung des Gemeinderats, das Projekt in der vorliegenden Form zu initiieren und weiterzuverfolgen. Gleichzeitig ist vorgesehen, die bisherigen Planungsansätze im weiteren Verfahren nicht als abschließend festgelegt zu betrachten, sondern als Ausgangsbasis für eine vertiefte Betrachtung. Für die Fachplanung HLS sind insbesondere die Ergebnisse der Machbarkeitsstudien hinsichtlich des energetischen Gebäudekonzeptes, der Wärmeversorgung, der Lüftungsstrategie, der Gebäudeautomation sowie der Wirtschaftlichkeit der technischen Anlagen im weiteren Planungsprozess zu überprüfen und weiterzuentwickeln. Im weiteren Planungsprozess ist im Rahmen der Leistungsphase 2 eine Variantenuntersuchung durch das Planungsteam vorgesehen. Ziel ist eine ergebnisoffene Herangehensweise zur Ermittlung der bestmöglichen Bebauung unter Berücksichtigung einer möglichst hohen und wirtschaftlich sinnvollen Ausnutzung des Grundstücks. Hierbei sind aus Sicht der Fachplanung HL",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Abbruch und Neubau von zwei Gemeinde-Wohnhäusern, Gemeinde Gutach i. Br.",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Abbruch und Neubau von zwei Gemeinde-Wohnhäusern, Gemeinde Gutach i. Br.“ (Gemeinde Gutach im Breisgau - Bauamt).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/884751-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:02d58cf5-cd9c-4e97-88f2-08377e9389cc",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Marinestützpunkt Neubau Ausbildungszentrum UBoote - Objektplanung Gebäude und Innenräume",
+   "auftraggeber": "Bundesrepublik Deutschland vertreten durch Gebäudemanagement Schleswig-Holstein AöR",
+   "ort": "24103 Kiel",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "E-Vergabe-Fbdl@gmsh.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/02d58cf5-cd9c-4e97-88f2-08377e9389cc",
+   "gruende": [
+    "gebäudetechnik",
+    "geg",
+    "Großprojekt (neubau)",
+    "Wunsch-Auftraggeber (gebäudemanagement)",
+    "minus: Gewinner nicht genannt"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Neubau Ausbildungszentrum UBoote Objektplanung Gebäude und Innenräume Marinestützpunkt Neubau Ausbildungszentrum UBoote - Objektplanung Gebäude und Innenräume Zur Deckung des bestehenden Bedarfs eines Ausbildungszentrums für die im Zulauf befindlichen neuen Uboote der Klasse U212CD wurde der Neubau eines neuen Ausbildungszentrums U212CD (AZU U212CD) gebilligt. Es handelt sich um ein Bauvorhaben des Bundesministeriums für Verteidigung (BMVg) in der militärischen Liegenschaft Marinestützpunkt in Eckernförde. Das bereits bestehende Ausbildungszentrum UBoote (AZU) im Marinestützpunkt Eckernförde ist die zentrale Ausbildungseinrichtung für fachspezifische Ausbildung von zukünftigen und aktiven UBootfahrern und UBootbesatzungen der Marine. Am bestehenden Ausbildungszentrum UBoote wird zur praxisnahen Ausbildung an möglichst originalgetreuen Anlagen ausgebildet. Die Ausbildungsanlagen dienen ferner als Referenzanlagen zur Erprobung neuer Soft- und Hardware. Die UBoote der Klasse U212CD nebst Peripherie werden im Rahmen der 2017 geschlossenen Deutsch-Norwegischen-Uboot-Kooperation gemeinsam mit Norwegen beschafft. Über die Beschaffung hinaus bestehen umfangreiche Kooperationsvereinbarungen. Dies gilt auch für die Ausbildung. Die neu zu beschaffenden Anlagen ähneln in Zweck, Größe und Umfang den Anlagen der vorherigen UBoote Klasse U212A im bestehenden AZU. Aufgrund des großen zeitlichen Abstandes der beiden Klassen sowie des erheblichen technischen Fortschrittes sind die Anlagen jedo",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Marinestützpunkt Neubau Ausbildungszentrum UBoote - Objektplanung Gebäude und Innenräume",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Marinestützpunkt Neubau Ausbildungszentrum UBoote - Objektplanung Gebäude und Innenräume“ (Bundesrepublik Deutschland vertreten durch Gebäudemanagement Schleswig-Holstein AöR).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/02d58cf5-cd9c-4e97-88f2-08377e9389cc\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:9aeb77f9-9d4d-448b-8702-a46a016196a4",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Marinestützpunkt Neubau Ausbildungszentrum UBoote - Fachplanung Technische Ausrüstung ALG 4 und 5",
+   "auftraggeber": "Bundesrepublik Deutschland vertreten durch Gebäudemanagement Schleswig-Holstein AöR",
+   "ort": "24103 Kiel",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "E-Vergabe-Fbdl@gmsh.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/9aeb77f9-9d4d-448b-8702-a46a016196a4",
+   "gruende": [
+    "gebäudetechnik",
+    "geg",
+    "Großprojekt (neubau)",
+    "Wunsch-Auftraggeber (gebäudemanagement)",
+    "minus: Gewinner nicht genannt"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Neubau Ausbildungszentrum UBoote Fachplanung - Technische Ausrüstung Anlagengruppe 4 und 5 Marinestützpunkt Neubau Ausbildungszentrum UBoote - Fachplanung Technische Ausrüstung ALG 4 und 5 Zur Deckung des bestehenden Bedarfs eines Ausbildungszentrums für die im Zulauf befindlichen neuen Uboote der Klasse U212CD wurde der Neubau eines neuen Ausbildungszentrums U212CD (AZU U212CD) gebilligt. Es handelt sich um ein Bauvorhaben des Bundesministeriums für Verteidigung (BMVg) in der militärischen Liegenschaft Marinestützpunkt in Eckernförde. Das bereits bestehende Ausbildungszentrum UBoote (AZU) im Marinestützpunkt Eckernförde ist die zentrale Ausbildungseinrichtung für fachspezifische Ausbildung von zukünftigen und aktiven UBootfahrern und UBootbesatzungen der Marine. Am bestehenden Ausbildungszentrum UBoote wird zur praxisnahen Ausbildung an möglichst originalgetreuen Anlagen ausgebildet. Die Ausbildungsanlagen dienen ferner als Referenzanlagen zur Erprobung neuer Soft- und Hardware. Die UBoote der Klasse U212CD nebst Peripherie werden im Rahmen der 2017 geschlossenen Deutsch-Norwegischen-Uboot- Kooperation gemeinsam mit Norwegen beschafft. Über die Beschaffung hinaus bestehen umfangreiche Kooperationsvereinbarungen. Dies gilt auch für die Ausbildung. Die neu zu beschaffenden Anlagen ähneln in Zweck, Größe und Umfang den Anlagen der vorherigen UBoote Klasse U212A im bestehenden AZU. Aufgrund des großen zeitlichen Abstandes der beiden Klassen sowie des erheblichen technischen Fort",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Marinestützpunkt Neubau Ausbildungszentrum UBoote - Fachplanung Technische Ausrüstung ALG 4 und 5",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Marinestützpunkt Neubau Ausbildungszentrum UBoote - Fachplanung Technische Ausrüstung ALG 4 und 5“ (Bundesrepublik Deutschland vertreten durch Gebäudemanagement Schleswig-Holstein AöR).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/9aeb77f9-9d4d-448b-8702-a46a016196a4\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:f5686b75-ef49-4857-983e-c6b169753995",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Marinestützpunkt Neubau Ausbildungszentrum UBoote - Fachplanung Tragwerksplanung",
+   "auftraggeber": "Bundesrepublik Deutschland vertreten durch Gebäudemanagement Schleswig-Holstein AöR",
+   "ort": "24103 Kiel",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "E-Vergabe-Fbdl@gmsh.de",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/f5686b75-ef49-4857-983e-c6b169753995",
+   "gruende": [
+    "gebäudetechnik",
+    "geg",
+    "Großprojekt (neubau)",
+    "Wunsch-Auftraggeber (gebäudemanagement)",
+    "minus: Gewinner nicht genannt"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Neubau Ausbildungszentrum UBoote - Fachplanung Tragwerksplanung Marinestützpunkt Neubau Ausbildungszentrum UBoote - Fachplanung Tragwerksplanung Zur Deckung des bestehenden Bedarfs eines Ausbildungszentrums für die im Zulauf befindlichen neuen Uboote der Klasse U212CD wurde der Neubau eines neuen Ausbildungszentrums U212CD (AZU U212CD) gebilligt. Es handelt sich um ein Bauvorhaben des Bundesministeriums für Verteidigung (BMVg) in der militärischen Liegenschaft Marinestützpunkt in Eckernförde. Das bereits bestehende Ausbildungszentrum UBoote (AZU) im Marinestützpunkt Eckernförde ist die zentrale Ausbildungseinrichtung für fachspezifische Ausbildung von zukünftigen und aktiven UBootfahrern und UBootbesatzungen der Marine. Am bestehenden Ausbildungszentrum UBoote wird zur praxisnahen Ausbildung an möglichst originalgetreuen Anlagen ausgebildet. Die Ausbildungsanlagen dienen ferner als Referenzanlagen zur Erprobung neuer Soft- und Hardware. Die UBoote der Klasse U212CD nebst Peripherie werden im Rahmen der 2017 geschlossenen Deutsch-Norwegischen-Uboot- Kooperation gemeinsam mit Norwegen beschafft. Über die Beschaffung hinaus bestehen umfangreiche Kooperationsvereinbarungen. Dies gilt auch für die Ausbildung. Die neu zu beschaffenden Anlagen ähneln in Zweck, Größe und Umfang den Anlagen der vorherigen UBoote Klasse U212A im bestehenden AZU. Aufgrund des großen zeitlichen Abstandes der beiden Klassen sowie des erheblichen technischen Fortschrittes sind die Anlagen jedoch sehr ungle",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Marinestützpunkt Neubau Ausbildungszentrum UBoote - Fachplanung Tragwerksplanung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Marinestützpunkt Neubau Ausbildungszentrum UBoote - Fachplanung Tragwerksplanung“ (Bundesrepublik Deutschland vertreten durch Gebäudemanagement Schleswig-Holstein AöR).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/f5686b75-ef49-4857-983e-c6b169753995\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:4ea026d4-0dae-4636-bd5c-43d044c3c45e",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "\"Neubau Rathaus\" in Greven: Planungsleistung Brandschutz gem. AHO Heft Nr. 17",
+   "auftraggeber": "Stadt Greven",
+   "ort": "48268 Greven",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Görtzen Stolbrink & Partner mbB Beratende Ingenieure für Brandschutz",
+   "mailGewinner": "info@goertzen-ingenieure.de",
+   "mailAuftraggeber": "vergabe@stadt-greven.de",
+   "gewinnerStrasse": "Talstraße 41",
+   "gewinnerOrt": "47546 Kalkar",
+   "gewinnerTel": "02824 962040",
+   "gewinnerWeb": "http://www.goertzen-ingenieure.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/4ea026d4-0dae-4636-bd5c-43d044c3c45e",
+   "gruende": [
+    "hls",
+    "bauphysik",
+    "Großprojekt (neubau)",
+    "minus: elt",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71000000",
+    "71320000",
+    "71356400",
+    "71300000",
+    "71312000",
+    "71317100"
+   ],
+   "beschreibung": "A1 Die Auftraggeberin die Stadt Greven plant den Neubau ihres Rathauses, einer Bibliothek sowie einer Quartiersgarage. \"Neubau Rathaus\" in Greven: Planungsleistung Brandschutz gem. AHO Heft Nr. 17 A2 Der Neubau soll auf dem Rathausplatz realisiert werden, der aktuell noch als Busbahnhof und öffentliche Stellplatzfläche genutzt wird. Die Grundstücksfläche für den Rathausneubau beträgt 11.526 qm. Der im Vorfeld ermittelte Flächenbedarf beträgt etwa 7.669 qm Nutzfläche. Dazu wurde im Rahmen eines VgV-Verfahrens ein hochbaulicher-freiraumplanerischer Planungswettbewerb mit anschließendem Verhandlungsverfahren ausgelobt, um geeignete Arbeitsgemeinschaften von Architektinnen und Architekten und Landschaftsarchitektinnen und Landschaftsarchitekten für die Durchführung dieser für die Stadt Greven inhaltlich wie städtebaulich und architektonisch sehr bedeutsamen Bauaufgabe zu finden. Beauftragt wurden die Bietergemeinschaft lo?hle neubauer architekten, Augsburg und wbp Landschaftsarchitekten, Bochum unter Federführung des Büros lo?hle neubauer architekten. Der Wettbewerbsbeitrag dient als Grundlage und ist in den weiteren Planungen zu berücksichtigen. Die Kostenschätzung beträgt für die KG 400 7.203.656,86 Mio. (netto). Diese teilt sich in 6.690.844,22 Mio. für das Rathaus mit Bibliothek sowie 512.812,64 Euro für die Quartiersgarage auf. Beschreibung Konstruktion (Auszug aus dem Erläuterungstext des Wettbewerbsbeitrags des Wettbewerbsbeitrags der Bu?ros lo?hle neubauer architekten und",
+   "entwurf": {
+    "an": "info@goertzen-ingenieure.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: \"Neubau Rathaus\" in Greven: Planungsleistung Brandschutz gem. AHO Heft Nr. 17",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „\"Neubau Rathaus\" in Greven: Planungsleistung Brandschutz gem. AHO Heft Nr. 17“ (Stadt Greven).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/4ea026d4-0dae-4636-bd5c-43d044c3c45e\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:94168462-6c95-4f2a-95a5-4d34a026f342",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "FH Westküste Heide, Brandschutzsanierung, Fachplanung Technische Ausrüstung Anlagengruppe 1",
+   "auftraggeber": "Land Schleswig-Holstein vertreten durch Gebäudemanagement Schleswig-Holstein AöR",
+   "ort": "24103 Kiel",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Boll+Hauser",
+   "mailGewinner": "hauser@boll-hauser.de",
+   "mailAuftraggeber": "E-Vergabe-Fbdl@gmsh.de",
+   "gewinnerStrasse": "Beethovenstr. 2",
+   "gewinnerOrt": "25524 Itzehoe",
+   "gewinnerTel": "000",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/94168462-6c95-4f2a-95a5-4d34a026f342",
+   "gruende": [
+    "anlagengruppe 1",
+    "Wunsch-Auftraggeber (gebäudemanagement)"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Fachplanung Technische Ausrüstung gemäß § 55 HOAI Anlagengruppe 1 Honorarzone (HZ) II, Besondere Leistungen, Leistungsphasen 1 bis 8, Brandschutzsanierung auf Grundlage Maßnahmenkatalog Brandschutzkatalog FH Westküste Heide, Brandschutzsanierung, Fachplanung Technische Ausrüstung Anlagengruppe 1 Fachplanung Technische Ausrüstung gemäß § 55 HOAI Anlagengruppe 1 Honorarzone (HZ) II, Besondere Leistungen, Leistungsphasen 1 bis 8, Brandschutzsanierung auf Grundlage Maßnahmenkatalog Brandschutzkatalog",
+   "entwurf": {
+    "an": "hauser@boll-hauser.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: FH Westküste Heide, Brandschutzsanierung, Fachplanung Technische Ausrüstung Anlagengruppe 1",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „FH Westküste Heide, Brandschutzsanierung, Fachplanung Technische Ausrüstung Anlagengruppe 1“ (Land Schleswig-Holstein vertreten durch Gebäudemanagement Schleswig-Holstein AöR).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/94168462-6c95-4f2a-95a5-4d34a026f342\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:626d9dfa-c787-4b46-afdb-2cde3198a8c9",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Universitätsklinikum Münster - Parkhaus UKM - P04 Brandschutztechnische Beratung",
+   "auftraggeber": "UKM Infrastruktur Management GmbH",
+   "ort": "48149 Münster",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "HHP Nord/Ost Beratende Ingenieure GmbH",
+   "mailGewinner": "info@hhp-nord-ost.de",
+   "mailAuftraggeber": "vergabe.ukm.im@ukmuenster.de",
+   "gewinnerStrasse": "Breite Straße 23",
+   "gewinnerOrt": "38100 Braunschweig",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/626d9dfa-c787-4b46-afdb-2cde3198a8c9",
+   "gruende": [
+    "tga-planung",
+    "bauphysik",
+    "NRW (münster)",
+    "minus: bauleistung",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71300000",
+    "71320000"
+   ],
+   "beschreibung": "Brandschutztechnische Beratung für das Projekt Parkhaus UKM Universitätsklinikum Münster - Parkhaus UKM - P04 Brandschutztechnische Beratung Es ist das vorrangige Ziel des UKM, das bestehende Klinikgelände langfristig und zukunftsfähig auszubauen. Zu diesem Zweck sollen thematisch verwandte Einrichtungen in übergeordneten Funktionsbereichen gebündelt werden, um künftig eine noch effizientere und wirtschaftlichere Patientenversorgung anbieten und gewährleisten zu können. Vor diesem Hintergrund hat das UKM in den vergangenen Jahren die umfangreiche und mehrstufige Masterplanung \"Zukunftsmedizin Münster 2020 - das neue UKM\" entwerfen lassen. Die entwickelte Masterplanung sieht eine räumlich-funktionale und bauliche Neuordnung des gesamten Klinikgeländes vor und fokussiert die räumliche Zusammenführung und Verknüpfung der Bereiche Krankenversorgung, Forschung und Lehre. Wesentlicher Bestandteil der weiterentwickelten Masterplanung sind die Planungen rund um den Neubau des sog. Operativen Zentrums (auch \"OPZ\"). Das OPZ soll dem Zentralklinikum in Gestalt eines Erweiterungsbaus unmittelbar vorgelagert werden und parallel zur Albert-Schweitzer-Straße ausgerichtet sein. In dem Erweiterungsbau sollen klinische Bereiche sinnvoll zusammengeführt werden. Die Realisierung des OPZ ist im Zuge eines einheitlichen Bauabschnitts in voller Länge des Erweiterungsbaus, inklusive eines an der Notfallzufahrt gelegenen Hubschrauberlandeplatzes, geplant. Um künftig einen zeitgemäßen Rahmen für Krank",
+   "entwurf": {
+    "an": "info@hhp-nord-ost.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Universitätsklinikum Münster - Parkhaus UKM - P04 Brandschutztechnische Beratung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Universitätsklinikum Münster - Parkhaus UKM - P04 Brandschutztechnische Beratung“ (UKM Infrastruktur Management GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/626d9dfa-c787-4b46-afdb-2cde3198a8c9\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:b8646d4c-6723-4710-a118-414b9b93c70d",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-18",
+   "titel": "VKE D171, B228, Ersatzneubau Krefeld-Uerdinger Rheinbrücke - Umweltplanerische Leistungen",
+   "auftraggeber": "DEGES Deutsche Einheit Fernstraßenplanungs- und -bau GmbH",
+   "ort": "10117 Berlin",
+   "art": "Zuschlag",
+   "kategorie": "Bauantrag / Freianlagen",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Kortemeier Brokmann GmbH",
+   "mailGewinner": "gaebler@kortemeier-brokmann.de",
+   "mailAuftraggeber": "vergabe@deges.de",
+   "gewinnerStrasse": "Oststraße 92",
+   "gewinnerOrt": "32051 Herford oder Osnabrück",
+   "gewinnerTel": "+49 5221973920",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/b8646d4c-6723-4710-a118-414b9b93c70d",
+   "gruende": [
+    "genehmigungsplanung",
+    "Großprojekt (neubau)",
+    "NRW (krefeld)"
+   ],
+   "cpv": [
+    "71300000"
+   ],
+   "beschreibung": "VKE D171, B228, Ersatzneubau Krefeld-Uerdinger Rheinbrücke - Umweltplanerische Leistungen VKE D171, B228, Ersatzneubau Krefeld-Uerdinger Rheinbrücke - Umweltplanerische Leistungen Allgemeines Die Krefeld-Uerdinger Rheinbrücke ist Teil der B 288, die die kreisfreien Städte Duisburg und Krefeld verbindet. Täglich nutzen ca. 24.000 Kfz die Strecke, daran hat der Schwerverkehr einen Anteil von ca. 15 %. Rechtsrheinisch schließt die B 288 östlich der Ortschaft Duisburg-Mündelheim an die A 524 an, die die in Nord-Süd-Richtung verlaufenden Autobahnen A 59 und A 3 miteinander verbindet. Linksrheinisch kreuzt die B288 im Bereich der Anschlussstelle Krefeld-Zentrum die A 57. Die Krefeld-Uerdinger Rheinbrücke wurde in den Jahren 1933 bis 1936 als Zügelgurtbrücke errichtet. Nach der Teilzerstörung im Zweiten Weltkrieg wurde sie zwischen 1948 und 1950 wiederaufgebaut un in den 1960er Jahren durch zusätzlich eingebaute Konstruktionsdetails auf Brückenklasse 60 nach DIN 1072 verstärkt. Bezüglich des Tragsystems handelt es sich um eine sogenannte \"unechte\" Hängebrü-cke. Im Jahre 1987 wurde das Bauwerk in die Denkmalliste der Stadt Krefeld eingetragen mit der Begründung \"Bedeutend als Dokument deutscher Geschichte, als Zeugnis der verkehrsgeschichtlichen Entwicklung des Rheinlandes und einer baukünstlerischen Auffassung der angestrebten Harmonie zwischen Natur und Technik\". Im Rahmen der Vorplanung bzw. Entwurfs- und Genehmigungsplanung ist die Erstellung folgender umweltplanerischer Fachguta",
+   "entwurf": {
+    "an": "gaebler@kortemeier-brokmann.de",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: VKE D171, B228, Ersatzneubau Krefeld-Uerdinger Rheinbrücke - Umweltplanerische Leistungen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „VKE D171, B228, Ersatzneubau Krefeld-Uerdinger Rheinbrücke - Umweltplanerische Leistungen“ (DEGES Deutsche Einheit Fernstraßenplanungs- und -bau GmbH).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/b8646d4c-6723-4710-a118-414b9b93c70d\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|oev:dca37988-2825-4949-8213-b94598b7f131",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-18",
+   "titel": "Common Data Environment (CDE) - cloudbasiert als SaaS_NEU",
+   "auftraggeber": "Betriebssitz Gelsenkirchen",
+   "ort": "45888 Gelsenkirchen",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "ACCA software S.p.A.",
+   "mailGewinner": "vertrieb@accasoftware.com",
+   "mailAuftraggeber": "BS-Vergabeservice@strassen.nrw.de",
+   "gewinnerStrasse": "Contrada Rosole 13",
+   "gewinnerOrt": "83043 Bagnoli Irpino",
+   "gewinnerTel": "+39 827 69504",
+   "gewinnerWeb": "https://www.accasoftware.com/de/",
+   "gewinnerLand": "ITA",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/dca37988-2825-4949-8213-b94598b7f131",
+   "gruende": [
+    "bim",
+    "NRW (gelsenkirchen)"
+   ],
+   "cpv": [
+    "72000000",
+    "72268000"
+   ],
+   "beschreibung": "Neuanschaffung Common Data Environment (CDE) - cloudbasiert als SaaS Common Data Environment (CDE) - cloudbasiert als SaaS_NEU Für BIM Projekte bei Straßen.NRW wird eine gemeinsame Datenumgebung benötigt. Ziel ist der Abschluss eines Rahmenvertrags für eine CDE. Geplant sind über eine Laufzeit von vier Jahren etwa 90 Projekte. Nutzer sind Projektbearbeiter in den Niederlassungen, Beteiligte aus dem Betriebssitz und externe Akteure. Die CDE wird cloudbasiert als SaaS eingekauft.",
+   "entwurf": {
+    "an": "vertrieb@accasoftware.com",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Common Data Environment (CDE) - cloudbasiert als SaaS_NEU",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Common Data Environment (CDE) - cloudbasiert als SaaS_NEU“ (Betriebssitz Gelsenkirchen).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/dca37988-2825-4949-8213-b94598b7f131\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:c4fa7456-a0ba-403d-bc91-2627fb532958",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Leistungen der Projektsteuerung, Projektstufen 2 bis 5, für den Erweiterungsneubau und die Generalsanierung des Hauptgebäudes der Albrecht-Schnitter-Berufsschule, Herzogsägmühle",
+   "auftraggeber": "Diakonie München und Oberbayern - Innere Mission München e.V.",
+   "ort": "86971 Peiting",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "prb Consult GmbH & Co. KG",
+   "mailGewinner": "vergabe@prbconsult.de",
+   "mailAuftraggeber": "info@herzogsaegmuehle.de",
+   "gewinnerStrasse": "Purfinger Str. 15",
+   "gewinnerOrt": "85646 Neufarn",
+   "gewinnerTel": "0899034998",
+   "gewinnerWeb": "http://www.prb-consult.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/c4fa7456-a0ba-403d-bc91-2627fb532958",
+   "gruende": [
+    "anlagengruppen 1",
+    "geg",
+    "bauphysik",
+    "Großprojekt (neubau)",
+    "minus: elektrotechn, elt"
+   ],
+   "cpv": [
+    "71541000",
+    "79421000"
+   ],
+   "beschreibung": "Leistungen der Projektsteuerung, Projektstufen 2 bis 5 nach AHO-Schriftenreihe Heft Nr. 9, stufenweise, für den Erweiterungsneubau und die Generalsanierung des Hauptgebäudes der Albrecht-Schnitter-Berufsschule, Herzogsägmühle Leistungen der Projektsteuerung, Projektstufen 2 bis 5, für den Erweiterungsneubau und die Generalsanierung des Hauptgebäudes der Albrecht-Schnitter-Berufsschule, Herzogsägmühle Gegenstand dieses Vergabeverfahrens ist die Beschaffung von Leistungen der Projektsteuerung im Sinne im Sinne des § 2 der AHO-Schriftenreihe Nr. 9 \"Projektmanagementleistungen in der Bau- und Immobilienwirtschaft\" für die Projektstufen 2 bis 5, stufenweise, für den Erweiterungsneubau und die Generalsanierung des Hauptgebäudes der Albrecht-Schnitter-Berufsschule, Herzogsägmühle. Die Leistungen der Projektsteuerung, Projektstufe 1, gemäß § 2 der AHO-Schriftenreihe Nr. 9 \"Projektmanagementleistungen in der Bau- und Immobilienwirtschaft\" wurden bereits erbracht. Die Leistungsphase 2 im Sinne der Honora-rordnung für Architekten und Ingenieure (HOAI) wird zum Zeitpunkt der Zuschlagserteilung abgeschlossen sein, sodass auch die darauf entfallenden Leistungen der Projektsteuerung, Projektstufe 2, gemäß § 2 der AHO-Schriftenreihe Nr. 9 \"Projektmanagementleistungen in der Bau- und Immobilienwirtschaft\" insoweit bereits erbracht sind. Die Leistungen werden stufenweise beauftragt. Nach diesem Vertrag sind folgende Leistungsstufen vorgesehen: Leistungsstufe A: - Projektstufe 2 (Leistungen der",
+   "entwurf": {
+    "an": "vergabe@prbconsult.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Leistungen der Projektsteuerung, Projektstufen 2 bis 5, für den Erweiterungsneubau und die Generalsanierung des Hauptgebäudes der Albrecht-Schnitter-Berufsschule, Herzogsägmühle",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Leistungen der Projektsteuerung, Projektstufen 2 bis 5, für den Erweiterungsneubau und die Generalsanierung des Hauptgebäudes der Albrecht-Schnitter-Berufsschule, Herzogsägmühle“ (Diakonie München und Oberbayern - Innere Mission München e.V.).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/c4fa7456-a0ba-403d-bc91-2627fb532958\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:72dc6278-3e91-4534-a7bc-1705a7df224c",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Sanierung eines Bauteils des Berufsschulzentrums in Horb, Elektro",
+   "auftraggeber": "Landratsamt Freudenstadt",
+   "ort": "72250 Freudenstadt",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Hübner PartGmbB",
+   "mailGewinner": "",
+   "mailAuftraggeber": "info@hirthe-architekten.de",
+   "gewinnerStrasse": "Industriestraße 31",
+   "gewinnerOrt": "76470 Ötigheim",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/72dc6278-3e91-4534-a7bc-1705a7df224c",
+   "gruende": [
+    "anlagengruppen 1",
+    "Großprojekt (schulzentrum)"
+   ],
+   "cpv": [
+    "71300000"
+   ],
+   "beschreibung": "Technische Ausrüstung Elektro (§ 55 HOAI), Anlagengruppen 4/5/8 (§ 53 HOAI) Leistungsphasen 1-3, 5-6, 7-9, stufenweise, zunächst LP 1-3, Besondere Leistungen (im Weiteren beschrieben) Sanierung eines Bauteils des Berufsschulzentrums in Horb, Elektro Der Landkreis Freudenstadt, bei dieser Baumassnahme vertreten durch Dezernat I Immobilienmanagement, beabsichtigt in drei aufeinander folgenden Bauabschnitten ein Bauteil des Berufsschulzentrum in Horb am Neckar technisch, insbes. bezogen auf die Anlagengruppen 4/5/8 zu sanieren. Die Planungsleistungen der Anlagengruppen 1/2/3 gem. § 53 HOAI werden durch den AG selbst erbracht, bzw. sind aufgrund der Honorarhöhe nicht Bestandteil einer Vergabe gem. VgV. Die Massnahmen haben während des laufenden Schulbetriebs , jeweils beginnend kurz vor den Sommerferien, zu erfolgen. Der AG macht eine Weiterbeauftragung ab LP 3 von einer Förderung abhängig und behält sich vor den AN ab der LP 5 nicht mehr weiter zu beauftragen, wenn die Förderzusage ausbleibt oder in den wesentlichen Teilen nicht der Annahme des AG entspricht. Dies berechtigt nur den Anspruch auf tatsächlich bis dahin übertragene Leistungen ohne Mehrforderung. Die Planung hat mit der Übertragung der Planungsleistungen, zunächst LP 1-3 Ende 2026 zu beginnen, die Ausführung ist vorgesehen: BA 1 2027 (1. OG) NUF ca. 1.100 m² BA 2 2028 (2. OG) NUF ca. 1.600 m² BA 3 2029 (EG) NUF ca. 1.500 m²",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung eines Bauteils des Berufsschulzentrums in Horb, Elektro",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung eines Bauteils des Berufsschulzentrums in Horb, Elektro“ (Landratsamt Freudenstadt).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/72dc6278-3e91-4534-a7bc-1705a7df224c\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:fc35402e-142a-4ac2-a459-d7713ac3aa6b",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Planungsleistungen für die grundhafte energetische Sanierung des  Naturerlebnisbades \"Biberburg\"",
+   "auftraggeber": "Hansestadt Demmin -  Der Bürgermeister -",
+   "ort": "17109 Demmin",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Polyplan-Kreikenbaum Gruppe GmbH",
+   "mailGewinner": "info@polyplan-kreikenbaum.eu",
+   "mailAuftraggeber": "bauverwaltung@demmin.de",
+   "gewinnerStrasse": "Überseetor 14",
+   "gewinnerOrt": "28217 Bremen",
+   "gewinnerTel": "+49 421 17876-0",
+   "gewinnerWeb": "http://www.polyplan-kreikenbaum.eu",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/fc35402e-142a-4ac2-a459-d7713ac3aa6b",
+   "gruende": [
+    "energetische sanierung",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000"
+   ],
+   "beschreibung": "Vergabe von Objekt- und Fachplanungsleistungen für die energetische Sanierung des Naturfreibades einschließlich der erforderlichen Planungs- und Koordinierungsleistungen gemäß HOAI. Planungsleistungen für die grundhafte energetische Sanierung des Naturerlebnisbades \"Biberburg\" Objekt- und Fachplanungsleistungen für die energetische Sanierung des Naturfreibades einschließlich Grundlagenermittlung, Planung, Ausschreibung, Vergabebegleitung, Bauüberwachung sowie Koordinierung der am Planungsprozess Beteiligten.",
+   "entwurf": {
+    "an": "info@polyplan-kreikenbaum.eu",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Planungsleistungen für die grundhafte energetische Sanierung des  Naturerlebnisbades \"Biberburg\"",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planungsleistungen für die grundhafte energetische Sanierung des  Naturerlebnisbades \"Biberburg\"“ (Hansestadt Demmin -  Der Bürgermeister -).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/fc35402e-142a-4ac2-a459-d7713ac3aa6b\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:bf62257a-9da0-4848-8317-18fd3b6210a5",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "\"Neubau Rathaus\" in Greven: Planungsleistung Bauphysik",
+   "auftraggeber": "Stadt Greven",
+   "ort": "48268 Greven",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Müller-BBM Building Solutions GmbH",
+   "mailGewinner": "Vergabe@mbbm-bso.com",
+   "mailAuftraggeber": "vergabe@stadt-greven.de",
+   "gewinnerStrasse": "Helmut-A.-Müller-Str. 1-5",
+   "gewinnerOrt": "82152 Planegg",
+   "gewinnerTel": "+49 89 85602-0",
+   "gewinnerWeb": "http://www.mbbm-bso.com",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/bf62257a-9da0-4848-8317-18fd3b6210a5",
+   "gruende": [
+    "bauphysik",
+    "energiekonzept",
+    "Großprojekt (neubau)",
+    "minus: fenster",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71000000",
+    "71322000",
+    "71356400",
+    "71300000",
+    "71312000",
+    "71320000",
+    "71314310",
+    "71313200"
+   ],
+   "beschreibung": "A1 Der Auftraggeber die Stadt Greven plant den Neubau ihres Rathauses, einer Bibliothek sowie einer Quartiersgarage. \"Neubau Rathaus\" in Greven: Planungsleistung Bauphysik A2 Der Neubau soll auf dem Rathausplatz realisiert werden, der aktuell noch als Busbahnhof und öffentliche Stellplatzfläche genutzt wird. Die Grundstücksfläche für den Rathausneubau beträgt 11.526 qm. Der im Vorfeld ermittelte Flächenbedarf beträgt etwa 7.669 qm Nutzfläche. Dazu wurde im Rahmen eines VgV-Verfahrens ein hochbaulicher-freiraumplanerischer Planungswettbewerb mit anschließendem Verhandlungsverfahren ausgelobt, um geeignete Arbeitsgemeinschaften von Architektinnen und Architekten und Landschaftsarchitektinnen und Landschaftsarchitekten für die Durchführung dieser für die Stadt Greven inhaltlich wie städtebaulich und architektonisch sehr bedeutsamen Bauaufgabe zu finden. Beauftragt wurden die Bietergemeinschaft löhle neubauer architekten, Augsburg und wbp Landschaftsarchitekten, Bochum unter Federführung des Büros löhle neubauer architekten. Der Wettbewerbsbeitrag dient als Grundlage und ist in den weiteren Planungen zu berücksichtigen. \"Beschreibung TA\" (Auszug aus dem Erläuterungstext des Wettbewerbsbeitrags des Wettbewerbsbeitrags der Büros löhle neubauer architekten und wbp Landschaftsarchitekten): ...Das Energiekonzept forciert einen nachhaltigen ressourcenschonenden Ansatz, welcher eine wirtschaftliche und funktionale Lösung anstrebt, die den Primärenergiebedarf des Gebäudes reduziert und r",
+   "entwurf": {
+    "an": "Vergabe@mbbm-bso.com",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: \"Neubau Rathaus\" in Greven: Planungsleistung Bauphysik",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „\"Neubau Rathaus\" in Greven: Planungsleistung Bauphysik“ (Stadt Greven).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/bf62257a-9da0-4848-8317-18fd3b6210a5\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:a8db2608-1161-4b13-aa86-82d7123125ab",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Generalplanungsleistungen LP 2-9 -ID26106Syn",
+   "auftraggeber": "Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen, V M 1 - Vergabestelle für den Öffentlichen Hochbau",
+   "ort": "10707 Berlin",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "SSP Rüthnick Architekten GmbH",
+   "mailGewinner": "buero@ruethnick.com",
+   "mailAuftraggeber": "vergabe-hochbau@senstadt.berlin.de",
+   "gewinnerStrasse": "Regina-Jonas-Str. 41/43",
+   "gewinnerOrt": "10999 Berlin",
+   "gewinnerTel": "000",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/a8db2608-1161-4b13-aa86-82d7123125ab",
+   "gruende": [
+    "bauphysik",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000"
+   ],
+   "beschreibung": "07Y02, Großsanierung BSO VI - Rückert-Gymnasium (Sternberg-Grundschule), Mettestraße 8, 10825 Berlin Das genehmigte Bedarfsprogramm liegt vor. Für die weiteren Planung werden folgende hochbaulichen Planungsdisziplinen zu einer Generalplanung zusammengeführt: Objektplanungen Gebäude und Innenräume, Freianlagen und Ingenieurbauwerke, sowie Fachplanungen TA, Tragwerk, Bauphysik und Brandschutz, außerdem die BNB-Koordination. Generalplanungsleistungen LP 2-9 -ID26106Syn 07Y02, Großsanierung BSO VI - Rückert-Gymnasium (Sternberg-Grundschule), Mettestraße 8, 10825 Berlin Das genehmigte Bedarfsprogramm liegt vor. Für die weiteren Planung werden folgende hochbaulichen Planungsdisziplinen zu einer Generalplanung zusammengeführt: Objektplanungen Gebäude und Innenräume, Freianlagen und Ingenieurbauwerke, sowie Fachplanungen TA, Tragwerk, Bauphysik und Brandschutz, außerdem die BNB-Koordination.",
+   "entwurf": {
+    "an": "buero@ruethnick.com",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Generalplanungsleistungen LP 2-9 -ID26106Syn",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Generalplanungsleistungen LP 2-9 -ID26106Syn“ (Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen, V M 1 - Vergabestelle für den Öffentlichen Hochbau).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/a8db2608-1161-4b13-aa86-82d7123125ab\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:881165-2026",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "BvA_TWP_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle",
+   "auftraggeber": "Zweckverband Grund- und Mittelschule Hebertshausen",
+   "ort": "Hebertshausen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "PACHE HEIM INGENIEURE GmbH",
+   "mailGewinner": "office@pacheheim.de",
+   "mailAuftraggeber": "vergabe@prof-rauch-baurecht.de",
+   "gewinnerOrt": "Dachau",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/881165-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "Großprojekt (turnhalle)"
+   ],
+   "cpv": [
+    "71000000",
+    "71300000",
+    "71327000",
+    "71000000",
+    "71300000",
+    "71327000"
+   ],
+   "beschreibung": "Der Zweckverband Grund- und Mittelschule Hebertshausen plant die umfassende Sanierung der Dreifachsporthalle aus dem Baujahr 1981 am Standort \"Am Weinberg\" in Hebertshausen. Ziel ist es, den baulichen Zustand, die energetische Qualität, den Brandschutz, die Barrierefreiheit sowie die technische Gebäudeausrüstung auf den aktuellen Stand zu bringen und die Halle damit langfristig für den Schul- und Vereinssport nutzbar zu erhalten. Es werden folgende Leistungen stufenweise vergeben: - Grundleistungen der Leistungsphasen 1-6 für die Fachplanung Tragwerksplanung gem. § 51 Abs. 1 HOAI 2021, Teil 4, Abschnitt 1 i. V. m. Anlage 14 HOAI 2021 - Besondere Leistungen",
+   "entwurf": {
+    "an": "office@pacheheim.de",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: BvA_TWP_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BvA_TWP_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle“ (Zweckverband Grund- und Mittelschule Hebertshausen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/881165-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|job:13635-00dbfa92_JB5325217-S",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-18",
+   "titel": "Technischen Systemplaner/  Zeichner  (m/w/d) TGA mit Schwerpunkt HLS ",
+   "auftraggeber": "ZETCON Ingenieure GmbH",
+   "ort": "56170 Bendorf, Rhein",
+   "art": "Stellenanzeige",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "mailGewinner": "",
+   "mailAuftraggeber": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/13635-00dbfa92_JB5325217-S",
+   "gruende": [
+    "hls",
+    "Stellensuche „Technischer Systemplaner“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
   {
    "id": "heizlast|ted:876625-2026",
    "fachgebiet": "heizlast",
