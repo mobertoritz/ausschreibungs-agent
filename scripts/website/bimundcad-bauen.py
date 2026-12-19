@@ -205,6 +205,8 @@ def anim_js(datei):
     return f'<script src="assets/js/{datei}" defer></script>' if os.path.exists(os.path.join(ZIEL, "assets", "js", datei)) else ""
 
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bimundcad_tga_schema import TGA_SCHEMA
 STRAENGE = '<svg class="straenge" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M0 22H520q14 0 14 14V58H1440" stroke="#e5484d"/><path pathLength="100" d="M0 32H560q14 0 14 14V64H1440" stroke="#3d7bf0"/><path pathLength="100" d="M0 42H860q12 0 12-12V12H1440" stroke="#1fae7a" opacity=".8"/><path pathLength="100" d="M0 52H300q10 0 10 10V70" stroke="#a8713d"/></svg>'
 
 LADER = f'''<div id="lader" role="status" aria-label="Seite wird geladen"><div class="lader-inhalt">
@@ -245,7 +247,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <link rel="alternate" type="application/rss+xml" title="BIM und CAD: Fachartikel" href="feed.xml">
 <script>document.documentElement.className='js'</script>
 </head>
@@ -284,9 +286,9 @@ def blattkopf(nr, label, h2, lead="", rechts=""):
 def schriftkopf(felder):
     return '<div class="schriftkopf"><div class="wrap">' + "".join(f'<div>{a}<b>{b}</b></div>' for a,b in felder) + '</div></div>'
 
-def held(eyebrow, h1, text, rechts="", knoepfe="", felder=None, klein=False):
-    return f'''<section class="held{' klein' if klein else ''}"><div class="wrap held-raster"><div><span class="eyebrow">{eyebrow}</span><h1>{h1.rstrip(".")}</h1><p>{text}</p>{f'<div class="knopfreihe">{knoepfe}</div>' if knoepfe else ''}</div>{f'<div>{rechts}</div>' if rechts else ''}</div>
-{STRAENGE}{schriftkopf(felder) if felder else ''}</section>'''
+def held(eyebrow, h1, text, rechts="", knoepfe="", felder=None, klein=False, bild=None):
+    return f'''<section class="held{' klein' if klein else ''}{' mit-schema' if bild else ''}"><div class="wrap held-raster"><div><span class="eyebrow">{eyebrow}</span><h1>{h1.rstrip(".")}</h1><p>{text}</p>{f'<div class="knopfreihe">{knoepfe}</div>' if knoepfe else ''}</div>{f'<div>{rechts}</div>' if rechts else ''}</div>
+{bild or STRAENGE}{schriftkopf(felder) if felder else ''}</section>'''
 
 def cta(h, t, betreff="Projektanfrage", label="Projekt anfragen", bogen=""):
     ziel = f"kontakt.html?l={bogen}#anfragebogen" if bogen else "kontakt.html"
@@ -344,10 +346,7 @@ seite("index.html", "TGA-Planung, BIM-Daten, Entwässerung | BIM und CAD",
 {ix("05","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Festpreis ab 750 €, prüffähig in 5 Werktagen.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
 {ix("06","lueftungskonzept.html","Lüftungskonzept","Nachweis Feuchteschutz und lüftungstechnische Maßnahme für Neubau und Sanierung. Festpreis ab 390 €.",["DIN 1946-6","Feuchteschutz","Volumenströme","Neubau und Sanierung"],SKIZZE_LUEFT)}
 </ul></div></section>
-<section class="dunkel"><div class="wrap">{blattkopf("02","Arbeitsweise","Gearbeitet wird in Ihrem Standard","Sie behalten Projektleitung und Bauherrenkontakt. Ich liefere zu, so dass es ohne Nacharbeit in Ihr Projekt passt.")}
-{spez(KONDITIONEN)}
-</div></section>
-<section><div class="wrap">{blattkopf("03","Person","Moritz Eisbach","","51,14° N · 7,22° O")}
+<section><div class="wrap">{blattkopf("02","Person","Moritz Eisbach","","51,14° N · 7,22° O")}
 <div class="person"><div><div class="signatur"><div><b>Technischer Systemplaner HKLS</b><span>BIM und CAD · Hasenpfad 63 · 42929 Wermelskirchen</span></div></div></div>
 <div><p class="person-text">Ich plane und zeichne in Revit, AutoCAD und Linear. Aufträge kommen von Planungsbüros, Generalunternehmern und TGA-Firmen, die eine Leistung abgeben wollen und sie fertig zurückbekommen möchten. Sie sprechen mit mir direkt, vom Angebot bis zur Übergabe.</p>
 <p class="klein-grau">Außerdem: Heizlast nach DIN EN 12831 und Rohrnetzberechnungen als Einzelleistung, TGA-Zeichnungen in AutoCAD oder Revit, Energieberatung mit Partnern.</p></div></div>
@@ -380,7 +379,7 @@ seite("tga-planung.html", "TGA-Planung Heizung, Lüftung, Sanitär | BIM und CAD
  held("TGA-Planung", "Heizung, Lüftung und Sanitär nach HOAI",
       "Als Fachplaner für Ihr Projekt oder als Subplaner Ihres Büros. Ganz oder in den Phasen, die bei Ihnen fehlen.",
       rechts=phasen_held, knoepfe='<a class="knopf" id="phasen-knopf" href="kontakt.html?l=tga#anfragebogen">Planung anfragen</a>',
-      felder=[("Blatt","TGA-Planung"),("Gewerke","H · L · S · E"),("Leistungsphasen","1–9"),("Stand",STAND)]) +
+      felder=[("Blatt","TGA-Planung"),("Gewerke","H · L · S · E"),("Leistungsphasen","1–9"),("Stand",STAND)], bild=TGA_SCHEMA) +
  f'''<section><div class="wrap">{blattkopf("01","Gewerke","Was ich plane.")}{gew_spez}</div></section>
 <section class="grau"><div class="wrap">{blattkopf("02","Ergebnisse","Was Sie bekommen.","Auszug. Den genauen Umfang legen wir im Angebot je Phase fest.")}{liefer}</div></section>
 <section><div class="wrap">{blattkopf("03","Ablauf","So läuft ein Auftrag.","Ein Ansprechpartner von der Anfrage bis zur Übergabe. Rückfragen sammle ich und stelle sie gebündelt.")}
