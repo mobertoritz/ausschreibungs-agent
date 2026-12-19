@@ -7,7 +7,7 @@ ZIEL = sys.argv[1]
 TEL_ANZ, TEL = "01525 2190276", "+4915252190276"
 MAIL = "info@bimundcad.de"
 STAND = "12/2026"
-MENUE = [("tga-planung.html","TGA-Planung"),("bim-datenarbeit.html","BIM-Daten"),("bim-bauteile.html","Bauteile"),("revit-plugins.html","Revit-Plugins"),("entwaesserungsgesuche.html","Entwässerung"),("planungsbueros.html","Zusammenarbeit")]
+MENUE = [("tga-planung.html","TGA-Planung"),("bim-datenarbeit.html","BIM-Daten"),("bim-bauteile.html","Bauteile"),("revit-plugins.html","Revit-Plugins"),("entwaesserungsgesuche.html","Entwässerung"),("lueftungskonzept.html","Lüftung"),("planungsbueros.html","Zusammenarbeit")]
 
 def logo(hell=False):
     return '''<svg viewBox="0 0 176 32" role="img" aria-label="BIM und CAD"><rect x=".75" y=".75" width="30.5" height="30.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
@@ -20,18 +20,19 @@ PFEIL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width
 FIRMA = {"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://bimundcad.de/#firma",
  "name": "BIM und CAD", "url": "https://bimundcad.de/", "logo": "https://bimundcad.de/assets/icons/icon-512.png",
  "image": "https://bimundcad.de/assets/img/vorschau.jpg", "telephone": TEL, "email": MAIL,
- "description": "TGA-Planung (Heizung, Lüftung, Sanitär, Entwässerung), BIM-Datenarbeit, BIM-Bauteile (Revit-Familien), Revit-Plugins und Entwässerungsgesuche für Planungsbüros, Generalunternehmer und TGA-Firmen.",
+ "description": "TGA-Planung (Heizung, Lüftung, Sanitär, Entwässerung), BIM-Datenarbeit, BIM-Bauteile (Revit-Familien), Revit-Plugins, Entwässerungsgesuche und Lüftungskonzepte für Planungsbüros, Generalunternehmer und TGA-Firmen.",
  "address": {"@type": "PostalAddress", "streetAddress": "Hasenpfad 63", "postalCode": "42929", "addressLocality": "Wermelskirchen", "addressRegion": "NRW", "addressCountry": "DE"},
  "geo": {"@type": "GeoCoordinates", "latitude": 51.14, "longitude": 7.22},
  "areaServed": {"@type": "Country", "name": "Deutschland"},
  "founder": {"@type": "Person", "name": "Moritz Eisbach", "jobTitle": "Technischer Systemplaner HKLS"},
- "knowsAbout": ["TGA-Planung", "Heizlastberechnung DIN EN 12831", "BIM", "IFC", "Revit", "Revit-Familien", "Revit API", "Grundstücksentwässerung DIN 1986-100", "Entwässerungsgesuch"],
+ "knowsAbout": ["TGA-Planung", "Heizlastberechnung DIN EN 12831", "BIM", "IFC", "Revit", "Revit-Familien", "Revit API", "Grundstücksentwässerung DIN 1986-100", "Entwässerungsgesuch", "Lüftungskonzept DIN 1946-6"],
  "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Leistungen", "itemListElement": [
    {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "TGA-Planung LPH 1–9", "url": "https://bimundcad.de/tga-planung.html"}},
    {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "BIM-Datenarbeit", "url": "https://bimundcad.de/bim-datenarbeit.html"}},
    {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "BIM-Bauteile und Revit-Familien", "url": "https://bimundcad.de/bim-bauteile.html"}},
    {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Revit-Plugins und Automatisierung", "url": "https://bimundcad.de/revit-plugins.html"}},
-   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Entwässerungsgesuche", "url": "https://bimundcad.de/entwaesserungsgesuche.html"}}]}}
+   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Entwässerungsgesuche", "url": "https://bimundcad.de/entwaesserungsgesuche.html"}},
+   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Lüftungskonzept nach DIN 1946-6", "url": "https://bimundcad.de/lueftungskonzept.html"}}]}}
 
 # ---------- Strichzeichnungen für den Leistungs-Index ----------
 def z(tag, attrs, extra=""):
@@ -91,6 +92,16 @@ SKIZZE_BAUTEIL = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true"
 {z("rect",'x="168" y="22" width="86" height="22"')}{z("path",'d="M168 58H254M168 76H254M168 94H254M168 112H254M168 130H254"',"duenn")}
 <text x="172" y="37">TYP 22</text><text x="170" y="54">H  600</text><text x="170" y="72">L  1000</text><text x="170" y="90">T  100</text><text x="170" y="108">IFC SpaceHeater</text><text x="170" y="126">PRÜF ✓</text>
 <text x="62" y="146">L</text>
+</svg>'''
+SKIZZE_LUEFT = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
+{z("path",'d="M14 146V52L96 10L178 52V146"')}{z("path",'d="M14 98H178M96 98V146M120 52V98"',"duenn")}
+{z("path",'d="M2 74H30M24 68l6 6-6 6M2 122H30M24 116l6 6-6 6" style="--f:#6fa8ff"',"farbe dick")}
+{z("path",'d="M88 140H104M112 92H128" style="--f:#6fa8ff"',"farbe gestr")}
+{z("path",'d="M150 120V30H164" style="--f:#e5484d"',"farbe dick")}{z("circle",'cx="150" cy="122" r="7" style="--f:#e5484d"',"farbe")}
+<path class="fliess farbe dick" style="--f:#a8c6ff" d="M2 74H60"/><path class="fliess farbe dick" style="--f:#ffb3b5" d="M150 120V30H164"/>
+{z("rect",'x="196" y="22" width="58" height="22"')}{z("path",'d="M196 58H254M196 76H254M196 94H254M196 112H254"',"duenn")}
+<text x="202" y="37">DIN 1946-6</text><text x="198" y="54">FL  ✓</text><text x="198" y="72">RL</text><text x="198" y="90">NL</text><text x="198" y="108">IL</text>
+<text x="36" y="70">ZUL</text><text x="156" y="22">ABL</text><text x="140" y="140">Bad</text>
 </svg>'''
 SKIZZE_PLUGIN = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
 {z("rect",'x="8" y="10" width="244" height="30"')}{z("rect",'x="16" y="16" width="44" height="18" style="--f:#5fd3c4"',"farbe")}{z("rect",'x="66" y="16" width="44" height="18"')}{z("rect",'x="116" y="16" width="44" height="18"')}
@@ -163,6 +174,35 @@ def entwaesserung_grafik():
 <text x="222" y="100" font-size="12" fill="#6fa8ff" font-family="ui-monospace,Consolas,monospace" font-weight="600">Regenwasser</text>
 </svg><figcaption>Schema: Regenwasser versickert auf dem Grundstück, Schmutzwasser geht über den Kontrollschacht in den Kanal.</figcaption></figure>'''
 
+def lueftung_grafik():
+    # Schnitt durch ein Einfamilienhaus: Zuluft in Wohn- und Schlafräume, Überströmen über den Flur, Abluft aus Bad und Küche.
+    return """<figure class="grafik"><svg viewBox="0 0 640 310" role="img" aria-label="Schnitt durch ein Einfamilienhaus mit Lüftungsweg: Zuluft in Wohn- und Schlafräume, Überströmen über den Flur, Abluft aus Bad und Küche über Dach">
+<defs><marker id="pf-zu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#6fa8ff"/></marker>
+<marker id="pf-ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ff6b6f"/></marker></defs>
+<rect width="640" height="310" fill="#0b1626"/>
+<g stroke="#17283f" stroke-width="1">""" + "".join(f'<path d="M{x} 0V310"/>' for x in range(0,641,20)) + "".join(f'<path d="M0 {y}H640"/>' for y in range(0,311,20)) + """</g>
+<path d="M0 282H640" stroke="#5a7593" stroke-width="2"/>
+<g fill="none" stroke="#9fb4cc" stroke-width="2.4"><path d="M120 282V120L310 40L500 120V282Z"/><path d="M120 200H500M300 120V282M380 200V282M240 200V282" stroke-width="1.6"/><path d="M120 120H500" stroke-width="1.6"/></g>
+<g fill="#13243a" stroke="#9fb4cc" stroke-width="1.2"><rect x="114" y="232" width="12" height="30"/><rect x="114" y="150" width="12" height="30"/><rect x="494" y="232" width="12" height="30"/></g>
+<g font-family="ui-monospace,Consolas,monospace" font-size="11" fill="#5a7593"><text x="132" y="140">Schlafen</text><text x="312" y="140">Bad</text><text x="132" y="220">Wohnen</text><text x="252" y="220">Flur</text><text x="312" y="220">Küche</text><text x="392" y="220">Kind</text></g>
+<g fill="none" stroke="#6fa8ff" stroke-width="2.6" stroke-linecap="round"><path d="M70 165H112" marker-end="url(#pf-zu)"/><path d="M70 247H112" marker-end="url(#pf-zu)"/><path d="M560 247H520" marker-end="url(#pf-zu)"/>
+<path d="M140 268H226" stroke-dasharray="5 5" marker-end="url(#pf-zu)"/><path d="M470 268H392" stroke-dasharray="5 5" marker-end="url(#pf-zu)"/><path d="M226 186H290" stroke-dasharray="5 5" marker-end="url(#pf-zu)"/></g>
+<g fill="none" stroke="#ff6b6f" stroke-width="2.6" stroke-linecap="round"><path d="M340 160V20" marker-end="url(#pf-ab)"/><path d="M340 250V200" stroke-dasharray="5 5"/></g>
+<circle cx="340" cy="250" r="9" fill="#0b1626" stroke="#ff6b6f" stroke-width="2"/><circle cx="340" cy="160" r="9" fill="#0b1626" stroke="#ff6b6f" stroke-width="2"/>
+<g font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="600"><text x="20" y="160" fill="#6fa8ff">Zuluft</text><text x="352" y="30" fill="#ff6b6f">Abluft</text><text x="150" y="300" fill="#6fa8ff" font-size="11" font-weight="400">Überströmen</text></g>
+<g font-family="ui-monospace,Consolas,monospace" font-size="10" fill="#9fb4cc"><rect x="528" y="40" width="96" height="76" fill="#0f1d31" stroke="#2f4a6b"/><text x="536" y="56">FL   26 m³/h</text><text x="536" y="72">RL   62 m³/h</text><text x="536" y="88">NL   90 m³/h</text><text x="536" y="104">IL  117 m³/h</text></g>
+</svg><figcaption>Schema: Zuluft in Wohn- und Schlafräume, Überströmen über den Flur, Abluft aus Bad und Küche. Volumenströme beispielhaft.</figcaption></figure>"""
+
+# Animierte Fassung kommt aus scripts/website/bimundcad_anim.py, wenn vorhanden; sonst die statische Zeichnung.
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import bimundcad_anim as _anim
+except ImportError:
+    _anim = None
+def kopfbild(name, statisch):
+    return getattr(_anim, name, None) or statisch
+def anim_js(datei):
+    return f'<script src="assets/js/{datei}" defer></script>' if os.path.exists(os.path.join(ZIEL, "assets", "js", datei)) else ""
 
 
 STRAENGE = '<svg class="straenge" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M0 22H520q14 0 14 14V58H1440" stroke="#e5484d"/><path pathLength="100" d="M0 32H560q14 0 14 14V64H1440" stroke="#3d7bf0"/><path pathLength="100" d="M0 42H860q12 0 12-12V12H1440" stroke="#1fae7a" opacity=".8"/><path pathLength="100" d="M0 52H300q10 0 10 10V70" stroke="#a8713d"/></svg>'
@@ -177,7 +217,7 @@ LADER = f'''<div id="lader" role="status" aria-label="Seite wird geladen"><div c
 </div></div>
 <script>(function(){{var e=document.getElementById('lader-zahl'),a=document.getElementById('lader-vl'),b=document.getElementById('lader-rl');window.__lader={{ziel:.08,ist:0}};function f(){{var L=window.__lader;L.ist+=(Math.max(L.ziel,L.ist)-L.ist)*.12;if(L.ziel<.55)L.ziel+=.004;var p=Math.min(1,L.ist);e.textContent=Math.round(p*100)+' %';a.style.strokeDashoffset=100-p*100;b.style.strokeDashoffset=100-Math.min(1,p*1.08)*100;if(!L.fertig)requestAnimationFrame(f)}}f()}})()</script>'''
 
-def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website", noindex=False):
+def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website", noindex=False, js=""):
     url = "https://bimundcad.de/" + ("" if datei == "index.html" else datei)
     robots = '\n<meta name="robots" content="noindex">' if noindex else ""
     if datei == "404.html": robots += '\n<base href="/">'  # auch in Unterordnern richtige Pfade
@@ -185,7 +225,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
     nav = "".join(f'<li><a href="{d}"{" aria-current=\"page\"" if d==datei else ""}>{n}</a></li>' for d,n in MENUE)
     nav += '<li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li>'
     kopf_extra = '<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js">' if start else ''
-    skripte = '<script src="assets/js/site.js?v=9" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '')
+    skripte = '<script src="assets/js/site.js?v=9" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '') + js
     html = f'''<!DOCTYPE html>
 <html lang="de" class="ohne-js">
 <head>
@@ -224,12 +264,12 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
 </main>
 <footer class="fuss"><div class="fuss-linie"></div><div class="wrap">
 <div class="schriftfeld">
-<div><a class="logo" href="index.html">{logo(True)}</a><p>TGA-Planung, BIM-Datenarbeit, Revit-Familien und Entwässerungsgesuche. Moritz Eisbach, Wermelskirchen.</p></div>
-<div><p class="fk">Leistungen</p><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="bim-bauteile.html">BIM-Bauteile</a><a href="revit-plugins.html">Revit-Plugins</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Zusammenarbeit</a><a href="fachartikel.html">Fachartikel</a></div>
+<div><a class="logo" href="index.html">{logo(True)}</a><p>TGA-Planung, BIM-Datenarbeit, Revit-Familien, Entwässerungsgesuche und Lüftungskonzepte. Moritz Eisbach, Wermelskirchen.</p></div>
+<div><p class="fk">Leistungen</p><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="bim-bauteile.html">BIM-Bauteile</a><a href="revit-plugins.html">Revit-Plugins</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="lueftungskonzept.html">Lüftungskonzept</a><a href="planungsbueros.html">Zusammenarbeit</a><a href="fachartikel.html">Fachartikel</a></div>
 <div><p class="fk">Kontakt</p><a href="tel:{TEL}">{TEL_ANZ}</a><a href="mailto:{MAIL}">{MAIL}</a><a href="kontakt.html">Projekt anfragen</a></div>
 <div><p class="fk">Büro</p><p>Hasenpfad 63<br>42929 Wermelskirchen</p></div>
 </div>
-<div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="datenschutz.html#cookies" class="rechtlink">Keine Cookies, kein Tracking</a></nav></div>
+<div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="seitenuebersicht.html" class="rechtlink">Seitenübersicht</a><a href="datenschutz.html#cookies" class="rechtlink">Keine Cookies, kein Tracking</a></nav></div>
 </div></footer>
 {skripte}
 </body>
@@ -258,6 +298,11 @@ def punkte(items): return '<ul class="punkte">' + "".join(f"<li>{i}</li>" for i 
 def spez(zeilen, gross=False): return f'<dl class="spez{" gross" if gross else ""}">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a,b in zeilen) + "</dl>"
 def ablauf(items): return '<ol class="ablauf">' + "".join(f"<li><b>{a}</b><span>{b}</span></li>" for a,b in items) + "</ol>"
 
+def festpreis_pakete(pakete):
+    # Tabelle statt Karten: Paket, was drin ist, Festpreis. Auf dem Handy untereinander.
+    zeilen = "".join(f'<tr style="--f:{f}"><td><span class="pk-nr">{k}</span><b>{n}</b><small>{t}</small></td><td>{", ".join(pp)}</td><td>{f"{pr:,}".replace(",", ".")} €</td></tr>' for f,k,n,pr,t,pp in pakete)
+    return f'<table class="preise pakettab"><tr><th>Paket</th><th>Enthalten</th><th>Festpreis</th></tr>{zeilen}</table>'
+
 KONDITIONEN = [
  ("Standards","Ihre Vorlagen, Layer, Familien und Benennungen."),
  ("Formate","RVT, IFC, DWG, PDF, XLSX."),
@@ -284,19 +329,20 @@ seite("index.html", "TGA-Planung, BIM-Daten, Entwässerung | BIM und CAD",
 <div class="buehne-text"><div class="wrap"><div class="block">
 <p class="buehne-ort mono einblenden">Moritz Eisbach · Wermelskirchen</p>
 <h1 class="einblenden v1">TGA-Fachplanung und Dienstleistungen</h1>
-<p class="lead einblenden v2">HKLS, BIM-Daten, Revit-Familien und Entwässerungsgesuche für Planungsbüros, Generalunternehmer und TGA-Firmen.</p>
+<p class="lead einblenden v2">HKLS, BIM-Daten, Revit-Familien, Entwässerungsgesuche und Lüftungskonzepte für Planungsbüros, Generalunternehmer und TGA-Firmen.</p>
 <div class="knopfreihe einblenden v3"><a class="knopf" href="kontakt.html">Projekt anfragen</a><a class="textlink" href="#leistungen">Zu den Leistungen</a></div>
 </div></div></div>
 <div class="modellinfo mono einblenden v4"><b>Beispielmodell Klinikum</b><br>3 Baukörper · 7 Geschosse · 6 Gewerke<span class="koord" id="koord">X 0.000 · Y 0.000 · M 1:200</span></div>
 <div class="legende einblenden v4" id="legende"><span class="titel mono">Gewerke ein/aus</span>{leg_html}</div>
 </section>
-<section id="leistungen"><div class="wrap">{blattkopf("01","Leistungen","Fünf Leistungen, einzeln oder zusammen beauftragt","","5 Positionen")}
+<section id="leistungen"><div class="wrap">{blattkopf("01","Leistungen","Sechs Leistungen, einzeln oder zusammen beauftragt","","6 Positionen")}
 <ul class="index">
 {ix("01","tga-planung.html","TGA-Planung","Heizung, Lüftung, Sanitär und Entwässerung. Als Fachplaner für Ihr Projekt oder als Subplaner Ihres Büros.",["LPH 1–9","Heizlast","Rohrnetz","Strangschemata","LV"],SKIZZE_TGA)}
 {ix("02","bim-datenarbeit.html","BIM-Datenarbeit","Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung nach den Vorgaben Ihres Auftraggebers.",["RVT","IFC","Merkmallisten","OKS","Prüfprotokoll"],SKIZZE_BIM)}
 {ix("03","bim-bauteile.html","BIM-Bauteile","Revit-Familien und BIM-Objekte, parametrisch und mit allen Merkmalen. Für Bürobibliothek, Projekt oder Hersteller.",["RFA","Typenkatalog","Parameter","Anschlüsse","IFC"],SKIZZE_BAUTEIL)}
 {ix("04","revit-plugins.html","Revit-Plugins","Werkzeuge für Revit, die wiederkehrende Arbeit übernehmen. Nach Ihrem Ablauf gebaut.",["Revit API","C#","Dynamo","Excel","Prüfroutinen"],SKIZZE_PLUGIN)}
-{ix("05","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Prüffähig in 5 Werktagen, ab 750 €.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
+{ix("05","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Festpreis ab 750 €, prüffähig in 5 Werktagen.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
+{ix("06","lueftungskonzept.html","Lüftungskonzept","Nachweis Feuchteschutz und lüftungstechnische Maßnahme für Neubau und Sanierung. Festpreis ab 390 €.",["DIN 1946-6","Feuchteschutz","Volumenströme","Neubau und Sanierung"],SKIZZE_LUEFT)}
 </ul></div></section>
 <section class="dunkel"><div class="wrap">{blattkopf("02","Arbeitsweise","Gearbeitet wird in Ihrem Standard","Sie behalten Projektleitung und Bauherrenkontakt. Ich liefere zu, so dass es ohne Nacharbeit in Ihr Projekt passt.")}
 {spez(KONDITIONEN)}
@@ -316,7 +362,7 @@ def service_ld(name, typ, url):
 PH=[("1","Grundlagen"),("2","Vorplanung"),("3","Entwurf"),("4","Genehmigung"),("5","Ausführung"),("6","Vergabe vorb."),("7","Vergabe"),("8","Objektüberw."),("9","Betreuung")]
 phasen_held = '<div><div class="phasen" id="phasen" role="group" aria-label="Leistungsphasen auswählen">' + "".join(f'<button type="button" class="phase" data-lph="{n}" aria-pressed="false"><b>LPH {n}</b><span>{t}</span></button>' for n,t in PH) + '</div><div class="fenster-fuss"><span id="phasen-text">Phasen anklicken, die Sie brauchen</span><span>HOAI § 55</span></div></div>'
 GEW = [("#e5484d","Heizung","Heizlast nach DIN EN 12831, Wärmepumpen und Hybridanlagen, Flächenheizung, Rohrnetz, hydraulischer Abgleich"),
-       ("#6fa8ff","Lüftung","Luftmengen, Kanalnetz, Geräteauslegung, Wohnungslüftung nach DIN 1946-6"),
+       ("#6fa8ff","Lüftung","Luftmengen, Kanalnetz, Geräteauslegung, Wohnungslüftung nach DIN 1946-6. Das <a href=\"lueftungskonzept.html\">Lüftungskonzept</a> gibt es auch einzeln zum Festpreis."),
        ("#1fae7a","Sanitär","Trinkwasser nach DIN 1988-300, Schmutz- und Regenwasser nach DIN EN 12056 und DIN 1986-100"),
        ("#a8713d","Entwässerung","Grundleitungen, Versickerung, Rückhaltung, Überflutungsnachweis, Entwässerungsantrag")]
 gew_spez = '<dl class="spez">' + "".join(f'<div><dt><span style="display:inline-block;width:22px;height:3px;background:{f};vertical-align:middle;margin-right:12px"></span>{n}</dt><dd>{t}</dd></div>' for f,n,t in GEW) + '</dl>'
@@ -536,40 +582,44 @@ ENTW_FAQ = [
  ("Wer unterschreibt den Antrag?","Bauherr und, je nach Kommune, der Entwurfsverfasser. Sie bekommen alles unterschriftsreif mit den Formularen der Kommune."),
  ("Geht das auch ohne Kanalanschluss?","Ja. Dann mit Versickerung, Rückhaltung oder Kleinkläranlage und den Nachweisen dazu."),
  ("Arbeiten Sie nur in NRW?","Nein. Bearbeitung digital, für jede Kommune mit deren Satzung und Formularen. Büro in Wermelskirchen.")]
+# Festpreis-Pakete (Preise = Vorschlag, von Mo freizugeben). Farbe, Kopf, Name, Preis, Bedingung, Leistungen
+ENTW_PAKETE = [("#a8713d","Paket 1","Einfamilienhaus",750,"Ein- oder Zweifamilienhaus, Anschluss an den Kanal",["Bemessung Schmutz- und Regenwasser","Lageplan, Grundriss, Schnitt der Entwässerung","Rückstauebene, Hebeanlage falls nötig","Formulare der Kommune"]),
+ ("#3d7bf0","Paket 2","Einfamilienhaus mit Versickerung",950,"wie Paket 1, Regenwasser bleibt auf dem Grundstück",["Mulde, Rigole oder Schacht nach DWA-A 138-1","Rückhaltung und Drosselabfluss","Nachweis mit Bodenkennwert aus dem Gutachten","Formulare der Kommune"]),
+ ("#e5484d","Paket 3","Mehrfamilienhaus",1250,"bis 6 Wohneinheiten, Kanal oder Versickerung",["alles aus Paket 1 und 2, soweit nötig","Strangschema Schmutzwasser","Bemessung Fall- und Grundleitungen","Formulare der Kommune"])]
+ENTW_ZUSATZ = [("Überflutungsnachweis nach DIN 1986-100","+ 250 €"),("Express in 2 Werktagen","+ 50 %"),("Gewerbe, mehr als 6 Wohneinheiten","nach Angebot")]
 ENTW_SERVICE_LD = {"@context":"https://schema.org","@type":"Service","name":"Entwässerungsgesuch erstellen",
  "serviceType":"Entwässerungsantrag mit Bemessung und Überflutungsnachweis nach DIN 1986-100","provider":{"@id":"https://bimundcad.de/#firma"},
  "areaServed":{"@type":"Country","name":"Deutschland"},"url":"https://bimundcad.de/entwaesserungsgesuche.html",
- "offers":[{"@type":"Offer","name":"Einfamilienhaus","priceCurrency":"EUR","priceSpecification":{"@type":"PriceSpecification","minPrice":750,"priceCurrency":"EUR"}},
-           {"@type":"Offer","name":"Mehrfamilienhaus","priceCurrency":"EUR","priceSpecification":{"@type":"PriceSpecification","minPrice":1000,"priceCurrency":"EUR"}}]}
+ "offers":[{"@type":"Offer","name":n,"price":pr,"priceCurrency":"EUR"} for _f,_k,n,pr,_t,_p in ENTW_PAKETE]}
 ENTW_FAQ_LD = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in ENTW_FAQ]}
 
 # ================= ENTWAESSERUNG =================
 seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM und CAD",
- "Entwässerungsantrag mit Bemessung, Überflutungsnachweis nach DIN 1986-100, Versickerung und Rückhaltung. Ab 750 €, prüffähig in 5 Werktagen.",
+ "Entwässerungsantrag zum Festpreis: Einfamilienhaus 750 €, mit Versickerung 950 €, Mehrfamilienhaus 1.250 €. Prüffähig in 5 Werktagen, nach DIN 1986-100.",
  held("Entwässerungsgesuche", "Entwässerungsgesuche in 5 Werktagen",
       "Bemessung, Pläne und Nachweise für die Grundstücksentwässerung. Für Architekturbüros, Bauträger und Bauherren.",
-      rechts=entwaesserung_grafik(), knoepfe='<a class="knopf" href="mailto:info@bimundcad.de?subject=Anfrage%20Entw%C3%A4sserungsgesuch">Pläne schicken</a>',
-      felder=[("Blatt","Entwässerung"),("Norm","DIN 1986-100"),("Bearbeitung","5 Werktage"),("Preis","ab 750 €")]) +
- f'''<section><div class="wrap">{blattkopf("01","Umfang und Preise","Leistungsumfang und Preise")}
-<div class="zwei"><div>{punkte(["Bemessung Schmutz- und Regenwasser, Gebäude und Grundstück","Lageplan, Grundrisse und Schnitte der Entwässerung","Überflutungsnachweis nach DIN 1986-100","Versickerung und Rückhaltung, Drosselabfluss","Ohne Kanalanschluss: Grau- und Schwarzwasseraufbereitung","Formulare der Kommune, auf Wunsch Einreichung"])}</div>
-<div><table class="preise"><tr><th>Objekt</th><th>Festpreis</th></tr><tr><td>Einfamilienhaus</td><td>ab 750 €</td></tr><tr><td>Mehrfamilienhaus</td><td>ab 1.000 €</td></tr><tr><td>Gewerbe, größere Anlagen</td><td>nach Angebot</td></tr></table>
-<p class="klein-grau">Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</p>
-<div class="hinweis"><b>Express:</b> mit 50 % Zuschlag kurzfristig. Anrufen: <a href="tel:{TEL}">{TEL_ANZ}</a></div></div></div>
+      rechts=kopfbild("ANIM_ENTWAESSERUNG", entwaesserung_grafik()), knoepfe='<a class="knopf" href="kontakt.html?l=entw#anfragebogen">Paket anfragen</a><a class="knopf zweit" href="mailto:info@bimundcad.de?subject=Anfrage%20Entw%C3%A4sserungsgesuch">Pläne schicken</a>',
+      felder=[("Blatt","Entwässerung"),("Norm","DIN 1986-100"),("Bearbeitung","5 Werktage"),("Festpreis","ab 750 €")]) +
+ f'''<section><div class="wrap">{blattkopf("01","Preise","Festpreis nach Paket","Sie wählen das Paket, der Preis gilt. Zusätze stehen darunter.")}
+{festpreis_pakete(ENTW_PAKETE)}
+<div class="zwei pakete-unten"><div><table class="preise"><tr><th>Zusatz</th><th>Preis</th></tr>{"".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a,b in ENTW_ZUSATZ)}</table></div>
+<div><p class="klein-grau">Festpreis bei vollständigen Unterlagen, inklusive einer Runde Änderungen aus der Prüfung der Kommune. Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</p>
+<div class="hinweis"><b>Ohne Kanalanschluss:</b> Kleinkläranlage oder Grauwassernutzung nach Angebot. Anrufen: <a href="tel:{TEL}">{TEL_ANZ}</a></div></div></div>
 </div></section>
 <section class="grau"><div class="wrap">{blattkopf("02","Ablauf","Vom Plan bis zum eingereichten Antrag")}
-{ablauf([("Pläne","Grundrisse, Schnitte, Lageplan als PDF, DWG oder IFC."),("Festpreis","Verbindliches Angebot mit Termin."),("5 Werktage","Unterlagen liegen prüffähig vor."),("Einreichen","Sie unterschreiben, auf Wunsch reiche ich ein.")])}
+{ablauf([("Pläne","Grundrisse, Schnitte, Lageplan als PDF, DWG oder IFC."),("Bestätigung","Paket und Liefertermin schriftlich. Fehlt etwas, kommt eine Liste."),("5 Werktage","Unterlagen liegen prüffähig vor."),("Einreichen","Sie unterschreiben, auf Wunsch reiche ich ein.")])}
 </div></section>
 <section><div class="wrap">{blattkopf("03","Unterlagen","Diese Unterlagen brauche ich","Je vollständiger, desto schneller. Fehlt etwas, frage ich einmal gesammelt nach.")}
 {spez(ENTW_UNTERLAGEN)}
 <div class="knopfreihe"><a class="knopf" href="kontakt.html?l=entw#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="assets/muster-entwaesserungsantrag.pdf" target="_blank" rel="noopener">Muster ansehen (PDF)</a></div></div></section>
 <section class="grau"><div class="wrap">{blattkopf("04","Fragen","Häufige Fragen")}
 {spez([(l, f"<b>{q}</b><small>{a}</small>") for l, (q, a) in zip(ENTW_FAQ_LABEL, ENTW_FAQ)])}</div></section>''' +
- cta("Entwässerungsgesuch anfragen", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"), daten=[ENTW_SERVICE_LD, ENTW_FAQ_LD])
+ cta("Entwässerungsgesuch anfragen", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"), daten=[ENTW_SERVICE_LD, ENTW_FAQ_LD], js=anim_js("entwaesserung-anim.js"))
 
 # ================= ZUSAMMENARBEIT =================
 PAKETE = [("#e5484d","Paket A","TGA-Fachplanung",["HLS und Entwässerung","LPH 1–9 oder einzelne Phasen","als Subplaner Ihres Büros"]),
           ("#5fd3c4","Paket B","BIM-Daten und Bauteile",["Attribute, Positionsnummern, OKS","Revit-Familien nach Ihrem Standard","Plugins für wiederkehrende Schritte"]),
-          ("#a8713d","Paket C","Entwässerungsgesuche",["zur Unterschrift durch Ihr Büro","prüffähig in 5 Werktagen","Festpreis"]),
+          ("#a8713d","Paket C","Entwässerung und Lüftung",["Entwässerungsgesuch zur Unterschrift durch Ihr Büro","Lüftungskonzept nach DIN 1946-6","Festpreis, 5 Werktage"]),
           ("#3d7bf0","Einzeln","Berechnungen und Pläne",["Heizlast nach DIN EN 12831","Rohrnetz, Luftmengen","TGA-Zeichnungen nach Ihren Vorlagen"])]
 pakete = '<div class="vier">' + "".join(f'<div class="spalte" style="--f:{f}"><div class="sp-kopf"><i></i>{a}</div><h3>{b}</h3>{punkte(c)}</div>' for f,a,b,c in PAKETE) + '</div>'
 seite("planungsbueros.html", "Zusammenarbeit mit Planungsbüros und GU | BIM und CAD",
@@ -591,6 +641,7 @@ ANFRAGEBOGEN = '''<form class="bogen" id="bogen" novalidate>
 <label><input type="radio" name="leistung" value="bauteile"><span>BIM-Bauteile</span></label>
 <label><input type="radio" name="leistung" value="plugin"><span>Revit-Plugin</span></label>
 <label><input type="radio" name="leistung" value="entw"><span>Entwässerungsgesuch</span></label>
+<label><input type="radio" name="leistung" value="lueft"><span>Lüftungskonzept</span></label>
 <label><input type="radio" name="leistung" value="sonst"><span>Berechnung / Zeichnung</span></label>
 </div></fieldset>
 <div class="b-zeile b-felder">
@@ -620,7 +671,7 @@ seite("kontakt.html", "Kontakt | BIM und CAD",
  f'''<section><div class="wrap">{blattkopf("01","Kontaktwege","Telefon und E-Mail")}
 {spez([("E-Mail",f'<a href="mailto:{MAIL}?subject=Projektanfrage">{MAIL}</a><small>Pläne und Modelle als Anhang oder Download-Link.</small>'),("Telefon",f'<a href="tel:{TEL}">{TEL_ANZ}</a><small>Wenn ich nicht rangehe, rufe ich zurück.</small>'),("Post","Hasenpfad 63, 42929 Wermelskirchen")], gross=True)}</div></section>
 <section class="grau"><div class="wrap">{blattkopf("02","Für ein schnelles Angebot","Was ich von Ihnen brauche.")}
-{spez([("TGA-Planung","Pläne, gewünschte Leistungsphasen, Terminrahmen."),("BIM-Datenarbeit","Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl."),("BIM-Bauteile","Datenblatt oder Maßzeichnung, Merkmalliste, Revit-Version."),("Revit-Plugins","Welcher Schritt, wie oft, wie lange heute. Gern als Bildschirmvideo."),("Entwässerung","Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin.")])}
+{spez([("TGA-Planung","Pläne, gewünschte Leistungsphasen, Terminrahmen."),("BIM-Datenarbeit","Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl."),("BIM-Bauteile","Datenblatt oder Maßzeichnung, Merkmalliste, Revit-Version."),("Revit-Plugins","Welcher Schritt, wie oft, wie lange heute. Gern als Bildschirmvideo."),("Entwässerung","Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin."),("Lüftungskonzept","Grundrisse mit Raumnutzung, Schnitt, Ort, Neubau oder Sanierung (was wird getauscht).")])}
 </div></section>
 <section class="nur-js" id="anfragebogen"><div class="wrap">{blattkopf("03","Anfragebogen","Anfrage zusammenstellen","Ausfüllen, was Sie wissen. Daraus entsteht eine fertige E-Mail in Ihrem Mailprogramm. Diese Seite speichert und sendet nichts.")}
 {ANFRAGEBOGEN}
@@ -666,7 +717,74 @@ seite("404.html", "Seite nicht gefunden | BIM und CAD", "Diese Seite gibt es nic
  held("404", "Diese Seite gibt es nicht", "Vielleicht wurde sie umbenannt. Hier geht es weiter:", knoepfe='<a class="knopf" href="/">Zur Startseite</a><a class="knopf zweit" href="/kontakt.html">Projekt anfragen</a>', klein=True), noindex=True)
 open(os.path.join(ZIEL,"site.webmanifest"),"w",encoding="utf-8").write(json.dumps({"name":"BIM und CAD","short_name":"BIM und CAD","start_url":"/","display":"browser","background_color":"#0a1220","theme_color":"#0a1220",
  "icons":[{"src":"/assets/icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/assets/icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/assets/icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}, ensure_ascii=False, indent=1))
-seiten=["","tga-planung.html","bim-datenarbeit.html","bim-bauteile.html","revit-plugins.html","entwaesserungsgesuche.html","planungsbueros.html","kontakt.html","impressum.html","datenschutz.html"]+artikel_seiten
+# ================= LÜFTUNGSKONZEPT =================
+# Festpreise = Vorschlag, von Mo freizugeben.
+LU_PAKETE = [("#6fa8ff","Paket 1","Konzept",390,"Wohnung oder Einfamilienhaus, bis 10 Räume",["Nachweis Lüftung zum Feuchteschutz","Entscheidung: lüftungstechnische Maßnahme ja oder nein","Lüftungsstufen FL, RL, NL, IL","Bericht als PDF zum Bauantrag oder Förderantrag"]),
+ ("#5fd3c4","Paket 2","Konzept und Auslegung",590,"wie Paket 1, dazu die passende Maßnahme",["Volumenströme je Raum, Überströmöffnungen","Außenluftdurchlässe, Abluftventilatoren oder zentrales Gerät","Eintrag in Ihre Grundrisse","Geräte- und Stückliste"]),
+ ("#e5484d","Paket 3","Mehrfamilienhaus",990,"bis 6 Wohneinheiten, Konzept und Auslegung",["alles aus Paket 2 je Wohnung","gleiche Wohnungstypen zusammengefasst","Schacht- und Leitungsführung im Schema","Zusammenstellung für die Ausschreibung"])]
+LU_ZUSATZ = [("jeder weitere Raum über 10","+ 25 €"),("Heizlast nach DIN EN 12831 dazu, gleiche Pläne","auf Anfrage"),("Express in 2 Werktagen","+ 50 %"),("mehr als 6 Wohneinheiten","nach Angebot")]
+LU_UNTERLAGEN = [("Grundrisse","Alle Geschosse mit Raumnutzung und Flächen, PDF oder DWG."),
+ ("Schnitt","Mit Geschosshöhen, für Raumvolumen und Schachtführung."),
+ ("Ort","Postleitzahl reicht, für Windgebiet und Lage."),
+ ("Gebäude","Neubau oder Sanierung: Baujahr, was getauscht wird (Fenster, Dach), Messwert Luftdichtheit, falls vorhanden."),
+ ("Wünsche","Gerät oder Hersteller schon gewählt, Leitungen in Decke oder Schacht, Küche mit Umluft oder Abluft.")]
+LU_FAQ = [("Wann ist ein Lüftungskonzept nötig?","Bei jedem Neubau. In der Sanierung, wenn mehr als ein Drittel der Fenster getauscht oder beim Einfamilienhaus mehr als ein Drittel der Dachfläche neu abgedichtet wird."),
+ ("Heißt das immer Lüftungsanlage?","Nein. Reicht die Infiltration für den Feuchteschutz, genügt der Nachweis. Sonst kommt die passende Maßnahme dazu, von Außenluftdurchlässen bis zur zentralen Anlage mit Wärmerückgewinnung."),
+ ("Reichen Pläne ohne Termin vor Ort?","Ja. Alles läuft über Grundrisse und Angaben zum Gebäude."),
+ ("Zusammen mit der Heizlast?","Ja. Gleiche Räume, gleiche Pläne. Raumdaten aus der Heizlast übernehme ich direkt.")]
+LU_FAQ_LABEL = ["Pflicht","Maßnahme","Vor Ort","Heizlast"]
+LU_SERVICE_LD = {"@context":"https://schema.org","@type":"Service","name":"Lüftungskonzept nach DIN 1946-6",
+ "serviceType":"Lüftungskonzept mit Nachweis Feuchteschutz und Auslegung lüftungstechnischer Maßnahmen nach DIN 1946-6","provider":{"@id":"https://bimundcad.de/#firma"},
+ "areaServed":{"@type":"Country","name":"Deutschland"},"url":"https://bimundcad.de/lueftungskonzept.html",
+ "offers":[{"@type":"Offer","name":n,"price":pr,"priceCurrency":"EUR"} for _f,_k,n,pr,_t,_p in LU_PAKETE]}
+LU_FAQ_LD = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in LU_FAQ]}
+seite("lueftungskonzept.html", "Lüftungskonzept nach DIN 1946-6 zum Festpreis | BIM und CAD",
+ "Lüftungskonzept nach DIN 1946-6 zum Festpreis: Konzept 390 €, mit Auslegung 590 €, Mehrfamilienhaus 990 €. Nach Plänen, in 5 Werktagen.",
+ held("Lüftungskonzept", "Lüftungskonzept nach DIN 1946-6",
+      "Für Neubau und Sanierung, nach Ihren Plänen. Nachweis Feuchteschutz, Entscheidung über die lüftungstechnische Maßnahme und auf Wunsch die Auslegung bis in den Grundriss. Festpreis, Lieferung in 5 Werktagen.",
+      rechts=kopfbild("ANIM_LUEFTUNG", lueftung_grafik()), knoepfe='<a class="knopf" href="kontakt.html?l=lueft#anfragebogen">Paket anfragen</a><a class="knopf zweit" href="mailto:info@bimundcad.de?subject=Anfrage%20L%C3%BCftungskonzept">Pläne schicken</a>',
+      felder=[("Blatt","Lüftungskonzept"),("Norm","DIN 1946-6"),("Bearbeitung","5 Werktage"),("Festpreis","ab 390 €")]) +
+ f"""<section><div class="wrap">{blattkopf("01","Preise","Festpreis nach Paket","Nachweis allein oder gleich mit Auslegung. Zusätze stehen darunter.")}
+{festpreis_pakete(LU_PAKETE)}
+<div class="zwei pakete-unten"><div><table class="preise"><tr><th>Zusatz</th><th>Preis</th></tr>{"".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a,b in LU_ZUSATZ)}</table></div>
+<div><p class="klein-grau">Festpreis bei vollständigen Unterlagen, inklusive einer Runde Änderungen. Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</p>
+<div class="hinweis">Heizlast nach DIN EN 12831 gleich mit anfragen. Die Raumdaten werden dann nur einmal aufgenommen.</div></div></div>
+</div></section>
+<section class="grau"><div class="wrap">{blattkopf("02","Ablauf","Ablauf")}
+{ablauf([("Pläne","Grundrisse, Schnitt und Angaben zum Gebäude per Mail oder Anfragebogen."),("Bestätigung","Paket und Liefertermin schriftlich. Fehlt etwas, kommt eine Liste."),("5 Werktage","Konzept und Auslegung liegen als PDF vor."),("Abstimmung","Rückfragen aus Planung oder Förderung arbeite ich ein.")])}
+</div></section>
+<section><div class="wrap">{blattkopf("03","Unterlagen","Benötigte Unterlagen","Fehlt etwas, kommt eine Liste mit allen offenen Punkten auf einmal.")}
+{spez(LU_UNTERLAGEN)}
+<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=lueft#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="tga-planung.html">Ganze Lüftungsplanung</a></div></div></section>
+<section class="grau"><div class="wrap">{blattkopf("04","Fragen","Häufige Fragen")}
+{spez([(l, f"<b>{q}</b><small>{a}</small>") for l, (q, a) in zip(LU_FAQ_LABEL, LU_FAQ)])}</div></section>""" +
+ cta("Lüftungskonzept anfragen", "Grundrisse und Schnitt schicken. Paket und Liefertermin bekommen Sie schriftlich.", "Anfrage Lüftungskonzept", "Lüftungskonzept anfragen", "lueft"),
+ daten=[LU_SERVICE_LD, LU_FAQ_LD], js=anim_js("lueftung-anim.js"))
+
+seiten=["","tga-planung.html","bim-datenarbeit.html","bim-bauteile.html","revit-plugins.html","entwaesserungsgesuche.html","lueftungskonzept.html","planungsbueros.html","kontakt.html","impressum.html","datenschutz.html"]+artikel_seiten
+
+# ================= SEITENÜBERSICHT (für Menschen; sitemap.xml bleibt für Google) =================
+def _kopfdaten(datei):
+    import re, html as _h
+    t = open(os.path.join(ZIEL, datei or "index.html"), encoding="utf-8").read()
+    ti = _h.unescape(re.search(r"<title>(.*?)</title>", t, re.S).group(1)).replace(" | BIM und CAD", "")
+    de = _h.unescape(re.search(r'<meta name="description" content="(.*?)">', t, re.S).group(1))
+    return ti, de
+_GRUPPEN = [("Leistungen", [d for d,_n in MENUE if d != "planungsbueros.html"]),
+            ("Büro", ["", "planungsbueros.html", "kontakt.html"]),
+            ("Fachartikel", artikel_seiten),
+            ("Rechtliches", ["impressum.html", "datenschutz.html"])]
+_su = ""
+for _i, (_g, _ds) in enumerate(_GRUPPEN, 1):
+    _zeilen = []
+    for _d in _ds:
+        _t, _b = _kopfdaten(_d)
+        _zeilen.append((f'<span class="mono">{(_d or "index.html")}</span>', f'<a href="{_d or "index.html"}"><b>{_t}</b></a><small>{_b}</small>'))
+    _su += f'<section{" class=\"grau\"" if _i % 2 == 0 else ""}><div class="wrap">{blattkopf(f"{_i:02d}", _g, _g, rechts=f"{len(_ds)} Seiten")}{spez(_zeilen)}</div></section>'
+seite("seitenuebersicht.html", "Seitenübersicht | BIM und CAD", "Alle Seiten von bimundcad.de: Leistungen, Büro, Fachartikel und Rechtliches.",
+ held("Seitenübersicht", "Alle Seiten von bimundcad.de", f"{sum(len(d) for _g, d in _GRUPPEN)} Seiten, nach Bereich geordnet.",
+      felder=[("Blatt","Seitenübersicht"),("Bereiche",str(len(_GRUPPEN))),("Seiten",str(sum(len(d) for _g, d in _GRUPPEN))),("Stand",STAND)], klein=True) + _su)
+seiten.append("seitenuebersicht.html")
 open(os.path.join(ZIEL,"sitemap.xml"),"w",encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"<url><loc>https://bimundcad.de/{p}</loc></url>\n" for p in seiten)+"</urlset>\n")
 open(os.path.join(ZIEL,"robots.txt"),"w",encoding="utf-8").write("User-agent: *\nAllow: /\nSitemap: https://bimundcad.de/sitemap.xml\n")
 open(os.path.join(ZIEL,"google966658cb8f6c18d9.html"),"w",encoding="utf-8").write("google-site-verification: google966658cb8f6c18d9.html")

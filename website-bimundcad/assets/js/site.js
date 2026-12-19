@@ -291,8 +291,10 @@
       unterlagen: ['Datenblatt', 'Maßzeichnung', 'STEP / DWG', 'Merkmalliste / AIA', 'Bürostandard', 'Revit-Version'] },
     plugin: { name: 'Revit-Plugin', umfang: ['Nummerieren', 'Excel-Abgleich', 'Räume / OKS', 'Prüfroutine', 'Pläne / Ansichten', 'Eigener Ablauf'],
       unterlagen: ['Bildschirmvideo', 'Beispielmodell', 'Excel-Liste', 'Bürostandard', 'Revit-Version'] },
-    entw: { name: 'Entwässerungsgesuch', umfang: ['Einfamilienhaus', 'Mehrfamilienhaus', 'Gewerbe', 'Überflutungsnachweis', 'Versickerung / Rückhaltung', 'Einreichung durch BIM und CAD', 'Express'],
+    entw: { name: 'Entwässerungsgesuch', umfang: ['Paket 1: Einfamilienhaus', 'Paket 2: mit Versickerung', 'Paket 3: Mehrfamilienhaus', 'Gewerbe', 'Überflutungsnachweis', 'Einreichung durch BIM und CAD', 'Express'],
       unterlagen: ['Grundrisse', 'Schnitte', 'Lageplan', 'Bodengutachten', 'Formulare der Kommune'] },
+    lueft: { name: 'Lüftungskonzept', umfang: ['Paket 1: Konzept', 'Paket 2: Konzept und Auslegung', 'Paket 3: Mehrfamilienhaus', 'Neubau', 'Sanierung', 'Heizlast dazu', 'Express'],
+      unterlagen: ['Grundrisse mit Raumnutzung', 'Schnitt', 'Baujahr / Sanierungsstand', 'Messwert Luftdichtheit', 'Gerätewunsch'] },
     sonst: { name: 'Berechnung / Zeichnung', umfang: ['Heizlast DIN EN 12831', 'Rohrnetz', 'Luftmengen', 'TGA-Zeichnungen nach Vorlage'],
       unterlagen: ['Pläne (PDF)', 'DWG / IFC', 'Vorlagen / Plankopf', 'Bauteilaufbauten'] }
   };
@@ -337,7 +339,7 @@
     var ok = function () { kopie.textContent = 'Kopiert'; setTimeout(function () { kopie.textContent = 'Text kopieren'; }, 1800); };
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () {}); 
   });
-  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', bauteile: 'bauteile', plugin: 'plugin', entw: 'entw', sonst: 'sonst' };
+  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', bauteile: 'bauteile', plugin: 'plugin', entw: 'entw', lueft: 'lueft', sonst: 'sonst' };
   if (m[h]) { var r = f.querySelector('input[name=leistung][value=' + m[h] + ']'); if (r) r.checked = true; }
   haken(); neu();
 })();

@@ -31,7 +31,7 @@
 <a class="kopf-anfrage" href="kontakt.html">Anfragen</a>
 <input type="checkbox" id="menue-schalter" class="vh" aria-label="Menü öffnen">
 <label for="menue-schalter" class="menue-knopf" aria-hidden="true"><i></i></label>
-<nav class="menue" aria-label="Hauptmenü"><ul><li><a href="tga-planung.html">TGA-Planung</a></li><li><a href="bim-datenarbeit.html">BIM-Daten</a></li><li><a href="bim-bauteile.html">Bauteile</a></li><li><a href="revit-plugins.html">Revit-Plugins</a></li><li><a href="entwaesserungsgesuche.html">Entwässerung</a></li><li><a href="planungsbueros.html">Zusammenarbeit</a></li><li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li></ul></nav>
+<nav class="menue" aria-label="Hauptmenü"><ul><li><a href="tga-planung.html">TGA-Planung</a></li><li><a href="bim-datenarbeit.html">BIM-Daten</a></li><li><a href="bim-bauteile.html">Bauteile</a></li><li><a href="revit-plugins.html">Revit-Plugins</a></li><li><a href="entwaesserungsgesuche.html">Entwässerung</a></li><li><a href="lueftungskonzept.html">Lüftung</a></li><li><a href="planungsbueros.html">Zusammenarbeit</a></li><li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li></ul></nav>
 </div></header>
 <main id="inhalt">
 <section class="held klein"><div class="wrap held-raster"><div><span class="eyebrow">Kontakt</span><h1>Projekt anfragen</h1><p>Unterlagen schicken oder kurz anrufen. Sie bekommen Preis und Liefertermin.</p></div></div>
@@ -40,7 +40,7 @@
 <dl class="spez gross"><div><dt>E-Mail</dt><dd><a href="mailto:info@bimundcad.de?subject=Projektanfrage">info@bimundcad.de</a><small>Pläne und Modelle als Anhang oder Download-Link.</small></dd></div><div><dt>Telefon</dt><dd><a href="tel:+4915252190276">01525 2190276</a><small>Wenn ich nicht rangehe, rufe ich zurück.</small></dd></div><div><dt>Post</dt><dd>Hasenpfad 63, 42929 Wermelskirchen</dd></div></dl></div></section>
 <section class="grau"><div class="wrap"><div class="blattkopf ohne-lead"><div class="bk-zeile mono"><span class="bk-nr">02</span><span>Für ein schnelles Angebot</span><i class="bk-tick l"></i><i class="bk-tick r"></i></div>
 <div class="bk-titel"><h2>Was ich von Ihnen brauche</h2></div></div>
-<dl class="spez"><div><dt>TGA-Planung</dt><dd>Pläne, gewünschte Leistungsphasen, Terminrahmen.</dd></div><div><dt>BIM-Datenarbeit</dt><dd>Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl.</dd></div><div><dt>BIM-Bauteile</dt><dd>Datenblatt oder Maßzeichnung, Merkmalliste, Revit-Version.</dd></div><div><dt>Revit-Plugins</dt><dd>Welcher Schritt, wie oft, wie lange heute. Gern als Bildschirmvideo.</dd></div><div><dt>Entwässerung</dt><dd>Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin.</dd></div></dl>
+<dl class="spez"><div><dt>TGA-Planung</dt><dd>Pläne, gewünschte Leistungsphasen, Terminrahmen.</dd></div><div><dt>BIM-Datenarbeit</dt><dd>Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl.</dd></div><div><dt>BIM-Bauteile</dt><dd>Datenblatt oder Maßzeichnung, Merkmalliste, Revit-Version.</dd></div><div><dt>Revit-Plugins</dt><dd>Welcher Schritt, wie oft, wie lange heute. Gern als Bildschirmvideo.</dd></div><div><dt>Entwässerung</dt><dd>Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin.</dd></div><div><dt>Lüftungskonzept</dt><dd>Grundrisse mit Raumnutzung, Schnitt, Ort, Neubau oder Sanierung (was wird getauscht).</dd></div></dl>
 </div></section>
 <section class="nur-js" id="anfragebogen"><div class="wrap"><div class="blattkopf"><div class="bk-zeile mono"><span class="bk-nr">03</span><span>Anfragebogen</span><i class="bk-tick l"></i><i class="bk-tick r"></i></div>
 <div class="bk-titel"><h2>Anfrage zusammenstellen</h2><p class="lead">Ausfüllen, was Sie wissen. Daraus entsteht eine fertige E-Mail in Ihrem Mailprogramm. Diese Seite speichert und sendet nichts.</p></div></div>
@@ -51,6 +51,7 @@
 <label><input type="radio" name="leistung" value="bauteile"><span>BIM-Bauteile</span></label>
 <label><input type="radio" name="leistung" value="plugin"><span>Revit-Plugin</span></label>
 <label><input type="radio" name="leistung" value="entw"><span>Entwässerungsgesuch</span></label>
+<label><input type="radio" name="leistung" value="lueft"><span>Lüftungskonzept</span></label>
 <label><input type="radio" name="leistung" value="sonst"><span>Berechnung / Zeichnung</span></label>
 </div></fieldset>
 <div class="b-zeile b-felder">
@@ -77,12 +78,12 @@
 <div class="schriftfeld">
 <div><a class="logo" href="index.html"><svg viewBox="0 0 176 32" role="img" aria-label="BIM und CAD"><rect x=".75" y=".75" width="30.5" height="30.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
 <path d="M7 22h8a3 3 0 0 0 3-3v-7" stroke="#e5484d" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M14 9h8a3 3 0 0 1 3 3v8" stroke="#3d7bf0" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-<text x="42" y="22.5" font-family="Inter Tight,Inter,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" fill="currentColor" letter-spacing="-.4">BIM <tspan font-weight="400" fill-opacity=".55">und</tspan> CAD</text></svg></a><p>TGA-Planung, BIM-Datenarbeit, Revit-Familien und Entwässerungsgesuche. Moritz Eisbach, Wermelskirchen.</p></div>
-<div><p class="fk">Leistungen</p><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="bim-bauteile.html">BIM-Bauteile</a><a href="revit-plugins.html">Revit-Plugins</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="planungsbueros.html">Zusammenarbeit</a><a href="fachartikel.html">Fachartikel</a></div>
+<text x="42" y="22.5" font-family="Inter Tight,Inter,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" fill="currentColor" letter-spacing="-.4">BIM <tspan font-weight="400" fill-opacity=".55">und</tspan> CAD</text></svg></a><p>TGA-Planung, BIM-Datenarbeit, Revit-Familien, Entwässerungsgesuche und Lüftungskonzepte. Moritz Eisbach, Wermelskirchen.</p></div>
+<div><p class="fk">Leistungen</p><a href="tga-planung.html">TGA-Planung</a><a href="bim-datenarbeit.html">BIM-Datenarbeit</a><a href="bim-bauteile.html">BIM-Bauteile</a><a href="revit-plugins.html">Revit-Plugins</a><a href="entwaesserungsgesuche.html">Entwässerungsgesuche</a><a href="lueftungskonzept.html">Lüftungskonzept</a><a href="planungsbueros.html">Zusammenarbeit</a><a href="fachartikel.html">Fachartikel</a></div>
 <div><p class="fk">Kontakt</p><a href="tel:+4915252190276">01525 2190276</a><a href="mailto:info@bimundcad.de">info@bimundcad.de</a><a href="kontakt.html">Projekt anfragen</a></div>
 <div><p class="fk">Büro</p><p>Hasenpfad 63<br>42929 Wermelskirchen</p></div>
 </div>
-<div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="datenschutz.html#cookies" class="rechtlink">Keine Cookies, kein Tracking</a></nav></div>
+<div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="seitenuebersicht.html" class="rechtlink">Seitenübersicht</a><a href="datenschutz.html#cookies" class="rechtlink">Keine Cookies, kein Tracking</a></nav></div>
 </div></footer>
 <script src="assets/js/site.js?v=9" defer></script>
 </body>

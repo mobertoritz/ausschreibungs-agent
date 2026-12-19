@@ -373,6 +373,15 @@ a:hover .zeich .fliess,.zeich.immer .fliess{opacity:1}
 .preise th{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--grau);font-weight:500;border-bottom-color:var(--tusche)}
 .preise td:last-child{font-weight:600;color:var(--tusche);text-align:right;font-family:var(--titel);font-size:1.1rem;white-space:nowrap}
 .preise th:last-child{text-align:right}
+/* Festpreis-Pakete (Entwässerung, Lüftungskonzept) */
+.pakettab td{vertical-align:top;font-size:.95rem}
+.pakettab td:first-child{width:34%;padding-left:14px;border-left:3px solid var(--f)}
+.pakettab td:first-child b{display:block;font-family:var(--titel);font-size:1.08rem}
+.pakettab td:first-child small{display:block;color:var(--grau);font-size:.85rem;margin-top:3px}
+.pk-nr{display:block;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--grau);margin-bottom:4px}
+.pakettab td:nth-child(2){color:var(--text);padding-right:20px}
+.pakete-unten{margin-top:38px}
+@media(max-width:700px){.pakettab tr:first-child{display:none}.pakettab tr{display:block;border-bottom:1px solid var(--strich);padding:12px 0}.pakettab td{display:block;border:0;padding:4px 0 4px 14px}.pakettab td:first-child{width:auto;border-left:3px solid var(--f)}.pakettab td:last-child{text-align:left}}
 .klein-grau{font-size:.86rem;color:var(--grau)}
 .hinweis{border-left:2px solid var(--vl);background:var(--weiss);padding:16px 20px;margin-top:18px}
 .chips{list-style:none;padding:0;margin:16px 0 0;display:flex;gap:8px;flex-wrap:wrap}
@@ -691,3 +700,92 @@ section.artikel{padding:88px 0 110px}
 .rv-btn.haupt{background:#0f8f80;border-color:#0f8f80;color:#fff}
 .rv-btn:hover{filter:brightness(.95)}
 @media(max-width:760px){.rv-koerper{grid-template-columns:1fr;min-height:0}.rv-ansicht{border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}.rv-spalten{grid-template-columns:1fr}.rv-vorschau svg{min-height:90px;max-height:130px}.rv-dialog{position:fixed;z-index:50;align-items:flex-end;padding:0}.rv-fenster{max-height:92vh;overflow:auto}}
+/* ---------- Animierte Kopfbilder (Lüftungskonzept, Entwässerung) · scripts/website/bimundcad_anim.py, assets/js/*-anim.js ---------- */
+.anim-fig .fenster{box-shadow:none}
+.held .grafik.anim-fig svg,.anim-fig svg{border:0;box-shadow:none;background:none;width:100%;height:auto;display:block}
+.anim-zeich .grund{fill:#0b1626}
+.anim-zeich .z,.anim-zeich .spur,.anim-zeich .fl,.anim-zeich .rse,.anim-zeich .ventil path,.anim-zeich .tropfen,.anim-zeich .sicker{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.anim-zeich .w{stroke:#9fb4cc;stroke-width:3}
+.anim-zeich .w2{stroke:#9fb4cc;stroke-width:1.6}
+.anim-zeich .keller{fill:#132238}
+.anim-zeich .t{font-family:var(--mono);font-size:11px;fill:#5a7593;letter-spacing:.06em}
+.anim-zeich .t.hell,.anim-zeich .alw{fill:#9fb4cc}
+/* Leitungswege und laufende Teilchen */
+.anim-zeich .spur{stroke-width:2;opacity:.22}
+.anim-zeich .fl{stroke-width:2.6;stroke-dasharray:4 12;animation:anim-fl .4s linear infinite}
+.anim-zeich .zl{stroke:var(--luft)}
+.anim-zeich .us{stroke:#9fb4cc}
+.anim-zeich .al.spur,.anim-zeich .al.fl{stroke:var(--gas)}
+.anim-zeich .rw{stroke:var(--luft)}
+.anim-zeich .sw{stroke:#c8894a}
+@keyframes anim-fl{to{stroke-dashoffset:-16}}
+/* Lüftung */
+.anim-zeich .ald{fill:#0b1626;stroke:var(--luft);stroke-width:1.6}
+.anim-zeich .ventil path{stroke:var(--gas);stroke-width:2}
+.anim-zeich .ventil{animation:anim-dreh 1.4s linear infinite}
+@keyframes anim-dreh{to{transform:rotate(360deg)}}
+/* Leiste mit Stufen bzw. Schritten */
+.anim-leiste{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.08)}
+.anim-wahl{position:relative;display:grid;gap:1px;padding:10px 12px 12px;border-right:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:.66rem;color:#5a7593;letter-spacing:.03em;transition:color .3s,background .3s;-webkit-tap-highlight-color:transparent}
+.anim-wahl:last-child{border-right:0}
+.anim-wahl b{color:#9fb4cc;font-weight:600;font-size:.74rem}
+.anim-wahl em{font-style:normal}
+.anim-wahl strong{color:#c6d0de;font-weight:500;font-size:.74rem}
+.anim-wahl i{position:absolute;left:12px;right:12px;bottom:6px;height:2px;background:#1d3350}
+.anim-wahl i:after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:#4d6a8c;transition:background .3s}
+.anim-wahl.an{background:#102038;color:#9fb4cc}
+.anim-wahl.an b,.anim-wahl.an strong{color:var(--cyan)}
+.anim-wahl.an i:after{background:var(--cyan)}
+.anim-wahl:before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:transparent;transition:background .3s}
+.anim-wahl.an:before{background:var(--cyan)}
+.anim-wahl[role=button]{cursor:pointer}
+.anim-wahl[role=button]:hover b{color:#fff}
+.anim-wahl[role=button]:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+.anim-text{margin:0;padding:10px 12px;border-top:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:.7rem!important;line-height:1.5;color:#9fb4cc!important;max-width:none!important;min-height:3.4em}
+.anim-text span{color:var(--cyan)}
+.anim-text sub{font-size:.75em}
+/* Entwässerung: was in welchem Schritt passiert */
+.anim-zeich .rse{stroke:#ff6b6f;stroke-width:1.2;stroke-dasharray:6 5;opacity:.55;transition:opacity .4s,stroke-width .4s}
+.anim-zeich .rse-t{fill:#ff6b6f;opacity:.7}
+.anim-zeich .tropfen{stroke:var(--luft);stroke-width:1.6;animation:anim-regen .9s linear infinite;animation-delay:var(--d)}
+@keyframes anim-regen{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(-8px,22px);opacity:0}}
+.anim-zeich .regen,.anim-zeich .sicker-g,.anim-zeich .fl,.anim-zeich .gl-voll{transition:opacity .6s}
+.anim-zeich .rigole{fill:url(#anim-kies);stroke:var(--luft);stroke-width:1.4;stroke-dasharray:4 3}
+.anim-zeich .rig-wasser,.anim-zeich .ks-wasser{transform-box:fill-box;transform-origin:50% 100%}
+.anim-zeich .rig-wasser{fill:var(--rl);opacity:.5;transform:scaleY(.12);transition:transform 4s cubic-bezier(.4,0,.3,1)}
+.anim-zeich .ks-wasser{fill:#c8894a;opacity:.45;transform:scaleY(.06);transition:transform 2.6s cubic-bezier(.4,0,.3,1)}
+.anim-zeich .kanal-wasser{fill:#c8894a;opacity:.45;transition:transform 2.6s cubic-bezier(.4,0,.3,1)}
+.anim-zeich .gl-voll{fill:#c8894a;opacity:0}
+.anim-zeich .sicker{stroke:var(--luft);stroke-width:1.4;animation:anim-sickern 1.4s linear infinite;animation-delay:var(--d)}
+@keyframes anim-sickern{0%{transform:translateY(-4px);opacity:0}30%{opacity:.9}100%{transform:translateY(10px);opacity:0}}
+.anim-entw .regen,.anim-entw .sicker-g,.anim-entw .fl.rw{opacity:0}
+.anim-entw[data-phase=regen] .regen,.anim-entw[data-phase=regen] .fl.rw{opacity:1}
+.anim-entw[data-phase=regen] .rig-wasser{transform:scaleY(1)}
+.anim-entw[data-phase=sickern] .sicker-g{opacity:1}
+.anim-entw[data-phase=sickern] .rig-wasser{transform:scaleY(.12);transition-duration:4.5s}
+.anim-entw .fl.sw{opacity:.75}
+.anim-entw[data-phase=sw] .fl.sw{opacity:1;stroke-width:3.2}
+.anim-entw[data-phase=sw] .spur.sw{opacity:.4}
+.anim-entw[data-phase=rueckstau] .fl.gl{opacity:0}
+.anim-entw[data-phase=rueckstau] .gl-voll{opacity:.45}
+.anim-entw[data-phase=rueckstau] .ks-wasser{transform:scaleY(1)}
+.anim-entw[data-phase=rueckstau] .kanal-wasser{transform:translateY(-42px)}
+.anim-entw[data-phase=rueckstau] .rse{opacity:1;stroke-width:1.8}
+/* Mit JavaScript: Linien zeichnen sich einmal, Bewegung nur solange sichtbar */
+.anim-bereit .anim-zeich .z{stroke-dasharray:1;stroke-dashoffset:1}
+.anim-bereit.gezeichnet .anim-zeich .z{stroke-dashoffset:0;transition:stroke-dashoffset 1.5s cubic-bezier(.6,.05,.2,1)}
+.anim-bereit .fluesse,.anim-bereit.anim-entw .anim-zeich .fl,.anim-bereit .ventil{transition:opacity .6s}
+.anim-bereit:not(.gezeichnet) .fluesse,.anim-bereit:not(.gezeichnet) .ventil{opacity:0}
+.anim-bereit:not(.laeuft) .anim-zeich *{animation-play-state:paused}
+.anim-js .anim-zeich .fl,.anim-js .anim-zeich .ventil{animation:none}
+@media(max-width:600px){
+ .anim-zeich .t{font-size:13.5px}
+ .anim-wahl{padding:8px 6px 11px;font-size:.56rem}
+ .anim-wahl i{left:7px;right:7px}
+ .anim-wahl b,.anim-wahl strong{font-size:.68rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .anim-zeich .fl,.anim-zeich .ventil,.anim-zeich .tropfen,.anim-zeich .sicker{animation:none!important}
+ .anim-zeich .tropfen{opacity:.8}
+ .anim-zeich .sicker{opacity:.9}
+}
