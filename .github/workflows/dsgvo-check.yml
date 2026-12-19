@@ -18,3 +18,10 @@ jobs:
         run: python3 scripts/website/dsgvo-check.py https://www.heizlast-profi.de/ https://bimundcad.de/ https://auftragsmanager.eisbach-moritz.workers.dev/
       - name: Kunden-Link-Seite (Kopfzeilen, ungültiger Schlüssel)
         run: curl -sS -D - -o /dev/null --max-time 20 https://auftragsmanager.eisbach-moritz.workers.dev/k/abcdefghijklmnopqrstuv || true
+      - name: Vorlage Stadtseite und Rechner (vorübergehend)
+        run: |
+          for p in heizlastberechnung-koeln.html heizlast-rechner.html energieausweis.html blog.html; do
+            echo "######## $p"; curl -sS --max-time 20 "https://www.heizlast-profi.de/$p" -o /tmp/s.html
+            grep -nE "leaflet|L\.map|tileLayer|openstreetmap|attribution|<footer|</footer>|impressum|datenschutz|cookies\.js|<form|formspree|mailto" /tmp/s.html | cut -c1-400 | head -40
+            echo "-- footer:"; sed -n '/<footer/,/<\/footer>/p' /tmp/s.html | cut -c1-600 | head -30
+          done
