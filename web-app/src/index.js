@@ -7,6 +7,7 @@
 // =====================================================================
 
 import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
+import { trefferAufdecken, mailsBehalten } from "./treffer-geheim.js";
 import { SHK_SCHEMA, shkApi } from "./shk.js";
 import { connect } from "cloudflare:sockets";
 import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, eingerichtetePostfaecher } from "./anfragen.js";
@@ -496,8 +497,13 @@ async function trefferHolen(env) {
   }
   const r = await fetch(url, { headers: kopf });
   if (!r.ok) throw new Error(`Trefferdatei nicht erreichbar (HTTP ${r.status})`);
-  const liste = (await r.json()).treffer || [];
-  const vorhanden = new Set((await env.DB.prepare("SELECT id FROM treffer").all()).results.map((x) => x.id));
+  // Kontakt-Mails stehen nicht mehr offen im (öffentlichen) Repo: entschlüsseln (src/treffer-geheim.js),
+  // und wo keine mitkommen, die schon gespeicherten behalten
+  const alt = new Map((await env.DB.prepare("SELECT id, daten FROM treffer").all()).results
+    .map((x) => { try { return [x.id, JSON.parse(x.daten)]; } catch (e) { return [x.id, null]; } }));
+  const liste = [];
+  for (const t of (await r.json()).treffer || []) liste.push(mailsBehalten(await trefferAufdecken(t, env.TREFFER_SCHLUESSEL), alt.get(t.id)));
+  const vorhanden = new Set(alt.keys());
   const kiBisher = await kiNotenBisher(env);
   const stmts = [];
   let neu = 0;

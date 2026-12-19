@@ -3,8 +3,8 @@
   var d = document, w = window;
   var ruhig = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Einblenden beim Scrollen
-  var ziele = d.querySelectorAll('.blattkopf, .index li, .projekt > div, .spez > div, .spalte, .ablauf li, .grafik, .person > div, .cta h2, .cta p, .cta .grossmail, .preise, .punkte, .zeich');
+  // Beim Scrollen: nur Bemaßungslinien und Strichzeichnungen zeichnen sich, Text steht sofort da
+  var ziele = d.querySelectorAll('.blattkopf, .zeich');
   if ('IntersectionObserver' in w) {
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
