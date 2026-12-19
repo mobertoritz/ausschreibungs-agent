@@ -18,3 +18,9 @@ jobs:
         run: python3 scripts/website/dsgvo-check.py https://www.heizlast-profi.de/ https://bimundcad.de/ https://auftragsmanager.eisbach-moritz.workers.dev/
       - name: Kunden-Link-Seite (Kopfzeilen, ungültiger Schlüssel)
         run: curl -sS -D - -o /dev/null --max-time 20 https://auftragsmanager.eisbach-moritz.workers.dev/k/abcdefghijklmnopqrstuv || true
+      - name: Probe Stadtseite (Karte erst nach Klick?)
+        run: |
+          mkdir -p /tmp/a /tmp/z /tmp/r
+          curl -sS --max-time 20 https://www.heizlast-profi.de/heizlastberechnung-koeln.html -o /tmp/a/heizlastberechnung-koeln.html
+          python3 scripts/website/heizlast-datenschutz.py /tmp/a /tmp/z /tmp/r
+          grep -c "karteLaden" /tmp/z/heizlastberechnung-koeln.html /tmp/a/heizlastberechnung-koeln.html || true

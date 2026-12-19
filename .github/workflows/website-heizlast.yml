@@ -10,7 +10,7 @@ name: heizlast-profi.de hochladen
 on:
   push:
     branches: [main]
-    paths: ['website-heizlast/**', '.github/workflows/website-heizlast.yml']
+    paths: ['website-heizlast/**', '.github/workflows/website-heizlast.yml', 'scripts/website/heizlast-datenschutz.py', 'scripts/website/heizlast-ratgeber-links.py']
   workflow_dispatch:
 
 concurrency: website-heizlast
