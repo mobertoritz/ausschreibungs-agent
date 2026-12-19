@@ -19,12 +19,14 @@
 // =====================================================================
 import { euro, datumDE, summe } from "./beleg-pdf.js";
 import { anfrageSenden, postfachEingerichtet, postfachSenden, mailAnMo, regelnLaden, signaturText } from "./anfragen.js";
-import { vorgaengeApi, laden as vorgangLaden, speichern as vorgangSpeichern, belegEinstellungen, zusage, anrede, pdfVon, dateiName } from "./vorgaenge.js";
+import { vorgaengeApi, laden as vorgangLaden, speichern as vorgangSpeichern, belegEinstellungen, zusage, anrede, pdfVon, dateiName, abschlaegeGueltig } from "./vorgaenge.js";
 import { heizlastZuVorgang, heizlastFuerVorgang } from "./verknuepfung.js";
 import { nachfassenListe, nachfassenEntwurf } from "./nachfassen.js";
 import { linkFuer, uploadAbsatz } from "./kundenlink.js";
 import { mailIdMerken } from "./agent.js";
 import { NutzerFehler } from "./fehler.js";
+import { unterlagenOffen, erinnerungEntwurf, erinnerungMerken } from "./unterlagen.js";
+import { fristAbgelaufen, dsgvoLoeschen, FRIST_JAHRE } from "./datenschutz.js";
 
 export const AUTOPILOT_STANDARD = {
   angebot_auto: true,     // zu neuen passenden Anfragen gleich einen Angebots-Entwurf anlegen
@@ -254,7 +256,7 @@ export async function autopilotMorgen(env, verbinde) {
 // ---------------------------------------------------------------------
 //  Liste der Freigaben
 // ---------------------------------------------------------------------
-const PRIO = { zusage: 1, bestaetigung: 2, rechnung: 2, erinnerung: 3, anfrage_angebot: 4, heizlast: 5, anfrage: 6, angebot: 7, nachfassen: 8, bewertung: 9 };
+const PRIO = { zusage: 1, bestaetigung: 2, rechnung: 2, erinnerung: 3, anfrage_angebot: 4, heizlast: 5, anfrage: 6, angebot: 7, unterlagen: 7, nachfassen: 8, bewertung: 9, loeschfrist: 10 };
 
 async function signatur(env, marke) { return signaturText(env, await regelnLaden(env, marke === "bim" ? "bim" : "heizlast")); }
 
@@ -361,7 +363,8 @@ export async function freigabenListe(env) {
     // Rechnung: Entwurf liegt bereit (nach Lieferung) oder festgeschrieben, aber noch nicht gesendet
     const r = v.rechnung || {};
     if ((r.positionen || []).length && !r.gesendet_am && ["Beauftragt", "Rechnung gestellt", "Angebot gesendet", "Angebot in Arbeit"].includes(v.status)) {
-      const betrag = summe(r.positionen);
+      // Entwurf einer Schlussrechnung: Abschläge werden beim Festschreiben abgezogen
+      const betrag = summe(r.positionen) - (r.festgeschrieben ? 0 : abschlaegeGueltig(r).reduce((s, a) => s + summe(a.positionen), 0));
       const fehlt = r.festgeschrieben ? [] : fehltFuerRechnung(e, v);
       if (!mailOk(v.kunde.mail)) fehlt.push("Mail-Adresse des Kunden");
       if (!betrag) fehlt.push("Betrag");
@@ -407,6 +410,17 @@ export async function freigabenListe(env) {
       mail: { an: m.an, betreff: m.betreff, text: m.text, anhang: [`Angebot ${x.nummer}.pdf`] },
       aktionen: [["senden", "Freigeben und senden", 1], ["zusage", "Hat zugesagt"], ["absage", "Hat abgesagt"], ["spaeter", "Später"]] });
   }
+  // Fehlende Unterlagen: nach der Rückfrage nachhaken, wenn der Kunde nichts geschickt hat (src/unterlagen.js)
+  for (const x of await unterlagenOffen(env).catch(() => [])) {
+    const m = await erinnerungEntwurf(env, x).catch(() => null);
+    if (!m) continue;
+    dazu({ id: `unterlagen:${x.anfrage_id}:${x.schon}`, art: "unterlagen", marke: x.postfach, anfrage_id: x.anfrage_id, heizlast_id: x.projekt_id || "",
+      kunde: x.name || x.an, postfach_ok: pf[x.postfach], titel: x.schon ? "Noch einmal an Unterlagen erinnern" : "Fehlende Unterlagen nachfordern",
+      text: `Seit ${x.seit_tage} Tagen keine Antwort auf die Rückfrage${x.schon ? `, schon ${x.schon}× erinnert` : ""}. Es fehlt noch: ${x.fehlt.join("; ")}.`,
+      folge: "Schickt der Kunde etwas, verschwindet dieser Schritt von selbst. Höchstens zwei Erinnerungen.",
+      mail: { an: m.an, betreff: m.betreff, text: m.text, anhang: [] },
+      aktionen: [["senden", "Freigeben und senden", 1], ["nie", "Nicht mehr erinnern"], ["oeffnen", "Anfrage öffnen"], ["spaeter", "Später"]] });
+  }
   if (nf.bewertung_link) for (const x of nf.bewertungen) {
     const m = await nachfassenEntwurf(env, { art: "bewertung", id: x.vorgang_id }).catch(() => null);
     if (!m) continue;
@@ -414,6 +428,12 @@ export async function freigabenListe(env) {
       titel: "Um Bewertung bitten", text: `Rechnung ${x.nummer} ist bezahlt. Jetzt ist der beste Moment für eine Bewertung.`,
       mail: { an: m.an, betreff: m.betreff, text: m.text, anhang: [] }, aktionen: [["senden", "Freigeben und senden", 1], ["nie", "Nicht fragen"], ["spaeter", "Später"]] });
   }
+  // Speicherfrist (DSGVO): alte Anfragen ohne Auftrag als Löschvorschlag, gelöscht wird nur auf Klick
+  const alt = await fristAbgelaufen(env).catch(() => []);
+  if (alt.length) dazu({ id: `loeschfrist:${alt.length}:${alt[alt.length - 1].id}`, art: "loeschfrist", kunde: `${alt.length} Anfrage${alt.length > 1 ? "n" : ""}`,
+    titel: "Alte Anfragen löschen (Speicherfrist)", text: `${alt.length} Anfrage${alt.length > 1 ? "n" : ""} ohne Auftrag ${alt.length > 1 ? "sind" : "ist"} älter als ${FRIST_JAHRE} Jahre, z. B. ${alt.slice(0, 3).map((a) => a.von_name || a.von_mail).filter(Boolean).join(", ")}.`,
+    folge: "Personendaten nur so lange speichern, wie sie gebraucht werden (DSGVO). Anfragen mit Auftrag bleiben.",
+    aktionen: [["loeschen", "Endgültig löschen", 1], ["liste", "Liste ansehen"], ["spaeter", "Später"]] });
   schritte.sort((a, b) => a.prio - b.prio);
   return { schritte, einstellungen: E, standard: AUTOPILOT_STANDARD, postfaecher: pf, pausiert: Object.values(pause).filter((d) => d > heute).length };
 }
@@ -452,6 +472,15 @@ async function ausfuehren(env, verbinde, body) {
   const art = id.split(":")[0];
   const ref = String(body.anfrage_id || ""), vid = String(body.vorgang_id || "");
   const mail = { an: String(body.an || "").trim(), betreff: String(body.betreff || ""), text: String(body.text || "") };
+  if (art === "loeschfrist" && aktion === "loeschen") {
+    const alt = await fristAbgelaufen(env);
+    const r = await dsgvoLoeschen(env, { auswahl: alt.map((a) => ({ tabelle: "anfragen", id: a.id })), bestaetigt: true, grund: "frist" });
+    return { ok: true, meldung: `${r.geloescht} alte Anfragen gelöscht${r.gesperrt ? `, ${r.gesperrt} gesperrt` : ""}.` };
+  }
+  if (art === "unterlagen" && aktion === "nie") {
+    await erinnerungMerken(env, ref, { aus: true });
+    return { ok: true, meldung: "Für diese Anfrage kommt keine Erinnerung mehr." };
+  }
   if (aktion === "spaeter" || aktion === "nie") {
     const p = await pausen(env);
     const bis = new Date(Date.now() + (aktion === "nie" ? 3650 : PAUSE_TAGE) * 864e5).toISOString().slice(0, 10);
@@ -547,6 +576,16 @@ async function ausfuehren(env, verbinde, body) {
   if (art === "nachfassen") {
     const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "angebot", zweck: "nachfassen", ...mail });
     return { ok: true, meldung: `Nachfrage an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.` };
+  }
+  if (art === "unterlagen") {
+    const a = await env.DB.prepare("SELECT * FROM anfragen WHERE id=?").bind(ref).first();
+    if (!a) throw new NutzerFehler("Anfrage nicht gefunden.", 404);
+    const r = await postfachSenden(env, verbinde, a.postfach === "bim" ? "bim" : "heizlast", { ...mail, antwortAuf: a.antwort_id || a.message_id || "" });
+    if (r.message_id) await mailIdMerken(env, r.message_id, a.projekt_id || "").catch(() => {});
+    const e = await erinnerungMerken(env, a.id);
+    await env.DB.prepare(`UPDATE anfragen SET verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
+      .bind(JSON.stringify([zeitDE(), `${e.n}. Erinnerung an fehlende Unterlagen gesendet an ${mail.an}`]), jetzt(), a.id).run();
+    return { ok: true, meldung: `Erinnerung an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.` };
   }
   if (art === "bewertung") {
     await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "rechnung", zweck: "bewertung", ...mail });
