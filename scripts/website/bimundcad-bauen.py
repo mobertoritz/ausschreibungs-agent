@@ -289,9 +289,9 @@ def spez(zeilen, gross=False): return f'<dl class="spez{" gross" if gross else "
 def ablauf(items): return '<ol class="ablauf">' + "".join(f"<li><b>{a}</b><span>{b}</span></li>" for a,b in items) + "</ol>"
 
 def festpreis_pakete(pakete):
-    return '<div class="vier drei-sp pakete">' + "".join(
-        f'<div class="spalte" style="--f:{f}"><div class="sp-kopf"><i></i>{k}</div><h3>{n}</h3><p class="sp-preis">{f"{pr:,}".replace(",", ".")} €<small>Festpreis</small></p><p class="sp-bed">{t}</p>{punkte(pp)}</div>'
-        for f,k,n,pr,t,pp in pakete) + '</div>'
+    # Tabelle statt Karten: Paket, was drin ist, Festpreis. Auf dem Handy untereinander.
+    zeilen = "".join(f'<tr style="--f:{f}"><td><span class="pk-nr">{k}</span><b>{n}</b><small>{t}</small></td><td>{", ".join(pp)}</td><td>{f"{pr:,}".replace(",", ".")} €</td></tr>' for f,k,n,pr,t,pp in pakete)
+    return f'<table class="preise pakettab"><tr><th>Paket</th><th>Enthalten</th><th>Festpreis</th></tr>{zeilen}</table>'
 
 KONDITIONEN = [
  ("Standards","Ihre Vorlagen, Layer, Familien und Benennungen."),
@@ -538,7 +538,7 @@ seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM
       "Bemessung, Pläne und Nachweise für die Grundstücksentwässerung. Für Architekturbüros, Bauträger und Bauherren.",
       rechts=kopfbild("ANIM_ENTWAESSERUNG", entwaesserung_grafik()), knoepfe='<a class="knopf" href="kontakt.html?l=entw#anfragebogen">Paket anfragen</a><a class="knopf zweit" href="mailto:info@bimundcad.de?subject=Anfrage%20Entw%C3%A4sserungsgesuch">Pläne schicken</a>',
       felder=[("Blatt","Entwässerung"),("Norm","DIN 1986-100"),("Bearbeitung","5 Werktage"),("Festpreis","ab 750 €")]) +
- f'''<section><div class="wrap">{blattkopf("01","Festpreise","Drei Pakete. <em>Ein Preis.</em>","Sie wählen das Paket, ich halte den Preis. Was dazukommen kann, steht darunter.")}
+ f'''<section><div class="wrap">{blattkopf("01","Preise","Festpreis nach Paket","Sie wählen das Paket, der Preis gilt. Zusätze stehen darunter.")}
 {festpreis_pakete(ENTW_PAKETE)}
 <div class="zwei pakete-unten"><div><table class="preise"><tr><th>Zusatz</th><th>Preis</th></tr>{"".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a,b in ENTW_ZUSATZ)}</table></div>
 <div><p class="klein-grau">Festpreis bei vollständigen Unterlagen, inklusive einer Runde Änderungen aus der Prüfung der Kommune. Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</p>
@@ -552,51 +552,7 @@ seite("entwaesserungsgesuche.html", "Entwässerungsgesuch erstellen lassen | BIM
 <div class="knopfreihe"><a class="knopf" href="kontakt.html?l=entw#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="assets/muster-entwaesserungsantrag.pdf" target="_blank" rel="noopener">Muster ansehen (PDF)</a></div></div></section>
 <section class="grau"><div class="wrap">{blattkopf("04","Fragen","Kurz beantwortet.")}
 {spez([(l, f"<b>{q}</b><small>{a}</small>") for l, (q, a) in zip(ENTW_FAQ_LABEL, ENTW_FAQ)])}</div></section>''' +
- cta("Antrag fällig?", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen das passende Paket mit Termin.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"), daten=[ENTW_SERVICE_LD, ENTW_FAQ_LD], js=anim_js("entwaesserung-anim.js"))
-
-# ================= LÜFTUNGSKONZEPT =================
-# Festpreise = Vorschlag, von Mo freizugeben.
-LU_PAKETE = [("#6fa8ff","Paket 1","Konzept",390,"Wohnung oder Einfamilienhaus, bis 10 Räume",["Nachweis Lüftung zum Feuchteschutz","Entscheidung: lüftungstechnische Maßnahme ja oder nein","Lüftungsstufen FL, RL, NL, IL","Bericht als PDF zum Bauantrag oder Förderantrag"]),
- ("#5fd3c4","Paket 2","Konzept und Auslegung",590,"wie Paket 1, dazu die passende Maßnahme",["Volumenströme je Raum, Überströmöffnungen","Außenluftdurchlässe, Abluftventilatoren oder zentrales Gerät","Eintrag in Ihre Grundrisse","Geräte- und Stückliste"]),
- ("#e5484d","Paket 3","Mehrfamilienhaus",990,"bis 6 Wohneinheiten, Konzept und Auslegung",["alles aus Paket 2 je Wohnung","gleiche Wohnungstypen zusammengefasst","Schacht- und Leitungsführung im Schema","Zusammenstellung für die Ausschreibung"])]
-LU_ZUSATZ = [("jeder weitere Raum über 10","+ 25 €"),("Heizlast nach DIN EN 12831 dazu, gleiche Pläne","auf Anfrage"),("Express in 2 Werktagen","+ 50 %"),("mehr als 6 Wohneinheiten","nach Angebot")]
-LU_UNTERLAGEN = [("Grundrisse","Alle Geschosse mit Raumnutzung und Flächen, PDF oder DWG."),
- ("Schnitt","Mit Geschosshöhen, für Raumvolumen und Schachtführung."),
- ("Ort","Postleitzahl reicht, für Windgebiet und Lage."),
- ("Gebäude","Neubau oder Sanierung: Baujahr, was getauscht wird (Fenster, Dach), Messwert Luftdichtheit, falls vorhanden."),
- ("Wünsche","Gerät oder Hersteller schon gewählt, Leitungen in Decke oder Schacht, Küche mit Umluft oder Abluft.")]
-LU_FAQ = [("Wann ist ein Lüftungskonzept nötig?","Bei jedem Neubau. In der Sanierung, wenn mehr als ein Drittel der Fenster getauscht oder beim Einfamilienhaus mehr als ein Drittel der Dachfläche neu abgedichtet wird."),
- ("Heißt das immer Lüftungsanlage?","Nein. Reicht die Infiltration für den Feuchteschutz, genügt der Nachweis. Sonst kommt die passende Maßnahme dazu, von Außenluftdurchlässen bis zur zentralen Anlage mit Wärmerückgewinnung."),
- ("Reichen Pläne ohne Termin vor Ort?","Ja. Alles läuft über Grundrisse und Angaben zum Gebäude. Fehlt etwas, kommt eine Liste mit den offenen Punkten."),
- ("Zusammen mit der Heizlast?","Ja. Gleiche Räume, gleiche Pläne. Raumdaten aus der Heizlast übernehme ich direkt.")]
-LU_FAQ_LABEL = ["Pflicht","Maßnahme","Vor Ort","Heizlast"]
-LU_SERVICE_LD = {"@context":"https://schema.org","@type":"Service","name":"Lüftungskonzept nach DIN 1946-6",
- "serviceType":"Lüftungskonzept mit Nachweis Feuchteschutz und Auslegung lüftungstechnischer Maßnahmen nach DIN 1946-6","provider":{"@id":"https://bimundcad.de/#firma"},
- "areaServed":{"@type":"Country","name":"Deutschland"},"url":"https://bimundcad.de/lueftungskonzept.html",
- "offers":[{"@type":"Offer","name":n,"price":pr,"priceCurrency":"EUR"} for _f,_k,n,pr,_t,_p in LU_PAKETE]}
-LU_FAQ_LD = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in LU_FAQ]}
-seite("lueftungskonzept.html", "Lüftungskonzept nach DIN 1946-6 zum Festpreis | BIM und CAD",
- "Lüftungskonzept nach DIN 1946-6 zum Festpreis: Konzept 390 €, mit Auslegung 590 €, Mehrfamilienhaus 990 €. Nach Plänen, in 5 Werktagen.",
- held("Lüftungskonzept", "Feuchteschutz <em>nachgewiesen.</em>",
-      "Lüftungskonzept nach DIN 1946-6 für Neubau und Sanierung. Nachweis, Entscheidung über die Maßnahme und Auslegung bis in den Grundriss. Nach Plänen, zum Festpreis.",
-      rechts=kopfbild("ANIM_LUEFTUNG", lueftung_grafik()), knoepfe='<a class="knopf" href="kontakt.html?l=lueft#anfragebogen">Paket anfragen</a><a class="knopf zweit" href="mailto:info@bimundcad.de?subject=Anfrage%20L%C3%BCftungskonzept">Pläne schicken</a>',
-      felder=[("Blatt","Lüftungskonzept"),("Norm","DIN 1946-6"),("Bearbeitung","5 Werktage"),("Festpreis","ab 390 €")]) +
- f"""<section><div class="wrap">{blattkopf("01","Festpreise","Drei Pakete. <em>Ein Preis.</em>","Nachweis allein oder gleich mit Auslegung. Was dazukommen kann, steht darunter.")}
-{festpreis_pakete(LU_PAKETE)}
-<div class="zwei pakete-unten"><div><table class="preise"><tr><th>Zusatz</th><th>Preis</th></tr>{"".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a,b in LU_ZUSATZ)}</table></div>
-<div><p class="klein-grau">Festpreis bei vollständigen Unterlagen, inklusive einer Runde Änderungen. Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</p>
-<div class="hinweis"><b>Schon eine Heizlast in Arbeit?</b> Dann gleich mit anfragen, die Raumdaten werden nur einmal aufgenommen.</div></div></div>
-</div></section>
-<section class="grau"><div class="wrap">{blattkopf("02","Ablauf","Vom Grundriss zum Nachweis.")}
-{ablauf([("Pläne","Grundrisse, Schnitt und Angaben zum Gebäude per Mail oder Anfragebogen."),("Bestätigung","Paket und Liefertermin schriftlich. Fehlt etwas, kommt eine Liste."),("5 Werktage","Konzept und Auslegung liegen als PDF vor."),("Abstimmung","Rückfragen aus Planung oder Förderung arbeite ich ein.")])}
-</div></section>
-<section><div class="wrap">{blattkopf("03","Unterlagen","Was auf den Tisch muss.","Je vollständiger, desto schneller. Fehlt etwas, frage ich einmal gesammelt nach.")}
-{spez(LU_UNTERLAGEN)}
-<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=lueft#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="tga-planung.html">Ganze Lüftungsplanung</a></div></div></section>
-<section class="grau"><div class="wrap">{blattkopf("04","Fragen","Kurz beantwortet.")}
-{spez([(l, f"<b>{q}</b><small>{a}</small>") for l, (q, a) in zip(LU_FAQ_LABEL, LU_FAQ)])}</div></section>""" +
- cta("Konzept fällig?", "Schicken Sie Grundrisse und Schnitt. Sie bekommen das passende Paket mit Termin.", "Anfrage Lüftungskonzept", "Lüftungskonzept anfragen", "lueft"),
- daten=[LU_SERVICE_LD, LU_FAQ_LD], js=anim_js("lueftung-anim.js"))
+ cta("Antrag fällig?", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"), daten=[ENTW_SERVICE_LD, ENTW_FAQ_LD], js=anim_js("entwaesserung-anim.js"))
 
 # ================= ZUSAMMENARBEIT =================
 PAKETE = [("#e5484d","Paket A","TGA-Fachplanung",["HLS und Entwässerung","LPH 1–9 oder einzelne Phasen","als Subplaner Ihres Büros"]),
@@ -694,6 +650,50 @@ seite("404.html", "Seite nicht gefunden | BIM und CAD", "Diese Seite gibt es nic
  held("404", "Diese Seite gibt es <em>nicht.</em>", "Vielleicht wurde sie umbenannt. Hier geht es weiter:", knoepfe='<a class="knopf" href="/">Zur Startseite</a><a class="knopf zweit" href="/kontakt.html">Projekt anfragen</a>', klein=True), noindex=True)
 open(os.path.join(ZIEL,"site.webmanifest"),"w",encoding="utf-8").write(json.dumps({"name":"BIM und CAD","short_name":"BIM und CAD","start_url":"/","display":"browser","background_color":"#0a1220","theme_color":"#0a1220",
  "icons":[{"src":"/assets/icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/assets/icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/assets/icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}, ensure_ascii=False, indent=1))
+# ================= LÜFTUNGSKONZEPT =================
+# Festpreise = Vorschlag, von Mo freizugeben.
+LU_PAKETE = [("#6fa8ff","Paket 1","Konzept",390,"Wohnung oder Einfamilienhaus, bis 10 Räume",["Nachweis Lüftung zum Feuchteschutz","Entscheidung: lüftungstechnische Maßnahme ja oder nein","Lüftungsstufen FL, RL, NL, IL","Bericht als PDF zum Bauantrag oder Förderantrag"]),
+ ("#5fd3c4","Paket 2","Konzept und Auslegung",590,"wie Paket 1, dazu die passende Maßnahme",["Volumenströme je Raum, Überströmöffnungen","Außenluftdurchlässe, Abluftventilatoren oder zentrales Gerät","Eintrag in Ihre Grundrisse","Geräte- und Stückliste"]),
+ ("#e5484d","Paket 3","Mehrfamilienhaus",990,"bis 6 Wohneinheiten, Konzept und Auslegung",["alles aus Paket 2 je Wohnung","gleiche Wohnungstypen zusammengefasst","Schacht- und Leitungsführung im Schema","Zusammenstellung für die Ausschreibung"])]
+LU_ZUSATZ = [("jeder weitere Raum über 10","+ 25 €"),("Heizlast nach DIN EN 12831 dazu, gleiche Pläne","auf Anfrage"),("Express in 2 Werktagen","+ 50 %"),("mehr als 6 Wohneinheiten","nach Angebot")]
+LU_UNTERLAGEN = [("Grundrisse","Alle Geschosse mit Raumnutzung und Flächen, PDF oder DWG."),
+ ("Schnitt","Mit Geschosshöhen, für Raumvolumen und Schachtführung."),
+ ("Ort","Postleitzahl reicht, für Windgebiet und Lage."),
+ ("Gebäude","Neubau oder Sanierung: Baujahr, was getauscht wird (Fenster, Dach), Messwert Luftdichtheit, falls vorhanden."),
+ ("Wünsche","Gerät oder Hersteller schon gewählt, Leitungen in Decke oder Schacht, Küche mit Umluft oder Abluft.")]
+LU_FAQ = [("Wann ist ein Lüftungskonzept nötig?","Bei jedem Neubau. In der Sanierung, wenn mehr als ein Drittel der Fenster getauscht oder beim Einfamilienhaus mehr als ein Drittel der Dachfläche neu abgedichtet wird."),
+ ("Heißt das immer Lüftungsanlage?","Nein. Reicht die Infiltration für den Feuchteschutz, genügt der Nachweis. Sonst kommt die passende Maßnahme dazu, von Außenluftdurchlässen bis zur zentralen Anlage mit Wärmerückgewinnung."),
+ ("Reichen Pläne ohne Termin vor Ort?","Ja. Alles läuft über Grundrisse und Angaben zum Gebäude."),
+ ("Zusammen mit der Heizlast?","Ja. Gleiche Räume, gleiche Pläne. Raumdaten aus der Heizlast übernehme ich direkt.")]
+LU_FAQ_LABEL = ["Pflicht","Maßnahme","Vor Ort","Heizlast"]
+LU_SERVICE_LD = {"@context":"https://schema.org","@type":"Service","name":"Lüftungskonzept nach DIN 1946-6",
+ "serviceType":"Lüftungskonzept mit Nachweis Feuchteschutz und Auslegung lüftungstechnischer Maßnahmen nach DIN 1946-6","provider":{"@id":"https://bimundcad.de/#firma"},
+ "areaServed":{"@type":"Country","name":"Deutschland"},"url":"https://bimundcad.de/lueftungskonzept.html",
+ "offers":[{"@type":"Offer","name":n,"price":pr,"priceCurrency":"EUR"} for _f,_k,n,pr,_t,_p in LU_PAKETE]}
+LU_FAQ_LD = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in LU_FAQ]}
+seite("lueftungskonzept.html", "Lüftungskonzept nach DIN 1946-6 zum Festpreis | BIM und CAD",
+ "Lüftungskonzept nach DIN 1946-6 zum Festpreis: Konzept 390 €, mit Auslegung 590 €, Mehrfamilienhaus 990 €. Nach Plänen, in 5 Werktagen.",
+ held("Lüftungskonzept", "Lüftungskonzept nach DIN 1946-6",
+      "Für Neubau und Sanierung, nach Ihren Plänen. Nachweis Feuchteschutz, Entscheidung über die lüftungstechnische Maßnahme und auf Wunsch die Auslegung bis in den Grundriss. Festpreis, Lieferung in 5 Werktagen.",
+      rechts=kopfbild("ANIM_LUEFTUNG", lueftung_grafik()), knoepfe='<a class="knopf" href="kontakt.html?l=lueft#anfragebogen">Paket anfragen</a><a class="knopf zweit" href="mailto:info@bimundcad.de?subject=Anfrage%20L%C3%BCftungskonzept">Pläne schicken</a>',
+      felder=[("Blatt","Lüftungskonzept"),("Norm","DIN 1946-6"),("Bearbeitung","5 Werktage"),("Festpreis","ab 390 €")]) +
+ f"""<section><div class="wrap">{blattkopf("01","Preise","Festpreis nach Paket","Nachweis allein oder gleich mit Auslegung. Zusätze stehen darunter.")}
+{festpreis_pakete(LU_PAKETE)}
+<div class="zwei pakete-unten"><div><table class="preise"><tr><th>Zusatz</th><th>Preis</th></tr>{"".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a,b in LU_ZUSATZ)}</table></div>
+<div><p class="klein-grau">Festpreis bei vollständigen Unterlagen, inklusive einer Runde Änderungen. Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</p>
+<div class="hinweis">Heizlast nach DIN EN 12831 gleich mit anfragen. Die Raumdaten werden dann nur einmal aufgenommen.</div></div></div>
+</div></section>
+<section class="grau"><div class="wrap">{blattkopf("02","Ablauf","Ablauf")}
+{ablauf([("Pläne","Grundrisse, Schnitt und Angaben zum Gebäude per Mail oder Anfragebogen."),("Bestätigung","Paket und Liefertermin schriftlich. Fehlt etwas, kommt eine Liste."),("5 Werktage","Konzept und Auslegung liegen als PDF vor."),("Abstimmung","Rückfragen aus Planung oder Förderung arbeite ich ein.")])}
+</div></section>
+<section><div class="wrap">{blattkopf("03","Unterlagen","Benötigte Unterlagen","Fehlt etwas, kommt eine Liste mit allen offenen Punkten auf einmal.")}
+{spez(LU_UNTERLAGEN)}
+<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=lueft#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="tga-planung.html">Ganze Lüftungsplanung</a></div></div></section>
+<section class="grau"><div class="wrap">{blattkopf("04","Fragen","Häufige Fragen")}
+{spez([(l, f"<b>{q}</b><small>{a}</small>") for l, (q, a) in zip(LU_FAQ_LABEL, LU_FAQ)])}</div></section>""" +
+ cta("Lüftungskonzept anfragen", "Grundrisse und Schnitt schicken. Paket und Liefertermin bekommen Sie schriftlich.", "Anfrage Lüftungskonzept", "Lüftungskonzept anfragen", "lueft"),
+ daten=[LU_SERVICE_LD, LU_FAQ_LD], js=anim_js("lueftung-anim.js"))
+
 seiten=["","tga-planung.html","bim-datenarbeit.html","bim-bauteile.html","entwaesserungsgesuche.html","lueftungskonzept.html","planungsbueros.html","kontakt.html","impressum.html","datenschutz.html"]+artikel_seiten
 open(os.path.join(ZIEL,"sitemap.xml"),"w",encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"<url><loc>https://bimundcad.de/{p}</loc></url>\n" for p in seiten)+"</urlset>\n")
 open(os.path.join(ZIEL,"robots.txt"),"w",encoding="utf-8").write("User-agent: *\nAllow: /\nSitemap: https://bimundcad.de/sitemap.xml\n")

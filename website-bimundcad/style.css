@@ -385,10 +385,14 @@ a:hover .zeich .fliess,.zeich.immer .fliess{opacity:1}
 .preise td:last-child{font-weight:600;color:var(--tusche);text-align:right;font-family:var(--titel);font-size:1.1rem;white-space:nowrap}
 .preise th:last-child{text-align:right}
 /* Festpreis-Pakete (Entwässerung, Lüftungskonzept) */
-.pakete .sp-preis{font-family:var(--titel);font-size:2.1rem;font-weight:700;letter-spacing:-.02em;color:var(--tusche);margin:6px 0 2px;line-height:1.1}
-.pakete .sp-preis small{display:block;font-family:var(--mono);font-size:.66rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--grau);margin-top:4px}
-.pakete .sp-bed{font-size:.9rem;color:var(--grau);margin:8px 0 14px;min-height:2.6em}
+.pakettab td{vertical-align:top;font-size:.95rem}
+.pakettab td:first-child{width:34%;padding-left:14px;border-left:3px solid var(--f)}
+.pakettab td:first-child b{display:block;font-family:var(--titel);font-size:1.08rem}
+.pakettab td:first-child small{display:block;color:var(--grau);font-size:.85rem;margin-top:3px}
+.pk-nr{display:block;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--grau);margin-bottom:4px}
+.pakettab td:nth-child(2){color:var(--text);padding-right:20px}
 .pakete-unten{margin-top:38px}
+@media(max-width:700px){.pakettab tr:first-child{display:none}.pakettab tr{display:block;border-bottom:1px solid var(--strich);padding:12px 0}.pakettab td{display:block;border:0;padding:4px 0 4px 14px}.pakettab td:first-child{width:auto;border-left:3px solid var(--f)}.pakettab td:last-child{text-align:left}}
 .klein-grau{font-size:.86rem;color:var(--grau)}
 .hinweis{border-left:2px solid var(--vl);background:var(--weiss);padding:16px 20px;margin-top:18px}
 .chips{list-style:none;padding:0;margin:16px 0 0;display:flex;gap:8px;flex-wrap:wrap}
