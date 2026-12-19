@@ -4,6 +4,8 @@ name: heizlast-profi.de hochladen
 # Vorher wird eine Sicherung aller HTML-Seiten in /sicherung (nicht öffentlich) abgelegt.
 # Außerdem wird in allen Seiten Google Fonts durch die lokalen Schriften (fonts.css) ersetzt.
 # Außerdem: Ratgeber-Links und aktueller GModG-Hinweis auf allen Stadtseiten (scripts/website/heizlast-ratgeber-links.py).
+# Außerdem Datenschutz (scripts/website/heizlast-datenschutz.py): Karten-Baustein vom eigenen Webspace statt unpkg.com,
+# Karte erst nach Klick, Link zur Datenschutzerklärung auf jeder Seite.
 # Es wird nichts gelöscht.
 on:
   push:
@@ -47,9 +49,11 @@ jobs:
           grep -l googleapis /tmp/neu/*.html && { echo "Ersetzen unvollständig"; exit 1; } || true
           # 2b) Ratgeber auf allen Stadtseiten verlinken, fehlende canonical ergänzen, Ratgeber in sitemap.xml
           python3 "$GITHUB_WORKSPACE/scripts/website/heizlast-ratgeber-links.py" /tmp/alt /tmp/neu "$GITHUB_WORKSPACE/website-heizlast"
+          # 2c) Datenschutz: Leaflet lokal, Karte erst nach Klick, Datenschutz-Link überall
+          python3 "$GITHUB_WORKSPACE/scripts/website/heizlast-datenschutz.py" /tmp/alt /tmp/neu "$GITHUB_WORKSPACE/website-heizlast"
           # 3) Eigene Dateien dazu
           cd "$GITHUB_WORKSPACE/website-heizlast"
-          cp -r fonts fonts.css /tmp/neu/
+          cp -r fonts fonts.css leaflet /tmp/neu/
           for f in *.html; do cp "$f" /tmp/neu/; done
           for f in *.pdf *.png *.webp *.jpg; do [ -f "$f" ] && cp "$f" /tmp/neu/; done
           # 4) Hochladen (ohne Löschen)
