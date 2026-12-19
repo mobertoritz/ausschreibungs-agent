@@ -90,6 +90,14 @@ Kosten: Cloudflare schenkt jeden Tag 10.000 „Neuronen“. Ein Treffer braucht 
 
 Ohne die Geheimnisse läuft der Agent wie bisher, nur ohne Noten in der Mail (unten im Protokoll steht dann „KI-Vorsortierung: nicht eingerichtet“).
 
+### Kontakt-Mails nicht öffentlich
+Das Repository ist öffentlich. Deshalb stehen die Mail-Adressen aus den Bekanntmachungen nicht offen in `daten/treffer.json`.
+Damit die App sie trotzdem bekommt, ein Passwort deiner Wahl (lang, z. B. aus Bitwarden) an **zwei** Stellen eintragen:
+1. GitHub: **Settings → Secrets and variables → Actions → New repository secret**, Name `TREFFER_SCHLUESSEL`.
+2. Cloudflare: Worker **auftragsmanager → Settings → Variables and Secrets → Add**, Typ **Secret**, Name `TREFFER_SCHLUESSEL`, derselbe Wert.
+
+Dann legt der Agent die Adressen nur verschlüsselt ab, und die App entschlüsselt sie beim Übernehmen. Ohne das Geheimnis lässt der Agent die Adressen ganz weg; schon in der App gespeicherte Adressen bleiben erhalten.
+
 **KI schätzt etwas falsch ein?** Claude sagen, z. B. „Kläranlagen sind nie was für mich“. Das kommt dann in `src/regeln/ki.js` unter `passtNicht`. Die Noten aus der Web-App („👎 Passt nicht, weil …“) helfen dabei.
 
 ---
