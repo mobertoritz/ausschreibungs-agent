@@ -284,7 +284,7 @@ seite("index.html", "TGA-Planung, BIM-Daten, Entwässerung | BIM und CAD",
 <div class="buehne-text"><div class="wrap"><div class="block">
 <p class="buehne-ort mono einblenden">Moritz Eisbach · Wermelskirchen</p>
 <h1 class="einblenden v1">TGA-Fachplanung und Dienstleistungen</h1>
-<p class="lead einblenden v2">Heizung, Lüftung, Sanitär, BIM-Daten, Revit-Familien und Entwässerungsgesuche für Planungsbüros, Generalunternehmer und TGA-Firmen.</p>
+<p class="lead einblenden v2">HKLS, BIM-Daten, Revit-Familien und Entwässerungsgesuche für Planungsbüros, Generalunternehmer und TGA-Firmen.</p>
 <div class="knopfreihe einblenden v3"><a class="knopf" href="kontakt.html">Projekt anfragen</a><a class="textlink" href="#leistungen">Zu den Leistungen</a></div>
 </div></div></div>
 <div class="modellinfo mono einblenden v4"><b>Beispielmodell Klinikum</b><br>3 Baukörper · 7 Geschosse · 6 Gewerke<span class="koord" id="koord">X 0.000 · Y 0.000 · M 1:200</span></div>
