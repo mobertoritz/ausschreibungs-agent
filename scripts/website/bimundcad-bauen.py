@@ -514,21 +514,30 @@ seite("bim-bauteile.html", "BIM-Bauteile: Revit-Familien mit Daten | BIM und CAD
 
 # ================= REVIT-PLUGINS =================
 # Menüband-Beispiel: Knopf anklicken, Protokoll zeigt, was das Werkzeug tun würde (reine Darstellung, Zahlen sind Beispiele).
-PL_WERKZEUGE = [("Nummerieren","Positionsnummern · Ebene 02",["412 Leuchten gefunden","sortiert nach Raum, dann von links oben","L-02-001 bis L-02-412 vergeben","0 doppelt · 0 übersprungen"]),
- ("Excel","Parameter aus Liste",["Bauteilliste.xlsx gelesen: 1.180 Zeilen","Zuordnung über Pos.-Nr.","1.164 Bauteile aktualisiert","16 Zeilen ohne Bauteil → Fehlerliste.xlsx"]),
- ("Räume","Raum und OKS übernehmen",["2.036 Bauteile in 214 Räumen","Raumnummer und OKS geschrieben","9 Bauteile außerhalb von Räumen","markiert und in Ansicht gefiltert"]),
- ("Prüfen","Merkmalliste prüfen",["Merkmalliste AIA v3 geladen: 38 Merkmale","2.036 Bauteile geprüft","97 % vollständig","61 Lücken → Prüfprotokoll.xlsx"])]
-def pluginfenster():
-    kn = "".join(f'<button type="button" class="pl-knopf{" an" if i == 0 else ""}" data-i="{i}" aria-pressed="{"true" if i == 0 else "false"}">{n}</button>' for i,(n,_t,_z) in enumerate(PL_WERKZEUGE))
-    daten = json.dumps([[t]+z for _n,t,z in PL_WERKZEUGE], ensure_ascii=False).replace('"','&quot;')
-    _n,t,zeilen = PL_WERKZEUGE[0]
-    return f'''<div class="fenster plugin" data-werkzeuge="{daten}">
-<div class="fenster-leiste"><i></i><i></i><i></i><span>Revit · Menüband · Ihr Büro</span><span class="rechts">Add-in</span></div>
-<div class="pl-band" role="group" aria-label="Werkzeug wählen"><span class="pl-gruppe">Werkzeuge</span>{kn}</div>
-<div class="pl-protokoll" aria-live="polite"><p class="pl-titel" id="pl-titel">{t}</p><ol id="pl-zeilen">{"".join(f"<li>{x}</li>" for x in zeilen)}</ol><p class="pl-ende">✓ fertig · Rückgängig mit Strg+Z</p></div>
+def revit_oberflaeche():
+    # Nachgebaute Revit-Oberfläche zum Ausprobieren. Logik in assets/js/site.js (Abschnitt "Revit-Oberfläche"), alles nur im Browser.
+    raster = "".join(f'<path d="M{x} 0V260"/>' for x in range(0,421,20)) + "".join(f'<path d="M0 {y}H420"/>' for y in range(0,261,20))
+    return f'''<div class="revit" id="rv">
+<div class="rv-titel mono"><i></i><i></i><i></i><span>Revit · TGA_Musterprojekt.rvt · Grundriss Ebene 02</span><span class="rechts">Beispiel</span></div>
+<div class="rv-reiter" role="tablist" aria-label="Menüband"><span>Architektur</span><span>Gebäudetechnik</span><span>Ändern</span><span>Ansicht</span><b>BIM und CAD</b></div>
+<div class="rv-band">
+<div class="rv-panel"><div class="rv-knoepfe"><button type="button" class="rv-werkzeug" data-dialog="gen"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="9" width="18" height="12"/><path d="M5 9l4-4h18l-4 4M23 21l4-4V5"/></svg><span>Bauteil-<br>Generator</span></button></div><p>Bauteile</p></div>
+<div class="rv-panel"><div class="rv-knoepfe"><button type="button" class="rv-werkzeug" data-dialog="par"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 7h20M4 14h20M4 21h20"/><circle cx="10" cy="7" r="2.4"/><circle cx="18" cy="14" r="2.4"/><circle cx="8" cy="21" r="2.4"/></svg><span>Parameter<br>übertragen</span></button>
+<button type="button" class="rv-werkzeug" data-aktion="nr"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 6h7v7H5zM16 6h7v7h-7zM5 16h7v7H5zM16 16h7v7h-7z"/></svg><span>Num-<br>merieren</span></button></div><p>Daten</p></div>
 </div>
-<div class="fenster-fuss"><span>Werkzeug anklicken</span><span>Beispielhafte Darstellung</span></div>'''
-
+<div class="rv-koerper">
+<div class="rv-ansicht"><svg viewBox="0 0 420 260" id="rv-plan" aria-label="Grundriss mit Bauteilen. Bauteil anklicken, um es zu wählen.">
+<rect width="420" height="260" fill="#0b1626"/><g stroke="#13233a" stroke-width="1">{raster}</g>
+<g fill="none" stroke="#9fb4cc" stroke-width="4"><path d="M20 24H400V236H20Z"/><path d="M240 24V110M240 150V236"/></g>
+<g stroke="#5fd3c4" stroke-width="6" opacity=".8"><path d="M60 236h80M180 236h40M280 236h80"/></g>
+<path d="M20 48H400" stroke="#3d7bf0" stroke-width="10" opacity=".35"/><text x="28" y="44" class="rv-t">Zuluft 400 × 200</text>
+<text x="30" y="96" class="rv-t">R 2.14 Büro</text><text x="250" y="96" class="rv-t">R 2.15 Besprechung</text>
+<g id="rv-teile"></g></svg>
+<div class="rv-status mono" id="rv-status" aria-live="polite">Bereit. Werkzeug im Reiter „BIM und CAD“ wählen.</div></div>
+<div class="rv-eig"><h4 class="mono">Eigenschaften</h4><div id="rv-eig"><p class="rv-leer">Kein Bauteil gewählt</p></div></div>
+<div class="rv-dialog" id="rv-dialog" hidden><div class="rv-fenster" role="dialog" aria-modal="true" aria-labelledby="rv-d-titel"><div class="rv-d-kopf"><span id="rv-d-titel">Bauteil-Generator</span><button type="button" class="rv-zu" aria-label="Schließen">×</button></div><div class="rv-d-inhalt" id="rv-d-inhalt"></div></div></div>
+</div></div>
+<div class="fenster-fuss"><span>Werkzeug öffnen, Werte ändern, übernehmen</span><span>Läuft nur im Browser, nichts wird gespeichert</span></div>'''
 
 PL_BEISPIELE = [("Nummerieren","Positionsnummern nach Ihrem Schlüssel, sortiert nach Raum, Ebene oder Laufrichtung."),
  ("Excel-Abgleich","Parameter aus Listen ins Modell schreiben und zurück. Mit Fehlerliste für alles, was nicht passt."),
@@ -548,11 +557,13 @@ seite("revit-plugins.html", "Revit-Plugins und Automatisierung | BIM und CAD",
  "Revit-Add-ins nach Ihrem Ablauf: Nummerieren, Excel-Abgleich, Räume und OKS, Prüfroutinen, Pläne in Serie. Für Planungsbüros, GU und TGA-Firmen.",
  held("Revit-Plugins", "Ein Knopf. <em>Kein Nachmittag.</em>",
       "Werkzeuge für Revit, die wiederkehrende Arbeit übernehmen. Gebaut für Ihren Ablauf, Ihren Standard und Ihre Revit-Version.",
-      rechts=pluginfenster(), knoepfe='<a class="knopf" href="kontakt.html?l=plugin#anfragebogen">Werkzeug anfragen</a><a class="knopf zweit" href="mailto:info@bimundcad.de?subject=Anfrage%20Revit-Plugin">Ablauf beschreiben</a>',
-      felder=[("Blatt","Revit-Plugins"),("Technik","Revit API · C#"),("Form","Add-in, Dynamo"),("Stand",STAND)]) +
- f'''<section><div class="wrap">{blattkopf("01","Beispiele","Was sich automatisieren lässt.","Was ich bei der BIM-Datenarbeit sonst Bauteil für Bauteil erledige, geht als Werkzeug in einem Durchlauf.")}{spez(PL_BEISPIELE)}</div></section>
-<section class="grau"><div class="wrap">{blattkopf("02","Technik","Läuft in Ihrem Revit.")}{spez(PL_TECHNIK)}</div></section>
-<section><div class="wrap">{blattkopf("03","Ablauf","So läuft ein Auftrag.","Sie zeigen den Schritt, ich baue das Werkzeug. Erst eine Testversion, dann der Einsatz im Team.")}
+      knoepfe='<a class="knopf" href="#ausprobieren">Ausprobieren</a><a class="knopf zweit" href="kontakt.html?l=plugin#anfragebogen">Werkzeug anfragen</a>',
+      felder=[("Blatt","Revit-Plugins"),("Technik","Revit API · C#"),("Form","Add-in, Dynamo"),("Stand",STAND)], klein=True) +
+ f'''<section class="dunkel" id="ausprobieren"><div class="wrap">{blattkopf("01","Ausprobieren","Werkzeuge zum Ausprobieren","Bauteil-Generator öffnen, Maße und Merkmale wählen, einfügen. Dann Parameter an die Bauteile übertragen und nummerieren.")}
+{revit_oberflaeche()}</div></section>
+<section><div class="wrap">{blattkopf("02","Beispiele","Was sich automatisieren lässt.","Was ich bei der BIM-Datenarbeit sonst Bauteil für Bauteil erledige, geht als Werkzeug in einem Durchlauf.")}{spez(PL_BEISPIELE)}</div></section>
+<section class="grau"><div class="wrap">{blattkopf("03","Technik","Läuft in Ihrem Revit.")}{spez(PL_TECHNIK)}</div></section>
+<section><div class="wrap">{blattkopf("04","Ablauf","So läuft ein Auftrag.","Sie zeigen den Schritt, ich baue das Werkzeug. Erst eine Testversion, dann der Einsatz im Team.")}
 {ablauf(PL_ABLAUF)}
 <div class="knopfreihe"><a class="knopf" href="kontakt.html?l=plugin#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="bim-bauteile.html">BIM-Bauteile</a></div></div></section>''' +
  cta("Was machen Sie jede Woche von Hand?", "Den Ablauf kurz beschreiben oder als Video schicken. Sie bekommen eine Einschätzung und einen Festpreis.", "Anfrage Revit-Plugin", "Werkzeug anfragen", "plugin"),
@@ -688,11 +699,15 @@ seite("impressum.html", "Impressum | BIM und CAD", "Impressum von BIM und CAD, M
 seite("datenschutz.html", "Datenschutz | BIM und CAD", "Datenschutzerklärung von BIM und CAD: keine Cookies, kein Tracking, Schriften und Skripte nur vom eigenen Server.",
  f'''<section class="recht"><div class="wrap"><h1>Datenschutzerklärung</h1>
 <h2>1. Verantwortlicher</h2><p>Moritz Eisbach, BIM und CAD, Hasenpfad 63, 42929 Wermelskirchen, E-Mail: {MAIL}, Telefon: {TEL_ANZ}</p>
-<h2>2. Aufruf der Website</h2><p>Die Website liegt bei der STRATO AG, Otto-Ostrowski-Straße 7, 10249 Berlin. Beim Aufruf speichert der Server automatisch technische Daten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Seite und Browser (Server-Logfiles). Das ist nötig, um die Seite sicher auszuliefern (Art. 6 Abs. 1 lit. f DSGVO). Mit STRATO besteht ein Vertrag zur Auftragsverarbeitung.</p>
+<h2>2. Aufruf der Website</h2><p>Die Website liegt bei der STRATO GmbH, Otto-Ostrowski-Straße 7, 10249 Berlin. Beim Aufruf speichert der Server automatisch technische Daten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Seite und Browser (Server-Logfiles). Das ist nötig, um die Seite sicher auszuliefern (Art. 6 Abs. 1 lit. f DSGVO). Mit STRATO besteht ein Vertrag zur Auftragsverarbeitung.</p>
 <h2 id="cookies">3. Cookies: keine Cookies, kein Tracking</h2><p>Diese Website setzt keine Cookies und nutzt keine Analyse- oder Werbedienste. Schriften, Skripte und das 3D-Modell liegen auf diesem Server und werden nicht von fremden Servern geladen. Das 3D-Modell wird nur in Ihrem Browser berechnet, dabei werden keine Daten übertragen. Deshalb ist auch kein Cookie-Banner nötig: Es wird nichts auf Ihrem Gerät gespeichert, wofür eine Einwilligung erforderlich wäre (§ 25 TDDDG).</p>
-<h2>4. Kontakt per E-Mail oder Telefon</h2><p>Wenn Sie mich kontaktieren, verarbeite ich Ihre Angaben und mitgeschickte Unterlagen, um Ihre Anfrage zu beantworten und ein Angebot zu erstellen (Art. 6 Abs. 1 lit. b DSGVO). Die Daten lösche ich, wenn sie nicht mehr gebraucht werden und keine gesetzlichen Aufbewahrungsfristen entgegenstehen.</p>
-<h2>5. Werbung per Post an Geschäftskunden</h2><p>Ich nutze öffentlich zugängliche Geschäftsadressen von Planungsbüros, um ihnen per Post meine Leistungen vorzustellen (Art. 6 Abs. 1 lit. f DSGVO). Sie können dem jederzeit formlos widersprechen, z. B. per E-Mail. Ich sende Ihnen dann keine weiteren Schreiben.</p>
-<h2>6. Ihre Rechte</h2><p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren, in NRW bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
+<h2>4. Kontakt per E-Mail oder Telefon</h2><p>Wenn Sie mich kontaktieren, verarbeite ich Ihre Angaben und mitgeschickte Unterlagen, um Ihre Anfrage zu beantworten und ein Angebot zu erstellen (Art. 6 Abs. 1 lit. b DSGVO). Der Anfragebogen auf der Kontaktseite speichert nichts auf dieser Website: Er setzt nur eine E-Mail in Ihrem eigenen E-Mail-Programm zusammen, die Sie selbst absenden.</p>
+<h2>5. Bearbeitung von Anfragen und Aufträgen</h2><p>E-Mails an {MAIL} liegen in meinem Postfach bei STRATO. Für Anfragen, Angebote, Projektunterlagen und Rechnungen nutze ich eine eigene Auftragsverwaltung, die bei Cloudflare, Inc. (101 Townsend St, San Francisco, CA 94107, USA) betrieben wird. Cloudflare arbeitet für mich als Auftragsverarbeiter (Art. 28 DSGVO); die Übermittlung in die USA ist durch das EU-US Data Privacy Framework und die EU-Standardvertragsklauseln abgesichert.</p>
+<p>Eingehende Anfragen sortiert ein KI-Sprachmodell vor, das bei Cloudflare läuft (Cloudflare Workers AI): Es prüft, ob nötige Unterlagen fehlen, und schlägt eine Antwort vor. Zum Auslesen von Plänen kann ich das KI-Modell Claude von Anthropic (USA) nutzen, ebenfalls als Auftragsverarbeiter. Die KI entscheidet nichts: Jede Antwort und jedes Ergebnis prüfe ich selbst, bevor etwas an Sie geht.</p>
+<p>Für ein Projekt kann ich Ihnen einen persönlichen Link schicken, über den Sie Unterlagen hochladen oder ein Angebot annehmen. Der Link enthält einen geheimen Schlüssel und läuft nach 90 Tagen ab. Projektunterlagen lege ich zusätzlich in meinem Google-Drive-Speicher ab (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland).</p>
+<p>Anfragen, aus denen kein Auftrag wird, lösche ich spätestens nach 3 Jahren. Auftragsunterlagen, Angebote und Rechnungen bewahre ich so lange auf, wie es das Steuer- und Handelsrecht verlangt (bis zu 10 Jahre). Rechtsgrundlagen: Art. 6 Abs. 1 lit. b, c und f DSGVO.</p>
+<h2>6. Werbung per Post an Geschäftskunden</h2><p>Ich nutze öffentlich zugängliche Geschäftsadressen von Planungsbüros, um ihnen per Post meine Leistungen vorzustellen (Art. 6 Abs. 1 lit. f DSGVO). Sie können dem jederzeit formlos widersprechen, z. B. per E-Mail. Ich sende Ihnen dann keine weiteren Schreiben.</p>
+<h2>7. Ihre Rechte</h2><p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Eine kurze E-Mail an {MAIL} genügt. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren, in NRW bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
 </div></section>''')
 # FACHARTIKEL (Quelle: inhalte/fachartikel/*.md, siehe scripts/website/fachartikel.py)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
