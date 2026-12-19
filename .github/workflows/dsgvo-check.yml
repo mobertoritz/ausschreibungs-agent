@@ -1,0 +1,20 @@
+name: DSGVO-Check (nur lesen)
+
+# Ruft alle Seiten von heizlast-profi.de und bimundcad.de ab und meldet:
+# fremde Server (Schriften, Karten, Skripte), Formulare, Cookies, fehlende Links zu Impressum/Datenschutz.
+# Ändert nichts. Start: Actions → DSGVO-Check → Run workflow.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/dsgvo-check.yml", "scripts/website/dsgvo-check.py"]
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Seiten prüfen
+        run: python3 scripts/website/dsgvo-check.py https://www.heizlast-profi.de/ https://bimundcad.de/ https://auftragsmanager.eisbach-moritz.workers.dev/
+      - name: Kunden-Link-Seite (Kopfzeilen, ungültiger Schlüssel)
+        run: curl -sS -D - -o /dev/null --max-time 20 https://auftragsmanager.eisbach-moritz.workers.dev/k/abcdefghijklmnopqrstuv || true
