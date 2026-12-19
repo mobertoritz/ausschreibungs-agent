@@ -1,0 +1,66 @@
+/* Gebäudemodell (IFC) im Reiter Projekte: public/projekte-ifc.js */
+.ifc-modell { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; margin: 6px 0;
+  border: 1px solid var(--rand); border-radius: var(--radius, 8px); background: var(--weiss); }
+.ifc-modell .knoepfe { margin: 0; }
+.ifc-ablage { display: flex; flex-direction: column; gap: 3px; align-items: center; text-align: center; cursor: pointer; padding: 16px 12px; margin: 8px 0;
+  border: 2px dashed var(--akzent-rand, var(--rand)); border-radius: var(--radius, 8px); background: var(--akzent-hell); }
+.ifc-ablage:hover, .ifc-ablage.drueber, .ifc-ablage:focus-within { border-color: var(--akzent); }
+.ifc-ablage b { color: var(--akzent); font-size: 15px; }
+.ifc-lesen { margin: 8px 0; }
+.ifc-balken { height: 8px; border-radius: 4px; background: var(--hell); overflow: hidden; margin: 6px 0; border: 1px solid var(--rand); }
+.ifc-balken span { display: block; height: 100%; background: var(--akzent); transition: width .15s; }
+.ifc-fehler { padding: 8px 10px; border: 1px solid var(--rot-rand, var(--rot)); background: var(--rot-hell, transparent); border-radius: 6px; }
+
+/* Fenster */
+body.ifc-offen { overflow: hidden; }
+.ifc-hg { position: fixed; inset: 0; z-index: 90; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ifc-fenster { background: var(--weiss); color: var(--text); width: min(1400px, 100%); height: min(900px, 100%); border-radius: 12px; box-shadow: var(--schatten-gross);
+  display: flex; flex-direction: column; overflow: hidden; }
+.ifc-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 12px 14px 6px; }
+.ifc-kopf b { font-size: 17px; }
+.ifc-zahlen { display: flex; gap: 6px 14px; flex-wrap: wrap; padding: 0 14px 8px; font-size: 14px; color: var(--text2); }
+.ifc-zahlen b { color: var(--text); }
+.ifc-hinweis { margin: 0 14px 6px; padding: 6px 10px; font-size: 13px; border-radius: 6px; background: #fef3c7; color: #78350f; }
+.ifc-haupt { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); border-top: 1px solid var(--linie, var(--rand)); }
+.ifc-3d { position: relative; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--linie, var(--rand)); }
+.ifc-3d canvas { flex: 1; width: 100%; min-height: 0; display: block; cursor: grab; background: #f7f7fa; }
+.ifc-3d canvas:active { cursor: grabbing; }
+.ifc-werkzeug { display: flex; gap: 5px; flex-wrap: wrap; padding: 8px 10px; align-items: center; }
+.ifc-werkzeug select { padding: 4px 6px; font-size: 13px; border-radius: 6px; border: 1px solid var(--rand); background: var(--weiss); color: var(--text); }
+.ifc-werkzeug .btn.an { border-color: var(--akzent); background: var(--akzent-hell); }
+.ifc-bedienung { padding: 4px 10px 8px; font-size: 12px; }
+.ifc-ohne3d { margin: auto; padding: 30px; text-align: center; max-width: 420px; }
+.ifc-seite { display: flex; flex-direction: column; min-height: 0; }
+.ifc-reiter { padding: 8px 10px; margin: 0; }
+.ifc-liste { flex: 1; overflow: auto; padding: 0 12px 14px; }
+.ifc-tabelle { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.ifc-tabelle th { text-align: left; font-weight: 600; color: var(--text2); border-bottom: 1px solid var(--rand); padding: 5px 4px; position: sticky; top: 0; background: var(--weiss); }
+.ifc-tabelle td { padding: 5px 4px; border-bottom: 1px solid var(--linie, var(--rand)); vertical-align: top; }
+.ifc-tabelle .z { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ifc-tabelle tbody tr[data-id] { cursor: pointer; }
+.ifc-tabelle tbody tr[data-id]:hover, .ifc-tabelle tr.an { background: var(--akzent-hell); }
+.ifc-tabelle tfoot td { font-weight: 600; border-bottom: 0; }
+.ifc-tabelle .ifc-gs td { font-weight: 600; background: var(--hell); }
+.ifc-tabelle.klein { font-size: 13px; }
+.ifc-tabelle.klein td:first-child { color: var(--text2); width: 55%; word-break: break-word; }
+.ifc-gruppe { margin: 6px 0; }
+.ifc-gruppe summary { cursor: pointer; padding: 5px 0; }
+.ifc-zeile { display: flex; justify-content: space-between; gap: 8px; padding: 5px 6px; border-radius: 5px; cursor: pointer; font-size: 13.5px; }
+.ifc-zeile:hover, .ifc-zeile.an { background: var(--akzent-hell); }
+.ifc-zeile .meta { text-align: right; }
+.ifc-titel { margin: 4px 0 2px; font-size: 16px; }
+
+@media (max-width: 900px) {
+  .ifc-hg { padding: 0; }
+  .ifc-fenster { width: 100%; height: 100%; border-radius: 0; padding-top: env(safe-area-inset-top); }
+  .ifc-haupt { display: flex; flex-direction: column; overflow: auto; }
+  .ifc-3d { flex: none; height: 52vh; border-right: 0; border-bottom: 1px solid var(--linie, var(--rand)); }
+  .ifc-werkzeug { flex-wrap: nowrap; overflow-x: auto; }
+  .ifc-werkzeug > * { flex: none; }
+  .ifc-bedienung { display: none; }
+  .ifc-seite { flex: none; }
+  .ifc-liste { overflow: visible; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-color-scheme: dark) {
+  .ifc-hinweis { background: #422006; color: #fde68a; }
+}

@@ -66,7 +66,7 @@ export const STANDARD_REGELN = {
 // Regeln für info@bimundcad.de: TGA-Planung, BIM-Datenarbeit, Entwässerungsgesuche.
 // Fakten stammen von der Website (Preise, Fristen, Formate). Mo passt sie in der App an.
 export const STANDARD_REGELN_BIM = {
-  leistung: "BIM und CAD (bimundcad.de), Moritz Eisbach, Wermelskirchen: 1) TGA-Planung Heizung, Lüftung, Sanitär, Entwässerung, LPH 1–9 nach HOAI, ganz oder in Teilen, als Fachplaner oder Subplaner. 2) BIM-Datenarbeit als Zuarbeit: Attribute befüllen und auslesen, Positionsnummern, Ortskennzeichnung (OKS), Modellprüfung nach AIA/Merkmalliste. 3) Entwässerungsgesuche nach DIN 1986-100 (Bemessung, Pläne, Überflutungsnachweis, Formulare der Kommune). Kunden: Planungsbüros, Generalunternehmer, TGA-Firmen, Architekten, Bauträger, Bauherren.",
+  leistung: "BIM und CAD (bimundcad.de), Moritz Eisbach, Wermelskirchen: 1) TGA-Planung Heizung, Lüftung, Sanitär, Entwässerung, LPH 1–9 nach HOAI, ganz oder in Teilen, als Fachplaner oder Subplaner. Lüftungskonzept nach DIN 1946-6 für Neubau und Sanierung. 2) BIM-Datenarbeit als Zuarbeit: Attribute befüllen und auslesen, Positionsnummern, Ortskennzeichnung (OKS), Modellprüfung nach AIA/Merkmalliste. 3) Entwässerungsgesuche nach DIN 1986-100 (Bemessung, Pläne, Überflutungsnachweis, Formulare der Kommune). Kunden: Planungsbüros, Generalunternehmer, TGA-Firmen, Architekten, Bauträger, Bauherren.",
   pflicht: [
     "TGA: Pläne (Grundrisse, Schnitte) als PDF, DWG, RVT oder IFC",
     "TGA: gewünschte Leistungsphasen und Gewerke",
@@ -77,6 +77,11 @@ export const STANDARD_REGELN_BIM = {
     "Entwässerung: Grundrisse und Schnitte",
     "Entwässerung: Lageplan",
     "Entwässerung: Ort des Grundstücks (Gemeinde)",
+    "Entwässerung: Dachflächen und befestigte Flächen (Größe und Belag, z. B. aus dem Lageplan)",
+    "Lüftung: Grundrisse mit Raumnutzung und Fenstern (PDF oder DWG)",
+    "Lüftung: Neubau oder Sanierung, bei Sanierung: welche Fenster getauscht bzw. wie viel Dachfläche neu abgedichtet",
+    "Lüftung: Baujahr und Dämmstandard (Energieausweis, GEG-Nachweis oder kurze Beschreibung)",
+    "Lüftung: Adresse oder Postleitzahl des Gebäudes",
   ],
   wuensch: [
     "TGA: Baubeschreibung, Raumbuch oder Nutzerwünsche",
@@ -85,6 +90,9 @@ export const STANDARD_REGELN_BIM = {
     "Entwässerung: Bodengutachten oder Versickerungsfähigkeit",
     "Entwässerung: Auskunft zum Kanalanschluss (Lage, Tiefe, Misch- oder Trennsystem)",
     "Entwässerung: Wunschtermin",
+    "Entwässerung: Vorgaben der Gemeinde (Entwässerungssatzung, Einleitbeschränkung), falls bekannt",
+    "Lüftung: gewünschte Lüftungsart (Fensterlüftung, Abluftanlage, Lüftung mit Wärmerückgewinnung zentral oder dezentral)",
+    "Lüftung: Anzahl der Bewohner, innenliegende Bäder oder WCs, Kamin oder Feuerstätte",
   ],
   ausschluss: [
     "Werbung, Newsletter, Spam, Stellengesuche, Rechnungen oder Angebote von Lieferanten",
@@ -132,6 +140,14 @@ export async function regelnLaden(env, k = "heizlast") {
   // Früher gespeicherte Standard-Signaturen (fester Name/Telefon) durch die aktuelle mit Platzhaltern ersetzen,
   // damit Änderungen unter „Firma und Absender“ auch in Antworten ankommen. Selbst geschriebene bleiben.
   if (eigen && ALTE_SIGNATUREN.includes(eigen.signatur)) delete eigen.signatur;
+  // Neue Leistungsbereiche (z. B. „Lüftung:“) aus dem Standard ergänzen, wenn Mos gespeicherte Liste sie noch nicht kennt
+  for (const feld of ["pflicht", "wuensch"]) {
+    if (!Array.isArray(eigen[feld])) continue;
+    const praefix = (x) => (String(x).match(/^(TGA|BIM|Entwässerung|Lüftung)\s*:/i) || [])[1];
+    const da = new Set(eigen[feld].map(praefix).filter(Boolean).map((x) => x.toLowerCase()));
+    const neu = (pf(k).standard[feld] || []).filter((x) => praefix(x) && !da.has(praefix(x).toLowerCase()));
+    if (neu.length && da.size) eigen[feld] = [...eigen[feld], ...neu];
+  }
   return { ...pf(k).standard, ...eigen };
 }
 
@@ -311,7 +327,7 @@ const liste = (l) => (l || []).filter((x) => String(x).trim()).map((x) => "- " +
 const KI_ANGABEN = {
   heizlast: `4. angaben: aus Text und Anhangnamen herauslesen, was da ist (sonst leer/null). Wohnfläche in m². leistungsart = "heizlast".
 5. unterlagen: für JEDE Pflicht- und Wunsch-Unterlage einen Eintrag (name = Text aus der Liste) mit status vorhanden/fehlt/unklar.`,
-  bim: `4. angaben: leistungsart = "tga" (TGA-Planung Heizung/Lüftung/Sanitär), "bim" (Attribute, Positionsnummern, OKS, Modellprüfung), "entwaesserung" (Entwässerungsgesuch/-antrag) oder "sonstiges". projekt = Objekt bzw. Bauvorhaben, ort und plz des Projekts, gebaeudetyp, umfang = gewünschte Leistungsphasen, Gewerke oder Bauteilanzahl, termin = Wunschtermin/Frist, formate = Software/Dateiformate. Was fehlt: leer lassen.
+  bim: `4. angaben: leistungsart = "tga" (TGA-Planung Heizung/Lüftung/Sanitär), "bim" (Attribute, Positionsnummern, OKS, Modellprüfung), "entwaesserung" (Entwässerungsgesuch/-antrag), "lueftung" (Lüftungskonzept nach DIN 1946-6) oder "sonstiges". projekt = Objekt bzw. Bauvorhaben, ort und plz des Projekts, gebaeudetyp, umfang = gewünschte Leistungsphasen, Gewerke oder Bauteilanzahl, termin = Wunschtermin/Frist, formate = Software/Dateiformate. Was fehlt: leer lassen.
 5. unterlagen: NUR für die Pflicht- und Wunsch-Unterlagen, deren Präfix zur leistungsart passt (z. B. nur "Entwässerung: …" bei einem Entwässerungsgesuch), je einen Eintrag (name = Text aus der Liste ohne Präfix) mit status vorhanden/fehlt/unklar. Bei leistungsart "sonstiges": keine Einträge.`,
 };
 
@@ -430,11 +446,14 @@ export function bimPflichtFiltern(pflicht, a) {
   const t = `${a.betreff || ""} ${a.text || ""}`.toLowerCase();
   const bereiche = [
     ["entwässerung", /entwässer|entwaesser|kanal|regenwasser|schmutzwasser|1986|versicker/],
+    ["lüftung", /lüftungskonzept|lueftungskonzept|1946|lüftungsanlage|lueftungsanlage|\bkwl\b|wohnraumlüftung|feuchteschutz|wärmerückgewinnung|waermerueckgewinnung/],
     ["bim", /\bbim\b|\bifc\b|revit|attribut|\baia\b|merkmal|modellpr|oks|ortskennz/],
     ["tga", /\btga\b|heizung|lüftung|lueftung|sanitär|sanitaer|hoai|\blph\b|leistungsphase/],
   ].filter(([, re]) => re.test(t)).map(([k]) => k);
+  // „Lüftungskonzept“ enthält „Lüftung“: dann nicht zusätzlich alle TGA-Punkte abfragen
+  if (bereiche.includes("lüftung") && bereiche.includes("tga") && !/\btga\b|heizung|sanitär|sanitaer|hoai|\blph\b|leistungsphase/.test(t)) bereiche.splice(bereiche.indexOf("tga"), 1);
   if (!bereiche.length) return pflicht;
-  const l = pflicht.filter((p) => { const m = String(p).match(/^(TGA|BIM|Entwässerung)\s*:/i); return !m || bereiche.includes(m[1].toLowerCase()); });
+  const l = pflicht.filter((p) => { const m = String(p).match(/^(TGA|BIM|Entwässerung|Lüftung)\s*:/i); return !m || bereiche.includes(m[1].toLowerCase()); });
   return l.length ? l : pflicht;
 }
 
@@ -459,6 +478,8 @@ export function unterlagenErkennen(a, pflicht, angaben = {}) {
     }
     if (/baujahr/.test(n)) return Number(angaben.baujahr) ? ["vorhanden", "text"] : ["fehlt", ""];
     if (/adresse|postleitzahl|plz|standort|ort des grundstücks|gemeinde/.test(n)) return angaben.plz || /\b\d{5}\b/.test(text) ? ["vorhanden", "text"] : ["fehlt", ""];
+    if (/neubau oder sanierung/.test(n)) return /neubau|sanier|fenster(tausch| getauscht| erneuert)|bestand/i.test(text) ? ["vorhanden", "text"] : ["fehlt", ""];
+    if (/dachflächen und|befestigte/.test(n)) return /dachfläche|dachflaeche|befestigt|pflaster|\bm²\b|\bqm\b/i.test(text) || anh.some((x) => /lageplan/i.test(x)) ? ["vorhanden", "text"] : ["fehlt", ""];
     if (/wohnfläche|fläche|flaeche/.test(n)) return Number(angaben.flaeche_m2) ? ["vorhanden", "text"] : ["fehlt", ""];
     if (/außenw|aussenw|dämm|daemm|fenster|dach/.test(n)) {
       const treffer = ["wand|wände|mauerwerk|klinker|wdvs", "dach|geschossdecke", "fenster|verglasung", "keller|bodenplatte", "dämm|daemm|saniert|sanierung|u-wert|energieausweis"]

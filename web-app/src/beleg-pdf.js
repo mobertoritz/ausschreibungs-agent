@@ -41,7 +41,7 @@ export function belegPdf(d) {
   const a = d.absender || {};
   const k = d.kunde || {};
   const istRechnung = d.art === "rechnung";
-  const titel = `${istRechnung ? "Rechnung" : "Angebot"} ${d.nummer || ""}`.trim();
+  const titel = d.titel || `${istRechnung ? "Rechnung" : "Angebot"} ${d.nummer || ""}`.trim();
   const pdf = new Pdf({ titel, autor: a.name || "" });
 
   // --- Briefkopf ---
@@ -93,6 +93,7 @@ export function belegPdf(d) {
 
   let y = mm(103);
   if (d.entwurf) pdf.text(R, y - 22, "ENTWURF – nicht versenden", { groesse: 9, fett: true, farbe: "#c0392b", rechts: true });
+  if (d.vermerk) pdf.text(R, y - 22, d.vermerk, { groesse: 9, fett: true, farbe: "#c0392b", rechts: true });
   pdf.text(L, y, titel, { groesse: 15, fett: true, farbe: M.dunkel });
   y += 18;
   if (d.betreff) {

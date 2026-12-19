@@ -3,8 +3,8 @@
   var d = document, w = window;
   var ruhig = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Einblenden beim Scrollen
-  var ziele = d.querySelectorAll('.blattkopf, .index li, .projekt > div, .spez > div, .spalte, .ablauf li, .grafik, .person > div, .cta h2, .cta p, .cta .grossmail, .preise, .punkte, .zeich');
+  // Beim Scrollen: nur Bemaßungslinien und Strichzeichnungen zeichnen sich, Text steht sofort da
+  var ziele = d.querySelectorAll('.blattkopf, .zeich');
   if ('IntersectionObserver' in w) {
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
@@ -113,22 +113,123 @@
   });
 })();
 
-/* Revit-Plugins: Werkzeug anklicken, Beispiel-Protokoll zeigen */
+/* Revit-Plugins: nachgebaute Revit-Oberfläche. Bauteil-Generator, Parameter übertragen, Nummerieren. Alles nur im Browser. */
 (function () {
-  document.querySelectorAll('.fenster[data-werkzeuge]').forEach(function (fe) {
-    var wz = JSON.parse(fe.getAttribute('data-werkzeuge'));
-    var knoepfe = fe.querySelectorAll('.pl-knopf'), titel = fe.querySelector('#pl-titel'), liste = fe.querySelector('#pl-zeilen'), prot = fe.querySelector('.pl-protokoll');
-    knoepfe.forEach(function (k) {
-      k.addEventListener('click', function () {
-        var w = wz[+k.getAttribute('data-i')];
-        knoepfe.forEach(function (x) { var an = x === k; x.classList.toggle('an', an); x.setAttribute('aria-pressed', an ? 'true' : 'false'); });
-        titel.textContent = w[0];
-        liste.innerHTML = '';
-        w.slice(1).forEach(function (z) { var li = document.createElement('li'); li.textContent = z; liste.appendChild(li); });
-        prot.classList.remove('laeuft'); void prot.offsetWidth; prot.classList.add('laeuft');
-      });
+  var rv = document.getElementById('rv');
+  if (!rv) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var teileEl = document.getElementById('rv-teile'), eig = document.getElementById('rv-eig'), status = document.getElementById('rv-status');
+  var dlg = document.getElementById('rv-dialog'), dInhalt = document.getElementById('rv-d-inhalt'), dTitel = document.getElementById('rv-d-titel');
+  var ART = {
+    hk: { name: 'Plattenheizkörper', kurz: 'HK', typen: ['Typ 11', 'Typ 22', 'Typ 33'], b: [400, 3000, 1000], h: [300, 900, 600], ifc: 'IfcSpaceHeater', system: 'Heizung VL/RL',
+      plaetze: [[100, 222], [200, 222], [320, 222], [140, 222], [360, 222]] },
+    la: { name: 'Deckenauslass', kurz: 'LA', typen: ['Drallauslass', 'Schlitzauslass', 'Lochgitter'], b: [300, 1200, 600], h: [300, 625, 600], ifc: 'IfcAirTerminal', system: 'Zuluft',
+      plaetze: [[90, 110], [180, 110], [300, 110], [360, 170], [130, 170], [290, 170]] },
+    bsk: { name: 'Brandschutzklappe', kurz: 'BSK', typen: ['EI 90 S, Motor', 'EI 90 S, Schmelzlot', 'EI 30 S, Motor'], b: [200, 1500, 400], h: [100, 800, 200], ifc: 'IfcDamper', system: 'Zuluft',
+      plaetze: [[240, 48], [120, 48], [340, 48]] }
+  };
+  var teile = [
+    { id: 1, art: 'hk', typ: 'Typ 22', b: 1000, h: 600, x: 100, y: 222, merk: ['her', 'ifc'], nr: 'HK-02-001', neu: false },
+    { id: 2, art: 'la', typ: 'Drallauslass', b: 600, h: 600, x: 300, y: 110, merk: ['ifc'], nr: '', neu: false }
+  ];
+  var gewaehlt = 1, naechsteId = 3;
+  function raum(t) { return t.x < 240 ? ['2.14', 'G1.E02.R214'] : ['2.15', 'G1.E02.R215']; }
+  function el(n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+  function zeichne(g, t, s) {
+    s = s || 1;
+    if (t.art === 'hk') { var w = Math.max(24, t.b / 1000 * 56) * s, hh = 10 * s; el('rect', { x: -w / 2, y: -hh / 2, width: w, height: hh, class: 'rv-k' }, g); for (var i = -w / 2 + 5 * s; i < w / 2 - 2; i += 5 * s) el('path', { d: 'M' + i + ' ' + (-hh / 2 + 2) + 'V' + (hh / 2 - 2), class: 'rv-f' }, g); }
+    else if (t.art === 'la') { var q = Math.max(12, t.b / 600 * 22) * s; el('rect', { x: -q / 2, y: -q / 2, width: q, height: q, class: 'rv-k' }, g); el('path', { d: 'M' + (-q / 2) + ' ' + (-q / 2) + 'L' + q / 2 + ' ' + q / 2 + 'M' + q / 2 + ' ' + (-q / 2) + 'L' + (-q / 2) + ' ' + q / 2, class: 'rv-f' }, g); if (t.typ === 'Drallauslass') el('circle', { r: q / 3, class: 'rv-f' }, g); }
+    else { var bw = 16 * s, bh = Math.max(10, t.h / 200 * 12) * s; el('rect', { x: -bw / 2, y: -bh / 2, width: bw, height: bh, class: 'rv-k' }, g); el('path', { d: 'M' + (-bw / 2) + ' ' + bh / 2 + 'L' + bw / 2 + ' ' + (-bh / 2), class: 'rv-f' }, g); el('circle', { cx: bw / 2 + 5 * s, cy: 0, r: 3 * s, class: 'rv-f rot' }, g); }
+  }
+  function plan() {
+    teileEl.innerHTML = '';
+    teile.forEach(function (t) {
+      var g = el('g', { class: 'rv-teil' + (t.id === gewaehlt ? ' an' : '') + (t.neu ? ' neu' : ''), transform: 'translate(' + t.x + ' ' + t.y + ')', tabindex: '0', role: 'button', 'aria-label': ART[t.art].name + ' ' + (t.nr || 'ohne Nummer') }, teileEl);
+      el('rect', { x: -22, y: -16, width: 44, height: 32, class: 'rv-treffer' }, g);
+      zeichne(g, t);
+      if (t.nr) { var tx = el('text', { x: 0, y: t.art === 'hk' ? -11 : 22, class: 'rv-t rv-nr', 'text-anchor': 'middle' }, g); tx.textContent = t.nr; }
+      g.addEventListener('click', function () { waehle(t.id); });
+      g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); waehle(t.id); } });
+      t.neu = false;
     });
+  }
+  function zeile(a, b, neu) { return '<dt>' + a + '</dt><dd' + (neu ? ' class="neu"' : '') + '>' + b + '</dd>'; }
+  function eigenschaften(geaendert) {
+    var t = teile.filter(function (x) { return x.id === gewaehlt; })[0];
+    if (!t) { eig.innerHTML = '<p class="rv-leer">Kein Bauteil gewählt</p>'; return; }
+    var a = ART[t.art], r = raum(t), c = geaendert || {}, m = t.merk;
+    var h = '<p class="rv-typ"><b>' + a.name + '</b><span>' + t.typ + '</span></p><dl>' +
+      zeile('Breite', t.b + ' mm') + zeile('Höhe', t.h + ' mm') + zeile('System', a.system) +
+      zeile('Pos.-Nr.', t.nr || '<i>fehlt</i>', c.nr) + zeile('Raum', t.raum ? r[0] : '<i>fehlt</i>', c.raum) + zeile('OKS', t.raum ? r[1] : '<i>fehlt</i>', c.raum) +
+      zeile('Hersteller', m.indexOf('her') > -1 ? 'Muster GmbH' : '<i>leer</i>', c.her) + zeile('IFC', m.indexOf('ifc') > -1 ? a.ifc : '<i>leer</i>', c.ifc) +
+      zeile('Wartung', m.indexOf('wart') > -1 ? 'jährlich' : '<i>leer</i>', c.wart) + '</dl>';
+    var voll = [t.nr, t.raum, m.indexOf('her') > -1, m.indexOf('ifc') > -1, m.indexOf('wart') > -1].filter(Boolean).length;
+    h += '<div class="pruef">Merkmalliste <span class="' + (voll === 5 ? 'ok">✓ vollständig' : 'nok">' + voll + ' von 5') + '</span><div class="balken" style="--w:' + voll * 20 + '%"><b></b></div></div>';
+    eig.innerHTML = h;
+  }
+  function waehle(id) { gewaehlt = id; plan(); eigenschaften(); }
+  function melde(t) { status.textContent = t; status.classList.remove('blink'); void status.offsetWidth; status.classList.add('blink'); }
+  // ---------- Dialoge
+  var offenVon = null;
+  function oeffne(titel, html, knopf) { offenVon = knopf; dTitel.textContent = titel; dInhalt.innerHTML = html; dlg.hidden = false; var f = dInhalt.querySelector('select,input,button'); if (f) f.focus(); }
+  function schliesse() { dlg.hidden = true; if (offenVon) offenVon.focus(); }
+  dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.closest('.rv-zu') || e.target.closest('[data-abbr]')) schliesse(); });
+  dlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') schliesse(); });
+  function opts(liste, wahl) { return liste.map(function (o) { var v = Array.isArray(o) ? o[0] : o, n = Array.isArray(o) ? o[1] : o; return '<option value="' + v + '"' + (v === wahl ? ' selected' : '') + '>' + n + '</option>'; }).join(''); }
+  function generator(knopf) {
+    oeffne('Bauteil-Generator', '<form class="rv-form" id="rv-gen"><div class="rv-spalten"><div>' +
+      '<label><span>Kategorie</span><select name="art">' + opts([['hk', 'Plattenheizkörper'], ['la', 'Deckenauslass'], ['bsk', 'Brandschutzklappe']], 'la') + '</select></label>' +
+      '<label><span>Typ</span><select name="typ"></select></label>' +
+      '<div class="rv-zwei"><label><span>Breite mm</span><input name="b" type="number" step="50"></label><label><span>Höhe mm</span><input name="h" type="number" step="50"></label></div>' +
+      '<fieldset><legend>Merkmale mitgeben</legend><label class="rv-haken"><input type="checkbox" name="m" value="her" checked> Hersteller, Artikel-Nr.</label><label class="rv-haken"><input type="checkbox" name="m" value="ifc" checked> IFC-Klasse</label><label class="rv-haken"><input type="checkbox" name="m" value="wart"> Wartungsdaten</label></fieldset>' +
+      '</div><div class="rv-vorschau"><svg viewBox="-60 -40 120 80" id="rv-vor"></svg><p class="mono" id="rv-vor-text"></p></div></div>' +
+      '<div class="rv-d-fuss"><button type="button" class="rv-btn" data-abbr>Abbrechen</button><button type="submit" class="rv-btn haupt">Erzeugen und einfügen</button></div></form>', knopf);
+    var f = document.getElementById('rv-gen');
+    function artWechsel() { var a = ART[f.art.value]; f.typ.innerHTML = opts(a.typen, a.typen[1] && f.art.value === 'hk' ? 'Typ 22' : a.typen[0]); f.b.value = a.b[2]; f.h.value = a.h[2]; f.b.min = a.b[0]; f.b.max = a.b[1]; f.h.min = a.h[0]; f.h.max = a.h[1]; vor(); }
+    function werte() { var a = ART[f.art.value]; return { art: f.art.value, typ: f.typ.value, b: Math.min(a.b[1], Math.max(a.b[0], +f.b.value || a.b[2])), h: Math.min(a.h[1], Math.max(a.h[0], +f.h.value || a.h[2])), merk: Array.prototype.filter.call(f.m, function (x) { return x.checked; }).map(function (x) { return x.value; }) }; }
+    function vor() { var w = werte(), sv = document.getElementById('rv-vor'); sv.innerHTML = ''; var g = el('g', { class: 'rv-teil an' }, sv); zeichne(g, w, 1.6); document.getElementById('rv-vor-text').textContent = ART[w.art].kurz + ' · ' + w.typ + ' · ' + w.b + ' × ' + w.h + ' · ' + (5 + w.merk.length * 3) + ' Parameter'; }
+    f.art.addEventListener('change', artWechsel); f.addEventListener('input', vor); f.addEventListener('change', function (e) { if (e.target.name !== 'art') vor(); });
+    artWechsel();
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); var w = werte(), a = ART[w.art];
+      var belegt = teile.map(function (t) { return t.x + ',' + t.y; }), platz = a.plaetze.filter(function (p) { return belegt.indexOf(p[0] + ',' + p[1]) < 0; })[0];
+      if (!platz) { document.getElementById('rv-vor-text').textContent = 'Kein freier Platz mehr für diese Kategorie. Erst ein Bauteil entfernen: Seite neu laden.'; return; }
+      var t = { id: naechsteId++, art: w.art, typ: w.typ, b: w.b, h: w.h, x: platz[0], y: platz[1], merk: w.merk, nr: '', raum: false, neu: true };
+      teile.push(t); schliesse(); gewaehlt = t.id; plan(); eigenschaften({ her: w.merk.indexOf('her') > -1, ifc: w.merk.indexOf('ifc') > -1, wart: w.merk.indexOf('wart') > -1 });
+      melde('Familie „' + a.name + ' ' + w.b + '×' + w.h + '“ erzeugt · ' + (5 + w.merk.length * 3) + ' Parameter · in Raum ' + raum(t)[0] + ' eingefügt');
+    });
+  }
+  function parameter(knopf) {
+    var t = teile.filter(function (x) { return x.id === gewaehlt; })[0];
+    if (!t) { melde('Erst ein Bauteil im Grundriss anklicken.'); return; }
+    var gleiche = teile.filter(function (x) { return x.art === t.art; }).length;
+    oeffne('Parameter übertragen', '<form class="rv-form" id="rv-par"><p class="rv-hinweis">Quelle: ' + ART[t.art].name + ' ' + (t.nr || '(ohne Nummer)') + '</p>' +
+      '<label class="rv-haken"><input type="checkbox" name="raum" checked> Raum und OKS aus dem Raum übernehmen</label>' +
+      '<label class="rv-haken"><input type="checkbox" name="her"' + (t.merk.indexOf('her') > -1 ? '' : ' checked') + '> Hersteller und Artikel-Nr. ergänzen</label>' +
+      '<label class="rv-haken"><input type="checkbox" name="wart" checked> Wartungsintervall setzen</label>' +
+      '<label class="rv-haken"><input type="checkbox" name="alle"' + (gleiche > 1 ? ' checked' : '') + '> Auf alle ' + gleiche + ' Bauteile dieser Kategorie anwenden</label>' +
+      '<div class="rv-d-fuss"><button type="button" class="rv-btn" data-abbr>Abbrechen</button><button type="submit" class="rv-btn haupt">Übernehmen</button></div></form>', knopf);
+    document.getElementById('rv-par').addEventListener('submit', function (e) {
+      e.preventDefault(); var f = e.target, ziel = f.alle.checked ? teile.filter(function (x) { return x.art === t.art; }) : [t], c = {};
+      ziel.forEach(function (x) {
+        if (f.raum.checked) { x.raum = true; c.raum = true; }
+        if (f.her.checked && x.merk.indexOf('her') < 0) { x.merk.push('her'); c.her = true; }
+        if (f.wart.checked && x.merk.indexOf('wart') < 0) { x.merk.push('wart'); c.wart = true; }
+      });
+      schliesse(); plan(); eigenschaften(c);
+      melde('Parameter an ' + ziel.length + ' Bauteil' + (ziel.length > 1 ? 'e' : '') + ' übertragen · Rückgängig mit Strg+Z');
+    });
+  }
+  function nummerieren() {
+    var z = {};
+    teile.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; }).forEach(function (t) { z[t.art] = (z[t.art] || 0) + 1; t.nr = ART[t.art].kurz + '-02-' + ('00' + z[t.art]).slice(-3); });
+    plan(); eigenschaften({ nr: true }); melde(teile.length + ' Bauteile nummeriert, je Kategorie von oben links · 0 doppelt');
+  }
+  rv.querySelectorAll('.rv-werkzeug').forEach(function (k) {
+    k.addEventListener('click', function () { var d = k.getAttribute('data-dialog'); if (d === 'gen') generator(k); else if (d === 'par') parameter(k); else nummerieren(); });
   });
+  teile[0].raum = true;
+  plan(); eigenschaften();
 })();
 
 /* BIM-Bauteile: 3D-Brandschutzklappe mit Detailstufen. three.js wird erst geladen, wenn der Abschnitt näher kommt. */
@@ -190,8 +291,10 @@
       unterlagen: ['Datenblatt', 'Maßzeichnung', 'STEP / DWG', 'Merkmalliste / AIA', 'Bürostandard', 'Revit-Version'] },
     plugin: { name: 'Revit-Plugin', umfang: ['Nummerieren', 'Excel-Abgleich', 'Räume / OKS', 'Prüfroutine', 'Pläne / Ansichten', 'Eigener Ablauf'],
       unterlagen: ['Bildschirmvideo', 'Beispielmodell', 'Excel-Liste', 'Bürostandard', 'Revit-Version'] },
-    entw: { name: 'Entwässerungsgesuch', umfang: ['Einfamilienhaus', 'Mehrfamilienhaus', 'Gewerbe', 'Überflutungsnachweis', 'Versickerung / Rückhaltung', 'Einreichung durch BIM und CAD', 'Express'],
+    entw: { name: 'Entwässerungsgesuch', umfang: ['Paket 1: Einfamilienhaus', 'Paket 2: mit Versickerung', 'Paket 3: Mehrfamilienhaus', 'Gewerbe', 'Überflutungsnachweis', 'Einreichung durch BIM und CAD', 'Express'],
       unterlagen: ['Grundrisse', 'Schnitte', 'Lageplan', 'Bodengutachten', 'Formulare der Kommune'] },
+    lueft: { name: 'Lüftungskonzept', umfang: ['Paket 1: Konzept', 'Paket 2: Konzept und Auslegung', 'Paket 3: Mehrfamilienhaus', 'Neubau', 'Sanierung', 'Heizlast dazu', 'Express'],
+      unterlagen: ['Grundrisse mit Raumnutzung', 'Schnitt', 'Baujahr / Sanierungsstand', 'Messwert Luftdichtheit', 'Gerätewunsch'] },
     sonst: { name: 'Berechnung / Zeichnung', umfang: ['Heizlast DIN EN 12831', 'Rohrnetz', 'Luftmengen', 'TGA-Zeichnungen nach Vorlage'],
       unterlagen: ['Pläne (PDF)', 'DWG / IFC', 'Vorlagen / Plankopf', 'Bauteilaufbauten'] }
   };
@@ -236,7 +339,7 @@
     var ok = function () { kopie.textContent = 'Kopiert'; setTimeout(function () { kopie.textContent = 'Text kopieren'; }, 1800); };
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () {}); 
   });
-  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', bauteile: 'bauteile', plugin: 'plugin', entw: 'entw', sonst: 'sonst' };
+  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', bauteile: 'bauteile', plugin: 'plugin', entw: 'entw', lueft: 'lueft', sonst: 'sonst' };
   if (m[h]) { var r = f.querySelector('input[name=leistung][value=' + m[h] + ']'); if (r) r.checked = true; }
   haken(); neu();
 })();
