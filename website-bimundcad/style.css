@@ -340,7 +340,7 @@ a:hover .zeich .fliess,.zeich.immer .fliess{opacity:1}
 .held-fakten div:first-child{padding-left:0}
 .held-fakten div:last-child{border-right:0}
 .held-fakten b{display:block;font-family:var(--titel);font-size:1.5rem;color:#fff;font-weight:600;letter-spacing:-.02em;margin-bottom:2px}
-.straenge{position:absolute;left:0;right:0;bottom:52px;height:70px;z-index:0;opacity:.7}
+.straenge{position:absolute;left:0;right:0;width:100%;bottom:52px;height:70px;z-index:0;opacity:.7}
 .straenge path{fill:none;stroke-width:2;stroke-dasharray:100;stroke-dashoffset:100;vector-effect:non-scaling-stroke;animation:zieh 2.6s cubic-bezier(.4,.1,.2,1) forwards}
 .straenge path:nth-child(2){animation-delay:.2s}
 .straenge path:nth-child(3){animation-delay:.4s}
@@ -788,4 +788,38 @@ section.artikel{padding:88px 0 110px}
  .anim-zeich .fl,.anim-zeich .ventil,.anim-zeich .tropfen,.anim-zeich .sicker{animation:none!important}
  .anim-zeich .tropfen{opacity:.8}
  .anim-zeich .sicker{opacity:.9}
+}
+/* ---------- TGA-Kopfbild: Strangschema einer Wohnung · scripts/website/bimundcad_tga_schema.py ---------- */
+.held.mit-schema .held-raster{padding-bottom:calc(13.2vw + 16px)}
+.tga-schema{position:absolute;left:0;width:100%;max-width:none;height:auto;bottom:76px;z-index:0;pointer-events:none;overflow:visible}
+.tga-schema path,.tga-schema rect,.tga-schema circle{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tga-schema .gg *{stroke:#9fb4cc;stroke-width:1.2;opacity:.24}
+.tga-schema .gg .boden{opacity:.12;stroke-dasharray:2 6}
+.tga-schema .ltg path{stroke-width:2;opacity:.55}
+.tga-schema .pwc{stroke:var(--tw)}
+.tga-schema .pwh{stroke:var(--vl);stroke-dasharray:9 6}
+.tga-schema .pwhc{stroke:#b26cf0;stroke-dasharray:14 5 2 5}
+.tga-schema .vl{stroke:var(--vl)}
+.tga-schema .rl{stroke:var(--rl)}
+.tga-schema .gas{stroke:var(--gas)}
+.tga-schema .sw{stroke:var(--aw);stroke-width:2.6}
+.tga-schema .ltg .fall{stroke-width:4;opacity:.35}
+.tga-schema .fluss path{stroke-width:2.4;stroke-dasharray:2 30;opacity:0;animation:tga-fl 2s linear infinite,tga-ein 1s ease 3.2s forwards}
+.tga-schema .fluss .pwc{stroke:#7ff0c2}.tga-schema .fluss .pwh,.tga-schema .fluss .vl{stroke:#ff9a9d}.tga-schema .fluss .pwhc{stroke:#d9b4ff}
+.tga-schema .fluss .rl{stroke:#9cc0ff}.tga-schema .fluss .gas{stroke:#ffe27a}.tga-schema .fluss .sw{stroke:#e0b07a}
+.tga-schema .bez text{font-family:var(--mono);font-size:9px;letter-spacing:.08em;fill:#5a7593}
+.tga-schema .auf{transform:scaleX(0);animation:tga-auf 3.4s cubic-bezier(.45,.05,.25,1) .3s forwards}
+@keyframes tga-auf{to{transform:scaleX(1)}}
+@keyframes tga-fl{to{stroke-dashoffset:-32}}
+@keyframes tga-ein{to{opacity:.75}}
+@keyframes tga-fahrt{0%,8%{transform:none}92%,100%{transform:translateX(min(0px,calc(100vw - 1000px)))}}
+@media(max-width:900px){
+ .held.mit-schema .held-raster{padding-bottom:150px}
+ .tga-schema{width:1000px;max-width:none;bottom:153px;animation:tga-fahrt 22s ease-in-out 4s infinite alternate}
+ .tga-schema .bez text{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ .tga-schema .auf{animation:none;transform:none}
+ .tga-schema .fluss{display:none}
+ .tga-schema{animation:none!important}
 }
