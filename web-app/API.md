@@ -88,6 +88,16 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 
 Google: `web-app/google/projektablage.gs` als Web-App im Konto von Mo (an die Projektliste gebunden), Einstellungen `google_hook_url` und `google_hook_token`.
 
+## E-Rechnung, Storno, HOAI (src/e-rechnung.js, src/vorgaenge.js, public/hoai.js)
+
+- `POST /api/e-rechnung/lesen` {name, base64} → `{rechnung, doppelt}`: XRechnung (UBL oder CII) oder ZUGFeRD-PDF lesen, nichts speichern.
+- `POST /api/e-rechnung/buchen` {name, base64, bereich, kategorie, bezahlt_am, beschreibung} → Ausgabe im Reiter Geld + Original in Tabelle `e_rechnungen`.
+- `GET /api/e-rechnung/{id}/ansicht` (lesbare Seite), `/original` (Datei wie eingelesen), `/xml`.
+- `GET /api/vorgang/{id}/xrechnung` → XRechnung 3.0 (CII) der festgeschriebenen Rechnung; `?pruefen=1` → `{fehlt:[…]}`.
+- `POST /api/vorgang/{id}/storno` {grund} → Stornorechnung mit neuer Nummer, Buchung „storniert“, neuer Rechnungsentwurf. Alte Rechnung + Storno in `rechnung.frueher`.
+- `GET /api/vorgang/{id}/pdf?nr=RE-…` → PDF einer stornierten Rechnung oder ihrer Stornorechnung.
+- Freigaben: Schritt `unterlagen:{anfrage_id}:{n}` (src/unterlagen.js) erinnert an fehlende Unterlagen, Aktion `nie` = nicht mehr erinnern.
+
 ## Büro (src/ablauf.js)
 
 | Methode | Pfad | Zweck |

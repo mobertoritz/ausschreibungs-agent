@@ -887,3 +887,16 @@ button.p-kpi { cursor: pointer; }
 .a-zeile.wischt[data-wisch]::after { position: absolute; top: 10px; right: 14px; font-size: 13px; font-weight: 600; opacity: var(--wisch); }
 .a-zeile.wischt[data-wisch="gut"]::after { content: "✓ erledigt"; color: var(--gruen); }
 .a-zeile.wischt[data-wisch="schlecht"]::after { content: "→ morgen"; color: var(--akzent); }
+
+/* HOAI-Rechner, E-Rechnung, Storno */
+.hoai-gruppe { display: grid; grid-template-columns: 1fr 160px 130px auto; gap: 8px; align-items: end; margin-bottom: 6px; }
+.hoai-gruppe .hg-weg { margin-bottom: 8px; }
+.hoai-lph { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 2px 12px; }
+.hoai-ergebnis { margin: 10px 0; }
+.hoai-ergebnis .g-tab td.z, .hoai-ergebnis .g-tab th.z { text-align: right; white-space: nowrap; }
+.g-beleg { margin-left: 6px; text-decoration: none; white-space: nowrap; }
+.pj-frueher { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--linie, #e3e7ee); }
+@media (max-width: 640px) {
+  .hoai-gruppe { grid-template-columns: 1fr 1fr auto; }
+  .hoai-gruppe .feld:first-child { grid-column: 1 / -1; }
+}

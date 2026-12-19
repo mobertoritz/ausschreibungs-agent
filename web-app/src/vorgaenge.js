@@ -14,6 +14,7 @@ import { firmaLaden, firmaSpeichern } from "./firma.js";
 import { heizlastFuerVorgang, heizlastZuVorgang, bezahlteHeizlastAbschliessen } from "./verknuepfung.js";
 import { kundenAngaben } from "./kundendaten.js";
 import { linkFuer } from "./kundenlink.js";
+import { xrechnungXml, xrechnungFehlt } from "./e-rechnung.js";
 
 export const VORGANG_SCHEMA =
   `CREATE TABLE IF NOT EXISTS vorgaenge (id TEXT PRIMARY KEY, marke TEXT DEFAULT 'heizlast', status TEXT DEFAULT 'Angebot in Arbeit',
@@ -35,6 +36,7 @@ export const STANDARD_PAKETE = {
     { text: "Entwässerungsgesuch Einfamilienhaus nach DIN 1986-100: Lageplan und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung, Formulare der Kommune", einheit: "psch.", preis: 750 },
     { text: "Entwässerungsgesuch Mehrfamilienhaus nach DIN 1986-100: Lageplan und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung, Überflutungsnachweis, Formulare der Kommune", einheit: "psch.", preis: 1000 },
     { text: "TGA-Planung (Gewerke und Leistungsphasen nach HOAI laut Anfrage), pauschal", einheit: "psch.", preis: 0 },
+    { text: "Lüftungskonzept nach DIN 1946-6 für ein Ein- oder Zweifamilienhaus: Feststellung der Notwendigkeit lüftungstechnischer Maßnahmen, Nachweis Lüftung zum Feuchteschutz, Empfehlung Lüftungssystem, Bericht als PDF", einheit: "psch.", preis: 0 },
     { text: "BIM-Datenarbeit: Attribute befüllen und prüfen, Positionsnummern, Ortskennzeichnung, nach Aufwand", einheit: "Std.", preis: 0, stunden: true },
   ],
 };
@@ -182,6 +184,9 @@ async function aendern(env, id, body) {
   for (const k of ["titel", "frist", "notiz"]) if (k in body) v[k] = String(body[k] ?? "").slice(0, 5000);
   if ("marke" in body && MARKEN[body.marke] && !v.rechnung.festgeschrieben) v.marke = body.marke;
   if ("status" in body && STATUS.includes(body.status)) v.status = body.status;
+  if (body.kunde && v.rechnung.festgeschrieben) {
+    for (const k of ["leitweg", "bestellnummer", "mail"]) if (k in body.kunde) v.kunde[k] = String(body.kunde[k] ?? "").trim().slice(0, 200);
+  }
   if (body.kunde && !v.rechnung.festgeschrieben) {
     const vorher = anrede(v.kunde);
     v.kunde = { ...v.kunde, ...body.kunde };
@@ -215,12 +220,31 @@ function sauberBeleg(b) {
   if (Array.isArray(b.positionen)) f.positionen = b.positionen.slice(0, 40).map((p) => ({
     text: String(p.text || "").slice(0, 1000), menge: Number(p.menge) || 0, einheit: String(p.einheit || "").slice(0, 20), preis: Math.round((Number(p.preis) || 0) * 100) / 100 }));
   if (Array.isArray(b.zeiten)) f.zeiten = b.zeiten.map(String).slice(0, 500);
+  // Eingaben des HOAI-Rechners (nur Angebot), damit er beim nächsten Öffnen wieder so dasteht
+  if (b.hoai && typeof b.hoai === "object") { const t = JSON.stringify(b.hoai); if (t.length < 8000) f.hoai = JSON.parse(t); }
   return f;
 }
 
 // PDF bauen (Entwurf einer Rechnung ohne Nummer wird deutlich markiert)
-export async function pdfVon(env, v, art) {
+// Frühere (stornierte) Rechnung oder ihre Stornorechnung zu einer Nummer finden
+export function frueherBeleg(v, nummer) {
+  for (const f of (v.rechnung && v.rechnung.frueher) || []) {
+    if (f.nummer === nummer) return f;
+    if (f.storno && f.storno.nummer === nummer) return f.storno;
+  }
+  return null;
+}
+export async function pdfVon(env, v, art, nummer) {
   const e = await belegEinstellungen(env);
+  if (nummer) {
+    const f = frueherBeleg(v, nummer);
+    if (!f) throw new NutzerFehler("Diese Rechnung gibt es in dem Projekt nicht.", 404);
+    return belegPdf({ art: "rechnung", titel: f.storno_von ? `Stornorechnung ${f.nummer}` : "", marke: v.marke, absender: e.absender, kunde: v.kunde,
+      nummer: f.nummer, datum: f.datum, projekt_nr: v.projekt_nr, leistung_von: f.leistung_von, leistung_bis: f.leistung_bis,
+      faellig: f.storno_von ? "" : f.faellig, betreff: f.betreff, einleitung: f.einleitung, positionen: f.positionen,
+      schluss: String(f.schluss || "").replace(/\{faellig\}/g, datumDE(f.faellig)).replace(/\{nummer\}/g, f.nummer || ""), entwurf: false,
+      vermerk: f.storno ? `STORNIERT durch ${f.storno.nummer}` : "" });
+  }
   const b = art === "rechnung" ? v.rechnung : v.angebot;
   if (!b || !(b.positionen || []).length) throw new NutzerFehler(art === "rechnung" ? "Noch keine Rechnung angelegt." : "Noch kein Angebot angelegt.");
   const schluss = String(b.schluss || "").replace(/\{faellig\}/g, datumDE(b.faellig)).replace(/\{nummer\}/g, b.nummer || "");
@@ -394,6 +418,43 @@ async function festschreiben(env, id, body) {
   return { ok: true, vorgang: v, hinweise };
 }
 
+// Stornorechnung (GoBD: festgeschriebene Rechnungen werden nie geändert oder gelöscht, sondern storniert).
+// Neue Nummer mit negativen Beträgen, die alte Buchung im Reiter Geld wird „storniert“, danach liegt
+// ein neuer Rechnungsentwurf mit denselben Positionen bereit, der korrigiert und neu festgeschrieben wird.
+async function stornieren(env, id, body) {
+  const v = await laden(env, id);
+  const r = v.rechnung;
+  if (!r.festgeschrieben || !r.nummer) throw new NutzerFehler("Nur festgeschriebene Rechnungen können storniert werden. Einen Entwurf kannst du einfach ändern.");
+  const grund = String(body.grund || "").trim().slice(0, 500);
+  if (!grund) throw new NutzerFehler("Bitte kurz den Grund für die Stornierung angeben (steht auf der Stornorechnung).");
+  const nummer = await naechsteNummer(env, "rechnung");
+  const heute = heuteISO();
+  const storno = {
+    nummer, datum: heute, storno_von: r.nummer, festgeschrieben: jetzt(),
+    leistung_von: r.leistung_von || "", leistung_bis: r.leistung_bis || "",
+    betreff: `Stornorechnung zu Rechnung ${r.nummer} vom ${datumDE(r.datum)}`,
+    einleitung: `${anrede(v.kunde)}\nhiermit storniere ich meine Rechnung ${r.nummer} vom ${datumDE(r.datum)} vollständig.\nGrund: ${grund}`,
+    positionen: (r.positionen || []).map((p) => ({ ...p, preis: -(Number(p.preis) || 0) })),
+    schluss: body.bezahlt ? "Den bereits gezahlten Betrag erstatte ich Ihnen oder verrechne ihn mit der neuen Rechnung." : "Die stornierte Rechnung ist damit nicht mehr zu bezahlen.",
+  };
+  const alt = { ...r, frueher: undefined, storniert: jetzt(), storno_grund: grund, storno };
+  delete alt.frueher;
+  const t = jetzt();
+  if (v.buchung_id) {
+    await env.DB.prepare("UPDATE buchungen SET status='storniert', notiz=TRIM(COALESCE(notiz,'') || ' · storniert durch ' || ?), geaendert=? WHERE id=?").bind(nummer, t, v.buchung_id).run();
+    // Abgerechnete Zeiten wieder frei machen, damit die neue Rechnung sie übernehmen kann
+    await env.DB.prepare("UPDATE zeiten SET abgerechnet='', geaendert=? WHERE abgerechnet=?").bind(t, v.buchung_id).run();
+  }
+  v.rechnung = {
+    betreff: r.betreff, einleitung: r.einleitung, schluss: r.schluss, positionen: r.positionen, zeiten: r.zeiten,
+    leistung_von: r.leistung_von, leistung_bis: r.leistung_bis, frueher: [...(r.frueher || []), alt],
+  };
+  v.buchung_id = "";
+  v.status = "Beauftragt";
+  await speichern(env, v, `Rechnung ${r.nummer} storniert durch ${nummer} (${grund}). Neuer Rechnungsentwurf angelegt.`);
+  return { ok: true, vorgang: v, storno: nummer };
+}
+
 // Google Apps Script (Projektliste + Drive). Ohne Einrichtung: null.
 async function google(env, daten) {
   const url = await einst(env, "google_hook_url"), token = await einst(env, "google_hook_token");
@@ -460,6 +521,13 @@ export async function vorgaengeApi(env, verbinde, pfad, m, body, url) {
   if ((r = pfad.match(/^\/vorgang\/([^/]+)\/pdf$/)) && m === "GET") {
     const v = await laden(env, decodeURIComponent(r[1]));
     const art = url.searchParams.get("art") === "rechnung" ? "rechnung" : "angebot";
+    const nr = url.searchParams.get("nr") || "";
+    if (nr) {
+      const f = frueherBeleg(v, nr);
+      const name = `${f && f.storno_von ? "Stornorechnung" : "Rechnung"}_${nr}.pdf`;
+      return new Response(await pdfVon(env, v, "rechnung", nr), { headers: { "content-type": "application/pdf", "cache-control": "no-store",
+        "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(name)}` } });
+    }
     return new Response(await pdfVon(env, v, art), { headers: { "content-type": "application/pdf", "cache-control": "no-store",
       "content-disposition": `${url.searchParams.get("download") ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(dateiName(v, art))}` } });
   }
@@ -476,12 +544,21 @@ export async function vorgaengeApi(env, verbinde, pfad, m, body, url) {
     return { ok: true, heizlast_id: h.id, neu: h.neu, vorgang: { ...v, heizlast_id: h.id } };
   }
   if ((r = pfad.match(/^\/vorgang\/([^/]+)\/festschreiben$/)) && m === "POST") return festschreiben(env, decodeURIComponent(r[1]), body || {});
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)\/storno$/)) && m === "POST") return stornieren(env, decodeURIComponent(r[1]), body || {});
+  // E-Rechnung (XRechnung 3.0, CII) zur festgeschriebenen Rechnung; ?pruefen=1 sagt nur, was noch fehlt
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)\/xrechnung$/)) && m === "GET") {
+    const v = await laden(env, decodeURIComponent(r[1]));
+    const e = await belegEinstellungen(env);
+    if (url.searchParams.get("pruefen")) return { ok: true, fehlt: xrechnungFehlt(v, e.absender) };
+    return new Response(xrechnungXml(v, e.absender), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "no-store",
+      "content-disposition": `attachment; filename="XRechnung_${String(v.rechnung.nummer).replace(/[^\w-]/g, "_")}.xml"` } });
+  }
   if ((r = pfad.match(/^\/vorgang\/([^/]+)$/))) {
     const id = decodeURIComponent(r[1]);
     if (m === "PUT") return aendern(env, id, body || {});
     if (m === "DELETE") {
       const v = await laden(env, id);
-      if (v.rechnung.festgeschrieben) throw new NutzerFehler("Projekte mit festgeschriebener Rechnung werden nicht gelöscht (Aufbewahrungspflicht).", 409);
+      if (v.rechnung.festgeschrieben || (v.rechnung.frueher || []).length) throw new NutzerFehler("Projekte mit festgeschriebener Rechnung werden nicht gelöscht (Aufbewahrungspflicht).", 409);
       await env.DB.prepare("DELETE FROM vorgaenge WHERE id=?").bind(id).run();
       return { ok: true };
     }

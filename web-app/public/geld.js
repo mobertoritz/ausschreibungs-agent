@@ -102,6 +102,7 @@ async function geld(el) {
       <span style="flex:1"></span>
       <button class="btn haupt" id="g_neu_ein">＋ Rechnung</button>
       <button class="btn" id="g_neu_aus">＋ Ausgabe</button>
+      <button class="btn" id="g_erechnung" title="XRechnung (.xml) oder ZUGFeRD-PDF eines Lieferanten einlesen">🧾 E-Rechnung einlesen</button>
       <button class="btn" id="g_mehr" title="Import, Export, EÜR">⋯</button>
     </div>
 
@@ -150,6 +151,7 @@ async function geld(el) {
   $("#g_neu_ein").onclick = () => buchungDialog({ art: "einnahme", bereich: G.bereich === "alle" ? "planung" : G.bereich }, el);
   $("#g_neu_aus").onclick = () => buchungDialog({ art: "ausgabe", bereich: G.bereich === "alle" ? "planung" : G.bereich }, el);
   $("#g_mehr").onclick = (e) => geldMenue(e, el);
+  $("#g_erechnung").onclick = () => eRechnungWaehlen(el);
 
   monatsDiagramm($("#g_monate"), einB);
   kumuliertDiagramm($("#g_kumuliert"), einB, vorjahrEin);
@@ -316,6 +318,78 @@ function kuKarte(jahr, vorjahr) {
   </div>`;
 }
 
+// Beleg, der in der App liegt (Rechnungs-PDF aus Projekte oder eingelesene E-Rechnung)
+const belegLink = (b) => /^\/api\/(vorgang|e-rechnung)\//.test(String(b.beleg || ""));
+
+// ---------------------------------------------------------------------
+//  E-Rechnung einlesen (XRechnung/ZUGFeRD, Pflicht zum Empfang seit 2025). Server: src/e-rechnung.js
+// ---------------------------------------------------------------------
+function eRechnungWaehlen(haupt) {
+  const i = document.createElement("input");
+  i.type = "file"; i.accept = ".xml,.pdf,application/xml,text/xml,application/pdf";
+  i.onchange = () => { if (i.files[0]) eRechnungLesen(i.files[0], haupt); };
+  i.click();
+}
+const alsBase64 = (datei) => new Promise((ok, fehler) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result).split(",")[1] || "");
+  r.onerror = () => fehler(new Error("Datei nicht lesbar"));
+  r.readAsDataURL(datei);
+});
+async function eRechnungLesen(datei, haupt) {
+  if (datei.size > 1400000) return toast("Die Datei ist zu groß (höchstens 1,4 MB). Bei ZUGFeRD-PDFs geht auch die XML-Datei allein.", 6000);
+  const warte = dialog(`<h2>E-Rechnung wird gelesen …</h2><p class="meta">${esc(datei.name)}</p>`);
+  let base64, d;
+  try {
+    base64 = await alsBase64(datei);
+    d = await api("/e-rechnung/lesen", "POST", { name: datei.name, base64 });
+  } catch (e) {
+    warte.remove();
+    return dialog(`<h2>Das hat nicht geklappt</h2><p>${esc(e.message)}</p>
+      <p class="hinweis">Lesen kann die App XRechnung (.xml, beide Formen UBL und CII) und ZUGFeRD/Factur-X (PDF mit eingebetteter XML). Ein normales PDF ohne XML bitte mit <b>＋ Ausgabe</b> von Hand erfassen.</p>
+      <div class="knoepfe"><button class="btn haupt" id="zu">Schließen</button></div>`);
+  }
+  warte.remove();
+  const r = d.rechnung;
+  const betrag = (r.zahlbetrag || r.brutto) * (r.vorzeichen || 1);
+  const kat = /software|lizenz|abo|cloud/i.test(JSON.stringify(r.positionen)) ? "Software & Lizenzen" : /telefon|mobil|internet|dsl/i.test(JSON.stringify(r.positionen)) ? "Telefon & Internet" : "Sonstiges";
+  dialog(`<h2>${esc(r.art)} ${esc(r.nummer)}</h2>
+    <p class="meta">${esc(r.quelle)} · ${esc(datei.name)}</p>
+    ${d.doppelt ? `<div class="an-fehler">Diese Rechnung ist schon gebucht (am ${de(datum(d.doppelt.datum))}). Ein zweites Mal geht nicht.</div>` : ""}
+    ${r.pruefung.length ? `<div class="an-fehler">⚠ ${r.pruefung.map(esc).join("<br>⚠ ")}</div>` : ""}
+    <table class="g-tab">
+      <tr><td>Von</td><td><b>${esc(r.lieferant.name)}</b><div class="meta">${esc([r.lieferant.strasse, r.lieferant.ort].filter(Boolean).join(", "))}${r.lieferant.ustid ? " · USt-IdNr. " + esc(r.lieferant.ustid) : ""}</div></td></tr>
+      <tr><td>Datum</td><td>${de(datum(r.datum))}${r.faellig ? ` · zahlbar bis <b>${de(datum(r.faellig))}</b>` : ""}</td></tr>
+      ${r.positionen.slice(0, 6).map((p) => `<tr><td class="meta">${String(p.menge).replace(".", ",")} ${esc(p.einheit)}</td><td>${esc(p.text)} <span class="meta">${eur(p.netto)}</span></td></tr>`).join("")}
+      ${r.positionen.length > 6 ? `<tr><td></td><td class="meta">… und ${r.positionen.length - 6} weitere Positionen</td></tr>` : ""}
+      <tr><td>Netto</td><td>${eur(r.netto)}</td></tr>
+      <tr><td>Umsatzsteuer</td><td>${eur(r.ust)}</td></tr>
+      <tr><td><b>${r.vorzeichen < 0 ? "Gutschrift" : "Zu zahlen"}</b></td><td><b>${eur(Math.abs(betrag))}</b></td></tr>
+      ${r.iban ? `<tr><td>Konto</td><td>${esc(r.iban)}${r.verwendungszweck ? `<div class="meta">Verwendungszweck: ${esc(r.verwendungszweck)}</div>` : ""}</td></tr>` : ""}
+    </table>
+    ${d.doppelt ? "" : `<div class="reihe">
+      <div class="feld"><label>Bereich</label><select id="er_bereich">${Object.entries(BEREICHE).map(([k, v]) => `<option value="${k}" ${k === (G.bereich === "training" ? "training" : "planung") ? "selected" : ""}>${v.name}</option>`).join("")}</select></div>
+      <div class="feld"><label>Art der Ausgabe</label><select id="er_kat">${AUSGABE_KAT.map((k) => `<option ${k === kat ? "selected" : ""}>${k}</option>`).join("")}</select></div>
+    </div>
+    <div class="reihe">
+      <div class="feld"><label>Bezahlt am (leer = Rechnungsdatum)</label><input type="date" id="er_bezahlt"></div>
+      <div class="feld"><label>Wofür</label><input id="er_wofuer" value="${esc(r.positionen.map((p) => p.text).filter(Boolean).slice(0, 2).join("; ").slice(0, 120))}"></div>
+    </div>
+    <p class="hinweis">Gebucht wird der Bruttobetrag (als Kleinunternehmer ziehst du keine Vorsteuer ab). Die Originaldatei bleibt in der App gespeichert, so wie es die Aufbewahrungspflicht verlangt.</p>`}
+    <div class="knoepfe">${d.doppelt ? "" : `<button class="btn haupt" id="ok">Als Ausgabe buchen</button>`}<button class="btn" id="zu">${d.doppelt ? "Schließen" : "Abbrechen"}</button></div>`, (dd) => {
+    const ok = $("#ok", dd);
+    if (ok) ok.onclick = async () => {
+      ok.disabled = true; ok.textContent = "Buche …";
+      try {
+        await speichere("/e-rechnung/buchen", "POST", { name: datei.name, base64, bereich: $("#er_bereich", dd).value, kategorie: $("#er_kat", dd).value,
+          bezahlt_am: $("#er_bezahlt", dd).value, beschreibung: $("#er_wofuer", dd).value.trim() });
+        dd.remove(); toast(`Ausgabe ${eur(betrag)} von ${r.lieferant.name} gebucht`);
+        G.liste = "ausgabe"; await geldLaden(); geld(haupt);
+      } catch (e) { ok.disabled = false; ok.textContent = "Als Ausgabe buchen"; }
+    };
+  });
+}
+
 // ---------------------------------------------------------------------
 //  Liste
 // ---------------------------------------------------------------------
@@ -326,13 +400,15 @@ function tabelle(el, liste, haupt) {
     <div class="g-zeile ${b.status === "storniert" ? "erledigt" : ""}" data-id="${esc(b.id)}">
       <i class="streifen" style="background:${(BEREICHE[b.bereich] || {}).farbe || "#999"}"></i>
       <div class="g-haupt"><div class="t">${esc(b.partner || "(ohne Namen)")}</div>
-        <div class="meta">${de(datum(b.datum))}${b.nummer ? " · Nr. " + esc(b.nummer) : ""}${b.beschreibung ? " · " + esc(b.beschreibung) : ""}${b.kategorie ? " · " + esc(b.kategorie) : ""}</div></div>
+        <div class="meta">${de(datum(b.datum))}${b.nummer ? " · Nr. " + esc(b.nummer) : ""}${b.beschreibung ? " · " + esc(b.beschreibung) : ""}${b.kategorie ? " · " + esc(b.kategorie) : ""}
+          ${belegLink(b) ? `<a class="g-beleg" href="${esc(b.beleg)}" target="_blank" rel="noopener" title="Beleg öffnen">${/e-rechnung/.test(b.beleg) ? "🧾 E-Rechnung" : "📄 PDF"}</a>` : ""}</div></div>
       <div class="g-rechts"><div class="betrag">${eur(b.betrag)}</div>
         ${b.art === "einnahme" ? (b.status === "offen"
           ? `<button class="chip ${ueberfaellig(b) ? "rot" : "blau"} g-bezahlt" data-id="${esc(b.id)}" title="Als bezahlt markieren">offen · bezahlt?</button>`
           : `<span class="chip ${b.status === "bezahlt" ? "gruen" : ""}">${esc(b.status)}${b.bezahlt_am ? " " + de(datum(b.bezahlt_am)) : ""}</span>`) : ""}</div>
     </div>`).join("")}</div>`;
   el.onclick = async (e) => {
+    if (e.target.closest(".g-beleg")) return; // Link zum Beleg öffnet sich selbst
     const bz = e.target.closest(".g-bezahlt");
     if (bz) {
       e.stopPropagation();
@@ -381,7 +457,8 @@ function buchungDialog(b, haupt) {
     ${ein ? `<div class="feld"><label>Aufteilung auf Leistungsmonate (optional, für Rechnungen über mehrere Monate)</label>
       <input id="b_aufteilung" value="${esc(aufteilungText(b))}" placeholder="z. B. 01.2026: 900; 02.2026: 850,50; 03.2026: 920">
       <div class="meta" id="b_auft_info"></div></div>` : ""}
-    <div class="feld"><label>Beleg / Dateiname (optional)</label><input id="b_beleg" value="${esc(b.beleg || "")}" placeholder="z. B. Rechnung_2026-014.pdf"></div>
+    ${belegLink(b) ? `<div class="feld"><label>Beleg</label><a class="btn klein" href="${esc(b.beleg)}" target="_blank" rel="noopener">${/e-rechnung/.test(b.beleg) ? "🧾 E-Rechnung ansehen (Original ist gespeichert)" : "📄 Beleg öffnen"}</a><input type="hidden" id="b_beleg" value="${esc(b.beleg)}"></div>`
+      : `<div class="feld"><label>Beleg / Dateiname (optional)</label><input id="b_beleg" value="${esc(b.beleg || "")}" placeholder="z. B. Rechnung_2026-014.pdf"></div>`}
     <div class="feld"><label>Notiz</label><textarea id="b_notiz" style="min-height:60px">${esc(b.notiz || "")}</textarea></div>
     <div class="knoepfe"><button class="btn haupt" id="ok">Speichern</button><button class="btn" id="zu">Abbrechen</button>
       ${neu ? "" : `<span style="flex:1"></span><button class="btn" id="loeschen" style="color:var(--rot)">Löschen</button>`}</div>`, (dd) => {

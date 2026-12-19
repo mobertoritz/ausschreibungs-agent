@@ -23,6 +23,7 @@ const pjEur = (n) => (Number(n) || 0).toLocaleString("de-DE", { style: "currency
 const pjSumme = (pos) => Math.round((pos || []).reduce((s, p) => s + (Number(p.menge) || 0) * (Number(p.preis) || 0), 0) * 100) / 100;
 const pjDe = (s) => s ? de(datum(s)) : "";
 const pjEintrag = (id) => (PJ.liste || []).find((v) => v.id === id);
+const pjUrlNr = (v, nr) => `/api/vorgang/${encodeURIComponent(v.id)}/pdf?nr=${encodeURIComponent(nr)}`;
 const pjUrl = (v, art, dl) => `/api/vorgang/${encodeURIComponent(v.id)}/pdf?art=${art}${dl ? "&download=1" : ""}`;
 const pjZeit = (s) => s ? new Date(s).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 const pjName = (v) => `${v.projekt_nr || ""} ${v.titel || ""}`.trim();
@@ -148,7 +149,8 @@ function pjDetail() {
         ${pf("mail", "E-Mail", 'type="email" autocomplete="email"')}
         <div class="feld"><label for="pj-marke">Website / Absender</label><select id="pj-marke" ${fest ? "disabled" : ""}>${Object.entries(PJ_MARKE).map(([x, t]) => `<option value="${x}" ${x === v.marke ? "selected" : ""}>${t}</option>`).join("")}</select></div>
       </div>
-      <p class="hinweis">* Die vollständige Anschrift ist Pflicht auf der Rechnung.${v.anfrage_id ? " Vorbelegt aus der Anfrage, bitte prüfen." : ""}</p>
+      <div class="reihe">${pf("leitweg", "Leitweg-ID / Käuferreferenz (für E-Rechnung)", 'placeholder="nur bei Behörden nötig, z. B. 05315-12345-67"')}${pf("bestellnummer", "Bestellnummer des Kunden (optional)")}</div>
+      <p class="hinweis">* Die vollständige Anschrift ist Pflicht auf der Rechnung.${v.anfrage_id ? " Vorbelegt aus der Anfrage, bitte prüfen." : ""}${fest ? " Nach dem Festschreiben lassen sich nur noch E-Mail, Leitweg-ID und Bestellnummer ändern." : ""}</p>
     </details>`;
     })()}
 
@@ -198,12 +200,19 @@ function pjDetail() {
           <button class="btn" id="pj-re-pdf">${fest ? "PDF ansehen" : "Vorschau (PDF)"}</button>
           ${fest ? `<button class="btn ${r.gesendet_am ? "" : "haupt"}" id="pj-re-senden">${r.gesendet_am ? "Nochmal senden …" : "Per Mail senden …"}</button>
                     ${v.status !== "Bezahlt" ? `<button class="btn" id="pj-bezahlt">Bezahlt</button>` : ""}
-                    <button class="btn" id="pj-geld">Im Reiter Geld</button>`
+                    <button class="btn" id="pj-geld">Im Reiter Geld</button>
+                    <button class="btn" id="pj-xrechnung" title="XRechnung für Behörden und Firmen, die eine E-Rechnung verlangen">🧾 E-Rechnung (XML)</button>
+                    <button class="btn" id="pj-storno" style="color:var(--rot)">Stornieren …</button>`
                  : `<button class="btn haupt" id="pj-fest">Rechnung festschreiben</button>`}
         </div>
-        ${fest ? `<p class="hinweis">Festgeschrieben am ${pjDe(r.festgeschrieben.slice(0, 10))}. Die Rechnung kann nicht mehr geändert werden. Ist etwas falsch, schreib eine Gutschrift oder Stornorechnung.</p>`
+        ${fest ? `<p class="hinweis">Festgeschrieben am ${pjDe(r.festgeschrieben.slice(0, 10))}. Die Rechnung kann nicht mehr geändert werden. Ist etwas falsch: „Stornieren …“ schreibt eine Stornorechnung und legt einen neuen Entwurf an.</p>`
                : `<p class="hinweis">„Festschreiben“ vergibt die nächste Rechnungsnummer (${esc(PJ.einst.naechste ? "RE-" + PJ.einst.jahr + "-" + String(PJ.einst.naechste.rechnung).padStart(3, "0") : "")}), bucht sie als offene Einnahme im Reiter Geld und sperrt sie gegen Änderungen. Gesendet wird erst danach, auf deinen Klick.</p>`}`}
     </div>
+
+    ${(r.frueher || []).length ? `<details class="an-block"><summary><b>Stornierte Rechnungen</b> (${r.frueher.length})</summary>
+      ${r.frueher.map((f) => `<div class="pj-frueher"><span><s>${esc(f.nummer)}</s> vom ${pjDe(f.datum)} · ${pjEur(pjSumme(f.positionen))} <span class="meta">storniert durch ${esc(f.storno ? f.storno.nummer : "")}${f.storno_grund ? ": " + esc(f.storno_grund) : ""}</span></span>
+        <span><a class="btn klein" href="${pjUrlNr(v, f.nummer)}" target="_blank" rel="noopener">Rechnung (PDF)</a>${f.storno ? ` <a class="btn klein" href="${pjUrlNr(v, f.storno.nummer)}" target="_blank" rel="noopener">Storno (PDF)</a>` : ""}</span></div>`).join("")}
+      <p class="hinweis">Beide bleiben aufbewahrt (GoBD). Die Stornorechnung schickst du dem Kunden zusammen mit der neuen Rechnung.</p></details>` : ""}
 
     <div class="feld"><label>Notiz</label><textarea id="pj-notiz" rows="2">${esc(v.notiz || "")}</textarea></div>
     <details class="an-block"><summary>Verlauf</summary>${(v.verlauf || []).slice().reverse().map(([z, t]) => `<div class="meta">${esc(z)} – ${esc(t)}</div>`).join("")}</details>
@@ -235,7 +244,8 @@ function pjBelegEditor(p, b, gesperrt) {
     ${gesperrt ? "" : `<div class="knoepfe">
       <button class="btn klein" id="${p}-plus">＋ Position</button>
       <select id="${p}-paket" class="btn klein"><option value="">＋ Paket einfügen …</option>${(paket[v.marke] || []).map((x, i) =>
-        `<option value="${i}">${esc(x.text.slice(0, 60))}${x.text.length > 60 ? "…" : ""} (${x.stunden ? "je Std." : x.preis ? pjEur(x.preis) : "Preis eintragen"})</option>`).join("")}</select></div>`}
+        `<option value="${i}">${esc(x.text.slice(0, 60))}${x.text.length > 60 ? "…" : ""} (${x.stunden ? "je Std." : x.preis ? pjEur(x.preis) : "Preis eintragen"})</option>`).join("")}</select>
+      ${p === "an" && typeof hoaiDialog === "function" ? `<button class="btn klein" id="an-hoai" title="Honorar nach HOAI für TGA-Planung berechnen">📐 HOAI-Honorar TGA${b.hoai ? " (ändern)" : ""}</button>` : ""}</div>`}
     ${pos.some((x) => !Number(x.preis)) && !gesperrt ? `<p class="an-fehler pj-ohne-preis">⚠ Mindestens eine Position hat noch keinen Preis.</p>` : ""}
     <div class="pj-summe">${p === "re" ? "Rechnungsbetrag" : "Gesamtbetrag"}: <b id="${p}-summe">${pjEur(pjSumme(pos))}</b> <span class="meta">(Kleinunternehmer, ohne USt.)</span></div>
     <div class="feld"><label>Schlusstext</label><textarea id="${p}-schluss" rows="3" ${d}>${esc(b.schluss || "")}</textarea></div>`;
@@ -243,7 +253,7 @@ function pjBelegEditor(p, b, gesperrt) {
 function pjPosZeile(p, x, i, gesperrt) {
   const d = gesperrt ? "disabled" : "";
   return `<div class="pj-pos-zeile" data-i="${i}">
-    <textarea class="pp-text" rows="3" placeholder="Leistung" ${d}>${esc(x.text || "")}</textarea>
+    <textarea class="pp-text" rows="${Math.min(8, Math.max(3, String(x.text || "").split("\n").length + 1))}" placeholder="Leistung" ${d}>${esc(x.text || "")}</textarea>
     <div class="pp-zahlen">
       <label>Menge<input class="pp-menge" inputmode="decimal" value="${esc(String(x.menge ?? 1).replace(".", ","))}" ${d}></label>
       <label>Einheit<input class="pp-einheit" value="${esc(x.einheit || "")}" ${d}></label>
@@ -375,6 +385,15 @@ function pjBinden(el, v) {
     };
   }
   const anSpeichern = async () => { const x = await put({ angebot: pjBelegLesen("an") }); return x; };
+  const hoaiK = $("#an-hoai"); if (hoaiK) hoaiK.onclick = () => hoaiDialog(v.angebot.hoai, async (neuePos, eingaben) => {
+    const b = pjBelegLesen("an");
+    // Frühere HOAI-Positionen ersetzen, alle anderen Positionen bleiben
+    const alt = /^(TGA-Planung Anlagengruppe \d|Umbau- bzw\. Modernisierungszuschlag|Nebenkosten pauschal)/;
+    b.positionen = [...(v.angebot.hoai ? b.positionen.filter((x) => !alt.test(x.text)) : b.positionen.filter((x) => x.text || Number(x.preis))), ...neuePos];
+    b.hoai = eingaben;
+    await put({ angebot: b });
+    toast("HOAI-Honorar ins Angebot übernommen"); pjDetail();
+  });
   $("#pj-an-speichern").onclick = async () => { await anSpeichern(); toast("Angebot gespeichert"); };
   $("#pj-an-pdf").onclick = async () => { await anSpeichern(); oeffnen(pjUrl(v, "angebot")); };
   $("#pj-an-senden").onclick = async () => { const x = await anSpeichern(); pjSendenDialog(x, "angebot"); };
@@ -445,6 +464,36 @@ function pjBinden(el, v) {
     });
   };
   const rse = $("#pj-re-senden"); if (rse) rse.onclick = () => pjSendenDialog(v, "rechnung");
+  const xr = $("#pj-xrechnung"); if (xr) xr.onclick = async () => {
+    const p = await api(`/vorgang/${id}/xrechnung?pruefen=1`);
+    if (p.fehlt && p.fehlt.length) return dialog(`<h2>Für die E-Rechnung fehlt noch etwas</h2><ul>${p.fehlt.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      <p class="hinweis">Die XRechnung ist das Format, das Behörden verlangen (z. B. Bund, Land, Kommunen über ihr Rechnungsportal). Firmen dürfen sie auch bekommen. Als Kleinunternehmer musst du sie nicht schicken, darfst es aber.</p>
+      <div class="knoepfe"><button class="btn haupt" id="zu">Verstanden</button></div>`);
+    oeffnen(`/api/vorgang/${encodeURIComponent(v.id)}/xrechnung`);
+    if (!v.kunde.leitweg) toast("Ohne Leitweg-ID steht die Projektnummer als Käuferreferenz drin. Behörden brauchen ihre Leitweg-ID (Block „Kunde“).", 7000);
+  };
+  const st = $("#pj-storno"); if (st) st.onclick = () => dialog(`<h2>Rechnung ${esc(v.rechnung.nummer)} stornieren?</h2>
+      <p>Es entsteht eine <b>Stornorechnung</b> mit neuer Nummer und negativem Betrag (${pjEur(-pjSumme(v.rechnung.positionen))}). Die alte Rechnung bleibt aufbewahrt, im Reiter Geld wird sie als „storniert“ markiert.
+      Danach liegt ein neuer Rechnungsentwurf mit denselben Positionen bereit, den du korrigierst und wieder festschreibst.</p>
+      ${v.status === "Bezahlt" ? `<p class="an-fehler">Diese Rechnung ist schon bezahlt. Das Geld musst du zurücküberweisen oder mit der neuen Rechnung verrechnen.</p>` : ""}
+      <div class="feld"><label for="st-grund">Grund (steht auf der Stornorechnung)</label><input id="st-grund" placeholder="z. B. falsche Anschrift, falscher Betrag"></div>
+      <div class="knoepfe"><button class="btn haupt" id="ja" style="background:var(--rot);border-color:var(--rot)">Stornorechnung erstellen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    setTimeout(() => $("#st-grund", hg).focus(), 30);
+    $("#ja", hg).onclick = async (e) => {
+      const grund = $("#st-grund", hg).value.trim();
+      if (!grund) { $("#st-grund", hg).classList.add("fehlt"); return toast("Bitte einen Grund eintragen"); }
+      e.target.disabled = true; e.target.textContent = "Storniere …";
+      try {
+        const r = await speichere(`/vorgang/${id}/storno`, "POST", { grund, bezahlt: v.status === "Bezahlt" });
+        hg.remove();
+        toast(`Stornorechnung ${r.storno} erstellt. Der neue Entwurf liegt bereit.`, 6000);
+        await projekteLaden(); // nächste Rechnungsnummer ist jetzt eine weiter
+        if (window.geldLaden) geldLaden().catch(() => {});
+        if (window.zeitenLaden) zeitenLaden().catch(() => {});
+        await neu(r);
+      } catch (err) { e.target.disabled = false; e.target.textContent = "Stornorechnung erstellen"; }
+    };
+  });
   const bz = $("#pj-bezahlt"); if (bz) bz.onclick = async () => {
     await speichere("/buchung/" + encodeURIComponent(v.buchung_id), "PUT", { status: "bezahlt", bezahlt_am: iso(heute()) });
     await put({ verlauf_eintrag: "Zahlung eingegangen" });

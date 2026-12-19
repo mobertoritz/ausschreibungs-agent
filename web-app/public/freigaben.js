@@ -10,7 +10,7 @@
 const FG = { daten: null, offen: null, laeuft: false };
 const FG_ART = {
   zusage: ["Zusage", "gruen"], bestaetigung: ["Auftrag", "gruen"], rechnung: ["Rechnung", "gelb"], erinnerung: ["Zahlung", "rot"], anfrage_angebot: ["Anfrage + Angebot", "blau"],
-  anfrage: ["Anfrage", "blau"], angebot: ["Angebot", "blau"], heizlast: ["Heizlast", "lila"], nachfassen: ["Nachfassen", ""], bewertung: ["Bewertung", ""],
+  anfrage: ["Anfrage", "blau"], angebot: ["Angebot", "blau"], heizlast: ["Heizlast", "lila"], nachfassen: ["Nachfassen", ""], unterlagen: ["Unterlagen", "gelb"], bewertung: ["Bewertung", ""],
 };
 const fgEur = (n) => (Number(n) || 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 const fgZahl = () => (FG.daten ? FG.daten.schritte.length : 0);
