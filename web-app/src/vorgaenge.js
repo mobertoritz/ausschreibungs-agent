@@ -32,21 +32,39 @@ export const STANDARD_PAKETE = {
     { text: "Raumweise Heizlastberechnung nach DIN EN 12831 für ein Zwei- oder Mehrfamilienhaus, mit Bericht als PDF", einheit: "psch.", preis: 0 },
     { text: "Leistungen nach Aufwand", einheit: "Std.", preis: 0, stunden: true },
   ],
+  // Festpreise wie auf bimundcad.de (von Mo freigegeben 19.12.2026)
   bim: [
-    { text: "Entwässerungsgesuch Einfamilienhaus nach DIN 1986-100: Lageplan und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung, Formulare der Kommune", einheit: "psch.", preis: 750 },
-    { text: "Entwässerungsgesuch Mehrfamilienhaus nach DIN 1986-100: Lageplan und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung, Überflutungsnachweis, Formulare der Kommune", einheit: "psch.", preis: 1000 },
+    { text: "Entwässerungsgesuch Ein- oder Zweifamilienhaus nach DIN 1986-100, Anschluss an den Kanal: Bemessung Schmutz- und Regenwasser, Lageplan, Grundriss und Schnitt der Entwässerung, Rückstauebene und Hebeanlage falls nötig, Formulare der Kommune", einheit: "psch.", preis: 750 },
+    { text: "Entwässerungsgesuch Ein- oder Zweifamilienhaus mit Versickerung nach DIN 1986-100: wie Einfamilienhaus, dazu Mulde, Rigole oder Schacht nach DWA-A 138-1, Rückhaltung und Drosselabfluss, Nachweis mit Bodenkennwert aus dem Gutachten", einheit: "psch.", preis: 950 },
+    { text: "Entwässerungsgesuch Mehrfamilienhaus bis 6 Wohneinheiten nach DIN 1986-100: Kanal oder Versickerung, Strangschema Schmutzwasser, Bemessung Fall- und Grundleitungen, Formulare der Kommune", einheit: "psch.", preis: 1250 },
+    { text: "Überflutungsnachweis nach DIN 1986-100 (zusätzlich zum Entwässerungsgesuch)", einheit: "psch.", preis: 250 },
+    { text: "Lüftungskonzept nach DIN 1946-6 für Wohnung oder Einfamilienhaus bis 10 Räume: Nachweis Lüftung zum Feuchteschutz, Entscheidung über lüftungstechnische Maßnahmen, Lüftungsstufen FL, RL, NL, IL, Bericht als PDF", einheit: "psch.", preis: 390 },
+    { text: "Lüftungskonzept und Auslegung nach DIN 1946-6 für Wohnung oder Einfamilienhaus bis 10 Räume: wie Konzept, dazu Volumenströme je Raum, Überströmöffnungen, Außenluftdurchlässe, Ventilatoren oder zentrales Gerät, Eintrag in die Grundrisse, Geräte- und Stückliste", einheit: "psch.", preis: 590 },
+    { text: "Lüftungskonzept und Auslegung nach DIN 1946-6 für ein Mehrfamilienhaus bis 6 Wohneinheiten: je Wohnung, gleiche Wohnungstypen zusammengefasst, Schacht- und Leitungsführung im Schema, Zusammenstellung für die Ausschreibung", einheit: "psch.", preis: 990 },
+    { text: "Lüftungskonzept: Zuschlag je weiterer Raum über 10", einheit: "Raum", preis: 25 },
     { text: "TGA-Planung (Gewerke und Leistungsphasen nach HOAI laut Anfrage), pauschal", einheit: "psch.", preis: 0 },
-    { text: "Lüftungskonzept nach DIN 1946-6 für ein Ein- oder Zweifamilienhaus: Feststellung der Notwendigkeit lüftungstechnischer Maßnahmen, Nachweis Lüftung zum Feuchteschutz, Empfehlung Lüftungssystem, Bericht als PDF", einheit: "psch.", preis: 0 },
     { text: "BIM-Datenarbeit: Attribute befüllen und prüfen, Positionsnummern, Ortskennzeichnung, nach Aufwand", einheit: "Std.", preis: 0, stunden: true },
   ],
 };
 
 // Preisrechner im Angebot (public/preisrechner.js): Eilzuschlag, Aufpreis je Wohneinheit, Partnerrabatt
-export const PREISREGELN_STANDARD = { eil_prozent: 50, eil_stunden: 24, we_ab: 3, we_aufpreis: 40, partner_rabatt: 0 };
+export const PREISREGELN_STANDARD = { eil_prozent: 50, eil_stunden: 24, eil_werktage_bim: 2, we_ab: 3, we_aufpreis: 40, partner_rabatt: 0 };
 function preisregelnSauber(p) {
   const n = (v, max) => Math.min(max, Math.max(0, Math.round((Number(v) || 0) * 100) / 100));
-  return { eil_prozent: n(p.eil_prozent, 200), eil_stunden: n(p.eil_stunden, 240) || 24, we_ab: Math.max(2, Math.round(n(p.we_ab, 50))) || 3,
+  return { eil_prozent: n(p.eil_prozent, 200), eil_stunden: n(p.eil_stunden, 240) || 24, eil_werktage_bim: Math.round(n(p.eil_werktage_bim, 30)) || 2, we_ab: Math.max(2, Math.round(n(p.we_ab, 50))) || 3,
     we_aufpreis: n(p.we_aufpreis, 10000), partner_rabatt: n(p.partner_rabatt, 50) };
+}
+
+// Frühere Standardpakete: stehen sie unverändert in den gespeicherten Paketen, kommen die neuen Festpreise an ihre Stelle
+const ALTE_STANDARD_PAKETE = ["Entwässerungsgesuch Einfamilienhaus nach DIN 1986-100: Lageplan und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung, Formulare der Kommune", "Entwässerungsgesuch Mehrfamilienhaus nach DIN 1986-100: Lageplan und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung, Überflutungsnachweis, Formulare der Kommune", "Lüftungskonzept nach DIN 1946-6 für ein Ein- oder Zweifamilienhaus: Feststellung der Notwendigkeit lüftungstechnischer Maßnahmen, Nachweis Lüftung zum Feuchteschutz, Empfehlung Lüftungssystem, Bericht als PDF"];
+export function paketeAuffrischen(gespeichert) {
+  const l = gespeichert && Array.isArray(gespeichert.bim) ? gespeichert.bim : null;
+  if (!l || !l.some((p) => ALTE_STANDARD_PAKETE.includes(p.text))) return gespeichert;
+  const neu = STANDARD_PAKETE.bim.filter((p) => /^(Entwässerungsgesuch|Überflutungsnachweis|Lüftungskonzept)/.test(p.text) && !l.some((x) => x.text === p.text));
+  const i = l.findIndex((p) => ALTE_STANDARD_PAKETE.includes(p.text));
+  const rest = l.filter((p) => !ALTE_STANDARD_PAKETE.includes(p.text));
+  rest.splice(Math.min(i, rest.length), 0, ...neu);
+  return { ...gespeichert, bim: rest };
 }
 
 export const STANDARD_TEXTE = {
@@ -82,7 +100,7 @@ export async function belegEinstellungen(env) {
   const nichtLeer = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v != null && String(v).trim() !== ""));
   return {
     absender: { ...STANDARD_ABSENDER, ...nichtLeer(js(abs, {})), ...nichtLeer(firma) },
-    pakete: { ...STANDARD_PAKETE, ...js(pak, {}) },
+    pakete: { ...STANDARD_PAKETE, ...paketeAuffrischen(js(pak, {})) },
     texte: { ...STANDARD_TEXTE, ...js(tx, {}) },
     zahlungsziel: Number(ziel) || 14, gueltig: Number(gueltig) || 30, stundensatz: Number(sts) || 0,
     google: { url: hookUrl ? "(hinterlegt)" : "", token: hookToken ? "(hinterlegt)" : "", eingerichtet: !!(hookUrl && hookToken) },
@@ -136,6 +154,15 @@ export function anrede(k) {
   return n && !firma ? `Guten Tag ${n},` : "Guten Tag,";
 }
 
+// Passendes Paket für bimundcad.de nach dem Text wählen (nicht nach der Stelle in der Liste, die ändert Mo)
+export function bimPaketWahl(l, ang) {
+  const mfh = /mehrfam|mfh|wohneinheiten/i.test(`${ang.gebaeudetyp || ""} ${ang.projekt || ""}`);
+  const such = { entwaesserung: mfh ? /^Entwässerungsgesuch.*Mehrfamilienhaus/i : /versicker|rigole|mulde/i.test(`${ang.projekt || ""}`) ? /^Entwässerungsgesuch.*Versickerung/i : /^Entwässerungsgesuch/i,
+    lueftung: mfh ? /^Lüftungskonzept.*Mehrfamilienhaus/i : /^Lüftungskonzept/i, tga: /^TGA-Planung/i, bim: /^BIM-Datenarbeit/i }[ang.leistungsart] || /^Entwässerungsgesuch/i;
+  const i = l.findIndex((p) => such.test(p.text || ""));
+  return i >= 0 ? i : 0;
+}
+
 // Neues Projekt, auf Wunsch aus einer Anfrage (Kunde, Website, Titel und passendes Paket werden übernommen)
 async function anlegen(env, body) {
   const e = await belegEinstellungen(env);
@@ -161,7 +188,7 @@ async function anlegen(env, body) {
         ort: kunde.ort || [aus.plz || ang.plz || hpAng.plz, aus.ort || ang.ort || hpAng.ort].filter(Boolean).join(" "),
         telefon: kunde.telefon || aus.telefon || hpAng.telefon || "" };
       const art = { tga: "TGA-Planung", bim: "BIM-Datenarbeit", entwaesserung: "Entwässerungsgesuch" }[ang.leistungsart];
-      if (marke === "bim") paket = ang.leistungsart === "entwaesserung" ? (/mehrfam|mfh/i.test(`${ang.gebaeudetyp} ${ang.projekt}`) ? 1 : 0) : ang.leistungsart === "tga" ? 2 : 3;
+      if (marke === "bim") paket = bimPaketWahl(e.pakete.bim || [], ang);
       else paket = /mehrfam|zweifam|mfh|zfh/i.test(String(ang.gebaeudetyp || "")) ? 1 : 0;
       titel = titel || [marke === "bim" ? (art || "Planung") : "Heizlastberechnung", ang.gebaeudetyp, ang.ort].filter(Boolean).join(", ");
     }
