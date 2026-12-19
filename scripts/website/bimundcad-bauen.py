@@ -259,7 +259,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
 <div><p class="fk">Kontakt</p><a href="tel:{TEL}">{TEL_ANZ}</a><a href="mailto:{MAIL}">{MAIL}</a><a href="kontakt.html">Projekt anfragen</a></div>
 <div><p class="fk">Büro</p><p>Hasenpfad 63<br>42929 Wermelskirchen</p></div>
 </div>
-<div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="datenschutz.html#cookies" class="rechtlink">Keine Cookies, kein Tracking</a></nav></div>
+<div class="fuss-unten"><span>© BIM und CAD · Moritz Eisbach</span><nav><a href="impressum.html" class="rechtlink">Impressum</a><a href="datenschutz.html" class="rechtlink">Datenschutz</a><a href="seitenuebersicht.html" class="rechtlink">Seitenübersicht</a><a href="datenschutz.html#cookies" class="rechtlink">Keine Cookies, kein Tracking</a></nav></div>
 </div></footer>
 {skripte}
 </body>
@@ -689,6 +689,29 @@ seite("lueftungskonzept.html", "Lüftungskonzept nach DIN 1946-6 zum Festpreis |
  daten=[LU_SERVICE_LD, LU_FAQ_LD], js=anim_js("lueftung-anim.js"))
 
 seiten=["","tga-planung.html","bim-datenarbeit.html","bim-bauteile.html","entwaesserungsgesuche.html","lueftungskonzept.html","planungsbueros.html","kontakt.html","impressum.html","datenschutz.html"]+artikel_seiten
+
+# ================= SEITENÜBERSICHT (für Menschen; sitemap.xml bleibt für Google) =================
+def _kopfdaten(datei):
+    import re, html as _h
+    t = open(os.path.join(ZIEL, datei or "index.html"), encoding="utf-8").read()
+    ti = _h.unescape(re.search(r"<title>(.*?)</title>", t, re.S).group(1)).replace(" | BIM und CAD", "")
+    de = _h.unescape(re.search(r'<meta name="description" content="(.*?)">', t, re.S).group(1))
+    return ti, de
+_GRUPPEN = [("Leistungen", [d for d,_n in MENUE if d != "planungsbueros.html"]),
+            ("Büro", ["", "planungsbueros.html", "kontakt.html"]),
+            ("Fachartikel", artikel_seiten),
+            ("Rechtliches", ["impressum.html", "datenschutz.html"])]
+_su = ""
+for _i, (_g, _ds) in enumerate(_GRUPPEN, 1):
+    _zeilen = []
+    for _d in _ds:
+        _t, _b = _kopfdaten(_d)
+        _zeilen.append((f'<span class="mono">{(_d or "index.html")}</span>', f'<a href="{_d or "index.html"}"><b>{_t}</b></a><small>{_b}</small>'))
+    _su += f'<section{" class=\"grau\"" if _i % 2 == 0 else ""}><div class="wrap">{blattkopf(f"{_i:02d}", _g, _g, rechts=f"{len(_ds)} Seiten")}{spez(_zeilen)}</div></section>'
+seite("seitenuebersicht.html", "Seitenübersicht | BIM und CAD", "Alle Seiten von bimundcad.de: Leistungen, Büro, Fachartikel und Rechtliches.",
+ held("Seitenübersicht", "Alle Seiten von bimundcad.de", f"{sum(len(d) for _g, d in _GRUPPEN)} Seiten, nach Bereich geordnet.",
+      felder=[("Blatt","Seitenübersicht"),("Bereiche",str(len(_GRUPPEN))),("Seiten",str(sum(len(d) for _g, d in _GRUPPEN))),("Stand",STAND)], klein=True) + _su)
+seiten.append("seitenuebersicht.html")
 open(os.path.join(ZIEL,"sitemap.xml"),"w",encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"<url><loc>https://bimundcad.de/{p}</loc></url>\n" for p in seiten)+"</urlset>\n")
 open(os.path.join(ZIEL,"robots.txt"),"w",encoding="utf-8").write("User-agent: *\nAllow: /\nSitemap: https://bimundcad.de/sitemap.xml\n")
 open(os.path.join(ZIEL,"google966658cb8f6c18d9.html"),"w",encoding="utf-8").write("google-site-verification: google966658cb8f6c18d9.html")
