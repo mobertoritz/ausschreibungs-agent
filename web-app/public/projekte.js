@@ -209,6 +209,8 @@ function pjDetail() {
                : `<p class="hinweis">„Festschreiben“ vergibt die nächste Rechnungsnummer (${esc(PJ.einst.naechste ? "RE-" + PJ.einst.jahr + "-" + String(PJ.einst.naechste.rechnung).padStart(3, "0") : "")}), bucht sie als offene Einnahme im Reiter Geld und sperrt sie gegen Änderungen. Gesendet wird erst danach, auf deinen Klick.</p>`}`}
     </div>
 
+    ${pjAbschlaege(v)}
+
     ${(r.frueher || []).length ? `<details class="an-block"><summary><b>Stornierte Rechnungen</b> (${r.frueher.length})</summary>
       ${r.frueher.map((f) => `<div class="pj-frueher"><span><s>${esc(f.nummer)}</s> vom ${pjDe(f.datum)} · ${pjEur(pjSumme(f.positionen))} <span class="meta">storniert durch ${esc(f.storno ? f.storno.nummer : "")}${f.storno_grund ? ": " + esc(f.storno_grund) : ""}</span></span>
         <span><a class="btn klein" href="${pjUrlNr(v, f.nummer)}" target="_blank" rel="noopener">Rechnung (PDF)</a>${f.storno ? ` <a class="btn klein" href="${pjUrlNr(v, f.storno.nummer)}" target="_blank" rel="noopener">Storno (PDF)</a>` : ""}</span></div>`).join("")}
@@ -245,7 +247,8 @@ function pjBelegEditor(p, b, gesperrt) {
       <button class="btn klein" id="${p}-plus">＋ Position</button>
       <select id="${p}-paket" class="btn klein"><option value="">＋ Paket einfügen …</option>${(paket[v.marke] || []).map((x, i) =>
         `<option value="${i}">${esc(x.text.slice(0, 60))}${x.text.length > 60 ? "…" : ""} (${x.stunden ? "je Std." : x.preis ? pjEur(x.preis) : "Preis eintragen"})</option>`).join("")}</select>
-      ${p === "an" && typeof hoaiDialog === "function" ? `<button class="btn klein" id="an-hoai" title="Honorar nach HOAI für TGA-Planung berechnen">📐 HOAI-Honorar TGA${b.hoai ? " (ändern)" : ""}</button>` : ""}</div>`}
+      ${p === "an" && typeof hoaiDialog === "function" ? `<button class="btn klein" id="an-hoai" title="Honorar nach HOAI für TGA-Planung berechnen">📐 HOAI-Honorar TGA${b.hoai ? " (ändern)" : ""}</button>` : ""}
+      ${p === "an" && typeof preisDialog === "function" ? `<button class="btn klein" id="an-preis" title="Festpreis mit Eilzuschlag, Wohneinheiten und Partnerrabatt">🧮 Preisrechner</button>` : ""}</div>`}
     ${pos.some((x) => !Number(x.preis)) && !gesperrt ? `<p class="an-fehler pj-ohne-preis">⚠ Mindestens eine Position hat noch keinen Preis.</p>` : ""}
     <div class="pj-summe">${p === "re" ? "Rechnungsbetrag" : "Gesamtbetrag"}: <b id="${p}-summe">${pjEur(pjSumme(pos))}</b> <span class="meta">(Kleinunternehmer, ohne USt.)</span></div>
     <div class="feld"><label>Schlusstext</label><textarea id="${p}-schluss" rows="3" ${d}>${esc(b.schluss || "")}</textarea></div>`;
@@ -328,6 +331,111 @@ function pjZeitenOffen(v) {
   const n = pjName(v);
   return Z.zeiten.filter((z) => z.ende && !z.abgerechnet && (z.bezug === "v:" + v.id || (z.projekt && (z.projekt === n || (v.projekt_nr && z.projekt.startsWith(v.projekt_nr))))));
 }
+// ---------------------------------------------------------------------
+//  Abschlagsrechnungen (§ 632a BGB): je Leistungsstand, mit eigener Nummer, sofort gebucht.
+//  Die Schlussrechnung zieht sie beim Festschreiben automatisch ab (Server: src/vorgaenge.js).
+// ---------------------------------------------------------------------
+const pjAbschlagGueltig = (r) => ((r && r.abschlaege) || []).filter((a) => !a.storno);
+const pjAbgerechnet = (r) => pjAbschlagGueltig(r).reduce((s, a) => s + pjSumme(a.positionen), 0);
+function pjAbschlaege(v) {
+  const r = v.rechnung || {}, l = r.abschlaege || [], fest = !!r.festgeschrieben;
+  if (!l.length && (fest || !v.projekt_nr || v.status === "Abgelehnt")) return "";
+  return `<div class="an-block" id="pj-abschlaege">
+    <h3>Abschlagsrechnungen${l.length ? ` <span class="meta">${pjEur(pjAbgerechnet(r))} abgerechnet</span>` : ""}</h3>
+    ${l.length ? l.map((a) => `<div class="pj-frueher"><span>${a.storno ? "<s>" : ""}${a.abschlag}. Abschlag <b>${esc(a.nummer)}</b> vom ${pjDe(a.datum)} · ${pjEur(pjSumme(a.positionen))}${a.storno ? "</s>" : ""}
+        ${a.storno ? `<span class="meta">storniert durch ${esc(a.storno.nummer)}${a.storno_grund ? ": " + esc(a.storno_grund) : ""}</span>` : ""}</span>
+      <span><a class="btn klein" href="${pjUrlNr(v, a.nummer)}" target="_blank" rel="noopener">PDF</a>${a.storno ? ` <a class="btn klein" href="${pjUrlNr(v, a.storno.nummer)}" target="_blank" rel="noopener">Storno (PDF)</a>`
+        : fest ? "" : ` <button class="btn klein pj-ab-storno" data-nr="${esc(a.nummer)}" style="color:var(--rot)">Stornieren …</button>`}</span></div>`).join("")
+      : `<p class="meta">Bei längeren Projekten (z. B. TGA-Planung über mehrere Leistungsphasen) rechnest du den erreichten Leistungsstand vorab ab.</p>`}
+    ${fest ? "" : `<div class="knoepfe"><button class="btn" id="pj-abschlag">Abschlagsrechnung stellen …</button></div>
+      ${l.length ? `<p class="hinweis">Die Schlussrechnung zieht alle Abschläge beim Festschreiben automatisch ab. In der Vorschau siehst du die Abzüge schon.</p>` : ""}`}
+  </div>`;
+}
+
+// Leistungsstand je LPH aus dem HOAI-Rechner des Angebots (null = Angebot ohne HOAI-Rechner)
+function pjHoaiPhasen(v) {
+  const h = v.angebot && v.angebot.hoai;
+  if (!h || typeof hoaiRechnen !== "function") return null;
+  const erg = hoaiRechnen(h);
+  if (erg.fehler.length || !erg.honorar) return null;
+  const faktor = erg.gesamt / erg.honorar; // Umbauzuschlag und Nebenkosten anteilig
+  return erg.lph.map((n) => ({ nr: n, name: HOAI_LPH[n - 1][1],
+    betrag: Math.round(erg.gruppen.reduce((s, g) => s + ((g.phasen.find((p) => p.nr === n) || {}).betrag || 0), 0) * faktor * 100) / 100 }));
+}
+
+// Betrag für den nächsten Abschlag: Leistungsstand minus bisher abgerechnet (auch für Tests)
+function pjAbschlagBetrag(phasen, basis, stand, bisher) {
+  let gesamt = 0; const teile = [];
+  if (phasen) {
+    for (const p of phasen) {
+      const pz = Math.min(100, Math.max(0, Number(stand[p.nr]) || 0));
+      gesamt += Math.round(p.betrag * pz) / 100; if (pz) teile.push(`LPH ${p.nr} ${pz} %`);
+    }
+  } else if (basis) {
+    const pz = Math.min(100, Math.max(0, Number(stand.gesamt) || 0));
+    gesamt = Math.round(basis * pz) / 100; if (pz) teile.push(`${pz} % der vereinbarten Leistung`);
+  }
+  gesamt = Math.round(gesamt * 100) / 100;
+  return { gesamt, rest: Math.round((gesamt - bisher) * 100) / 100, teile };
+}
+
+function pjAbschlagDialog(v, fertig) {
+  const r = v.rechnung || {};
+  const bisher = pjAbgerechnet(r);
+  const phasen = pjHoaiPhasen(v);
+  const basis = pjSumme(v.angebot.positionen);
+  const n = (r.abschlaege || []).length + 1;
+  const stand = r.abschlag_stand || {}; // letzter Leistungsstand, damit der nächste Abschlag dort weitermacht
+  dialog(`<h2>${n}. Abschlagsrechnung</h2>
+    ${phasen ? `<p class="meta">Leistungsstand je Leistungsphase in Prozent (aus dem HOAI-Rechner des Angebots, mit Umbauzuschlag und Nebenkosten).</p>
+      <div class="ab-scroll"><table class="g-tab ab-tab"><tr><th>LPH</th><th class="z ab-h">Honorar</th><th class="z">erbracht %</th><th class="z">Betrag</th></tr>
+      ${phasen.map((p) => `<tr><td>${p.nr} ${esc(p.name)}</td><td class="z ab-h">${pjEur(p.betrag)}</td>
+        <td class="z"><input class="ab-pz" data-nr="${p.nr}" inputmode="numeric" value="${Number(stand[p.nr]) || 0}"></td><td class="z ab-b" data-nr="${p.nr}"></td></tr>`).join("")}</table></div>`
+    : basis ? `<div class="feld"><label for="ab-pz">Leistungsstand in Prozent des Angebots (${pjEur(basis)})</label><input id="ab-pz" class="ab-pz-g" inputmode="numeric" value="${Number(stand.gesamt) || ""}" placeholder="z. B. 40"></div>`
+    : `<p class="meta">Das Angebot hat keinen Betrag. Trag den Abschlag direkt ein.</p>`}
+    <div class="meta" id="ab-info"></div>
+    <div class="reihe">
+      <div class="feld"><label for="ab-betrag">Dieser Abschlag (€)</label><input id="ab-betrag" inputmode="decimal"></div>
+      <div class="feld"><label for="ab-bis">Leistungsstand bis</label><input type="date" id="ab-bis" value="${iso(heute())}"></div>
+    </div>
+    <div class="feld"><label for="ab-text">Text auf der Rechnung</label><textarea id="ab-text" rows="5"></textarea></div>
+    <p class="hinweis">Die Abschlagsrechnung bekommt sofort eine Rechnungsnummer und wird im Reiter Geld als offene Einnahme gebucht. Gesendet wird nichts, das PDF schickst du selbst oder über „Per Mail senden“ der Schlussrechnung.</p>
+    <div class="knoepfe"><button class="btn haupt" id="ja">Abschlagsrechnung stellen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    const zahl = (t) => Number(String(t || "").replace(/\./g, "").replace(",", ".")) || 0;
+    const standLesen = () => {
+      const st = {};
+      if (phasen) hg.querySelectorAll(".ab-pz").forEach((i) => { st[i.dataset.nr] = zahl(i.value); }); else if (basis) st.gesamt = zahl($("#ab-pz", hg).value);
+      return st;
+    };
+    const neuRechnen = () => {
+      const x = pjAbschlagBetrag(phasen, basis, standLesen(), bisher);
+      if (phasen) for (const p of phasen) { const pz = Math.min(100, zahl($(`.ab-pz[data-nr="${p.nr}"]`, hg).value)); $(`.ab-b[data-nr="${p.nr}"]`, hg).textContent = pz > 0 ? pjEur(Math.round(p.betrag * pz) / 100) : "–"; }
+      $("#ab-info", hg).innerHTML = phasen || basis ? `Leistungsstand <b>${pjEur(x.gesamt)}</b>${bisher ? ` − bisher abgerechnet ${pjEur(bisher)}` : ""} = <b>${pjEur(Math.max(0, x.rest))}</b>`
+        + (x.rest < 0 ? ` <span class="an-fehler">Es ist schon mehr abgerechnet als der Leistungsstand.</span>` : "") : "";
+      if (phasen || basis) $("#ab-betrag", hg).value = x.rest > 0 ? x.rest.toFixed(2).replace(".", ",") : "";
+      $("#ab-text", hg).value = `${n}. Abschlag ${v.titel || ""}`.trim() + (x.teile.length ? `\nLeistungsstand: ${x.teile.join(", ")}` : "")
+        + (bisher ? `\nabzüglich bisheriger Abschläge ${pjEur(bisher)}` : "");
+    };
+    hg.querySelectorAll(".ab-pz, .ab-pz-g").forEach((i) => { i.oninput = neuRechnen; });
+    neuRechnen();
+    $("#ja", hg).onclick = async (e) => {
+      const betrag = zahl($("#ab-betrag", hg).value);
+      if (!(betrag > 0)) { $("#ab-betrag", hg).classList.add("fehlt"); return toast("Bitte einen Betrag eintragen"); }
+      e.target.disabled = true; e.target.textContent = "Stelle Abschlag …";
+      try {
+        const x = await speichere(`/vorgang/${encodeURIComponent(v.id)}/abschlag`, "POST", { leistung_bis: $("#ab-bis", hg).value, stand: standLesen(),
+          betreff: `${n}. Abschlagsrechnung ${v.titel || ""}`.trim(), positionen: [{ text: $("#ab-text", hg).value.trim() || `${n}. Abschlag`, menge: 1, einheit: "psch.", preis: betrag }] });
+        hg.remove();
+        toast(`Abschlagsrechnung ${x.nummer} gestellt und im Reiter Geld gebucht.`, 6000);
+        oeffnen(pjUrlNr(v, x.nummer));
+        if (window.geldLaden) geldLaden().catch(() => {});
+        await projekteLaden();
+        if (fertig) await fertig(x);
+      } catch (err) { e.target.disabled = false; e.target.textContent = "Abschlagsrechnung stellen"; }
+    };
+  });
+}
+
 function pjRechnungStart(v) {
   const zt = pjZeitenOffen(v);
   const min = zt.reduce((s, z) => s + (Number(z.minuten) || 0), 0);
@@ -394,6 +502,13 @@ function pjBinden(el, v) {
     await put({ angebot: b });
     toast("HOAI-Honorar ins Angebot übernommen"); pjDetail();
   });
+  const preisK = $("#an-preis"); if (preisK) preisK.onclick = () => preisDialog(v, async (neuePos) => {
+    const b = pjBelegLesen("an");
+    // Leere Startzeile ersetzen, sonst anhängen
+    b.positionen = [...b.positionen.filter((x) => x.text || Number(x.preis)), ...neuePos];
+    await put({ angebot: b });
+    toast("Festpreis ins Angebot übernommen"); pjDetail();
+  });
   $("#pj-an-speichern").onclick = async () => { await anSpeichern(); toast("Angebot gespeichert"); };
   $("#pj-an-pdf").onclick = async () => { await anSpeichern(); oeffnen(pjUrl(v, "angebot")); };
   $("#pj-an-senden").onclick = async () => { const x = await anSpeichern(); pjSendenDialog(x, "angebot"); };
@@ -445,9 +560,10 @@ function pjBinden(el, v) {
   const rpdf = $("#pj-re-pdf"); if (rpdf) rpdf.onclick = async () => { if (!v.rechnung.festgeschrieben) await put({ rechnung: pjBelegLesen("re") }); oeffnen(pjUrl(v, "rechnung")); };
   const rf = $("#pj-fest"); if (rf) rf.onclick = async () => {
     const b = pjBelegLesen("re");
-    const betrag = pjSumme(b.positionen);
-    dialog(`<h2>Rechnung festschreiben?</h2>
-      <p>${esc(v.kunde.firma || v.kunde.name || "")} · <b>${pjEur(betrag)}</b></p>
+    const abz = pjAbgerechnet(v.rechnung);
+    const betrag = pjSumme(b.positionen) - abz;
+    dialog(`<h2>${abz ? "Schlussrechnung" : "Rechnung"} festschreiben?</h2>
+      <p>${esc(v.kunde.firma || v.kunde.name || "")} · <b>${pjEur(betrag)}</b>${abz ? ` <span class="meta">(${pjEur(pjSumme(b.positionen))} abzüglich ${pjEur(abz)} Abschläge)</span>` : ""}</p>
       <p class="meta">Die Rechnung bekommt die nächste Nummer, wird im Reiter Geld als offene Einnahme gebucht${PJ.einst.google.eingerichtet ? ", als PDF im Drive-Ordner abgelegt und in der Projektliste eingetragen" : ""}. Danach kann sie nicht mehr geändert werden. Gesendet wird noch nichts.</p>
       <div class="knoepfe"><button class="btn haupt" id="ja">Ja, festschreiben</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
       $("#ja", hg).onclick = async (e) => {
@@ -472,6 +588,23 @@ function pjBinden(el, v) {
     oeffnen(`/api/vorgang/${encodeURIComponent(v.id)}/xrechnung`);
     if (!v.kunde.leitweg) toast("Ohne Leitweg-ID steht die Projektnummer als Käuferreferenz drin. Behörden brauchen ihre Leitweg-ID (Block „Kunde“).", 7000);
   };
+  const abs = $("#pj-abschlag"); if (abs) abs.onclick = () => pjAbschlagDialog(v, neu);
+  el.querySelectorAll(".pj-ab-storno").forEach((b) => { b.onclick = () => dialog(`<h2>Abschlagsrechnung ${esc(b.dataset.nr)} stornieren?</h2>
+      <p>Es entsteht eine Stornorechnung mit neuer Nummer. Die Abschlagsrechnung bleibt aufbewahrt, im Reiter Geld wird sie als „storniert“ markiert und in der Schlussrechnung nicht mehr abgezogen.</p>
+      <div class="feld"><label for="abs-grund">Grund (steht auf der Stornorechnung)</label><input id="abs-grund" placeholder="z. B. falscher Betrag"></div>
+      <div class="knoepfe"><button class="btn haupt" id="ja" style="background:var(--rot);border-color:var(--rot)">Stornorechnung erstellen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    $("#ja", hg).onclick = async (e) => {
+      const grund = $("#abs-grund", hg).value.trim();
+      if (!grund) { $("#abs-grund", hg).classList.add("fehlt"); return toast("Bitte einen Grund eintragen"); }
+      e.target.disabled = true;
+      try {
+        const r = await speichere(`/vorgang/${id}/abschlag/${encodeURIComponent(b.dataset.nr)}/storno`, "POST", { grund });
+        hg.remove(); toast(`Stornorechnung ${r.storno} erstellt.`, 5000);
+        await projekteLaden(); if (window.geldLaden) geldLaden().catch(() => {});
+        await neu(r);
+      } catch (err) { e.target.disabled = false; }
+    };
+  }); });
   const st = $("#pj-storno"); if (st) st.onclick = () => dialog(`<h2>Rechnung ${esc(v.rechnung.nummer)} stornieren?</h2>
       <p>Es entsteht eine <b>Stornorechnung</b> mit neuer Nummer und negativem Betrag (${pjEur(-pjSumme(v.rechnung.positionen))}). Die alte Rechnung bleibt aufbewahrt, im Reiter Geld wird sie als „storniert“ markiert.
       Danach liegt ein neuer Rechnungsentwurf mit denselben Positionen bereit, den du korrigierst und wieder festschreibst.</p>

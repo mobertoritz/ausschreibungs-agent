@@ -10,7 +10,7 @@
 const FG = { daten: null, offen: null, laeuft: false };
 const FG_ART = {
   zusage: ["Zusage", "gruen"], bestaetigung: ["Auftrag", "gruen"], rechnung: ["Rechnung", "gelb"], erinnerung: ["Zahlung", "rot"], anfrage_angebot: ["Anfrage + Angebot", "blau"],
-  anfrage: ["Anfrage", "blau"], angebot: ["Angebot", "blau"], heizlast: ["Heizlast", "lila"], nachfassen: ["Nachfassen", ""], unterlagen: ["Unterlagen", "gelb"], bewertung: ["Bewertung", ""],
+  anfrage: ["Anfrage", "blau"], angebot: ["Angebot", "blau"], heizlast: ["Heizlast", "lila"], nachfassen: ["Nachfassen", ""], unterlagen: ["Unterlagen", "gelb"], bewertung: ["Bewertung", ""], loeschfrist: ["Datenschutz", ""],
 };
 const fgEur = (n) => (Number(n) || 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 const fgZahl = () => (FG.daten ? FG.daten.schritte.length : 0);
@@ -103,6 +103,12 @@ function fgBinden(k, s) {
     if (a === "mail") { FG.offen = FG.offen === s.id ? null : s.id; const m = k.querySelector(".fg-mail"); m.hidden = FG.offen !== s.id; b.textContent = m.hidden ? "Mail ansehen / ändern" : "Mail zuklappen"; return; }
     if (a === "kopie") { const x = wert(); navigator.clipboard.writeText(`Betreff: ${x.betreff}\n\n${x.text}`).then(() => toast("Text kopiert"), () => toast("Kopieren ging nicht")); return; }
     if (a === "oeffnen") return fgOeffnen(s);
+    if (a === "liste") return typeof dsgvoDialog === "function" ? dsgvoDialog() : null;
+    if (a === "loeschen" && !b.dataset.sicher) {
+      b.dataset.sicher = "1"; b.textContent = "Ja, endgültig löschen"; b.classList.add("fg-sicher");
+      setTimeout(() => { if (b.isConnected && b.dataset.sicher) { delete b.dataset.sicher; b.textContent = "Endgültig löschen"; b.classList.remove("fg-sicher"); } }, 6000);
+      return;
+    }
     if (a === "senden") {
       const x = wert();
       if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x.an)) { FG.offen = s.id; k.querySelector(".fg-mail").hidden = false; return toast("Bitte eine gültige Empfängeradresse eintragen"); }

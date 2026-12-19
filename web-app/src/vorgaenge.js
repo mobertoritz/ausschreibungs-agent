@@ -41,6 +41,14 @@ export const STANDARD_PAKETE = {
   ],
 };
 
+// Preisrechner im Angebot (public/preisrechner.js): Eilzuschlag, Aufpreis je Wohneinheit, Partnerrabatt
+export const PREISREGELN_STANDARD = { eil_prozent: 50, eil_stunden: 24, we_ab: 3, we_aufpreis: 40, partner_rabatt: 0 };
+function preisregelnSauber(p) {
+  const n = (v, max) => Math.min(max, Math.max(0, Math.round((Number(v) || 0) * 100) / 100));
+  return { eil_prozent: n(p.eil_prozent, 200), eil_stunden: n(p.eil_stunden, 240) || 24, we_ab: Math.max(2, Math.round(n(p.we_ab, 50))) || 3,
+    we_aufpreis: n(p.we_aufpreis, 10000), partner_rabatt: n(p.partner_rabatt, 50) };
+}
+
 export const STANDARD_TEXTE = {
   angebot_einleitung: "vielen Dank für Ihre Anfrage. Gern biete ich Ihnen folgende Leistung an:",
   angebot_schluss_heizlast: "Die Berechnung liegt etwa 48 Stunden nach Eingang der vollständigen Unterlagen vor. Sie erhalten einen Bericht als PDF.\nZur Beauftragung genügt eine kurze Antwort per E-Mail. Die Rechnung erhalten Sie nach Lieferung.",
@@ -65,8 +73,8 @@ async function einst(env, k) {
 const setzeEinst = (env, k, v) => env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES (?,?)").bind(k, String(v)).run();
 
 export async function belegEinstellungen(env) {
-  const [abs, pak, tx, ziel, gueltig, hookUrl, hookToken, sts] = await Promise.all(["beleg_absender", "beleg_pakete", "beleg_texte",
-    "beleg_zahlungsziel", "beleg_gueltig", "google_hook_url", "google_hook_token", "stundensatz"].map((k) => einst(env, k)));
+  const [abs, pak, tx, ziel, gueltig, hookUrl, hookToken, sts, preis] = await Promise.all(["beleg_absender", "beleg_pakete", "beleg_texte",
+    "beleg_zahlungsziel", "beleg_gueltig", "google_hook_url", "google_hook_token", "stundensatz", "preisregeln"].map((k) => einst(env, k)));
   const jahr = heuteISO().slice(0, 4);
   const nr = {};
   for (const art of ["angebot", "projekt", "rechnung"]) nr[art] = (Number(await einst(env, `nr_${art}_${jahr}`)) || 0) + 1;
@@ -78,7 +86,7 @@ export async function belegEinstellungen(env) {
     texte: { ...STANDARD_TEXTE, ...js(tx, {}) },
     zahlungsziel: Number(ziel) || 14, gueltig: Number(gueltig) || 30, stundensatz: Number(sts) || 0,
     google: { url: hookUrl ? "(hinterlegt)" : "", token: hookToken ? "(hinterlegt)" : "", eingerichtet: !!(hookUrl && hookToken) },
-    naechste: nr, jahr,
+    naechste: nr, jahr, preisregeln: { ...PREISREGELN_STANDARD, ...js(preis, {}) },
   };
 }
 
@@ -218,7 +226,8 @@ function sauberBeleg(b) {
   const f = {};
   for (const k of ["datum", "gueltig_bis", "betreff", "einleitung", "schluss", "leistung_von", "leistung_bis", "faellig"]) if (k in b) f[k] = String(b[k] ?? "").slice(0, 4000);
   if (Array.isArray(b.positionen)) f.positionen = b.positionen.slice(0, 40).map((p) => ({
-    text: String(p.text || "").slice(0, 1000), menge: Number(p.menge) || 0, einheit: String(p.einheit || "").slice(0, 20), preis: Math.round((Number(p.preis) || 0) * 100) / 100 }));
+    text: String(p.text || "").slice(0, 1000), menge: Number(p.menge) || 0, einheit: String(p.einheit || "").slice(0, 20), preis: Math.round((Number(p.preis) || 0) * 100) / 100,
+    ...(p.abzug ? { abzug: String(p.abzug).slice(0, 30) } : {}) }));
   if (Array.isArray(b.zeiten)) f.zeiten = b.zeiten.map(String).slice(0, 500);
   // Eingaben des HOAI-Rechners (nur Angebot), damit er beim nächsten Öffnen wieder so dasteht
   if (b.hoai && typeof b.hoai === "object") { const t = JSON.stringify(b.hoai); if (t.length < 8000) f.hoai = JSON.parse(t); }
@@ -228,9 +237,15 @@ function sauberBeleg(b) {
 // PDF bauen (Entwurf einer Rechnung ohne Nummer wird deutlich markiert)
 // Frühere (stornierte) Rechnung oder ihre Stornorechnung zu einer Nummer finden
 export function frueherBeleg(v, nummer) {
-  for (const f of (v.rechnung && v.rechnung.frueher) || []) {
+  const r = v.rechnung || {};
+  for (const f of [...(r.frueher || []), ...(r.abschlaege || [])]) {
     if (f.nummer === nummer) return f;
     if (f.storno && f.storno.nummer === nummer) return f.storno;
+  }
+  // Abschläge einer stornierten Schlussrechnung hängen an deren altem Stand
+  for (const f of r.frueher || []) for (const a of f.abschlaege || []) {
+    if (a.nummer === nummer) return a;
+    if (a.storno && a.storno.nummer === nummer) return a.storno;
   }
   return null;
 }
@@ -239,14 +254,16 @@ export async function pdfVon(env, v, art, nummer) {
   if (nummer) {
     const f = frueherBeleg(v, nummer);
     if (!f) throw new NutzerFehler("Diese Rechnung gibt es in dem Projekt nicht.", 404);
-    return belegPdf({ art: "rechnung", titel: f.storno_von ? `Stornorechnung ${f.nummer}` : "", marke: v.marke, absender: e.absender, kunde: v.kunde,
+    return belegPdf({ art: "rechnung", titel: f.storno_von ? `Stornorechnung ${f.nummer}` : f.abschlag ? `${f.abschlag}. Abschlagsrechnung ${f.nummer}` : "", marke: v.marke, absender: e.absender, kunde: v.kunde,
       nummer: f.nummer, datum: f.datum, projekt_nr: v.projekt_nr, leistung_von: f.leistung_von, leistung_bis: f.leistung_bis,
       faellig: f.storno_von ? "" : f.faellig, betreff: f.betreff, einleitung: f.einleitung, positionen: f.positionen,
       schluss: String(f.schluss || "").replace(/\{faellig\}/g, datumDE(f.faellig)).replace(/\{nummer\}/g, f.nummer || ""), entwurf: false,
       vermerk: f.storno ? `STORNIERT durch ${f.storno.nummer}` : "" });
   }
-  const b = art === "rechnung" ? v.rechnung : v.angebot;
+  let b = art === "rechnung" ? v.rechnung : v.angebot;
   if (!b || !(b.positionen || []).length) throw new NutzerFehler(art === "rechnung" ? "Noch keine Rechnung angelegt." : "Noch kein Angebot angelegt.");
+  // Entwurf der Schlussrechnung: Abzüge der Abschläge schon in der Vorschau zeigen
+  if (art === "rechnung" && !b.festgeschrieben && abschlaegeGueltig(b).length) b = abschlaegeAbziehen(structuredClone(b));
   const schluss = String(b.schluss || "").replace(/\{faellig\}/g, datumDE(b.faellig)).replace(/\{nummer\}/g, b.nummer || "");
   return belegPdf({ art, marke: v.marke, absender: e.absender, kunde: v.kunde, nummer: b.nummer, datum: b.datum, projekt_nr: v.projekt_nr,
     leistung_von: b.leistung_von, leistung_bis: b.leistung_bis, faellig: b.faellig, gueltig_bis: b.gueltig_bis, betreff: b.betreff,
@@ -383,11 +400,9 @@ async function festschreiben(env, id, body) {
   if (body && body.rechnung) v.rechnung = { ...v.rechnung, ...sauberBeleg(body.rechnung) };
   const r = v.rechnung;
   if (!(r.positionen || []).length || !summe(r.positionen)) throw new NutzerFehler("Die Rechnung hat noch keinen Betrag.");
-  const e = await belegEinstellungen(env);
-  if (!e.absender.steuernummer) throw new NutzerFehler("Bitte zuerst die Steuernummer eintragen (⋮ → Einstellungen → Firma und Absender). Sie gehört auf jede Rechnung.");
-  if (!e.absender.iban) throw new NutzerFehler("Bitte zuerst die IBAN eintragen (⋮ → Einstellungen → Firma und Absender).");
-  if (!v.kunde.name && !v.kunde.firma) throw new NutzerFehler("Bitte den Kunden eintragen.");
-  if (!v.kunde.strasse || !v.kunde.ort) throw new NutzerFehler("Bitte die vollständige Anschrift des Kunden eintragen (Pflicht auf der Rechnung).");
+  abschlaegeAbziehen(r);
+  if (summe(r.positionen) <= 0) throw new NutzerFehler("Nach Abzug der Abschlagsrechnungen bleibt kein Betrag übrig. Bitte die Positionen der Schlussrechnung prüfen.");
+  const e = await belegPflicht(env, v);
   r.datum = r.datum || heuteISO();
   r.faellig = r.faellig || plusTage(r.datum, e.zahlungsziel);
   if (!r.leistung_bis) r.leistung_bis = r.datum;
@@ -438,7 +453,7 @@ async function stornieren(env, id, body) {
     schluss: body.bezahlt ? "Den bereits gezahlten Betrag erstatte ich Ihnen oder verrechne ihn mit der neuen Rechnung." : "Die stornierte Rechnung ist damit nicht mehr zu bezahlen.",
   };
   const alt = { ...r, frueher: undefined, storniert: jetzt(), storno_grund: grund, storno };
-  delete alt.frueher;
+  delete alt.frueher; delete alt.abschlaege;
   const t = jetzt();
   if (v.buchung_id) {
     await env.DB.prepare("UPDATE buchungen SET status='storniert', notiz=TRIM(COALESCE(notiz,'') || ' · storniert durch ' || ?), geaendert=? WHERE id=?").bind(nummer, t, v.buchung_id).run();
@@ -448,11 +463,87 @@ async function stornieren(env, id, body) {
   v.rechnung = {
     betreff: r.betreff, einleitung: r.einleitung, schluss: r.schluss, positionen: r.positionen, zeiten: r.zeiten,
     leistung_von: r.leistung_von, leistung_bis: r.leistung_bis, frueher: [...(r.frueher || []), alt],
+    ...(r.abschlaege ? { abschlaege: r.abschlaege } : {}),
   };
+  // Die Abzugszeilen der Abschläge kommen beim nächsten Festschreiben neu dazu
+  v.rechnung.positionen = (v.rechnung.positionen || []).filter((p) => !p.abzug);
   v.buchung_id = "";
   v.status = "Beauftragt";
   await speichern(env, v, `Rechnung ${r.nummer} storniert durch ${nummer} (${grund}). Neuer Rechnungsentwurf angelegt.`);
   return { ok: true, vorgang: v, storno: nummer };
+}
+
+// ---------------------------------------------------------------------
+//  Abschlagsrechnungen (§ 632a BGB, § 15 Abs. 2 HOAI): eigene Rechnungsnummer, sofort festgeschrieben
+//  und im Reiter Geld gebucht. Die Schlussrechnung zieht alle nicht stornierten Abschläge ab.
+// ---------------------------------------------------------------------
+export const abschlaegeGueltig = (r) => ((r && r.abschlaege) || []).filter((a) => !a.storno);
+export function abschlaegeAbziehen(r) {
+  const da = new Set((r.positionen || []).map((p) => p.abzug).filter(Boolean));
+  const abzug = abschlaegeGueltig(r).filter((a) => !da.has(a.nummer)).map((a) => ({
+    text: `abzüglich ${a.abschlag}. Abschlagsrechnung ${a.nummer} vom ${datumDE(a.datum)}`, menge: 1, einheit: "psch.",
+    preis: -summe(a.positionen), abzug: a.nummer }));
+  if (abzug.length) r.positionen = [...(r.positionen || []), ...abzug];
+  if (abschlaegeGueltig(r).length && !/schlussrechnung/i.test(r.betreff || "")) r.betreff = `Schlussrechnung${r.betreff ? ": " + r.betreff : ""}`;
+  return r;
+}
+async function belegPflicht(env, v) {
+  const e = await belegEinstellungen(env);
+  if (!e.absender.steuernummer) throw new NutzerFehler("Bitte zuerst die Steuernummer eintragen (⋮ → Einstellungen → Firma und Absender). Sie gehört auf jede Rechnung.");
+  if (!e.absender.iban) throw new NutzerFehler("Bitte zuerst die IBAN eintragen (⋮ → Einstellungen → Firma und Absender).");
+  if (!v.kunde.name && !v.kunde.firma) throw new NutzerFehler("Bitte den Kunden eintragen.");
+  if (!v.kunde.strasse || !v.kunde.ort) throw new NutzerFehler("Bitte die vollständige Anschrift des Kunden eintragen (Pflicht auf der Rechnung).");
+  return e;
+}
+async function abschlagStellen(env, id, body) {
+  const v = await laden(env, id);
+  const r = v.rechnung;
+  if (r.festgeschrieben) throw new NutzerFehler("Die Schlussrechnung ist schon festgeschrieben. Weitere Abschläge sind nicht möglich.");
+  if (!v.projekt_nr) throw new NutzerFehler("Abschlagsrechnungen gibt es erst nach der Zusage des Kunden.");
+  const positionen = sauberBeleg({ positionen: body.positionen || [] }).positionen || [];
+  const betrag = summe(positionen);
+  if (!positionen.length || betrag <= 0) throw new NutzerFehler("Bitte einen Betrag für den Abschlag eintragen.");
+  const e = await belegPflicht(env, v);
+  const n = (r.abschlaege || []).length + 1;
+  const heute = heuteISO();
+  const nummer = await naechsteNummer(env, "rechnung");
+  const t = jetzt();
+  const a = {
+    abschlag: n, nummer, datum: heute, faellig: plusTage(heute, e.zahlungsziel), festgeschrieben: t,
+    leistung_von: String(body.leistung_von || "").slice(0, 10), leistung_bis: String(body.leistung_bis || heute).slice(0, 10),
+    betreff: String(body.betreff || `${n}. Abschlagsrechnung ${v.titel || ""}`).trim().slice(0, 300),
+    einleitung: `${anrede(v.kunde)}\nfür die bis zum ${datumDE(String(body.leistung_bis || heute).slice(0, 10))} erbrachten Leistungen berechne ich Ihnen einen Abschlag (§ 632a BGB). Er wird mit der Schlussrechnung verrechnet.`,
+    positionen, schluss: e.texte.rechnung_schluss, buchung_id: "b|" + crypto.randomUUID().slice(0, 13),
+  };
+  await env.DB.prepare(`INSERT INTO buchungen (id, art, bereich, datum, nummer, partner, beschreibung, kategorie, betrag, ust, status, notiz, beleg, angelegt, geaendert)
+      VALUES (?, 'einnahme', 'planung', ?, ?, ?, ?, 'Honorar', ?, 0, 'offen', ?, ?, ?, ?)`)
+    .bind(a.buchung_id, heute, nummer, v.kunde.firma || v.kunde.name, a.betreff, betrag,
+      `${n}. Abschlag · Projekt ${v.projekt_nr} · ${MARKEN[v.marke].name}`, `/api/vorgang/${encodeURIComponent(v.id)}/pdf?nr=${encodeURIComponent(nummer)}`, t, t).run();
+  r.abschlaege = [...(r.abschlaege || []), a];
+  // Leistungsstand merken, damit der nächste Abschlag dort weitermacht (steht nicht auf dem Beleg)
+  if (body.stand && typeof body.stand === "object") { const t2 = JSON.stringify(body.stand); if (t2.length < 1000) r.abschlag_stand = JSON.parse(t2); }
+  // Leistungsstand merken, damit der nächste Abschlag dort weitermacht (steht nicht auf dem Beleg)
+  if (body.stand && typeof body.stand === "object") { const t2 = JSON.stringify(body.stand); if (t2.length < 1000) r.abschlag_stand = JSON.parse(t2); }
+  await speichern(env, v, `${n}. Abschlagsrechnung ${nummer} über ${euro(betrag)} gestellt und im Reiter Geld gebucht`);
+  return { ok: true, vorgang: v, nummer };
+}
+async function abschlagStornieren(env, id, nummer, body) {
+  const v = await laden(env, id);
+  const a = (v.rechnung.abschlaege || []).find((x) => x.nummer === nummer);
+  if (!a) throw new NutzerFehler("Diese Abschlagsrechnung gibt es in dem Projekt nicht.", 404);
+  if (a.storno) throw new NutzerFehler("Diese Abschlagsrechnung ist schon storniert.");
+  if (v.rechnung.festgeschrieben) throw new NutzerFehler("Die Schlussrechnung ist schon festgeschrieben. Bitte zuerst die Schlussrechnung stornieren.");
+  const grund = String(body.grund || "").trim().slice(0, 500);
+  if (!grund) throw new NutzerFehler("Bitte kurz den Grund für die Stornierung angeben (steht auf der Stornorechnung).");
+  const sn = await naechsteNummer(env, "rechnung");
+  a.storniert = jetzt(); a.storno_grund = grund;
+  a.storno = { nummer: sn, datum: heuteISO(), storno_von: a.nummer, festgeschrieben: jetzt(), leistung_von: a.leistung_von, leistung_bis: a.leistung_bis,
+    betreff: `Stornorechnung zur ${a.abschlag}. Abschlagsrechnung ${a.nummer} vom ${datumDE(a.datum)}`,
+    einleitung: `${anrede(v.kunde)}\nhiermit storniere ich meine ${a.abschlag}. Abschlagsrechnung ${a.nummer} vom ${datumDE(a.datum)} vollständig.\nGrund: ${grund}`,
+    positionen: a.positionen.map((p) => ({ ...p, preis: -(Number(p.preis) || 0) })), schluss: "Die stornierte Abschlagsrechnung ist damit nicht mehr zu bezahlen." };
+  await env.DB.prepare("UPDATE buchungen SET status='storniert', notiz=TRIM(COALESCE(notiz,'') || ' · storniert durch ' || ?), geaendert=? WHERE id=?").bind(sn, jetzt(), a.buchung_id).run();
+  await speichern(env, v, `${a.abschlag}. Abschlagsrechnung ${a.nummer} storniert durch ${sn} (${grund})`);
+  return { ok: true, vorgang: v, storno: sn };
 }
 
 // Google Apps Script (Projektliste + Drive). Ohne Einrichtung: null.
@@ -471,6 +562,7 @@ async function einstellungenSpeichern(env, body) {
   if (body.absender) await firmaSpeichern(env, body.absender); // eine Stelle für alle Absenderdaten (src/firma.js)
   if (body.pakete) await setzeEinst(env, "beleg_pakete", JSON.stringify(body.pakete));
   if (body.texte) await setzeEinst(env, "beleg_texte", JSON.stringify(body.texte));
+  if (body.preisregeln && typeof body.preisregeln === "object") await setzeEinst(env, "preisregeln", JSON.stringify(preisregelnSauber(body.preisregeln)));
   if (body.zahlungsziel) await setzeEinst(env, "beleg_zahlungsziel", Number(body.zahlungsziel) || 14);
   if (body.gueltig) await setzeEinst(env, "beleg_gueltig", Number(body.gueltig) || 30);
   if (body.google_url !== undefined && !String(body.google_url).startsWith("(hinterlegt")) await setzeEinst(env, "google_hook_url", String(body.google_url).trim());
@@ -545,6 +637,8 @@ export async function vorgaengeApi(env, verbinde, pfad, m, body, url) {
   }
   if ((r = pfad.match(/^\/vorgang\/([^/]+)\/festschreiben$/)) && m === "POST") return festschreiben(env, decodeURIComponent(r[1]), body || {});
   if ((r = pfad.match(/^\/vorgang\/([^/]+)\/storno$/)) && m === "POST") return stornieren(env, decodeURIComponent(r[1]), body || {});
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)\/abschlag$/)) && m === "POST") return abschlagStellen(env, decodeURIComponent(r[1]), body || {});
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)\/abschlag\/([^/]+)\/storno$/)) && m === "POST") return abschlagStornieren(env, decodeURIComponent(r[1]), decodeURIComponent(r[2]), body || {});
   // E-Rechnung (XRechnung 3.0, CII) zur festgeschriebenen Rechnung; ?pruefen=1 sagt nur, was noch fehlt
   if ((r = pfad.match(/^\/vorgang\/([^/]+)\/xrechnung$/)) && m === "GET") {
     const v = await laden(env, decodeURIComponent(r[1]));
@@ -558,7 +652,7 @@ export async function vorgaengeApi(env, verbinde, pfad, m, body, url) {
     if (m === "PUT") return aendern(env, id, body || {});
     if (m === "DELETE") {
       const v = await laden(env, id);
-      if (v.rechnung.festgeschrieben || (v.rechnung.frueher || []).length) throw new NutzerFehler("Projekte mit festgeschriebener Rechnung werden nicht gelöscht (Aufbewahrungspflicht).", 409);
+      if (v.rechnung.festgeschrieben || (v.rechnung.frueher || []).length || (v.rechnung.abschlaege || []).length) throw new NutzerFehler("Projekte mit festgeschriebener Rechnung werden nicht gelöscht (Aufbewahrungspflicht).", 409);
       await env.DB.prepare("DELETE FROM vorgaenge WHERE id=?").bind(id).run();
       return { ok: true };
     }

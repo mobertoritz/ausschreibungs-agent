@@ -900,3 +900,23 @@ button.p-kpi { cursor: pointer; }
   .hoai-gruppe { grid-template-columns: 1fr 1fr auto; }
   .hoai-gruppe .feld:first-child { grid-column: 1 / -1; }
 }
+/* Abschlagsrechnungen */
+.ab-scroll { overflow-x: auto; }
+.ab-tab td.z, .ab-tab th.z { text-align: right; white-space: nowrap; }
+.ab-tab input.ab-pz { width: 64px; text-align: right; padding: 4px 6px; }
+/* Belegfoto im Buchungsdialog */
+.b-beleg-zeile { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.b-beleg-zeile input#b_beleg { flex: 1; min-width: 160px; }
+.b-foto { cursor: pointer; }
+.b-belege a { margin-right: 4px; }
+/* Preisrechner, Datenschutz */
+.pr-erg { margin: 8px 0; }
+.pr-erg .g-tab td.z, .pr-erg .g-tab th.z { text-align: right; white-space: nowrap; }
+.ds-suche { align-items: end; }
+.ds-los { flex: 0 0 auto; }
+.ds-liste { max-height: 320px; overflow-y: auto; border: 1px solid var(--linie, #e3e7ee); border-radius: 8px; padding: 4px 8px; }
+.ds-zeile { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--linie, #e3e7ee); }
+.ds-zeile:last-child { border-bottom: 0; }
+.ds-leer { padding: 10px; background: var(--flaeche, #f4f6f9); border-radius: 8px; }
+.ds-erledigt { color: var(--gruen, #15803d); font-weight: 600; }
+@media (max-width: 600px) { .ab-tab .ab-h { display: none; } }

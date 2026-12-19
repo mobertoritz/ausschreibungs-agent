@@ -98,6 +98,15 @@ Google: `web-app/google/projektablage.gs` als Web-App im Konto von Mo (an die Pr
 - `GET /api/vorgang/{id}/pdf?nr=RE-…` → PDF einer stornierten Rechnung oder ihrer Stornorechnung.
 - Freigaben: Schritt `unterlagen:{anfrage_id}:{n}` (src/unterlagen.js) erinnert an fehlende Unterlagen, Aktion `nie` = nicht mehr erinnern.
 
+## Abschläge, Belege, Datenschutz, GoBD, Preisregeln
+
+- `POST /api/vorgang/{id}/abschlag` {positionen, leistung_bis, betreff, stand} → Abschlagsrechnung (eigene Nummer, Buchung offen), in `rechnung.abschlaege`. PDF über `pdf?nr=`.
+- `POST /api/vorgang/{id}/abschlag/{nr}/storno` {grund} → Stornorechnung zum Abschlag. Festschreiben der Schlussrechnung hängt Abzugszeilen (`abzug`) an.
+- `POST /api/belege` {buchung_id?, name, base64} → Foto/PDF (JPEG, PNG, WebP, PDF, max. 1,4 MB) in Tabelle `belege`; `GET /api/beleg/{id}`, `GET /api/belege/buchung/{id}`, `POST /api/beleg/{id}/zuordnen` {buchung_id}.
+- `GET /api/dsgvo/suche?q=` → Treffer mit `aktion` loeschen|sperren; `GET /api/dsgvo/auskunft?q=` (JSON-Datei); `POST /api/dsgvo/loeschen` {auswahl:[{tabelle,id}], bestaetigt:true}; `GET /api/dsgvo/fristen`, `GET /api/dsgvo/protokoll`. Freigabe-Schritt `loeschfrist:…`.
+- `GET /api/gobd/verfahrensdoku` → druckbare HTML-Vorlage.
+- `PUT /api/vorgaenge/einstellungen` {preisregeln:{eil_prozent, eil_stunden, we_ab, we_aufpreis, partner_rabatt}}.
+
 ## Büro (src/ablauf.js)
 
 | Methode | Pfad | Zweck |

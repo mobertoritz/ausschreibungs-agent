@@ -319,7 +319,34 @@ function kuKarte(jahr, vorjahr) {
 }
 
 // Beleg, der in der App liegt (Rechnungs-PDF aus Projekte oder eingelesene E-Rechnung)
-const belegLink = (b) => /^\/api\/(vorgang|e-rechnung)\//.test(String(b.beleg || ""));
+const belegLink = (b) => /^\/api\/(vorgang|e-rechnung|beleg)\//.test(String(b.beleg || ""));
+const belegSymbol = (u) => /e-rechnung/.test(u) ? "🧾 E-Rechnung" : /\/api\/beleg\//.test(u) ? "📎 Beleg" : "📄 PDF";
+
+// ---------------------------------------------------------------------
+//  Belegfoto: Foto mit der Handy-Kamera oder PDF an eine Buchung hängen (Server: src/belege.js).
+//  Fotos werden vorher verkleinert (lange Seite 1800 px, JPEG), damit sie schnell hochladen.
+// ---------------------------------------------------------------------
+async function belegVorbereiten(datei) {
+  if (datei.type === "application/pdf") {
+    if (datei.size > 1400000) throw new Error("Das PDF ist zu groß (höchstens 1,4 MB).");
+    return { name: datei.name, base64: await alsBase64(datei) };
+  }
+  if (!/^image\//.test(datei.type)) throw new Error("Als Beleg gehen Fotos oder PDF.");
+  let bild;
+  try { bild = await createImageBitmap(datei); } catch (e) { throw new Error("Dieses Bildformat kann der Browser nicht lesen (z. B. HEIC). Bitte als JPEG aufnehmen oder ein Bildschirmfoto nehmen."); }
+  const f = Math.min(1, 1800 / Math.max(bild.width, bild.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
+  c.getContext("2d").drawImage(bild, 0, 0, c.width, c.height);
+  let blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.82));
+  if (blob && blob.size > 1400000) blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.6));
+  if (!blob) throw new Error("Das Foto ließ sich nicht verkleinern.");
+  return { name: (datei.name || "Beleg").replace(/\.[^.]+$/, "") + ".jpg", base64: await alsBase64(blob) };
+}
+async function belegHochladen(datei, buchungId) {
+  const v = await belegVorbereiten(datei);
+  return api("/belege", "POST", { ...v, buchung_id: buchungId || "" });
+}
 
 // ---------------------------------------------------------------------
 //  E-Rechnung einlesen (XRechnung/ZUGFeRD, Pflicht zum Empfang seit 2025). Server: src/e-rechnung.js
@@ -401,7 +428,7 @@ function tabelle(el, liste, haupt) {
       <i class="streifen" style="background:${(BEREICHE[b.bereich] || {}).farbe || "#999"}"></i>
       <div class="g-haupt"><div class="t">${esc(b.partner || "(ohne Namen)")}</div>
         <div class="meta">${de(datum(b.datum))}${b.nummer ? " · Nr. " + esc(b.nummer) : ""}${b.beschreibung ? " · " + esc(b.beschreibung) : ""}${b.kategorie ? " · " + esc(b.kategorie) : ""}
-          ${belegLink(b) ? `<a class="g-beleg" href="${esc(b.beleg)}" target="_blank" rel="noopener" title="Beleg öffnen">${/e-rechnung/.test(b.beleg) ? "🧾 E-Rechnung" : "📄 PDF"}</a>` : ""}</div></div>
+          ${belegLink(b) ? `<a class="g-beleg" href="${esc(b.beleg)}" target="_blank" rel="noopener" title="Beleg öffnen">${belegSymbol(b.beleg)}</a>` : ""}</div></div>
       <div class="g-rechts"><div class="betrag">${eur(b.betrag)}</div>
         ${b.art === "einnahme" ? (b.status === "offen"
           ? `<button class="chip ${ueberfaellig(b) ? "rot" : "blau"} g-bezahlt" data-id="${esc(b.id)}" title="Als bezahlt markieren">offen · bezahlt?</button>`
@@ -457,11 +484,41 @@ function buchungDialog(b, haupt) {
     ${ein ? `<div class="feld"><label>Aufteilung auf Leistungsmonate (optional, für Rechnungen über mehrere Monate)</label>
       <input id="b_aufteilung" value="${esc(aufteilungText(b))}" placeholder="z. B. 01.2026: 900; 02.2026: 850,50; 03.2026: 920">
       <div class="meta" id="b_auft_info"></div></div>` : ""}
-    ${belegLink(b) ? `<div class="feld"><label>Beleg</label><a class="btn klein" href="${esc(b.beleg)}" target="_blank" rel="noopener">${/e-rechnung/.test(b.beleg) ? "🧾 E-Rechnung ansehen (Original ist gespeichert)" : "📄 Beleg öffnen"}</a><input type="hidden" id="b_beleg" value="${esc(b.beleg)}"></div>`
-      : `<div class="feld"><label>Beleg / Dateiname (optional)</label><input id="b_beleg" value="${esc(b.beleg || "")}" placeholder="z. B. Rechnung_2026-014.pdf"></div>`}
+    <div class="feld"><label>Beleg</label>
+      <div class="b-beleg-zeile">${belegLink(b) ? `<a class="btn klein" id="b_beleg_link" href="${esc(b.beleg)}" target="_blank" rel="noopener">${/e-rechnung/.test(b.beleg) ? "🧾 E-Rechnung ansehen (Original ist gespeichert)" : "📄 Beleg öffnen"}</a><input type="hidden" id="b_beleg" value="${esc(b.beleg)}">`
+        : `<input id="b_beleg" value="${esc(b.beleg || "")}" placeholder="Dateiname (optional) oder Foto anhängen">`}
+        <label class="btn klein b-foto">📷 ${belegLink(b) ? "Weiteren Beleg" : "Foto / PDF anhängen"}<input type="file" id="b_foto" accept="image/*,application/pdf" hidden></label></div>
+      <div class="b-belege meta" id="b_belege"></div></div>
     <div class="feld"><label>Notiz</label><textarea id="b_notiz" style="min-height:60px">${esc(b.notiz || "")}</textarea></div>
     <div class="knoepfe"><button class="btn haupt" id="ok">Speichern</button><button class="btn" id="zu">Abbrechen</button>
       ${neu ? "" : `<span style="flex:1"></span><button class="btn" id="loeschen" style="color:var(--rot)">Löschen</button>`}</div>`, (dd) => {
+    const neueBelege = []; // im Dialog hochgeladen, bevor die Buchung eine ID hat
+    const belegeZeigen = async () => {
+      if (!b.id) return;
+      try {
+        const l = (await api("/belege/buchung/" + encodeURIComponent(b.id))).belege || [];
+        $("#b_belege", dd).innerHTML = l.length > 1 || (l.length && l[0].url !== b.beleg) ? "Alle Belege: " + l.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join(" · ") : "";
+      } catch (e) { /* ohne Liste geht es auch */ }
+    };
+    belegeZeigen();
+    $("#b_foto", dd).onchange = async (ev) => {
+      const datei = ev.target.files[0]; ev.target.value = "";
+      if (!datei) return;
+      const lab = $(".b-foto", dd); const alt = lab.firstChild.textContent;
+      lab.firstChild.textContent = "Lade hoch … ";
+      try {
+        const r = await belegHochladen(datei, b.id);
+        if (!b.id) neueBelege.push(r.id);
+        const feld = $("#b_beleg", dd);
+        if (!belegLink({ beleg: feld.value })) {
+          feld.outerHTML = `<a class="btn klein" id="b_beleg_link" href="${esc(r.url)}" target="_blank" rel="noopener">📎 ${esc(r.name)}</a><input type="hidden" id="b_beleg" value="${esc(r.url)}">`;
+          if (b.id) b.beleg = r.url;
+        }
+        toast("Beleg gespeichert");
+        lab.firstChild.textContent = "📷 Weiteren Beleg";
+        belegeZeigen();
+      } catch (e) { lab.firstChild.textContent = alt; if (!e.gemeldet) toast(e.message || "Hochladen fehlgeschlagen", 6000); }
+    };
     $("#ok", dd).onclick = async () => {
       const n = {
         art: b.art, bereich: $("#b_bereich", dd).value, datum: $("#b_datum", dd).value, partner: $("#b_partner", dd).value.trim(),
@@ -480,6 +537,7 @@ function buchungDialog(b, haupt) {
       if (ein && n.status === "bezahlt" && !n.bezahlt_am) n.bezahlt_am = n.datum;
       const r = await speichere(neu ? "/buchungen" : "/buchung/" + encodeURIComponent(b.id), neu ? "POST" : "PUT", neu ? { buchungen: [n] } : n);
       if (neu) G.buchungen.push({ ...n, id: r.ids[0] }); else Object.assign(b, n);
+      if (neu && r.ids && r.ids[0]) for (const bid of neueBelege) await speichere(`/beleg/${encodeURIComponent(bid)}/zuordnen`, "POST", { buchung_id: r.ids[0] }).catch(() => {});
       dd.remove(); toast("Gespeichert"); geld(haupt);
     };
     const lo = $("#loeschen", dd);
@@ -506,6 +564,7 @@ function geldMenue(ev, haupt) {
     [`Alle Buchungen ${G.jahr} als Excel (CSV)`, geldExport],
     [`Fahrtkosten & Homeoffice ${G.jahr} berechnen`, () => fahrten(haupt)],
     [`EÜR-Übersicht ${G.jahr} (je Bereich)`, eur_uebersicht],
+    ["Verfahrensdokumentation (GoBD) erstellen", () => oeffnen("/api/gobd/verfahrensdoku")],
     ["Neu laden", async () => { G.buchungen = null; geld(haupt); }],
   ];
   m.innerHTML = punkte.map(([t], i) => `<button data-i="${i}">${t}</button>`).join("");

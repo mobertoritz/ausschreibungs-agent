@@ -20,6 +20,9 @@ import { KUNDENLINK_SCHEMA, kundenApi, kundenSeite, linkFuer, einstellungen as k
 import { wochenberichtSenden, wochenberichtFaellig } from "./wochenbericht.js";
 import { bezahlteHeizlastAbschliessen } from "./verknuepfung.js";
 import { E_RECHNUNG_SCHEMA, eRechnungApi } from "./e-rechnung.js";
+import { BELEG_SCHEMA, belegeApi } from "./belege.js";
+import { datenschutzApi } from "./datenschutz.js";
+import { gobdApi } from "./gobd.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
 const SITZUNG_TAGE = 120;
@@ -65,6 +68,8 @@ const SCHEMA = [
   KUNDENLINK_SCHEMA,
   // E-Rechnungen (XRechnung/ZUGFeRD): Original + gelesene Daten (src/e-rechnung.js)
   E_RECHNUNG_SCHEMA,
+  // Belegfotos und PDFs zu Buchungen (src/belege.js)
+  BELEG_SCHEMA,
 ];
 let schemaFertig = false;
 
@@ -214,6 +219,22 @@ async function api(request, env, url) {
     const e = await eRechnungApi(env, pfad, m, body || {});
     if (e instanceof Response) return e;
     if (e) return json(e);
+  }
+
+  if (pfad.startsWith("/dsgvo/")) {
+    const d = await datenschutzApi(env, pfad, m, body || {}, url);
+    if (d instanceof Response) return d;
+    if (d) return json(d);
+  }
+  if (pfad.startsWith("/gobd/")) {
+    const g = await gobdApi(env, pfad, m, url);
+    if (g instanceof Response) return g;
+    if (g) return json(g);
+  }
+  if (pfad === "/belege" || pfad.startsWith("/belege/") || pfad.startsWith("/beleg/")) {
+    const b = await belegeApi(env, pfad, m, body || {});
+    if (b instanceof Response) return b;
+    if (b) return json(b);
   }
 
   if (pfad.startsWith("/vorgang") || pfad.startsWith("/vorgaenge")) {
