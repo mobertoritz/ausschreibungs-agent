@@ -622,3 +622,72 @@ section.artikel{padding:88px 0 110px}
 .lod-klappe[hidden]{display:none}
 @media(max-width:900px){.lod{grid-template-columns:1fr}.lod-buehne{min-height:0;aspect-ratio:1/1}.lod-seite{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
 @media(max-width:600px){.lod-kopf{flex-direction:column;gap:2px}}
+/* Revit-Plugins: nachgebaute Revit-Oberfläche */
+.revit{background:#0b1626;border:1px solid rgba(255,255,255,.12);color:#c6d0de;font-size:.8rem;box-shadow:0 50px 90px -40px rgba(0,0,0,.6)}
+.rv-titel{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#07101c;font-size:.68rem;color:#5a7593;border-bottom:1px solid rgba(255,255,255,.06)}
+.rv-titel i{width:8px;height:8px;border-radius:50%;background:#2a3a52}.rv-titel span{margin-left:10px}.rv-titel .rechts{margin-left:auto;color:var(--cyan)}
+.rv-reiter{display:flex;gap:0;background:#0e1b2d;border-bottom:1px solid rgba(255,255,255,.08);overflow-x:auto;scrollbar-width:none}
+.rv-reiter span,.rv-reiter b{padding:8px 14px;font-size:.74rem;white-space:nowrap;color:#5a7593;font-weight:400}
+.rv-reiter b{color:#fff;background:#13243a;border-top:2px solid var(--cyan);font-weight:500}
+.rv-band{display:flex;background:#13243a;border-bottom:1px solid rgba(255,255,255,.08);overflow-x:auto}
+.rv-panel{display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08);padding:6px 6px 0}
+.rv-panel p{margin:4px 0 0;padding:3px 0;text-align:center;font-family:var(--mono);font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:#5a7593;border-top:1px solid rgba(255,255,255,.06)}
+.rv-knoepfe{display:flex;gap:2px}
+.rv-werkzeug{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid transparent;background:none;color:#e3ecf6;font:inherit;font-size:.7rem;line-height:1.15;padding:6px 10px;cursor:pointer;border-radius:2px;min-width:78px}
+.rv-werkzeug svg{width:28px;height:28px;fill:none;stroke:var(--cyan);stroke-width:1.5}
+.rv-werkzeug:hover{background:#1b3150;border-color:rgba(95,211,196,.35)}
+.rv-werkzeug:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+.js .rv-werkzeug[data-dialog="gen"]{animation:rv-locken 2.4s ease-in-out 1.2s 3}
+@keyframes rv-locken{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px rgba(95,211,196,.35)}}
+.rv-koerper{display:grid;grid-template-columns:minmax(0,1fr) 250px;position:relative;min-height:420px}
+.rv-ansicht{display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08)}
+.rv-ansicht svg{display:block;width:100%;height:auto;flex:1}
+.rv-t{font-family:ui-monospace,Consolas,monospace;font-size:7px;fill:#5a7593}
+.rv-teil{cursor:pointer;outline:none}
+.rv-teil .rv-treffer{fill:transparent;stroke:none}
+.rv-teil .rv-k{fill:#1d3350;stroke:#9fb4cc;stroke-width:1.4}
+.rv-teil .rv-f{fill:none;stroke:#9fb4cc;stroke-width:.8}
+.rv-teil .rot{stroke:#e5484d}
+.rv-teil:hover .rv-k,.rv-teil:focus-visible .rv-k{stroke:#9fe7dc}
+.rv-teil.an .rv-k{fill:#0f3d3a;stroke:var(--cyan);stroke-width:2}
+.rv-teil.an .rv-f{stroke:var(--cyan)}
+.rv-teil.neu{animation:rv-ein .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes rv-ein{from{opacity:0;transform-box:fill-box;transform-origin:center;scale:.2}to{opacity:1;scale:1}}
+.rv-nr{fill:var(--cyan)}
+.rv-status{padding:7px 12px;font-size:.68rem;color:#9fb4cc;background:#07101c;border-top:1px solid rgba(255,255,255,.06);min-height:30px}
+.rv-status.blink{animation:rv-blink .9s ease}
+@keyframes rv-blink{from{color:var(--cyan)}to{color:#9fb4cc}}
+.rv-eig{padding:12px 14px;font-family:var(--mono);font-size:.7rem}
+.rv-eig h4{margin:0 0 10px;color:#fff;font-size:.72rem;font-weight:500;letter-spacing:.04em}
+.rv-eig dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0}
+.rv-eig dt{color:#5a7593}.rv-eig dd{margin:0;color:#e3ecf6}.rv-eig dd i{color:#ff8a8d;font-style:normal}
+.rv-eig dd.neu{color:var(--cyan);animation:rk-ein .6s ease}
+.rv-typ{margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.rv-typ b{display:block;color:#fff;font-weight:500}.rv-typ span{color:#9fb4cc}
+.rv-leer{color:#5a7593;margin:0}
+.rv-dialog{position:absolute;inset:0;background:rgba(7,16,28,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:3;backdrop-filter:blur(2px)}
+.rv-dialog[hidden]{display:none}
+.rv-fenster{background:#e9edf1;color:#1b2a3f;width:min(560px,100%);box-shadow:0 30px 60px -20px rgba(0,0,0,.7);border:1px solid #9fb4cc;animation:rv-auf .25s ease}
+@keyframes rv-auf{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.rv-d-kopf{display:flex;justify-content:space-between;align-items:center;background:#d5dce4;padding:6px 6px 6px 12px;font-size:.78rem;font-weight:600}
+.rv-zu{border:0;background:none;font-size:1.2rem;line-height:1;width:32px;height:32px;cursor:pointer;color:#1b2a3f}
+.rv-zu:hover{background:#e5484d;color:#fff}
+.rv-d-inhalt{padding:14px}
+.rv-form label{display:block;margin-bottom:10px;font-size:.76rem}
+.rv-form label span{display:block;margin-bottom:3px;color:#4f6582}
+.rv-form select,.rv-form input[type=number]{width:100%;font:inherit;font-size:.8rem;padding:6px 8px;border:1px solid #9fb4cc;background:#fff;color:#1b2a3f;border-radius:0}
+.rv-form fieldset{border:1px solid #c3ccd7;padding:8px 10px 2px;margin:0}
+.rv-form legend{font-size:.7rem;color:#4f6582;padding:0 4px}
+.rv-haken{display:flex!important;gap:8px;align-items:center;margin-bottom:8px!important}
+.rv-haken input{width:16px;height:16px;accent-color:#0f8f80}
+.rv-spalten{display:grid;grid-template-columns:1fr 190px;gap:14px}
+.rv-zwei{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rv-vorschau{background:#0b1626;border:1px solid #9fb4cc;display:flex;flex-direction:column}
+.rv-vorschau svg{flex:1;width:100%;min-height:120px}
+.rv-vorschau p{margin:0;padding:6px 8px;font-size:.62rem;color:#9fb4cc;border-top:1px solid rgba(255,255,255,.1)}
+.rv-hinweis{margin:0 0 12px;font-size:.76rem;color:#4f6582}
+.rv-d-fuss{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #c3ccd7}
+.rv-btn{font:inherit;font-size:.78rem;padding:7px 14px;border:1px solid #9fb4cc;background:#fff;color:#1b2a3f;cursor:pointer;min-height:36px}
+.rv-btn.haupt{background:#0f8f80;border-color:#0f8f80;color:#fff}
+.rv-btn:hover{filter:brightness(.95)}
+@media(max-width:760px){.rv-koerper{grid-template-columns:1fr;min-height:0}.rv-ansicht{border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}.rv-spalten{grid-template-columns:1fr}.rv-vorschau svg{min-height:90px;max-height:130px}.rv-dialog{position:fixed;z-index:50;align-items:flex-end;padding:0}.rv-fenster{max-height:92vh;overflow:auto}}
