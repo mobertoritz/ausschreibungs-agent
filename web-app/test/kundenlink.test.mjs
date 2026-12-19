@@ -61,6 +61,22 @@ test("Link: ein gültiger Link je Ziel, Adresse aus der Einstellung", async () =
   await assert.rejects(kundenApi(env, "/kunde/falsch-falsch-falsch-falsch", "GET", {}), /ungültig/);
 });
 
+test("Datenschutz: Seite verlinkt Impressum und Datenschutz, alte abgelaufene Links werden gelöscht", async () => {
+  const env = await umgebung();
+  const a = await linkFuer(env, "heizlast", "p1");
+  const seite = await (await kundenSeite(env, a.schluessel)).text();
+  assert.match(seite, /href="https:\/\/www\.heizlast-profi\.de\/index\.html#impressum">Impressum</);
+  assert.match(seite, /datenschutz\.html">Datenschutz</);
+  const alt = (tage) => new Date(Date.now() - tage * 864e5).toISOString();
+  await env.DB.prepare("INSERT INTO kunden_links (schluessel, art, ziel_id, angelegt, ablauf) VALUES (?,?,?,?,?)").bind("alt-alt-alt-alt-alt-alt-1", "heizlast", "p2", alt(200), alt(40)).run();
+  await env.DB.prepare("INSERT INTO kunden_links (schluessel, art, ziel_id, angelegt, ablauf) VALUES (?,?,?,?,?)").bind("frisch-abgelaufen-0000001", "heizlast", "p3", alt(100), alt(5)).run();
+  await linkFuer(env, "vorgang", "v9");
+  const rest = (await env.DB.prepare("SELECT schluessel FROM kunden_links").all()).results.map((r) => r.schluessel);
+  assert.ok(!rest.includes("alt-alt-alt-alt-alt-alt-1"), "seit über 30 Tagen abgelaufen: gelöscht");
+  assert.ok(rest.includes("frisch-abgelaufen-0000001"), "gerade abgelaufen: bleibt (Seite sagt noch „abgelaufen“)");
+  await assert.rejects(kundenApi(env, "/kunde/frisch-abgelaufen-0000001", "GET", {}), /abgelaufen/);
+});
+
 test("Link vor den Gruß einfügen, nicht doppelt", () => {
   const t = "Guten Tag,\n\nbitte schicken Sie die Grundrisse.\n\nViele Grüße\nMo";
   const n = linkEinfuegen(t, "LINK https://x/k/abc");

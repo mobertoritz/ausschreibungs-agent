@@ -19,6 +19,11 @@ export const KUNDENLINK_SCHEMA = `CREATE TABLE IF NOT EXISTS kunden_links (schlu
 
 export const STANDARD_APP_URL = "https://auftragsmanager.eisbach-moritz.workers.dev";
 const GUELTIG_TAGE = 90;
+// Datenschutz (Speicherbegrenzung): abgelaufene Links nach weiteren 30 Tagen aus der Tabelle löschen.
+// Bis dahin zeigt die Seite noch „abgelaufen, bitte melden“. Hochgeladene Dateien gehören zum Projekt und bleiben.
+const AUFRAEUMEN_TAGE = 30;
+// Impressum je Marke (Pflichtangabe auf jeder Seite, die Kunden sehen)
+const IMPRESSUM = { heizlast: "https://www.heizlast-profi.de/index.html#impressum", bim: "https://bimundcad.de/impressum.html" };
 const MAX_DATEI = 15 * 1024 * 1024;
 const MAX_DATEIEN = 30;
 const TYPEN = /^(application\/pdf|image\/(png|jpeg|webp))$/;
@@ -54,6 +59,7 @@ export async function linkFuer(env, art, zielId) {
   await schema(env);
   const e = await einstellungen(env);
   const heute = jetzt();
+  await env.DB.prepare("DELETE FROM kunden_links WHERE ablauf<?").bind(new Date(Date.now() - AUFRAEUMEN_TAGE * 864e5).toISOString()).run();
   let z = await env.DB.prepare("SELECT * FROM kunden_links WHERE art=? AND ziel_id=? AND ablauf>? ORDER BY angelegt DESC LIMIT 1").bind(art, zielId, heute).first();
   if (!z) {
     const b = crypto.getRandomValues(new Uint8Array(18));
@@ -253,7 +259,7 @@ ul{padding-left:20px}.ok{color:#1d7a3a;font-weight:600}.fehler{color:#b3261e;fon
 .datei{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-bottom:1px solid #f0f0f0}footer{text-align:center;font-size:12px;color:#5b6372;padding:20px}
 </style></head><body><header><b>${esc(M.name)}</b><div>${esc(M.zusatz)}</div></header><main id="m">
 ${fehler ? `<div class="karte"><p class="fehler">${esc(fehler)}</p><p class="meta">Kontakt: ${esc(M.mail)}</p></div>` : `<div class="karte"><p class="meta">Wird geladen …</p></div>`}
-</main><footer>${esc(M.name)} · <a href="https://${esc(M.web)}/datenschutz.html">Datenschutz</a> · ${esc(M.mail)}<br>Ihre Dateien werden nur für die Bearbeitung Ihres Auftrags verwendet.</footer>
+</main><footer>${esc(M.name)} · <a href="${IMPRESSUM[marke]}">Impressum</a> · <a href="https://${esc(M.web)}/datenschutz.html">Datenschutz</a> · ${esc(M.mail)}<br>Ihre Dateien werden nur für die Bearbeitung Ihres Auftrags verwendet.</footer>
 ${fehler ? "" : `<script>${SEITEN_SKRIPT.replace("__S__", schluessel)}</script>`}</body></html>`;
   return new Response(html, { status: fehler ? 404 : 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
     "x-robots-tag": "noindex", "referrer-policy": "no-referrer" } });
