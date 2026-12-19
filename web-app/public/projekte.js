@@ -190,6 +190,8 @@ function pjDetail() {
 
     ${pjControlling(v)}
 
+    ${typeof pjIfcBlock === "function" ? pjIfcBlock(v) : ""}
+
     <div class="an-block">
       <h3>3. Rechnung ${esc(r.nummer || "")} ${fest ? `<span class="chip ${v.status === "Bezahlt" ? "gruen" : "gelb"}">${v.status === "Bezahlt" ? "bezahlt" : "offen"}</span>` : ""}
         ${r.gesendet_am ? `<span class="chip gruen">gesendet ${pjZeit(r.gesendet_am)}</span>` : ""}</h3>
@@ -222,6 +224,7 @@ function pjDetail() {
       ${v.anfrage_id ? `<button class="btn" id="pj-anfrage">Zur Anfrage</button>` : ""}
       ${typeof kontaktOeffnen === "function" && (k.name || k.firma || k.mail) ? `<button class="btn" id="pj-kontakt">👤 Kundenakte</button>` : ""}</div>`;
   pjBinden(el, v);
+  if (typeof pjIfcBinden === "function") pjIfcBinden(v); // Gebäudemodell (IFC), public/projekte-ifc.js
   const ko = $("#pj-kontakt"); if (ko) ko.onclick = () => kontaktOeffnen(k.firma || k.name, k.mail);
 }
 

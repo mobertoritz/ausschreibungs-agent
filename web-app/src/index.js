@@ -7,6 +7,7 @@
 // =====================================================================
 
 import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
+import { trefferAufdecken, mailsBehalten } from "./treffer-geheim.js";
 import { SHK_SCHEMA, shkApi } from "./shk.js";
 import { connect } from "cloudflare:sockets";
 import { ANFRAGE_SCHEMA, anfragenApi, postAbholen, eingerichtetePostfaecher } from "./anfragen.js";
@@ -23,6 +24,7 @@ import { E_RECHNUNG_SCHEMA, eRechnungApi } from "./e-rechnung.js";
 import { BELEG_SCHEMA, belegeApi } from "./belege.js";
 import { datenschutzApi } from "./datenschutz.js";
 import { gobdApi } from "./gobd.js";
+import { IFC_SCHEMA, ifcApi } from "./ifc.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
 const SITZUNG_TAGE = 120;
@@ -70,6 +72,8 @@ const SCHEMA = [
   E_RECHNUNG_SCHEMA,
   // Belegfotos und PDFs zu Buchungen (src/belege.js)
   BELEG_SCHEMA,
+  // IFC-Modelle zu Projekten (src/ifc.js)
+  ...IFC_SCHEMA,
 ];
 let schemaFertig = false;
 
@@ -235,6 +239,10 @@ async function api(request, env, url) {
     const b = await belegeApi(env, pfad, m, body || {});
     if (b instanceof Response) return b;
     if (b) return json(b);
+  }
+  if (/^\/vorgang\/[^/]+\/ifc$|^\/ifc\//.test(pfad)) {
+    const x = await ifcApi(env, pfad, m, body);
+    if (x) return json(x);
   }
 
   if (pfad.startsWith("/vorgang") || pfad.startsWith("/vorgaenge")) {
@@ -526,8 +534,13 @@ async function trefferHolen(env) {
   }
   const r = await fetch(url, { headers: kopf });
   if (!r.ok) throw new Error(`Trefferdatei nicht erreichbar (HTTP ${r.status})`);
-  const liste = (await r.json()).treffer || [];
-  const vorhanden = new Set((await env.DB.prepare("SELECT id FROM treffer").all()).results.map((x) => x.id));
+  // Kontakt-Mails stehen nicht mehr offen im (öffentlichen) Repo: entschlüsseln (src/treffer-geheim.js),
+  // und wo keine mitkommen, die schon gespeicherten behalten
+  const alt = new Map((await env.DB.prepare("SELECT id, daten FROM treffer").all()).results
+    .map((x) => { try { return [x.id, JSON.parse(x.daten)]; } catch (e) { return [x.id, null]; } }));
+  const liste = [];
+  for (const t of (await r.json()).treffer || []) liste.push(mailsBehalten(await trefferAufdecken(t, env.TREFFER_SCHLUESSEL), alt.get(t.id)));
+  const vorhanden = new Set(alt.keys());
   const kiBisher = await kiNotenBisher(env);
   const stmts = [];
   let neu = 0;

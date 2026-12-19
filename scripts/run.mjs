@@ -9,6 +9,8 @@ import { lauf, trefferFuerApp } from "../src/worker.js";
 import { GEMEINSAM } from "../src/regeln/gemeinsam.js";
 import { kiRest, kiSchluessel, kiBewerteListe } from "../src/ki.js";
 import { KI } from "../src/regeln/ki.js";
+// Kontakt-Mails nur verschlüsselt ins öffentliche Repo (Schlüssel: Secret TREFFER_SCHLUESSEL, siehe Datei)
+import { trefferVerbergen } from "../web-app/src/treffer-geheim.js";
 
 const DATEN = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "daten");
 const DATEI = path.join(DATEN, "gesehen.json");
@@ -71,7 +73,9 @@ if (!vorschau && (nachladen || !/FEHLER/.test(r.mailStatus))) {
       console.log(`KI: ${s.bewertet} ältere Treffer nachbewertet${s.uebersprungen ? `, ${s.uebersprungen} beim nächsten Lauf` : ""}${s.fehler ? `, Fehler: ${s.letzterFehler}` : ""}`);
     }
   }
-  const liste = [...map.values()].sort((a, b) => (b.gefunden + String(b.punkte).padStart(4, "0")).localeCompare(a.gefunden + String(a.punkte).padStart(4, "0")));
+  const sortiert = [...map.values()].sort((a, b) => (b.gefunden + String(b.punkte).padStart(4, "0")).localeCompare(a.gefunden + String(a.punkte).padStart(4, "0")));
+  const liste = [];
+  for (const t of sortiert) liste.push(await trefferVerbergen(t, env.TREFFER_SCHLUESSEL));
   fs.writeFileSync(TREFFER, JSON.stringify({ stand: new Date().toISOString(), treffer: liste }, null, 1) + "\n");
   console.log(`treffer.json: ${liste.length} Treffer gespeichert.`);
 }

@@ -130,7 +130,7 @@ def bauen(ziel, seite, held, cta, quelle="inhalte/fachartikel", heute=None):
 <p class="artikel-hinweis">Stand: {datum_lang(a["datum"])}. Der Beitrag gibt einen Überblick und ersetzt nicht die Prüfung im Einzelfall.</p>
 <p class="artikel-zurueck"><a href="fachartikel.html">← Alle Fachartikel</a></p>
 {weiter_html}
-</article></div></section>''' + cta("Projekt mit diesem Thema?", "Pläne schicken oder kurz anrufen. Sie bekommen Preis und Liefertermin.", "Anfrage zum Fachartikel"),
+</article></div></section>''' + cta("Anfrage zu diesem Thema", "Pläne schicken oder kurz anrufen. Sie bekommen Preis und Liefertermin.", "Anfrage zum Fachartikel"),
               og_typ="article", daten=[{"@context": "https://schema.org", "@type": "Article", "headline": a["titel"], "description": a["beschreibung"],
                 "datePublished": str(a["datum"]), "inLanguage": "de", "mainEntityOfPage": "https://bimundcad.de/" + a["datei"],
                 "image": "https://bimundcad.de/assets/img/vorschau.jpg",
@@ -141,7 +141,7 @@ def bauen(ziel, seite, held, cta, quelle="inhalte/fachartikel", heute=None):
         for a in artikel) or "<li><span class=\"artikel-kurz\">Der erste Beitrag erscheint in Kürze.</span></li>"
     seite("fachartikel.html", "Fachartikel: TGA, BIM, Entwässerung | BIM und CAD",
           "Aktuelles aus TGA-Planung, BIM und Grundstücksentwässerung: Gesetze, Normen, Förderung, Praxis. Kurz eingeordnet für Planungsbüros.",
-          held("Fachartikel", "Aus der <em>Branche.</em>", "Gesetze, Normen, Förderung und Praxis in TGA, BIM und Entwässerung. Kurz eingeordnet.",
+          held("Fachartikel", "Neues aus TGA, BIM und Entwässerung", "Gesetze, Normen und Förderung, kurz eingeordnet für Planungsbüros.",
                felder=[("Beiträge", str(len(artikel))), ("Takt", "alle 3 Tage"), ("RSS", '<a href="feed.xml">feed.xml</a>')], klein=True) +
           f'<section class="artikel"><div class="wrap"><ul class="artikel-liste gross">{liste}</ul></div></section>')
 
