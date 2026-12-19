@@ -10,6 +10,11 @@ RewriteCond %{SERVER_PORT} !^443$
 RewriteRule ^(.*)$ https://bimundcad.de/$1 [R=301,L]
 </IfModule>
 
+# Alte Seite Revit-Plugins gibt es nicht mehr (12/2026): dauerhaft auf BIM-Bauteile umleiten
+<IfModule mod_alias.c>
+Redirect 301 /revit-plugins.html https://bimundcad.de/bim-bauteile.html
+</IfModule>
+
 ErrorDocument 404 /404.html
 
 # Dateien komprimiert ausliefern (3D-Modell lädt deutlich schneller)

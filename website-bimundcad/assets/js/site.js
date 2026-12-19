@@ -113,24 +113,6 @@
   });
 })();
 
-/* Revit-Plugins: Werkzeug anklicken, Beispiel-Protokoll zeigen */
-(function () {
-  document.querySelectorAll('.fenster[data-werkzeuge]').forEach(function (fe) {
-    var wz = JSON.parse(fe.getAttribute('data-werkzeuge'));
-    var knoepfe = fe.querySelectorAll('.pl-knopf'), titel = fe.querySelector('#pl-titel'), liste = fe.querySelector('#pl-zeilen'), prot = fe.querySelector('.pl-protokoll');
-    knoepfe.forEach(function (k) {
-      k.addEventListener('click', function () {
-        var w = wz[+k.getAttribute('data-i')];
-        knoepfe.forEach(function (x) { var an = x === k; x.classList.toggle('an', an); x.setAttribute('aria-pressed', an ? 'true' : 'false'); });
-        titel.textContent = w[0];
-        liste.innerHTML = '';
-        w.slice(1).forEach(function (z) { var li = document.createElement('li'); li.textContent = z; liste.appendChild(li); });
-        prot.classList.remove('laeuft'); void prot.offsetWidth; prot.classList.add('laeuft');
-      });
-    });
-  });
-})();
-
 /* BIM-Bauteile: 3D-Brandschutzklappe mit Detailstufen. three.js wird erst geladen, wenn der Abschnitt näher kommt. */
 (function () {
   var box = document.querySelector('.lod[data-lod-texte]');
@@ -188,10 +170,10 @@
       unterlagen: ['IFC-Modell', 'Revit-Modell', 'AIA / BAP', 'Merkmalliste', 'Beispiel-Bauteil'] },
     bauteile: { name: 'BIM-Bauteile', umfang: ['Neue Familien', 'Baureihe / Typenkatalog', 'Parameter nach Merkmalliste', 'Rohr- / Kanalanschlüsse', 'IFC-Export', 'Bestand aufräumen'],
       unterlagen: ['Datenblatt', 'Maßzeichnung', 'STEP / DWG', 'Merkmalliste / AIA', 'Bürostandard', 'Revit-Version'] },
-    plugin: { name: 'Revit-Plugin', umfang: ['Nummerieren', 'Excel-Abgleich', 'Räume / OKS', 'Prüfroutine', 'Pläne / Ansichten', 'Eigener Ablauf'],
-      unterlagen: ['Bildschirmvideo', 'Beispielmodell', 'Excel-Liste', 'Bürostandard', 'Revit-Version'] },
-    entw: { name: 'Entwässerungsgesuch', umfang: ['Einfamilienhaus', 'Mehrfamilienhaus', 'Gewerbe', 'Überflutungsnachweis', 'Versickerung / Rückhaltung', 'Einreichung durch BIM und CAD', 'Express'],
+    entw: { name: 'Entwässerungsgesuch', umfang: ['Paket 1: Einfamilienhaus', 'Paket 2: mit Versickerung', 'Paket 3: Mehrfamilienhaus', 'Gewerbe', 'Überflutungsnachweis', 'Einreichung durch BIM und CAD', 'Express'],
       unterlagen: ['Grundrisse', 'Schnitte', 'Lageplan', 'Bodengutachten', 'Formulare der Kommune'] },
+    lueft: { name: 'Lüftungskonzept', umfang: ['Paket 1: Konzept', 'Paket 2: Konzept und Auslegung', 'Paket 3: Mehrfamilienhaus', 'Neubau', 'Sanierung', 'Heizlast dazu', 'Express'],
+      unterlagen: ['Grundrisse mit Raumnutzung', 'Schnitt', 'Baujahr / Sanierungsstand', 'Messwert Luftdichtheit', 'Gerätewunsch'] },
     sonst: { name: 'Berechnung / Zeichnung', umfang: ['Heizlast DIN EN 12831', 'Rohrnetz', 'Luftmengen', 'TGA-Zeichnungen nach Vorlage'],
       unterlagen: ['Pläne (PDF)', 'DWG / IFC', 'Vorlagen / Plankopf', 'Bauteilaufbauten'] }
   };
@@ -236,7 +218,7 @@
     var ok = function () { kopie.textContent = 'Kopiert'; setTimeout(function () { kopie.textContent = 'Text kopieren'; }, 1800); };
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () {}); 
   });
-  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', bauteile: 'bauteile', plugin: 'plugin', entw: 'entw', sonst: 'sonst' };
+  var q = /[?&]l=(\w+)/.exec(location.search), h = q ? q[1] : '', m = { tga: 'tga', bim: 'bim', bauteile: 'bauteile', plugin: 'bauteile', entw: 'entw', lueft: 'lueft', sonst: 'sonst' };
   if (m[h]) { var r = f.querySelector('input[name=leistung][value=' + m[h] + ']'); if (r) r.checked = true; }
   haken(); neu();
 })();
