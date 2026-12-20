@@ -25,6 +25,7 @@ import { BELEG_SCHEMA, belegeApi } from "./belege.js";
 import { datenschutzApi } from "./datenschutz.js";
 import { gobdApi } from "./gobd.js";
 import { IFC_SCHEMA, ifcApi } from "./ifc.js";
+import { grundinfosApi } from "./grundinfos.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
 const SITZUNG_TAGE = 120;
@@ -212,6 +213,11 @@ async function api(request, env, url) {
     const h = await heizlastApi(env, pfad, m, body || {});
     if (h instanceof Response) return h;
     if (h) return json(h);
+  }
+
+  if (pfad === "/grundinfos" || pfad.startsWith("/grundinfos/")) { // Heizlast-Grundinfos beim neuen Kunden abfragen (src/grundinfos.js)
+    const g = await grundinfosApi(env, pfad, m, body || {}, url);
+    if (g) return json(g);
   }
 
   if (pfad.startsWith("/anfrage")) {

@@ -920,3 +920,18 @@ button.p-kpi { cursor: pointer; }
 .ds-leer { padding: 10px; background: var(--flaeche, #f4f6f9); border-radius: 8px; }
 .ds-erledigt { color: var(--gruen, #15803d); font-weight: 600; }
 @media (max-width: 600px) { .ab-tab .ab-h { display: none; } }
+
+/* Heizlast-Grundinfos beim neuen Kunden (public/grundinfos.js) */
+.gi-karte { border: 1px solid var(--akzent-rand); background: var(--akzent-hell); border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 13.5px; }
+.gi-karte p { margin: 6px 0; }
+.gi-kopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gi-balken { height: 8px; border-radius: 4px; background: var(--rand); overflow: hidden; margin: 8px 0; }
+.gi-balken span { display: block; height: 100%; background: var(--gruen, #16a34a); border-radius: 4px; transition: width .3s; }
+.gi-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 14px; margin: 4px 0 8px; }
+.gi-punkt { display: flex; gap: 6px; align-items: baseline; padding: 3px 0; line-height: 1.35; }
+.gi-punkt.fehlt b { color: var(--rot, #b91c1c); }
+.gi-punkt.frei { color: var(--grau); }
+.gi-sym { flex: none; width: 20px; }
+.gi-haken { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; padding: 8px 10px; border-radius: 8px; background: var(--akzent-hell); border: 1px solid var(--akzent-rand); font-size: 13.5px; cursor: pointer; }
+.gi-haken input { margin-top: 3px; }
+@media (max-width: 900px) { .gi-liste { grid-template-columns: 1fr; } .gi-karte .knoepfe .btn { flex: 1 1 100%; } }

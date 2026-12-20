@@ -343,6 +343,7 @@ function koBearbeiten(k, vorschlag = "") {
       const ei = koEigen(); const i = ei.k.findIndex((x) => x.id === neu.id);
       if (i >= 0) ei.k[i] = neu; else ei.k.push(neu);
       await koEigenSchreiben(ei);
+      if (i < 0 && typeof koNachSpeichern === "function" && (await koNachSpeichern(neu, hg))) return; // grundinfos.js: gleich Heizlast-Mail
       hg.remove();
       await koLaden();
       const m = koMail(neu.mail), n = koNorm(neu.firma || neu.name);
