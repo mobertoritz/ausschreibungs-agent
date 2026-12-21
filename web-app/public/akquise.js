@@ -41,6 +41,11 @@ function akqAktivitaeten(shk = [], bueros = []) {
   for (const b of bueros) for (const v of b.verlauf || []) {
     const t = String(v[1] || "");
     if (/Brief geschickt/.test(t) && !/^Status: .*Brief geschickt.*→/.test(t)) add(v, "brief", b.name, "buero");
+    if (t.startsWith("Anruf:")) {
+      add(v, "anruf", b.name, "buero");
+      if (!t.startsWith("Anruf: nicht erreicht")) add(v, "erreicht", b.name, "buero");
+      if (t.startsWith("Anruf: erreicht, Interesse")) add(v, "interesse", b.name, "buero");
+    }
     if (/→ Antwort erhalten/.test(t)) add(v, "antwort", b.name, "buero");
     if (/→ Kunde/.test(t)) add(v, "kunde", b.name, "buero");
   }
@@ -94,16 +99,19 @@ function akqPlan() {
   const warm = [
     ...shk.filter((b) => faellig(b) && (b.einwand === "Interesse" || ["Gespräch", "Probeprojekt", "Partner"].includes(b.status) || (b.status === "Angerufen" && b.telefon)))
       .map((b) => ({ typ: "shk", id: b.id, name: b.name, meta: `${b.status}${b.ansprechpartner ? " · " + b.ansprechpartner : ""} · WV ${de(b.wv_d)}`, tel: b.telefon, punkte: score(b) })),
-    ...(S.bueros || []).filter((b) => faellig(b) && ["Antwort erhalten", "Kunde"].includes(b.status))
+    ...(S.bueros || []).filter((b) => faellig(b) && ["Gespräch", "Antwort erhalten", "Kunde"].includes(b.status))
       .map((b) => ({ typ: "buero", id: b.id, name: b.name, meta: `${b.status} · WV ${de(b.wv_d)}`, tel: b.telefon, punkte: 80 })),
   ].sort((a, b) => b.punkte - a.punkte);
   const warmIds = new Set(warm.map((x) => x.id));
   const anrufe = (typeof shkAnrufQueue === "function" ? shkAnrufQueue(shk) : []).filter((b) => !warmIds.has(b.id));
+  // Büros: anrufen (allgemein fragen, ob sie etwas haben); Brief nur, wenn keine Telefonnummer da ist
+  const anrufeBuero = (typeof bAnrufQueue === "function" ? bAnrufQueue(S.bueros || []) : []).filter((b) => !warmIds.has(b.id));
+  const telIds = new Set(anrufeBuero.map((b) => b.id));
   const briefeShk = shk.filter((b) => b.strasse && b.ort && ((b.status === "Brief 1 geschickt" && faellig(b)) || (b.status === "Brief geplant")));
-  const briefeBuero = (S.bueros || []).filter((b) => (faellig(b) && ["Brief geschickt", "Neu", "Brief geplant"].includes(b.status)) || (!b.wv_d && b.status === "Brief geplant"));
+  const briefeBuero = (S.bueros || []).filter((b) => !b.telefon && !telIds.has(b.id) && ((faellig(b) && ["Brief geschickt", "Neu", "Brief geplant"].includes(b.status)) || (!b.wv_d && b.status === "Brief geplant")));
   const neu = (S.treffer || []).filter((d) => !d.gelesen && ["Zuschlag", "Stellenanzeige"].includes(d.art) && (d.gewinner || d.auftraggeber))
     .sort((a, b) => (b.punkte || 0) - (a.punkte || 0));
-  return { warm, anrufe, briefeShk, briefeBuero, neu, woche };
+  return { warm, anrufe, anrufeBuero, briefeShk, briefeBuero, neu, woche };
 }
 
 // Firma hinter einem Treffer: Gewinner (Zuschlag) oder Auftraggeber (Stellenanzeige)
@@ -115,7 +123,8 @@ async function akqAlsBuero(d) {
   const name = akqFirma(d);
   if (!name) return;
   if (!akqBueroDa(name)) {
-    const bezug = d.art === "Zuschlag" ? `Sie haben den Zuschlag für „${String(d.titel || "").slice(0, 120)}“ erhalten.` : `Sie suchen derzeit Unterstützung („${String(d.titel || "").slice(0, 100)}“).`;
+    // Zuschlag: kein Anlass-Satz (das Los ist nur Info für Mo, er fragt allgemein nach)
+    const bezug = d.art === "Zuschlag" ? "" : `Sie suchen derzeit Unterstützung („${String(d.titel || "").slice(0, 100)}“).`;
     const eindeutig = d.art === "Zuschlag" && !String(d.gewinner || "").includes(";");
     await speichere("/bueros", "POST", { bueros: [{ name, leistung: AKQ_LEISTUNG[d.fachgebiet] || "", bezug,
       // Zuschlag: Anschrift des Gewinners aus der Bekanntmachung; Stellenanzeige: Ort der Anzeige
@@ -123,7 +132,7 @@ async function akqAlsBuero(d) {
       ...(eindeutig ? { strasse: d.gewinnerStrasse || "", telefon: d.gewinnerTel || "", web: d.gewinnerWeb || "" } : {}),
       herkunft: { id: d.id, titel: d.titel, auftraggeber: d.auftraggeber, fachgebiet: d.fachgebiet } }] });
     if (typeof laden === "function") await laden();
-    toast(eindeutig && d.gewinnerStrasse ? `${name} als Büro angelegt, mit Anschrift aus der Bekanntmachung. Brief geht sofort.` : `${name} als Büro angelegt. Adresse aus dem Impressum ergänzen, dann Brief.`, 4500);
+    toast(eindeutig && d.gewinnerTel ? `${name} als Büro angelegt, mit Telefon aus der Bekanntmachung. Anrufen und fragen, ob sie etwas haben.` : `${name} als Büro angelegt. Telefonnummer aus dem Impressum ergänzen, dann anrufen.`, 5000);
   }
   zeigeBuero(bueroId(name));
 }
@@ -238,12 +247,15 @@ async function akquise(el) {
         ${schritt(1, "Warm: zurückrufen und nachhaken", plan.warm.length,
           plan.warm.slice(0, 8).map((x) => zeile(x, tel(x.tel) + (x.typ === "shk" ? `<button class="btn klein" data-stop="1" data-ergebnis="${esc(x.id)}">Ergebnis</button>` : ""))).join("") + (plan.warm.length > 8 ? `<div class="meta">… und ${plan.warm.length - 8} weitere</div>` : ""),
           "", "Niemand wartet gerade auf deinen Rückruf.")}
-        ${schritt(2, "Anrufblock: die besten Betriebe zuerst", plan.anrufe.length,
+        ${schritt(2, "Anrufblock: die besten Betriebe zuerst", plan.anrufe.length + plan.anrufeBuero.length,
           (S.heimat ? "" : `<p class="hinweis akq-hinweis">Ohne deine Postleitzahl kennt die App keine Entfernungen, deshalb haben viele Betriebe gleich viele Punkte. <button class="btn klein" id="akq-plz2">PLZ eintragen</button></p>`)
           + block.slice(0, 6).map((b) => zeile({ typ: "shk", id: b.id, name: b.name, meta: [[b.plz, b.ortname].filter(Boolean).join(" "), b.km != null ? b.km + " km" : "", b.status !== "Neu" ? b.status : "", typeof shkVersuche === "function" && shkVersuche(b) ? shkVersuche(b) + "× nicht erreicht" : ""].filter(Boolean).join(" · "), punkte: shkScore(b, plan.woche).punkte }, tel(b.telefon))).join("")
-          + (plan.anrufe.length > 6 ? `<div class="meta">… insgesamt ${plan.anrufe.length} anrufbar. Sortiert nach Lead-Score (Interesse, Wärmepumpe, Nähe, Wochen-Gebiet).</div>` : ""),
-          `<button class="btn klein haupt" id="akq-start2">▶ Starten</button>`,
-          shkListe.length ? "Alle mit Telefonnummer sind durch oder haben eine spätere Wiedervorlage." : `Noch keine Betriebe. <button class="btn klein" id="akq-finden">Betriebe finden</button>`)}
+          + (plan.anrufe.length > 6 ? `<div class="meta">… insgesamt ${plan.anrufe.length} anrufbar. Sortiert nach Lead-Score (Interesse, Wärmepumpe, Nähe, Wochen-Gebiet).</div>` : "")
+          + (plan.anrufeBuero.length ? `<div class="akq-unter"><b>Planungsbüros</b><span class="meta">anrufen, allgemein fragen, ob sie etwas haben, Mail danach</span><button class="btn klein haupt" id="akq-bstart">▶ Büros anrufen (${plan.anrufeBuero.length})</button></div>`
+            + plan.anrufeBuero.slice(0, 4).map((b) => zeile({ typ: "buero", id: b.id, name: b.name, meta: [[b.plz, b.ortname].filter(Boolean).join(" "), b.leistung, typeof bNochmal === "function" && bNochmal(b) ? "nochmal anrufen (" + bVersuche(b) + "× nicht erreicht)" : b.status !== "Neu" ? b.status : ""].filter(Boolean).join(" · ") }, tel(b.telefon))).join("")
+            + (plan.anrufeBuero.length > 4 ? `<div class="meta">… und ${plan.anrufeBuero.length - 4} weitere Büros</div>` : "") : ""),
+          plan.anrufe.length ? `<button class="btn klein haupt" id="akq-start2">▶ Starten</button>` : "",
+          shkListe.length || (S.bueros || []).length ? "Alle mit Telefonnummer sind durch oder haben eine spätere Wiedervorlage." : `Noch keine Betriebe. <button class="btn klein" id="akq-finden">Betriebe finden</button>`)}
         ${schritt(3, "Briefe, die heute raus sollten", plan.briefeShk.length + plan.briefeBuero.length,
           plan.briefeShk.slice(0, 5).map((b) => zeile({ typ: "shk", id: b.id, name: b.name, meta: b.status === "Brief 1 geschickt" ? "Nachfassbrief fällig" : "Erstbrief geplant", punkte: shkScore(b, plan.woche).punkte },
             `<button class="btn klein" data-stop="1" data-brief="${esc(b.id)}">✉ Brief</button>`)).join("")
@@ -292,6 +304,7 @@ async function akquise(el) {
   // Aktionen
   const starte = () => { if (typeof shkAnrufliste === "function") shkAnrufliste(block); };
   for (const id of ["#akq-start", "#akq-start2"]) if ($(id)) $(id).onclick = starte;
+  if ($("#akq-bstart")) $("#akq-bstart").onclick = () => bAnrufDialog(plan.anrufeBuero);
   for (const id of ["#akq-briefe", "#akq-briefe2"]) if ($(id)) $(id).onclick = () => shkSerie(plan.briefeShk);
   if ($("#akq-finden")) $("#akq-finden").onclick = () => { geheZu("shk"); setTimeout(() => typeof shkQuellen === "function" && shkQuellen(), 50); };
   $("#akq-karte").onclick = () => geheZu("karte");
@@ -355,10 +368,11 @@ function akqBuerosAufwerten(el) {
   if (!knoepfe) return;
   const leiste = document.createElement("div");
   leiste.className = "shk-trichter akq-btrichter";
-  const reihe = BUERO_STATUS.filter((st) => st !== "Kein Interesse / Sperre");
+  const reihe = BUERO_STATUS.filter((st) => st !== "Kein Interesse / Sperre" && st !== "Kein Bedarf");
   leiste.innerHTML = `<button class="chip ${S.bStatus === "Alle" ? "blau" : ""}" data-s="Alle">Alle ${alle.length}</button>`
     + reihe.map((st) => `<button class="chip ${S.bStatus === st ? "blau" : BUERO_AKTIV.has(st) && zahl(st) ? "gruen" : ""}" data-s="${esc(st)}">${esc(st)} ${zahl(st)}</button>`).join("<span class='shk-pfeil'>›</span>")
     + (wv ? `<button class="chip ${S.bStatus === "WV fällig" ? "blau" : "rot"}" data-s="WV fällig">Wiedervorlage fällig ${wv}</button>` : "")
+    + (zahl("Kein Bedarf") ? `<button class="chip ${S.bStatus === "Kein Bedarf" ? "blau" : ""}" data-s="Kein Bedarf">Kein Bedarf ${zahl("Kein Bedarf")}</button>` : "")
     + (zahl("Kein Interesse / Sperre") ? `<button class="chip ${S.bStatus === "Kein Interesse / Sperre" ? "blau" : ""}" data-s="Kein Interesse / Sperre">Gesperrt ${zahl("Kein Interesse / Sperre")}</button>` : "");
   knoepfe.after(leiste);
   leiste.querySelectorAll("[data-s]").forEach((x) => x.onclick = () => { S.bStatus = x.dataset.s; S.grenze = 60; render(); });
@@ -408,6 +422,8 @@ function akqBuerosAufwerten(el) {
     .akq i.heute { outline: 2px solid var(--akzent); outline-offset: 1px; }
     .akq-spalten { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
     .akq-plan { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .akq-unter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid var(--linie); }
+    .akq-unter .btn { margin-left: auto; }
     .akq-hinweis { margin: 0 0 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     @media (max-width: 640px) { .akq-zeile .chip { font-size: 0; padding: 0; width: 10px; height: 10px; min-width: 10px; border-radius: 50%; background: var(--grau); border: 0; }
       .akq-zeile .chip.gruen { background: var(--gruen); } .akq-zeile .chip.blau { background: var(--akzent); } .akq-schritt { padding: 12px; } }

@@ -20,8 +20,8 @@ const KI_FACH = { bim: "BIM", heizlast: "Heizlast/TGA", entwaesserung: "Entwäss
 const kiNote = (d) => (d.ki && d.ki.note) || 0;
 const kiSterne = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 const ANSICHTEN = ["Offene", KI_GUT, "Zuschläge", "Stellenanzeigen", "Alle", "Ungelesen", "Laufende Projekte", "Frist in 7 Tagen", "Wiedervorlage fällig", ...STATUS, "Alte Ausschreibungen"];
-const BUERO_STATUS = ["Neu", "Brief geplant", "Brief geschickt", "2. Brief geschickt", "Antwort erhalten", "Kunde", "Kein Interesse / Sperre"];
-const BUERO_AKTIV = new Set(["Antwort erhalten", "Kunde"]);
+const BUERO_STATUS = ["Neu", "Brief geplant", "Brief geschickt", "2. Brief geschickt", "Gespräch", "Antwort erhalten", "Kunde", "Kein Bedarf", "Kein Interesse / Sperre"];
+const BUERO_AKTIV = new Set(["Gespräch", "Antwort erhalten", "Kunde"]);
 const LEISTUNGEN = ["Entwässerung", "Heizlast", "BIM"];
 const AUSTRAGEN = "Sie möchten keine weiteren Schreiben von mir? Eine kurze Nachricht genügt, dann nehme ich Sie aus meiner Liste.";
 const BRIEF_VORLAGEN = {
@@ -742,7 +742,7 @@ function bueros(el) {
       <button class="btn" id="bvorlagen">Briefvorlagen</button>
       <button class="btn" id="bserie">Briefe für diese Liste</button>
     </div>
-    <p class="hinweis">Erstkontakt nur per Brief: E-Mail-Werbung ohne Einwilligung ist unzulässig. Per Mail erst, wenn das Büro geantwortet hat. Sortiert nach PLZ.</p>
+    <p class="hinweis">Erstkontakt per Anruf (allgemein fragen, ob sie etwas haben) oder per Brief. Eine Mail erst, wenn am Telefon jemand ja gesagt hat. Sortiert nach PLZ.</p>
     <div class="zwei"><div class="liste" id="bliste"></div><div class="detail karte ${S.bAktuell ? "" : "leer"}" id="bdetail"></div></div>`;
   $("#bliste").innerHTML = `<div class="meta" style="margin-bottom:8px">${liste.length} Büros</div>` + liste.slice(0, S.grenze).map((b) => `
     <div class="eintrag ${b.id === S.bAktuell ? "an" : ""} ${b.wv_d && b.wv_d <= heute() ? "dringend" : ""} ${b.status === "Kein Interesse / Sperre" ? "erledigt" : ""} ${BUERO_AKTIV.has(b.status) ? "projekt" : ""}" data-id="${esc(b.id)}">
@@ -784,7 +784,7 @@ function bDetail() {
       <div class="feld"><label>Wiedervorlage</label><input type="date" data-k="wiedervorlage" value="${iso(b.wv_d)}"></div></div>
     <div class="feld"><label>Notizen</label><textarea data-k="notiz">${esc(b.notiz || "")}</textarea></div>
     <div class="gespeichert" id="bgesp"></div>
-    <div class="box">${b.herkunft && b.herkunft.length ? "Bekannt aus Zuschlägen:\n" + b.herkunft.map((h) => "• " + esc(`${h.titel} (${h.auftraggeber || ""}, ${FACH[h.fachgebiet] || ""})`)).join("\n") + "\n\n" : ""}${b.angeschrieben ? "Zuletzt angeschrieben am " + de(datum(b.angeschrieben)) + "\n\n" : ""}${b.quelle ? "Quelle der Adresse: " + esc(b.quelle + " " + (b.quelle_url || "")) + "\n\n" : ""}${(b.verlauf || []).length ? "Verlauf:\n" + b.verlauf.slice().reverse().map((v) => esc(v[0] + "  " + v[1])).join("\n") : ""}</div>
+    <div class="box">${b.herkunft && b.herkunft.length ? "Nur zur Info für dich (im Gespräch und in der Mail nicht erwähnen), gewonnene Ausschreibungen:\n" + b.herkunft.map((h) => "• " + esc(`${h.titel} (${h.auftraggeber || ""}, ${FACH[h.fachgebiet] || ""})`)).join("\n") + "\n\n" : ""}${b.angeschrieben ? "Zuletzt angeschrieben am " + de(datum(b.angeschrieben)) + "\n\n" : ""}${b.quelle ? "Quelle der Adresse: " + esc(b.quelle + " " + (b.quelle_url || "")) + "\n\n" : ""}${(b.verlauf || []).length ? "Verlauf:\n" + b.verlauf.slice().reverse().map((v) => esc(v[0] + "  " + v[1])).join("\n") : ""}</div>
     <p><button class="btn klein" id="bloeschen">Büro löschen</button></p>`;
   $("#bzurueck").onclick = zurueck;
   el.querySelectorAll("[data-k]").forEach((f) => f.onchange = async () => {
@@ -833,7 +833,8 @@ function vorlagen() {
 }
 function briefHtml(b, leistung) {
   const a = absender(), v = vorlagen()[leistung];
-  let bezug = String(b.bezug || "").trim();
+  // Den alten Anlass „Sie haben den Zuschlag für …“ nicht mehr in Briefe schreiben: das Los ist nur Info für Mo
+  let bezug = String(b.bezug || "").trim().replace(/^Sie haben den Zuschlag für[\s\S]*$/, "");
   if (bezug && !/[.!]$/.test(bezug)) bezug += ".";
   const w = { ...a, bezug: bezug ? bezug + "\n\n" : "", firma: b.name, ort: b.ortname || "" };
   const fuell = (t) => t.replace(/\{(\w+)\}/g, (m, k) => (k in w ? w[k] : m));
