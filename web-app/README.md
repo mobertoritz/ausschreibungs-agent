@@ -56,6 +56,7 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 - **Belegfotos (Geld → Ausgabe → 📷):** Kassenbon oder Rechnung mit der Handy-Kamera fotografieren oder ein PDF anhängen. Fotos werden verkleinert, ein angehängter Beleg wird nie überschrieben, weitere kommen dazu.
 - **Verfahrensdokumentation (Geld → ⋮):** Vorlage nach GoBD aus den Daten der App (Firma, Nummernkreis, Abläufe), Lücken gelb markiert, zum Ergänzen und Drucken. Keine Steuerberatung.
 - **Datenschutz (Menü ⋮ → Datenschutz):** nach Mail oder Name suchen, Auskunft als Datei (Art. 15 DSGVO), Einträge löschen. Rechnungen und Buchungen werden nur gesperrt (10 Jahre Aufbewahrung). Anfragen ohne Auftrag, die älter als 3 Jahre sind, erscheinen unter Freigaben als Löschvorschlag. Ein Protokoll ohne Personendaten hält fest, was gelöscht wurde.
+- **Mit Claude verbinden (Menü ⋮):** Claude im Chat fragen „Kunde Muster ist da, was ist der Stand?“. Claude liest dafür direkt aus der App, nur lesen. Ab Werk aus, jederzeit trennbar. Siehe unten.
 - Filter nach Fachgebiet, Bundesland, Umkreis um deine PLZ, Sortierung nach PLZ, Entfernung, Frist usw.
 - Kalender-Export (.ics), Excel-Export (CSV), „Feedback für Claude kopieren“.
 - Neue Treffer holt sie Mo–Fr morgens automatisch (nach dem Agenten), sonst Knopf **⟳**.
@@ -150,6 +151,20 @@ alle 10 Minuten (Zeitauslöser) oder sofort mit „Jetzt abgleichen“ im Projek
 Gelöscht wird nie etwas, in keiner Richtung. Das Script meldet sich mit dem Schlüssel aus Projekte → Einstellungen → Google
 (Kopfzeile `X-Ablage-Token`) nur an `/api/drive/…` an. „Verbindung testen“ übergibt die App-Adresse und schaltet den Zeitauslöser ein.
 Test mit echtem Script und nachgebautem Google Drive: `test/drive.test.mjs`.
+
+## Mit Claude verbinden (`src/claude-zugang.js`, `src/auftragslage.js`)
+
+Einmalig einrichten:
+
+1. In der App Menü **⋮ → Mit Claude verbinden → Zugang einschalten**, dann die Adresse kopieren.
+2. In Claude die [Connectors](https://claude.ai/customize/connectors) öffnen, „+ Add“ → „Add custom connector“, Adresse einfügen.
+3. „Connect“ drücken und auf der Seite des Auftragsmanagers das App-Passwort eingeben. Claude selbst sieht das Passwort nicht.
+4. Einen neuen Chat öffnen und fragen.
+
+Claude kann drei Dinge abfragen: den Stand zu einem Kunden (auch bei ähnlich geschriebenem Namen; bei mehreren Treffern kommt eine Auswahl),
+die Auftragslage im Überblick und was in den letzten Tagen an wen verschickt wurde. Ändern, löschen oder senden geht darüber nicht.
+Nach DSGVO gesperrte Einträge werden nicht ausgegeben. „Zugang ausschalten“ oder ein neues App-Passwort beendet jede Verbindung sofort.
+Was direkt im Mailprogramm geschrieben wurde, kennt die App nicht.
 
 ## Kundendaten (`src/kundendaten.js`)
 

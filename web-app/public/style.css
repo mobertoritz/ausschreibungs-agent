@@ -950,3 +950,8 @@ button.p-kpi { cursor: pointer; }
 .pj-il-da { white-space: nowrap; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .pj-il-ohne { margin: 2px 0 8px; }
 .pj-il-ohne > summary { cursor: pointer; color: var(--text2); font-size: 13px; padding: 4px 0; }
+
+/* Mit Claude verbinden (public/claude-zugang.js) */
+.cl-adr { display: flex; gap: 8px; }
+.cl-adr input { flex: 1; min-width: 0; }
+.cl-schritte { margin: 8px 0; padding-left: 22px; display: grid; gap: 6px; }
