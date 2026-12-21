@@ -1,6 +1,822 @@
 {
- "stand": "2026-12-18T05:29:01.776Z",
+ "stand": "2026-12-21T05:48:25.565Z",
  "treffer": [
+  {
+   "id": "heizlast|oev:6f85067f-8da4-40f8-baa9-c69d35230e28",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "Energetische Sanierung und Erweiterung/Umbau Kita Sonnenschein in Mengerschied",
+   "auftraggeber": "Verbandsgemeinde Simmern-Rheinböllen",
+   "ort": "55469 Simmern",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 13,
+   "top": true,
+   "frist": "",
+   "gewinner": "mplan GmbH",
+   "gewinnerOrt": "55469 Simmern",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/6f85067f-8da4-40f8-baa9-c69d35230e28",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "wärmeversorgung",
+    "energetische sanierung",
+    "Großprojekt (kita)",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71321000",
+    "71330000"
+   ],
+   "beschreibung": "Die Kita Sonnenschein in Mengerschied soll energetisch saniert werden. Die Maßnahme wird durch EFRE (Europäische Fonds für regionale Entwicklung) gefördert. Der Bewilligungsbescheid liegt vor. Zum Teil werden auch Maßnahmen zum Hochwasserschutz gefördert, die in die Planungsleistung fallen. Die Auflagen des Fördergebers sind zu beachten und bei der Umsetzung des Projektes zu berücksichtigen und durch eine detaillierte Dokumentation zu belegen. Zur Ausführung kommen Wärmeversorgungsanlagen, Raumlufttechnische Anlagen und Sanitäre Anlagen. Das Projekt muss bis Ende 2027 fertiggestellt und schlußgerechnet sein. Gleichzeitig muss die Kita umgebaut und erweitert werden. Dazu liegt noch keine Planung vor. Die beiden Planungen werden aus wirtschaftlichen und technischen Gründen zu einem gesamtwirtschaftlichen Auftrag zusammengefasst, jedoch getrennt abgerechnet. Energetische Sanierung und Erweiterung/Umbau Kita Sonnenschein in Mengerschied Vergeben wird bei diesem Verfahren gesamtwirtschaftlich die Planungsleistungen für die technische Gebäudeausrüstung nach § 55 HOAI 2021 Die anrechenbaren Kosten belaufen sich bei der Energetischen Sanierung auf 171.540,64 € und bei der Erweiterung/Umbau auf 269.642,86 €.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Energetische Sanierung und Erweiterung/Umbau Kita Sonnenschein in Mengerschied",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Energetische Sanierung und Erweiterung/Umbau Kita Sonnenschein in Mengerschied“ (Verbandsgemeinde Simmern-Rheinböllen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/6f85067f-8da4-40f8-baa9-c69d35230e28\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:533eddf6-ce7a-4bc8-a3ea-a55202b8c5e7",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "TGA-Planung Energetische Sanierung Turnhalle Sekundarschule",
+   "auftraggeber": "Gemeinde Reken",
+   "ort": "48734 Reken",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 12,
+   "top": true,
+   "frist": "",
+   "gewinner": "Ralf Schlüter (Büro \"TGA Schlüter\"); OS Engineering GmbH",
+   "gewinnerLand": "DEU;DEU",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/533eddf6-ce7a-4bc8-a3ea-a55202b8c5e7",
+   "gruende": [
+    "tga-planung",
+    "hls",
+    "anlagengruppe 1",
+    "anlagengruppen 1",
+    "energetische sanierung",
+    "Großprojekt (turnhalle)",
+    "minus: elt, los \\d+",
+    "CPV 71321200"
+   ],
+   "cpv": [
+    "71315000",
+    "71321200",
+    "71321300",
+    "71321400",
+    "71314100",
+    "71316000",
+    "71323100"
+   ],
+   "beschreibung": "Die Gemeinde Reken beabsichtigt die energetische Sanierung und funktionale Modernisierung der Sporthalle an der Sekundarschule Hohe Mark in Reken. Die Halle ist ein zentraler Bestandteil der schulischen, gemeindlichen und vereinsbezogenen Sportinfrastruktur und soll energetisch verbessert, funktional modernisiert und langfristig für den Schul-, Vereins- und Breitensport gesichert werden. Gegenstand des Vergabeverfahrens ist die losweise Vergabe der für das Vorhaben erforderlichen Ingenieurleistungen zum Leistungsbild Technische Ausrüstung in den Leistungsphasen 3 bis 8, bei Los 2 (Anlagengruppen 4 und 5) zusätzlich auf in der Leistungsphase 2. Die Leistungsphase 1 und für die Anlagengruppen 1 bis 3 (HLS) auch die Leistungsphase 2 wurden bereits anderweitig bearbeitet. Eine stufenweise Beauftragung findet nicht statt. Fachplanung TGA HLS (ALG 1 bis 3 & 8) Gegenstand dieses Loses ist die Fachplanung zum Leistungsbild Technische Ausrüstung (§ 53 Abs. 2 HOAI i. V. m. Anlage 15 zur HOAI) für die Anlagengruppe 1 bis 3 und 8 zur oben näher beschriebenen Maßnahme \"Energetische Sanierung Turnhalle Sekundarschule\" in den Leistungsphasen 3 bis 8. Eine stufenweise Beauftragung findet nicht statt. Fachplanung TGA ELT (ALG 4 und 5) Gegenstand dieses Loses ist die Fachplanung zum Leistungsbild Technische Ausrüstung (§ 53 Abs. 2 HOAI i. V. m. Anlage 15 zur HOAI) für die Anlagengruppe 4 und 5 zur oben näher beschriebenen Maßnahme \"Energetische Sanierung Turnhalle Sekundarschule\" in den Leistu",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: TGA-Planung Energetische Sanierung Turnhalle Sekundarschule",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „TGA-Planung Energetische Sanierung Turnhalle Sekundarschule“ (Gemeinde Reken).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/533eddf6-ce7a-4bc8-a3ea-a55202b8c5e7\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:0a10e96f-c023-46ab-925e-62f2f43192d6",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "Planungsleistungen Wärmeversorgung Marina-Quartier TGA (WVM)",
+   "auftraggeber": "REWAG Regensburger Energie- und Wasserversorgung AG & Co KG",
+   "ort": "93055 Regensburg",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 11,
+   "top": true,
+   "frist": "",
+   "gewinner": "IB SCHOLZ GmbH & Co.KG",
+   "gewinnerStrasse": "Galgenbergstr. 15",
+   "gewinnerOrt": "93053 Regensburg",
+   "gewinnerTel": "094178362114",
+   "gewinnerWeb": "http://www.ibscholz.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/0a10e96f-c023-46ab-925e-62f2f43192d6",
+   "gruende": [
+    "wärmeversorgung",
+    "wärmeerzeugung",
+    "Großprojekt (quartier)",
+    "CPV 71321200"
+   ],
+   "cpv": [
+    "71000000",
+    "71300000",
+    "71321200",
+    "71250000"
+   ],
+   "beschreibung": "Gegenstand des Auftrages sind die Ausarbeitung eines Transformationsplans nach BEW Modul 1 als besondere Leistung und HOAI Planungsleistungen der Leistungsphasen 2-9 technische Ausrüstung\" (AG 1, 2, 3, 4, 5 und 8) nach § 55 HOAI 2021 (Energieerzeugung) zum Vorhaben \"Wärmenetz Marina-Quartier\". Der Transformationsplan umfasst gemäß den Vorgaben der BEW nicht nur die Wärmeerzeugung im Wärmenetz, sondern muss das Wärmeversorgungssystem vollständig inkl. Wärmeleitungen und Wärmekunden betrachten. Die dafür notwendigen Untersuchungen sind Bestandteil der besonderen Leistungen für die Erstellung eines Transformationsplans. Planungsleistungen Wärmeversorgung Marina-Quartier TGA (WVM) Die REWAG KG beabsichtigt die Planung und Umsetzung der Erweiterung und Dekarbonisierung der Wärmeversorgung im Wärmenetz Marina-Quartier in Regensburg. Hierbei handelt es sich um Dienstleistungen der Planungen (HOAI) einer Wärmeerzeugung für die Einspeisung in ein Wärmenetz. Mit dieser Planung möchte die REWAG KG eine Wärmeerzeugung für die Einspeisung in ein Wärmenetz nach den aktuellen Kriterien der Richtlinie für die Bundesförderung für effiziente Wärmenetze (BEW) umsetzen. Ein Transformationsplan und ein Abschlussbericht über die getätigten Planungsleistungen sind gemäß BEW-Förderkriterien anzufertigen (die Richtlinie für die Bundesförderung für effiziente Wärmenetze \"BEW\" vom 1. August 2022 und die Vorgaben aus dem Merkblatt \"Antragstellung, technische Anforderungen und Verwendungsnachweis\" vom 01",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Planungsleistungen Wärmeversorgung Marina-Quartier TGA (WVM)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planungsleistungen Wärmeversorgung Marina-Quartier TGA (WVM)“ (REWAG Regensburger Energie- und Wasserversorgung AG & Co KG).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/0a10e96f-c023-46ab-925e-62f2f43192d6\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:96d1c4c3-445a-4413-94ce-39276ec82641",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-21",
+   "titel": "RS-713.A: Projektsteuerung",
+   "auftraggeber": "Landkreis Schweinfurt",
+   "ort": "97421 Schweinfurt",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 11,
+   "top": true,
+   "frist": "",
+   "gewinner": "Convis GmbH",
+   "gewinnerOrt": "14193 Berlin",
+   "gewinnerTel": "+49 3089041690",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/96d1c4c3-445a-4413-94ce-39276ec82641",
+   "gruende": [
+    "starkregen",
+    "niederschlagswasser",
+    "regenwasser"
+   ],
+   "cpv": [
+    "71541000"
+   ],
+   "beschreibung": "Projektsteuerungsleistungen - PST 1-5 - für das Projekt „Neubau der Realschule in Schonungen“ mit dem Schwerpunkt MINT und Musik in Holzelementbauweise und einer HNF von ca. 4.400 m². Der Schulneubau soll auf einer ehemals landwirtschaftlich genutzten Fläche errichtet werden, dabei sind die Festlegungen des Bebauungsplans zu beachten. RS-713.A: Projektsteuerung Der Landkreis Schweinfurt benötigt eine Projektsteuerung für nachfolgend beschriebenes Bauprojekt: Neubau der Realschule Schonungen Der Landkreis Schweinfurt plant den Neubau der Realschule in Schonungen auf einer ehemals landwirtschaftlich genutzten Fläche (Fl. Nr.: 1392/7, 1267, 1268, 1269) oberhalb des bestehenden gemeindlichen Freisportgeländes. Das Grundstück weist eine große Höhenentwicklung auf, vom Tiefpunkt (Zufahrt) bis zum Hochpunkt beträgt der Höhenunterschied ca. 22 m (siehe Lageplan). Das zukünftige Schulgelände wird neu erschlossen; hierfür wird die bestehende Zufahrt am Naturfreundehaus verlängert und umgestaltet. Die öffentliche Erschließung mit Ausbau der Zuwegung, Kanal, Wasser- und Strom- und Glasfaserversorgung wird im Zuge der Maßnahme neu erstellt. Optional steht eine Nahwärmeversorgung vom bestehenden Blockheizkraftwerk der Gemeinde Schonungen zur Verfügung. Der Baukörper soll ab der Geländeoberkante bzw. Bodenplatte in Holzelementbauweise ausgeführt werden. Auf dem Grundstück sind auf der Freifläche oder im Sockelgeschoss des Schulgebäudes (UG) die erforderlichen Stellplätze zu errichten. Bei d",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: RS-713.A: Projektsteuerung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „RS-713.A: Projektsteuerung“ (Landkreis Schweinfurt).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/96d1c4c3-445a-4413-94ce-39276ec82641\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:dfb5f7f9-df26-4a76-a2dc-799574285b36",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS",
+   "auftraggeber": "Verbandsgemeinde Edenkoben",
+   "ort": "67480 Edenkoben",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 10,
+   "top": true,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Putschli",
+   "gewinnerStrasse": "Conrad-Voelcker-Straße 12",
+   "gewinnerOrt": "67480 Edenkoben",
+   "gewinnerTel": "+49 63239892410",
+   "gewinnerWeb": "http://www.putschli.com",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/dfb5f7f9-df26-4a76-a2dc-799574285b36",
+   "gruende": [
+    "hls",
+    "wärmeversorgung",
+    "kg 420",
+    "Großprojekt (feuerwehr)",
+    "minus: los \\d+",
+    "CPV 71321200"
+   ],
+   "cpv": [
+    "71300000",
+    "71321200",
+    "71248000",
+    "71520000"
+   ],
+   "beschreibung": "Das bestehende Feuerwehrgerätehaus sowie das angrenzende Service Center in Edenkoben sollen erweitert, technisch modernisiert und an die heutigen funktionalen Anforderungen angepasst werden. Ziel der Maßnahme ist die langfristige Sicherstellung eines leistungsfähigen, wirtschaftlichen und zukunftsfähigen Betriebs beider Einrichtungen unter Berücksichtigung aktueller Anforderungen an Arbeitsschutz, Hygiene, Energieeffizienz, Nachhaltigkeit und die Belange des Feuerwehrwesens. Bei dem Projekt handelt es sich um ein Gebäudeensemble bestehend aus Feuerwehrgerätehaus und Service Center. Das Feuerwehrgerätehaus soll umfassend saniert, energetisch ertüchtigt und funktional erweitert werden. Das Service Center wird durch einen Anbau ergänzt und an die zukünftigen betrieblichen Anforderungen angepasst. Die hierfür erforderlichen Anpassungen der technischen Infrastruktur sind zu berücksichtigen. Die konkreten Nutzungsanforderungen ergeben sich aus Projektbeschreibung, Nutzungsübersicht und Raumbuch, die Bestandteil der Vergabeunterlagen sind. Der Projektbeschreibung ist auch eine Aufschlüsselung der Kostengruppe 400 auf die 2. Ebene zu entnehmen. Die Bauausführung erfolgt abschnittsweise bei laufendem Betrieb. Die Baufertigstellung ist zum 31.12.2028 angestrebt. Die anrechenbaren Kosten (netto) werden nach derzeitiger Schätzung betragen: für die Sanierung: KG 300 Bauwerk - Baukonstruktion: 635.493,00 EUR, KG 400 Bauwerk - Technische Anlagen: 335.124,00 EUR, KG 500 Außenanlagen und Frei",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS“ (Verbandsgemeinde Edenkoben).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/dfb5f7f9-df26-4a76-a2dc-799574285b36\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:0b8dae9a-8cb3-4edb-9e95-362616b856a8",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "BvA_HLS_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle",
+   "auftraggeber": "Zweckverband Grund- und Mittelschule Hebertshausen",
+   "ort": "85241 Hebertshausen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "Glasmann Ingenieure GmbH",
+   "gewinnerStrasse": "Derbystraße 14",
+   "gewinnerOrt": "85276 Pfaffenhofen",
+   "gewinnerTel": "08441 4030-11",
+   "gewinnerWeb": "http://glasmann-ingenieure.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/0b8dae9a-8cb3-4edb-9e95-362616b856a8",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "anlagengruppen 1",
+    "geg",
+    "Großprojekt (turnhalle)",
+    "minus: fenster",
+    "CPV 71321300"
+   ],
+   "cpv": [
+    "71000000",
+    "71300000",
+    "71321300",
+    "71321400",
+    "71321200",
+    "71330000",
+    "71320000"
+   ],
+   "beschreibung": "Der Zweckverband Grund- und Mittelschule Hebertshausen plant die umfassende Sanierung der Dreifachsporthalle aus dem Baujahr 1981 am Standort \"Am Weinberg\" in Hebertshausen. Ziel ist es, den baulichen Zustand, die energetische Qualität, den Brandschutz, die Barrierefreiheit sowie die technische Gebäudeausrüstung auf den aktuellen Stand zu bringen und die Halle damit langfristig für den Schul- und Vereinssport nutzbar zu erhalten. Es werden stufenweise die Grundleistungen der Leistungsphasen 1-9 des Leistungsbildes Fachplanung Technische Ausrüstung für die Anlagengruppen 1, 2, 3, 8 gem. § 55 Abs. 1 S. 2 HOAI 2021, Teil 4, Abschnitt 2 vergeben. Zudem werden Besondere Leistungen vergeben. Hinweis: Die Leistungsphase 4 (Genehmigungsplanung) wird nur für solche Anlagen beauftragt, für die nach öffentlich-rechtlichen Vorschriften eine unmittelbare Genehmigung erforderlich ist. Der Auftraggeber behält sich vor, den Leistungsumfang entsprechend zu reduzieren. BvA_HLS_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle Der Zweckverband Grund- und Mittelschule Hebertshausen plant die umfassende Sanierung der Dreifachsporthalle aus dem Baujahr 1981 am Standort \"Am Weinberg\" in Hebertshausen. Ziel ist es, den baulichen Zustand, die energetische Qualität, den Brandschutz, die Barrierefreiheit sowie die technische Gebäudeausrüstung auf den aktuellen Stand zu bringen und die Halle damit langfristig für den Schul- und Vereinssport nutzbar zu erhalten. Das Gebäu",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: BvA_HLS_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BvA_HLS_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle“ (Zweckverband Grund- und Mittelschule Hebertshausen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/0b8dae9a-8cb3-4edb-9e95-362616b856a8\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:b753ac98-1acd-4578-842f-dae77fd0c7ef",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "BLBNRW/BB/K/Hardthöhe Bonn/Geb. 200-204/Sanierungsstudie",
+   "auftraggeber": "Bau- und Liegenschaftbetrieb NRW Bundesbau",
+   "ort": "40470 Düsseldorf",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "BFT Planung GmbH",
+   "gewinnerStrasse": "Im Süsterfeld 1,",
+   "gewinnerOrt": "52072 Aachen",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/b753ac98-1acd-4578-842f-dae77fd0c7ef",
+   "gruende": [
+    "hls",
+    "Wunsch-Auftraggeber (liegenschaft)",
+    "NRW (nrw)"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Sanierungsstudie mit Variantenvergleich zur Gesamtsanierung der Geb. 200 - 204 auf der Bundeswehrliegenschaft Hardthöhe Bonn. BLBNRW/BB/K/Hardthöhe Bonn/Geb. 200-204/Sanierungsstudie Der Bau- und Liegenschaftsbetrieb NRW, Niederlassung Köln, führt im Auftrag der Bundesanstalt für Immobilienaufgaben (BImA) eine Sanierungsstudie mit Variantenvergleich für die Gebäude 200-204 auf der Liegenschaft Hardthöhe, Bonn (Fontainengraben 150) durch. Ziel der Maßnahme ist die Prüfung und Bewertung des baulichen und technischen Bestands sowie die Erarbeitung von Sanierungsvarianten zur nachhaltigen Sicherung der Nutzbarkeit des Gebäudes. Die Leistungen umfassen insbesondere: -Bestandsaufnahme der Bausubstanz einschließlich Dokumentation vorhandener Schäden. -Statische Betrachtung des Daches und weiterer tragender Bauteile. -Erfassung und Bewertung der technischen Anlagen (Elektro, HLS, Brandschutz). -Durchführung von Schadstoffuntersuchungen (inkl. Probenahme und Laborauswertung). -Erstellung einer Variantenstudie mit Gegenüberstellung möglicher Sanierungsoptionen unter Berücksichtigung technischer, wirtschaftlicher und energetischer Aspekte. -Kostenschätzung nach DIN 276 für die erarbeiteten Varianten (3. Ebene). Die Bearbeitung erfolgt auf Basis der gültigen Regelwerke (u. a. RBBau, DIN-Normen, VDI-Richtlinien, HOAI) sowie der spezifischen Vorgaben der BImA und des BMVg.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: BLBNRW/BB/K/Hardthöhe Bonn/Geb. 200-204/Sanierungsstudie",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BLBNRW/BB/K/Hardthöhe Bonn/Geb. 200-204/Sanierungsstudie“ (Bau- und Liegenschaftbetrieb NRW Bundesbau).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/b753ac98-1acd-4578-842f-dae77fd0c7ef\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:2edbecae-ddbc-4f22-b47e-27bdfd4aade8",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "981 - LVR-Landesmuseum Bonn - CoolturErbe LM Bonn - Erneuerung der Kälteanlage, TA, KG 430 u. 480",
+   "auftraggeber": "LVR-Dezernat Gebäude- und Liegenschaftsmanagement, Umwelt, Energie, Bauen für Menschen GmbH",
+   "ort": "50679 Köln",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "CPE GmbH",
+   "gewinnerStrasse": "Robert-Bosch-Str. 2",
+   "gewinnerOrt": "35447 Reiskirchen",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/2edbecae-ddbc-4f22-b47e-27bdfd4aade8",
+   "gruende": [
+    "kg 420",
+    "Wunsch-Auftraggeber (liegenschaft)",
+    "NRW (köln)"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Technische Ausrüstung (KG 430 u. 480) 981 - LVR-Landesmuseum Bonn - CoolturErbe LM Bonn - Erneuerung der Kälteanlage, TA, KG 430 u. 480 Erneuerung der Kälteanlage im LVR Landesmuseum Bonn Die Maßnahme umfasst folgenden Anlagengruppen: KG 420 - aufgrund Absorptionskältemaschine, KG 430, KG 440, KG 480 Kälteleistung von ca. 1,2 MW (geschätzt) -> Bestandsaufnahme notwendig Die Baumaßnahme erfolgt im laufenden Betrieb, die Aufrechterhaltung der Kälteversorgung ist durch die Herstellung von Provisorien sowie den Betrieb der Notkältemaschine sicherzustellen.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: 981 - LVR-Landesmuseum Bonn - CoolturErbe LM Bonn - Erneuerung der Kälteanlage, TA, KG 430 u. 480",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „981 - LVR-Landesmuseum Bonn - CoolturErbe LM Bonn - Erneuerung der Kälteanlage, TA, KG 430 u. 480“ (LVR-Dezernat Gebäude- und Liegenschaftsmanagement, Umwelt, Energie, Bauen für Menschen GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/2edbecae-ddbc-4f22-b47e-27bdfd4aade8\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:768edd07-ebb4-475d-86bb-49fbe53a9741",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "Sanierung einer ehem. Dorfschule Aubing, Altostraße 16",
+   "auftraggeber": "MGS Münchner Gesellschaft für Stadterneuerung mbH",
+   "ort": "81671 München",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Baur & Latsch Architekten Partnerschaftsgesellschaft mbB; aichner kazzer architekten PartGmbB",
+   "gewinnerOrt": "80798  München",
+   "gewinnerTel": "+4989 80953670",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/768edd07-ebb4-475d-86bb-49fbe53a9741",
+   "gruende": [
+    "energetische sanierung",
+    "beg",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000"
+   ],
+   "beschreibung": "Altostraße 16, Umfassende Ertüchtigung der ehemaligen Dorfschule (derzeit BRK-Stützpunkt), sowie Errichtung eines neuen Nebengebäudes auf FlSt.Nr. 14/0, Gemarkung Aubing, 81245 München Es handelt sich um - den Umbau und die Modernisierung des Hauptgebäudes, - den Umbau der rückwärtigen Liegehalle und - einen Ersatzneubau für einen Mehrzwecksaal Das Baugrundstück unterliegt als Denkmal dem Ensembleschutz „Ehemaliger Ortskern Aubing“. Sanierung einer ehem. Dorfschule Aubing, Altostraße 16 Projekt: Altostraße16, Umfassende Ertüchtigung der ehemaligen Dorfschule sowie Errichtung eines neuen Nebengebäudes Umfang: Teilleistung LPH 2 a-g für historisches Hauptgebäude, LPH 3-9 Grundleistungen und Besondere Leistungen, stufenweise Beauftragung Lage: Altostraße 16, 81245 München Flurstück: Nr. 14/0, Gemarkung Aubing Planungsleistung: Aufwertung der Fassade, energetische Sanierung, Ertüchtigungen (Statik, Brandschutz, Energieeffizienz) sowie Modernisierung und Umbauten im Hauptgebäude, Abriss des Anbaus und Errichtung eines Ersatzneubau für Mehrzwecksaal, Modernisierung rückwärtige „Liegehalle“ Flächen: Flurstückfläche 1969 m² Haupthaus Bestand ges. BGF ca. 410 m², Fassadenfläche ca. 350 m² Anbau (Abriss) ca. 70m² mit Ersatzneubau Mehrzweckraum ca. 70 m² Liegehalle ca. 60 m² Besonderheit: Ensembleschutz „Ehemaliger Ortskern Aubing“ Eigentümerin: Landeshauptstadt München, Kommunalreferat Nutzung: Stützpunkt BRK West (EG, Liegehalle), Neubau mit Mehrzweckraum für BRK und zur Anmietung von",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung einer ehem. Dorfschule Aubing, Altostraße 16",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung einer ehem. Dorfschule Aubing, Altostraße 16“ (MGS Münchner Gesellschaft für Stadterneuerung mbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/768edd07-ebb4-475d-86bb-49fbe53a9741\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:06cf753a-4282-4511-a2db-c3f5fc554b37",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "Mindener Wärme GmbH - Neubau eines Holzheizwerkes (Biomasse-Heizwerk)",
+   "auftraggeber": "Mindener Wärme GmbH",
+   "ort": "32427 Minden",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Podufal-Wiehofsky Generalplanung GmbH; Sweco GmbH GB Wasser & Energie; Ing. Leo Riebenbauer GmbH",
+   "gewinnerLand": "DEU;DEU;AUT",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/06cf753a-4282-4511-a2db-c3f5fc554b37",
+   "gruende": [
+    "hls",
+    "wärmeversorgung",
+    "wärmeerzeugung",
+    "anlagengruppe 1",
+    "Großprojekt (neubau)",
+    "minus: elektrotechn, elt, los \\d+"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "1. Ausgangssituation Das bestehende Wärmenetz versorgt Wohngebäude über Fernwärme sowie industrielle Kunden über eine Dampfversorgung. Die jährlichen Wärmemengen betragen rund 36 GWh Fernwärme und etwa 32 GWh Dampf. Die erforderlichen Spitzenleistungen liegen bei etwa 18 MW im Fernwärmebereich sowie rund 11 MW im Bereich der Dampfversorgung. Die Wärmeerzeugung erfolgt derzeit vollständig fossil. Vor dem Hintergrund der gesetzlichen Anforderungen zur Dekarbonisierung ergibt sich hieraus ein unmittelbarer Transformationsbedarf zur Sicherstellung eines langfristig zulässigen und wirtschaftlich tragfähigen Netzbetriebs. 2. Regulatorischer Projektgrund Der Bau des Holzheizwerks ist im Wesentlichen regulatorisch getrieben. Grundlage bildet das Wärmeplanungsgesetz (WPG), welches einen Anteil erneuerbarer Energien von mindestens 30 % bis zum Jahr 2030 vorgibt. Weitere Steigerungen sind bis 2040 (auf 80%) und 2045 (auf 100%) vorgesehen. 3. Projektziel Holzheizwerk Das geplante Holzheizwerk stellt die erste wesentliche erneuerbare Erzeugungseinheit im Transformationsprozess dar. Vorgesehen ist ein Biomassekessel mit einer Leistung von rund 6 MW und etwa 4.000 Betriebsstunden pro Jahr. Das Heizwerk ist primär zur Deckung der Grundlast vorgesehen. Durch die Integration der Biomasseanlage wird der Anteil erneuerbarer Energien im Wärmenetz signifikant erhöht und ein wesentlicher Beitrag zur Einhaltung der gesetzlichen Anforderungen bis 2030 geleistet. 4. Förderstruktur Die Umsetzung des Pr",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Mindener Wärme GmbH - Neubau eines Holzheizwerkes (Biomasse-Heizwerk)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Mindener Wärme GmbH - Neubau eines Holzheizwerkes (Biomasse-Heizwerk)“ (Mindener Wärme GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/06cf753a-4282-4511-a2db-c3f5fc554b37\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:0aa61aca-40c2-419c-9062-cea67ce8485f",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-21",
+   "titel": "Neugestaltung der Entwässerung sowie des Parkplatzes und der Außenanlage des Rathauses in Marl",
+   "auftraggeber": "Stadt Marl - Amt für Klimaschutz und Nachhaltigkeit - Zentrale Vergabestelle",
+   "ort": "45772 Marl",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "GROW Landschaftsarchitektur",
+   "gewinnerStrasse": "Maria-Hilf-Straße 9",
+   "gewinnerOrt": "50677 Köln",
+   "gewinnerTel": "02217159210",
+   "gewinnerWeb": "https://www.grow-landschaftsarchitektur.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/0aa61aca-40c2-419c-9062-cea67ce8485f",
+   "gruende": [
+    "regenwasser",
+    "entwässerung",
+    "Großprojekt (rathaus)"
+   ],
+   "cpv": [
+    "71200000"
+   ],
+   "beschreibung": "Neugestaltung der Entwässerung sowie des Parkplatzes und der Außenanlage des Rathauses in Marl Neugestaltung der Entwässerung sowie des Parkplatzes und der Außenanlage des Rathauses in Marl Im Rahmen der Finalisierung der Arbeiten am Rathaus Marl wird das Verfahren zur Neugestaltung des äußeren Areals der Verwaltungsgebäude eingeleitet. Ziel ist die Neugestaltung der Ableitung von Regenwasser sowie eine ästhetisch ansprechende, funktionale Gestaltung. Außerdem sollen die Parkplatzflächen und die angrenzenden Grünflächen neu geordnet und optimal genutzt werden. Die Maßnahme schließt folgende Architektenaufträge ein: 1. Bestandserfassung 2. Stützmauern (Betontechnische Untersuchung notwendig) 3. Sanierung Entwässerung (RW) 4. Neugestaltung des Parkplatzes und der Außenanlage Rathaus 5. Abstimmung mit der Denkmalschutzbehörde / LWL - Denkmalpflege Inhalt dieser Ausschreibung ist die Beauftragung über die Planung gem. HOAI 2021, § 38-40 Leistungsphase 1-3, für die Neugestaltung des Parkplatzes und der Außenanlage Rathaus. Die Stadt Marl behält sich vor, die angefragten Leistungsphasen zu den vereinbarten Bedingungen abzurufen und die Leistungsphasen 4-8 nachträglich zu beauftragen. Ausführungsbeginn: umgehend nach Auftragserteilung Ausführungsende: voraussichtlich Ende 2028",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Neugestaltung der Entwässerung sowie des Parkplatzes und der Außenanlage des Rathauses in Marl",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neugestaltung der Entwässerung sowie des Parkplatzes und der Außenanlage des Rathauses in Marl“ (Stadt Marl - Amt für Klimaschutz und Nachhaltigkeit - Zentrale Vergabestelle).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/0aa61aca-40c2-419c-9062-cea67ce8485f\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:13e6f586-eea9-408a-b8e0-467640fbb180",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-21",
+   "titel": "Neubau Bauhof mit Dorfgemeinschaftshaus in Stiefenhofen, Fachplanung HLS",
+   "auftraggeber": "Gemeinde Stiefenhofen",
+   "ort": "88167 Stiefenhofen",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "mlw Haustechnik Architekten Partnerschaft mbB Morent Lutz Winterkorn",
+   "gewinnerStrasse": "Gartenstraße 14",
+   "gewinnerOrt": "88212  Ravensburg",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/13e6f586-eea9-408a-b8e0-467640fbb180",
+   "gruende": [
+    "abwasser",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71300000",
+    "71321000"
+   ],
+   "beschreibung": "Die Gemeinde Stiefenhofen beabsichtigt, mittels eines Verhandlungsverfahrens mit Teilnahmewettbewerb, die Vergabe der Fachplanung HLS (LPH 1-9) für den Neubau des Bauhofs mit Dorfgemeinschaftshaus am Sportplatz in Stiefenhofen. Die Beauftragung soll stufenweise erfolgen. In der ersten Stufe sollen die LPH 1-4 beauftragt werden. Der Auftraggeber beabsichtigt, bei Fortsetzung der Planung und Ausführung der Baumaßnahme weitere LPH (5-9) abzurufen. Der Auftraggeber behält sich vor, die Beauftragung auf einzelne Leistungsphasen bzw. Teilleistungen einzelner Leistungsstufen oder auf einzelne Abschnitte der Baumaßnahme zu beschränken. Der Auftraggeber behält sich zudem vor, einzelne Teilleistungen der HOAI (z.B. in LPH 6-8) in Abstimmung mit dem Planer in Eigenleistung durchzuführen. Die Fachplanung HLS gem. § 55 HOAI 2021 Absatz 1, (LPH 1-9) soll nach derzeitigem Stand folgende Anlagengruppen abdecken: ALG 1: Abwasser-, Wasser- und Gasanlagen, ALG 2: Wärmeversorgungsanlagen, ALG 3: Raumlufttechnische Anlagen, Optional ALG 7: nutzungsspezifische Anlagen und verfahrenstechnische Anlagen, Optional ALG 8: Gebäudeautomation und Automation von Ingenieurbauwerken. Alle Erschließungs-Maßnahmen (öffentlich und nichtöffentlich), die im Rahmen der KG 200 erforderlich werden, sind vom Fachplaner mit zu berücksichtigen. Neubau eines Bauhof mit Dorfgemeinschaftshaus in Stiefenhofen: Fachplanung HLS Die Gemeinde Stiefenhofen beabsichtigt, mittels eines Verhandlungsverfahrens mit Teilnahmewettbewe",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Neubau Bauhof mit Dorfgemeinschaftshaus in Stiefenhofen, Fachplanung HLS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Bauhof mit Dorfgemeinschaftshaus in Stiefenhofen, Fachplanung HLS“ (Gemeinde Stiefenhofen).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/13e6f586-eea9-408a-b8e0-467640fbb180\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|oev:dfb5f7f9-df26-4a76-a2dc-799574285b36",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-21",
+   "titel": "Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS",
+   "auftraggeber": "Verbandsgemeinde Edenkoben",
+   "ort": "67480 Edenkoben",
+   "art": "Zuschlag",
+   "kategorie": "BIM-Datenarbeit (Attribute, OKS, Positionen)",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Putschli",
+   "gewinnerStrasse": "Conrad-Voelcker-Straße 12",
+   "gewinnerOrt": "67480 Edenkoben",
+   "gewinnerTel": "+49 63239892410",
+   "gewinnerWeb": "http://www.putschli.com",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/dfb5f7f9-df26-4a76-a2dc-799574285b36",
+   "gruende": [
+    "raumbuch",
+    "CPV 71321200"
+   ],
+   "cpv": [
+    "71300000",
+    "71321200",
+    "71248000",
+    "71520000"
+   ],
+   "beschreibung": "Das bestehende Feuerwehrgerätehaus sowie das angrenzende Service Center in Edenkoben sollen erweitert, technisch modernisiert und an die heutigen funktionalen Anforderungen angepasst werden. Ziel der Maßnahme ist die langfristige Sicherstellung eines leistungsfähigen, wirtschaftlichen und zukunftsfähigen Betriebs beider Einrichtungen unter Berücksichtigung aktueller Anforderungen an Arbeitsschutz, Hygiene, Energieeffizienz, Nachhaltigkeit und die Belange des Feuerwehrwesens. Bei dem Projekt handelt es sich um ein Gebäudeensemble bestehend aus Feuerwehrgerätehaus und Service Center. Das Feuerwehrgerätehaus soll umfassend saniert, energetisch ertüchtigt und funktional erweitert werden. Das Service Center wird durch einen Anbau ergänzt und an die zukünftigen betrieblichen Anforderungen angepasst. Die hierfür erforderlichen Anpassungen der technischen Infrastruktur sind zu berücksichtigen. Die konkreten Nutzungsanforderungen ergeben sich aus Projektbeschreibung, Nutzungsübersicht und Raumbuch, die Bestandteil der Vergabeunterlagen sind. Der Projektbeschreibung ist auch eine Aufschlüsselung der Kostengruppe 400 auf die 2. Ebene zu entnehmen. Die Bauausführung erfolgt abschnittsweise bei laufendem Betrieb. Die Baufertigstellung ist zum 31.12.2028 angestrebt. Die anrechenbaren Kosten (netto) werden nach derzeitiger Schätzung betragen: für die Sanierung: KG 300 Bauwerk - Baukonstruktion: 635.493,00 EUR, KG 400 Bauwerk - Technische Anlagen: 335.124,00 EUR, KG 500 Außenanlagen und Frei",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS“ (Verbandsgemeinde Edenkoben).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/dfb5f7f9-df26-4a76-a2dc-799574285b36\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|oev:e660a34d-9681-4322-9063-584cdd882091",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-21",
+   "titel": "Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 4: Tragwerksplanungsleistungen",
+   "auftraggeber": "Verbandsgemeinde Edenkoben",
+   "ort": "67480 Edenkoben",
+   "art": "Zuschlag",
+   "kategorie": "BIM-Datenarbeit (Attribute, OKS, Positionen)",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Pahn Ingenieure GmbH",
+   "gewinnerStrasse": "Karcherstraße 7",
+   "gewinnerOrt": "67655 Kaiserslautern",
+   "gewinnerTel": "+49 631 750 109 82",
+   "gewinnerWeb": "http://www.pahn-ing.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/e660a34d-9681-4322-9063-584cdd882091",
+   "gruende": [
+    "raumbuch",
+    "CPV 71327000"
+   ],
+   "cpv": [
+    "71327000",
+    "71248000",
+    "71520000"
+   ],
+   "beschreibung": "Das bestehende Feuerwehrgerätehaus sowie das angrenzende Service Center in Edenkoben sollen erweitert, technisch modernisiert und an die heutigen funktionalen Anforderungen angepasst werden. Ziel der Maßnahme ist die langfristige Sicherstellung eines leistungsfähigen, wirtschaftlichen und zukunftsfähigen Betriebs beider Einrichtungen unter Berücksichtigung aktueller Anforderungen an Arbeitsschutz, Hygiene, Energieeffizienz, Nachhaltigkeit und die Belange des Feuerwehrwesens. Bei dem Projekt handelt es sich um ein Gebäudeensemble bestehend aus Feuerwehrgerätehaus und Service Center. Das Feuerwehrgerätehaus soll umfassend saniert, energetisch ertüchtigt und funktional erweitert werden. Das Service Center wird durch einen Anbau ergänzt und an die zukünftigen betrieblichen Anforderungen angepasst. Die hierfür erforderlichen Anpassungen der technischen Infrastruktur sind zu berücksichtigen. Die konkreten Nutzungsanforderungen ergeben sich aus Projetbeschreibung, Nutzungsübersicht und Raumbuch, die Bestandteil der Vergabeunterlagen sind. Die Bauausführung erfolgt abschnittsweise bei laufendem Betrieb. Die Baufertigstellung ist für das 3. Quartal 2028 angestrebt. Die anrechenbaren Kosten (netto) werden nach derzeitiger Schätzung betragen: für die Sanierung: KG 300 Bauwerk - Baukonstruktion: 635.493,00 EUR, KG 400 Bauwerk - Technische Anlagen: 335.124,00 EUR, KG 500 Außenanlagen und Freiflächen: 50.420,00 EUR. Gesamtsumme: 1.021.037,00 EUR für die Anbauten: KG 300 Bauwerk - Baukonstr",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 4: Tragwerksplanungsleistungen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 4: Tragwerksplanungsleistungen“ (Verbandsgemeinde Edenkoben).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/e660a34d-9681-4322-9063-584cdd882091\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|oev:15113b94-1e12-4ca7-9fdb-84b8a9320328",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-21",
+   "titel": "Rahmenvereinbarungen  über Generalplanungsleistungen für die Infrastruktur  von BOS Funkstandorten des Landes NRW",
+   "auftraggeber": "Landesamt für Zentrale Polizeiliche Dienste NRW",
+   "ort": "47059 Duisburg",
+   "art": "Zuschlag",
+   "kategorie": "CAD / Bestandsdokumentation",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "361 Grad consulting GmbH; 361 Grad mobile GmbH; HKT GmbH; Ingenieurbüro Dipl.-Ing. Berthold Kopp",
+   "gewinnerLand": "DEU;DEU;DEU;DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/15113b94-1e12-4ca7-9fdb-84b8a9320328",
+   "gruende": [
+    "bestandspläne",
+    "NRW (nrw)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71250000",
+    "71320000",
+    "71332000",
+    "71350000"
+   ],
+   "beschreibung": "Rahmenvereinbarungen über Generalplanungsleistungen für die Infrastruktur von BOS Funkstandorten des Landes NRW, aufgeteilt in die Lose 1 und 2 Generalplanungsleistungen für Neubaumaßnahmen sowie für Umbaumaßnahmen (bestehend aus Umbau-, Erweiterungs- oder Rückbaumaßnahmen) an BOS Funkstandorten an landeseigenen Funkmasten Für ihre Kalkulation über die maximale Vertragslaufzeit von vier Jahren können die Bie-ter von folgenden Mengen ausgehen: Neubaustandorte: 15 Umbaustandorte: 9 Das maximale Abrufvolumen für das Los 1 liegt bei 300.000 EUR netto. Generalplanungsleistungen für Neubaumaßnahmen sowie für Umbaumaßnahmen (bestehend aus Umbau-, Erweiterungs- oder Rückbaumaßnahmen) an BOS Funkstandorten an Bestandsgebäuden und Bestandsmasten, die keine landeseigenen Funkmaste sind Für ihre Kalkulation über die maximale Vertragslaufzeit von vier Jahren können die Bieter von folgenden Mengen ausgehen: Neubaustandorte: 25 Umbaustandorte: 110 Umarbeitung Planungsformate anderer ins BOS-Format: 116 Erstellen von Bestandsplänen im Mitnutzerformat: 59 Das maximale Abrufvolumen für das Los 2 bei 1.175.000 EUR netto. Die Rahmenvereinbarung für das Los 2 wird mit zwei Auftragnehmern geschlossen.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Rahmenvereinbarungen  über Generalplanungsleistungen für die Infrastruktur  von BOS Funkstandorten des Landes NRW",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Rahmenvereinbarungen  über Generalplanungsleistungen für die Infrastruktur  von BOS Funkstandorten des Landes NRW“ (Landesamt für Zentrale Polizeiliche Dienste NRW).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/15113b94-1e12-4ca7-9fdb-84b8a9320328\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:dccc96ee-e4d4-4bd9-b782-c1f459428808",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "HLS-Planung Erweiterungsbau Kinder- und Jugendpsychiatrie Marien-Hospital gGmbH",
+   "auftraggeber": "Marien-Hospital gGmbH",
+   "ort": "46483 Wesel",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "COSANNE INGENIEURE GmbH",
+   "gewinnerStrasse": "Drubbel 7-9",
+   "gewinnerOrt": "46286 Dorsten-Lembeck",
+   "gewinnerTel": "+49 23699882-0",
+   "gewinnerWeb": "http://cosanne.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/dccc96ee-e4d4-4bd9-b782-c1f459428808",
+   "gruende": [
+    "hls",
+    "anlagengruppen 1"
+   ],
+   "cpv": [
+    "71300000"
+   ],
+   "beschreibung": "Gegenstand des Auftrags sind Planungsleistungen, bestehend aus den Leistungsbildern - Technische Ausrüstung HLS (§§ 53 ff. HOAI i. V. m. Anlage 15 HOAI, Anlagengruppen 1, 2, 3, 7 und 8 gem. § 53 Abs. 2 Nr. 1, 2, 3, 7, 8 HOAI ), Grundleistungen gemäß Leistungsphasen (LPH) 3-9. Mit Vertragsschluss erfolgt zunächst eine Beauftragung der Entwurfsplanung (System- und Integrationsplanung) nach LPH 3 und der Genehmigungsplanung nach LPH 4 HOAI. Der AG hat hierbei das einseitige Recht (Option), den AN entweder einmalig oder sukzessive (d. h. nach Fertigstellung der zuletzt übertragenen Leistungen) mit einer oder mehreren weiteren Leistungsphasen oder (Teil-) Leistungen daraus (z.B. einzelnen Leistungen oder Teilen von Leistungen) zu beauftragen (stufenweise Beauftragung). Ein Anspruch des AN auf Weiterbeauftragung besteht nicht. HLS-Planung Erweiterungsbau Kinder- und Jugendpsychiatrie Marien-Hospital gGmbH Gegenstand des Auftrags sind Planungsleistungen, bestehend aus den Leistungsbildern - Technische Ausrüstung HLS (§§ 53 ff. HOAI i. V. m. Anlage 15 HOAI, Anlagengruppen 1, 2, 3, 7 und 8 gem. § 53 Abs. 2 Nr. 1, 2, 3, 7, 8 HOAI ), Grundleistungen gemäß Leistungsphasen (LPH) 3-9. Beauftragt werden mit Zuschlagserteilung zunächst nur die Leistungsphase 3 und 4. Hinsichtlich der Beauftragung der weiteren Leistungsphase hat der Auftraggeber ein Optionsrecht (einseitiges Recht des Auftraggebers; kein Rechtsanspruch des Auftragnehmers). Voraussetzung für die Beauftragung der weiteren Leist",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: HLS-Planung Erweiterungsbau Kinder- und Jugendpsychiatrie Marien-Hospital gGmbH",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „HLS-Planung Erweiterungsbau Kinder- und Jugendpsychiatrie Marien-Hospital gGmbH“ (Marien-Hospital gGmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/dccc96ee-e4d4-4bd9-b782-c1f459428808\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:96311543-9bfa-4948-81cd-712a703a23f6",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "BvA_ELT_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle",
+   "auftraggeber": "Zweckverband Grund- und Mittelschule Hebertshausen",
+   "ort": "85241 Hebertshausen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Haydn Ingenieure GmbH & Co. KG",
+   "gewinnerStrasse": "Industriestraße 12",
+   "gewinnerOrt": "94036 Passau",
+   "gewinnerTel": "0851 7566600",
+   "gewinnerWeb": "http://www.haydn-ingenieure.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/96311543-9bfa-4948-81cd-712a703a23f6",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "geg",
+    "Großprojekt (turnhalle)",
+    "minus: fenster, elt",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71000000",
+    "71300000",
+    "71320000",
+    "71321000",
+    "71330000",
+    "71314000"
+   ],
+   "beschreibung": "Der Zweckverband Grund- und Mittelschule Hebertshausen plant die umfassende Sanierung der Dreifachsporthalle aus dem Baujahr 1981 am Standort \"Am Weinberg\" in Hebertshausen. Ziel ist es, den baulichen Zustand, die energetische Qualität, den Brandschutz, die Barrierefreiheit sowie die technische Gebäudeausrüstung auf den aktuellen Stand zu bringen und die Halle damit langfristig für den Schul- und Vereinssport nutzbar zu erhalten. Es werden stufenweise die Grundleistungen der Leistungsphasen 1-3 und 5-9 des Leistungsbildes Fachplanung Technische Ausrüstung für die Anlagengruppen 4, 5, 6 (ELT) gem. § 55 Abs. 1 S. 2 HOAI 2021, Teil 4, Abschnitt 2 vergeben. Zudem werden Besondere Leistungen vergeben. BvA_ELT_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle Der Zweckverband Grund- und Mittelschule Hebertshausen plant die umfassende Sanierung der Dreifachsporthalle aus dem Baujahr 1981 am Standort \"Am Weinberg\" in Hebertshausen. Ziel ist es, den baulichen Zustand, die energetische Qualität, den Brandschutz, die Barrierefreiheit sowie die technische Gebäudeausrüstung auf den aktuellen Stand zu bringen und die Halle damit langfristig für den Schul- und Vereinssport nutzbar zu erhalten. Das Gebäude umfasst neben der eigentlichen Dreifachsporthalle einen glasüberdachten Gang mit Tribüne, Umkleide- und Sanitärräume sowie eine Hausmeisterwohnung. Die Gesamtnutzfläche beträgt ca. 3.300 m², die Hausmeisterwohnung ca. 90 m². Das Gebäude ist als Sonderbau (G",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: BvA_ELT_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BvA_ELT_Zweckverband Grund- und Mittelschule Hebertshausen_Sanierung der Dreifachturnhalle“ (Zweckverband Grund- und Mittelschule Hebertshausen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/96311543-9bfa-4948-81cd-712a703a23f6\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:01a0c8b3-fdd8-4e35-8482-d542cd5b10cf",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "Planungsleistungen - Neubau Flussmeisterei Dörnthal am Standort Gewerbegebiet-Süd, Brand-Erbisdorf, Landestalsperrenverwaltung Betrieb Freiberger Mulde/Zschopau",
+   "auftraggeber": "Landestalsperrenverwaltung des Freistaates Sachsen, Betrieb Freiberger Mulde/Zschopau",
+   "ort": "09514 Pockau-Lengefeld",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Bochmann Architekten; BOCHMANN LANGENSTRASS INGENIEURE; sLandArt",
+   "gewinnerLand": "DEU;DEU;DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/01a0c8b3-fdd8-4e35-8482-d542cd5b10cf",
+   "gruende": [
+    "anlagengruppen 1",
+    "bauphysik",
+    "Großprojekt (neubau)",
+    "minus: wartung, reinigung, elt, los \\d+",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000",
+    "71222000",
+    "71327000"
+   ],
+   "beschreibung": "Planungsleistungen - Neubau Flussmeisterei Dörnthal am Standort Gewerbegebiet-Süd, Brand-Erbisdorf, Landestalsperrenverwaltung Betrieb Freiberger Mulde/Zschopau Objektplanung Gebäude und Innenräume, LPH 2 bis 9 Los 1 - Leistungsbild Objektplanung Gebäude und Innenräume nach § 34 HOAI 2021. Dem Auftragnehmer werden alle Grundleistungen der Leistungsphasen 2 bis 4 und optional die Leistungsphasen 5 bis 9 übertragen. Zu den Grundleistungen hinzu werden folgende Besonderen Leistungen übertragen: 1. Erstellung einer Aufgabenstellung für Vermessungsarbeiten mit Angebotseinholung und Auswertung inkl. Vergabevorschlag. Es muss ein Vermessungsplan für das Flurstück 575/66 Gemarkung Erbisdorf im Gewerbegebiet Süd der Stadt Brand-Erbisdorf als Bestandsgrundlagenvermessung vor Bau – inkl. Einarbeitung vorhandener Medien – und als Lageplan zum Bauantrag erstellt werden. Durch den Auftragnehmer muss die Erstellung einer Aufgabenstellung mit Angebotseinholung und Auswertung inkl. Vergabevorschlag erfolgen. Die Vermessungsunterlagen sind fachlich zu prüfen und zusätzlich erforderlicher Bedarf anzugeben. In Abstimmung mit dem AG nach der Art des durch zu führenden Vergabeverfahrens sind die Vergabeunterlagen zu erstellen und die Angebote einzuholen. Die Angebote sind auszuwerten und ein Vergabevorschlag zu erstellen. Die Beauftragung der Leistungen für die Grundlagenvermessung erfolgt durch den Auftraggeber. 2. Erstellung einer Aufgabenstellung für Baugrundgutachten mit Angebotseinholung und ",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Planungsleistungen - Neubau Flussmeisterei Dörnthal am Standort Gewerbegebiet-Süd, Brand-Erbisdorf, Landestalsperrenverwaltung Betrieb Freiberger Mulde/Zschopau",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planungsleistungen - Neubau Flussmeisterei Dörnthal am Standort Gewerbegebiet-Süd, Brand-Erbisdorf, Landestalsperrenverwaltung Betrieb Freiberger Mulde/Zschopau“ (Landestalsperrenverwaltung des Freistaates Sachsen, Betrieb Freiberger Mulde/Zschopau).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/01a0c8b3-fdd8-4e35-8482-d542cd5b10cf\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:dfb5f7f9-df26-4a76-a2dc-799574285b36",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-21",
+   "titel": "Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS",
+   "auftraggeber": "Verbandsgemeinde Edenkoben",
+   "ort": "67480 Edenkoben",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Putschli",
+   "gewinnerStrasse": "Conrad-Voelcker-Straße 12",
+   "gewinnerOrt": "67480 Edenkoben",
+   "gewinnerTel": "+49 63239892410",
+   "gewinnerWeb": "http://www.putschli.com",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/dfb5f7f9-df26-4a76-a2dc-799574285b36",
+   "gruende": [
+    "abwasser",
+    "kg 410",
+    "Großprojekt (feuerwehr)",
+    "minus: los \\d+",
+    "CPV 71321200"
+   ],
+   "cpv": [
+    "71300000",
+    "71321200",
+    "71248000",
+    "71520000"
+   ],
+   "beschreibung": "Das bestehende Feuerwehrgerätehaus sowie das angrenzende Service Center in Edenkoben sollen erweitert, technisch modernisiert und an die heutigen funktionalen Anforderungen angepasst werden. Ziel der Maßnahme ist die langfristige Sicherstellung eines leistungsfähigen, wirtschaftlichen und zukunftsfähigen Betriebs beider Einrichtungen unter Berücksichtigung aktueller Anforderungen an Arbeitsschutz, Hygiene, Energieeffizienz, Nachhaltigkeit und die Belange des Feuerwehrwesens. Bei dem Projekt handelt es sich um ein Gebäudeensemble bestehend aus Feuerwehrgerätehaus und Service Center. Das Feuerwehrgerätehaus soll umfassend saniert, energetisch ertüchtigt und funktional erweitert werden. Das Service Center wird durch einen Anbau ergänzt und an die zukünftigen betrieblichen Anforderungen angepasst. Die hierfür erforderlichen Anpassungen der technischen Infrastruktur sind zu berücksichtigen. Die konkreten Nutzungsanforderungen ergeben sich aus Projektbeschreibung, Nutzungsübersicht und Raumbuch, die Bestandteil der Vergabeunterlagen sind. Der Projektbeschreibung ist auch eine Aufschlüsselung der Kostengruppe 400 auf die 2. Ebene zu entnehmen. Die Bauausführung erfolgt abschnittsweise bei laufendem Betrieb. Die Baufertigstellung ist zum 31.12.2028 angestrebt. Die anrechenbaren Kosten (netto) werden nach derzeitiger Schätzung betragen: für die Sanierung: KG 300 Bauwerk - Baukonstruktion: 635.493,00 EUR, KG 400 Bauwerk - Technische Anlagen: 335.124,00 EUR, KG 500 Außenanlagen und Frei",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS“ (Verbandsgemeinde Edenkoben).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/dfb5f7f9-df26-4a76-a2dc-799574285b36\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|oev:96d1c4c3-445a-4413-94ce-39276ec82641",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-21",
+   "titel": "RS-713.A: Projektsteuerung",
+   "auftraggeber": "Landkreis Schweinfurt",
+   "ort": "97421 Schweinfurt",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Convis GmbH",
+   "gewinnerOrt": "14193 Berlin",
+   "gewinnerTel": "+49 3089041690",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/96d1c4c3-445a-4413-94ce-39276ec82641",
+   "gruende": [
+    "bim",
+    "CPV 71541000"
+   ],
+   "cpv": [
+    "71541000"
+   ],
+   "beschreibung": "Projektsteuerungsleistungen - PST 1-5 - für das Projekt „Neubau der Realschule in Schonungen“ mit dem Schwerpunkt MINT und Musik in Holzelementbauweise und einer HNF von ca. 4.400 m². Der Schulneubau soll auf einer ehemals landwirtschaftlich genutzten Fläche errichtet werden, dabei sind die Festlegungen des Bebauungsplans zu beachten. RS-713.A: Projektsteuerung Der Landkreis Schweinfurt benötigt eine Projektsteuerung für nachfolgend beschriebenes Bauprojekt: Neubau der Realschule Schonungen Der Landkreis Schweinfurt plant den Neubau der Realschule in Schonungen auf einer ehemals landwirtschaftlich genutzten Fläche (Fl. Nr.: 1392/7, 1267, 1268, 1269) oberhalb des bestehenden gemeindlichen Freisportgeländes. Das Grundstück weist eine große Höhenentwicklung auf, vom Tiefpunkt (Zufahrt) bis zum Hochpunkt beträgt der Höhenunterschied ca. 22 m (siehe Lageplan). Das zukünftige Schulgelände wird neu erschlossen; hierfür wird die bestehende Zufahrt am Naturfreundehaus verlängert und umgestaltet. Die öffentliche Erschließung mit Ausbau der Zuwegung, Kanal, Wasser- und Strom- und Glasfaserversorgung wird im Zuge der Maßnahme neu erstellt. Optional steht eine Nahwärmeversorgung vom bestehenden Blockheizkraftwerk der Gemeinde Schonungen zur Verfügung. Der Baukörper soll ab der Geländeoberkante bzw. Bodenplatte in Holzelementbauweise ausgeführt werden. Auf dem Grundstück sind auf der Freifläche oder im Sockelgeschoss des Schulgebäudes (UG) die erforderlichen Stellplätze zu errichten. Bei d",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: RS-713.A: Projektsteuerung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „RS-713.A: Projektsteuerung“ (Landkreis Schweinfurt).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/96d1c4c3-445a-4413-94ce-39276ec82641\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:5ce0b6b5-ffe0-4d8c-9cb8-4c30c832fc28",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-21",
+   "titel": "Bürgerhaus Kaldenkirchen - Generalplaner (ISEK)",
+   "auftraggeber": "Stadt Nettetal",
+   "ort": "41334 Nettetal",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "HOUT plus3 GmbH",
+   "gewinnerStrasse": "Ostwall 4",
+   "gewinnerOrt": "47638 Straelen",
+   "gewinnerTel": "+49 2834913912",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/5ce0b6b5-ffe0-4d8c-9cb8-4c30c832fc28",
+   "gruende": [
+    "anlagengruppen 1",
+    "bauphysik"
+   ],
+   "cpv": [
+    "71200000"
+   ],
+   "beschreibung": "Generalplanerleistungen für die Sanierungsmaßnahmen des denkmalgeschützten Bürgerhauses in Kaldenkirchen, das u. a. Bestandteil des Maßnahmenprogrammes des Integrativen Stadtentwicklungskonzeptes (ISEK) für den Stadtteil Kaldenkirchen ist. Bürgerhaus Kaldenkirchen - Generalplaner (ISEK) Gegenstand der geplanten Beauftragung der Leistungen sind • die Objektplanung, Leistungsbild Gebäude und Innenräume der Leistungsphasen 1 bis 9 gemäß § 34 Abs. 4 HOAI i.V.m. Anlage 10 Nummer 10.1 HOAI • die Fachplanung, Leistungsbild Tragwerksplanung der Leistungsphasen 1 bis 6 § 51 Abs. 5 HOAI i.V.m. Anlage 14 Nummer 14.1 HOAI • die Fachplanung, Leistungsbild Technische Ausrüstung der Leistungsphasen 1 bis 9 - unterteilt in Anlagengruppen 16, und 8, § 55 Abs. 3 HOAI i.V.m. Anlage 15 Nummer 15.1 HOAI • die Fachplanung- und Beratungsleistung Bauphysik der Leistungsphase 1 bis 7 (Wärmeschutz/Energiebilanzierung) gemäß § 3 Abs. 1 HOAI i.V.m. Abschnitt 1.2.2 Anlage 1 HOAI • die Fachplanung Brandschutz der Leistungsphasen 1 bis 5 sowie 8, Leistungsbild Brandschutz gemäß AHO Nr. 17.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Bürgerhaus Kaldenkirchen - Generalplaner (ISEK)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Bürgerhaus Kaldenkirchen - Generalplaner (ISEK)“ (Stadt Nettetal).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/5ce0b6b5-ffe0-4d8c-9cb8-4c30c832fc28\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:5a47d535-78ae-4a45-9a15-94f22d3682cb",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-21",
+   "titel": "Wiederherstellung und Neubau des Frei- und Hallenbades Dahle, Lose 1 bis 6",
+   "auftraggeber": "Stadt Altena (Westf.)",
+   "ort": "58762 Altena (Westf.)",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "ava-Anderhalten Architekten GmbH; Kannewischer Ingenieurgesellschaft mbH; ECOPlans GmbH; Schüßler-Plan Ingenieurgesellschaft mbH",
+   "gewinnerLand": "DEU;DEU;DEU;DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/5a47d535-78ae-4a45-9a15-94f22d3682cb",
+   "gruende": [
+    "starkregen",
+    "Großprojekt (neubau)",
+    "minus: los \\d+",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000",
+    "71322000"
+   ],
+   "beschreibung": "Planungsleistungen für die Wiederherstellung / den Neubau des Frei- und Hallenbades Dahle, nämlich die Objektplanung für das Gebäude und die Innenräume, die Technische Ausrüstung in Hinblick auf Badwassertechnik, Wärmeversorgungsanlagen und Raumlufttechnische Anlagen, sowie Elektrische Anlagen und Gebäude- und Anlagenautomation, Tragwerksplanung. Die Leistung ist in folgende Lose aufgeteilt: - Los 1: Objektplanung Gebäude und Innenräume und Abrissplanung - Los 2: Technische Ausrüstung - Sanitär- und Badwassertechnik - Los 3: Technische Ausrüstung - Wärmeversorgungsanlagen - Los 4: Technische Ausrüstung - Elektrische Anlagen und Gebäude- und Anlagenautomation - Los 5: Tragwerksplanung - Los 6: Technische Ausrüstung - Raumlufttechnische Anlagen Objektplanung Gebäude und Innenräume und Abrissplanung Die Stadt Altena (Westf.) wurde durch die Starkregen- und Hochwasserereignisse im Juli 2021 in weiten Teilen stark betroffen. Ein Großteil des Stadtgebietes mit seinen engen Tälern wurde durch Überflutungen, sehr dynamische Abflüsse, Hangrutschungen sowie Geröll- und Sedimentsteinab- und -austrag erheblich in Mitleidenschaft gezogen. Das Frei- und Hallenbad in Altena-Dahle wurde bei der Flutkatastrophe am 14. Juli 2021 überflutet und stark beschädigt. Die Schäden betrafen sowohl die Außenanlagen des Freibades als auch das Hallenbad mit den dort befindlichen Technikräumen, Umkleiden und Sanitäranlagen. Die Untergeschosse liefen bis zur Decke mit Wasser voll. Das Wasser strömte bis zu ",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Wiederherstellung und Neubau des Frei- und Hallenbades Dahle, Lose 1 bis 6",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Wiederherstellung und Neubau des Frei- und Hallenbades Dahle, Lose 1 bis 6“ (Stadt Altena (Westf.)).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/5a47d535-78ae-4a45-9a15-94f22d3682cb\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
   {
    "id": "heizlast|oev:19c36e97-b525-40d0-8734-a98bc878597e",
    "fachgebiet": "heizlast",
