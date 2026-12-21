@@ -935,3 +935,18 @@ button.p-kpi { cursor: pointer; }
 .gi-haken { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; padding: 8px 10px; border-radius: 8px; background: var(--akzent-hell); border: 1px solid var(--akzent-rand); font-size: 13.5px; cursor: pointer; }
 .gi-haken input { margin-top: 3px; }
 @media (max-width: 900px) { .gi-liste { grid-template-columns: 1fr; } .gi-karte .knoepfe .btn { flex: 1 1 100%; } }
+
+/* Infoliste zum Angebot (public/projekte.js, pjInfoliste) */
+.pj-il { border: 1px solid var(--rand); border-radius: 10px; padding: 10px 12px; margin: 12px 0; background: var(--hell); }
+.pj-il-kopf { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 4px; }
+.pj-il-liste { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
+.pj-il-p { align-items: flex-start; }
+.pj-il-p input { margin-top: 3px; flex: none; }
+.pj-il-p.weg > span { color: var(--text2); }
+.pj-il-p .chip { font-size: 11px; white-space: normal; }
+.pj-il-alles { color: var(--gruen); font-weight: 600; margin: 6px 0; }
+.pj-il-dazu { display: flex; gap: 8px; }
+.pj-il-dazu input { flex: 1; min-width: 0; border: 1px solid var(--rand); border-radius: 8px; padding: 7px 10px; background: var(--weiss); color: var(--text); font: inherit; }
+.pj-il-da { white-space: nowrap; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.pj-il-ohne { margin: 2px 0 8px; }
+.pj-il-ohne > summary { cursor: pointer; color: var(--text2); font-size: 13px; padding: 4px 0; }

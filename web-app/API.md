@@ -85,6 +85,7 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 | DELETE | /api/vorgang/{id} | nur ohne festgeschriebene Rechnung |
 | GET | /api/vorgang/{id}/pdf?art=angebot\|rechnung[&download=1] | PDF |
 | GET | /api/vorgang/{id}/mail?art=… | Vorschlag für die Begleitmail |
+| GET | /api/vorgang/{id}/infoliste | Infoliste zum Angebot: Punkte, was schon da ist, was mitgeht |
 | POST | /api/vorgang/{id}/senden | `{art, an, betreff, text, zweck?, stufe?}` Mail mit PDF über das Postfach der Website (nur auf Knopfdruck). `zweck`: nachfassen, erinnerung (Stufe 1–3), bewertung (ohne Anhang) |
 | PUT | /api/vorgang/{id} `{als_gesendet: "angebot"\|"rechnung"}` | im Mailprogramm gesendet markieren |
 | POST | /api/vorgang/{id}/zusage | `{frist, todo, drive, heizlast?}` Projektnummer JJJJ-NNN, To-do, Pipeline, Drive + Projektliste; bei heizlast-profi.de Heizlast-Projekt anlegen/verknüpfen → `heizlast_id` |

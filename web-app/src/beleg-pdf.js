@@ -34,7 +34,8 @@ const L = mm(25), R = A4.b - mm(20), BREIT = R - L;
 /**
  * d = { art: "angebot"|"rechnung", marke, absender:{name,strasse,ort,tel,steuernummer,iban,bic,bank},
  *       kunde:{name,firma,zusatz,strasse,ort}, nummer, datum, projekt_nr, leistung_von, leistung_bis,
- *       betreff, einleitung, positionen:[{text,menge,einheit,preis}], schluss, faellig, gueltig_bis, entwurf }
+ *       betreff, einleitung, positionen:[{text,menge,einheit,preis}], schluss, faellig, gueltig_bis, entwurf,
+ *       infoliste:{titel,einleitung,punkte:[text],schluss} (nur Angebot, src/infoliste.js) }
  */
 export function belegPdf(d) {
   const M = MARKEN[d.marke] || MARKEN.bim;
@@ -171,6 +172,35 @@ export function belegPdf(d) {
   seitenUmbruch(40);
   pdf.text(L, y, "Mit freundlichen Grüßen", { groesse: 10 }); y += 26;
   pdf.text(L, y, a.name || "", { groesse: 10 });
+
+  // Infoliste (nur Angebot): was der Kunde für die Bearbeitung liefern soll, zum Abhaken (src/infoliste.js)
+  const il = d.infoliste;
+  if (!istRechnung && il && (il.punkte || []).length) {
+    y += 34;
+    // Ganze Liste möglichst auf einer Seite: passt sie hier nicht mehr, aber auf eine neue Seite, dort beginnen
+    const hoch = 42 + umbrechen(il.einleitung || "", BREIT, 10).length * 14 + il.punkte.reduce((s, p) => s + umbrechen(p, BREIT - 18, 9.5).length * 12.5 + 5, 0)
+      + (il.schluss ? 6 + umbrechen(il.schluss, BREIT, 10).length * 14 : 0);
+    if (hoch < A4.h - mm(72)) seitenUmbruch(hoch); else seitenUmbruch(110);
+    pdf.rechteck(L, y - 13, BREIT, 20, { fuellung: "#eef0f3" });
+    pdf.rechteck(L, y - 13, mm(1.2), 20, { fuellung: M.akzent });
+    pdf.text(L + 10, y, il.titel || "Was ich für die Bearbeitung brauche", { groesse: 11, fett: true, farbe: M.dunkel });
+    y += 22;
+    if (il.einleitung) { absatz(il.einleitung); y += 4; }
+    const kasten = 8, einzug = 18;
+    for (const p of il.punkte) {
+      const zeilen = umbrechen(p, BREIT - einzug, 9.5);
+      seitenUmbruch(zeilen.length * 12.5 + 8);
+      // leeres Kästchen zum Abhaken
+      const kx = L + 1, ky = y - kasten + 1;
+      pdf.linie(kx, ky, kx + kasten, ky, { staerke: 0.6, farbe: GRAU });
+      pdf.linie(kx, ky + kasten, kx + kasten, ky + kasten, { staerke: 0.6, farbe: GRAU });
+      pdf.linie(kx, ky, kx, ky + kasten, { staerke: 0.6, farbe: GRAU });
+      pdf.linie(kx + kasten, ky, kx + kasten, ky + kasten, { staerke: 0.6, farbe: GRAU });
+      zeilen.forEach((z, j) => pdf.text(L + einzug, y + j * 12.5, z, { groesse: 9.5 }));
+      y += zeilen.length * 12.5 + 5;
+    }
+    if (il.schluss) { y += 6; absatz(il.schluss, { farbe: GRAU }); }
+  }
 
   const n = pdf.seiten.length;
   pdf.seiten.forEach((s, i) => { pdf.s = s; fuss(i + 1, n); });
