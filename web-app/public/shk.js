@@ -249,7 +249,7 @@ function shkDetail() {
 }
 function shkKontaktMail(b) {
     const a = absender();
-    mailto(b.mail, "Heizlast und Abgleich – so schicken Sie mir ein Projekt", `Guten Tag${b.ansprechpartner ? " " + b.ansprechpartner : ""},\n\ndanke für das Gespräch. Wie besprochen: Für ein Haus brauche ich\n${SHK_UNTERLAGEN}\n\nSie bekommen die raumweise Heizlast nach DIN EN 12831-1, den Heizkörper-Check und die Einstellwerte für den hydraulischen Abgleich (Verfahren B) als PDF, in der Regel ${SHK.kond.lieferzeit} nach vollständigen Unterlagen.\n\nPreise pro Haus: ${SHK.kond.basis} (nur Heizlast), ${SHK.kond.foerder} (komplett mit Heizkörper-Check und Abgleich). Ab ${SHK.kond.partner_ab} Häusern im Monat gilt der Partnerpreis: ${SHK.kond.partner_basis} / ${SHK.kond.partner_foerder}.\n\nAblauf und häufige Fragen: https://www.heizlast-profi.de/fuer-shk-betriebe.html\n\nViele Grüße\n${a.name}\n${a.telefon}`);
+    mailto(b.mail, "Heizlast und Abgleich – so schicken Sie mir ein Projekt", `Guten Tag${b.ansprechpartner ? " " + b.ansprechpartner : ""},\n\nvielen Dank für das nette Telefonat heute. Wie besprochen: Für ein Haus brauche ich\n${SHK_UNTERLAGEN}\n\nSie bekommen die raumweise Heizlast nach DIN EN 12831-1, den Heizkörper-Check und die Einstellwerte für den hydraulischen Abgleich (Verfahren B) als PDF, in der Regel ${SHK.kond.lieferzeit} nach vollständigen Unterlagen.\n\nPreise pro Haus: ${SHK.kond.basis} (nur Heizlast), ${SHK.kond.foerder} (komplett mit Heizkörper-Check und Abgleich). Ab ${SHK.kond.partner_ab} Häusern im Monat gilt der Partnerpreis: ${SHK.kond.partner_basis} / ${SHK.kond.partner_foerder}.\n\nAblauf und häufige Fragen: https://www.heizlast-profi.de/fuer-shk-betriebe.html\n\nViele Grüße\n${a.name}\n${a.telefon}`);
 }
 function shkNaechster(b) {
   if (b.status === "Kein Interesse / Sperre") return "nichts mehr schicken.";
@@ -453,13 +453,13 @@ Kurze Frage: Wer rechnet das bei Ihnen? Sie berechnen die Heizlast Ihrem Kunden 
           <div class="feld"><label>E-Mail (wenn ja gesagt)</label><input id="amail" type="email" value="${esc(b.mail || "")}"></div></div>
         <div class="feld"><label>Kommentar zum Gespräch</label><textarea id="akom" style="min-height:70px" placeholder="z. B. Meister Herr X, rechnet selbst mit Hottgenroth, im Januar wieder anrufen"></textarea></div>
         <div class="knoepfe">
-          <button class="btn haupt" data-e="interessiert">✓ Interessiert – Mail schicken</button>
+          <button class="btn haupt" data-e="interessiert">✓ Erreicht – Interesse, Mail danach</button>
           <span class="reihe" style="gap:4px"><input type="date" id="awv" value="${iso(shkWerktag(7))}" style="width:auto"><button class="btn" data-e="nachhaken">Nachhaken</button></span>
-          <button class="btn" data-e="nicht">Nicht erreicht</button>
+          <button class="btn" data-e="nicht">Nicht erreicht – nochmal anrufen</button>
           <button class="btn" data-e="spaeter">Später (6 Mon.)</button>
-          <button class="btn" data-e="kein">✕ Kein Interesse</button>
+          <button class="btn" data-e="kein">✕ Kein Bedarf – keine Mail</button>
         </div>
-        <div class="meta shk-tasten" style="margin:-2px 0 6px">Tasten: 1 interessiert · 2 nachhaken · 3 nicht erreicht · 4 später · 5 kein Interesse · → überspringen</div>
+        <div class="meta shk-tasten" style="margin:-2px 0 6px">Tasten: 1 Interesse · 2 nachhaken · 3 nicht erreicht · 4 später · 5 kein Bedarf · → überspringen</div>
         <div class="knoepfe"><button class="btn klein" id="azur" ${i ? "" : "disabled"}>← Vorheriger</button><button class="btn klein" id="aweiter">Überspringen →</button><button class="btn klein" id="azu">Pause</button></div>
         <div class="gespeichert" id="agesp"></div>`;
       if ($("#aweb", d)) $("#aweb", d).onclick = () => oeffnen(/^https?:/.test(b.web) ? b.web : "https://" + b.web);

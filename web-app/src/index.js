@@ -567,7 +567,7 @@ async function trefferHolen(env) {
       name, mail: namen.length === 1 ? t.mailGewinner || "" : "", leistung: fach[t.fachgebiet] || "",
       // Anschrift aus der Bekanntmachung (nur bei genau einem Gewinner), dann geht der Brief sofort
       ...(namen.length === 1 ? { strasse: t.gewinnerStrasse || "", ort: t.gewinnerOrt || "", telefon: t.gewinnerTel || "", web: t.gewinnerWeb || "" } : {}),
-      bezug: `Sie haben den Zuschlag für „${t.titel}“ erhalten, herzlichen Glückwunsch. Bei Projekten dieser Art biete ich Unterstützung an`,
+      // Kein Anlass-Satz zum gewonnenen Los: Mo ruft an und fragt allgemein (Los steht nur als Info in „herkunft“)
       quelle: `Zuschlagsbekanntmachung ${t.quelle || ""}`.trim(), quelle_url: t.link || "",
       herkunft: { id: t.id, titel: t.titel, fachgebiet: t.fachgebiet, auftraggeber: t.auftraggeber || "" },
     });
