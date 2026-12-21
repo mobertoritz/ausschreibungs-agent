@@ -124,7 +124,7 @@ function anDetail() {
   el.innerHTML = `
     <button class="btn klein zurueck" id="zurueck">← Zurück zur Liste</button>
     <h2>${esc(a.von_name || a.von_mail)}</h2>
-    <div class="meta">${esc(a.von_mail)} · ${anDatum(a.eingang)} · ${a.quelle === "mail" ? "per Mail an " + esc(pfA.adresse || "info@" + AN_SEITE[seite]) : "von Hand eingefügt (" + AN_SEITE[seite] + ")"}</div>
+    <div class="meta">${esc(a.von_mail)} · ${anDatum(a.eingang)} · ${a.quelle === "mail" ? "per Mail an " + esc(pfA.adresse || "info@" + AN_SEITE[seite]) : pr.grundinfos ? "deine Mail an den Kunden (" + AN_SEITE[seite] + ")" : "von Hand eingefügt (" + AN_SEITE[seite] + ")"}</div>
     <div class="meta"><b>${esc(a.betreff || "(ohne Betreff)")}</b></div>
 
     <div class="an-block an-ampel ${amp ? amp[0] : ""}">

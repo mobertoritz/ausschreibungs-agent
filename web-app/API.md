@@ -67,6 +67,12 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 - `POST /api/anfrage/{id}/senden` `{an, betreff, text, nochmal?}` → `{ok, kopie}` sendet per SMTP vom Postfach und legt eine Kopie im Ordner „Gesendet“ ab. **Nur auf ausdrücklichen Knopfdruck.**
 - `PUT /api/anfragen/regeln` `{postfach?, regeln:{pflicht[], wuensch[], ausschluss[], rueckfrage[], hinweise[], leistung, ton, signatur, ki_max_tag}, absender_name?, freigabe_an?}` (Einstellung `anfrage_regeln` bzw. `anfrage_regeln_bim`; `{}` = Standard)
 
+## Heizlast-Grundinfos beim neuen Kunden (src/grundinfos.js)
+- `POST /api/grundinfos` `{name, mail, ort?, strasse?}` → `{ok, projekt_id, anfrage_id}` legt Heizlast-Projekt und Mail-Entwurf (Anfrage mit `quelle='agent'`, Status „Entwurf bereit“) an. Läuft schon eine Abfrage: `{schon:true, projekt_id, anfrage_id}`. **Sendet nichts.**
+- `GET /api/grundinfos?mail=` → `{abfragen:[Stand]}`; `GET /api/grundinfos/{projekt_id}` → Stand `{schritt: entwurf|warten|antwort|vollstaendig, punkte:[{id,name,pflicht,status: da|fehlt|unklar|unbekannt,wert}], fehlt[], pflicht_da, pflicht_gesamt, vollstaendig, antworten[], dateien[], entwurf_id, abfrage_id, gesendet_am}`
+- `POST /api/grundinfos/{projekt_id}/nachfragen` → `{anfrage_id}` Entwurf nur mit den fehlenden Punkten (hängt an der letzten Kundenmail, wenn sie per Mail kam)
+- `POST /api/grundinfos/{projekt_id}/antwort` `{text, anhaenge}` → `{id, stand}` Antwort von Hand eintragen
+
 ## Projekte: Angebot → Zusage → Rechnung (src/vorgaenge.js)
 
 | Methode | Pfad | Zweck |
