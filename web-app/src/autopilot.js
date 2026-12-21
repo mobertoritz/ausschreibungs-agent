@@ -19,6 +19,7 @@
 // =====================================================================
 import { euro, datumDE, summe } from "./beleg-pdf.js";
 import { anfrageSenden, postfachEingerichtet, postfachSenden, mailAnMo, regelnLaden, signaturText } from "./anfragen.js";
+import { infolisteFuer, infolisteMailAbsatz, infolistePdf } from "./infoliste.js";
 import { vorgaengeApi, laden as vorgangLaden, speichern as vorgangSpeichern, belegEinstellungen, zusage, anrede, pdfVon, dateiName, abschlaegeGueltig } from "./vorgaenge.js";
 import { heizlastZuVorgang, heizlastFuerVorgang } from "./verknuepfung.js";
 import { nachfassenListe, nachfassenEntwurf } from "./nachfassen.js";
@@ -261,12 +262,16 @@ const PRIO = { zusage: 1, bestaetigung: 2, rechnung: 2, erinnerung: 3, anfrage_a
 async function signatur(env, marke) { return signaturText(env, await regelnLaden(env, marke === "bim" ? "bim" : "heizlast")); }
 
 // Angebots-Absatz für die Antwort auf die Anfrage (vor den Gruß gesetzt)
-async function angebotAbsatz(env, v) {
+async function angebotAbsatz(env, v, entwurf = "") {
   const a = v.angebot;
   let link = "";
   try { const l = await linkFuer(env, "vorgang", v.id); if (l.aktiv) link = l.url; } catch (e) { /* ohne Link */ }
+  // Infoliste (src/infoliste.js): Fragt die Antwort schon nach Unterlagen (Liste mit „- “), nur kurz auf das PDF verweisen
+  const il = await infolisteFuer(env, v).catch(() => null);
+  let liste = infolisteMailAbsatz(il);
+  if (liste && /^\s*-\s+\S/m.test(entwurf)) liste = infolistePdf(il) ? "Im Angebot finden Sie auf der letzten Seite noch einmal die Liste, was ich für die Bearbeitung brauche." : "";
   return `Mein verbindliches Angebot ${a.nummer} über ${euro(summe(a.positionen))} (Kleinunternehmer, ohne Umsatzsteuer) finden Sie im Anhang.`
-    + ` Zur Beauftragung genügt eine kurze Antwort auf diese Mail${link ? ` oder ein Klick auf diesen Link:\n${link}` : "."}`;
+    + ` Zur Beauftragung genügt eine kurze Antwort auf diese Mail${link ? ` oder ein Klick auf diesen Link:\n${link}` : "."}${liste ? "\n\n" + liste : ""}`;
 }
 export function vorGruss(text, absatz) {
   const t = String(text || "").replace(/\s+$/, "");
@@ -328,7 +333,7 @@ export async function freigabenListe(env) {
       dazu({ ...basis, id: `anfrage:${a.id}`, art: "anfrage_angebot", vorgang_id: v.id, betrag,
         titel: "Anfrage beantworten + Angebot", text: `Antwort auf „${a.betreff || "Anfrage"}“ mit Angebot ${v.angebot.nummer} als PDF im Anhang.`,
         fehlt: betrag ? [] : ["Preis im Angebot"],
-        mail: { an: a.von_mail, betreff: a.entwurf_betreff || "Re: " + a.betreff, text: vorGruss(a.entwurf_text, await angebotAbsatz(env, v)), anhang: [`Angebot ${v.angebot.nummer}.pdf`] },
+        mail: { an: a.von_mail, betreff: a.entwurf_betreff || "Re: " + a.betreff, text: vorGruss(a.entwurf_text, await angebotAbsatz(env, v, a.entwurf_text)), anhang: [`Angebot ${v.angebot.nummer}.pdf`] },
         aktionen: [["senden", "Freigeben und senden", 1], ["nur_antwort", "Nur Antwort, ohne Angebot"], ["oeffnen", "Angebot bearbeiten"], ["spaeter", "Später"]] });
     } else {
       dazu({ ...basis, id: `anfrage:${a.id}`, art: "anfrage", titel: pr.passt === "nein" ? "Anfrage passt nicht – Antwort?" : "Anfrage beantworten",

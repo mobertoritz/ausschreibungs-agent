@@ -15,6 +15,7 @@ import { heizlastFuerVorgang, heizlastZuVorgang, bezahlteHeizlastAbschliessen } 
 import { kundenAngaben } from "./kundendaten.js";
 import { linkFuer } from "./kundenlink.js";
 import { xrechnungXml, xrechnungFehlt } from "./e-rechnung.js";
+import { infolisteFuer, infolisteMailAbsatz, infolistePdf, infolisteEinstellungen, infolisteSpeichern, angebotInfolisteSauber } from "./infoliste.js";
 
 export const VORGANG_SCHEMA =
   `CREATE TABLE IF NOT EXISTS vorgaenge (id TEXT PRIMARY KEY, marke TEXT DEFAULT 'heizlast', status TEXT DEFAULT 'Angebot in Arbeit',
@@ -105,6 +106,7 @@ export async function belegEinstellungen(env) {
     zahlungsziel: Number(ziel) || 14, gueltig: Number(gueltig) || 30, stundensatz: Number(sts) || 0,
     google: { url: hookUrl ? "(hinterlegt)" : "", token: hookToken ? "(hinterlegt)" : "", eingerichtet: !!(hookUrl && hookToken) },
     naechste: nr, jahr, preisregeln: { ...PREISREGELN_STANDARD, ...js(preis, {}) },
+    infoliste: await infolisteEinstellungen(env),
   };
 }
 
@@ -258,6 +260,8 @@ function sauberBeleg(b) {
   if (Array.isArray(b.zeiten)) f.zeiten = b.zeiten.map(String).slice(0, 500);
   // Eingaben des HOAI-Rechners (nur Angebot), damit er beim nächsten Öffnen wieder so dasteht
   if (b.hoai && typeof b.hoai === "object") { const t = JSON.stringify(b.hoai); if (t.length < 8000) f.hoai = JSON.parse(t); }
+  // Infoliste nur für dieses Angebot (src/infoliste.js); null = wieder die Standardliste
+  if ("infoliste" in b) f.infoliste = angebotInfolisteSauber(b.infoliste);
   return f;
 }
 
@@ -292,7 +296,8 @@ export async function pdfVon(env, v, art, nummer) {
   // Entwurf der Schlussrechnung: Abzüge der Abschläge schon in der Vorschau zeigen
   if (art === "rechnung" && !b.festgeschrieben && abschlaegeGueltig(b).length) b = abschlaegeAbziehen(structuredClone(b));
   const schluss = String(b.schluss || "").replace(/\{faellig\}/g, datumDE(b.faellig)).replace(/\{nummer\}/g, b.nummer || "");
-  return belegPdf({ art, marke: v.marke, absender: e.absender, kunde: v.kunde, nummer: b.nummer, datum: b.datum, projekt_nr: v.projekt_nr,
+  const infoliste = art === "angebot" ? infolistePdf(await infolisteFuer(env, v).catch(() => null)) : null;
+  return belegPdf({ infoliste, art, marke: v.marke, absender: e.absender, kunde: v.kunde, nummer: b.nummer, datum: b.datum, projekt_nr: v.projekt_nr,
     leistung_von: b.leistung_von, leistung_bis: b.leistung_bis, faellig: b.faellig, gueltig_bis: b.gueltig_bis, betreff: b.betreff,
     einleitung: b.einleitung, positionen: b.positionen, schluss, entwurf: art === "rechnung" && !b.festgeschrieben,
     girocode: art === "rechnung" && e.absender.iban && b.nummer ? { name: e.absender.kontoinhaber || e.absender.name, iban: e.absender.iban,
@@ -314,6 +319,12 @@ async function annahmeZeile(env, v) {
   return "Zur Beauftragung genügt eine kurze Antwort auf diese Mail.";
 }
 
+// Liste der benötigten Infos (src/infoliste.js) als Absatz mit Leerzeile danach, sonst leer
+async function infolisteAbsatz(env, v) {
+  const t = infolisteMailAbsatz(await infolisteFuer(env, v).catch(() => null));
+  return t ? t + "\n\n" : "";
+}
+
 // Vorschlag für die Begleitmail (Mo kann alles ändern, bevor er sendet)
 async function mailVorschlag(env, v, art) {
   const b = art === "rechnung" ? v.rechnung : v.angebot;
@@ -322,7 +333,7 @@ async function mailVorschlag(env, v, art) {
   const betrag = euro(summe(b.positionen));
   const text = art === "rechnung"
     ? `${anrede(v.kunde)}\n\nvielen Dank für Ihren Auftrag. Im Anhang finden Sie meine Rechnung ${b.nummer} über ${betrag}${b.faellig ? ", zahlbar bis " + datumDE(b.faellig) : ""}.\n\n${sig}`
-    : `${anrede(v.kunde)}\n\nvielen Dank für Ihre Anfrage. Im Anhang finden Sie mein Angebot ${b.nummer} über ${betrag}.\n${await annahmeZeile(env, v)}\n\n${sig}`;
+    : `${anrede(v.kunde)}\n\nvielen Dank für Ihre Anfrage. Im Anhang finden Sie mein Angebot ${b.nummer} über ${betrag}.\n${await annahmeZeile(env, v)}\n\n${await infolisteAbsatz(env, v)}${sig}`;
   let antwortAuf = "";
   if (v.anfrage_id) { const a = await env.DB.prepare("SELECT message_id, betreff FROM anfragen WHERE id=?").bind(v.anfrage_id).first(); antwortAuf = (a && a.message_id) || ""; }
   return { an: (v.kunde && v.kunde.mail) || "", betreff: `${art === "rechnung" ? "Rechnung" : "Angebot"} ${b.nummer}: ${b.betreff || v.titel}`.slice(0, 180),
@@ -589,6 +600,7 @@ async function einstellungenSpeichern(env, body) {
   if (body.absender) await firmaSpeichern(env, body.absender); // eine Stelle für alle Absenderdaten (src/firma.js)
   if (body.pakete) await setzeEinst(env, "beleg_pakete", JSON.stringify(body.pakete));
   if (body.texte) await setzeEinst(env, "beleg_texte", JSON.stringify(body.texte));
+  if (body.infoliste && typeof body.infoliste === "object") await infolisteSpeichern(env, body.infoliste);
   if (body.preisregeln && typeof body.preisregeln === "object") await setzeEinst(env, "preisregeln", JSON.stringify(preisregelnSauber(body.preisregeln)));
   if (body.zahlungsziel) await setzeEinst(env, "beleg_zahlungsziel", Number(body.zahlungsziel) || 14);
   if (body.gueltig) await setzeEinst(env, "beleg_gueltig", Number(body.gueltig) || 30);
@@ -653,6 +665,11 @@ export async function vorgaengeApi(env, verbinde, pfad, m, body, url) {
   if ((r = pfad.match(/^\/vorgang\/([^/]+)\/mail$/)) && m === "GET") {
     const v = await laden(env, decodeURIComponent(r[1]));
     return mailVorschlag(env, v, url.searchParams.get("art") === "rechnung" ? "rechnung" : "angebot");
+  }
+  // Infoliste zum Angebot: was mitgeht und was der Kunde schon geliefert hat
+  if ((r = pfad.match(/^\/vorgang\/([^/]+)\/infoliste$/)) && m === "GET") {
+    const v = await laden(env, decodeURIComponent(r[1]));
+    return { ok: true, ...(await infolisteFuer(env, v)) };
   }
   if ((r = pfad.match(/^\/vorgang\/([^/]+)\/senden$/)) && m === "POST") return senden(env, verbinde, decodeURIComponent(r[1]), body || {});
   if ((r = pfad.match(/^\/vorgang\/([^/]+)\/zusage$/)) && m === "POST") return zusage(env, decodeURIComponent(r[1]), body || {});

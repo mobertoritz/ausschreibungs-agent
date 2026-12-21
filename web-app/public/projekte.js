@@ -157,6 +157,7 @@ function pjDetail() {
     <details class="an-block pj-block" ${beauftragt ? "" : "open"}>
       <summary><h3>1. Angebot ${esc(a.nummer || "")} · ${pjEur(pjSumme(a.positionen))} ${a.gesendet_am ? `<span class="chip gruen">gesendet ${pjZeit(a.gesendet_am)}</span>` : ""}${a.online_beauftragt ? ` <span class="chip gruen">online beauftragt ${pjZeit(a.online_beauftragt.zeit)}</span>` : ""}</h3></summary>
       ${pjBelegEditor("an", a, false)}
+      <div class="pj-il" id="pj-il"><p class="meta">Infoliste für den Kunden wird geladen …</p></div>
       <div class="knoepfe">
         <button class="btn" id="pj-an-speichern">Speichern</button>
         <button class="btn" id="pj-an-pdf">PDF ansehen</button>
@@ -515,6 +516,7 @@ function pjBinden(el, v) {
   $("#pj-an-speichern").onclick = async () => { await anSpeichern(); toast("Angebot gespeichert"); };
   $("#pj-an-pdf").onclick = async () => { await anSpeichern(); oeffnen(pjUrl(v, "angebot")); };
   $("#pj-an-senden").onclick = async () => { const x = await anSpeichern(); pjSendenDialog(x, "angebot"); };
+  pjInfoliste(v);
   { const kl = $("#pj-an-link"); if (kl) kl.onclick = async () => { await anSpeichern(); kundenLinkZeigen("vorgang", v.id).catch((e) => toast(e.message, 6000)); }; }
 
   const zs = $("#pj-zusage");
@@ -651,6 +653,75 @@ function pjBinden(el, v) {
 }
 
 // ---------------------------------------------------------------------
+//  Infoliste: was der Kunde für die Bearbeitung liefern soll (geht mit dem Angebot mit, src/infoliste.js)
+// ---------------------------------------------------------------------
+async function pjInfoliste(v) {
+  const box = $("#pj-il");
+  if (!box) return;
+  const id = encodeURIComponent(v.id);
+  let l;
+  try { l = await api(`/vorgang/${id}/infoliste`); }
+  catch (e) {
+    box.innerHTML = `<p class="an-fehler">Die Infoliste konnte nicht geladen werden (${esc(e.message)}). <button class="btn klein" id="pj-il-neu-laden">Nochmal versuchen</button></p>`;
+    $("#pj-il-neu-laden").onclick = () => pjInfoliste(v);
+    return;
+  }
+  if (!$("#pj-il") || PJ.aktuell !== v.id) return; // inzwischen anderes Projekt offen
+  const wo = { beides: "in der Mail und im PDF", mail: "in der Mail", pdf: "im PDF (letzte Seite)" }[l.wo] || "";
+  const kopf = `<div class="pj-il-kopf"><b>📋 Infoliste für den Kunden</b> <span class="meta">${l.aus ? "" : l.offen.length ? `${l.offen.length} Punkt${l.offen.length > 1 ? "e" : ""} gehen ${wo} mit` : ""}</span></div>`;
+  if (l.global_aus) {
+    box.innerHTML = `${kopf}<p class="meta">Die Liste ist in den Einstellungen abgeschaltet. <button class="btn klein" id="pj-il-einst">Einstellungen</button></p>`;
+    $("#pj-il-einst").onclick = () => pjEinstellungen("infoliste");
+    return;
+  }
+  const gesendet = !!(v.angebot && v.angebot.gesendet_am);
+  box.innerHTML = `${kopf}
+    <label class="pj-check"><input type="checkbox" id="pj-il-aus" ${l.aus ? "checked" : ""}> Bei diesem Angebot keine Liste mitschicken</label>
+    ${l.aus ? "" : `
+      ${l.punkte.length && !l.offen.length ? `<p class="pj-il-alles">✓ Der Kunde hat schon alles geliefert. Es geht keine Liste mit.</p>` : ""}
+      ${(() => {
+        const zeile = (p, i) => `<label class="pj-check pj-il-p ${p.an ? "" : "weg"}"><input type="checkbox" data-i="${i}" ${p.an ? "checked" : ""}>
+          <span>${esc(p.text)}${p.schon ? ` <span class="chip gruen pj-il-da" title="${esc(p.wert || "")}">✓ schon da${p.wert ? ": " + esc(p.wert.length > 40 ? p.wert.slice(0, 39) + "…" : p.wert) : ""}</span>` : ""}</span></label>`;
+        const mit = l.punkte.map((p, i) => [p, i]).filter(([p]) => p.an), ohne = l.punkte.map((p, i) => [p, i]).filter(([p]) => !p.an);
+        return `<div class="pj-il-liste">${mit.map(([p, i]) => zeile(p, i)).join("") || (l.punkte.length ? "" : `<p class="meta">Die Liste ist leer. Trag unten einen Punkt ein oder stell die Standardliste wieder her.</p>`)}</div>
+          ${ohne.length ? `<details class="pj-il-ohne" ${mit.length ? "" : "open"}><summary>${ohne.length} Punkt${ohne.length > 1 ? "e" : ""} nicht in der Liste${ohne.some(([p]) => p.schon) ? " (schon geliefert oder abgewählt)" : ""}</summary>
+            <div class="pj-il-liste">${ohne.map(([p, i]) => zeile(p, i)).join("")}</div></details>` : ""}`;
+      })()}
+      <div class="pj-il-dazu"><input id="pj-il-text" placeholder="Eigener Punkt, z. B. Foto vom Heizungsraum" maxlength="300"><button class="btn klein" id="pj-il-plus">＋ Punkt</button></div>
+      <div class="knoepfe">
+        ${l.eigene ? `<button class="btn klein" id="pj-il-std">Standardliste wiederherstellen</button>` : ""}
+        <button class="btn klein" id="pj-il-einst">Liste für alle Angebote ändern …</button>
+      </div>`}
+    ${gesendet ? `<p class="hinweis">Das Angebot ist schon gesendet. Änderungen gelten erst, wenn du es nochmal sendest.</p>` : ""}
+    ${l.aus ? "" : `<p class="hinweis">Häkchen weg = geht nicht mit.${l.punkte.some((p) => p.schon) ? " Was der Kunde schon geschickt hat, ist grün markiert und nicht angehakt." : ""}</p>`}`;
+  const sichern = async (infoliste, meldung) => {
+    box.querySelectorAll("input,button").forEach((x) => (x.disabled = true));
+    try {
+      const r = await speichere("/vorgang/" + id, "PUT", { angebot: { infoliste } });
+      pjErsetzen(r.vorgang); toast(meldung || "Infoliste gespeichert");
+    } catch (e) { /* Meldung kommt von speichere */ }
+    pjInfoliste(pjEintrag(v.id) || v);
+  };
+  const angehakt = () => [...box.querySelectorAll(".pj-il-liste input[data-i]")].filter((c) => c.checked).map((c) => l.punkte[+c.dataset.i].text);
+  $("#pj-il-aus").onchange = (e) => sichern(e.target.checked ? { aus: true } : (l.eigene ? { punkte: l.punkte.filter((p) => p.an).map((p) => p.text) } : null),
+    e.target.checked ? "Für dieses Angebot geht keine Liste mit" : "Liste geht wieder mit");
+  box.querySelectorAll(".pj-il-liste input[data-i]").forEach((c) => (c.onchange = () => sichern({ punkte: angehakt() })));
+  const plus = $("#pj-il-plus");
+  if (plus) {
+    const neu = () => {
+      const t = $("#pj-il-text").value.trim();
+      if (!t) { toast("Bitte erst den Punkt eintragen"); $("#pj-il-text").focus(); return; }
+      if (l.punkte.some((p) => p.text.toLowerCase() === t.toLowerCase() && p.an)) { toast("Den Punkt gibt es schon"); return; }
+      sichern({ punkte: [...angehakt().filter((x) => x.toLowerCase() !== t.toLowerCase()), t] }, "Punkt hinzugefügt");
+    };
+    plus.onclick = neu;
+    $("#pj-il-text").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); neu(); } };
+  }
+  const std = $("#pj-il-std"); if (std) std.onclick = () => sichern(null, "Standardliste wiederhergestellt");
+  const ei = $("#pj-il-einst"); if (ei) ei.onclick = () => pjEinstellungen("infoliste");
+}
+
+// ---------------------------------------------------------------------
 //  Senden (nur nach Bestätigung)
 // ---------------------------------------------------------------------
 async function pjSendenDialog(v, art) {
@@ -728,6 +799,7 @@ async function angebotAusAnfrage(anfrageId) {
 function pjEinstellungen(fokus) {
   const e = PJ.einst;
   const a = e.absender;
+  const il = e.infoliste || { aus: false, wo: "beides", titel: "", einleitung: "", schluss: "", heizlast: [], bim: [] };
   const paketText = (k) => (e.pakete[k] || []).map((p) => `${p.stunden ? "Std" : String(p.preis).replace(".", ",")} | ${p.einheit} | ${p.text}`).join("\n");
   dialog(`<h2>Projekte: Einstellungen</h2>
     <div class="an-block"><b>Absender, Bank und Steuernummer</b>
@@ -758,6 +830,18 @@ function pjEinstellungen(fokus) {
       <div class="feld"><label>Angebot bimundcad.de: Schluss</label><textarea id="pe-t-asb" rows="3">${esc(e.texte.angebot_schluss_bim)}</textarea></div>
       <div class="feld"><label>Rechnung: Einleitung</label><textarea id="pe-t-re" rows="2">${esc(e.texte.rechnung_einleitung)}</textarea></div>
       <div class="feld"><label>Rechnung: Schluss ({faellig} und {nummer} werden ersetzt)</label><textarea id="pe-t-rs" rows="3">${esc(e.texte.rechnung_schluss)}</textarea></div>
+    </details>
+    <details class="an-block" ${fokus === "infoliste" ? "open" : ""}><summary><b>Infoliste zum Angebot</b> ${il.aus ? `<span class="chip">aus</span>` : `<span class="chip gruen">an</span>`}</summary>
+      <p class="meta">Mit jedem Angebot geht eine Liste mit, was du vom Kunden für die Bearbeitung brauchst. Was der Kunde schon geschickt hat, fragt die App nicht noch einmal ab. Im Angebot kannst du die Liste für den einzelnen Kunden noch ändern.</p>
+      <label class="pj-check"><input type="checkbox" id="pe-il-aus" ${il.aus ? "" : "checked"}> Liste mit dem Angebot mitschicken</label>
+      <div class="feld"><label for="pe-il-wo">Wo steht die Liste?</label><select id="pe-il-wo">${[["beides", "In der Mail und im PDF"], ["mail", "Nur in der Mail"], ["pdf", "Nur im PDF (letzte Seite), Mail weist darauf hin"]].map(([k, t]) => `<option value="${k}" ${il.wo === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="feld"><label for="pe-il-titel">Überschrift im PDF</label><input id="pe-il-titel" value="${esc(il.titel)}"></div>
+      <div class="feld"><label for="pe-il-ein">Text über der Liste</label><textarea id="pe-il-ein" rows="2">${esc(il.einleitung)}</textarea></div>
+      <div class="feld"><label for="pe-il-schluss">Text unter der Liste</label><textarea id="pe-il-schluss" rows="2">${esc(il.schluss)}</textarea></div>
+      <div class="feld"><label for="pe-il-heizlast">heizlast-profi.de (ein Punkt je Zeile)</label><textarea id="pe-il-heizlast" rows="8">${esc((il.heizlast || []).join("\n"))}</textarea></div>
+      <div class="feld"><label for="pe-il-bim">BIM und CAD (ein Punkt je Zeile)</label><textarea id="pe-il-bim" rows="8">${esc((il.bim || []).join("\n"))}</textarea>
+        <div class="meta">Mit „Entwässerung:“, „Lüftung:“, „TGA:“ oder „BIM:“ vorne gilt der Punkt nur für Angebote zu dieser Leistung. Der Kunde sieht das Wort davor nicht.</div></div>
+      <p class="hinweis">Feld leeren und speichern = Standardliste wiederherstellen.</p>
     </details>
     <details class="an-block" ${fokus === "google" ? "open" : ""}><summary><b>Google Drive und Projektliste</b> ${e.google.eingerichtet ? `<span class="chip gruen">verbunden</span>` : `<span class="chip">nicht verbunden</span>`}</summary>
       <p class="meta">Bei „Kunde hat zugesagt“ legt die App im Drive-Ordner <b>BIM und CAD / 01 Planung und Zeichnen / Projekte</b> einen Projektordner an, legt Angebot und Rechnung dort ab und trägt das Projekt in die Tabelle „Projektliste BIM und CAD“ ein.</p>
@@ -792,10 +876,13 @@ function pjEinstellungen(fokus) {
         texte: { angebot_einleitung: $("#pe-t-ae", hg).value, angebot_schluss_heizlast: $("#pe-t-ash", hg).value, angebot_schluss_bim: $("#pe-t-asb", hg).value,
           rechnung_einleitung: $("#pe-t-re", hg).value, rechnung_schluss: $("#pe-t-rs", hg).value },
         google_url: $("#pe-g-url", hg).value.trim(), google_token: $("#pe-g-token", hg).value.trim(),
+        infoliste: { aus: !$("#pe-il-aus", hg).checked, wo: $("#pe-il-wo", hg).value, titel: $("#pe-il-titel", hg).value, einleitung: $("#pe-il-ein", hg).value,
+          schluss: $("#pe-il-schluss", hg).value, heizlast: $("#pe-il-heizlast", hg).value, bim: $("#pe-il-bim", hg).value },
       };
     };
     const sichern = async () => { const r = await speichere("/vorgaenge/einstellungen", "PUT", lesen()); PJ.einst = r.einstellungen; return r; };
     $("#pe-ok", hg).onclick = async () => { await sichern(); hg.remove(); projekte($("#inhalt")); toast("Gespeichert"); };
+    if (fokus === "infoliste") setTimeout(() => { const f = $("#pe-il-aus", hg); if (f) f.closest("details").scrollIntoView({ block: "start" }); }, 50);
     $("#pe-g-test", hg).onclick = async (ev) => {
       ev.target.disabled = true;
       try {
