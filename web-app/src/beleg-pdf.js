@@ -25,8 +25,10 @@ export const datumDE = (iso) => {
   return m ? `${m[3]}.${m[2]}.${m[1]}` : String(iso || "");
 };
 const mengeDE = (n) => String(Math.round((Number(n) || 0) * 100) / 100).replace(".", ",");
-export const posSumme = (p) => Math.round((Number(p.menge) || 0) * (Number(p.preis) || 0) * 100) / 100;
-export const summe = (pos) => Math.round((pos || []).reduce((s, p) => s + posSumme(p), 0) * 100) / 100;
+// Kaufmännisch auf Cent runden, bei Minus genauso wie bei Plus (sonst hebt ein Storno die Rechnung nicht genau auf)
+export const cent = (n) => { const v = Number(n) || 0; return Math.sign(v) * Math.round((Math.abs(v) + 1e-9) * 100) / 100 || 0; };
+export const posSumme = (p) => cent((Number(p.menge) || 0) * (Number(p.preis) || 0));
+export const summe = (pos) => cent((pos || []).reduce((s, p) => s + posSumme(p), 0));
 
 const GRAU = "#5b6372", TEXT = "#1a1a1a", LINIE = "#c9c9c9";
 const L = mm(25), R = A4.b - mm(20), BREIT = R - L;

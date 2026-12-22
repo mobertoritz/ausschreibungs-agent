@@ -118,8 +118,8 @@ export async function kennzahlen(env, heute = heuteISO()) {
 
   // --- Kleinunternehmer-Grenze (Rechnungsdatum, netto, alle Tätigkeiten zusammen) ---
   const jahr = Number(heute.slice(0, 4));
-  const imJahr = (j) => rund(bu.results.filter((b) => String(b.datum).startsWith(String(j))).reduce((s, b) => s + (Number(b.betrag) || 0) - (Number(b.ust) || 0), 0));
-  const offen = rund(bu.results.filter((b) => b.status !== "bezahlt").reduce((s, b) => s + (Number(b.betrag) || 0), 0));
+  const imJahr = (j) => rund(bu.results.filter((b) => b.status !== "storniert" && String(b.datum).startsWith(String(j))).reduce((s, b) => s + (Number(b.betrag) || 0) - (Number(b.ust) || 0), 0));
+  const offen = rund(bu.results.filter((b) => b.status === "offen").reduce((s, b) => s + (Number(b.betrag) || 0), 0));
   const ku = { jahr, umsatz_jahr: imJahr(jahr), umsatz_vorjahr: imJahr(jahr - 1), grenze_vorjahr: KU_GRENZE_VORJAHR, grenze_laufend: KU_GRENZE_LAUFEND };
 
   return {

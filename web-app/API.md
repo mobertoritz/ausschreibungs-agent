@@ -90,7 +90,13 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 | GET | /api/vorgang/{id}/infoliste | Infoliste zum Angebot: Punkte, was schon da ist, was mitgeht |
 | POST | /api/vorgang/{id}/senden | `{art, an, betreff, text, zweck?, stufe?}` Mail mit PDF über das Postfach der Website (nur auf Knopfdruck). `zweck`: nachfassen, erinnerung (Stufe 1–3), bewertung (ohne Anhang) |
 | PUT | /api/vorgang/{id} `{als_gesendet: "angebot"\|"rechnung"}` | im Mailprogramm gesendet markieren |
-| POST | /api/vorgang/{id}/zusage | `{frist, todo, drive, heizlast?}` Projektnummer JJJJ-NNN, To-do, Pipeline, Drive + Projektliste; bei heizlast-profi.de Heizlast-Projekt anlegen/verknüpfen → `heizlast_id` |
+| POST | /api/vorgang/{id}/zusage | `{frist, todo, drive, heizlast?, fassung?}` (`fassung:"aktuell"` = geänderte, nicht gesendete Fassung gilt) Projektnummer JJJJ-NNN, To-do, Pipeline, Drive + Projektliste; bei heizlast-profi.de Heizlast-Projekt anlegen/verknüpfen → `heizlast_id` |
+| POST | /api/vorgang/{id}/absage | `{grund}` Angebot abgelehnt oder Auftrag abgebrochen; nicht nach der Rechnung |
+| POST | /api/vorgang/{id}/wieder-oeffnen | Absage zurücknehmen |
+| POST | /api/vorgang/{id}/zahlung | `{betrag, datum, nr?}` Zahlung oder Teilzahlung; `nr` = Abschlagsrechnung |
+| POST | /api/vorgang/{id}/zahlung-zurueck | letzte Zahlung zurücknehmen |
+| POST | /api/vorgang/{id}/ablegen | Ordner und fehlende PDFs in Drive nachholen |
+| PUT | /api/vorgang/{id} | auch `angebot_zurueck: true` (Änderungen verwerfen), `rechnung_verwerfen: true` (Entwurf weg) |
 | POST | /api/vorgang/{id}/heizlast-projekt | Heizlast-Projekt anlegen oder vorhandenes (gleiche Anfrage) verknüpfen |
 | GET | /api/vorgang/{id}/bewertung | Entwurf „Bitte um Bewertung“ (Link aus Einstellung `bewertung_link`) |
 | POST | /api/vorgang/{id}/festschreiben | `{rechnung}` Nummer RE-JJJJ-NNN, Buchung im Reiter Geld, Zeiten abgerechnet |
@@ -104,6 +110,8 @@ Google: `web-app/google/projektablage.gs` als Web-App im Konto von Mo (an die Pr
 - `GET /api/e-rechnung/{id}/ansicht` (lesbare Seite), `/original` (Datei wie eingelesen), `/xml`.
 - `GET /api/vorgang/{id}/xrechnung` → XRechnung 3.0 (CII) der festgeschriebenen Rechnung; `?pruefen=1` → `{fehlt:[…]}`.
 - `POST /api/vorgang/{id}/storno` {grund} → Stornorechnung mit neuer Nummer, Buchung „storniert“, neuer Rechnungsentwurf. Alte Rechnung + Storno in `rechnung.frueher`.
+- `POST /api/vorgang/{id}/senden` und `GET …/mail` mit `nr` → Abschlags- oder Stornorechnung als Mail.
+- `GET /api/vorgang/{id}/pdf?nr=AN-…` → frühere Angebots-Fassung.
 - `GET /api/vorgang/{id}/pdf?nr=RE-…` → PDF einer stornierten Rechnung oder ihrer Stornorechnung.
 - Freigaben: Schritt `unterlagen:{anfrage_id}:{n}` (src/unterlagen.js) erinnert an fehlende Unterlagen, Aktion `nie` = nicht mehr erinnern.
 

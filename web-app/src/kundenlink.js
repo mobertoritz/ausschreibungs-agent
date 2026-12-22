@@ -9,8 +9,8 @@
 //    „Kunde hat zugesagt“ (Projektnummer, To-do, Drive, Heizlast-Projekt).
 //  Es wird nie etwas automatisch gemailt. Der Link steht nur in Entwürfen, die Mo selbst freigibt.
 // =====================================================================
-import { euro, datumDE, summe, MARKEN } from "./beleg-pdf.js";
-import { laden as vorgangLaden, speichern as vorgangSpeichern, pdfVon, zusage, dateiName } from "./vorgaenge.js";
+import { euro, datumDE, summe, posSumme, MARKEN } from "./beleg-pdf.js";
+import { laden as vorgangLaden, pdfVon, zusage, dateiName, angebotFuerKunden } from "./vorgaenge.js";
 import { planEingegangen, PHASEN } from "./agent.js";
 import { NutzerFehler } from "./fehler.js";
 
@@ -29,6 +29,7 @@ const MAX_DATEIEN = 30;
 const TYPEN = /^(application\/pdf|image\/(png|jpeg|webp))$/;
 
 const jetzt = () => new Date().toISOString();
+const heuteISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
 const zeitDE = () => new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 const js = (t, d) => { try { const v = t ? JSON.parse(t) : d; return v == null ? d : v; } catch (e) { return d; } };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -124,11 +125,11 @@ async function ansicht(env, z) {
   if (z.art === "vorgang") {
     const v = await vorgangLaden(env, z.ziel_id);
     aus.marke = v.marke === "bim" ? "bim" : "heizlast";
-    const b = v.angebot || {};
-    aus.angebot = (b.positionen || []).length ? {
+    const b = angebotFuerKunden(v.angebot); // nur, was wirklich gesendet wurde, nicht Mos angefangene Änderungen
+    aus.angebot = summe(b.positionen) ? {
       nummer: b.nummer || "", datum: b.datum || "", gueltig_bis: b.gueltig_bis || "", betreff: b.betreff || v.titel || "",
-      positionen: b.positionen.map((p) => ({ text: p.text, menge: p.menge, einheit: p.einheit, preis: p.preis })),
-      summe: summe(b.positionen), gesendet: !!b.gesendet_am,
+      positionen: b.positionen.map((p) => ({ text: p.text, menge: p.menge, einheit: p.einheit, preis: p.preis, summe: posSumme(p) })),
+      summe: summe(b.positionen), gesendet: !!b.gesendet_am, abgelaufen: !!b.gueltig_bis && b.gueltig_bis < heuteISO(),
     } : null;
     aus.kunde = (v.kunde && (v.kunde.name || v.kunde.firma)) || "";
     aus.beauftragt = ["Beauftragt", "Rechnung gestellt", "Bezahlt"].includes(v.status);
@@ -147,21 +148,41 @@ async function ansicht(env, z) {
   return aus;
 }
 
-export async function kundenApi(env, pfad, m, body) {
+// Wann hat der Kunde die Seite geöffnet? Nur die Zeit, keine IP, kein Gerät. Darf die Seite nie aufhalten.
+async function geoeffnetMerken(env, schluessel) {
+  const merken = () => env.DB.prepare("UPDATE kunden_links SET aufrufe=aufrufe+1, geoeffnet=? WHERE schluessel=?").bind(jetzt(), schluessel).run();
+  try { await merken(); } catch (e) { // Spalte fehlt noch (Datenbank von vor dieser Fassung)
+    await env.DB.prepare("ALTER TABLE kunden_links ADD COLUMN geoeffnet TEXT DEFAULT ''").run().catch(() => {});
+    await merken().catch(() => {});
+  }
+}
+// Zuletzt geöffnet je Projekt: { vorgang_id: zeit }
+export async function linkOeffnungen(env, ids) {
+  await schema(env);
+  const aus = {};
+  for (let i = 0; i < ids.length; i += 80) {
+    const t = ids.slice(i, i + 80);
+    for (const z of (await env.DB.prepare(`SELECT ziel_id, MAX(geoeffnet) AS zeit FROM kunden_links WHERE art='vorgang' AND ziel_id IN (${t.map(() => "?").join(",")}) GROUP BY ziel_id`).bind(...t).all()).results) if (z.zeit) aus[z.ziel_id] = z.zeit;
+  }
+  return aus;
+}
+
+// intern = Mo ist in der App angemeldet und schaut selbst nach: zählt nicht als Kunde
+export async function kundenApi(env, pfad, m, body, intern = false) {
   const r = pfad.match(/^\/kunde\/([\w-]+)(?:\/(.*))?$/);
   if (!r) return null;
   const z = await linkLaden(env, r[1]);
   const rest = r[2] || "";
 
   if (!rest && m === "GET") {
-    await env.DB.prepare("UPDATE kunden_links SET aufrufe=aufrufe+1 WHERE schluessel=?").bind(z.schluessel).run();
+    if (!intern) await geoeffnetMerken(env, z.schluessel);
     return ansicht(env, z);
   }
   if (rest === "angebot.pdf" && m === "GET" && z.art === "vorgang") {
     const v = await vorgangLaden(env, z.ziel_id);
-    const pdf = await pdfVon(env, v, "angebot");
+    const pdf = await pdfVon(env, v, "angebot", "", { gesendet: true });
     return new Response(pdf, { headers: { "content-type": "application/pdf", "cache-control": "no-store",
-      "content-disposition": `inline; filename="${encodeURIComponent(dateiName(v, "angebot"))}"` } });
+      "content-disposition": `inline; filename="${encodeURIComponent(dateiName(v, "angebot", angebotFuerKunden(v.angebot)))}"` } });
   }
   if (rest === "beauftragen" && m === "POST" && z.art === "vorgang") {
     const name = String((body && body.name) || "").trim().slice(0, 120);
@@ -169,13 +190,13 @@ export async function kundenApi(env, pfad, m, body) {
     if (!body.bestaetigt) throw new NutzerFehler("Bitte das Häkchen setzen.");
     const v = await vorgangLaden(env, z.ziel_id);
     if (!["Angebot gesendet", "Angebot in Arbeit"].includes(v.status)) return { ok: true, schon: true };
-    if (!(v.angebot.positionen || []).length) throw new NutzerFehler("Zu diesem Link gibt es noch kein Angebot.");
-    if (v.angebot.gueltig_bis && v.angebot.gueltig_bis < new Date().toISOString().slice(0, 10))
+    const a = angebotFuerKunden(v.angebot);
+    if (!summe(a.positionen)) throw new NutzerFehler("Zu diesem Link gibt es noch kein Angebot.");
+    if (a.gueltig_bis && a.gueltig_bis < heuteISO())
       throw new NutzerFehler("Das Angebot ist nicht mehr gültig. Bitte melden Sie sich kurz per E-Mail.");
-    v.angebot.online_beauftragt = { zeit: jetzt(), name, summe: summe(v.angebot.positionen), nummer: v.angebot.nummer || "" };
-    await vorgangSpeichern(env, v, `Online beauftragt über den Kunden-Link von „${name}“ (Angebot ${v.angebot.nummer || ""}, ${euro(summe(v.angebot.positionen))})`);
-    const zs = await zusage(env, v.id, {});
-    await todo(env, `Online beauftragt: ${v.titel || "Projekt"} (${name})`, `Angebot ${v.angebot.nummer || ""} über ${euro(summe(v.angebot.positionen))}. Bitte kurz bestätigen.`, "v:" + v.id, 1);
+    const zs = await zusage(env, v.id, { online: { name, nummer: String(body.nummer || "") } });
+    if (zs.schon) return { ok: true, schon: true };
+    await todo(env, `Online beauftragt: ${v.titel || "Projekt"} (${name})`, `Angebot ${a.nummer || ""} über ${euro(summe(a.positionen))}. Bitte kurz bestätigen.`, "v:" + v.id, 1);
     return { ok: true, projekt_nr: zs.vorgang.projekt_nr };
   }
 
@@ -280,11 +301,12 @@ function zeigen(){let h="";
  if(D.art==="vorgang"){const a=D.angebot;
   if(!a)h+='<div class="karte"><p>Das Angebot wird gerade vorbereitet.</p></div>';
   else{h+='<div class="karte"><h2>Angebot '+esc(a.nummer)+'</h2><p class="meta">'+esc(a.betreff)+(a.datum?' · vom '+dat(a.datum):'')+(a.gueltig_bis?' · gültig bis '+dat(a.gueltig_bis):'')+'</p><table>'+
-   a.positionen.map(p=>'<tr><td>'+esc(p.text)+'</td><td class="r">'+(p.menge&&p.menge!=1?String(p.menge).replace(".",",")+" "+esc(p.einheit)+" · ":"")+euro((p.menge||1)*p.preis)+'</td></tr>').join("")+
+   a.positionen.map(p=>'<tr><td>'+esc(p.text)+'</td><td class="r">'+(p.menge!=1?String(p.menge).replace(".",",")+" "+esc(p.einheit)+" · ":"")+euro(p.summe)+'</td></tr>').join("")+
    '<tr class="s"><td>Gesamt</td><td class="r">'+euro(a.summe)+'</td></tr></table><p class="meta">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>'+
    '<p><a class="btn hell" href="'+A+'/angebot.pdf" target="_blank" rel="noopener">Angebot als PDF</a></p></div>';
    if(D.beauftragt)h+='<div class="karte"><p class="ok">✓ Vielen Dank, der Auftrag ist eingegangen'+(D.online_beauftragt?' ('+new Date(D.online_beauftragt).toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"})+')':'')+'.</p>'+(D.upload?'<p>Bitte laden Sie unten Ihre Unterlagen hoch.</p>':'<p>Ich melde mich mit den nächsten Schritten.</p>')+'</div>';
    else if(D.abgelehnt)h+='<div class="karte"><p>Dieses Angebot ist nicht mehr aktiv. Bei Fragen melden Sie sich gern per E-Mail.</p></div>';
+   else if(a.abgelaufen)h+='<div class="karte"><p>Dieses Angebot war bis '+dat(a.gueltig_bis)+' gültig. Schreiben Sie mir kurz eine E-Mail, dann bekommen Sie ein aktuelles.</p></div>';
    else h+='<div class="karte"><h2>Jetzt beauftragen</h2><label>Ihr Name<input type="text" id="bn" autocomplete="name" value="'+esc(D.kunde)+'"></label>'+
     '<label><input type="checkbox" id="bh"> Ich beauftrage die Leistung zu den Bedingungen dieses Angebots.</label>'+(D.hinweis?'<p class="meta">'+esc(D.hinweis).replace(/\n/g,"<br>")+'</p>':'')+
     '<button class="btn a" id="bb">Zahlungspflichtig beauftragen</button> <span id="bm" class="meta"></span></div>';
@@ -310,7 +332,7 @@ function liste(){document.getElementById("fl").innerHTML=gewaehlt.map((f,i)=>'<d
 async function beauftragen(){const b=document.getElementById("bb"),mm=document.getElementById("bm");
  if(!document.getElementById("bh").checked){mm.textContent="Bitte das Häkchen setzen.";return}
  b.disabled=true;mm.textContent="Wird gesendet …";
- try{await post("/beauftragen",{name:document.getElementById("bn").value,bestaetigt:true});await start()}catch(e){b.disabled=false;mm.textContent=e.message}}
+ try{await post("/beauftragen",{name:document.getElementById("bn").value,bestaetigt:true,nummer:D.angebot.nummer});await start()}catch(e){b.disabled=false;mm.textContent=e.message}}
 function b64(f){return new Promise((ok,nein)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=nein;r.readAsDataURL(f)})}
 async function verkleinern(f){if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<4e6)return f;
  try{const bm=await createImageBitmap(f),s=Math.min(1,3000/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=bm.width*s;c.height=bm.height*s;c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
