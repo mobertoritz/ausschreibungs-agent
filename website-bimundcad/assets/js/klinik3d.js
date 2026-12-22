@@ -331,7 +331,7 @@ export function starteKlinik(opts) {
   if (istTouch) renderer.domElement.style.touchAction = 'pan-y';
 
   // ---------- Größe
-  let W = 1, H = 1;
+  let W = 1, H = 1, angehalten = false; // angehalten: die Kamerafahrt (fahrt.js) zeichnet selbst
   function groesse() {
     W = container.clientWidth; H = container.clientHeight;
     renderer.setSize(W, H, false);
@@ -341,7 +341,7 @@ export function starteKlinik(opts) {
     if (W / H > 1.25) kamera.setViewOffset(W, H, -W * 0.16, -H * 0.04, W, H); else kamera.setViewOffset(W, H, 0, -H * 0.2, W, H);
     kamera.updateProjectionMatrix();
   }
-  addEventListener('resize', groesse); groesse();
+  addEventListener('resize', () => { if (!angehalten) groesse(); }); groesse();
 
   // ---------- Slider
   let teil = 0;          // Anteil Röntgen von links (0..1)
@@ -400,6 +400,7 @@ export function starteKlinik(opts) {
   let sichtbar = true;
   new IntersectionObserver(([e]) => sichtbar = e.isIntersecting, { threshold: 0.01 }).observe(container);
 
+  const zeiten = []; // Bildabstände, um langsame Geräte zu erkennen
   function zeichne() {
     const dt = Math.min(uhr.getDelta(), 0.05);
     const jetzt = uhr.elapsedTime;
@@ -440,6 +441,10 @@ export function starteKlinik(opts) {
       flussGeo.attributes.position.needsUpdate = true;
     }
 
+    bild();
+  }
+
+  function bild() {
     // Rendern: links Röntgen, rechts massiv
     const xs = Math.round(W * teil);
     renderer.setScissorTest(true);
@@ -471,6 +476,8 @@ export function starteKlinik(opts) {
   let geladen = false;
   function schleife() {
     requestAnimationFrame(schleife);
+    if (angehalten) return;
+    if (gestartet && zeiten.length < 90) zeiten.push(performance.now());
     if (!sichtbar && introFertig) return;
     zeichne();
     if (!geladen) { geladen = true; beiFortschritt && beiFortschritt(1); }
@@ -480,5 +487,13 @@ export function starteKlinik(opts) {
   renderer.compile(szene, kamera);
   uhr.start();
   schleife();
-  return { setzeTeil, los: () => { gestartet = true; } };
+  return {
+    setzeTeil, los: () => { gestartet = true; },
+    // Für die Kamerafahrt zu den Unterseiten
+    THREE, renderer, kamera, container, controls, technik, netze, geraete, fluss, labels, bild,
+    teil: () => teil,
+    groesse: (w, h) => { W = w; H = h; },
+    langsam: () => { const d = zeiten.slice(1).map((t, i) => t - zeiten[i]).sort((a, b) => a - b); return d.length > 20 && d[d.length >> 1] > 70; },
+    halte: an => { angehalten = an; if (!an) { groesse(); introFertig = true; controls.enabled = !istTouch; controls.autoRotate = true; controls.autoRotateSpeed = 0.35; uhr.getDelta(); } },
+  };
 }

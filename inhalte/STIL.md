@@ -30,7 +30,7 @@ utsubo „12 Signals That Drop Trust“, 925studios „AI Slop Design Tells“, 
 | Nr | Merkmal | Stattdessen |
 |----|---------|-------------|
 | G1 | Riesige Überschrift (über ca. 4 rem) als Blickfang ohne Inhalt | Überschrift so groß wie nötig, Inhalt (Modell, Zeichnung) ist der Blickfang. |
-| G2 | Farbverläufe (lila/blau), Leuchteffekte, Glow-Schatten, Glas-Unschärfe | Flächen in einer Farbe, feine Linien wie auf dem Plan. |
+| G2 | Farbverläufe (lila/blau), Leuchteffekte, Glow-Schatten, Glas-Unschärfe | Flächen in einer Farbe, feine Linien wie auf dem Plan. Ausnahme bimundcad.de: Abschnitte laufen sanft innerhalb ihrer eigenen Farbe von hell nach dunkel, ohne zweite Farbe. |
 | G3 | Alles blendet beim Scrollen ein (Elemente schweben von unten herein) | Inhalt steht sofort da. Bewegung nur, wenn sie etwas zeigt (Regler, Leuchtenplan, 3D). |
 | G4 | Kennzahlen-Leiste mit 3–4 gleichen Kacheln direkt unter dem Kopf | Angaben dort, wo sie hingehören (Preis bei der Leistung). |
 | G5 | Drei oder vier gleich große Karten in einer Reihe mit Symbol oben | Liste, Tabelle oder Zeichnung mit echtem Inhalt. Keine Icons, keine Emoji. |

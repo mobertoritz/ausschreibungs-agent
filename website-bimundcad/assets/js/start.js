@@ -26,7 +26,7 @@ function aufdecken() {
 setTimeout(aufdecken, 3500); // Langsames Netz: Text und Knöpfe zeigen, das Modell kommt nach
 try {
   text.textContent = 'Lade Geometrie';
-  const { starteKlinik } = await import('./klinik3d.js');
+  const { starteKlinik } = await import('./klinik3d.js?v=2');
   fortschritt(0.55); text.textContent = 'Baue Rohrnetze';
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
   const k = starteKlinik({
@@ -39,7 +39,9 @@ try {
     beiFertig: () => document.getElementById('griff').classList.add('ruhig'),
   });
   if (!k) { buehne.classList.add('kein-webgl'); document.getElementById('regler').style.display = 'none'; document.getElementById('legende').style.display = 'none'; aufdecken(); }
-  else { modell = k; if (offen) k.los(); aufdecken(); }
+  else { modell = k; if (offen) k.los(); aufdecken();
+    // Klick auf eine Leistung: Kamerafahrt zur Unterseite. Ohne WebGL oder bei „Bewegung reduzieren“ bleiben es normale Links.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) import('./fahrt.js?v=1').then(m => m.richteFahrtEin(k)).catch(e => console.warn(e)); }
 } catch (e) {
   console.warn(e);
   buehne.classList.add('kein-webgl');
