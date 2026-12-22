@@ -1003,6 +1003,15 @@ button.p-kpi { cursor: pointer; }
   .reiter button { padding: 3px 11px; font-size: 13px; }
   .r-gruppe { padding: 6px 11px 1px; }
 }
+/* Umschalter oben, wenn sich mehrere Ansichten einen Menüpunkt teilen */
+.unterreiter { display: flex; gap: 4px; padding: 10px 22px 0; overflow-x: auto; scrollbar-width: none; }
+.unterreiter::-webkit-scrollbar { display: none; }
+.unterreiter button { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 6px 14px; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--text2); font: inherit; font-size: 14px; cursor: pointer; }
+.unterreiter button:hover { background: var(--hell); color: var(--text); }
+.unterreiter button.an { background: var(--weiss); border-color: var(--rand); color: var(--akzent); font-weight: 600; box-shadow: var(--schatten); }
+.unterreiter .zahl { background: var(--rot); color: #fff; border-radius: 9px; font-size: 11px; line-height: 17px; padding: 0 6px; font-weight: 600; }
+.unterreiter .zahl.gelb { background: #b45309; } .unterreiter .zahl.blau { background: var(--akzent); } .unterreiter .zahl.grau { background: var(--seite-grau); }
+@media (max-width: 900px) { .unterreiter { padding: 10px 12px 0; } .unterreiter button { min-height: 40px; } }
 /* Dunkel: weiße Schrift auf Knöpfen und Spaltenköpfen gut lesbar */
 [data-thema="dunkel"] .btn.haupt, [data-thema="dunkel"] .kopf .ikon.haupt, [data-thema="dunkel"] .spalte .kopfzeile:not(.gruen) { background: #2f6fe4; border-color: #2f6fe4; }
 [data-thema="dunkel"] .spalte .kopfzeile.gruen, [data-thema="dunkel"] .btn.fg-sicher { background: #047857; border-color: #047857; }

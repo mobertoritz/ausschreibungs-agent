@@ -341,14 +341,14 @@ function palette() {
 // ---------------------------------------------------------------------
 const TASTEN = [
   ["Strg + K", "Suche über alles und Befehle"], ["/", "Suche über alles"], ["Q", "Neue Aufgabe"], ["T", "Zeiterfassung starten / stoppen"],
-  ["N", "Neu … (Menü)"], ["Alt + 1 … 9", "Bereich wechseln (Übersicht bis Geld)"], ["G dann Ü/D/K/F/A/P/B/J/Z/E", "Gehe zu Übersicht, To-dos, Kalender, Anfragen, Aufträge, Pipeline, Büros, Projekte, Zeit, Geld"],
+  ["N", "Neu … (Menü)"], ["Alt + 1 … 9", "Bereich wechseln (Reihenfolge wie im Menü)"], ["G dann Ü/D/K/F/A/P/B/J/Z/E", "Gehe zu Übersicht, To-dos, Kalender, Anfragen, Ausschreibungen, Pipeline, Büros, Projekte, Zeit, Geld"],
   ["J / K", "Nächster / voriger Auftrag in der Liste"], ["Strg + Shift + L", "Hell / Dunkel"], ["Esc", "Fenster oder Detail schließen"], ["?", "Diese Übersicht"],
 ];
 function tastenHilfe() {
   dialog(`<h2>Tastenkürzel</h2><table class="tasten">${TASTEN.map(([k, t]) => `<tr><td>${k.split(" ").map((x) => /^(\+|…|dann|\/)$/.test(x) && x !== "/" ? x : `<kbd>${esc(x)}</kbd>`).join(" ")}</td><td>${esc(t)}</td></tr>`).join("")}</table>
     <div class="knoepfe"><button class="btn" id="zu">Schließen</button></div>`);
 }
-const ALLE_REITER = () => REITER.flatMap(([, l]) => l.map(([k]) => k));
+const ALLE_REITER = () => menueGruppen().flatMap(([, l]) => l.map((p) => p.k));
 const G_TASTEN = { f: "anfragen", "ü": "heute", u: "heute", h: "heute", d: "todos", k: "kalender", a: "auftraege", p: "pipeline", b: "bueros", z: "zeit", e: "geld", j: "projekte", w: "heizlast" };
 let gWartet = 0;
 document.addEventListener("keydown", (e) => {

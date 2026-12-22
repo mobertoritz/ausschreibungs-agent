@@ -286,14 +286,33 @@ function sortiert(liste) {
 // ---------------------------------------------------------------------
 //  Oberfläche
 // ---------------------------------------------------------------------
-// Navigation nach dem Arbeitsablauf (wie Büro-/CAFM-Programme): Start → Akquise → Projekte → Finanzen → Stammdaten.
+// REITER: alle Ansichten der App. Was davon wo im Menü steht, regelt MENUE darunter.
 // shk.js und karte.js hängen sich in „Akquise“ ein, kontakte.js legt „Stammdaten“ an.
 const REITER = [
   ["Start", [["heute", "Übersicht", "home"], ["todos", "To-dos", "check"], ["kalender", "Kalender", "kalender"]]],
-  ["Akquise", [["anfragen", "Anfragen", "brief"], ["auftraege", "Aufträge", "inbox"], ["pipeline", "Pipeline", "spalten"], ["bueros", "Büros", "gebaeude"]]],
+  ["Akquise", [["anfragen", "Anfragen", "brief"], ["auftraege", "Ausschreibungen", "inbox"], ["pipeline", "Pipeline", "spalten"], ["bueros", "Büros", "gebaeude"]]],
   ["Projekte", [["projekte", "Projekte", "ordner"], ["heizlast", "Heizlast", "flamme"], ["zeit", "Zeiterfassung", "uhr"], ["nachfassen", "Nachfassen", "nachfassen"]]],
   ["Finanzen", [["geld", "Geld", "euro"], ["kennzahlen", "Kennzahlen", "diagramm"]]],
 ];
+// Menü: 11 Einträge. Verwandte Ansichten teilen sich einen Eintrag und stehen dort oben als Umschalter:
+// [Gruppe, [[Name im Menü, [[Reiter, Name im Umschalter], …]], …]]
+const MENUE = [
+  ["Täglich", [["Übersicht", [["heute"]]], ["Freigaben", [["freigaben", "Freigaben"], ["nachfassen", "Nachfassen"]]], ["To-dos", [["todos"]]], ["Kalender", [["kalender"]]]]],
+  ["Arbeit", [["Projekte", [["projekte", "Projekte"], ["heizlast", "Heizlast"]]], ["Zeiterfassung", [["zeit"]]]]],
+  ["Neue Aufträge", [["Anfragen", [["anfragen"]]], ["Akquise", [["akquise", "Heute"], ["bueros", "Büros"], ["shk", "SHK-Partner"], ["karte", "Karte"]]], ["Ausschreibungen", [["auftraege", "Liste"], ["pipeline", "Pipeline"]]]]],
+  ["Büro", [["Kontakte", [["kontakte"]]], ["Geld", [["geld", "Geld"], ["kennzahlen", "Kennzahlen"]]]]],
+];
+// Menü mit den Symbolen aus REITER. Ein neuer Reiter, der in MENUE noch fehlt, erscheint unter „Weitere“ statt zu verschwinden.
+function menueGruppen() {
+  const da = new Map(REITER.flatMap(([, l]) => l.map((x) => [x[0], x])));
+  const g = MENUE.map(([name, l]) => [name, l.map(([t, u]) => ({ t, unter: u.filter(([k]) => da.has(k)) })).filter((p) => p.unter.length)
+    .map((p) => ({ ...p, k: p.unter[0][0], ic: da.get(p.unter[0][0])[2] }))]);
+  MENUE.forEach(([, l]) => l.forEach(([, u]) => u.forEach(([k]) => da.delete(k))));
+  if (da.size) g.push(["Weitere", [...da.values()].map(([k, t, ic]) => ({ t, k, ic, unter: [[k, t]] }))]);
+  return g.filter(([, l]) => l.length);
+}
+const menuePunkt = (r) => menueGruppen().flatMap(([, l]) => l).find((p) => p.unter.some(([k]) => k === r));
+
 // Handy: feste Leiste unten mit den vier häufigsten Reitern, alles andere unter „Mehr“
 const UNTEN = [["heute", "Übersicht", "home"], ["todos", "To-dos", "check"], ["projekte", "Projekte", "ordner"], ["heizlast", "Heizlast", "flamme"]];
 const REITER_NAME = Object.fromEntries(REITER.flatMap(([, l]) => l.map(([k, t]) => [k, t])));
@@ -309,9 +328,12 @@ function render() {
     : k === "freigaben" && typeof fgZahl === "function" && fgZahl() ? `<span class="zahl">${fgZahl()}</span>`
     : k === "auftraege" && S.treffer.some((d) => !d.gelesen && !ausgeblendet(d)) ? `<span class="zahl grau">${S.treffer.filter((d) => !d.gelesen && !ausgeblendet(d)).length}</span>` : "";
   const i = window.ICON || {};
+  const gruppen = menueGruppen(), punkt = menuePunkt(S.reiter);
+  // Zahl am Menüpunkt: die der ersten Ansicht, sonst die einer weiteren (damit nichts Offenes verborgen bleibt)
+  const zahlM = (p) => p.unter.map(([k]) => zahl(k)).find(Boolean) || "";
   $("#app").innerHTML = `
     <header class="kopf">
-      <h1>${esc(REITER_NAME[S.reiter] || "Auftragsmanager")}</h1>
+      <h1>${esc(punkt ? punkt.t : "Auftragsmanager")}</h1>
       <button id="suchen" class="suchknopf" title="Alles durchsuchen (Strg+K)">${i.suche || "🔍"}<span>Suchen oder Befehl …</span><kbd>Strg K</kbd></button>
       <span id="uhr-mini"></span>
       <button id="glocke" class="ikon" title="Erinnerungen">${i.glocke || "🔔"}<span class="zahl" hidden></span></button>
@@ -321,8 +343,8 @@ function render() {
     </header>
     <nav class="reiter">
       <div class="marke"><img src="/icon-192.png" alt=""><div><b>Auftragsmanager</b><small>Heizlast · BIM und CAD</small></div></div>
-      ${REITER.map(([g, l]) => `<div class="r-gruppe">${g}</div>` + l.map(([k, t, ic]) =>
-        `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${i[ic] || ""}<span class="r-text">${t}</span>${zahl(k)}</button>`).join("")).join("")}
+      ${gruppen.map(([g, l]) => `<div class="r-gruppe">${g}</div>` + l.map((p) =>
+        `<button data-r="${p.k}" class="${p.k === punkt?.k ? "an" : ""}">${i[p.ic] || ""}<span class="r-text">${esc(p.t)}</span>${zahlM(p)}</button>`).join("")).join("")}
       <div class="r-fuss">
         <button id="thema" title="Hell / Dunkel (Strg+Shift+L)">${i.mond || "◐"}<span class="r-text">Darstellung</span></button>
         <button id="tasten" title="Tastenkürzel (?)">${i.tastatur || "⌨"}<span class="r-text">Tastenkürzel</span></button>
@@ -330,8 +352,10 @@ function render() {
     </nav>
     <nav class="unten" aria-label="Hauptnavigation">
       ${UNTEN.map(([k, t, ic]) => `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${i[ic] || ""}<span>${t}</span>${zahl(k)}</button>`).join("")}
-      <button id="mehr-reiter" class="${UNTEN.some(([k]) => k === S.reiter) ? "" : "an"}">${i.mehrfach || "☰"}<span>${UNTEN.some(([k]) => k === S.reiter) ? "Mehr" : esc(REITER_NAME[S.reiter] || "Mehr")}</span>${REITER.some(([, l]) => l.some(([k]) => !UNTEN.some(([u]) => u === k) && zahl(k))) ? '<span class="punkt"></span>' : ""}</button>
+      <button id="mehr-reiter" class="${UNTEN.some(([k]) => k === S.reiter) ? "" : "an"}">${i.mehrfach || "☰"}<span>${UNTEN.some(([k]) => k === S.reiter) ? "Mehr" : esc(punkt ? punkt.t : "Mehr")}</span>${gruppen.some(([, l]) => l.some((p) => !UNTEN.some(([u]) => u === p.k) && zahlM(p))) ? '<span class="punkt"></span>' : ""}</button>
     </nav>
+    ${punkt && punkt.unter.length > 1 ? `<nav class="unterreiter" aria-label="${esc(punkt.t)}">${punkt.unter.map(([k, t]) =>
+      `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}"${S.reiter === k ? ' aria-current="page"' : ""}>${esc(t)}${k === punkt.k ? "" : zahl(k)}</button>`).join("")}</nav>` : ""}
     ${["heute", "todos", "geld", "kalender", "zeit", "anfragen", "projekte", "heizlast", "nachfassen", "kennzahlen", "kontakte", "freigaben"].includes(S.reiter) ? "" : `
     <div class="filter">
       <input type="search" id="suche" placeholder="Liste filtern …" value="${esc(S.suche)}">
@@ -344,8 +368,8 @@ function render() {
       ${S.umkreis && !S.heimat ? `<span class="klein">Für den Umkreis im Menü unter Einstellungen deine PLZ eintragen.</span>` : ""}
     </div>`}
     <main id="inhalt"></main>`;
-  document.querySelectorAll(".reiter button[data-r], .unten button[data-r]").forEach((b) => b.onclick = () => geheZu(b.dataset.r));
-  $("#mehr-reiter").onclick = () => mehrReiter(zahl);
+  document.querySelectorAll(".reiter button[data-r], .unten button[data-r], .unterreiter button").forEach((b) => b.onclick = () => geheZu(b.dataset.r));
+  $("#mehr-reiter").onclick = () => mehrReiter(zahlM);
   $("#holen").onclick = holen;
   $("#plus").onclick = (e) => (window.neuMenue ? neuMenue(e) : eigenerAuftrag());
   if (window.kopfBinden) kopfBinden();
@@ -358,13 +382,13 @@ function render() {
 }
 
 // Handy: alle Reiter nach Gruppen als Blatt von unten
-function mehrReiter(zahl) {
-  const i = window.ICON || {};
+function mehrReiter(zahlM) {
+  const i = window.ICON || {}, jetzt = menuePunkt(S.reiter)?.k;
   const hg = document.createElement("div");
   hg.className = "mehr-hg";
   hg.innerHTML = `<div class="mehr-blatt" role="dialog" aria-label="Alle Bereiche">
-    ${REITER.map(([g, l]) => `<div class="mehr-gruppe">${esc(g)}</div><div class="mehr-raster">${l.map(([k, t, ic]) =>
-      `<button data-r="${k}" class="${S.reiter === k ? "an" : ""}">${i[ic] || ""}<span>${esc(t)}</span>${zahl(k)}</button>`).join("")}</div>`).join("")}
+    ${menueGruppen().map(([g, l]) => `<div class="mehr-gruppe">${esc(g)}</div><div class="mehr-raster">${l.map((p) =>
+      `<button data-r="${p.k}" class="${p.k === jetzt ? "an" : ""}">${i[p.ic] || ""}<span>${esc(p.t)}</span>${zahlM(p)}</button>`).join("")}</div>`).join("")}
     <div class="mehr-raster mehr-fuss"><button data-x="thema">${i.mond || "◐"}<span>Hell / Dunkel</span></button><button data-x="menue">${i.mehr || "⋮"}<span>Menü</span></button></div>
   </div>`;
   document.body.appendChild(hg);

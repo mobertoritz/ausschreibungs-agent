@@ -641,7 +641,7 @@ async function shkCsv(datei) {
 
 // --- In die App einhängen (ohne app.js zu ändern) ---
 function shkBadge() {
-  const k = document.querySelector('.reiter button[data-r="shk"]');
+  const k = document.querySelector('.unterreiter button[data-r="shk"]');
   if (!k) return;
   const alt = k.querySelector(".zahl"); if (alt) alt.remove();
   const n = shkWvZahl();
