@@ -64,6 +64,21 @@ Ab jetzt läuft er automatisch Mo–Fr gegen 6 Uhr (Sommer 7 Uhr; GitHub startet
 
 ---
 
+## Woher die Treffer kommen
+
+| Quelle | Was | Bereich |
+|---|---|---|
+| TED und oeffentlichevergabe.de | Wer hat gerade einen Planungsauftrag gewonnen? | Heizlast, BIM und CAD, Entwässerung |
+| TED und oeffentlichevergabe.de, zweiter Weg | Heizungsbauer mit neuem Auftrag (Heizlast), Generalunternehmer mit neuem Auftrag (BIM und CAD) | Heizlast, BIM und CAD |
+| Vergabeplattform Berlin | Vergebene Aufträge des Landes, auch kleine, mit Firmenname | alle |
+| Jobbörse der Arbeitsagentur | Büros, die gerade Leute suchen | alle |
+
+Jeder Treffer trägt `quelle` und `bereich` (`heizlast` = heizlast-profi.de, `bim` = bimundcad.de).
+Welche Quellen laufen, steht in `.github/workflows/agent.yml` bei `QUELLEN`.
+**Einmal weiter zurück suchen:** Run workflow → Modus **nachladen**, Feld **tage** z. B. `30`. Dann stehen auch ältere Treffer in der App, ohne Mail.
+
+---
+
 ## KI-Vorsortierung einrichten (einmalig, ca. 5 Minuten)
 
 Die KI liest jeden Treffer und schreibt dazu: **Note 1–5** (5 = passt genau), **Fachgebiet** (BIM, Heizlast/TGA, Entwässerung oder keins) und **einen Satz, warum**. Bei guten Treffern schlägt sie außerdem einen persönlichen **ersten Satz für dein Anschreiben** vor. Sie verschickt nie etwas: Du prüfst und sendest selbst.

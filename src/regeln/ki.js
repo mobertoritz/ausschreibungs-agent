@@ -28,6 +28,8 @@ export const KI = {
   // Das passt gut (hohe Note)
   passt: [
     "Planungsbüros (TGA, HLS, Architektur, Ingenieurbüro), die einen Auftrag gewonnen haben, in dem Heizlast, TGA, Entwässerung eines Gebäudes oder BIM-Modellierung/-Daten vorkommt: Sie brauchen oft einen Zuarbeiter.",
+    "Heizungsbauer (SHK-Betriebe), die einen Heizungs- oder Wärmepumpen-Auftrag für ein Gebäude gewonnen haben: Sie brauchen oft Heizlastberechnung und hydraulischen Abgleich (fachgebiet heizlast).",
+    "Generalunternehmer, die ein Gebäude schlüsselfertig planen und bauen: Sie geben TGA-Planung, Modelle und Bestandsunterlagen oft nach außen (fachgebiet bim).",
     "Hochbau-Projekte: Wohnungsbau, Schulen, Kitas, Verwaltung, Sanierung von Gebäuden.",
     "Stellenanzeigen von Planungsbüros oder Generalunternehmern, die technische Zeichner, TGA-Planer, BIM-Modellierer oder Systemplaner suchen: Wer Personal sucht, hat Arbeit für einen Freiberufler.",
     "Auftraggeber oder Büro in NRW ist ein Plus, aber kein Muss (Arbeit geht auch remote).",
@@ -35,7 +37,7 @@ export const KI = {
 
   // Das passt nicht (niedrige Note)
   passtNicht: [
-    "Reine Bau-, Liefer- oder Montageleistungen (Bauunternehmen, Handwerk, Material, Wartung, Reinigung).",
+    "Reine Bau-, Liefer- oder Montageleistungen (andere Handwerke, Tiefbau, Material, Wartung, Reinigung), außer Heizungsbauer und Generalunternehmer wie oben beschrieben.",
     "Tiefbau und Siedlungswasserwirtschaft: Kanalnetz, Regenüberlaufbecken (RÜB), Kläranlage, Straßenentwässerung, Generalentwässerungsplan einer Gemeinde. Das ist keine Grundstücksentwässerung.",
     "BIM-Management, BIM-Gesamtkoordination oder Projektsteuerung als Hauptleistung (Mo will diese Rolle nicht übernehmen; Datenarbeit für so ein Projekt passt aber).",
     "Gutachten, Vermessung, Tragwerksplanung, Brandschutz, Elektro-/Fernmeldetechnik ohne Bezug zu Mos Leistungen.",

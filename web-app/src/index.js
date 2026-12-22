@@ -7,6 +7,7 @@
 // =====================================================================
 
 import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
+import { buerosUebernehmen } from "./shk-osm.js";
 import { trefferAufdecken, mailsBehalten } from "./treffer-geheim.js";
 import { SHK_SCHEMA, shkApi } from "./shk.js";
 import { connect } from "cloudflare:sockets";
@@ -82,7 +83,7 @@ const SCHEMA = [
 let schemaFertig = false;
 
 const BUERO_FELDER = ["name", "ansprechpartner", "mail", "telefon", "web", "strasse", "ort", "leistung", "bezug",
-  "quelle", "quelle_url", "status", "angeschrieben", "wiedervorlage", "notiz"];
+  "quelle", "quelle_url", "status", "angeschrieben", "wiedervorlage", "notiz", "bereich"];
 const AUFGABE_FELDER = ["titel", "notiz", "projekt", "faellig", "prioritaet", "wiederholung", "erledigt", "erledigt_am",
   "bezug", "reihenfolge"];
 const BUCHUNG_FELDER = ["art", "bereich", "datum", "bezahlt_am", "nummer", "partner", "beschreibung", "kategorie",
@@ -144,6 +145,7 @@ async function schema(env) {
   // Nachträglich ergänzte Spalten (bei bestehender Datenbank); Fehler = Spalte gibt es schon
   for (const sql of ["ALTER TABLE buchungen ADD COLUMN aufteilung TEXT DEFAULT ''",
     "ALTER TABLE anfragen ADD COLUMN freigabe_code TEXT DEFAULT ''",
+    "ALTER TABLE bueros ADD COLUMN bereich TEXT DEFAULT ''",
     "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'", ...AGENT_SPALTEN, ...ABLAUF_SPALTEN, ...DSGVO_SPALTEN]) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* schon vorhanden */ }
   }
@@ -276,6 +278,9 @@ async function api(request, env, url) {
       env.DB.prepare("DELETE FROM bearbeitung WHERE id=?").bind(id),
     ]);
     return json({ ok: true });
+  }
+  if (pfad === "/bueros/osm" && m === "POST") {
+    try { return json(await buerosUebernehmen(env, body || {}, bueroListe, bueroId)); } catch (e) { return json({ ok: false, fehler: e.message }); }
   }
   if (pfad === "/bueros" && m === "POST") return json(await bueroListe(env, body.bueros || []));
   if ((r = pfad.match(/^\/buero\/(.+)$/))) {
@@ -574,6 +579,7 @@ async function trefferHolen(env) {
     const namen = t.gewinner.split(";").map((n) => n.trim()).filter(Boolean);
     for (const name of namen) bueros.push({
       name, mail: namen.length === 1 ? t.mailGewinner || "" : "", leistung: fach[t.fachgebiet] || "",
+      bereich: t.bereich || (t.fachgebiet === "heizlast" ? "heizlast" : "bim"),
       // Anschrift aus der Bekanntmachung (nur bei genau einem Gewinner), dann geht der Brief sofort
       ...(namen.length === 1 ? { strasse: t.gewinnerStrasse || "", ort: t.gewinnerOrt || "", telefon: t.gewinnerTel || "", web: t.gewinnerWeb || "" } : {}),
       // Kein Anlass-Satz zum gewonnenen Los: Mo ruft an und fragt allgemein (Los steht nur als Info in „herkunft“)

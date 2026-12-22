@@ -24,6 +24,8 @@ Status: Neu, Interessant, Angefragt, Angebot abgegeben, Gewonnen, In Arbeit, Abg
 - `PUT /api/bearbeitung/{id urlencoded}` `{status?, notiz?, grund?, wiedervorlage?, gelesen? (0/1), auftragswert?, verlauf_eintrag?}` → `{ok, verlauf?}`
 - `POST /api/eigen` `{titel, auftraggeber, ort, frist, link, beschreibung, fachgebiet}` → `{ok, id}`; `DELETE /api/eigen/{id}`
 - `POST /api/treffer/holen` → `{ok, neu, gesamt}` (holt daten/treffer.json, legt Gewinner als Büros an; läuft auch automatisch Mo–Fr 6:30 UTC)
+- `POST /api/bueros/osm` `{"lat","lon","km","max"}` → `{ok, gefunden, neu, schon_da, tga, mit_telefon, bis_km}` (Ingenieur- und Architekturbüros aus OpenStreetMap, TGA-Büros zuerst; `ok:false` + `fehler`, wenn der Server nicht antwortet)
+- Feld `bereich` an Treffern und Büros: `heizlast` (heizlast-profi.de) oder `bim` (bimundcad.de, auch Entwässerung)
 - `POST /api/bueros` `{"bueros":[{name, …}]}` → `{ok, neu, gesamt}` (anlegen/ergänzen; leere Felder überschreiben nichts)
 - `PUT /api/buero/{id}` `{felder…, verlauf_eintrag?}`; `DELETE /api/buero/{id}`
 - `PUT /api/einstellungen` `{schluessel: wert}`

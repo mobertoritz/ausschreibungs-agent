@@ -12,6 +12,10 @@ on:
         type: choice
         options: [vorschau, senden, nachladen]
         default: vorschau
+      tage:
+        description: "so viele Tage zurück suchen (leer = normal, höchstens 60); sinnvoll mit nachladen, wenn eine Quelle neu ist"
+        type: string
+        default: ""
 
 permissions:
   contents: write   # damit die Liste "schon gemeldet" gespeichert werden kann
@@ -42,13 +46,15 @@ jobs:
           # Gleicher Wert auch im Cloudflare-Worker „auftragsmanager“ eintragen. Ohne: Mails bleiben ganz draußen.
           TREFFER_SCHLUESSEL: ${{ secrets.TREFFER_SCHLUESSEL }}
           MAIL_VON: "Ausschreibungs-Agent <onboarding@resend.dev>"
-          # Quellen: ted, oev (oeffentlichevergabe.de), jobs (Jobbörse), bund (nur offene Ausschreibungen)
-          QUELLEN: "ted,oev,jobs"
+          # Quellen: ted, oev (oeffentlichevergabe.de), jobs (Jobbörse), bund (nur offene Ausschreibungen),
+          # berlin (vergebene Aufträge des Landes Berlin, auch kleine)
+          QUELLEN: "ted,oev,jobs,berlin"
           # Fachgebiete: bim, heizlast, entwaesserung (alle in einer Mail;
           # MAIL_EINZELN: "ja" = eine Mail pro Fachgebiet)
           PROFILE: "bim,heizlast,entwaesserung"
           # "nein" = keine Mail an Tagen ohne Treffer
           LEERE_MAIL: "ja"
+          TAGE: ${{ inputs.tage }}
         run: node scripts/run.mjs ${{ inputs.modus || 'senden' }}
 
       - name: Vorschau zum Herunterladen bereitstellen
