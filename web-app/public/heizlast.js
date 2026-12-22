@@ -221,6 +221,8 @@ async function hlAgentBox() {
     ${ag.phase === "unterlagen_fehlen" && (ag.fehlt || []).length ? `<div class="hl-warn">Fehlt noch: ${esc(ag.fehlt.join(" · "))}<br><span class="meta">${(ag.annahmen || []).length ? "Keine neue Rückfrage: bitte selbst entscheiden (Räume von Hand anlegen oder Kunden anrufen)." : `Die Rückfrage liegt als Entwurf unter <a href="#" id="ag-zu-anfragen">Anfragen</a>.`}</span></div>` : ""}
     ${ag.phase === "bereit" && !HL.ki ? `<div class="hl-warn">Alles da. Keine Bilderkennung bereit: Räume von Hand anlegen.</div>` : ""}
     ${ag.warnung ? `<div class="hl-warn">${esc(ag.warnung)}</div>` : ""}
+    ${ag.neu && ag.phase === "ergebnis_pruefen" ? `<div class="hl-warn">${esc(ag.neu.text)}</div>` : ""}
+    ${ag.lesefehler && ag.phase === "bereit" ? `<div class="hl-warn">${esc(ag.lesefehler)}</div>` : ""}
     ${ag.phase === "ergebnis_pruefen" ? `<div class="hl-warn">Bitte Räume, θ_e und U-Werte prüfen. Danach oben „📤 Ergebnis senden“. Ohne deinen Klick geht nichts raus.</div>` : ""}
     <div class="hl-agent-spalten">
       <div><div class="meta"><b>Mails</b></div>${a.mails.map((m) => `<div class="hl-agent-zeile">${esc(String(m.eingang).slice(0, 10))} · ${esc(m.betreff)} <span class="chip">${esc(m.status)}</span></div>`).join("") || `<div class="meta">–</div>`}</div>
@@ -352,7 +354,7 @@ async function hlGeliefert(an) {
 }
 
 async function hlAgentEinstellungen() {
-  const [r, kl, wb] = await Promise.all([api("/agent"), api("/kundenlink").catch(() => ({ aktiv: true })), api("/wochenbericht").catch(() => ({ aktiv: true }))]);
+  const [r, kl, wb] = await Promise.all([api("/agent"), api("/kundenlink").catch(() => ({ aktiv: false })), api("/wochenbericht").catch(() => ({ aktiv: true }))]);
   const e = r.einstellungen;
   const haken = (id, an, text, hilfe) => `<label class="hl-haken"><input type="checkbox" id="${id}" ${an ? "checked" : ""}> ${text}</label>${hilfe ? `<div class="meta" style="margin:-2px 0 8px 24px">${hilfe}</div>` : ""}`;
   dialog(`<h2>Projekt-Agent (heizlast-profi.de)</h2>
@@ -363,8 +365,8 @@ async function hlAgentEinstellungen() {
     ${haken("ae-ki", e.ki_auslesen, `Pläne automatisch auslesen und rechnen, sobald alles da ist (${esc((r.ki && r.ki.name) || "KI")})`, r.ki && r.ki.art === "frei" ? "Kostenloses Modell: liest nur Bilder und eingescannte PDFs. CAD-PDFs bitte im Projekt mit „Mit KI auslesen“ starten, dann wandelt der Browser sie um." : r.ki_bereit ? "" : "Keine Bilderkennung bereit, bis dahin passiert hier nichts.")}
     <div class="feld"><label>Höchstens automatische Auslesungen pro Tag (Claude ca. 10–40 Cent je Plan, kostenloses Modell verbraucht Tageskontingent)</label><input id="ae-max" inputmode="numeric" value="${esc(e.claude_max_tag)}"></div>
     ${haken("ae-mo", e.mo_benachrichtigen, "Mir eine Mail schicken, wenn ein Ergebnis zur Prüfung bereitliegt", "Geht an die Freigabe-Adresse aus Anfragen → Regeln.")}
-    ${haken("ae-link", kl.aktiv, "Persönlichen Kunden-Link in Rückfragen und Angebote schreiben", "Rückfrage: der Kunde lädt Pläne und Fotos selbst hoch (auch vom Handy), der Agent prüft sofort neu. Angebot: der Kunde kann mit einem Klick beauftragen. Der Link steht nur im Entwurf, gesendet wird weiter nur auf deinen Klick.")}
-    <div class="feld" style="margin-left:24px"><label>Hinweis über dem Knopf „Zahlungspflichtig beauftragen“ (z. B. Link zu AGB und Widerrufsbelehrung)</label><textarea id="ae-hinweis" rows="2">${esc(kl.hinweis || "")}</textarea></div>
+    ${haken("ae-link", kl.aktiv, "Persönlichen Kunden-Link in Rückfragen und Angebote schreiben", "Rückfrage: der Kunde lädt Pläne und Fotos selbst hoch (auch vom Handy), der Agent prüft sofort neu. Angebot: der Kunde kann es ansehen und dir seinen Wunsch schicken, du bestätigst. Ausgeschaltet läuft alles nur per E-Mail. Der Link steht nur im Entwurf, gesendet wird weiter nur auf deinen Klick.")}
+    <div class="feld" style="margin-left:24px"><label>Hinweis auf der Kundenseite (freiwillig)</label><textarea id="ae-hinweis" rows="2">${esc(kl.hinweis || "")}</textarea></div>
     ${haken("ae-woche", wb.aktiv, "Montags früh einen Wochenüberblick an mich mailen", "Was wartet auf dich, was auf Kunden, was ist offen beim Geld. <a href='#' id='ae-wb-vorschau'>Vorschau ansehen</a>")}
     <div class="knoepfe"><button class="btn haupt" id="ae-ok">Speichern</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
     $("#ae-wb-vorschau", hg).onclick = (ev) => { ev.preventDefault(); dialog(`<h2>${esc(wb.betreff || "Wochenüberblick")}</h2><pre style="white-space:pre-wrap;font:inherit">${esc(wb.text || "")}</pre><div class="knoepfe"><button class="btn" id="wb-jetzt">Jetzt an mich senden</button><button class="btn" id="zu">Schließen</button></div>`, (h2) => {
@@ -1030,10 +1032,10 @@ async function hlBericht() {
   zeigeDruck(html, {});
 }
 
-// Kunden-Link anzeigen und kopieren (art: "heizlast" = Unterlagen hochladen, "vorgang" = Angebot online beauftragen)
+// Kunden-Link anzeigen und kopieren (art: "heizlast" = Unterlagen hochladen, "vorgang" = Angebot ansehen und Wunsch schicken)
 async function kundenLinkZeigen(art, id) {
   const l = await api(`/kundenlink/${art}/${encodeURIComponent(id)}`);
-  const was = art === "vorgang" ? "Der Kunde sieht das Angebot, lädt das PDF und beauftragt mit einem Klick. Bei Heizlast kann er danach gleich die Pläne hochladen."
+  const was = art === "vorgang" ? "Der Kunde sieht das Angebot, lädt das PDF und schickt dir seinen Wunsch. Verbindlich wird es erst, wenn du bestätigst. Bei Heizlast kann er danach die Pläne hochladen."
     : "Der Kunde sieht, was noch fehlt, und lädt Pläne und Fotos selbst hoch (auch vom Handy). Danach prüft der Agent sofort neu und du bekommst ein To-do.";
   dialog(`<h2>🔗 Kunden-Link</h2><p class="meta">${was}</p>
     <div class="feld"><input id="kl-url" readonly value="${esc(l.url)}" onclick="this.select()"></div>

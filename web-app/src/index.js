@@ -189,7 +189,7 @@ async function api(request, env, url) {
   { const r = pfad.match(/^\/kundenlink\/(heizlast|vorgang)\/([^/]+)$/); if (r && m === "GET") return json(await linkFuer(env, r[1], decodeURIComponent(r[2]))); }
   if (pfad === "/kundenlink" && m === "GET") return json(await kundenlinkEinst(env));
   if (pfad === "/kundenlink" && m === "PUT") {
-    if ("aktiv" in body) await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('kundenlink_aus', ?)").bind(body.aktiv ? "0" : "1").run();
+    if ("aktiv" in body) await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('kundenlink_an', ?)").bind(body.aktiv ? "1" : "0").run();
     if ("hinweis" in body) await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('kundenlink_hinweis', ?)").bind(String(body.hinweis || "").slice(0, 2000)).run();
     return json(await kundenlinkEinst(env));
   }

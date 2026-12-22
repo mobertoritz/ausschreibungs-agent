@@ -133,6 +133,29 @@ export async function projektAusAnfrageAnlegen(env, a) {
   return id;
 }
 
+// Kunde hat abgesagt: Heizlast-Projekt ins Archiv. Der alte Stand bleibt gemerkt, falls er es sich anders überlegt.
+export async function heizlastArchivieren(env, pid, grund) {
+  const p = await env.DB.prepare("SELECT status, daten FROM heizlast_projekte WHERE id=?").bind(pid).first();
+  if (!p || ["Archiv", "Geliefert", "Abgeschlossen"].includes(p.status)) return false;
+  const d = js(p.daten, {});
+  d.agent = d.agent || { phase: "unterlagen_fehlen", fehlt: [], log: [] };
+  d.agent.vor_archiv = p.status;
+  (d.agent.log = d.agent.log || []).push([zeitDE(), `${grund}: ins Archiv gelegt`]);
+  await env.DB.prepare("UPDATE heizlast_projekte SET status='Archiv', daten=?, geaendert=? WHERE id=?").bind(JSON.stringify(d), jetzt(), pid).run();
+  return true;
+}
+// Nur Projekte zurückholen, die durch eine Absage im Archiv gelandet sind
+export async function heizlastZurueckholen(env, pid, grund) {
+  const p = await env.DB.prepare("SELECT status, daten FROM heizlast_projekte WHERE id=?").bind(pid).first();
+  const d = js(p && p.daten, {});
+  if (!p || p.status !== "Archiv" || !d.agent || !d.agent.vor_archiv) return false;
+  const status = d.agent.vor_archiv;
+  delete d.agent.vor_archiv;
+  (d.agent.log = d.agent.log || []).push([zeitDE(), `${grund}: wieder geöffnet`]);
+  await env.DB.prepare("UPDATE heizlast_projekte SET status=?, daten=?, geaendert=? WHERE id=?").bind(status, JSON.stringify(d), jetzt(), pid).run();
+  return true;
+}
+
 // Knopf „Heizlast-Projekt anlegen“ in der Anfrage. Gibt es schon eins, wird es zurückgegeben.
 // Gibt es zur Anfrage schon ein Angebot (Vorgang), wird das Heizlast-Projekt gleich damit verknüpft.
 export async function heizlastAusAnfrage(env, anfrageId) {

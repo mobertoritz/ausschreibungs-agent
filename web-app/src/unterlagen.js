@@ -6,6 +6,7 @@
 //  Höchstens MAX_ERINNERUNGEN Mal, mit PAUSE_TAGE Abstand. Gesendet wird NUR auf Mos Klick.
 // =====================================================================
 import { regelnLaden, signaturText } from "./anfragen.js";
+import { anliegenErkennen } from "./anliegen.js";
 import { uploadAbsatz } from "./kundenlink.js";
 
 export const ERINNERN_TAGE = 4;
@@ -56,11 +57,14 @@ export async function unterlagenOffen(env, jetzt = new Date().toISOString()) {
     const antwort = await env.DB.prepare(`SELECT 1 FROM anfragen WHERE (lower(von_mail)=? OR (COALESCE(projekt_id,'')<>'' AND projekt_id=?)) AND eingang>? AND id<>?
         AND quelle<>'agent' AND status<>'Aussortiert' LIMIT 1`).bind(mail, a.projekt_id || "-", a.gesendet_am, a.id).first();
     if (antwort) continue;
+    // Wer abgesagt hat, stornieren will oder seine Daten gelöscht haben möchte, bekommt keine Erinnerung
+    if (anliegenErkennen(a.text).some((x) => ["absage", "storno", "loeschen"].includes(x))) continue;
     const v = await env.DB.prepare("SELECT status FROM vorgaenge WHERE anfrage_id=? ORDER BY geaendert DESC LIMIT 1").bind(a.id).first().catch(() => null);
     if (v && ["Abgelehnt", "Rechnung gestellt", "Bezahlt"].includes(v.status)) continue;
     let daten = null;
     if (a.projekt_id) {
-      const p = await env.DB.prepare("SELECT daten FROM heizlast_projekte WHERE id=?").bind(a.projekt_id).first().catch(() => null);
+      const p = await env.DB.prepare("SELECT daten, status FROM heizlast_projekte WHERE id=?").bind(a.projekt_id).first().catch(() => null);
+      if (p && ["Archiv", "Geliefert", "Abgeschlossen"].includes(p.status)) continue;
       daten = js(p && p.daten, {});
     }
     const fehlt = fehltAus(a, daten);
