@@ -22,7 +22,7 @@ import { wochenberichtSenden, wochenberichtFaellig } from "./wochenbericht.js";
 import { bezahlteHeizlastAbschliessen } from "./verknuepfung.js";
 import { E_RECHNUNG_SCHEMA, eRechnungApi } from "./e-rechnung.js";
 import { BELEG_SCHEMA, belegeApi } from "./belege.js";
-import { datenschutzApi } from "./datenschutz.js";
+import { DSGVO_SPALTEN, datenschutzApi } from "./datenschutz.js";
 import { gobdApi } from "./gobd.js";
 import { IFC_SCHEMA, ifcApi } from "./ifc.js";
 import { grundinfosApi } from "./grundinfos.js";
@@ -144,7 +144,7 @@ async function schema(env) {
   // Nachträglich ergänzte Spalten (bei bestehender Datenbank); Fehler = Spalte gibt es schon
   for (const sql of ["ALTER TABLE buchungen ADD COLUMN aufteilung TEXT DEFAULT ''",
     "ALTER TABLE anfragen ADD COLUMN freigabe_code TEXT DEFAULT ''",
-    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'", ...AGENT_SPALTEN, ...ABLAUF_SPALTEN]) {
+    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'", ...AGENT_SPALTEN, ...ABLAUF_SPALTEN, ...DSGVO_SPALTEN]) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* schon vorhanden */ }
   }
   schemaFertig = true;

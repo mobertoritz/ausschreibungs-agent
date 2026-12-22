@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { d1, BUCHUNGEN, EINSTELLUNGEN } from "./hilfe/d1.mjs";
-import { datenschutzApi, fristAbgelaufen } from "../src/datenschutz.js";
+import { DSGVO_SPALTEN, datenschutzApi, fristAbgelaufen } from "../src/datenschutz.js";
+import { HEIZLAST_SCHEMA } from "../src/heizlast/api.js";
+import { VERKNUEPFUNG_SPALTEN } from "../src/verknuepfung.js";
 import { VORGANG_SCHEMA } from "../src/vorgaenge.js";
 import { gobdDaten, gobdHtml } from "../src/gobd.js";
 import { BELEG_SCHEMA } from "../src/belege.js";
@@ -12,9 +14,8 @@ const SCHEMA = [EINSTELLUNGEN, BUCHUNGEN, VORGANG_SCHEMA, BELEG_SCHEMA, E_RECHNU
   `CREATE TABLE anfragen (id TEXT PRIMARY KEY, von_mail TEXT DEFAULT '', von_name TEXT DEFAULT '', betreff TEXT DEFAULT '', text TEXT DEFAULT '',
     eingang TEXT DEFAULT '', angelegt TEXT, notiz TEXT DEFAULT '')`,
   `CREATE TABLE agent_anhaenge (id TEXT PRIMARY KEY, anfrage_id TEXT DEFAULT '', projekt_id TEXT DEFAULT '')`,
-  `CREATE TABLE heizlast_projekte (id TEXT PRIMARY KEY, name TEXT DEFAULT '', kunde TEXT DEFAULT '', adresse TEXT DEFAULT '', anfrage_id TEXT DEFAULT '', vorgang_id TEXT DEFAULT '', angelegt TEXT)`,
-  `CREATE TABLE heizlast_dateien (id TEXT PRIMARY KEY, projekt_id TEXT, name TEXT, typ TEXT, groesse INTEGER, angelegt TEXT)`,
-  `CREATE TABLE heizlast_teile (datei_id TEXT, nr INTEGER, daten TEXT)`,
+  // echter Aufbau wie in der App, damit fehlende Spalten hier auffallen
+  ...HEIZLAST_SCHEMA, ...VERKNUEPFUNG_SPALTEN, ...DSGVO_SPALTEN,
   `CREATE TABLE drive_ordner (projekt_id TEXT PRIMARY KEY, url TEXT DEFAULT '')`,
   `CREATE TABLE kunden_links (schluessel TEXT PRIMARY KEY, art TEXT, ziel_id TEXT)`,
   `CREATE TABLE bueros (id TEXT PRIMARY KEY, name TEXT, ansprechpartner TEXT DEFAULT '', mail TEXT DEFAULT '', notiz TEXT DEFAULT '', angelegt TEXT)`];
@@ -87,6 +88,24 @@ test("Löschen: Anfrage, Heizlast mit Dateien und Links weg, Rechnung gesperrt, 
   // Zweimal sperren hängt den Vermerk nicht doppelt an
   await api("/dsgvo/loeschen", "POST", { auswahl: [{ tabelle: "buchungen", id: "b1" }], bestaetigt: true });
   assert.equal((await n("SELECT notiz FROM buchungen WHERE id='b1'")).match(/DSGVO gesperrt/g).length, 1);
+});
+
+test("Heizlast-Projekt mit Rechnung: wird gesperrt statt gelöscht, Dateien bleiben, Vermerk nur einmal", async () => {
+  const { env, api } = await aufbau();
+  await env.DB.prepare("UPDATE heizlast_projekte SET vorgang_id='v1' WHERE id='h1'").run();
+  const heizlast = async () => (await api("/dsgvo/suche?q=Anna%20Muster", "GET")).treffer.find((x) => x.tabelle === "heizlast_projekte");
+  const vorher = await heizlast();
+  assert.equal(vorher.aktion, "sperren"); assert.equal(vorher.gesperrt, false);
+  for (let i = 0; i < 2; i++) {
+    const r = await api("/dsgvo/loeschen", "POST", { auswahl: [{ tabelle: "heizlast_projekte", id: "h1" }], bestaetigt: true });
+    assert.equal(r.gesperrt, 1); assert.equal(r.geloescht, 0);
+  }
+  assert.equal((await heizlast()).gesperrt, true);
+  const h = await env.DB.prepare("SELECT kunde, notiz FROM heizlast_projekte WHERE id='h1'").first();
+  assert.equal(h.kunde, "Anna Muster");
+  assert.equal(h.notiz.match(/DSGVO gesperrt/g).length, 1);
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM heizlast_dateien").first()).n, 1);
+  assert.equal((await api("/dsgvo/protokoll", "GET")).protokoll[0].gesperrt, 1);
 });
 
 test("Speicherfrist: nur alte Anfragen ohne Auftrag", async () => {

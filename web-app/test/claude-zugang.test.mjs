@@ -9,6 +9,7 @@ import { AGENT_SCHEMA, AGENT_SPALTEN } from "../src/agent.js";
 import { HEIZLAST_SCHEMA } from "../src/heizlast/api.js";
 import { VORGANG_SCHEMA } from "../src/vorgaenge.js";
 import { VERKNUEPFUNG_SPALTEN } from "../src/verknuepfung.js";
+import { DSGVO_SPALTEN } from "../src/datenschutz.js";
 import { SHK_SCHEMA } from "../src/shk.js";
 import { OHNE } from "../src/sicherung.js";
 import { CLAUDE_SCHEMA, RUECKADRESSEN, WERKZEUGE, claudeZugang, claudeZugangApi, istClaudePfad } from "../src/claude-zugang.js";
@@ -21,7 +22,7 @@ const vor = (tage) => new Date(Date.now() - tage * 864e5).toISOString();
 
 function umgebung() {
   const env = d1(BASIS);
-  for (const s of [...AGENT_SPALTEN, ...VERKNUEPFUNG_SPALTEN]) env.roh.exec(s);
+  for (const s of [...AGENT_SPALTEN, ...VERKNUEPFUNG_SPALTEN, ...DSGVO_SPALTEN]) env.roh.exec(s);
   env.APP_PASSWORT = "test-passwort";
   const ein = (t, o) => { const k = Object.keys(o); env.roh.prepare(`INSERT INTO ${t} (${k}) VALUES (${k.map(() => "?")})`).run(...k.map((x) => (typeof o[x] === "object" ? JSON.stringify(o[x]) : o[x]))); };
   ein("anfragen", { id: "a1", von_mail: "erika@example.org", von_name: "Erika Probst", betreff: "Heizlast EFH", text: "Hallo, mein Haus hat Baujahr 1965.", status: "Gesendet",
@@ -32,6 +33,7 @@ function umgebung() {
   ein("vorgaenge", { id: "v|3", titel: "Dachausbau", status: "Angebot in Arbeit", kunde: { name: "Greta Beispiel", mail: "greta@example.org" }, angebot: { nummer: "AN-2026-008", positionen: [] }, geaendert: vor(2) });
   ein("vorgaenge", { id: "v|4", titel: "Altfall", status: "Bezahlt", anfrage_id: "a9", kunde: { name: "Gustav Sperrmann", mail: "g@example.org", gesperrt: "2026-12-01" }, notiz: "DSGVO gesperrt 2026-12-01.", geaendert: vor(9) });
   ein("heizlast_projekte", { id: "h9", name: "Sperrmann", kunde: "Gustav Sperrmann", vorgang_id: "v|4", daten: {}, geaendert: vor(9) });
+  ein("heizlast_projekte", { id: "h10", name: "Sperrmann Umbau", kunde: "Gustav Sperrmann", daten: {}, notiz: "DSGVO gesperrt 2026-12-01", geaendert: vor(9) });
   ein("einstellungen", { schluessel: "google_hook_token", wert: "geheimer-schluessel" });
   return { env, ein };
 }

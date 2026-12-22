@@ -10,6 +10,8 @@
 import { NutzerFehler } from "./fehler.js";
 
 export const FRIST_JAHRE = 3;
+// Heizlast-Projekte hatten keine Notiz-Spalte: ohne sie scheitert das Sperren (Vermerk „DSGVO gesperrt“)
+export const DSGVO_SPALTEN = ["ALTER TABLE heizlast_projekte ADD COLUMN notiz TEXT DEFAULT ''"];
 const jetzt = () => new Date().toISOString();
 const js = (t, e) => { try { const v = JSON.parse(t || ""); return v == null ? e : v; } catch (x) { return e; } };
 
