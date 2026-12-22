@@ -108,6 +108,48 @@ test("Heizlast-Projekt mit Rechnung: wird gesperrt statt gelöscht, Dateien blei
   assert.equal((await api("/dsgvo/protokoll", "GET")).protokoll[0].gesperrt, 1);
 });
 
+// Aufbau der Rechnung je Fall wie in src/vorgaenge.js (abschlagSchreiben, stornoSchreiben, abschlagStornieren)
+const abschlag = { abschlag: 1, nummer: "RE-2026-001", festgeschrieben: "2026-11-10" };
+const storno = { nummer: "RE-2026-002", storno_von: "RE-2026-001", festgeschrieben: "2026-11-12" };
+const FAELLE = {
+  "nur Abschlagsrechnung": [{ abschlaege: [abschlag] }, "sperren"],
+  "Abschlagsrechnung storniert": [{ abschlaege: [{ ...abschlag, storno }] }, "sperren"],
+  "Rechnung storniert, neuer Entwurf": [{ positionen: [{ text: "x", preis: 1 }], frueher: [{ nummer: "RE-2026-001", festgeschrieben: "2026-11-10", storno }] }, "sperren"],
+  "Schlussrechnung nach Abschlag": [{ nummer: "RE-2026-003", festgeschrieben: "2026-11-20", abschlaege: [abschlag] }, "sperren"],
+  "Schlussrechnung storniert, Abschlag bleibt": [{ abschlaege: [abschlag], frueher: [{ nummer: "RE-2026-003", festgeschrieben: "2026-11-20", storno }] }, "sperren"],
+  "nur Entwurf ohne Nummer": [{ positionen: [{ text: "x", preis: 1 }], frueher: [], abschlaege: [] }, "loeschen"],
+};
+// Wie der Auftrag mit Anfrage und Heizlast-Projekt verbunden sein kann: [vorgaenge.anfrage_id, heizlast_projekte.vorgang_id]
+const WEGE = { "direkt und über die Anfrage": ["a1", "v1"], "nur über dieselbe Anfrage": ["a1", ""], "nur über das Heizlast-Projekt": ["", "v1"] };
+for (const [fall, [rechnung, aktion]] of Object.entries(FAELLE)) {
+  test(`Aufbewahrung: ${fall} → ${aktion}`, async () => {
+    for (const [weg, [anfrage, vorgang]] of Object.entries(WEGE)) {
+      const { env, api } = await aufbau();
+      await env.DB.prepare("UPDATE vorgaenge SET rechnung=?, anfrage_id=? WHERE id='v1'").bind(JSON.stringify(rechnung), anfrage).run();
+      await env.DB.prepare("UPDATE heizlast_projekte SET vorgang_id=? WHERE id='h1'").bind(vorgang).run();
+      // zweiter Auftrag ohne Rechnung zur selben Anfrage darf die Prüfung nicht verdecken
+      await env.DB.prepare("INSERT INTO vorgaenge (id, titel, kunde, anfrage_id, rechnung) VALUES ('v0','Zweites Angebot','{}','a1','{}')").run();
+      const drei = [["anfragen", "a1"], ["heizlast_projekte", "h1"], ["vorgaenge", "v1"]];
+      const { treffer } = await api("/dsgvo/suche?q=Anna%20Muster", "GET");
+      for (const [t, id] of drei) assert.equal(treffer.find((x) => x.tabelle === t && x.id === id).aktion, aktion, `${weg}: ${t}`);
+      // Alle drei zusammen löschen wollen, wie nach „alle ausgewählt“
+      const r = await api("/dsgvo/loeschen", "POST", { auswahl: drei.map(([tabelle, id]) => ({ tabelle, id })), bestaetigt: true });
+      assert.equal(aktion === "sperren" ? r.gesperrt : r.geloescht, 3, weg);
+      for (const [t, id] of drei) {
+        const da = !!(await env.DB.prepare(`SELECT 1 FROM ${t} WHERE id=?`).bind(id).first());
+        assert.equal(da, aktion === "sperren", `${weg}: ${t}`);
+      }
+    }
+  });
+}
+
+test("Datenbank-Fehler beim Prüfen: es wird nichts gelöscht", async () => {
+  const { env, api } = await aufbau();
+  await env.DB.prepare("ALTER TABLE vorgaenge RENAME COLUMN rechnung TO rechnung_kaputt").run();
+  await assert.rejects(api("/dsgvo/loeschen", "POST", { auswahl: [{ tabelle: "heizlast_projekte", id: "h1" }], bestaetigt: true }));
+  assert.ok(await env.DB.prepare("SELECT 1 FROM heizlast_projekte WHERE id='h1'").first());
+});
+
 test("Speicherfrist: nur alte Anfragen ohne Auftrag", async () => {
   const { env, api } = await aufbau();
   const l = await fristAbgelaufen(env, new Date("2026-12-19T00:00:00Z"));
