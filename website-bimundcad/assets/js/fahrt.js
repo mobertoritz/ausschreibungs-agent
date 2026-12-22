@@ -23,7 +23,7 @@ const mix = (a, c, t) => a + (c - a) * t, sanft = t => t < .5 ? 4 * t * t * t : 
 
 export function haltVon(adresse) {
   const u = new URL(adresse, location.href); if (u.origin !== location.origin) return null;
-  const n = u.hash.slice(1) || u.pathname.split('/').pop().replace(/\.html$/, '');
+  const n = u.pathname.split('/').pop().replace(/\.html$/, '');
   return Object.hasOwn(HALTE, n) ? n : null;
 }
 
