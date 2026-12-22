@@ -936,6 +936,124 @@ button.p-kpi { cursor: pointer; }
 .gi-haken input { margin-top: 3px; }
 @media (max-width: 900px) { .gi-liste { grid-template-columns: 1fr; } .gi-karte .knoepfe .btn { flex: 1 1 100%; } }
 
+/* =====================================================================
+   Übersicht „Dein Tag“ (heute.js)
+   ===================================================================== */
+.tag { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; margin-bottom: 14px; }
+.tag-liste { padding: 14px 16px 12px; }
+.tag-kopf { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.tag h3 { margin: 0; font-size: 15px; font-weight: 650; }
+.tag-zeile { display: flex; align-items: center; gap: 12px; padding: 9px 6px; border-top: 1px solid var(--linie); transition: opacity .2s; }
+.tag-zeile.weg { opacity: .3; pointer-events: none; }
+.tag-zeile.erste { background: var(--akzent-hell); border: 1px solid var(--akzent-rand); border-radius: 10px; padding: 12px 10px; }
+.tag-zeile.erste + .tag-zeile { border-top-color: transparent; }
+.tag-zeile .h-haken { margin: 0 1px; width: 22px; height: 22px; }
+.tag-zeile .h-haken:hover::after, .tag-zeile .h-haken.an::after { left: 6px; top: 2px; }
+.tag-nr { flex: none; width: 24px; text-align: center; font-size: 13px; color: var(--text2); font-variant-numeric: tabular-nums; }
+.tag-text { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 0; cursor: pointer; overflow-wrap: anywhere; }
+.tag-text:hover .tag-t { color: var(--akzent); }
+.tag-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 550; }
+.tag-t .meta { font-weight: 400; }
+.tag-u { display: block; margin-top: 3px; line-height: 1.55; }
+.tag-geld { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag-knoepfe { display: flex; gap: 6px; flex: none; }
+.tag-mehr { border: 0; background: none; color: var(--akzent); cursor: pointer; padding: 8px 6px; font-size: 13.5px; }
+.tag-laedt { padding: 10px 6px; border-top: 1px solid var(--linie); }
+.tag-leer { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 6px; }
+.tag-neu { display: flex; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--linie); }
+.tag-neu input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--rand); border-radius: 8px; }
+.tag-seite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.tag-zahlen { padding: 6px; }
+.tag-zahlen button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; border: 0; background: none; padding: 9px 10px; border-radius: 8px; cursor: pointer; text-align: left; }
+.tag-zahlen button:hover, .tag-termine button:not(.tag-mehr):hover { background: var(--hell); }
+.tag-zahlen span { font-size: 13px; color: var(--text2); }
+.tag-zahlen b { font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag-zahlen b.rot { color: var(--rot); }
+.tag-termine { padding: 12px 10px; }
+.tag-termine h3, .tag-termine p { padding: 0 6px; }
+.tag-termine button:not(.tag-mehr) { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; background: none; padding: 5px 6px; border-radius: 7px; cursor: pointer; text-align: left; font-size: 13.5px; }
+.tag-termine button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-termine button i { flex: none; width: 8px; height: 8px; border-radius: 3px; }
+.tag-datum { font-size: 12px; font-weight: 600; color: var(--text2); padding: 8px 6px 2px; }
+.tag-kopf #tag-folge-los { margin-left: auto; }
+.tag-folge { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 55; display: flex; align-items: center; gap: 8px; width: min(720px, calc(100vw - 20px)); padding: 10px 12px; background: var(--weiss); border: 1px solid var(--akzent-rand); border-radius: 14px; box-shadow: var(--schatten-gross); }
+.a-undo button { white-space: nowrap; }
+@media (max-width: 900px) { .a-undo { width: max-content; max-width: calc(100vw - 20px); } }
+.tag-folge-text { flex: 1; min-width: 0; }
+.tag-folge-text b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body:has(#tag-folge) #inhalt { padding-bottom: 110px; }
+body:has(#tag-folge) :is(.toast, .a-undo) { bottom: 96px; }
+@media (max-width: 900px) {
+  .tag-folge { flex-wrap: wrap; bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .tag-folge-text { flex-basis: 100%; }
+  .tag-folge .btn { min-height: 40px; } .tag-folge [data-f="weiter"] { flex: 1; justify-content: center; }
+  body:has(#tag-folge) :is(.toast, .a-undo) { bottom: calc(178px + env(safe-area-inset-bottom)); }
+  body:has(#tag-folge) .zwei > .detail { padding-bottom: 190px; }
+}
+.h-alles > summary { cursor: pointer; color: var(--text2); font-weight: 600; font-size: 14px; padding: 8px 2px; margin-bottom: 8px; }
+.h-alles > summary:hover { color: var(--akzent); }
+@media (max-width: 1100px) { .tag { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 701px) and (max-width: 1100px) { .tag-seite { grid-template-columns: 1fr 1fr; align-items: start; } }
+@media (max-width: 700px) {
+  .tag-liste { padding: 12px 10px 10px; }
+  /* Zeile antippen öffnet: nur Knöpfe zeigen, die etwas anderes tun */
+  .tag-zeile { gap: 10px; }
+  .tag-zeile:not(.erste) .tag-knoepfe:has([data-was="los"]:only-child) { display: none; }
+  .tag-zeile:is([data-typ="t"], [data-typ="buero"], [data-typ="shk"]) .tag-knoepfe { flex-direction: column; }
+  .tag-knoepfe .btn { min-height: 38px; justify-content: center; }
+}
+
+/* =====================================================================
+   Gemeinsames Aussehen: Menü passt auf den Bildschirm, nichts läuft über
+   ===================================================================== */
+/* Übliche Bildschirmhöhen: Menü enger, damit alle Bereiche ohne Scrollen sichtbar sind */
+@media (min-width: 901px) and (max-height: 1040px) {
+  .reiter button { padding: 5px 11px; font-size: 13.5px; }
+  .r-gruppe { padding: 9px 11px 3px; }
+  .r-fuss { flex-direction: row; padding-top: 6px; }
+  .r-fuss button { flex: 1; font-size: 12px; gap: 6px; padding: 6px; }
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  .marke { height: 48px; margin-bottom: 0; }
+  .reiter button { padding: 3px 11px; font-size: 13px; }
+  .r-gruppe { padding: 6px 11px 1px; }
+}
+/* Umschalter oben, wenn sich mehrere Ansichten einen Menüpunkt teilen */
+.unterreiter { display: flex; gap: 4px; padding: 10px 22px 0; overflow-x: auto; scrollbar-width: none; }
+.unterreiter::-webkit-scrollbar { display: none; }
+.unterreiter button { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 6px 14px; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--text2); font: inherit; font-size: 14px; cursor: pointer; }
+.unterreiter button:hover { background: var(--hell); color: var(--text); }
+.unterreiter button.an { background: var(--weiss); border-color: var(--rand); color: var(--akzent); font-weight: 600; box-shadow: var(--schatten); }
+.unterreiter .zahl { background: var(--rot); color: #fff; border-radius: 9px; font-size: 11px; line-height: 17px; padding: 0 6px; font-weight: 600; }
+.unterreiter .zahl.gelb { background: #b45309; } .unterreiter .zahl.blau { background: var(--akzent); } .unterreiter .zahl.grau { background: var(--seite-grau); }
+@media (max-width: 900px) { .unterreiter { padding: 10px 12px 0; } .unterreiter button { min-height: 40px; } }
+/* Dunkel: weiße Schrift auf Knöpfen und Spaltenköpfen gut lesbar */
+[data-thema="dunkel"] .btn.haupt, [data-thema="dunkel"] .kopf .ikon.haupt, [data-thema="dunkel"] .spalte .kopfzeile:not(.gruen) { background: #2f6fe4; border-color: #2f6fe4; }
+[data-thema="dunkel"] .spalte .kopfzeile.gruen, [data-thema="dunkel"] .btn.fg-sicher { background: #047857; border-color: #047857; }
+[data-thema="dunkel"] .kopf .ikon .zahl, [data-thema="dunkel"] .reiter .zahl:not(.blau):not(.grau):not(.gelb), [data-thema="dunkel"] .unten .zahl:not(.blau):not(.grau):not(.gelb) { background: #dc2626; }
+[data-thema="dunkel"] .reiter .zahl.blau, [data-thema="dunkel"] .unten .zahl.blau { background: #2f6fe4; }
+/* Lange Wörter und große Beträge bleiben in ihrer Karte */
+.pkarte, .eintrag, .bereich .zeile { overflow-wrap: anywhere; hyphens: auto; }
+.kacheln { grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); }
+.kachel b { font-size: clamp(17px, 1.55vw, 24px); white-space: nowrap; }
+/* Tastatur: sichtbar, wo man gerade ist */
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+@media (min-width: 901px) { .filter { flex-wrap: nowrap; } .filter select { flex: 0 1 auto; } .filter input[type=search] { flex: 1 1 140px; } }
+@media (max-width: 700px) {
+  .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .k-gruppe .kacheln { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .k-gruppe .kachel b { font-size: 16px; }
+  /* Status-Leiste bei Büros und SHK: eine Zeile zum Wischen statt fünf Zeilen vor der Liste */
+  .shk-trichter { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin-right: -12px !important; padding-right: 12px; }
+  .shk-trichter > * { flex: none !important; }
+  .akq-held { grid-template-columns: auto 1fr !important; text-align: left !important; gap: 12px 16px !important; }
+  .akq-ring { width: 84px !important; height: 84px !important; }
+  .akq-held .akq-mini, .akq-held .knoepfe { justify-content: flex-start !important; }
+  .akq-raster-box { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+.karte.h-start { padding: 14px 16px; }
+
 /* Infoliste zum Angebot (public/projekte.js, pjInfoliste) */
 .pj-il { border: 1px solid var(--rand); border-radius: 10px; padding: 10px 12px; margin: 12px 0; background: var(--hell); }
 .pj-il-kopf { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 4px; }
