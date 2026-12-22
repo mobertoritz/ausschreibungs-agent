@@ -5,7 +5,7 @@
 
 import { berechne, pruefeErfassung, BAUTEIL_TYPEN, GEGEN, NUTZUNGEN } from "./rechnen.js";
 import { PARAMETER_STANDARD, ZU_PRUEFEN, U_PAUSCHAL, BAUALTER } from "./parameter.js";
-import { grundrissAuslesen, entwurfAusErfassung, KATALOG_STANDARD, MODELL } from "./erfassen.js";
+import { grundrissAuslesen, entwurfAusErfassung, kostenDollar, KATALOG_STANDARD, MODELL } from "./erfassen.js";
 import { grundrissAuslesenFrei, FREIE_MODELLE, FREI_STANDARD } from "./erfassen-frei.js";
 import { bewerten } from "./vision-test.js";
 import { BEISPIEL_ERFASSUNG, BEISPIEL_GEBAEUDE } from "./beispiel.js";
@@ -81,7 +81,9 @@ export async function planAuslesen(env, dateien, vorgaben, bilder = []) {
     const liste = bilder.length ? bilder : dateien;
     return grundrissAuslesenFrei(ai, k.modell_frei, liste, vorgaben);
   }
-  return grundrissAuslesen(env, dateien, vorgaben);
+  // Zu große Fotos hat der Browser verkleinert mitgeschickt: das Original dadurch ersetzen
+  const klein = new Map(bilder.map((b) => [b.name, b]));
+  return grundrissAuslesen(env, dateien.map((d) => klein.get(d.name) || d), vorgaben);
 }
 
 async function projektLaden(env, id) {
@@ -126,17 +128,20 @@ export async function heizlastApi(env, pfad, m, body) {
   }
   if (pfad === "/heizlast/ki/test" && m === "POST") {
     // Erfundener Testplan (public/heizlast-test) mit bekannter Lösung: zeigt, wie gut ein Modell abliest
-    if (!env.AI) throw new Error("Workers AI ist nicht verbunden.");
-    const modell = FREIE_MODELLE[body.modell] ? body.modell : FREI_STANDARD;
+    const claude = body.quelle === "claude";
+    if (claude && !env.ANTHROPIC_API_KEY) throw new Error("Claude-Schlüssel fehlt noch.");
+    if (!claude && !env.AI) throw new Error("Workers AI ist nicht verbunden.");
+    const modell = claude ? MODELL : FREIE_MODELLE[body.modell] ? body.modell : FREI_STANDARD;
     const holen = (d) => env.ASSETS.fetch(new Request("https://intern/heizlast-test/" + d));
     const wahrheit = await (await holen("wahrheit.json")).json();
     const bytes = new Uint8Array(await (await holen("testplan-eg.png")).arrayBuffer());
     let bin = "";
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     const t0 = Date.now();
-    const r = await grundrissAuslesenFrei((mm, e) => env.AI.run(mm, e), modell, [{ name: "testplan-eg.png", typ: "image/png", daten: btoa(bin) }], { hinweis: "Keller unbeheizt" });
+    const plan = [{ name: "testplan-eg.png", typ: "image/png", daten: btoa(bin) }], vorgabe = { hinweis: "Keller unbeheizt" };
+    const r = claude ? await grundrissAuslesen(env, plan, vorgabe) : await grundrissAuslesenFrei((mm, e) => env.AI.run(mm, e), modell, plan, vorgabe);
     const z = bewerten(r.daten, wahrheit);
-    return { modell, name: FREIE_MODELLE[modell], sekunden: Math.round((Date.now() - t0) / 1000), verbrauch: r.verbrauch, gesamt: z.gesamt, kurz: z.kurz, details: z.details };
+    return { modell, name: claude ? "Claude" : FREIE_MODELLE[modell], kosten: claude ? kostenDollar(r.modell, r.verbrauch) : 0, sekunden: Math.round((Date.now() - t0) / 1000), verbrauch: r.verbrauch, gesamt: z.gesamt, kurz: z.kurz, details: z.details };
   }
   if (pfad === "/heizlast/ki" && m === "PUT") {
     const neu = { quelle: ["auto", "claude", "frei"].includes(body.quelle) ? body.quelle : "auto",
@@ -160,7 +165,7 @@ export async function heizlastApi(env, pfad, m, body) {
   }
   if (pfad === "/heizlast" && m === "POST") {
     const id = neueId();
-    const daten = { gebaeude: { katalog: structuredClone(KATALOG_STANDARD), waermebruecke: "standard", n50_art: "bestand", unten: "unbeheizt", oben: "unbeheizt" }, raeume: [] };
+    const daten = { gebaeude: { katalog: structuredClone(KATALOG_STANDARD), n50_art: "bestand", unten: "unbeheizt", oben: "unbeheizt" }, raeume: [] };
     await env.DB.prepare(`INSERT INTO heizlast_projekte (id, name, kunde, adresse, anfrage_id, daten, angelegt, geaendert) VALUES (?,?,?,?,?,?,?,?)`)
       .bind(id, body.name || "Neues Projekt", body.kunde || "", body.adresse || "", body.anfrage_id || "", JSON.stringify(daten), jetzt(), jetzt()).run();
     return projektLaden(env, id);
@@ -321,11 +326,25 @@ export async function heizlastRechnen(env, id) {
   return projektSpeichern(env, id, { ergebnis: rechnenUndSpeichern(p, await eigeneParameter(env)) });
 }
 
+// Beim erneuten Auslesen behalten gleich benannte Räume ihre Kennung. Daran hängen
+// erfasste Heizkörper und die Stempel im Grundriss, die sonst verloren gingen.
+export function kennungenBehalten(neu, alt) {
+  const schluessel = (r) => `${r.geschoss || ""}|${r.name || ""}`.trim().toLowerCase();
+  const frei = new Map();
+  for (const r of alt || []) if (!frei.has(schluessel(r))) frei.set(schluessel(r), r.id);
+  const tausch = new Map();
+  for (const r of neu) { const k = schluessel(r); if (frei.has(k)) { tausch.set(r.id, frei.get(k)); frei.delete(k); } }
+  return neu.map((r) => ({ ...r, id: tausch.get(r.id) || r.id,
+    bauteile: (r.bauteile || []).map((b) => (b.raum ? { ...b, raum: tausch.get(b.raum) || b.raum } : b)) }));
+}
+
 async function uebernehmen(env, p, kiDaten, meta) {
   const g = p.daten.gebaeude || {};
   const entwurf = entwurfAusErfassung(kiDaten, g);
-  p.daten.raeume = entwurf.raeume;
-  p.daten.ki = { ...meta, zeit: jetzt(), massstab: entwurf.massstab, nordpfeil: entwurf.nordpfeil, hinweise: entwurf.hinweise_ki, roh: kiDaten };
+  const vorher = p.daten.raeume || [];
+  if (vorher.length) p.daten.raeume_vorher = { zeit: jetzt(), raeume: vorher }; // zum Zurückholen
+  p.daten.raeume = kennungenBehalten(entwurf.raeume, vorher);
+  p.daten.ki = { ...meta, kosten: kostenDollar(meta.modell, meta.verbrauch), zeit: jetzt(), massstab: entwurf.massstab, nordpfeil: entwurf.nordpfeil, hinweise: entwurf.hinweise_ki, roh: kiDaten };
   return projektSpeichern(env, p.id, { daten: p.daten, ergebnis: null, status: "Prüfen" });
 }
 

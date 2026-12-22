@@ -145,3 +145,55 @@ test("Erfahrungsformel für U_äq rechnet mit eingelesenen Koeffizienten", async
   nah(uAequivEmpirisch({ c1: [1, 0, 0, 0], c2: [0, 0, 0, -0.5], c3: 0 }, { u: 1, B: 4 }), 0.5, 1e-9);
   nah(uAequivEmpirisch({ art: "wand", c1: [1, 0], c2: [0, 0, 0] }, { u: 2, z: 1 }), 2, 1e-9);
 });
+
+test("Fenster ohne Maß wird gemeldet statt still mit 0 W gerechnet", () => {
+  const p = einRaum();
+  p.raeume[0].bauteile[0].oeffnungen[0].hoehe = null;
+  const h = berechne(p).hinweise.find((x) => /Breite oder Höhe fehlt/.test(x.text));
+  assert.equal(h.stufe, "fehler");
+  assert.equal(h.rid, "r1");
+});
+
+test("Fehlende Raumhöhe wird gemeldet, eine Höhe fürs ganze Haus genügt", () => {
+  const p = einRaum();
+  delete p.raeume[0].hoehe;
+  assert.ok(berechne(p).hinweise.some((h) => h.fehlt === "raumhoehe" && h.stufe === "warnung"));
+  p.gebaeude.raumhoehe = 2.6;
+  const e = berechne(p);
+  assert.ok(!e.hinweise.some((h) => h.fehlt === "raumhoehe"));
+  nah(e.raeume[0].volumen, 52);
+});
+
+test("Fehlende U-Werte und Außentemperatur tragen eine Kennung für „Kurz ergänzen“", () => {
+  const p = einRaum();
+  delete p.gebaeude.theta_e;
+  p.gebaeude.katalog = { AW: { bezeichnung: "Außenwand", u: null } };
+  Object.assign(p.raeume[0].bauteile[0], { u: null, katalog: "AW" });
+  const h = berechne(p).hinweise;
+  assert.ok(h.some((x) => x.fehlt === "theta_e"));
+  assert.ok(h.some((x) => x.fehlt === "u" && x.katalog === "AW"));
+});
+
+test("Wand zu einem Raum, der inzwischen unbeheizt ist, wird als Fehler gemeldet", () => {
+  const p = einRaum();
+  p.raeume.push({ id: "r2", name: "Abstellraum", nutzung: "nebenraum", flaeche: 5, hoehe: 2.5, beheizt: false, bauteile: [] });
+  p.raeume[0].bauteile.push({ typ: "IW", bezeichnung: "Wand zu Abstellraum", u: 2, gegen: "beheizt", raum: "r2", laenge: 3 });
+  assert.ok(berechne(p).hinweise.some((h) => h.stufe === "fehler" && /Abstellraum/.test(h.text)));
+});
+
+test("Prüfung: gegenüberliegende Außenwände, zu lange Wand, geprüfter Raum", () => {
+  const w = (orientierung, laenge, mehr = {}) => ({ typ: "AW", bezeichnung: "Außenwand " + orientierung, gegen: "aussen", orientierung, laenge, ...mehr });
+  const p = { gebaeude: {}, raeume: [
+    { id: "a", name: "A", geschoss: "EG", flaeche: 20, laenge: 5, breite: 4, hoehe: 2.5, bauteile: [w("N", 5), w("S", 5), w("W", 4), w("O", 4)] },
+    { id: "b", name: "B", geschoss: "EG", flaeche: 20, laenge: 5, breite: 4, hoehe: 2.5, bauteile: [w("N", 5), w("S", 5, { unsicher: "geschätzt" })] },
+  ] };
+  const texte = () => pruefeErfassung(p).map((h) => h.text).join("\n");
+  assert.doesNotMatch(texte(), /Fehlt dort eine Außenwand/);
+  assert.match(texte(), /unsicher erkannt/);
+  p.raeume[1].geprueft = true;
+  assert.doesNotMatch(texte(), /unsicher erkannt/);
+  p.raeume[1].bauteile.pop();
+  assert.match(texte(), /Norden zusammen 10 m, nach Süden nur 5 m/);
+  p.raeume[0].bauteile[2].laenge = 9;
+  assert.match(texte(), /Außenwand W: 9 m lang/);
+});

@@ -556,6 +556,21 @@ select.btn.klein { padding: 4px 8px; max-width: 100%; }
 .hl-ansicht { flex: 1; overflow: auto; }
 .hl-ansicht iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 .hl-bild img { width: 100%; cursor: zoom-in; display: block; }
+.hl-bild canvas { width: 100%; display: block; margin-bottom: 8px; background: #fff; }
+.hl-bild canvas.gross { width: 280%; max-width: none; }
+.hl-stimmt { border-color: #f59e0b; white-space: nowrap; }
+.hl-grund { font-size: 12.5px; color: var(--gelb); }
+.hl-pgruppe { margin-top: 8px; }
+.hl-pgruppe.fehler > b { color: var(--rot); }
+.hl-pgruppe.warnung > b { color: var(--gelb); }
+.hl-sprung { border: 0; background: none; padding: 2px 0; font: inherit; font-weight: 650; color: var(--akzent); text-decoration: underline; cursor: pointer; }
+.hl-schnell { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--rand); border-radius: 10px; background: var(--akzent-hell); }
+.hl-schnell-felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 14px; margin-top: 8px; }
+.hl-schnell label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--text2); }
+.hl-schnell input { width: 100px; padding: 6px 8px; border: 1px solid var(--rand); border-radius: 7px; }
+.hl-tab .hl-stimmt { display: block; margin-top: 3px; }
+.hl-raum { scroll-margin-top: calc(var(--kopf-h) + 12px); }
+.hl-blink { outline: 2px solid var(--akzent); }
 .hl-bild img.gross { width: 250%; max-width: none; cursor: zoom-out; }
 .hl-leer { padding: 24px; color: var(--text2); text-align: center; }
 .hl-warn { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--rot-hell); border: 1px solid var(--rot-rand); color: var(--rot); font-size: 13px; }
@@ -568,7 +583,7 @@ select.btn.klein { padding: 4px 8px; max-width: 100%; }
 .hl-tab td { padding: 3px 2px; border-bottom: 1px solid var(--linie); vertical-align: middle; white-space: nowrap; }
 .hl-tab input.kurz, .hl-rkopf input.kurz { width: 64px; }
 .hl-tab input:not(.kurz) { width: 112px; }
-.hl-tab input.kurz { width: 50px; }
+.hl-tab input.kurz { width: 47px; }
 .hl-tab select { max-width: 125px; }
 .hl-gg { display: flex; flex-direction: column; gap: 3px; }
 .hl-bt .btn.klein { padding: 3px 7px; }
@@ -577,6 +592,8 @@ select.btn.klein { padding: 4px 8px; max-width: 100%; }
 .hl-oeff td:first-child { padding-left: 18px; }
 .hl-oeff { background: color-mix(in srgb, var(--hell) 60%, transparent); }
 .hl-nw { display: flex; gap: 3px; }
+.hl-bt td.hl-nw { display: table-cell; width: 74px; white-space: normal; }
+.hl-bt td.hl-nw .btn { margin: 1px 0; }
 .hl-scroll { overflow-x: auto; }
 .hl-raum { margin-bottom: 8px; padding: 0 12px; }
 .hl-raum > summary { cursor: pointer; padding: 10px 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
@@ -601,10 +618,27 @@ label.unsicher span { color: var(--gelb); font-weight: 600; }
 .hl-param label { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12.5px; }
 .hl-param input { width: 80px; }
 @media (max-width: 1000px) { .hl-raster { display: block; } .hl-plan { position: static; height: 60vh; margin-bottom: 10px; } }
-.hl-tab select[data-p$=".katalog"] { max-width: 92px; }
+.hl-tab select[data-p$=".katalog"] { max-width: 86px; }
 .hl-tab select[data-p$=".orientierung"] { width: 56px; }
 .hl-tab select[data-p$=".typ"] { width: 62px; }
 .hl-gg select { max-width: 108px; }
+/* Handy: Bauteile als Kästen untereinander statt breiter Tabelle zum Schieben */
+@media (max-width: 700px) {
+  .hl-bt, .hl-bt tbody { display: block; }
+  .hl-bt tr:first-child { display: none; }
+  .hl-bt tr { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--linie); }
+  .hl-bt td, .hl-bt td.hl-nw { border: 0; padding: 0; width: auto; }
+  .hl-bt td:empty { display: none; }
+  .hl-bt td:nth-child(2) { flex: 1 1 55%; }
+  .hl-bt td:nth-child(2) input { width: 100%; }
+  .hl-bt .hl-gg { flex-direction: row; }
+  .hl-bt .hl-gg select { max-width: 150px; }
+  .hl-bt .hl-stk::after { content: " Stk"; font-size: 12px; color: var(--text2); }
+  .hl-bt tr.hl-oeff { padding-left: 14px; }
+  .hl-bt tr.unsicher, .hl-bt tr.hl-oeff.unsicher { background: color-mix(in srgb, #f59e0b 16%, var(--weiss)); }
+  .hl-bt input, .hl-bt select { min-height: 36px; }
+  .hl-bt .btn.klein { min-height: 34px; min-width: 34px; }
+}
 
 /* Heizlast: Projekt-Agent */
 .hl-agent { border-left: 3px solid #6366f1; }

@@ -82,10 +82,11 @@ export function berechne(projekt, eigeneParameter) {
   const P = parameterMischen(eigeneParameter);
   const g = projekt.gebaeude || {};
   const hinweise = [];
-  const hinweis = (stufe, text, raum) => hinweise.push({ stufe, text, raum: raum || "" });
+  // extra: { fehlt, katalog } sagt der Oberfläche, welche Angabe fehlt (dort gesammelt abgefragt)
+  const hinweis = (stufe, text, raum, extra) => hinweise.push({ stufe, text, raum: (raum && raum.name) || "", rid: (raum && raum.id) || "", ...extra });
 
   const thetaE = zahl(g.theta_e);
-  if (thetaE == null) hinweis("fehler", "Norm-Außentemperatur θ_e fehlt (Gebäudedaten).");
+  if (thetaE == null) hinweis("fehler", "Norm-Außentemperatur θ_e fehlt (Gebäudedaten).", null, { fehlt: "theta_e" });
   else if (thetaE > 0 || thetaE < -24) hinweis("fehler", `Norm-Außentemperatur θ_e = ${thetaE} °C ist unplausibel (in Deutschland etwa −5 bis −20 °C).`);
   const te = thetaE ?? -12;
   const thetaME = zahl(g.theta_m_e);
@@ -120,8 +121,10 @@ export function berechne(projekt, eigeneParameter) {
     const A = zahl(r.flaeche) ?? 0;
     const h = zahl(r.hoehe) ?? zahl(g.raumhoehe) ?? 2.5;
     const V = zahl(r.volumen) ?? A * h;
-    if (!A) hinweis("fehler", "Raumfläche fehlt.", r.name);
-    else if (A < 0) hinweis("fehler", "Raumfläche ist negativ.", r.name);
+    if (!A) hinweis("fehler", "Raumfläche fehlt.", r);
+    else if (A < 0) hinweis("fehler", "Raumfläche ist negativ.", r);
+    if (zahl(r.hoehe) == null && zahl(g.raumhoehe) == null && zahl(r.volumen) == null)
+      hinweis("warnung", "Raumhöhe fehlt, mit 2,50 m gerechnet.", r, { fehlt: "raumhoehe" });
     const posten = [];
 
     for (const b0 of r.bauteile || []) {
@@ -130,9 +133,10 @@ export function berechne(projekt, eigeneParameter) {
       const hw = zahl(b.hoehe) ?? zahl(r.wandhoehe) ?? waende_h ?? h;
       const brutto = (zahl(b.flaeche) ?? (b.flaeche_wie_raum ? A : (zahl(b.laenge) ?? 0) * hw)) * anz;
       const oeff = (b.oeffnungen || []).map((o) => ({ ...o, u: uVon(o), A: (zahl(o.breite) ?? 0) * (zahl(o.hoehe) ?? 0) * (zahl(o.anzahl) ?? 1) }));
-      if (!brutto) { hinweis("fehler", `${b.bezeichnung || b.typ}: Länge oder Fläche fehlt.`, r.name); continue; }
+      if (!brutto) { hinweis("fehler", `${b.bezeichnung || b.typ}: Länge oder Fläche fehlt.`, r); continue; }
+      for (const o of oeff) if (!(o.A > 0)) hinweis("fehler", `${o.bezeichnung || BAUTEIL_TYPEN[o.typ] || "Öffnung"}: Breite oder Höhe fehlt.`, r);
       const netto = brutto - oeff.reduce((s, o) => s + o.A, 0);
-      if (netto < -0.01) hinweis("fehler", `${b.bezeichnung || b.typ}: Öffnungen größer als die Wand.`, r.name);
+      if (netto < -0.01) hinweis("fehler", `${b.bezeichnung || b.typ}: Öffnungen größer als die Wand.`, r);
 
       // geo: nur für die Anzeige im Formblatt (Anzahl, Breite, Länge/Höhe, Brutto, Abzug), ändert nichts an der Rechnung
       const mitFlaeche = zahl(b.flaeche) != null || b.flaeche_wie_raum;
@@ -144,7 +148,7 @@ export function berechne(projekt, eigeneParameter) {
         gegen: b.gegen === "erdreich" ? "aussen" : b.gegen, oeffnungen: undefined,
       }))];
       for (const t of teile) {
-        if (t.A <= 0 && !t.istOeffnung) continue;
+        if (!(t.A > 0)) continue;
         const p = postenRechnen(t, { r, ti, te, thetaME, dUwb, fG1, gW, lam, Bstrich, P, nachId, thetaInt, hinweis, bp, erdVerf, nachbarModus });
         if (p) posten.push(p);
       }
@@ -182,8 +186,8 @@ export function berechne(projekt, eigeneParameter) {
     r.phi_auslegung = r.phi_HL + r.phi_RH;
     r.phi_hu = r.phi_RH;
     r.w_m2 = r.flaeche ? r.phi_HL / r.flaeche : 0;
-    if (r.flaeche && (r.w_m2 < P.plausibel.w_m2_min || r.w_m2 > P.plausibel.w_m2_max))
-      hinweis("warnung", `Ungewöhnliche spezifische Heizlast ${Math.round(r.w_m2)} W/m², bitte prüfen.`, r.name);
+    if (r.flaeche && !hinweise.some((h) => h.rid === r.id && h.stufe === "fehler") && (r.w_m2 < P.plausibel.w_m2_min || r.w_m2 > P.plausibel.w_m2_max))
+      hinweis("warnung", `Ungewöhnliche spezifische Heizlast ${Math.round(r.w_m2)} W/m², bitte prüfen.`, r);
   }
   if (erdVerf === "b_faktor_ersatz" && erg.some((r) => r.posten.some((p) => p.gegen === "erdreich")))
     hinweis("warnung", "θ_m,e fehlt: Bauteile am Erdreich ersatzweise mit Temperaturfaktor b gerechnet.");
@@ -226,7 +230,7 @@ function postenRechnen(t, c) {
   const { r, ti, te, dUwb, P, hinweis } = c;
   const u = zahl(t.u);
   const name = t.bezeichnung || BAUTEIL_TYPEN[t.typ] || t.typ;
-  if (u == null) { hinweis("fehler", `${name}: U-Wert fehlt.`, r.name); return null; }
+  if (u == null) { hinweis("fehler", `${name}: U-Wert fehlt.`, r, { fehlt: "u", katalog: t.katalog || "" }); return null; }
   const gegen = t.gegen || "aussen";
   let thetaA, uK = u, faktor = 1, info = "", gerechnet = false, kf = null;
 
@@ -235,12 +239,12 @@ function postenRechnen(t, c) {
     const bu = zahl(t.b_u) ?? P.b_u[t.b_u_art] ?? null;
     if (zahl(t.theta_a) != null) thetaA = Number(t.theta_a);
     else if (bu != null) { thetaA = ti - bu * (ti - te); info = `b_u = ${String(bu).replace(".", ",")}`; gerechnet = true; kf = bu; }
-    else { hinweis("fehler", `${name}: Temperatur oder b_u des unbeheizten Raums fehlt.`, r.name); return null; }
+    else { hinweis("fehler", `${name}: Temperatur oder b_u des unbeheizten Raums fehlt.`, r); return null; }
     uK = u + dUwb;
   } else if (gegen === "erdreich" && c.erdVerf !== "jahresmittel") {
     // vereinfachter Weg: Temperaturfaktor b wie bei unbeheizten Räumen
     const bE = zahl(t.b_u) ?? (t.typ === "KW" ? P.erdreich.b_wand : P.erdreich.b_boden);
-    if (bE == null) { hinweis("fehler", `${name}: Temperaturfaktor b für Erdreich fehlt.`, r.name); return null; }
+    if (bE == null) { hinweis("fehler", `${name}: Temperaturfaktor b für Erdreich fehlt.`, r); return null; }
     thetaA = ti - bE * (ti - te);
     info = `b = ${String(bE).replace(".", ",")}`; gerechnet = true; kf = bE;
     uK = u + dUwb;
@@ -250,7 +254,7 @@ function postenRechnen(t, c) {
       const k = t.typ === "KW" ? P.erdreich.empirisch_wand : P.erdreich.empirisch_boden;
       const z = zahl(t.tiefe_z) ?? 0;
       if (c.Bstrich == null && t.typ !== "KW") {
-        hinweis("warnung", `${name}: Bodenplatte (Fläche, Umfang) fehlt, U-Wert ohne Erdreich-Anteil verwendet.`, r.name);
+        hinweis("warnung", `${name}: Bodenplatte (Fläche, Umfang) fehlt, U-Wert ohne Erdreich-Anteil verwendet.`, r);
         uAeq = u;
       } else if (k && k.c1) {
         uAeq = uAequivEmpirisch(k, { u, B: c.Bstrich, z });
@@ -268,8 +272,12 @@ function postenRechnen(t, c) {
     faktor = c.fG1 * c.gW; kf = faktor;
   } else if (gegen === "beheizt") {
     const nb = t.raum && c.nachId[t.raum];
+    if (nb && nb.beheizt === false && zahl(t.theta_a) == null) {
+      hinweis("fehler", `${name}: „${nb.name}“ ist als unbeheizt markiert. Bei „grenzt an“ bitte „unbeheizt“ wählen.`, r);
+      return null;
+    }
     thetaA = zahl(t.theta_a) ?? (nb ? c.thetaInt(nb) : null);
-    if (thetaA == null) { hinweis("fehler", `${name}: angrenzender Raum oder Temperatur fehlt.`, r.name); return null; }
+    if (thetaA == null) { hinweis("fehler", `${name}: angrenzender Raum oder Temperatur fehlt.`, r); return null; }
     if (thetaA === ti) return null; // gleiche Temperatur: kein Wärmestrom
   } else if (gegen === "nachbar_wohnung" || gegen === "nachbar_gebaeude") {
     const wohnung = gegen === "nachbar_wohnung";
@@ -278,7 +286,7 @@ function postenRechnen(t, c) {
     else if (c.nachbarModus === "jahresmittel" && c.thetaME != null) { thetaA = wohnung ? (ti + c.thetaME) / 2 : c.thetaME; gerechnet = true; }
     else thetaA = P.nachbar[wohnung ? "wohnung" : "gebaeude"];
     if (thetaA === ti) return null;
-  } else { hinweis("fehler", `${name}: unbekannte Angabe „${gegen}“.`, r.name); return null; }
+  } else { hinweis("fehler", `${name}: unbekannte Angabe „${gegen}“.`, r); return null; }
 
   // Norm: Temperaturen ganzzahlig angeben (gerechnete Nachbartemperaturen runden)
   if (P.runden_temperatur !== false && gerechnet) thetaA = Math.round(thetaA);
@@ -297,29 +305,65 @@ function postenRechnen(t, c) {
 export function pruefeErfassung(projekt, eigeneParameter) {
   const P = parameterMischen(eigeneParameter);
   const out = [];
-  const add = (stufe, text, raum) => out.push({ stufe, text, raum: raum || "" });
+  const add = (stufe, text, raum) => out.push({ stufe, text, raum: (raum && raum.name) || "", rid: (raum && raum.id) || "" });
+  const m = (x) => String(r2(x)).replace(".", ",");
   for (const r of projekt.raeume || []) {
     const A = zahl(r.flaeche);
     const l = zahl(r.laenge), b = zahl(r.breite), ag = zahl(r.flaeche_plan);
     if (l && b && ag) {
       const abw = Math.abs(l * b - ag) / ag;
       if (abw > P.plausibel.flaeche_abweichung)
-        add("warnung", `Fläche laut Plan ${ag} m², Länge × Breite ergibt ${r2(l * b)} m² (${Math.round(abw * 100)} % Abweichung). Raum nicht rechteckig oder Maß falsch gelesen?`, r.name);
+        add("warnung", `Fläche laut Plan ${m(ag)} m², Länge × Breite ergibt ${m(l * b)} m² (${Math.round(abw * 100)} % Abweichung). Raum nicht rechteckig oder Maß falsch gelesen?`, r);
     }
-    if (!A) add("fehler", "Raumfläche fehlt.", r.name);
+    if (!A) add("fehler", "Raumfläche fehlt.", r);
     const aussen = (r.bauteile || []).filter((x) => x.gegen === "aussen" && ["AW", "DA"].includes(x.typ));
     const fenster = (r.bauteile || []).flatMap((x) => x.oeffnungen || []).filter((o) => o.typ === "FE");
-    if (fenster.length && !aussen.length) add("warnung", "Fenster vorhanden, aber keine Außenwand erfasst.", r.name);
+    if (fenster.length && !aussen.length) add("warnung", "Fenster vorhanden, aber keine Außenwand erfasst.", r);
     for (const w of aussen) {
       const brutto = (zahl(w.flaeche) ?? (zahl(w.laenge) ?? 0) * (zahl(w.hoehe) ?? zahl(r.hoehe) ?? 2.5));
       const fe = (w.oeffnungen || []).reduce((s, o) => s + (zahl(o.breite) ?? 0) * (zahl(o.hoehe) ?? 0) * (zahl(o.anzahl) ?? 1), 0);
-      if (brutto && fe / brutto > P.plausibel.fensteranteil_max) add("warnung", `${w.bezeichnung || "Außenwand"}: Fensteranteil ${Math.round((fe / brutto) * 100)} %, bitte Maße prüfen.`, r.name);
+      if (brutto && fe / brutto > P.plausibel.fensteranteil_max) add("warnung", `${w.bezeichnung || "Außenwand"}: Fensteranteil ${Math.round((fe / brutto) * 100)} %, bitte Maße prüfen.`, r);
     }
+    for (const w of (r.bauteile || []).filter((x) => x.typ === "AW" || x.typ === "KW")) {
+      const wl = zahl(w.laenge), name = w.bezeichnung || BAUTEIL_TYPEN[w.typ];
+      if (wl && l && b && wl > Math.max(l, b) * 1.15 + 0.5)
+        add("warnung", `${name}: ${m(wl)} m lang, der Raum misst aber nur ${m(l)} × ${m(b)} m.`, r);
+      const breiten = (w.oeffnungen || []).reduce((s, o) => s + (zahl(o.breite) ?? 0) * (zahl(o.anzahl) ?? 1), 0);
+      if (wl && breiten > wl + 0.01) add("warnung", `${name}: Fenster und Türen sind zusammen ${m(breiten)} m breit, die Wand nur ${m(wl)} m.`, r);
+      const rh = zahl(w.hoehe) ?? zahl(r.hoehe);
+      for (const o of w.oeffnungen || []) if (rh && zahl(o.hoehe) > rh)
+        add("warnung", `${o.bezeichnung || "Öffnung"}: ${m(o.hoehe)} m hoch, der Raum nur ${m(rh)} m. Maß falsch gelesen?`, r);
+    }
+    // Hat Mo den Raum als geprüft markiert, sind die KI-Unsicherheiten erledigt
+    if (r.geprueft) continue;
     for (const x of r.bauteile || []) {
-      if (x.unsicher) add("info", `${x.bezeichnung || BAUTEIL_TYPEN[x.typ]}: von der KI unsicher erkannt${x.unsicher === true ? "" : " (" + x.unsicher + ")"}.`, r.name);
-      for (const o of x.oeffnungen || []) if (o.unsicher) add("info", `${o.bezeichnung || "Öffnung"}: Maß unsicher${o.unsicher === true ? "" : " (" + o.unsicher + ")"}.`, r.name);
+      if (x.unsicher) add("info", `${x.bezeichnung || BAUTEIL_TYPEN[x.typ]}: von der KI unsicher erkannt${x.unsicher === true ? "" : " (" + x.unsicher + ")"}.`, r);
+      for (const o of x.oeffnungen || []) if (o.unsicher) add("info", `${o.bezeichnung || "Öffnung"}: Maß unsicher${o.unsicher === true ? "" : " (" + o.unsicher + ")"}.`, r);
     }
-    if (r.unsicher) add("info", `Raum unsicher erkannt${r.unsicher === true ? "" : ": " + r.unsicher}.`, r.name);
+    if (r.unsicher) add("info", `Raum unsicher erkannt${r.unsicher === true ? "" : ": " + r.unsicher}.`, r);
+  }
+  // Je Geschoss: gegenüberliegende Außenwände müssen zusammen etwa gleich lang sein.
+  // Ist eine Seite deutlich kürzer, fehlt meist eine Außenwand oder eine Länge ist falsch gelesen.
+  const geschosse = new Map();
+  for (const r of projekt.raeume || []) {
+    const g = geschosse.get(r.geschoss || "") || { N: 0, S: 0, O: 0, W: 0, flaeche: 0, offen: false };
+    geschosse.set(r.geschoss || "", g);
+    g.flaeche += zahl(r.flaeche) ?? 0;
+    for (const w of r.bauteile || []) {
+      if (!["AW", "KW"].includes(w.typ)) continue;
+      if (zahl(w.laenge) == null || !(w.orientierung in g) || w.orientierung.length !== 1) g.offen = true; // Länge fehlt oder schräge/unbekannte Richtung
+      else g[w.orientierung] += zahl(w.laenge) * (zahl(w.anzahl) ?? 1);
+    }
+  }
+  const HIMMEL = { N: "Norden", S: "Süden", O: "Osten", W: "Westen" };
+  for (const [name, g] of geschosse) {
+    if (g.offen) continue;
+    for (const [a, b] of [["N", "S"], ["O", "W"]]) {
+      if (!g[a] || !g[b]) continue; // angebaute Seite (Nachbarhaus): kein Vergleich möglich
+      const kurz = g[a] < g[b] ? a : b, lang = kurz === a ? b : a;
+      if (g[lang] - g[kurz] > 0.6 + 0.1 * g[lang])
+        add("warnung", `${name || "Geschoss"}: Außenwände nach ${HIMMEL[lang]} zusammen ${m(g[lang])} m, nach ${HIMMEL[kurz]} nur ${m(g[kurz])} m. Fehlt dort eine Außenwand?`);
+    }
   }
   return out;
 }

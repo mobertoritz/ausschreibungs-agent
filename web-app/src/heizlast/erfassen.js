@@ -13,7 +13,14 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 
-export const MODELL = "claude-opus-5-5";
+export const MODELL = "claude-opus-5-6";
+// Preis in US-Dollar je Million Tokens (Eingabe, Ausgabe), Stand 12/2026
+const PREISE = { "claude-opus-5-6": [4, 20], "claude-opus-5-5": [4, 20] };
+export function kostenDollar(modell, verbrauch) {
+  const p = PREISE[modell];
+  if (!p || !verbrauch) return null;
+  return ((verbrauch.input_tokens || 0) * p[0] + (verbrauch.output_tokens || 0) * p[1]) / 1e6;
+}
 
 const NUTZUNG_ENUM = ["wohnen", "schlafen", "kind", "kueche", "essen", "arbeiten", "flur", "bad", "dusche", "wc",
   "hauswirtschaft", "treppenhaus", "nebenraum", "sonstiges"];
@@ -88,6 +95,8 @@ So liest du deutsche Bauzeichnungen:
 - Maßketten stehen in Metern mit Komma. Hochgestellte Ziffern sind Millimeter-Stellen: 3,76⁵ bedeutet 3,765 m. Maße unter 1 m stehen oft in cm (z. B. 24 oder 36⁵ = 36,5 cm Wanddicke).
 - Fenster und Türen sind oft mit "Breite/Höhe" beschriftet, z. B. "1,01/1,385" oder "1,26 / 1,38 BRH 0,90". Die erste Zahl ist die Breite, die zweite die Höhe (Rohbaumaß). BRH ist die Brüstungshöhe, sie ist NICHT die Fensterhöhe.
 - Länge und Breite eines Raums nimmst du aus den Innenmaßketten. Fehlen sie, lies sie aus Außenmaßketten minus Wanddicken ab und setze quelle/unsicher entsprechend. Nur wenn gar keine Maße lesbar sind, schätze über den Maßstab und schreibe "geschaetzt".
+- Kontrolle: Gedruckte Fläche und Länge × Breite passen bei rechteckigen Räumen zusammen. Passen sie nicht, lies die Maße (vor allem hochgestellte Ziffern) noch einmal. Bleibt der Widerspruch, übernimm beide Werte wie gedruckt und beschreibe ihn im Feld unsicher.
+- Ein Fenster ohne Beschriftung trotzdem aufnehmen: breite und hoehe null, unsicher "ohne Maß".
 - Himmelsrichtung der Außenwände nur über einen Nordpfeil bestimmen. Ohne Nordpfeil: "unbekannt".
 - Außenwand = Wand, die an Außenluft grenzt. Wand zu Treppenhaus, Garage, Nachbarhaus oder Nachbarwohnung ist KEINE Außenwand, sondern ein Nachbar.
 - Für jeden Raum: Nachbarn mit Art und ungefährer gemeinsamer Wandlänge, besonders Bad/Dusche (wärmer) und unbeheizte Räume.
@@ -125,22 +134,40 @@ export async function grundrissAuslesen(env, dateien, vorgaben = {}, client) {
     }
     client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   }
-  const stream = client.beta.messages.stream({
+  const anfrage = {
     model: MODELL,
-    max_tokens: 32000,
+    max_tokens: 64000, // Denkschritte zählen mit; große Pläne brauchen Platz
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "high", format: { type: "json_schema", schema: ERFASSUNG_SCHEMA } },
     system: ANWEISUNG,
     messages: nachrichtBauen(dateien, vorgaben),
-  });
-  const antwort = await stream.finalMessage();
+  };
+  let antwort;
+  try {
+    antwort = await client.beta.messages.stream(anfrage).finalMessage();
+    // Selten passt die Antwort nicht zum festen Format: genau einmal neu versuchen
+    if (antwort.stop_reason === "schema_enforcement_failed") antwort = await client.beta.messages.stream(anfrage).finalMessage();
+  } catch (e) { throw new Error(fehlerText(e), { cause: e }); }
+  if (antwort.stop_reason === "schema_enforcement_failed") throw new Error("Claude hat zweimal keine brauchbare Liste geliefert. Bitte noch einmal versuchen oder die Geschosse einzeln hochladen.");
   if (antwort.stop_reason === "refusal") throw new Error("Claude hat die Auswertung abgelehnt. Bitte Räume von Hand erfassen.");
   if (antwort.stop_reason === "max_tokens") throw new Error("Die Antwort war zu lang (sehr großer Plan). Bitte Geschosse einzeln hochladen.");
   const text = antwort.content.filter((b) => b.type === "text").map((b) => b.text).join("");
   let daten;
   try { daten = JSON.parse(text); } catch (e) { throw new Error("Antwort der KI war kein gültiges JSON."); }
   return { daten, modell: antwort.model, verbrauch: antwort.usage };
+}
+
+// Fehler der Claude-Schnittstelle in verständliche Worte fassen
+export function fehlerText(e) {
+  const text = String((e && e.message) || e);
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return "Der Claude-Schlüssel ist ungültig oder gesperrt. Bitte in Cloudflare neu hinterlegen.";
+  if (e instanceof Anthropic.RateLimitError) return "Claude ist gerade ausgelastet (zu viele Anfragen). Bitte in ein paar Minuten noch einmal versuchen.";
+  if (e instanceof Anthropic.BadRequestError && /credit|billing/i.test(text)) return "Das Guthaben bei Claude ist aufgebraucht. Bitte in der Claude-Konsole aufladen.";
+  if (e instanceof Anthropic.BadRequestError && /image|pdf|document|too large|exceed/i.test(text)) return "Claude kann diese Datei nicht lesen (zu groß, geschützt oder beschädigt). Bitte als normales PDF oder als kleineres Bild hochladen.";
+  if (e instanceof Anthropic.APIConnectionError) return "Keine Verbindung zu Claude. Bitte noch einmal versuchen.";
+  if (e instanceof Anthropic.APIError && e.status >= 500) return "Claude ist gerade nicht erreichbar. Bitte in ein paar Minuten noch einmal versuchen.";
+  return "Claude konnte den Plan nicht auslesen: " + text.slice(0, 300);
 }
 
 // ---------------------------------------------------------------------
@@ -159,16 +186,31 @@ export const KATALOG_STANDARD = {
 };
 
 const ORDNUNG = { keller: 0, erdgeschoss: 1, obergeschoss: 2, dachgeschoss: 3, unbekannt: 1.5 };
+// Reihenfolge der Geschosse. "1. OG" und "2. OG" haben dieselbe Lage, die Zahl im Namen entscheidet.
+export function geschossRang(g) {
+  const nr = Number((String(g.name || "").match(/(\d+)\s*\.?\s*(?:OG|Ober|Stock|Etage)/i) || [])[1] || 0);
+  return (ORDNUNG[g.lage] ?? 1.5) + Math.min(nr, 90) / 100;
+}
 let zaehler = 0;
 const neueId = (p) => `${p}${Date.now().toString(36)}${(zaehler++).toString(36)}`;
 
 export function entwurfAusErfassung(ki, gebaeude = {}) {
   const geschosse = [...(ki.geschosse || [])];
   const beheizteGeschosse = geschosse.filter((g) => (g.raeume || []).some((r) => r.beheizt));
-  const lagen = beheizteGeschosse.map((g) => ORDNUNG[g.lage] ?? 1.5);
+  const lagen = beheizteGeschosse.map(geschossRang);
   const unterstes = Math.min(...lagen), oberstes = Math.max(...lagen);
   const unten = gebaeude.unten || "unbeheizt";   // erdreich | unbeheizt | aussen
   const oben = gebaeude.oben || "unbeheizt";     // unbeheizt | aussen
+
+  // Liegt direkt darunter/darüber ein Geschoss mit nennenswert unbeheizter Fläche (ohne Treppenhaus)?
+  const teilsKalt = (rang, richtung) => {
+    const alle = geschosse.map((g) => ({ g, rang: geschossRang(g) })).filter((x) => (richtung < 0 ? x.rang < rang : x.rang > rang));
+    if (!alle.length) return false;
+    const naechster = richtung < 0 ? Math.max(...alle.map((x) => x.rang)) : Math.min(...alle.map((x) => x.rang));
+    const rs = alle.filter((x) => x.rang === naechster).flatMap((x) => x.g.raeume || []);
+    const flaeche = (l) => l.reduce((s, r) => s + (r.flaeche_plan ?? (r.laenge && r.breite ? r.laenge * r.breite : 0)), 0);
+    return flaeche(rs.filter((r) => !r.beheizt && r.nutzung !== "treppenhaus")) > 0.15 * flaeche(rs);
+  };
 
   const raeume = [];
   const nachName = {};
@@ -183,26 +225,35 @@ export function entwurfAusErfassung(ki, gebaeude = {}) {
         hoehe, unsicher: r.unsicher || (hoehe == null ? "Raumhöhe fehlt" : null) || (r.dachschraege ? "Dachschräge: Flächen prüfen" : null),
         bauteile: [],
       };
+      const imKeller = g.lage === "keller";
       for (const w of r.aussenwaende || []) {
+        const ri = w.richtung !== "unbekannt" ? w.richtung : "";
         raum.bauteile.push({
-          id: neueId("b"), typ: "AW", katalog: "AW", bezeichnung: `Außenwand ${w.richtung !== "unbekannt" ? w.richtung : ""}`.trim(),
-          gegen: "aussen", orientierung: w.richtung, laenge: w.laenge,
-          unsicher: w.laenge == null ? "Länge fehlt" : w.laenge_quelle === "geschaetzt" ? "Länge geschätzt" : null,
+          id: neueId("b"), typ: imKeller ? "KW" : "AW", katalog: "AW", bezeichnung: `${imKeller ? "Kellerwand" : "Außenwand"} ${ri}`.trim(),
+          gegen: imKeller ? "erdreich" : "aussen", orientierung: w.richtung, laenge: w.laenge,
+          unsicher: imKeller ? "Kellerwand am Erdreich angenommen. Liegt sie frei (Hang), bitte „außen“ wählen" : w.laenge == null ? "Länge fehlt" : w.laenge_quelle === "geschaetzt" ? "Länge geschätzt" : null,
           oeffnungen: [
             ...(w.fenster || []).map((f) => oeffnung("FE", "FE", f)),
             ...(w.tueren || []).map((t) => oeffnung("TU", "TU", t)),
           ],
         });
       }
-      const lage = ORDNUNG[g.lage] ?? 1.5;
+      const lage = geschossRang(g);
       if (r.beheizt && lage === unterstes && unten !== "beheizt") {
-        raum.bauteile.push({ id: neueId("b"), typ: "FB", katalog: "FB_UNTEN", bezeichnung: unten === "erdreich" ? "Bodenplatte" : "Kellerdecke",
-          gegen: unten, b_u_art: unten === "unbeheizt" ? "keller_ohne_fenster" : undefined, flaeche_wie_raum: true, oeffnungen: [] });
+        const u = imKeller && unten === "unbeheizt" ? "erdreich" : unten; // unter einem beheizten Keller liegt Erdreich
+        raum.bauteile.push({ id: neueId("b"), typ: "FB", katalog: "FB_UNTEN", bezeichnung: u === "erdreich" ? "Bodenplatte" : "Kellerdecke",
+          gegen: u, b_u_art: u === "unbeheizt" ? "keller_ohne_fenster" : undefined, flaeche_wie_raum: true, oeffnungen: [] });
+      } else if (r.beheizt && lage > unterstes && teilsKalt(lage, -1)) {
+        raum.bauteile.push({ id: neueId("b"), typ: "FB", katalog: "FB_UNTEN", bezeichnung: "Decke zu unbeheiztem Raum darunter", gegen: "unbeheizt",
+          b_u_art: "keller_ohne_fenster", flaeche_wie_raum: true, oeffnungen: [], unsicher: "Geschoss darunter ist nur teilweise beheizt. Liegt ein beheizter Raum darunter, dieses Bauteil löschen" });
       }
       if (r.beheizt && lage === oberstes && oben !== "beheizt") {
         raum.bauteile.push({ id: neueId("b"), typ: oben === "aussen" ? "DA" : "DE", katalog: "DE_OBEN",
           bezeichnung: oben === "aussen" ? "Dach" : "Oberste Geschossdecke", gegen: oben,
           b_u_art: oben === "unbeheizt" ? "dach_ungedaemmt" : undefined, flaeche_wie_raum: true, oeffnungen: [] });
+      } else if (r.beheizt && lage < oberstes && teilsKalt(lage, 1)) {
+        raum.bauteile.push({ id: neueId("b"), typ: "DE", katalog: "DE_OBEN", bezeichnung: "Decke zu unbeheiztem Raum darüber", gegen: "unbeheizt",
+          b_u_art: "dach_ungedaemmt", flaeche_wie_raum: true, oeffnungen: [], unsicher: "Geschoss darüber ist nur teilweise beheizt. Liegt ein beheizter Raum darüber, dieses Bauteil löschen" });
       }
       raeume.push(raum);
       nachName[(g.name + "|" + r.name).toLowerCase()] = raum;
@@ -224,12 +275,33 @@ export function entwurfAusErfassung(ki, gebaeude = {}) {
         const ziel = nachName[(n.geschoss + "|" + n.raum_name).toLowerCase()] || nachName[n.raum_name.toLowerCase()];
         if (!ziel) continue;
         if (!ziel.beheizt) raum.bauteile.push({ ...basis, typ: "IW", katalog: "IW", bezeichnung: `Wand zu ${ziel.name}`, gegen: "unbeheizt", b_u_art: "raum_1_aussenwand" });
-        else if (ziel.nutzung !== raum.nutzung && (istWarm(ziel) || istWarm(raum) || istKalt(ziel) || istKalt(raum)))
+        else if (ziel !== raum && ziel.nutzung !== raum.nutzung && (istWarm(ziel) || istWarm(raum) || istKalt(ziel) || istKalt(raum)))
           raum.bauteile.push({ ...basis, typ: "IW", katalog: "IW", bezeichnung: `Wand zu ${ziel.name}`, gegen: "beheizt", raum: ziel.id });
       }
     }
     delete raum._nachbarn;
   }
+  // Eine Innenwand gehört zu beiden Räumen. Nennt die KI sie nur auf einer Seite, die andere Seite
+  // ergänzen (sonst gibt das Bad Wärme ab, die nirgends ankommt). Verschiedene Längen markieren.
+  for (const raum of raeume) {
+    for (const b of raum.bauteile.filter((x) => x.gegen === "beheizt" && x.raum && !x._paar)) {
+      const ziel = raeume.find((r) => r.id === b.raum);
+      const gegen = ziel.bauteile.find((x) => x.gegen === "beheizt" && x.raum === raum.id && !x._paar);
+      b._paar = true;
+      if (!gegen) {
+        ziel.bauteile.push({ ...b, id: neueId("b"), bezeichnung: `Wand zu ${raum.name}`, raum: raum.id, oeffnungen: [], _paar: true });
+        continue;
+      }
+      gegen._paar = true;
+      if (b.laenge == null && gegen.laenge != null) { b.laenge = gegen.laenge; b.unsicher = null; }
+      else if (gegen.laenge == null && b.laenge != null) { gegen.laenge = b.laenge; gegen.unsicher = null; }
+      else if (b.laenge != null && Math.abs(b.laenge - gegen.laenge) > 0.3) {
+        const t = (x, y) => `Auf der anderen Seite mit ${String(y).replace(".", ",")} m gelesen, hier mit ${String(x).replace(".", ",")} m`;
+        b.unsicher = t(b.laenge, gegen.laenge); gegen.unsicher = t(gegen.laenge, b.laenge);
+      }
+    }
+  }
+  for (const raum of raeume) for (const b of raum.bauteile) delete b._paar;
   return {
     raeume,
     hinweise_ki: [ki.plan_hinweise, ...(ki.unklarheiten || [])].filter(Boolean),
