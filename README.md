@@ -71,7 +71,7 @@ Ab jetzt läuft er automatisch Mo–Fr gegen 6 Uhr (Sommer 7 Uhr; GitHub startet
 | TED und oeffentlichevergabe.de | Wer hat gerade einen Planungsauftrag gewonnen? | Heizlast, BIM und CAD, Entwässerung |
 | TED und oeffentlichevergabe.de, zweiter Weg | Heizungsbauer mit neuem Auftrag (Heizlast), Generalunternehmer mit neuem Auftrag (BIM und CAD) | Heizlast, BIM und CAD |
 | Vergabeplattform Berlin | Vergebene Aufträge des Landes, auch kleine, mit Firmenname | alle |
-| Jobbörse der Arbeitsagentur | Büros, die gerade Leute suchen | alle |
+| Jobbörse der Arbeitsagentur | Abgeschaltet: Die Nutzungsbedingungen verbieten automatisches Auslesen | – |
 
 Jeder Treffer trägt `quelle` und `bereich` (`heizlast` = heizlast-profi.de, `bim` = bimundcad.de).
 Welche Quellen laufen, steht in `.github/workflows/agent.yml` bei `QUELLEN`.
