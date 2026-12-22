@@ -16,3 +16,4 @@ self.addEventListener("fetch", (e) => {
     return r;
   }).catch(() => caches.match(e.request).then((r) => r || caches.match("/"))));
 });
+DATEIEN.push("/heute.js"); // eigene Zeile, damit sich gleichzeitige PRs hier nicht in die Quere kommen

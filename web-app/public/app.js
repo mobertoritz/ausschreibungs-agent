@@ -108,43 +108,99 @@ function download(name, inhalt, typ) {
 //  Server
 // ---------------------------------------------------------------------
 async function api(pfad, methode = "GET", daten) {
-  const r = await fetch("/api" + pfad, {
-    method: methode, credentials: "same-origin",
-    headers: daten ? { "content-type": "application/json" } : {},
-    body: daten ? JSON.stringify(daten) : undefined,
-  });
+  let r;
+  try {
+    r = await fetch("/api" + pfad, {
+      method: methode, credentials: "same-origin",
+      headers: daten ? { "content-type": "application/json" } : {},
+      body: daten ? JSON.stringify(daten) : undefined,
+    });
+  } catch { const e = new Error("keine Verbindung zum Server"); e.netz = true; throw e; }
   if (r.status === 401 && pfad !== "/login") { zeigeLogin(); throw new Error("Bitte anmelden"); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.fehler || "Fehler " + r.status);
   return j;
 }
+// Speichern. Änderungen (PUT) überstehen ein kurzes Funkloch: Die App versucht es von selbst noch ein paar Mal.
+// Änderungen am selben Eintrag laufen nacheinander, damit nie eine ältere eine neuere überschreibt.
+// POST (Anlegen, Senden) wird nie wiederholt, sonst entstünde etwas doppelt.
+const SPEICHER_PAUSEN = [1500, 4000, 10000];
+const speicherKette = new Map();
 async function speichere(pfad, methode, daten) {
-  try { return await api(pfad, methode, daten); }
-  catch (e) { toast("Nicht gespeichert: " + e.message, 5000); throw e; }
+  if (methode !== "PUT") {
+    try { return await api(pfad, methode, daten); }
+    catch (e) { toast("Nicht gespeichert: " + e.message, 5000); throw e; }
+  }
+  const lauf = (speicherKette.get(pfad) || Promise.resolve()).catch(() => {}).then(() => speichereMitGeduld(pfad, daten));
+  speicherKette.set(pfad, lauf);
+  try { return await lauf; }
+  finally { if (speicherKette.get(pfad) === lauf) speicherKette.delete(pfad); }
 }
+async function speichereMitGeduld(pfad, daten) {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await api(pfad, "PUT", daten);
+      if (i) toast("Verbindung ist wieder da, alles gespeichert.");
+      return r;
+    } catch (e) {
+      if (!e.netz || i >= SPEICHER_PAUSEN.length) { toast(`Nicht gespeichert: ${e.message}.${e.netz ? " Bitte die letzte Änderung noch einmal machen." : ""}`, e.netz ? 12000 : 5000); throw e; }
+      toast("Keine Verbindung. Ich versuche weiter zu speichern …", SPEICHER_PAUSEN[i] + 3000);
+      await new Promise((r) => setTimeout(r, SPEICHER_PAUSEN[i]));
+    }
+  }
+}
+window.addEventListener("beforeunload", (e) => { if (speicherKette.size) e.preventDefault(); });
 
 async function laden() {
-  const d = await api("/alles");
+  // Alles gleichzeitig holen statt nacheinander; Google Kalender (langsam) kommt nach
+  const [d] = await Promise.all([api("/alles"), plzLaden(), aufgabenLaden(), window.zeitenLaden ? zeitenLaden() : null,
+    window.geldLaden ? geldLaden().catch(() => {}) : null, window.anfragenLaden ? anfragenLaden() : null, window.projekteLaden ? projekteLaden() : null,
+    window.shkLaden ? shkLaden().catch(() => {}) : null]);
   S.treffer = d.treffer; S.bueros = d.bueros; S.einst = d.einstellungen || {};
   await ortsdaten();
   S.treffer.forEach(ableiten);
   S.bueros.forEach(bueroAbleiten);
-  await Promise.all([aufgabenLaden(), window.zeitenLaden ? zeitenLaden() : null,
-    window.geldLaden ? geldLaden().catch(() => {}) : null, window.kGoogleLaden ? kGoogleLaden() : null,
-    window.anfragenLaden ? anfragenLaden() : null, window.projekteLaden ? projekteLaden() : null]);
-}
-
-async function ortsdaten() {
-  if (!S.plz) {
-    try { S.plz = await (await fetch("/plz.json")).json(); } catch { S.plz = {}; }
-    S.namen = {};
-    for (const k of Object.keys(S.plz).sort()) {
-      const n = norm(S.plz[k][2]);
-      if (!(n in S.namen)) S.namen[n] = k;
-      const erst = n.split(" ")[0];
-      if (!(erst in S.namen)) S.namen[erst] = k;
-    }
+  if (window.shkAbleiten && typeof SHK !== "undefined") (SHK.liste || []).forEach(shkAbleiten); // Entfernungen brauchen den Standort
+  laden.zeit = Date.now();
+  if (window.kGoogleLaden) {
+    const vorher = K.googleZeit;
+    kGoogleLaden().then(() => { if (K.googleZeit !== vorher && K.google.eingerichtet && S.reiter === "heute" && ruhig()) render(); });
   }
+}
+// Niemand tippt gerade und kein Fenster ist offen: neu zeichnen stört nicht
+const fensterOffen = () => !!$(".dialog-hg, .palette-hg, .menue, .mehr-hg, .glocke-panel, .hlz-hg, .druck-ebene");
+const ruhig = () => !fensterOffen() && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+// Cursor steht noch in einem leeren Textfeld (z. B. nach „Neue Aufgabe“): stört auch nicht, danach wieder hineinsetzen
+const leeresFeld = () => { const f = document.activeElement; return !fensterOffen() && f.id && !f.value && /^(text|search)$/.test(f.type) ? f.id : ""; };
+
+// Zurück in der App (z. B. am Handy etwas geändert, jetzt am PC): nach 5 Minuten still auffrischen.
+// Nur in Reitern ohne offene Formulare, die Eingaben verlieren könnten.
+const AUFFRISCHEN = new Set(["heute", "todos", "kalender", "pipeline", "akquise", "freigaben"]);
+async function auffrischen() {
+  const darf = () => laden.zeit && document.visibilityState === "visible" && AUFFRISCHEN.has(S.reiter) && (ruhig() || leeresFeld()) && !speicherKette.size && !(S.reiter === "freigaben" && typeof FG !== "undefined" && FG.offen);
+  if (!darf() || Date.now() - laden.zeit < 5 * 60e3 || auffrischen.laeuft) return;
+  auffrischen.laeuft = true;
+  try {
+    await Promise.all([laden(), typeof freigabenLaden === "function" ? freigabenLaden() : null, typeof hlLaden === "function" ? hlLaden().catch(() => {}) : null]);
+    if (darf()) { const y = scrollY, feld = leeresFeld(); render(); if (feld) document.getElementById(feld)?.focus(); scrollTo(0, y); }
+  } catch { /* offline: alte Anzeige bleibt */ }
+  finally { auffrischen.laeuft = false; }
+}
+document.addEventListener("visibilitychange", auffrischen);
+
+async function plzLaden() {
+  if (S.plz) return;
+  try { S.plz = await (await fetch("/plz.json")).json(); } catch { S.plz = {}; }
+  S.namen = {};
+  for (const k of Object.keys(S.plz).sort()) {
+    const n = norm(S.plz[k][2]);
+    if (!(n in S.namen)) S.namen[n] = k;
+    const erst = n.split(" ")[0];
+    if (!(erst in S.namen)) S.namen[erst] = k;
+  }
+}
+async function ortsdaten() {
+  await plzLaden();
   const h = findeOrt(S.einst.standort_plz);
   S.heimat = h && h.lat != null ? [h.lat, h.lon] : null;
 }
@@ -244,7 +300,8 @@ const REITER_NAME = Object.fromEntries(REITER.flatMap(([, l]) => l.map(([k, t]) 
 function render() {
   const n = S.treffer.filter((d) => (d.wvfaellig || d.fristbald) && !ausgeblendet(d)).length;
   const laender = [...new Set([...S.treffer, ...S.bueros].map((x) => x.land).filter(Boolean))].sort();
-  const zahl = (k) => k === "heute" && n ? `<span class="zahl">${n}</span>`
+  const tn = typeof tagZahl === "function" ? tagZahl() : n;
+  const zahl = (k) => k === "heute" && tn ? `<span class="zahl blau">${tn}</span>`
     : k === "todos" && aHeuteZahl() ? `<span class="zahl blau">${aHeuteZahl()}</span>`
     : k === "projekte" && typeof pjOffenZahl === "function" && pjOffenZahl() ? `<span class="zahl blau">${pjOffenZahl()}</span>`
     : k === "anfragen" && typeof anOffenZahl === "function" && anOffenZahl() ? `<span class="zahl">${anOffenZahl()}</span>`
@@ -388,10 +445,6 @@ function heuteHtml() {
     const ws = wocheStart(0);
     kacheln.splice(5, 0, ["Stunden diese Woche", zStd(Z.zeiten.filter((z) => new Date(z.beginn) >= ws).reduce((s, z) => s + zMin(z), 0)), "", false, "zeit"]);
   }
-  if (typeof G !== "undefined" && G.buchungen) {
-    const offenR = G.buchungen.filter((b) => b.art === "einnahme" && b.status === "offen");
-    if (offenR.length) kacheln.splice(6, 0, ["Offene Rechnungen", euro(offenR.reduce((s, b) => s + b.betrag, 0)), "", false, "geld"]);
-  }
   const wt = h.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
   const std = new Date().getHours();
   const gruss = std < 11 ? "Guten Morgen" : std < 18 ? "Hallo" : "Guten Abend";
@@ -404,6 +457,8 @@ function heuteHtml() {
         <button class="h-schritt" data-start="kontakt"><b>2. Kontakt anlegen</b><span>Planungsbüro oder Kunde, mit dem du schon zu tun hast.</span></button>
         <button class="h-schritt" data-start="angebot"><b>3. Angebot schreiben</b><span>Angebot als PDF, später mit einem Klick zur Rechnung.</span></button>
       </div></div>` : ""}
+    ${typeof tagHtml === "function" ? tagHtml(kacheln) : ""}
+    <details class="h-alles" id="h-alles" ${localStorage.getItem("hAlles") || typeof tagHtml !== "function" ? "open" : ""}><summary>Alle Zahlen und Listen</summary>
     ${heuteKachelGruppen(kacheln)}
     <div class="bereiche">${bereiche.filter(([, l]) => l.length).map(([t, l, art]) => `<div class="karte bereich"><h3>${t} (${l.length})</h3>
       ${l.length ? l.slice(0, 8).map((x) => art === "g" ? `<div class="zeile" data-g="1">${esc(x.text)} <span class="meta">${x.zeit ? "" : "· ganztägig"}</span></div>` : art === "t"
@@ -416,14 +471,14 @@ function heuteHtml() {
         + (l.length > 8 ? `<div class="meta">… und ${l.length - 8} weitere</div>` : "")
       : `<div class="meta">Nichts zu tun.</div>`}</div>`).join("")}</div>
     ${bereiche.some(([, l]) => !l.length) ? `<p class="leer-zeile">✓ Nichts offen bei: ${bereiche.filter(([, l]) => !l.length).map(([t]) => esc(t.replace(/\s*\(.*\)$/, ""))).join(" · ")}</p>` : ""}
-    <p class="hinweis" style="margin-top:16px">Letzter Abruf: ${esc(S.einst.stand || "noch nie")}. Neue Treffer kommen Mo–Fr morgens automatisch.</p>`;
+    <p class="hinweis" style="margin-top:16px">Letzter Abruf: ${esc(S.einst.stand || "noch nie")}. Neue Treffer kommen Mo–Fr morgens automatisch.</p></details>`;
 }
 // Kacheln wie in Büro-/CAFM-Dashboards: drei Gruppen, leere Zahlen ausgeblendet (außer den Kernzahlen)
 const K_GRUPPE = {
   "Heute zu tun": ["Freigaben warten", "Heizlast offen", "Fristen ≤ 7 Tage", "Wiedervorlage fällig", "Nachfassen"],
-  "Geld": ["Angebote offen", "Rechnungen unbezahlt", "Offene Rechnungen", "Stunden diese Woche", "Wert in der Pipeline", "Wert gewonnene Aufträge"],
+  "Geld": ["Angebote offen", "Rechnungen offen", "Stunden diese Woche", "Wert in der Pipeline", "Wert gewonnene Aufträge"],
 };
-const K_IMMER = new Set(["Heizlast offen", "Angebote offen", "Rechnungen unbezahlt"]);
+const K_IMMER = new Set(["Heizlast offen", "Angebote offen", "Rechnungen offen"]);
 function heuteKachelGruppen(kacheln) {
   const leer = (z) => z === 0 || z === "0" || z === "–" || z === "" || z == null;
   const gruppe = (t) => Object.keys(K_GRUPPE).find((g) => K_GRUPPE[g].includes(t)) || "Akquise";
@@ -434,6 +489,7 @@ function heuteKachelGruppen(kacheln) {
     ${l.length ? `<div class="kacheln">${l.map(kachel).join("")}</div>` : `<div class="meta">${g === "Heute zu tun" ? "Nichts Dringendes." : "Gerade nichts Neues."}</div>`}</div>`).join("")}</div>`;
 }
 function heuteBinden() {
+  if (typeof tagBinden === "function") tagBinden();
   document.querySelectorAll(".kachel[data-a]").forEach((k) => k.onclick = () => { S.ansicht = k.dataset.a; S.reiter = "auftraege"; render(); });
   document.querySelectorAll(".kachel[data-r]").forEach((k) => k.onclick = () => geheZu(k.dataset.r));
   document.querySelectorAll(".zeile[data-t]").forEach((z) => z.onclick = () => zeigeTreffer(z.dataset.t));
@@ -451,7 +507,7 @@ function heuteBinden() {
   if (fehlt.length) Promise.all(fehlt).then(() => { if (S.reiter === "heute" && !$(".dialog-hg") && !$(".palette-hg")) render(); });
   document.querySelectorAll(".zeile[data-todo]").forEach((z) => z.onclick = () => { S.reiter = "todos"; S.aAnsicht = "heute"; localStorage.setItem("reiter", "todos"); render(); });
   // Direkt auf der Übersicht abhaken bzw. Wiedervorlage verschieben (ohne den Reiter zu wechseln)
-  document.querySelectorAll(".h-haken").forEach((b) => b.onclick = async (e) => {
+  document.querySelectorAll(".h-haken[data-ab]").forEach((b) => b.onclick = async (e) => {
     e.stopPropagation();
     const a = (S.aufgaben || []).find((x) => x.id === b.dataset.ab);
     if (!a) return;
@@ -500,7 +556,12 @@ function heuteGeschaeft() {
     const rechnungen = PJ.liste.filter((v) => v.status === "Rechnung gestellt");
     const ueber = rechnungen.filter((v) => v.rechnung.faellig && datum(v.rechnung.faellig) < heute());
     kacheln.push(["Angebote offen", angebote.length, "", false, "", `data-pjf="Angebote"`]);
-    kacheln.push(["Rechnungen unbezahlt", rechnungen.length ? `${rechnungen.length} · ${euro(rechnungen.reduce((s, v) => s + summe(v.rechnung.positionen), 0)) || "0 €"}` : 0, "", ueber.length > 0, "", `data-pjf="Rechnung offen"`]);
+    // Eine Zahl für alle offenen Rechnungen: Buchungen aus „Geld“ plus Projekt-Rechnungen, die dort (noch) nicht stehen
+    const buch = (typeof G !== "undefined" && G.buchungen || []).filter((b) => b.art === "einnahme");
+    const extra = rechnungen.filter((v) => !buch.some((b) => b.id === v.buchung_id || (b.nummer && b.nummer === v.rechnung.nummer)));
+    const offenB = buch.filter((b) => b.status === "offen"), n = offenB.length + extra.length;
+    const zuSpaet = offenB.some((b) => { const f = datum(b.datum); if (f) f.setDate(f.getDate() + 14); return f && f < heute(); });
+    kacheln.push(["Rechnungen offen", n ? `${n} · ${euro(offenB.reduce((s, b) => s + (+b.betrag || 0), 0) + extra.reduce((s, v) => s + summe(v.rechnung.positionen), 0)) || "0 €"}` : 0, "", ueber.length > 0 || zuSpaet, "geld"]);
     const zeile = (v, meta) => ({ v, text: `${v.angebot.nummer || ""} ${v.kunde.firma || v.kunde.name || v.titel}`.trim(), meta });
     if (angebote.length || rechnungen.length) bereiche.push(["Offene Angebote und Rechnungen", [
       ...ueber.map((v) => zeile(v, `Rechnung ${v.rechnung.nummer} überfällig seit ${de(datum(v.rechnung.faellig))}`)),
@@ -751,6 +812,8 @@ function bueros(el) {
       <div class="chips">${b.leistung ? `<span class="chip blau">${esc(b.leistung)}</span>` : ""}${b.herkunft && b.herkunft.length ? `<span class="chip">${b.herkunft.length} Zuschlag</span>` : ""}
         <span class="chip ${BUERO_AKTIV.has(b.status) ? "gruen" : ""}">${esc(b.status)}</span>${b.wv_d ? `<span class="chip ${b.wv_d <= heute() ? "rot" : ""}">WV ${de(b.wv_d)}</span>` : ""}</div>
     </div>`).join("") + (liste.length > S.grenze ? `<div class="mehr"><button class="btn" id="bmehr">Weitere anzeigen</button></div>` : "");
+  // PC: rechts gleich das erste Büro zeigen statt einer leeren Fläche
+  if (!S.bAktuell && !schmal() && liste.length) { S.bAktuell = liste[0].id; $("#bliste .eintrag").classList.add("an"); }
   $("#bliste").onclick = (e) => {
     const k = e.target.closest(".eintrag");
     if (k) { S.bAktuell = k.dataset.id; detailVerlauf(); bDetail(); document.querySelectorAll("#bliste .eintrag").forEach((x) => x.classList.toggle("an", x.dataset.id === S.bAktuell)); }
@@ -1110,9 +1173,10 @@ function installHilfe() {
     <p class="hinweis">Alle Geräte nutzen dieselben Daten. Du musst dich auf jedem Gerät einmal mit deinem Passwort anmelden.</p>
     <div class="knoepfe"><button class="btn" id="zu">Schließen</button></div>`);
 }
-async function abmelden() { await api("/logout", "POST").catch(() => {}); zeigeLogin(); }
+async function abmelden() { localStorage.removeItem("angemeldet"); await api("/logout", "POST").catch(() => {}); zeigeLogin(); }
 
 function zeigeLogin(fehler = "") {
+  localStorage.removeItem("angemeldet");
   $("#app").innerHTML = `<div class="karte login"><h1>Auftragsmanager</h1>
     <form id="lf"><div class="feld"><label>Passwort</label><input type="password" id="pw" autocomplete="current-password" autofocus></div>
     <button class="btn haupt" style="width:100%">Anmelden</button><p class="hinweis" id="lfehler" style="color:var(--rot)">${esc(fehler)}</p></form></div>`;
@@ -1124,11 +1188,23 @@ function zeigeLogin(fehler = "") {
 }
 
 async function start() {
-  try { const z = await api("/sitzung"); if (z && z.angemeldet === false) return zeigeLogin(); } catch (e) { /* älterer Server: weiter wie bisher */ }
+  // Schon einmal angemeldet: gleich laden (spart eine Rückfrage). Ist die Anmeldung abgelaufen, kommt die Anmeldeseite von selbst.
+  if (!localStorage.getItem("angemeldet")) {
+    try { const z = await api("/sitzung"); if (z && z.angemeldet === false) return zeigeLogin(); } catch (e) { /* unten meldet laden() den Fehler */ }
+  }
   try { await laden(); }
-  catch (e) { if (!/anmelden/i.test(e.message)) $("#app").innerHTML = `<p class="laden">Fehler: ${esc(e.message)}</p>`; return; }
+  catch (e) { if (!/anmelden/i.test(e.message)) startFehler(e); return; }
+  localStorage.setItem("angemeldet", "1");
   render();
   if (window.nachStart) nachStart();
+}
+function startFehler(e) {
+  $("#app").innerHTML = `<div class="karte login"><h1>${e.netz ? "Keine Verbindung" : "Das Laden ging schief"}</h1>
+    <p>${e.netz ? "Der Auftragsmanager erreicht den Server gerade nicht. Deine Daten sind sicher gespeichert. Sobald du wieder Netz hast, geht es von selbst weiter." : esc(e.message)}</p>
+    <button class="btn haupt" id="nochmal" style="width:100%;justify-content:center">Erneut versuchen</button></div>`;
+  const los = () => { window.removeEventListener("online", los); $("#app").innerHTML = `<div class="laden">Lade …</div>`; start(); };
+  $("#nochmal").onclick = los;
+  window.addEventListener("online", los);
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
