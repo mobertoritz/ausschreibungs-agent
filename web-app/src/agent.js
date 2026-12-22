@@ -23,8 +23,10 @@ import { Imap, smtpSenden, baueMail, binAus } from "./post.js";
 import { KATALOG_STANDARD } from "./heizlast/erfassen.js";
 import { heizlastUebernehmen, heizlastRechnen, excelDatei, berichtDatei, austauschDatei, kiEinst, planAuslesen } from "./heizlast/api.js";
 import { ordnerVormerken, vorschauZuPdfs } from "./drive.js";
-import { standFuer, folgeEntwurf, entwurfAuffrischen, antwortLesbar, kundenFragen, listeErsetzen, idsAusZeile } from "./grundinfos.js";
+import { standFuer, folgeEntwurf, besondererEntwurf, entwurfAuffrischen, antwortLesbar, kundenFragen, listeErsetzen, idsAusZeile } from "./grundinfos.js";
 import { mailZuordnung } from "./zuordnung.js";
+import { anliegenErkennen } from "./anliegen.js";
+import { heizlastZurueckholen } from "./verknuepfung.js";
 import { kundenAngaben, dateiLinks, fremdeLinks, eigenerText } from "./kundendaten.js";
 
 export const AGENT_SCHEMA = [
@@ -148,6 +150,7 @@ export async function agentNachEingang(env, verbinde, anfrageId) {
     if (E.projekt_anlegen && a.status === "Entwurf bereit" && pr.art === "anfrage") {
       pid = await projektAusAnfrage(env, a, pr);
       await phaseSetzen(env, pid, pr, "Anfrage eingegangen, Projekt angelegt");
+      if (kundeHatNichtsMehr(a.text)) { await restAlsAnnahme(env, pid); await standAnwenden(env, pid, "Kunde weiß nichts Weiteres"); }
       await listeAngleichen(env, pid, a.id);
     }
   } else {
@@ -221,7 +224,8 @@ async function listeAngleichen(env, pid, anfrageId) {
   const p = await projekt(env, pid);
   if (!a || !p || !String(a.entwurf_text || "").trim()) return;
   const neu = listeErsetzen(a.entwurf_text, p.daten.agent.fehlt || []);
-  const pr = { ...json(a.pruefung, {}), fehlt: p.daten.agent.fehlt || [] };
+  // liste_text: Solange Mo den Text nicht ändert, darf die Liste darin später nachgezogen werden (entwurfAuffrischen)
+  const pr = { ...json(a.pruefung, {}), fehlt: p.daten.agent.fehlt || [], liste_text: neu };
   await env.DB.prepare("UPDATE anfragen SET entwurf_text=?, pruefung=? WHERE id=?").bind(neu, JSON.stringify(pr), anfrageId).run();
 }
 
@@ -229,6 +233,7 @@ async function listeAngleichen(env, pid, anfrageId) {
 // Ob etwas fehlt, entscheidet der feste Code (standFuer in grundinfos.js). Die KI hilft beim Verstehen freier Texte
 // und beim Beantworten von Fragen.
 export async function agentPruefen(env, pid, antwortAufId, { erzwingen = false, grund = "" } = {}) {
+  if (antwortAufId) await heizlastZurueckholen(env, pid, "Kunde hatte abgesagt und meldet sich wieder");
   let p = await projekt(env, pid);
   if (!p) throw new Error("Projekt nicht gefunden");
   const mails = (await env.DB.prepare("SELECT * FROM anfragen WHERE projekt_id=? ORDER BY eingang").bind(pid).all()).results;
@@ -249,12 +254,11 @@ export async function agentPruefen(env, pid, antwortAufId, { erzwingen = false, 
   if (erg.art === "werbung" || erg.art === "sonstiges") erg.art = "nachtrag";
   erg.passt = erg.passt === "nein" ? "unklar" : erg.passt; // laufendes Projekt: nie still als „passt nicht“ ablegen
   // Kunde hat nichts weiter: für alles Offene Annahmen treffen. Ohne Grundrisse geht es aber nicht, danach wird weiter gefragt.
-  if (kundeHatNichtsMehr(ziel.text)) {
-    const { stand } = await standFuer(env, p);
+  if (kundeHatNichtsMehr(ziel.text)) await restAlsAnnahme(env, pid);
+  // Ergebnis liegt schon da, geht aber noch nicht raus: neue Pläne oder Änderungen deutlich anzeigen
+  if (p.daten.agent.phase === "ergebnis_pruefen" && antwortAufId && (json(ziel.anhaenge, []).length || anliegenErkennen(ziel.text).includes("aenderung"))) {
     p = await projekt(env, pid);
-    const offen = stand.punkte.filter((x) => x.pflicht && x.id !== "plaene" && ["fehlt", "unklar"].includes(x.status));
-    p.daten.agent.hand = { ...(p.daten.agent.hand || {}), ...Object.fromEntries(offen.map((x) => [x.id, "egal"])) };
-    log(p, `Kunde hat keine weiteren Unterlagen${offen.length ? ` (mit Annahmen rechnen: ${offen.map((x) => x.name).join("; ")})` : ""}`);
+    p.daten.agent.neu = { zeit: jetzt(), text: `Nach dem Auslesen hat der Kunde am ${new Date(ziel.eingang).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })} noch etwas geschickt oder geändert. Bitte vor dem Senden prüfen, ob neu ausgelesen werden muss.` };
     await projektSchreiben(env, p);
   }
   await phaseSetzen(env, pid, erg, grund || "Verlauf neu geprüft");
@@ -262,7 +266,8 @@ export async function agentPruefen(env, pid, antwortAufId, { erzwingen = false, 
   erg.fehlt = p.daten.agent.fehlt || [];
   erg.fragen = kundenFragen(ziel.text);
   // Hat der Kunde etwas gefragt und die KI geantwortet, bleibt ihr Text (mit richtiger Liste). Sonst der feste Text.
-  const kiText = erg.fragen.length && !fehler && String(erg.antwort_text || "").trim();
+  // Zusage, Absage, Preis, Reklamation und alles nach der Lieferung: immer der feste Text, die KI verspricht sonst etwas.
+  const kiText = erg.fragen.length && !fehler && !(await besondererEntwurf(env, pid, { name: ziel.von_name, text: ziel.text })) && String(erg.antwort_text || "").trim();
   if (kiText) erg.antwort_text = listeErsetzen(erg.antwort_text, erg.fehlt);
   else { erg.antwort_text = await folgeEntwurf(env, pid, { name: ziel.von_name, text: ziel.text }); erg.auto_text = erg.antwort_text; }
   if (!erg.antwort_betreff || !kiText) erg.antwort_betreff = /^(re|aw):/i.test(ziel.betreff || "") ? ziel.betreff : "Re: " + (ziel.betreff || "Ihre Heizlastberechnung");
@@ -276,6 +281,16 @@ export async function agentPruefen(env, pid, antwortAufId, { erzwingen = false, 
   return { ok: true, fehler };
 }
 
+// Kunde hat nichts weiter: für alles, was offen ist, gelten Annahmen (außer den Grundrissen)
+async function restAlsAnnahme(env, pid) {
+  const { stand } = await standFuer(env, await projekt(env, pid));
+  const p = await projekt(env, pid);
+  const offen = stand.punkte.filter((x) => x.pflicht && !["plaene", "adresse"].includes(x.id) && ["fehlt", "unklar"].includes(x.status));
+  p.daten.agent.hand = { ...(p.daten.agent.hand || {}), ...Object.fromEntries(offen.map((x) => [x.id, "egal"])) };
+  log(p, `Kunde hat keine weiteren Unterlagen${offen.length ? ` (mit Annahmen rechnen: ${offen.map((x) => x.name).join("; ")})` : ""}`);
+  await projektSchreiben(env, p);
+}
+
 // „Mehr habe ich nicht“, „keine weiteren Unterlagen“, „das ist alles“: gilt für alles, was noch offen ist.
 // Einzelne Punkte („Das Baujahr weiß ich nicht“) erkennt grundinfosPruefen, sie sagen nichts über den Rest.
 export function kundeHatNichtsMehr(text) {
@@ -284,6 +299,7 @@ export function kundeHatNichtsMehr(text) {
     || /\bkeine\s+(?:unterlagen|infos?|informationen|dokumente)\s+(?:mehr|vorhanden)/.test(t)
     || /\bnicht\s+mehr\s+(?:unterlagen|infos?|informationen|angaben|daten)/.test(t)
     || /(?:habe|hab|haben)\s+(?:ich\s+|wir\s+)?(?:leider\s+)?(?:nichts\s+(?:mehr|weiter(?:es)?|anderes)|sonst\s+nichts)/.test(t)
+    || /\bwei(?:ß|ss)\s+(?:ich\s+)?(?:leider\s+)?(?:gar\s+|überhaupt\s+|sonst\s+)?nichts\s+(?:darüber|dazu|davon|über\s+das\s+haus|weiter)/.test(t)
     || /\bmehr\s+(?:habe|hab|haben|weiß|weiss|wissen)\s+(?:ich|wir)\s+(?:leider\s+)?nicht/.test(t)
     || /\b(?:das|dies)\s+ist\s+(?:leider\s+)?alles(?:,?\s+was\s+(?:ich|wir)\s+hab|\s*[.!]?\s*$)/m.test(t);
 }
@@ -321,6 +337,7 @@ export async function standAnwenden(env, pid, anlass = "") {
   ag.ansehen = stand.ansehen;
   ag.annahmen = stand.punkte.filter((x) => x.pflicht && x.status === "unbekannt").map((x) => x.name);
   const fertig = ["ergebnis_pruefen", "abgeschlossen"].includes(ag.phase);
+  if (!fertig) { delete ag.fehlversuche; delete ag.lesefehler; } // es hat sich etwas getan: Auslesen darf es neu versuchen
   if (!fertig) ag.phase = stand.fehlt_kunde.length || stand.ansehen.length ? "unterlagen_fehlen" : (await offeneAnhaenge(env, pid)) ? "dateien_laden" : "bereit";
   log(p, `${anlass || "Neu geprüft"}${fertig ? " (Ergebnis liegt schon vor, bitte prüfen, ob es sich ändert)" : ""}: `
     + (ag.fehlt.length ? `es fehlt noch: ${ag.fehlt.join("; ")}` : ag.ansehen.length ? `bitte Dateien ansehen (${ag.ansehen.join(", ")})` : "alles da")
@@ -338,7 +355,7 @@ export async function planEingegangen(env, pid, { vomKunden = false } = {}) {
   const p = await projekt(env, pid);
   if (!p) return;
   if (!vomKunden) {
-    if (p.daten.agent.phase !== "unterlagen_fehlen") return;
+    if (!["unterlagen_fehlen", "bereit"].includes(p.daten.agent.phase)) return;
     p.daten.agent.hand = { ...(p.daten.agent.hand || {}), plaene: "da" };
     await projektSchreiben(env, p);
   }
@@ -353,6 +370,7 @@ async function autoSenden(env, verbinde, id, E) {
   const pr = json(a && a.pruefung, {});
   if (!a || a.status !== "Entwurf bereit" || !a.projekt_id || pr.passt !== "ja" || !["anfrage", "nachtrag"].includes(pr.art)) return;
   if (!String(a.entwurf_text || "").trim() || pr.modell === "" || /\[hier antworten\]/.test(a.entwurf_text)) return; // ohne KI-Prüfung nie automatisch
+  if (anliegenErkennen(a.text).length) return; // Zusage, Absage, Storno, Preis, Reklamation …: das liest immer Mo
   await anfrageSenden(env, verbinde, id, {});
   await env.DB.prepare(`UPDATE anfragen SET verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)) WHERE id=?`)
     .bind(JSON.stringify([zeitDE(), "Automatisch gesendet (Einstellung „Rückfragen automatisch senden“)"]), id).run();
@@ -543,10 +561,13 @@ async function claudeZaehler(env, max) {
 async function naechstesAuslesen(env, verbinde, E) {
   const k = await kiEinst(env);
   if (!E.ki_auslesen || !k.bereit) return { grund: k.bereit ? "aus" : "keine KI bereit" };
-  const kand = (await env.DB.prepare("SELECT id FROM heizlast_projekte WHERE kunde_mail<>'' AND status<>'Abgeschlossen' ORDER BY geaendert").all()).results;
+  const kand = (await env.DB.prepare("SELECT id FROM heizlast_projekte WHERE kunde_mail<>'' AND status NOT IN ('Abgeschlossen','Archiv') ORDER BY geaendert").all()).results;
   for (const { id } of kand) {
     const p = await projekt(env, id);
-    if (!p || p.daten.agent.phase !== "bereit" || (p.daten.agent.fehlversuche || 0) >= 2 || (p.daten.raeume || []).length) continue;
+    const ag = (p && p.daten.agent) || {};
+    // Zwei Versuche gleich, danach (z. B. KI war nicht erreichbar) höchstens dreimal im Abstand von 6 Stunden
+    const pause = (ag.fehlversuche || 0) >= 5 || ((ag.fehlversuche || 0) >= 2 && !(ag.fehler_zeit && Date.now() - Date.parse(ag.fehler_zeit) > 6 * 36e5));
+    if (!p || ag.phase !== "bereit" || pause || (p.daten.raeume || []).length) continue;
     if (!(await claudeZaehler(env, Number(E.claude_max_tag) || 5))) return { grund: "Tageslimit erreicht" };
     return await auslesenUndRechnen(env, verbinde, id, E);
   }
@@ -558,7 +579,7 @@ export async function auslesenUndRechnen(env, verbinde, pid, E, bilder = []) {
   const p = await projekt(env, pid);
   try {
     const ds = (await env.DB.prepare(`SELECT id FROM heizlast_dateien WHERE projekt_id=? AND ${PLAN_SQL} ORDER BY angelegt`).bind(pid).all()).results;
-    if (!ds.length) throw new Error("Keine Pläne im Projekt");
+    if (!ds.length) throw Object.assign(new Error(await planFehlt(env, pid)), { endgueltig: true });
     const dateien = [];
     for (const d of ds.slice(0, 8)) dateien.push(await dateiLesen(env, d.id));
     // Kostenloses Modell ohne Browser: PDFs durch die Seitenbilder aus Google Drive ersetzen (falls vorhanden)
@@ -575,10 +596,12 @@ export async function auslesenUndRechnen(env, verbinde, pid, E, bilder = []) {
       Number(an.flaeche_m2) && `Wohnfläche laut Kunde: ${an.flaeche_m2} m²`, Number(an.geschosse) && `Geschosse laut Kunde: ${an.geschosse}`,
       (p.daten.agent.annahmen || []).length && "Fehlende Angaben (mit Annahmen rechnen): " + p.daten.agent.annahmen.join("; ")].filter(Boolean).join(". ");
     const ki = await planAuslesen(env, dateien, { baujahr: g.baujahr, hinweis }, bilder);
+    if (!((ki.daten && ki.daten.geschosse) || []).some((s) => (s.raeume || []).length)) throw Object.assign(new Error("Die KI hat auf den Dateien keine Räume erkannt. Vermutlich ist es kein Grundriss oder das Bild ist zu unscharf."), { endgueltig: true });
     await heizlastUebernehmen(env, pid, ki.daten, { modell: ki.modell, verbrauch: ki.verbrauch, dateien: dateien.map((d) => d.name) });
     await heizlastRechnen(env, pid);
     const q = await projekt(env, pid);
     q.daten.agent.phase = "ergebnis_pruefen";
+    for (const k of ["neu", "fehlversuche", "lesefehler", "fehler_zeit"]) delete q.daten.agent[k];
     log(q, "Pläne ausgelesen und gerechnet: bitte Räume prüfen, dann Ergebnis senden");
     // Plausibilität: Summe der beheizten Raumflächen gegen die Wohnfläche aus der Anfrage
     const soll = Number(an.flaeche_m2) || 0;
@@ -596,11 +619,24 @@ export async function auslesenUndRechnen(env, verbinde, pid, E, bilder = []) {
     return { ok: true, projekt: pid };
   } catch (e) {
     const q = await projekt(env, pid);
-    q.daten.agent.fehlversuche = (q.daten.agent.fehlversuche || 0) + 1;
+    // Liegt es an der Datei, hilft ein zweiter Versuch nicht (und kostet nur)
+    q.daten.agent.fehlversuche = e.endgueltig ? 5 : (q.daten.agent.fehlversuche || 0) + 1;
+    q.daten.agent.fehler_zeit = jetzt();
+    q.daten.agent.lesefehler = e.message || String(e);
     log(q, "Auslesen fehlgeschlagen: " + (e.message || e));
     await projektSchreiben(env, q);
     return { ok: false, fehler: e.message || String(e) };
   }
+}
+
+// Es gibt keinen lesbaren Plan: Woran liegt es?
+async function planFehlt(env, pid) {
+  const l = (await env.DB.prepare("SELECT name, fehler FROM agent_anhaenge WHERE projekt_id=? AND status<>'fertig' UNION SELECT name, '' FROM ablage_dateien WHERE projekt_id=?").bind(pid, pid).all().catch(() => ({ results: [] }))).results;
+  const art = l.map((d) => String(d.name).match(/\.(dwg|dxf|ifc|heic|heif|tiff?|docx?|zip)$/i)).filter(Boolean).map((m) => m[1].toUpperCase());
+  if (art.length) return `Der Plan liegt nur als ${[...new Set(art)].join(" und ")}-Datei vor, die kann die KI nicht lesen. Bitte als PDF oder JPG speichern und im Projekt hochladen.`;
+  const gross = l.find((d) => /größer/.test(d.fehler || ""));
+  if (gross) return `${gross.name} ist größer als 15 MB. Bitte verkleinern und im Projekt hochladen.`;
+  return "Es liegt noch kein Plan im Projekt, der sich auslesen lässt. Bitte im Projekt hochladen.";
 }
 
 async function dateiLesen(env, did) {
@@ -681,6 +717,7 @@ export async function ergebnisSenden(env, verbinde, pid, body) {
   await mailIdMerken(env, mid, pid);
   const p = await projekt(env, pid);
   p.daten.agent.phase = "abgeschlossen";
+  delete p.daten.agent.neu;
   p.daten.agent.ergebnis_gesendet = { zeit: jetzt(), an, anhaenge: anhaenge.map((a) => a.name) };
   log(p, `Ergebnis an ${an} gesendet (${anhaenge.map((a) => a.name).join(", ")})${kopie ? ", Kopie in " + kopie : ""}`);
   await projektSchreiben(env, p, { status: "Geliefert" });

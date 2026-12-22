@@ -21,12 +21,13 @@ import { euro, datumDE, summe, posSumme } from "./beleg-pdf.js";
 import { anfrageSenden, postfachEingerichtet, postfachSenden, mailAnMo, regelnLaden, signaturText } from "./anfragen.js";
 import { infolisteFuer, infolisteMailAbsatz, infolistePdf } from "./infoliste.js";
 import { vorgaengeApi, laden as vorgangLaden, speichern as vorgangSpeichern, belegEinstellungen, zusage, anrede, pdfVon, dateiName, abschlaegeGueltig, angebotFuerKunden, angebotGeaendert, annahmeText, wunschOffen } from "./vorgaenge.js";
-import { heizlastZuVorgang, heizlastFuerVorgang } from "./verknuepfung.js";
+import { heizlastZuVorgang, heizlastFuerVorgang, heizlastArchivieren } from "./verknuepfung.js";
 import { nachfassenListe, nachfassenEntwurf } from "./nachfassen.js";
 import { linkFuer, uploadAbsatz } from "./kundenlink.js";
 import { mailIdMerken } from "./agent.js";
 import { NutzerFehler } from "./fehler.js";
 import { unterlagenOffen, erinnerungEntwurf, erinnerungMerken } from "./unterlagen.js";
+import { hinweiseFuer } from "./anliegen.js";
 import { fristAbgelaufen, dsgvoLoeschen, FRIST_JAHRE } from "./datenschutz.js";
 
 export const AUTOPILOT_STANDARD = {
@@ -68,7 +69,7 @@ export function neuerTeil(text) {
     .split(/\n\s*(?:Am .{5,120}schrieb|On .{5,120}wrote|-{3,}\s*(?:Original|Ursprüngliche)|Von:\s|From:\s)/)[0]
     .split("\n").filter((z) => !/^\s*>/.test(z)).join("\n").trim().slice(0, 1500);
 }
-const ZUSAGE = /(beauftrag|auftrag\s+(erteil|geben|an\s+sie)|erteile[n]?\s+([a-zäöüß]+\s+){0,3}(den\s+)?auftrag|erteile[n]?\s+(ich|wir|ihnen)?\s*(hiermit\s+)?(den\s+)?auftrag|nehme[n]?\s+(ich|wir)?\s*(das|ihr)\s+angebot\s+an|angebot\s+(an(genommen)?|nehme)|einverstanden|zusage|legen\s+sie\s+(gerne?\s+)?los|können\s+(gerne?\s+)?(loslegen|starten|anfangen)|machen\s+wir\s+so|gerne?\s+so\s+machen|passt\s+(so|für\s+(mich|uns))|bitte\s+(gerne?\s+)?(beginnen|starten|anfangen|loslegen))/i;
+const ZUSAGE = /(beauftrag|auftrag\s+(erteil|geben|an\s+sie)|erteile[n]?\s+([a-zäöüß]+\s+){0,3}(den\s+)?auftrag|erteile[n]?\s+(ich|wir|ihnen)?\s*(hiermit\s+)?(den\s+)?auftrag|nehme[n]?\s+(ich|wir)?\s*(das|ihr)\s+angebot\s+an|angebot\s+(an(genommen)?|nehme)|einverstanden|zusage|legen\s+sie\s+(gerne?\s+)?los|können\s+(gerne?\s+)?(loslegen|starten|anfangen)|machen\s+wir\s+so|gerne?\s+so\s+machen|passt\s+(so|für\s+(mich|uns))|bitte\s+(gerne?\s+)?(beginnen|starten|anfangen|loslegen)|\bbitte\s+machen\s+sie\s+(das|es|die)\b|\bgehts?\s+klar\b|\bin\s+auftrag\b)/i;
 const ABSAGE = /(kein(en)?\s+(bedarf|interesse|auftrag)|absage|absagen|anderweitig|anderen?\s+(anbieter|planer|büro)|zu\s+teuer|nicht\s+(mehr\s+)?(nötig|notwendig|benötigt|beauftragen|interessiert)|verzichten|hat\s+sich\s+erledigt|leider\s+(doch\s+nicht|anders\s+entschieden|(nicht|kein(e[nmrs]?)?)\s+(beauftrag|zusag|auftrag|bedarf|interesse|in\s+frage))|leider\s+nicht\s*[.!]?$|doch\s+nicht)/i;
 // „Einen Energieausweis habe ich leider nicht“, „leider kein Schnitt vorhanden“: Auskunft zu Unterlagen, keine Absage
 const UNTERLAGE_SATZ = /energieausweis|schnitt|grundriss|pläne?n?\b|zeichnung|unterlagen|baujahr|dämm|angaben|fotos?\b|fenster|raumh/i;
@@ -83,7 +84,7 @@ export function antwortDeuten(text) {
   const saetze = t.split(/(?<=[.!?;])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
   let ja = false, bedingt = false, nein = false;
   for (const satz of saetze) {
-    const s = satz.replace(/kein\s+problem|keine\s+frage|nicht\s+nur|nichts\s+dagegen/gi, " ");
+    const s = satz.replace(/kein\s+problem|keine\s+frage|nicht\s+nur|nichts\s+dagegen|(frage|rückfrage|thema|punkt|problem)n?\s+(hat|haben)\s+sich\s+(\S+\s+)?erledigt/gi, " ");
     const absage = (ABSAGE.test(s) || ABSAGE_SATZ.test(s)) && !(UNTERLAGE_SATZ.test(s) && !KLARE_ABSAGE.test(s));
     if (absage) { nein = true; continue; }
     if (!ZUSAGE.test(s)) continue;
@@ -92,9 +93,15 @@ export function antwortDeuten(text) {
     ja = true;
   }
   if (ja && t.includes("?")) bedingt = true;           // Zusage plus offene Frage → Mo soll draufschauen
-  if (nein) return ja || bedingt ? "unklar" : "absage";
+  // „Der andere Anbieter ist abgesprungen, können Sie doch noch rechnen?“ ist das Gegenteil einer Absage
+  if (nein) return ja || bedingt || /abgesprungen|\bdoch\s+(noch|gerne?|wieder)\b/i.test(t) ? "unklar" : "absage";
   if (ja && !bedingt) return "zusage";
-  return ja || bedingt ? "unklar" : "frage";
+  // „Ja, gerne.“ allein: vermutlich eine Zusage, aber Mo soll es bestätigen
+  return ja || bedingt || /^(ja|ok|okay|gerne?|passt|in ordnung)\b[^?\d]{0,25}$/i.test(t.split("\n")[0]) ? "unklar" : "frage";
+}
+// Absage auch ohne gesendetes Angebot („hat sich erledigt“): nur bei eindeutigen Worten
+export function klareAbsage(text) {
+  return antwortDeuten(text) === "absage" && neuerTeil(text).split(/(?<=[.!?;])\s+|\n+/).some((s) => KLARE_ABSAGE.test(s) && (ABSAGE.test(s) || ABSAGE_SATZ.test(s)));
 }
 
 // ---------------------------------------------------------------------
@@ -190,10 +197,12 @@ export async function autopilotLauf(env) {
     for (const a of l) {
       const pr = js(a.pruefung, {});
       if (pr.art !== "anfrage" || pr.passt !== "ja") continue;
-      // Gleicher Kunde hat schon ein offenes Projekt (z. B. zweite Mail zur selben Sache): kein zweites Angebot
-      // (auch wenn die Mail von einer anderen Adresse kam und zum Projekt des Kunden gehört)
-      const da = await env.DB.prepare(`SELECT 1 FROM vorgaenge WHERE (lower(json_extract(kunde,'$.mail'))=lower(?) OR id=(SELECT vorgang_id FROM heizlast_projekte WHERE id=? AND vorgang_id<>''))
-          AND status IN ('Angebot in Arbeit','Angebot gesendet','Beauftragt')`).bind(a.von_mail || "-", a.projekt_id || "-").first();
+      // Gehört die Mail zu einem Heizlast-Projekt, zählt nur dessen Angebot, egal in welchem Stand und von welcher Adresse:
+      // „Danke, schon überwiesen“ bekommt kein neues Angebot, das zweite Haus eines Heizungsbauers dagegen schon.
+      // Ohne Projekt: Gleicher Kunde hat schon etwas Offenes → kein zweites Angebot.
+      const da = a.projekt_id
+        ? await env.DB.prepare(`SELECT 1 FROM vorgaenge v JOIN heizlast_projekte h ON h.id=? WHERE v.id=h.vorgang_id OR (h.anfrage_id<>'' AND v.anfrage_id=h.anfrage_id)`).bind(a.projekt_id).first()
+        : await env.DB.prepare(`SELECT 1 FROM vorgaenge WHERE lower(json_extract(kunde,'$.mail'))=lower(?) AND status IN ('Angebot in Arbeit','Angebot gesendet','Beauftragt')`).bind(a.von_mail || "-").first();
       if (da) continue;
       try {
         const r = await vApi(env, null, "/vorgaenge", "POST", { anfrage_id: a.id });
@@ -278,7 +287,8 @@ async function angebotAbsatz(env, v, entwurf = "") {
     + ` ${annahmeText(v, link)}${liste ? "\n\n" + liste : ""}`;
 }
 export function vorGruss(text, absatz) {
-  const t = String(text || "").replace(/\s+$/, "");
+  // Das Angebot hängt an: Ankündigungen wie „… schicke Ihnen kurzfristig ein verbindliches Angebot“ passen dann nicht mehr
+  const t = String(text || "").replace(/\s+$/, "").replace(/[ \t]*Ich prüfe alles und (?:schicke Ihnen kurzfristig ein|melde mich kurzfristig mit einem)(?: verbindliche[ns]?)? Angebot\.\n*/, "\n\n").replace(/\n{3,}/g, "\n\n");
   const m = t.match(/\n\s*\n(?=(Viele Grüße|Mit freundlichen Grüßen|Freundliche Grüße|Beste Grüße|Herzliche Grüße|Gruß|Grüße)\b)/i);
   if (m) return t.slice(0, m.index) + "\n\n" + absatz + t.slice(m.index);
   return t + "\n\n" + absatz;
@@ -300,6 +310,10 @@ export async function freigabenListe(env) {
     .map((r) => ({ ...r, kunde: js(r.kunde, {}), angebot: js(r.angebot, {}), rechnung: js(r.rechnung, {}), verlauf: js(r.verlauf, []) }));
   const anfragen = (await env.DB.prepare(`SELECT * FROM anfragen WHERE status IN ('Entwurf bereit','Neu') AND quelle<>'agent'
       AND eingang>? ORDER BY eingang DESC LIMIT 200`).bind(new Date(Date.now() - 60 * 864e5).toISOString()).all()).results;
+  // Zu welchem Vorgang gehört welches Heizlast-Projekt?
+  const hlAlle = (await env.DB.prepare("SELECT id, status, vorgang_id, anfrage_id FROM heizlast_projekte ORDER BY geaendert DESC LIMIT 1000").all().catch(() => ({ results: [] }))).results;
+  for (const v of vorgaenge) v.heizlast_ids = hlAlle.filter((p) => p.vorgang_id === v.id || (!p.vorgang_id && p.anfrage_id && p.anfrage_id === v.anfrage_id)).map((p) => p.id);
+  const projektStatus = new Map(hlAlle.map((p) => [p.id, p.status]));
   const schritte = [];
   const dazu = (s) => { if (!(pause[s.id] && pause[s.id] > heute)) schritte.push({ prio: PRIO[s.art] || 9, ...s }); };
   const verbraucht = new Set(); // Anfragen, die schon in einem anderen Schritt stecken
@@ -316,50 +330,85 @@ export async function freigabenListe(env) {
   // Zusage/Absage: Kundenmail nach dem gesendeten Angebot
   for (const v of vorgaenge.filter((x) => x.status === "Angebot gesendet" && !x.angebot.wunsch && x.angebot.gesendet_am && x.kunde.mail)) {
     if (!E.zusage_erkennen) break;
-    const antworten = anfragen.filter((a) => String(a.von_mail).toLowerCase() === String(v.kunde.mail).toLowerCase() && a.eingang > v.angebot.gesendet_am);
-    if (!antworten.length) continue;
-    const a = antworten[0];
-    const d = antwortDeuten(a.text);
-    if (d === "frage") continue; // normale Rückfrage: bleibt als Anfrage-Antwort in der Liste
-    // Bei „unklar“ bleibt der normale Antwort-Entwurf zusätzlich sichtbar
-    if (d !== "unklar") antworten.forEach((x) => verbraucht.add(x.id));
-    dazu({ id: `zusage:${v.id}`, art: "zusage", marke: v.marke, vorgang_id: v.id, anfrage_id: a.id, kunde: kundeName(v.kunde), betrag: summe(angebotFuerKunden(v.angebot).positionen),
+    // Alle Mails seit dem Angebot, auch von der Partnerin und auch schon abgehakte: Eine Zusage darf nicht verloren gehen,
+    // nur weil der Kunde danach noch die Pläne schickt. Die neueste klare Aussage zählt.
+    const antworten = (await env.DB.prepare(`SELECT * FROM anfragen WHERE quelle<>'agent' AND status<>'Aussortiert' AND eingang>?
+        AND (lower(von_mail)=? OR projekt_id IN (SELECT id FROM heizlast_projekte WHERE vorgang_id=? OR (anfrage_id<>'' AND anfrage_id=?)))
+        ORDER BY eingang DESC LIMIT 20`).bind(v.angebot.gesendet_am, String(v.kunde.mail).toLowerCase(), v.id, v.anfrage_id || "-").all()).results;
+    const offenJetzt = (x) => ["Entwurf bereit", "Neu"].includes(x.status);
+    const treffer = antworten.map((x) => ({ a: x, d: antwortDeuten(x.text) }))
+      .find(({ a: x, d: y }) => y !== "frage" && (y !== "unklar" || offenJetzt(x)) && !(pause[`zusage:${v.id}:${x.id}`] > heute));
+    if (!treffer) continue; // normale Rückfrage: bleibt als Anfrage-Antwort in der Liste
+    const { a, d } = treffer;
+    // Bei „unklar“ bleibt der normale Antwort-Entwurf zusätzlich sichtbar, ebenso Mails, die nach der Zusage kamen
+    if (d !== "unklar") antworten.filter((x) => x.eingang <= a.eingang).forEach((x) => verbraucht.add(x.id));
+    dazu({ id: `zusage:${v.id}:${a.id}`, art: "zusage", marke: v.marke, vorgang_id: v.id, anfrage_id: a.id, kunde: kundeName(v.kunde), betrag: summe(angebotFuerKunden(v.angebot).positionen),
       titel: d === "zusage" ? "Zusage erkannt" : d === "absage" ? "Absage erkannt" : "Antwort auf Angebot",
       text: `${kundeName(v.kunde)} hat auf Angebot ${angebotFuerKunden(v.angebot).nummer} geantwortet (${zeitKurz(a.eingang)}):`,
       zitat: neuerTeil(a.text).slice(0, 600), deutung: d,
       folge: d === "absage" ? "„Absage bestätigen“ setzt das Projekt auf Abgelehnt." : "„Zusage bestätigen“ vergibt die Projektnummer, legt To-do, Drive-Ordner und Heizlast-Projekt an. Es geht keine Mail raus.",
-      aktionen: d === "absage" ? [["absage", "Absage bestätigen", 1], ["zusage", "Doch Zusage"], ["oeffnen", "Projekt öffnen"]]
+      aktionen: d === "absage" ? [["absage", "Absage bestätigen", 1], ["zusage", "Doch Zusage"], ["nie", "Weder noch"], ["oeffnen", "Projekt öffnen"]]
         // Mit Zusatzleistungen im Angebot muss Mo wählen, welche der Kunde möchte
-        : [(angebotFuerKunden(v.angebot).zusatz || []).length ? ["oeffnen", "Prüfen und bestätigen", 1] : ["zusage", "Zusage bestätigen", 1], ["absage", "Ist eine Absage"], ["oeffnen", "Projekt öffnen"]] });
+        : [(angebotFuerKunden(v.angebot).zusatz || []).length ? ["oeffnen", "Prüfen und bestätigen", 1] : ["zusage", "Zusage bestätigen", 1], ["absage", "Ist eine Absage"], ["nie", "Weder noch"], ["oeffnen", "Projekt öffnen"]] });
   }
+
+  // „Hat sich erledigt“, bevor ein Angebot raus ist: abschließen statt weiter nach Unterlagen fragen
+  for (const a of anfragen.filter((x) => x.projekt_id && x.postfach !== "bim" && x.status === "Entwurf bereit" && !verbraucht.has(x.id) && !(pause[`zusage:${x.id}`] > heute) && klareAbsage(x.text))) {
+    const p = await env.DB.prepare("SELECT id, status, vorgang_id, anfrage_id FROM heizlast_projekte WHERE id=?").bind(a.projekt_id).first();
+    const v = p && vorgaenge.find((x) => x.id === p.vorgang_id || (p.anfrage_id && x.anfrage_id === p.anfrage_id));
+    if (!p || ["Geliefert", "Abgeschlossen", "Archiv"].includes(p.status) || (v && v.status !== "Angebot in Arbeit")) continue;
+    verbraucht.add(a.id);
+    if (v) verbraucht.add("v:" + v.id);
+    dazu({ id: `zusage:${a.id}`, art: "zusage", marke: "heizlast", vorgang_id: v ? v.id : "", heizlast_id: p.id, anfrage_id: a.id, kunde: a.von_name || a.von_mail, postfach_ok: pf.heizlast,
+      titel: "Absage erkannt", text: `${a.von_name || a.von_mail} hat die Anfrage zurückgezogen (${zeitKurz(a.eingang)}):`, zitat: neuerTeil(a.text).slice(0, 600), deutung: "absage",
+      folge: "Beides legt das Heizlast-Projekt ins Archiv. Mit der Mail bedankst du dich kurz.",
+      mail: { an: a.von_mail, betreff: a.entwurf_betreff || "Re: " + a.betreff, text: a.entwurf_text, anhang: [] },
+      aktionen: [["senden", "Kurz antworten und abschließen", 1], ["absage", "Ohne Antwort abschließen"], ["nie", "Ist keine Absage"], ["oeffnen", "Projekt öffnen"]] });
+  }
+
+  // Hinweise aus offenen Mails des Kunden (Storno, Reklamation, „schon bezahlt“ …) stehen auch an den anderen Schritten desselben Projekts
+  const lage = (v) => ({ beauftragt: !!v && ["Beauftragt", "Rechnung gestellt"].includes(v.status), geliefert: !!v && (!!(v.rechnung || {}).positionen || v.status === "Rechnung gestellt") });
+  const vorgangZu = (a) => vorgaenge.find((v) => (v.heizlast_ids || []).includes(a.projekt_id)) || vorgaenge.find((v) => v.anfrage_id === a.id);
+  const lageMail = (a) => {
+    const v = vorgangZu(a), p = projektStatus.get(a.projekt_id) || "";
+    const fertig = ["Geliefert", "Abgeschlossen"].includes(p);
+    return { beauftragt: fertig || lage(v).beauftragt, geliefert: fertig };
+  };
+  const warnungenZu = (v) => {
+    const l = anfragen.filter((a) => a.projekt_id && (v.heizlast_ids || []).includes(a.projekt_id)).flatMap((a) => hinweiseFuer(a.text, lage(v)).filter((h) => ["storno", "beschwerde", "aenderung", "bezahlt", "rechnung"].includes(h.id)).map((h) => `${zeitKurz(a.eingang)}: ${h.text}`));
+    return [...new Set(l)];
+  };
 
   // Anfragen mit Antwort-Entwurf (mit Angebot im Anhang, wenn eins vorbereitet ist)
   for (const a of anfragen.filter((x) => x.status === "Entwurf bereit" && !verbraucht.has(x.id) && String(x.entwurf_text || "").trim())) {
     const pr = js(a.pruefung, {});
     if (["werbung"].includes(pr.art)) continue;
     const k = a.postfach === "bim" ? "bim" : "heizlast";
-    const v = vorgaenge.find((x) => x.anfrage_id === a.id && x.status === "Angebot in Arbeit");
+    // Hat der Kunde vor dem Angebot noch einmal geschrieben, kommt das Angebot mit der Antwort auf die neueste Mail (eine Mail statt zwei)
+    const v = vorgaenge.find((x) => x.anfrage_id === a.id && x.status === "Angebot in Arbeit")
+      || (a.projekt_id && !(pr.fragen || []).length && vorgaenge.find((x) => x.heizlast_ids.includes(a.projekt_id) && x.status === "Angebot in Arbeit" && !verbraucht.has("v:" + x.id) && !anfragen.some((y) => y.id === x.anfrage_id && y.status === "Entwurf bereit")));
     const basis = { marke: k, anfrage_id: a.id, kunde: a.von_name || a.von_mail, postfach_ok: pf[k],
-      zusammenfassung: pr.zusammenfassung || "", passt: pr.passt || "", fehlt_unterlagen: pr.fehlt || [] };
+      zusammenfassung: pr.zusammenfassung || "", passt: pr.passt || "", fehlt_unterlagen: pr.fehlt || [],
+      warnung: [...(/kam nicht an/.test(a.fehler || "") ? [a.fehler] : []), ...(k === "heizlast" ? hinweiseFuer(a.text, a.projekt_id ? lageMail(a) : {}) : []).map((h) => h.text)] };
     if (v) {
       verbraucht.add("v:" + v.id);
       const betrag = summe(v.angebot.positionen);
       dazu({ ...basis, id: `anfrage:${a.id}`, art: "anfrage_angebot", vorgang_id: v.id, betrag,
         titel: "Anfrage beantworten + Angebot", text: `Antwort auf „${a.betreff || "Anfrage"}“ mit Angebot ${v.angebot.nummer} als PDF im Anhang.`,
         fehlt: betrag ? [] : ["Preis im Angebot"],
-        mail: { an: a.von_mail, betreff: a.entwurf_betreff || "Re: " + a.betreff, text: vorGruss(a.entwurf_text, await angebotAbsatz(env, v, a.entwurf_text)), anhang: [`Angebot ${v.angebot.nummer}.pdf`] },
+        mail: { an: a.von_mail, betreff: a.entwurf_betreff || "Re: " + a.betreff, text: ["Mein Angebot", "Mein verbindliches Angebot"].some((x) => a.entwurf_text.includes(`${x} ${v.angebot.nummer} `)) ? a.entwurf_text : vorGruss(a.entwurf_text, await angebotAbsatz(env, v, a.entwurf_text)), anhang: [`Angebot ${v.angebot.nummer}.pdf`] },
         aktionen: [["senden", "Freigeben und senden", 1], ["nur_antwort", "Nur Antwort, ohne Angebot"], ["oeffnen", "Angebot bearbeiten"], ["spaeter", "Später"]] });
     } else {
       dazu({ ...basis, id: `anfrage:${a.id}`, art: "anfrage", titel: pr.passt === "nein" ? "Anfrage passt nicht – Antwort?" : "Anfrage beantworten",
         text: `Antwort auf „${a.betreff || "Anfrage"}“${pr.passt === "unklar" ? " (KI unsicher, bitte lesen)" : ""}.`,
         mail: { an: a.von_mail, betreff: a.entwurf_betreff || "Re: " + a.betreff, text: a.entwurf_text, anhang: [] },
-        aktionen: [["senden", "Freigeben und senden", 1], ["angebot", "Angebot dazu erstellen"], ["oeffnen", "In Anfragen öffnen"], ["spaeter", "Später"]] });
+        aktionen: [["senden", "Freigeben und senden", 1], ...(vorgangZu(a) || ["Geliefert", "Abgeschlossen"].includes(projektStatus.get(a.projekt_id)) ? [["erledigt", "Keine Antwort nötig"]] : [["angebot", "Angebot dazu erstellen"]]), ["oeffnen", "In Anfragen öffnen"], ["spaeter", "Später"]] });
     }
   }
 
   for (const v of vorgaenge) {
     const k = v.marke === "bim" ? "bim" : "heizlast";
-    const basis = { marke: k, vorgang_id: v.id, kunde: kundeName(v.kunde), postfach_ok: pf[k] };
+    const basis = { marke: k, vorgang_id: v.id, kunde: kundeName(v.kunde), postfach_ok: pf[k], warnung: warnungenZu(v) };
     // Angebot fertig, aber nicht gesendet (und nicht schon oben mit der Anfrage)
     const geaendert = v.status === "Angebot gesendet" && angebotGeaendert(v.angebot);
     if ((v.status === "Angebot in Arbeit" || geaendert) && !verbraucht.has("v:" + v.id) && (v.angebot.positionen || []).length) {
@@ -376,7 +425,7 @@ export async function freigabenListe(env) {
       if (z && tageSeit(v.geaendert) <= 14) {
         const m = await bestaetigungEntwurf(env, v);
         dazu({ ...basis, id: `bestaetigung:${v.id}`, art: "bestaetigung", betrag: summe(v.angebot.positionen), titel: "Auftrag bestätigen",
-          text: `Projekt ${v.projekt_nr}: kurze Bestätigung an ${kundeName(v.kunde)}${m.upload ? ", mit der Bitte um die fehlenden Unterlagen" : ""}.`,
+          text: `Projekt ${v.projekt_nr}: kurze Bestätigung an ${kundeName(v.kunde)}${m.upload ? ", mit der Liste der fehlenden Unterlagen" : ""}.`,
           mail: { an: v.kunde.mail, betreff: m.betreff, text: m.text, anhang: [] },
           aktionen: [["senden", "Freigeben und senden", 1], ["nie", "Nicht nötig"], ["oeffnen", "Projekt öffnen"]] });
       }
@@ -418,10 +467,20 @@ export async function freigabenListe(env) {
       ORDER BY geaendert DESC LIMIT 200`).all()).results;
   for (const p of hl) {
     const ag = js(p.daten, {}).agent || {};
+    // Alles da, aber das Auslesen klappt nicht (Plan als DWG/HEIC, unlesbar, KI nicht erreichbar): sonst bliebe das Projekt still liegen
+    if (ag.phase === "bereit" && (ag.fehlversuche || 0) >= 2 && !(js(p.daten, {}).raeume || []).length) {
+      dazu({ id: `heizlast:${p.id}:lesen`, art: "heizlast", marke: "heizlast", heizlast_id: p.id, kunde: p.kunde || p.name, titel: "Plan konnte nicht ausgelesen werden",
+        text: `${p.name}: ${ag.lesefehler || "Das automatische Auslesen hat nicht geklappt."}`, folge: "Im Projekt kannst du einen anderen Plan hochladen, neu auslesen oder die Räume von Hand anlegen.",
+        aktionen: [["oeffnen", "Projekt öffnen", 1], ["spaeter", "Später"]] });
+      continue;
+    }
     if (ag.phase !== "ergebnis_pruefen") continue;
+    const v = vorgaenge.find((x) => x.heizlast_ids.includes(p.id));
+    const ohneAuftrag = v && ["Angebot in Arbeit", "Angebot gesendet"].includes(v.status);
     const raeume = js(p.daten, {}).raeume || [];
     const offen = raeume.filter((x) => !x.geprueft).length;
-    dazu({ id: `heizlast:${p.id}`, art: "heizlast", marke: "heizlast", heizlast_id: p.id, kunde: p.kunde || p.name, titel: "Heizlast prüfen und senden",
+    dazu({ id: `heizlast:${p.id}`, art: "heizlast", marke: "heizlast", heizlast_id: p.id, kunde: p.kunde || p.name, titel: ohneAuftrag ? "Heizlast liegt bereit, Auftrag fehlt noch" : "Heizlast prüfen und senden",
+      prio: ohneAuftrag ? 8 : PRIO.heizlast, warnung: [...(ohneAuftrag ? ["Der Kunde hat noch nicht zugesagt. Das Ergebnis erst nach der Zusage senden."] : []), ...(ag.neu ? [ag.neu.text] : []), ...(v ? warnungenZu(v) : [])],
       text: `${p.name}: die KI hat ausgelesen und gerechnet.${raeume.length ? ` ${raeume.length - offen} von ${raeume.length} Räumen geprüft.` : ""}`,
       folge: "Öffnet das Projekt. Dort „Ergebnis an Kunden“: Bericht und Excel, auf Wunsch mit Rechnung in derselben Mail.",
       aktionen: [["oeffnen", "Prüfen", 1], ["spaeter", "Später"]] });
@@ -430,11 +489,19 @@ export async function freigabenListe(env) {
   // Nachfassen (Angebote ohne Antwort, überfällige Rechnungen, Bewertung)
   const nf = await nachfassenListe(env).catch(() => ({ angebote: [], rechnungen: [], bewertungen: [] }));
   for (const x of nf.rechnungen) {
+    const vx = vorgaenge.find((v) => v.id === x.vorgang_id);
+    const warnung = vx ? warnungenZu(vx) : [];
+    // Kunde hat gerade geschrieben, dass er bezahlt hat: ein paar Tage auf den Zahlungseingang warten statt weiter zu mahnen
+    const bezahltMail = vx && (await env.DB.prepare(`SELECT eingang, text FROM anfragen WHERE quelle<>'agent' AND status<>'Aussortiert' AND eingang>? AND (lower(von_mail)=? OR projekt_id IN (${vx.heizlast_ids.map(() => "?").join(",") || "''"})) ORDER BY eingang DESC LIMIT 10`)
+      .bind(vx.rechnung.gesendet_am || vx.rechnung.festgeschrieben || "", String(vx.kunde.mail || "-").toLowerCase(), ...vx.heizlast_ids).all()).results.find((a) => hinweiseFuer(a.text, { geliefert: true }).some((h) => h.id === "bezahlt"));
+    if (bezahltMail && tageSeit(bezahltMail.eingang) < 5) continue;
+    if (bezahltMail && !warnung.length) warnung.push(`${zeitKurz(bezahltMail.eingang)}: Kunde schrieb, dass er schon bezahlt hat. Bitte Konto prüfen, bevor du erinnerst.`);
     const m = await nachfassenEntwurf(env, { art: "rechnung", id: x.vorgang_id, stufe: x.stufe }).catch(() => null);
     if (!m) continue;
     dazu({ id: `erinnerung:${x.vorgang_id}:${x.stufe}`, art: "erinnerung", marke: x.marke, vorgang_id: x.vorgang_id, kunde: x.kunde, betrag: x.betrag, stufe: x.stufe,
       postfach_ok: m.postfach_ok, titel: x.stufe >= 3 ? "Mahnung" : x.stufe === 2 ? "Zweite Zahlungserinnerung" : "Zahlungserinnerung",
-      text: `Rechnung ${x.nummer} über ${euro(x.betrag)} ist seit ${x.tage_ueber} Tagen fällig.`, folge: "Schon bezahlt? Dann „Ist bezahlt“: Buchung im Reiter Geld, Projekt wird abgeschlossen.",
+      text: `Rechnung ${x.nummer} über ${euro(x.betrag)} ist seit ${x.tage_ueber} Tagen fällig.${x.letzte_stufe >= 3 ? " Eine Mahnung hast du schon geschickt." : ""}`, warnung,
+      folge: x.letzte_stufe >= 3 ? "Hilft auch ein Anruf nicht, ist der nächste Schritt ein gerichtlicher Mahnbescheid (online-mahnantrag.de). Schon bezahlt? Dann „Ist bezahlt“." : "Schon bezahlt? Dann „Ist bezahlt“: Buchung im Reiter Geld, Projekt wird abgeschlossen.",
       mail: { an: m.an, betreff: m.betreff, text: m.text, anhang: [`Rechnung ${x.nummer}.pdf`] },
       aktionen: [["senden", "Freigeben und senden", 1], ["bezahlt", "Ist bezahlt"], ["oeffnen", "Projekt öffnen"], ["spaeter", "Später"]] });
   }
@@ -484,7 +551,8 @@ async function bestaetigungEntwurf(env, v) {
     const ag = h ? (js(h.daten, {}).agent || {}) : {};
     if (h && (ag.fehlt || []).length) {
       const absatz = await uploadAbsatz(env, h.id).catch(() => "");
-      upload = `Damit ich starten kann, fehlt mir noch:\n${ag.fehlt.map((f) => "- " + f).join("\n")}\n\n${absatz || "Schicken Sie mir das einfach als Antwort auf diese Mail, Fotos vom Handy reichen."}`;
+      // Auch ohne Kunden-Link gehört die Liste in die Bestätigung
+      upload = `Damit ich starten kann, fehlt mir noch:\n${ag.fehlt.map((f) => "- " + f).join("\n")}\n\n${absatz || "Am einfachsten schicken Sie alles als Antwort auf diese Mail. Was Sie nicht wissen, ist kein Problem: Dann treffe ich begründete Annahmen."}`;
     }
   }
   const dauer = v.marke === "heizlast" ? "Die Berechnung liegt etwa 48 Stunden nach Eingang der vollständigen Unterlagen vor." : (v.frist ? `Als Termin habe ich den ${datumDE(v.frist)} eingeplant.` : "");
@@ -554,6 +622,14 @@ async function ausfuehren(env, verbinde, body) {
       await env.DB.prepare(`UPDATE anfragen SET status='Gesendet', gesendet_am=?, antwort_id=COALESCE(?, antwort_id), entwurf_betreff=?, entwurf_text=?,
           verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
         .bind(jetzt(), r.message_id || null, mail.betreff, mail.text, JSON.stringify([zeitDE(), `Antwort mit Angebot ${v.angebot.nummer} gesendet an ${mail.an}`]), jetzt(), a.id).run();
+      // War die erste Adresse falsch, gilt ab jetzt die richtige
+      if (/kam nicht an/.test(a.fehler || "") && mail.an.toLowerCase() !== String(a.von_mail).toLowerCase()) {
+        const x = await vorgangLaden(env, v.id);
+        x.kunde.mail = mail.an;
+        await vorgangSpeichern(env, x, `Mail-Adresse des Kunden berichtigt: ${mail.an}`);
+        if (a.projekt_id) await env.DB.prepare("UPDATE heizlast_projekte SET kunde_mail=? WHERE id=?").bind(mail.an.toLowerCase(), a.projekt_id).run();
+      }
+      await env.DB.prepare("UPDATE anfragen SET fehler='' WHERE id=? AND fehler LIKE '%kam nicht an%'").bind(a.id).run();
       return { ok: true, meldung: `Antwort mit Angebot ${v.angebot.nummer} an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.` };
     }
   }
@@ -562,6 +638,18 @@ async function ausfuehren(env, verbinde, body) {
     const r = await zusage(env, vid, {});
     if (ref) await anfrageErledigt(env, ref, "Als Zusage übernommen");
     return { ok: true, meldung: `Zusage übernommen: Projekt ${r.vorgang.projekt_nr}.`, hinweise: r.hinweise, heizlast_id: r.heizlast_id };
+  }
+  if (aktion === "erledigt" && ref) {
+    await anfrageErledigt(env, ref, "Von dir abgehakt: keine Antwort nötig");
+    return { ok: true, meldung: "Abgehakt, es geht keine Mail raus." };
+  }
+  // Absage vor dem Angebot: auf Wunsch kurz antworten, Projekt ins Archiv
+  if (art === "zusage" && ["absage", "senden"].includes(aktion) && body.heizlast_id) {
+    if (aktion === "senden") { brauchtMail(); await anfrageSenden(env, verbinde, ref, mail); }
+    if (vid) await vApi(env, null, `/vorgang/${encodeURIComponent(vid)}/absage`, "POST", {});
+    await heizlastArchivieren(env, String(body.heizlast_id), "Kunde hat die Anfrage zurückgezogen");
+    await anfrageErledigt(env, ref, "Als Absage übernommen");
+    return { ok: true, meldung: aktion === "senden" ? `Antwort an ${mail.an} gesendet, Projekt liegt im Archiv.` : "Projekt liegt im Archiv." };
   }
   if (aktion === "absage") {
     await vApi(env, null, `/vorgang/${encodeURIComponent(vid)}/absage`, "POST", {});

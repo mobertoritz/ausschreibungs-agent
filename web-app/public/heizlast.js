@@ -221,6 +221,8 @@ async function hlAgentBox() {
     ${ag.phase === "unterlagen_fehlen" && (ag.fehlt || []).length ? `<div class="hl-warn">Fehlt noch: ${esc(ag.fehlt.join(" · "))}<br><span class="meta">${(ag.annahmen || []).length ? "Keine neue Rückfrage: bitte selbst entscheiden (Räume von Hand anlegen oder Kunden anrufen)." : `Die Rückfrage liegt als Entwurf unter <a href="#" id="ag-zu-anfragen">Anfragen</a>.`}</span></div>` : ""}
     ${ag.phase === "bereit" && !HL.ki ? `<div class="hl-warn">Alles da. Keine Bilderkennung bereit: Räume von Hand anlegen.</div>` : ""}
     ${ag.warnung ? `<div class="hl-warn">${esc(ag.warnung)}</div>` : ""}
+    ${ag.neu && ag.phase === "ergebnis_pruefen" ? `<div class="hl-warn">${esc(ag.neu.text)}</div>` : ""}
+    ${ag.lesefehler && ag.phase === "bereit" ? `<div class="hl-warn">${esc(ag.lesefehler)}</div>` : ""}
     ${ag.phase === "ergebnis_pruefen" ? `<div class="hl-warn">Bitte Räume, θ_e und U-Werte prüfen. Danach oben „📤 Ergebnis senden“. Ohne deinen Klick geht nichts raus.</div>` : ""}
     <div class="hl-agent-spalten">
       <div><div class="meta"><b>Mails</b></div>${a.mails.map((m) => `<div class="hl-agent-zeile">${esc(String(m.eingang).slice(0, 10))} · ${esc(m.betreff)} <span class="chip">${esc(m.status)}</span></div>`).join("") || `<div class="meta">–</div>`}</div>

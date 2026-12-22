@@ -57,6 +57,11 @@ export async function mailZuordnung(env, mail, vonMail) {
     const pid = await vorgangProjekt(env, v);
     if (pid) return { pid, wie: `Angebot ${nr} im Betreff` };
   }
+  const re = (betreff.match(/\bRE-\d{4}-\d{3,}\b/) || [])[0];
+  if (re) {
+    const pid = await vorgangProjekt(env, await vorgang("json_extract(rechnung,'$.nummer')=?", re));
+    if (pid) return { pid, wie: `Rechnung ${re} im Betreff` };
+  }
   const von = klein(vonMail);
   if (!von) return { pid: "", wie: "" };
   const bekannt = await env.DB.prepare(`SELECT m.projekt_id FROM agent_mailids m JOIN heizlast_projekte p ON p.id=m.projekt_id
@@ -66,7 +71,14 @@ export async function mailZuordnung(env, mail, vonMail) {
   const alle = (await env.DB.prepare(`SELECT id, name, adresse, daten, status FROM heizlast_projekte WHERE (lower(kunde_mail)=? OR id=?) AND geaendert>? AND status NOT IN ('Abgeschlossen','Archiv')
       ORDER BY geaendert DESC LIMIT 20`).bind(von, (bekannt && bekannt.projekt_id) || "-", grenze).all()).results.map((p) => ({ ...p, v: gebaeudeVergleich(betreff + "\n" + text, p) }));
   const offen = alle.filter((p) => !FERTIG.includes(p.status));
-  const kand = offen.length ? offen : alle;
+  let kand = offen.length ? offen : alle;
+  // Nichts Laufendes, aber ein bezahlter Auftrag im letzten Jahr: Rückfragen zum Bericht gehören dorthin, kein neues Angebot.
+  // Mit neuen Plänen oder klar neuer Anfrage bleibt es eine neue Anfrage.
+  if (!kand.length && (antwort || !(mail.anhaenge || []).length)) {
+    kand = (await env.DB.prepare(`SELECT id, name, adresse, daten, status FROM heizlast_projekte WHERE (lower(kunde_mail)=? OR id=(SELECT projekt_id FROM agent_mailids WHERE message_id=?)) AND geaendert>? AND status='Abgeschlossen'
+        ORDER BY geaendert DESC LIMIT 5`).bind(von, adresseSchluessel(von), new Date(Date.now() - 365 * 864e5).toISOString()).all()).results.map((p) => ({ ...p, v: gebaeudeVergleich(betreff + "\n" + text, p) }));
+    if (kand.length && !antwort && /\b(?:eine|neue|weitere|zweite|andere)\s+heizlast|baujahr|wohnfl(?:ä|ae)che/i.test(betreff + "\n" + text)) kand = [];
+  }
   if (kand.length) {
     const gleich = kand.find((p) => p.v === 1);
     if (gleich) return { pid: gleich.id, wie: "gleiche Mail-Adresse und Anschrift" };
@@ -160,6 +172,14 @@ export async function ruecklaeufer(env, mail, eigene = "") {
     if (a) {
       await env.DB.prepare(`UPDATE anfragen SET status='Entwurf bereit', fehler=?, verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
         .bind(text, JSON.stringify([zeitDE(), `Nicht zugestellt an ${an}`]), jetzt(), a.id).run();
+      // Das Angebot ist nie angekommen: nicht nachfassen, sondern mit richtiger Adresse noch einmal senden
+      const v = await env.DB.prepare("SELECT id, angebot, verlauf FROM vorgaenge WHERE anfrage_id=? AND status='Angebot gesendet' ORDER BY geaendert DESC LIMIT 1").bind(a.id).first().catch(() => null);
+      if (v) {
+        const ang = js(v.angebot, {});
+        delete ang.gesendet_am; delete ang.gesendet_an;
+        await env.DB.prepare("UPDATE vorgaenge SET status='Angebot in Arbeit', angebot=?, verlauf=?, geaendert=? WHERE id=?")
+          .bind(JSON.stringify(ang), JSON.stringify([...js(v.verlauf, []), [zeitDE(), `Angebot kam nicht an (${an}): Adresse prüfen und nochmal senden`]]), jetzt(), v.id).run();
+      }
       return a.id;
     }
     const v = await env.DB.prepare("SELECT id, titel FROM vorgaenge WHERE lower(json_extract(kunde,'$.mail'))=? AND status NOT IN ('Bezahlt','Abgelehnt') ORDER BY geaendert DESC LIMIT 1").bind(an).first().catch(() => null);
