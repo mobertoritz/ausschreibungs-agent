@@ -8,6 +8,12 @@ RewriteRule ^(.*)$ https://bimundcad.de/$1 [R=301,L]
 RewriteCond %{HTTPS} !=on
 RewriteCond %{SERVER_PORT} !^443$
 RewriteRule ^(.*)$ https://bimundcad.de/$1 [R=301,L]
+# Zusammengelegte Seiten (12/2026): alte Adressen auf die passende neue Stelle
+RewriteRule ^bim-bauteile\.html$ https://bimundcad.de/bim-datenarbeit.html#bim-bauteile [R=301,NE,L]
+RewriteRule ^revit-plugins\.html$ https://bimundcad.de/bim-datenarbeit.html#revit-plugins [R=301,NE,L]
+RewriteRule ^lueftungskonzept\.html$ https://bimundcad.de/entwaesserungsgesuche.html#lueftungskonzept [R=301,NE,L]
+RewriteRule ^planungsbueros\.html$ https://bimundcad.de/kontakt.html#zusammenarbeit [R=301,NE,L]
+RewriteRule ^seitenuebersicht\.html$ https://bimundcad.de/ [R=301,L]
 </IfModule>
 
 ErrorDocument 404 /404.html

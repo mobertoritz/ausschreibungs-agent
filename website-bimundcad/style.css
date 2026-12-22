@@ -845,3 +845,28 @@ section.artikel{padding:88px 0 110px}
  .schriftfeld>div{border-right:0}
  .artikel-liste b{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
 }
+
+/* ---------- Leistungsseiten mit mehreren Teilen: sichtbar ist der Teil aus der Adresse, sonst der erste ---------- */
+.teil{scroll-margin-top:200px}
+@supports selector(:has(*)){
+ .teil{display:none}
+ .teil:target,.teil:has(:target),.teile:not(:has(:target)) .teil:first-child{display:block}
+}
+.reiter{display:flex;flex-wrap:wrap;gap:1px;width:fit-content;max-width:100%;margin:0 0 30px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.14)}
+.reiter a{flex:1 1 auto;text-align:center;background:#0b1626;color:#9fb4cc;text-decoration:none;font-family:var(--mono);font-size:.74rem;letter-spacing:.02em;padding:12px 14px;white-space:nowrap;transition:background .25s,color .25s}
+.reiter a:hover{background:#13243a;color:#fff}
+.reiter a[aria-current]{background:#0f3d3a;color:var(--cyan)}
+.reiter a:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+.blick img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border:1px solid rgba(255,255,255,.1)}
+
+/* ---------- Kamerafahrt von der Startseite zur Unterseite (fahrt.js, landung.js) ---------- */
+.fahrt,.landung{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;background:var(--tusche)}
+.fahrt{z-index:35;cursor:progress;animation:fahrt-grund .3s ease}
+@keyframes fahrt-grund{from{background:transparent}}
+.fahrt.blende{animation:fahrt-auf .28s ease}
+@keyframes fahrt-auf{from{opacity:0}}
+.landung{z-index:35}
+.landung img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:none}
+body.faehrt{overflow:hidden}
+.fahrt-an>*{opacity:0;transition:opacity .2s}
+@media(max-width:560px){.reiter a{font-size:.66rem;padding:13px 7px;letter-spacing:0}}
