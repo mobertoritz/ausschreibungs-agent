@@ -240,7 +240,8 @@ export async function kundenApi(env, pfad, m, body, intern = false) {
       env.DB.prepare("UPDATE heizlast_projekte SET daten=?, geaendert=? WHERE id=?").bind(JSON.stringify(daten), jetzt(), hp.id),
       env.DB.prepare("UPDATE kunden_links SET dateien=? WHERE schluessel=?").bind(JSON.stringify(z.dateien.map((x) => ({ ...x, fertig: true }))), z.schluessel),
     ]);
-    if (neu.length) await planEingegangen(env, hp.id).catch((e) => console.log("Kunden-Link:", e.message));
+    // Dateien und Text zählen beide: Was fehlt noch, und ist das Projekt jetzt bereit?
+    await planEingegangen(env, hp.id, { vomKunden: true }).catch((e) => console.log("Kunden-Link:", e.message));
     await todo(env, `Kunde hat Unterlagen geschickt: ${hp.name || hp.kunde || "Heizlast-Projekt"}`,
       `${was} über den Kunden-Link.${notiz ? "\n\nNachricht: " + notiz : ""}`, "h:" + hp.id, 2);
     return { ok: true };

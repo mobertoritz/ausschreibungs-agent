@@ -526,7 +526,7 @@ function kaFaellig() {
   return Object.values(KA.gebiete).filter((g) => g.kw && g.kw <= kw && ["Geplant", "In Arbeit"].includes(g.status)).length;
 }
 function kaBadge() {
-  const k = document.querySelector('.reiter button[data-r="karte"]');
+  const k = document.querySelector('.unterreiter button[data-r="karte"]');
   if (!k) return;
   const alt = k.querySelector(".zahl"); if (alt) alt.remove();
   const n = kaFaellig();

@@ -231,6 +231,8 @@ function koListe() {
         ${k.tags.map((t) => `<span class="chip lila"># ${esc(t)}</span>`).join("")}</div>
     </div>`).join("") || `<div class="a-leer">Keine Kontakte${KO.suche ? " zu dieser Suche" : ""}. Kontakte entstehen automatisch aus Anfragen, Projekten, Büros, SHK-Betrieben und Rechnungen.
       <div class="knoepfe" style="justify-content:center;margin-top:10px"><button class="btn haupt" id="ko-neu-leer">＋ Kontakt anlegen</button></div></div>`;
+  // PC: rechts gleich die erste Akte zeigen statt einer leeren Fläche
+  if (!l.some((k) => k.id === KO.aktuell) && !schmal() && l.length) { KO.aktuell = l[0].id; $(".eintrag", el).classList.add("an"); koDetail(); }
   const nl = $("#ko-neu-leer"); if (nl) nl.onclick = () => koBearbeiten(null, KO.suche);
   el.onclick = (e) => {
     const x = e.target.closest(".eintrag");

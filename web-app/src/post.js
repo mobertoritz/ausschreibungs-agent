@@ -142,7 +142,7 @@ export class Imap {
       const d = {};
       for (let i = 0; i + 1 < l.length; i += 2) d[String(l[i]).toUpperCase().replace(/<.*$/, "")] = l[i + 1];
       if (String(d.UID) !== String(uid)) continue;
-      return { uid, groesse: +d["RFC822.SIZE"] || 0, roh: d["BODY[]"] || "", anhaenge: anhangNamen(d.BODYSTRUCTURE), teile: anhangTeile(d.BODYSTRUCTURE) };
+      return { uid, groesse: +d["RFC822.SIZE"] || 0, roh: d["BODY[]"] || "", anhaenge: anhangNamen(d.BODYSTRUCTURE), teile: anhangTeile(d.BODYSTRUCTURE), texte: textTeile(d.BODYSTRUCTURE) };
     }
     return null;
   }
@@ -230,6 +230,23 @@ export function anhangTeile(bs) {
       inline: !!disp && /inline/i.test(String(disp[0])) });
   })(bs, "");
   return aus;
+}
+
+// Textstücke einer Mail (ohne Anhänge). Gibt es reinen Text, reicht der, sonst die HTML-Fassung.
+export function textTeile(bs) {
+  const aus = [];
+  (function lauf(x, nr) {
+    if (!Array.isArray(x) || !x.length) return;
+    if (Array.isArray(x[0])) { for (let i = 0; i < x.length && Array.isArray(x[i]); i++) lauf(x[i], nr ? `${nr}.${i + 1}` : String(i + 1)); return; }
+    const typ = `${String(x[0]).toLowerCase()}/${String(x[1]).toLowerCase()}`;
+    if (typ !== "text/plain" && typ !== "text/html") return;
+    const p = {};
+    if (Array.isArray(x[2])) for (let k = 0; k + 1 < x[2].length; k += 2) p[String(x[2][k]).toLowerCase()] = x[2][k + 1];
+    if (p.name || (Array.isArray(x[9]) && /attachment/i.test(String(x[9][0])))) return;
+    aus.push({ teil: nr || "1", typ, kodierung: String(x[5] || "").toLowerCase(), groesse: +x[6] || 0, zeichensatz: p.charset || "utf-8" });
+  })(bs, "");
+  const rein = aus.filter((t) => t.typ === "text/plain");
+  return rein.length ? rein : aus;
 }
 
 // ---------------------------------------------------------------------

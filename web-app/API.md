@@ -72,6 +72,8 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 - `GET /api/grundinfos?mail=` → `{abfragen:[Stand]}`; `GET /api/grundinfos/{projekt_id}` → Stand `{schritt: entwurf|warten|antwort|vollstaendig, punkte:[{id,name,pflicht,status: da|fehlt|unklar|unbekannt,wert}], fehlt[], pflicht_da, pflicht_gesamt, vollstaendig, antworten[], dateien[], entwurf_id, abfrage_id, gesendet_am}`
 - `POST /api/grundinfos/{projekt_id}/nachfragen` → `{anfrage_id}` Entwurf nur mit den fehlenden Punkten (hängt an der letzten Kundenmail, wenn sie per Mail kam)
 - `POST /api/grundinfos/{projekt_id}/antwort` `{text, anhaenge}` → `{id, stand}` Antwort von Hand eintragen
+- `POST /api/grundinfos/{projekt_id}/punkt` `{punkt, wert: da|egal|fehlt|""}` → `{stand, entwurf_neu}` Punkt selbst setzen (`""` = wieder automatisch)
+- `GET /api/grundinfos/zuordnung/{anfrage_id}` → `{projekt_id, projekte[], vorschlag}`; `POST` mit `{projekt_id}` legt die Mail samt Anhängen in dieses Projekt (`""` = zu keinem)
 
 ## Projekte: Angebot → Zusage → Rechnung (src/vorgaenge.js)
 
