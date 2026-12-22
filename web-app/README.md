@@ -53,7 +53,7 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 - **Zahlung eintragen:** ganz oder als Teilzahlung, mit Datum vom Kontoauszug. Die letzte Zahlung lässt sich zurücknehmen.
 - **Alles läuft per E-Mail:** Angebot, Zusage und Unterlagen brauchen keinen Link. Ein Auftrag gilt erst, wenn du ihn bestätigst.
 - **Zusatzleistungen:** Im Angebot unter „Zusatzleistungen“ eintragen. Sie stehen mit Preis im PDF, zählen aber nicht zum Gesamtbetrag. Bei der Zusage hakst du an, was der Kunde möchte.
-- **Kunden-Link (ab Werk aus):** Einschalten im Reiter Heizlast bei den Einstellungen zum Kunden-Link. Der Kunde kann dort nur einen Wunsch schicken, den du prüfst und bestätigst.
+- **Kunden-Link (ab Werk aus):** Einschalten im Reiter Heizlast in den Einstellungen „Projekt-Agent“. Der Kunde kann dort nur einen Wunsch schicken, den du prüfst und bestätigst.
 - **Widerruf und AGB:** Projekte → Einstellungen. Der Text ist ein Entwurf und nicht rechtlich geprüft. Kunden sehen ihn erst, wenn du ihn freigibst.
 - **Kunde hat geöffnet:** Öffnet der Kunde den Kunden-Link, steht das am Projekt (nur die Zeit, keine IP).
 - **Stornieren:** Festgeschriebene Rechnungen werden nie geändert. „Stornieren …“ schreibt eine Stornorechnung (neue Nummer, minus), markiert die Buchung als storniert und legt einen neuen Entwurf an. Beide PDFs bleiben im Projekt.

@@ -352,7 +352,7 @@ async function hlGeliefert(an) {
 }
 
 async function hlAgentEinstellungen() {
-  const [r, kl, wb] = await Promise.all([api("/agent"), api("/kundenlink").catch(() => ({ aktiv: true })), api("/wochenbericht").catch(() => ({ aktiv: true }))]);
+  const [r, kl, wb] = await Promise.all([api("/agent"), api("/kundenlink").catch(() => ({ aktiv: false })), api("/wochenbericht").catch(() => ({ aktiv: true }))]);
   const e = r.einstellungen;
   const haken = (id, an, text, hilfe) => `<label class="hl-haken"><input type="checkbox" id="${id}" ${an ? "checked" : ""}> ${text}</label>${hilfe ? `<div class="meta" style="margin:-2px 0 8px 24px">${hilfe}</div>` : ""}`;
   dialog(`<h2>Projekt-Agent (heizlast-profi.de)</h2>
