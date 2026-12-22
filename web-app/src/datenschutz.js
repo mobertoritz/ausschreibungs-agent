@@ -101,6 +101,9 @@ async function protokoll(env, eintrag) {
 async function loeschenEins(env, t, id, hinweise) {
   const del = async (sql, ...a) => { try { await env.DB.prepare(sql).bind(...a).run(); } catch (e) { /* Tabelle fehlt */ } };
   if (t === "anfragen") {
+    // Dateien, die nur zu dieser Anfrage gehören (Postfach bimundcad.de), samt Inhalt löschen
+    await del("DELETE FROM heizlast_teile WHERE datei_id IN (SELECT datei_id FROM agent_anhaenge WHERE anfrage_id=? AND datei_id<>'' AND COALESCE(projekt_id,'')='')", id);
+    await del("DELETE FROM ablage_dateien WHERE projekt_id=?", "anfrage:" + id);
     await del("DELETE FROM agent_anhaenge WHERE anfrage_id=?", id);
     await del("DELETE FROM anfragen WHERE id=?", id);
   } else if (t === "heizlast_projekte") {

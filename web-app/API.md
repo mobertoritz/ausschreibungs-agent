@@ -65,6 +65,7 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 - `POST /api/anfrage/{id}/freigabe` mailt den Entwurf an Einstellung `freigabe_an` (Betreff `Freigabe [CODE]: …`, Code in Spalte `freigabe_code`). Antwortet diese Adresse mit erster Zeile SENDEN (optional darunter neuer Text, optional `Betreff:`-Zeile) oder NEIN, verarbeitet der 10-Minuten-Abruf das: senden bzw. Status Erledigt, plus Bestätigungsmail.
 - `POST /api/anfrage/{id}/pruefen` (KI neu, zählt nicht gegen das Tageslimit)
 - `POST /api/anfrage/{id}/senden` `{an, betreff, text, nochmal?}` → `{ok, kopie}` sendet per SMTP vom Postfach und legt eine Kopie im Ordner „Gesendet“ ab. **Nur auf ausdrücklichen Knopfdruck.**
+- `GET /api/anfrage/{id}/dateien` → `{dateien:[{name, typ, groesse, status, fehler, datei_id, teile, ladbar}]}`; `POST` lädt dabei ein Stück aus dem Postfach (so lange aufrufen, bis nichts mehr `offen` ist). Inhalt: `GET /api/heizlast/datei/{datei_id}/{nr}`
 - `PUT /api/anfragen/regeln` `{postfach?, regeln:{pflicht[], wuensch[], ausschluss[], rueckfrage[], hinweise[], leistung, ton, signatur, ki_max_tag}, absender_name?, freigabe_an?}` (Einstellung `anfrage_regeln` bzw. `anfrage_regeln_bim`; `{}` = Standard)
 
 ## Heizlast-Grundinfos beim neuen Kunden (src/grundinfos.js)
