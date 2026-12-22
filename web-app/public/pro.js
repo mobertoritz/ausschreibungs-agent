@@ -201,6 +201,9 @@ function kleinesMenue(anker, punkte) {
   m.style.top = r.bottom + 6 + "px"; m.style.right = Math.max(10, innerWidth - r.right) + "px";
   m.onclick = (e) => { const b = e.target.closest("button"); if (b) { m.remove(); punkte[+b.dataset.i][2](); } };
   document.body.appendChild(m);
+  // am Handy nicht links aus dem Bild laufen (erst mit vollem Platz messen, wie breit das Menü wird)
+  const rechts = parseFloat(m.style.right); m.style.right = "10px";
+  m.style.right = Math.max(10, Math.min(rechts, innerWidth - Math.ceil(m.offsetWidth) - 11)) + "px";
   setTimeout(() => document.addEventListener("click", function weg(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener("click", weg); } }), 0);
 }
 function todoZu(titel, bezug) {

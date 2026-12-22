@@ -20,38 +20,110 @@ const PJ_FILTER = {
 };
 const PJ_FARBE = { "Angebot in Arbeit": "", "Angebot gesendet": "blau", "Beauftragt": "lila", "Rechnung gestellt": "gelb", "Bezahlt": "gruen", "Abgelehnt": "rot" };
 const pjEur = (n) => (Number(n) || 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
-const pjSumme = (pos) => Math.round((pos || []).reduce((s, p) => s + (Number(p.menge) || 0) * (Number(p.preis) || 0), 0) * 100) / 100;
+// Runden wie auf dem PDF: jede Zeile kaufmännisch auf Cent, dann zusammenzählen
+const pjCent = (n) => { const v = Number(n) || 0; return Math.sign(v) * Math.round((Math.abs(v) + 1e-9) * 100) / 100 || 0; };
+const pjZeile = (p) => pjCent((Number(p.menge) || 0) * (Number(p.preis) || 0));
+const pjSumme = (pos) => pjCent((pos || []).reduce((s, p) => s + pjZeile(p), 0));
 const pjDe = (s) => s ? de(datum(s)) : "";
 const pjEintrag = (id) => (PJ.liste || []).find((v) => v.id === id);
 const pjUrlNr = (v, nr) => `/api/vorgang/${encodeURIComponent(v.id)}/pdf?nr=${encodeURIComponent(nr)}`;
+const pjTage = (s) => s ? Math.floor((heute() - datum(String(s).slice(0, 10))) / 864e5) : 0;
 const pjUrl = (v, art, dl) => `/api/vorgang/${encodeURIComponent(v.id)}/pdf?art=${art}${dl ? "&download=1" : ""}`;
 const pjZeit = (s) => s ? new Date(s).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 const pjName = (v) => `${v.projekt_nr || ""} ${v.titel || ""}`.trim();
 
 async function projekteLaden() {
+  await pjSichern();
   try {
     const r = await api("/vorgaenge");
     PJ.liste = r.vorgaenge || []; PJ.einst = r.einstellungen; PJ.postfaecher = r.postfaecher || {};
-  } catch (e) { PJ.liste = PJ.liste || []; }
+  } catch (e) { PJ.ladefehler = e.message; PJ.liste = PJ.liste || []; return; }
+  PJ.ladefehler = "";
 }
 const pjOffenZahl = () => (PJ.liste || []).filter((v) => v.status === "Rechnung gestellt" || v.status === "Beauftragt").length;
+const PJ_NUR_LISTE = ["heizlast_id", "heizlast_status", "geliefert_am", "geliefert_an", "todo_erledigt", "todo_erledigt_am"];
 function pjErsetzen(v) {
   const i = PJ.liste.findIndex((x) => x.id === v.id);
-  // Die Verknüpfung zum Heizlast-Projekt kommt nur mit der Liste; beim Ersetzen nicht verlieren
-  if (i >= 0 && !v.heizlast_id && PJ.liste[i].heizlast_id) v.heizlast_id = PJ.liste[i].heizlast_id;
+  // Angaben zum Heizlast-Projekt und zum To-do kommen nur mit der Liste; beim Ersetzen nicht verlieren
+  if (i >= 0) for (const k of PJ_NUR_LISTE) if (v[k] == null || v[k] === "") v[k] = PJ.liste[i][k];
+  // Was gerade getippt wird, ist neuer als die Antwort des Servers
+  if (PJ.auto && PJ.auto.id === v.id) for (const k of ["angebot", "rechnung"]) if (PJ.auto.daten[k]) v[k] = { ...v[k], ...PJ.auto.daten[k] };
   if (i >= 0) PJ.liste[i] = v; else PJ.liste.unshift(v);
-  // Freigaben (nächster Schritt) im Hintergrund auffrischen
-  if (typeof FG !== "undefined" && FG.daten && !FG.laeuft) { FG.laeuft = true; freigabenLaden().then(() => { FG.laeuft = false; if (S.reiter === "projekte" && PJ.aktuell === v.id) pjDetail(); }); }
+  pjLive(v);
+  pjFreigabenNachladen(1500);
 }
+// Freigaben (nächster Schritt) im Hintergrund auffrischen. Danach nur die Kopfkarte neu zeichnen, nie die Eingabefelder
+function pjFreigabenNachladen(ms = 0) {
+  if (typeof FG === "undefined") return;
+  clearTimeout(PJ.fgTimer);
+  PJ.fgTimer = setTimeout(async () => { await freigabenLaden(); const v = PJ.aktuell && pjEintrag(PJ.aktuell); if (v) pjLive(v); }, ms);
+}
+function pjLive(v) {
+  const karte = [...document.querySelectorAll("#pj-liste .eintrag")].find((x) => x.dataset.id === v.id);
+  if (karte) karte.outerHTML = pjKarte(v);
+  if (PJ.aktuell !== v.id || !$("#pj-stand")) return;
+  $("#pj-stand").innerHTML = pjStandHtml(v); pjStandBinden(v);
+  const kopf = $("#pj-an-kopf"); if (kopf) kopf.innerHTML = pjAngebotKopf(v);
+  const sk = $("#pj-an-senden"); if (sk) { sk.textContent = pjSendenText(v); sk.classList.toggle("haupt", !v.angebot.gesendet_am || !!v.angebot_geaendert); }
+  const f = $("#pj-an-fassung"); if (f) { f.innerHTML = pjFassungHtml(v); pjFassungBinden(v); }
+}
+
+// ---------------------------------------------------------------------
+//  Automatisch speichern: Angebot und Rechnungsentwurf gehen beim Tippen nie verloren.
+//  Der Stand wird sofort gemerkt und kurz danach gespeichert, auch wenn der Reiter schon gewechselt ist.
+// ---------------------------------------------------------------------
+function pjMerken(v, art) {
+  if (PJ.auto && PJ.auto.id !== v.id) pjSichern();
+  PJ.auto = PJ.auto || { id: v.id, daten: {} };
+  const b = pjBelegLesen(art === "rechnung" ? "re" : "an");
+  PJ.auto.daten[art] = b;
+  const x = pjEintrag(v.id); if (x) x[art] = { ...x[art], ...b };
+  pjSpeicherText(art, "wird gespeichert …");
+  clearTimeout(PJ.autoTimer); PJ.autoTimer = setTimeout(() => pjSichern(), 700);
+}
+function pjSpeicherText(art, t, fehler) {
+  const e = $(art === "rechnung" ? "#pj-re-status" : "#pj-an-status");
+  if (e) { e.textContent = t; e.classList.toggle("an-fehler", !!fehler); }
+}
+// Offene Eingaben speichern. Gibt true zurück, wenn alles gespeichert ist.
+function pjSichern() {
+  clearTimeout(PJ.autoTimer);
+  const a = PJ.auto; PJ.auto = null;
+  PJ.kette = (PJ.kette || Promise.resolve(true)).then(async () => {
+    if (!a) return !PJ.auto;
+    try {
+      const r = await api("/vorgang/" + encodeURIComponent(a.id), "PUT", a.daten);
+      pjErsetzen(r.vorgang);
+      for (const k of Object.keys(a.daten)) if (!PJ.auto) pjSpeicherText(k, "✓ gespeichert");
+      return true;
+    } catch (e) {
+      // Nichts wegwerfen: Stand behalten, beim nächsten Tippen oder Klick wird es erneut versucht
+      if (!PJ.auto) PJ.auto = a; else if (PJ.auto.id === a.id) PJ.auto.daten = { ...a.daten, ...PJ.auto.daten };
+      for (const k of Object.keys(a.daten)) pjSpeicherText(k, "⚠ Nicht gespeichert: " + e.message, true);
+      toast("Nicht gespeichert: " + e.message, 5000);
+      return false;
+    }
+  });
+  return PJ.kette;
+}
+if (window.addEventListener) window.addEventListener("pagehide", () => {
+  if (PJ.auto) fetch("/api/vorgang/" + encodeURIComponent(PJ.auto.id), { method: "PUT", keepalive: true, credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(PJ.auto.daten) }).catch(() => {});
+});
+if (document.addEventListener) document.addEventListener("visibilitychange", () => { if (document.hidden && PJ.auto) pjSichern(); });
 
 async function projekte(el) {
   if (!PJ.liste) { el.innerHTML = `<p class="laden">Lade Projekte …</p>`; await projekteLaden(); }
-  if (typeof FG !== "undefined" && !FG.daten && !FG.laeuft) { FG.laeuft = true; freigabenLaden().then(() => { FG.laeuft = false; if (S.reiter === "projekte") pjDetail(); }); }
-  const e = PJ.einst || { absender: {} };
+  if (!PJ.einst) {
+    el.innerHTML = `<div class="karte an-kopf"><p class="an-fehler">Die Projekte konnten nicht geladen werden${PJ.ladefehler ? ` (${esc(PJ.ladefehler)})` : ""}.</p><button class="btn haupt" id="pj-nochmal">Nochmal versuchen</button></div>`;
+    $("#pj-nochmal").onclick = () => { PJ.liste = null; projekte(el); };
+    return;
+  }
+  if (typeof FG !== "undefined" && !FG.daten) pjFreigabenNachladen();
+  const e = PJ.einst;
   const fehlt = [!e.absender.steuernummer && "Steuernummer", !e.absender.iban && "IBAN"].filter(Boolean);
   const nachSeite = PJ.liste.filter((v) => PJ.seite === "Alle" || v.marke === PJ.seite);
   const liste = nachSeite.filter(PJ_FILTER[PJ.filter] || (() => true));
-  const offenSumme = PJ.liste.filter((v) => v.status === "Rechnung gestellt").reduce((s, v) => s + pjSumme(v.rechnung.positionen), 0);
+  const offenSumme = PJ.liste.filter((v) => v.status === "Rechnung gestellt").reduce((s, v) => s + (v.offen || 0), 0);
   // Offen = alle noch nicht entschiedenen Angebote (Entwurf und gesendet)
   const angeboteOffen = PJ.liste.filter((v) => ["Angebot in Arbeit", "Angebot gesendet"].includes(v.status));
   const angebotSumme = angeboteOffen.reduce((s, v) => s + pjSumme(v.angebot.positionen), 0);
@@ -75,11 +147,17 @@ async function projekte(el) {
         `<button class="btn klein ${f === PJ.filter ? "an" : ""}" data-f="${f}">${f} <span class="meta">${nachSeite.filter(PJ_FILTER[f]).length}</span></button>`).join("")}</div>
     </div>
     <div class="zwei"><div class="liste" id="pj-liste"></div><div class="detail karte ${PJ.aktuell ? "" : "leer"}" id="pj-detail"></div></div>`;
-  $("#pj-liste").innerHTML = liste.map(pjKarte).join("") ||
+  // Unter „Offen“ zuerst, was Mo tun muss (Überfälliges ganz oben), dann, was beim Kunden liegt
+  const rang = (v) => ({ rot: 0, warten: 2 })[pjNaechstes(v).ton] ?? 1;
+  const dran = liste.filter((v) => rang(v) < 2).sort((x, y) => rang(x) - rang(y)), wartet = liste.filter((v) => rang(v) === 2);
+  const gruppen = PJ.filter === "Offen" && dran.length && wartet.length
+    ? `<h3 class="pj-gruppe">Jetzt dran <span class="meta">${dran.length}</span></h3>${dran.map(pjKarte).join("")}<h3 class="pj-gruppe">Wartet auf den Kunden <span class="meta">${wartet.length}</span></h3>${wartet.map(pjKarte).join("")}`
+    : [...dran, ...wartet].map(pjKarte).join("");
+  $("#pj-liste").innerHTML = gruppen ||
     `<div class="a-leer">${PJ.liste.length ? "Nichts in dieser Ansicht." : "Noch keine Projekte. Im Reiter Anfragen bei einer Anfrage auf „Angebot erstellen“ klicken oder hier ein neues Angebot anlegen."}</div>`;
   $("#pj-liste").onclick = (ev) => {
     const k = ev.target.closest(".eintrag");
-    if (k) { PJ.aktuell = k.dataset.id; detailVerlauf(); pjDetail(); pjMarkiere(); }
+    if (k) { pjSichern(); PJ.aktuell = k.dataset.id; detailVerlauf(); pjDetail(); pjMarkiere(); }
   };
   el.querySelectorAll(".pj-status button, .pj-kpi").forEach((b) => b.onclick = () => { PJ.filter = b.dataset.f; projekte(el); });
   el.querySelectorAll(".pj-seiten button").forEach((b) => b.onclick = () => { PJ.seite = b.dataset.s; projekte(el); });
@@ -93,6 +171,7 @@ function pjMarkiere() { document.querySelectorAll("#pj-liste .eintrag").forEach(
 
 function pjKarte(v) {
   const betrag = v.rechnung.nummer ? pjSumme(v.rechnung.positionen) : pjSumme(v.angebot.positionen);
+  const n = pjNaechstes(v);
   const nr = [v.angebot.nummer, v.projekt_nr && "Projekt " + v.projekt_nr, v.rechnung.nummer].filter(Boolean).join(" · ");
   return `<div class="eintrag ${v.id === PJ.aktuell ? "an" : ""}" data-id="${esc(v.id)}">
     <div class="t">${esc(v.titel)}</div>
@@ -100,12 +179,133 @@ function pjKarte(v) {
     <div class="chips"><span class="chip an-seite ${v.marke}">${v.marke === "bim" ? "BIM und CAD" : "Heizlast"}</span>
       <span class="chip ${PJ_FARBE[v.status] || ""}">${esc(v.status)}</span>
       ${betrag ? `<span class="chip">${pjEur(betrag)}</span>` : ""}
-      ${v.frist && v.status === "Beauftragt" ? `<span class="chip ${datum(v.frist) < heute() ? "rot" : ""}">Frist ${pjDe(v.frist)}</span>` : ""}
-      ${v.drive && v.drive.url ? `<span class="chip">📁 Drive</span>` : ""}</div></div>`;
+      ${v.drive && v.drive.url ? `<span class="chip">📁 Drive</span>` : ""}</div>
+    ${n.kurz ? `<div class="pj-karte-n ${n.ton || ""}">${esc(n.kurz)}</div>` : ""}</div>`;
 }
 
 // ---------------------------------------------------------------------
-//  Detail: drei Schritte
+//  Kopfkarte: Wo steht das Projekt, was ist als Nächstes zu tun, was hat der Kunde schon bekommen?
+// ---------------------------------------------------------------------
+const pjGeliefert = (v) => v.geliefert_am || (["Geliefert", "Abgeschlossen"].includes(v.heizlast_status) ? "ja" : "") || (v.marke === "bim" && v.todo_erledigt ? v.todo_erledigt_am || "ja" : "") || "";
+const pjVor = (t) => t <= 0 ? "heute" : t === 1 ? "gestern" : `vor ${t} Tagen`;
+// Nächster Schritt: { text, kurz, ton: ""|"warten"|"rot"|"gut", knopf: [Text, Aktion] }
+function pjNaechstes(v) {
+  const a = v.angebot || {}, r = v.rechnung || {};
+  const fg = typeof fgFuerVorgang === "function" ? fgFuerVorgang(v.id) : null;
+  const ausFg = fg && ["zusage", "nachfassen", "erinnerung", "beleg"].includes(fg.art)
+    ? { text: fg.titel + (fg.art === "erinnerung" || fg.art === "nachfassen" ? ": " + fg.text : ""), kurz: "👉 " + fg.titel, ton: fg.art === "erinnerung" ? "rot" : "", knopf: ["Ansehen und freigeben", "freigabe"] } : null;
+  if (v.status === "Abgelehnt") return { text: `${v.projekt_nr ? "Auftrag abgebrochen" : "Abgelehnt"}. Hier ist nichts mehr zu tun.`, kurz: "" };
+  if (v.status === "Angebot in Arbeit") {
+    if (!pjSumme(a.positionen)) return { text: "Im Angebot fehlt noch der Preis.", kurz: "👉 Preis eintragen", knopf: ["Preis eintragen", "preis"] };
+    return { text: "Angebot prüfen und an den Kunden senden.", kurz: "👉 Angebot senden", knopf: ["Angebot senden …", "angebot"] };
+  }
+  if (v.status === "Angebot gesendet") {
+    if (v.angebot_geaendert) return { text: `Du hast das Angebot nach dem Senden geändert. Der Kunde kennt nur ${a.gesendet_stand.nummer}.`, kurz: "👉 Geändertes Angebot senden", knopf: ["Geändertes Angebot senden …", "angebot"] };
+    if (ausFg) return ausFg;
+    const t = pjTage(a.gesendet_am);
+    const auf = v.angebot_geoeffnet ? `, ${pjVor(pjTage(v.angebot_geoeffnet))} vom Kunden geöffnet` : "";
+    return { text: `Angebot liegt beim Kunden (${pjVor(t)} gesendet${auf}). Sagt er zu, klick auf „Kunde hat zugesagt“.`, kurz: v.angebot_geoeffnet ? `👁 Kunde hat das Angebot ${pjVor(pjTage(v.angebot_geoeffnet))} geöffnet` : `Wartet auf den Kunden, ${pjVor(t)} gesendet`, ton: "warten", knopf: ["Kunde hat zugesagt", "zusage"] };
+  }
+  if (v.status === "Beauftragt") {
+    if (fg && fg.art === "beleg") return ausFg;
+    const st = (r.frueher || []).find((f) => f.gesendet_am && f.storno && !f.storno.gesendet_am);
+    if (st) return { text: `Der Kunde hat noch die alte Rechnung ${st.nummer}. Schick ihm die Stornorechnung ${st.storno.nummer}, danach die neue Rechnung.`, kurz: "👉 Stornorechnung senden", knopf: ["Stornorechnung senden …", "storno-senden:" + st.storno.nummer] };
+    if ((r.positionen || []).length) return { text: "Der Rechnungsentwurf liegt bereit. Prüfen, festschreiben, dann senden.", kurz: "👉 Rechnung festschreiben", knopf: ["Rechnung ansehen", "rechnung"] };
+    if (pjGeliefert(v)) return { text: "Geliefert. Jetzt die Rechnung schreiben.", kurz: "👉 Rechnung schreiben", knopf: ["Rechnung schreiben", "rechnung"] };
+    const spaet = v.frist && datum(v.frist) < heute();
+    return { text: `Leistung fertigstellen und liefern${v.frist ? `, Frist ${pjDe(v.frist)}${spaet ? " ist vorbei" : ` (${tageText(datum(v.frist))})`}` : ""}.`, kurz: v.frist ? `👉 Liefern bis ${pjDe(v.frist)}` : "👉 Liefern", ton: spaet ? "rot" : "",
+      knopf: v.heizlast_id ? ["Heizlast öffnen", "heizlast"] : v.marke === "bim" ? ["Ist geliefert, Rechnung schreiben", "geliefert"] : ["Rechnung schreiben", "rechnung"] };
+  }
+  if (v.status === "Rechnung gestellt") {
+    if (!r.gesendet_am) return { text: `Rechnung ${r.nummer} ist festgeschrieben, aber noch nicht beim Kunden.`, kurz: "👉 Rechnung senden", knopf: ["Rechnung senden …", "rechnung-senden"] };
+    const t = r.faellig ? pjTage(r.faellig) : 0;
+    const rest = v.zahlungen && v.zahlungen.length ? `Noch ${pjEur(v.offen)} offen` : `${pjEur(v.offen)} offen`;
+    if (t > 0) return { text: `${rest}, seit ${t} Tag${t > 1 ? "en" : ""} überfällig.`, kurz: `Überfällig seit ${t} Tag${t > 1 ? "en" : ""}: ${pjEur(v.offen)}`, ton: "rot", knopf: ["Zahlung eintragen …", "zahlung"], zweit: ausFg ? ["Erinnerung ansehen", "freigabe"] : null };
+    return { text: `${rest}, zahlbar bis ${pjDe(r.faellig)}.`, kurz: `Wartet auf Zahlung bis ${pjDe(r.faellig)}`, ton: "warten", knopf: ["Zahlung eintragen …", "zahlung"] };
+  }
+  return { text: `Bezahlt${v.bezahlt_am ? " am " + pjDe(v.bezahlt_am) : ""}. Projekt ist abgeschlossen.`, kurz: "", ton: "gut" };
+}
+// Alles, was an den Kunden gegangen ist, neueste zuerst
+function pjVersand(v) {
+  const a = v.angebot || {}, r = v.rechnung || {}, l = [];
+  const dazu = (zeit, text, an, url) => { if (zeit) l.push({ zeit, text, an: an || "", url }); };
+  const akt = a.gesendet_stand || a;
+  for (const f of a.fruehere || []) dazu(f.gesendet_am, `Angebot ${f.nummer} über ${pjEur(pjSumme(f.positionen))}`, f.gesendet_an, pjUrlNr(v, f.nummer));
+  dazu(a.gesendet_am, `Angebot ${akt.nummer} über ${pjEur(pjSumme(akt.positionen))}`, a.gesendet_an, a.gesendet_stand ? pjUrlNr(v, akt.nummer) : pjUrl(v, "angebot"));
+  for (const e of a.erinnerungen || []) dazu(e.zeit, "Nachfrage zum Angebot", e.an);
+  dazu(a.bestaetigt_am, "Auftragsbestätigung", v.kunde.mail);
+  dazu(v.geliefert_am, "Heizlast-Ergebnis", v.geliefert_an);
+  const rechnung = (b, name, url) => { dazu(b.gesendet_am, `${name} ${b.nummer} über ${pjEur(pjSumme(b.positionen))}`, b.gesendet_an, url);
+    for (const e of b.erinnerungen || []) dazu(e.zeit, e.stufe >= 3 ? `Mahnung zu ${b.nummer}` : `${e.stufe || 1}. Zahlungserinnerung zu ${b.nummer}`, e.an); };
+  for (const f of [...(r.frueher || []), ...(r.abschlaege || [])]) {
+    rechnung(f, f.abschlag ? "Abschlagsrechnung" : "Rechnung", pjUrlNr(v, f.nummer));
+    if (f.storno) rechnung(f.storno, "Stornorechnung", pjUrlNr(v, f.storno.nummer));
+  }
+  if (r.nummer) rechnung(r, "Rechnung", pjUrl(v, "rechnung"));
+  dazu(r.bewertung_angefragt, "Bitte um Bewertung", v.kunde.mail);
+  return l.sort((x, y) => String(y.zeit).localeCompare(String(x.zeit)));
+}
+function pjStandHtml(v) {
+  const a = v.angebot || {}, r = v.rechnung || {};
+  const auftrag = !!v.projekt_nr || ["Beauftragt", "Rechnung gestellt", "Bezahlt"].includes(v.status);
+  const geliefert = pjGeliefert(v);
+  const tag = (s) => s && s !== "ja" ? pjDe(String(s).slice(0, 10)).replace(/\d{4}$/, "") : "";
+  const weg = v.status === "Abgelehnt";
+  const s = [["Angebot", a.gesendet_am || auftrag, tag(a.gesendet_am)], ["Zusage", auftrag && !(weg && !v.projekt_nr), v.projekt_nr || ""], ["Lieferung", geliefert || r.festgeschrieben, tag(geliefert) || (auftrag && !r.festgeschrieben && v.frist ? "bis " + tag(v.frist) : "")],
+    ["Rechnung", r.festgeschrieben, r.gesendet_am ? tag(r.gesendet_am) : r.festgeschrieben ? "nicht gesendet" : ""], ["Bezahlt", v.status === "Bezahlt", v.status === "Bezahlt" ? tag(v.bezahlt_am) : v.zahlungen && v.zahlungen.length ? "teilweise" : ""]];
+  const dran = weg ? -1 : s.findIndex((x) => !x[1]);
+  const n = pjNaechstes(v), l = pjVersand(v);
+  const zeile = (x) => `<li><span class="meta">${pjZeit(x.zeit)}</span> <span>${esc(x.text)}${x.an ? ` <span class="meta">an ${esc(x.an)}</span>` : ""}</span>${x.url ? ` <a href="${x.url}" target="_blank" rel="noopener">PDF</a>` : ""}</li>`;
+  return `<ol class="pj-schritte">${s.map(([t, fertig, info], i) => `<li class="pj-schritt ${fertig ? "fertig" : i === dran ? "aktiv" : ""}"><span>${fertig ? "✓" : i + 1}</span><b>${t}</b><small>${esc(info || "")}</small></li>`).join("")}</ol>
+    <div class="pj-naechster ${n.ton || ""}"><span>${v.status === "Bezahlt" || weg ? "" : `<b>${n.ton === "warten" ? "Gerade nichts zu tun" : "Als Nächstes"}:</b> `}${esc(n.text)}</span>
+      ${n.knopf || n.zweit ? `<span class="knoepfe">${n.zweit ? `<button class="btn klein" data-pjn="${n.zweit[1]}">${esc(n.zweit[0])}</button>` : ""}${n.knopf ? `<button class="btn klein ${n.ton === "warten" ? "" : "haupt"}" data-pjn="${n.knopf[1]}">${esc(n.knopf[0])}</button>` : ""}</span>` : ""}</div>
+    ${v.drive && v.drive.fehler ? `<p class="an-fehler">Google Drive: ${esc(v.drive.fehler)}. In der App ist alles gespeichert. <button class="btn klein" data-pjn="drive">Nochmal in Drive ablegen</button></p>` : ""}
+    <div class="pj-versand"><b>An den Kunden gesendet</b>${l.length ? `<ul>${l.slice(0, 4).map(zeile).join("")}</ul>${l.length > 4 ? `<details><summary>${l.length - 4} ältere</summary><ul>${l.slice(4).map(zeile).join("")}</ul></details>` : ""}` : ` <span class="meta">Noch nichts.</span>`}</div>`;
+}
+const pjZuBlock = (sel) => { const e = $(sel); if (!e) return; if (e.tagName === "DETAILS") e.open = true; e.scrollIntoView({ block: "start", behavior: "smooth" }); };
+function pjStandBinden(v) {
+  const tun = {
+    freigabe: () => { const f = fgFuerVorgang(v.id); if (f) fgZeigen(f.id); },
+    preis: () => { pjZuBlock("#pj-b-angebot"); const p = $("#an-pos .pp-preis"); if (p) p.focus({ preventScroll: true }); },
+    angebot: () => $("#pj-an-senden") && $("#pj-an-senden").click(),
+    zusage: () => pjZusageDialog(pjEintrag(v.id)),
+    heizlast: () => heizlastOeffnen(v.heizlast_id),
+    geliefert: async () => {
+      if (v.aufgabe_id) { await speichere("/aufgabe/" + encodeURIComponent(v.aufgabe_id), "PUT", { erledigt: 1, erledigt_am: iso(heute()) }); if (window.aufgabenLaden) aufgabenLaden().catch(() => {}); }
+      const x = pjEintrag(v.id); x.todo_erledigt = 1; x.todo_erledigt_am = iso(heute());
+      const b = $("#pj-re-angebot"); if (b && !b.disabled) b.click(); else { pjLive(x); pjZuBlock("#pj-b-rechnung"); }
+    },
+    rechnung: () => { const b = $("#pj-re-angebot"); if (b && !b.disabled && !(v.rechnung.positionen || []).length) b.click(); else pjZuBlock("#pj-b-rechnung"); },
+    "rechnung-senden": () => pjSendenDialog(v, "rechnung"),
+    "storno-senden": (nr) => pjSendenDialog(v, "rechnung", nr),
+    zahlung: () => pjZahlungDialog(v),
+    drive: () => pjDriveAblegen(v),
+  };
+  document.querySelectorAll("#pj-stand [data-pjn]").forEach((b) => { const [was, nr] = b.dataset.pjn.split(":"); b.onclick = () => tun[was] && tun[was](nr); });
+}
+async function pjDriveAblegen(v) {
+  if (!PJ.einst.google.eingerichtet) return pjEinstellungen("google");
+  toast("Lege in Drive ab …", 20000);
+  try {
+    const r = await speichere(`/vorgang/${encodeURIComponent(v.id)}/ablegen`, "POST", {});
+    pjErsetzen(r.vorgang); pjDetail();
+    toast(r.hinweise.length ? r.hinweise.join(" ") : "Alles liegt im Drive-Ordner", 5000);
+  } catch (e) { /* Meldung kommt von speichere */ }
+}
+const pjAngebotKopf = (v) => { const a = v.angebot || {}; return `1. Angebot ${esc(a.nummer || "")} · ${pjEur(pjSumme(a.positionen))} ${a.gesendet_am ? `<span class="chip ${v.angebot_geaendert ? "gelb" : "gruen"}">${v.angebot_geaendert ? "geändert, noch nicht gesendet" : "gesendet " + pjZeit(a.gesendet_am)}</span>` : ""}${a.online_beauftragt ? ` <span class="chip gruen">online beauftragt ${pjZeit(a.online_beauftragt.zeit)}</span>` : ""}`; };
+const pjSendenText = (v) => v.angebot_geaendert ? "Neue Fassung senden …" : v.angebot.gesendet_am ? "Nochmal senden …" : "Per Mail senden …";
+const pjFassungHtml = (v) => !v.angebot_geaendert ? "" : `<div class="pj-fassung">Das ist eine <b>neue Fassung (${esc(v.angebot.nummer)})</b>. Der Kunde hat ${esc(v.angebot.gesendet_stand.nummer)} über ${pjEur(pjSumme(v.angebot.gesendet_stand.positionen))}, das gilt, bis du die neue sendest.
+  <span class="knoepfe"><a class="btn klein" href="${pjUrlNr(v, v.angebot.gesendet_stand.nummer)}" target="_blank" rel="noopener">Gesendete Fassung (PDF)</a><button class="btn klein" id="pj-an-zurueck">Änderungen verwerfen</button></span></div>`;
+function pjFassungBinden(v) {
+  const b = $("#pj-an-zurueck"); if (b) b.onclick = async () => {
+    PJ.auto = null; clearTimeout(PJ.autoTimer); await PJ.kette;
+    const r = await speichere("/vorgang/" + encodeURIComponent(v.id), "PUT", { angebot_zurueck: true, verlauf_eintrag: "Änderungen am Angebot verworfen" });
+    pjErsetzen(r.vorgang); pjDetail(); toast("Es gilt wieder das gesendete Angebot");
+  };
+}
+
+// ---------------------------------------------------------------------
+//  Detail
 // ---------------------------------------------------------------------
 function pjDetail() {
   const el = $("#pj-detail");
@@ -116,27 +316,22 @@ function pjDetail() {
   const k = v.kunde || {};
   const a = v.angebot || {}, r = v.rechnung || {};
   const fest = !!r.festgeschrieben;
-  const schritt = (n, titel, fertig, aktiv) => `<div class="pj-schritt ${fertig ? "fertig" : aktiv ? "aktiv" : ""}"><span>${fertig ? "✓" : n}</span>${titel}</div>`;
-  const beauftragt = !!v.projekt_nr && v.status !== "Abgelehnt";
+  const beauftragt = ["Beauftragt", "Rechnung gestellt", "Bezahlt"].includes(v.status);
+  const zu = beauftragt && PJ.entsperrt !== v.id; // nach der Zusage ist das Angebot vereinbart: nur noch lesen
   el.innerHTML = `
     <button class="btn klein zurueck" id="zurueck">← Zurück zur Liste</button>
-    <div class="feld"><input id="pj-titel" class="pj-titel" value="${esc(v.titel)}" title="Projekttitel"></div>
+    <div class="feld"><input id="pj-titel" class="pj-titel" value="${esc(v.titel)}" title="Projekttitel" aria-label="Projekttitel"></div>
     <div class="meta"><span class="chip an-seite ${v.marke}">${PJ_MARKE[v.marke]}</span> <span class="chip ${PJ_FARBE[v.status] || ""}">${esc(v.status)}</span>
       ${v.projekt_nr ? ` · Projekt <b>${esc(v.projekt_nr)}</b>` : ""}${v.drive && v.drive.url ? ` · <a href="${esc(v.drive.url)}" target="_blank" rel="noopener">Drive-Ordner öffnen</a>` : ""}</div>
-    ${v.marke === "heizlast" ? `<div class="knoepfe pj-hl">${v.heizlast_id
-      ? `<button class="btn haupt" id="pj-hl-oeffnen">🔥 Heizlast öffnen</button><span class="meta">Raumweise Berechnung zu diesem Projekt</span>`
+    <div id="pj-stand">${pjStandHtml(v)}</div>
+    ${v.marke === "heizlast" && !((pjNaechstes(v).knopf || [])[1] === "heizlast") ? `<div class="knoepfe pj-hl">${v.heizlast_id
+      ? `<button class="btn" id="pj-hl-oeffnen">🔥 Heizlast öffnen</button><span class="meta">Raumweise Berechnung zu diesem Projekt</span>`
       : `<button class="btn" id="pj-hl-anlegen">🔥 Heizlast-Projekt anlegen</button><span class="meta">${beauftragt ? "" : "passiert sonst automatisch bei „Kunde hat zugesagt“"}</span>`}</div>` : ""}
-    ${(() => { // Autopilot: nächster Schritt zu diesem Projekt (public/freigaben.js)
-      const n = typeof fgFuerVorgang === "function" && fgFuerVorgang(v.id);
-      return n ? `<div class="pj-naechster"><span>👉 <b>Nächster Schritt:</b> ${esc(n.titel)}${n.betrag ? " · " + pjEur(n.betrag) : ""}${(n.fehlt || []).length ? ` <span class="chip rot">fehlt: ${esc(n.fehlt.join(", "))}</span>` : ""}</span>
-        <button class="btn klein haupt" id="pj-fg" data-fg="${esc(n.id)}">In Freigaben ansehen</button></div>` : "";
-    })()}
-    <div class="pj-schritte">${schritt(1, "Angebot", !!a.gesendet_am || beauftragt, !beauftragt)}${schritt(2, "Auftrag", beauftragt, beauftragt && !fest)}${schritt(3, "Rechnung", fest, false)}</div>
 
     ${(() => {
       const fehltK = [!(k.name || k.firma) && "Name", !k.strasse && "Straße", !k.ort && "PLZ und Ort"].filter(Boolean);
       const pf = (key, label, extra = "") => `<div class="feld"><label for="pk-${key}">${label}${["name", "strasse", "ort"].includes(key) ? ' <span class="pflicht" title="Pflicht auf der Rechnung">*</span>' : ""}</label>
-        <input id="pk-${key}" data-k="${key}" value="${esc(k[key] || "")}" ${["strasse", "ort"].includes(key) && !k[key] ? 'class="fehlt" aria-invalid="true"' : ""} ${extra}></div>`;
+        <input id="pk-${key}" data-k="${key}" value="${esc(k[key] || "")}" ${fest && !["mail", "leitweg", "bestellnummer"].includes(key) ? "disabled" : ""} ${["strasse", "ort"].includes(key) && !k[key] ? 'class="fehlt" aria-invalid="true"' : ""} ${extra}></div>`;
       return `<details class="an-block" ${fehltK.length && !fest ? "open" : ""}><summary><b>Kunde</b> · ${esc([k.firma, [k.anrede, k.name].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "noch leer")}${k.strasse ? " · " + esc(k.strasse) : ""}${k.ort ? " · " + esc(k.ort) : ""}
         ${fehltK.length ? `<span class="chip rot">fehlt: ${fehltK.join(", ")}</span>` : ""}</summary>
       <div class="reihe">
@@ -149,84 +344,95 @@ function pjDetail() {
         ${pf("mail", "E-Mail", 'type="email" autocomplete="email"')}
         <div class="feld"><label for="pj-marke">Website / Absender</label><select id="pj-marke" ${fest ? "disabled" : ""}>${Object.entries(PJ_MARKE).map(([x, t]) => `<option value="${x}" ${x === v.marke ? "selected" : ""}>${t}</option>`).join("")}</select></div>
       </div>
-      <div class="reihe">${pf("leitweg", "Leitweg-ID / Käuferreferenz (für E-Rechnung)", 'placeholder="nur bei Behörden nötig, z. B. 05315-12345-67"')}${pf("bestellnummer", "Bestellnummer des Kunden (optional)")}</div>
+      <details ${k.leitweg || k.bestellnummer ? "open" : ""}><summary class="meta">Behörde oder große Firma? Leitweg-ID und Bestellnummer</summary>
+        <div class="reihe">${pf("leitweg", "Leitweg-ID / Käuferreferenz", 'placeholder="z. B. 05315-12345-67"')}${pf("bestellnummer", "Bestellnummer des Kunden")}</div></details>
       <p class="hinweis">* Die vollständige Anschrift ist Pflicht auf der Rechnung.${v.anfrage_id ? " Vorbelegt aus der Anfrage, bitte prüfen." : ""}${fest ? " Nach dem Festschreiben lassen sich nur noch E-Mail, Leitweg-ID und Bestellnummer ändern." : ""}</p>
     </details>`;
     })()}
 
-    <details class="an-block pj-block" ${beauftragt ? "" : "open"}>
-      <summary><h3>1. Angebot ${esc(a.nummer || "")} · ${pjEur(pjSumme(a.positionen))} ${a.gesendet_am ? `<span class="chip gruen">gesendet ${pjZeit(a.gesendet_am)}</span>` : ""}${a.online_beauftragt ? ` <span class="chip gruen">online beauftragt ${pjZeit(a.online_beauftragt.zeit)}</span>` : ""}</h3></summary>
+    <details class="an-block pj-block" id="pj-b-angebot" ${beauftragt && !(PJ.entsperrt === v.id) ? "" : "open"}>
+      <summary><h3 id="pj-an-kopf">${pjAngebotKopf(v)}</h3></summary>
+      ${zu ? `<p class="meta">Vereinbart mit dem Kunden. Kam etwas dazu oder fiel etwas weg, ändere es direkt in der Rechnung.</p>${pjBelegLesen_(a, true)}
+      <div class="knoepfe"><button class="btn" id="pj-an-pdf">PDF ansehen</button><button class="btn klein" id="pj-an-auf">Trotzdem ändern</button></div>`
+      : `<div id="pj-an-fassung">${pjFassungHtml(v)}</div>
       ${pjBelegEditor("an", a, false)}
       <div class="pj-il" id="pj-il"><p class="meta">Infoliste für den Kunden wird geladen …</p></div>
       <div class="knoepfe">
-        <button class="btn" id="pj-an-speichern">Speichern</button>
+        <button class="btn ${a.gesendet_am && !v.angebot_geaendert ? "" : "haupt"}" id="pj-an-senden">${pjSendenText(v)}</button>
         <button class="btn" id="pj-an-pdf">PDF ansehen</button>
-        <button class="btn ${a.gesendet_am ? "" : "haupt"}" id="pj-an-senden">${a.gesendet_am ? "Nochmal senden …" : "Per Mail senden …"}</button>
         ${typeof kundenLinkZeigen === "function" ? `<button class="btn" id="pj-an-link" title="Link, über den der Kunde das Angebot online beauftragt">🔗 Annahme-Link</button>` : ""}
-      </div>
+        <span class="meta pj-gesp" id="pj-an-status" role="status">speichert von selbst</span>
+      </div>`}
     </details>
 
-    <div class="an-block">
+    <div class="an-block" id="pj-b-auftrag">
       <h3>2. Auftrag</h3>
       ${beauftragt ? `
-        <p>Beauftragt als Projekt <b>${esc(v.projekt_nr)}</b>${v.frist ? `, Frist <b>${pjDe(v.frist)}</b> (${tageText(datum(v.frist))})` : ""}.</p>
-        <div class="reihe"><div class="feld"><label>Frist</label><input type="date" id="pj-frist" value="${esc(v.frist || "")}"></div></div>
+        ${v.projekt_nr ? `<p>Beauftragt als Projekt <b>${esc(v.projekt_nr)}</b>${v.frist && !fest ? `, Frist <b>${pjDe(v.frist)}</b> (${tageText(datum(v.frist))})` : ""}.</p>` : ""}
+        ${fest ? "" : `<div class="reihe"><div class="feld"><label for="pj-frist">Frist</label><input type="date" id="pj-frist" value="${esc(v.frist || "")}"></div></div>`}
         <div class="knoepfe">
-          ${window.zeitStarten ? `<button class="btn" id="pj-zeit">⏱ Zeit starten</button>` : ""}
-          ${v.drive && v.drive.url ? `<a class="btn" href="${esc(v.drive.url)}" target="_blank" rel="noopener">📁 Drive-Ordner</a>` : `<button class="btn" id="pj-drive">Drive-Ordner anlegen</button>`}
+          ${window.zeitStarten && !fest ? `<button class="btn" id="pj-zeit">⏱ Zeit starten</button>` : ""}
+          ${v.drive && v.drive.url ? `<a class="btn" href="${esc(v.drive.url)}" target="_blank" rel="noopener">📁 Drive-Ordner</a>` : v.projekt_nr ? `<button class="btn" id="pj-drive">Drive-Ordner anlegen</button>` : ""}
+          ${fest ? "" : `<button class="btn" id="pj-abgelehnt" style="color:var(--rot)">Auftrag abbrechen …</button>`}
         </div>
-        <p class="hinweis">Zeiten unter dem Projekt „${esc(pjName(v))}“ kann die Rechnung übernehmen.</p>`
-      : v.status === "Abgelehnt" ? `<p class="meta">Der Kunde hat abgelehnt.</p><button class="btn" id="pj-wieder">Wieder öffnen</button>`
-      : `
-        <div class="reihe">
-          <div class="feld"><label>Frist (Lieferung bis)</label><input type="date" id="pj-frist" value="${esc(v.frist || iso(plusTage(v.marke === "bim" ? 7 : 3)))}"></div>
-        </div>
-        <label class="pj-check"><input type="checkbox" id="pj-todo" checked> To-do mit dieser Frist anlegen</label>
-        <label class="pj-check"><input type="checkbox" id="pj-gdrive" ${PJ.einst.google.eingerichtet ? "checked" : "disabled"}> Drive-Ordner und Zeile in der Projektliste anlegen${PJ.einst.google.eingerichtet ? "" : " (Google noch nicht verbunden)"}</label>
+        ${fest ? "" : `<p class="hinweis">Zeiten unter dem Projekt „${esc(pjName(v))}“ kann die Rechnung übernehmen.</p>`}`
+      : v.status === "Abgelehnt" ? `<p class="meta">${v.projekt_nr ? "Der Auftrag wurde abgebrochen." : "Der Kunde hat abgelehnt."}</p><button class="btn" id="pj-wieder">Wieder öffnen</button>`
+      : `<p class="meta">Mit der Zusage bekommt das Projekt seine Nummer, ein To-do mit Frist${v.marke === "heizlast" ? ", das Heizlast-Projekt" : ""} und den Drive-Ordner.</p>
         <div class="knoepfe">
-          <button class="btn haupt" id="pj-zusage">Kunde hat zugesagt</button>
-          <button class="btn" id="pj-abgelehnt">Abgelehnt</button>
+          <button class="btn ${a.gesendet_am ? "haupt" : ""}" id="pj-zusage">Kunde hat zugesagt …</button>
+          <button class="btn" id="pj-abgelehnt">Abgelehnt …</button>
         </div>`}
     </div>
+
+    <details class="an-block pj-block" id="pj-b-rechnung" ${beauftragt || fest || (r.positionen || []).length ? "open" : ""}>
+      <summary><h3>3. Rechnung ${esc(r.nummer || "")} ${fest ? `<span class="chip ${v.status === "Bezahlt" ? "gruen" : "gelb"}">${v.status === "Bezahlt" ? "bezahlt" : v.zahlungen && v.zahlungen.length ? "teilweise bezahlt" : "offen"}</span>` : ""}
+        ${r.gesendet_am ? `<span class="chip gruen">gesendet ${pjZeit(r.gesendet_am)}</span>` : ""}</h3></summary>
+      ${!beauftragt && !fest && !(r.positionen || []).length ? `<p class="meta">Kommt nach der Zusage des Kunden.</p>` : !(r.positionen || []).length && !fest ? pjRechnungStart(v) : `
+        ${fest ? pjBelegLesen_(r) + pjZahlungen(v) : pjBelegEditor("re", r, false)}
+        <div class="knoepfe">
+          ${fest ? `<button class="btn ${r.gesendet_am ? "" : "haupt"}" id="pj-re-senden">${r.gesendet_am ? "Nochmal senden …" : "Per Mail senden …"}</button>
+                    ${v.status !== "Bezahlt" ? `<button class="btn ${r.gesendet_am ? "haupt" : ""}" id="pj-bezahlt">Zahlung eintragen …</button>` : ""}
+                    <button class="btn" id="pj-re-pdf">PDF ansehen</button>
+                    <button class="btn" id="pj-geld">Im Reiter Geld</button>
+                    <button class="btn" id="pj-xrechnung" title="XRechnung für Behörden und Firmen, die eine E-Rechnung verlangen">🧾 E-Rechnung (XML)</button>
+                    <button class="btn" id="pj-storno" style="color:var(--rot)">Stornieren …</button>`
+                 : `<button class="btn haupt" id="pj-fest">Rechnung festschreiben …</button><button class="btn" id="pj-re-pdf">Vorschau (PDF)</button>
+                    <button class="btn" id="pj-re-weg">Entwurf verwerfen</button><span class="meta pj-gesp" id="pj-re-status" role="status">speichert von selbst</span>`}
+        </div>
+        ${fest ? `<p class="hinweis">Festgeschrieben am ${pjDe(r.festgeschrieben.slice(0, 10))}. Die Rechnung kann nicht mehr geändert werden. Ist etwas falsch: „Stornieren …“ schreibt eine Stornorechnung und legt einen neuen Entwurf an.</p>`
+               : `<p class="hinweis">„Festschreiben“ vergibt die nächste Rechnungsnummer (${esc(PJ.einst.naechste ? "RE-" + PJ.einst.jahr + "-" + String(PJ.einst.naechste.rechnung).padStart(3, "0") : "")}), bucht sie als offene Einnahme im Reiter Geld und sperrt sie gegen Änderungen. Gesendet wird erst danach, auf deinen Klick.</p>`}`}
+    </details>
+
+    ${pjAbschlaege(v)}
+
+    ${(r.frueher || []).length ? `<details class="an-block" open><summary><b>Stornierte Rechnungen</b> (${r.frueher.length})</summary>
+      ${r.frueher.map((f) => `<div class="pj-frueher"><span><s>${esc(f.nummer)}</s> vom ${pjDe(f.datum)} · ${pjEur(pjSumme(f.positionen))} <span class="meta">storniert durch ${esc(f.storno ? f.storno.nummer : "")}${f.storno_grund ? ": " + esc(f.storno_grund) : ""}</span></span>
+        <span class="knoepfe"><a class="btn klein" href="${pjUrlNr(v, f.nummer)}" target="_blank" rel="noopener">Rechnung (PDF)</a>${f.storno ? ` <a class="btn klein" href="${pjUrlNr(v, f.storno.nummer)}" target="_blank" rel="noopener">Storno (PDF)</a> <button class="btn klein pj-nr-senden" data-nr="${esc(f.storno.nummer)}">${f.storno.gesendet_am ? "Storno nochmal senden …" : "Storno senden …"}</button>` : ""}</span></div>`).join("")}
+      <p class="hinweis">Beide bleiben aufbewahrt (GoBD). Hatte der Kunde die Rechnung schon, schick ihm auch die Stornorechnung.</p></details>` : ""}
 
     ${pjControlling(v)}
 
     ${typeof pjIfcBlock === "function" ? pjIfcBlock(v) : ""}
 
-    <div class="an-block">
-      <h3>3. Rechnung ${esc(r.nummer || "")} ${fest ? `<span class="chip ${v.status === "Bezahlt" ? "gruen" : "gelb"}">${v.status === "Bezahlt" ? "bezahlt" : "offen"}</span>` : ""}
-        ${r.gesendet_am ? `<span class="chip gruen">gesendet ${pjZeit(r.gesendet_am)}</span>` : ""}</h3>
-      ${!beauftragt && !fest && !(r.positionen || []).length ? `<p class="meta">Kommt nach der Zusage des Kunden.</p>` : !(r.positionen || []).length && !fest ? pjRechnungStart(v) : `
-        ${fest ? pjBelegLesen_(r) : pjBelegEditor("re", r, false)}
-        <div class="knoepfe">
-          ${fest ? "" : `<button class="btn" id="pj-re-speichern">Entwurf speichern</button>`}
-          <button class="btn" id="pj-re-pdf">${fest ? "PDF ansehen" : "Vorschau (PDF)"}</button>
-          ${fest ? `<button class="btn ${r.gesendet_am ? "" : "haupt"}" id="pj-re-senden">${r.gesendet_am ? "Nochmal senden …" : "Per Mail senden …"}</button>
-                    ${v.status !== "Bezahlt" ? `<button class="btn" id="pj-bezahlt">Bezahlt</button>` : ""}
-                    <button class="btn" id="pj-geld">Im Reiter Geld</button>
-                    <button class="btn" id="pj-xrechnung" title="XRechnung für Behörden und Firmen, die eine E-Rechnung verlangen">🧾 E-Rechnung (XML)</button>
-                    <button class="btn" id="pj-storno" style="color:var(--rot)">Stornieren …</button>`
-                 : `<button class="btn haupt" id="pj-fest">Rechnung festschreiben</button>`}
-        </div>
-        ${fest ? `<p class="hinweis">Festgeschrieben am ${pjDe(r.festgeschrieben.slice(0, 10))}. Die Rechnung kann nicht mehr geändert werden. Ist etwas falsch: „Stornieren …“ schreibt eine Stornorechnung und legt einen neuen Entwurf an.</p>`
-               : `<p class="hinweis">„Festschreiben“ vergibt die nächste Rechnungsnummer (${esc(PJ.einst.naechste ? "RE-" + PJ.einst.jahr + "-" + String(PJ.einst.naechste.rechnung).padStart(3, "0") : "")}), bucht sie als offene Einnahme im Reiter Geld und sperrt sie gegen Änderungen. Gesendet wird erst danach, auf deinen Klick.</p>`}`}
-    </div>
-
-    ${pjAbschlaege(v)}
-
-    ${(r.frueher || []).length ? `<details class="an-block"><summary><b>Stornierte Rechnungen</b> (${r.frueher.length})</summary>
-      ${r.frueher.map((f) => `<div class="pj-frueher"><span><s>${esc(f.nummer)}</s> vom ${pjDe(f.datum)} · ${pjEur(pjSumme(f.positionen))} <span class="meta">storniert durch ${esc(f.storno ? f.storno.nummer : "")}${f.storno_grund ? ": " + esc(f.storno_grund) : ""}</span></span>
-        <span><a class="btn klein" href="${pjUrlNr(v, f.nummer)}" target="_blank" rel="noopener">Rechnung (PDF)</a>${f.storno ? ` <a class="btn klein" href="${pjUrlNr(v, f.storno.nummer)}" target="_blank" rel="noopener">Storno (PDF)</a>` : ""}</span></div>`).join("")}
-      <p class="hinweis">Beide bleiben aufbewahrt (GoBD). Die Stornorechnung schickst du dem Kunden zusammen mit der neuen Rechnung.</p></details>` : ""}
-
-    <div class="feld"><label>Notiz</label><textarea id="pj-notiz" rows="2">${esc(v.notiz || "")}</textarea></div>
+    <div class="feld"><label for="pj-notiz">Notiz (sieht nur du)</label><textarea id="pj-notiz" rows="2">${esc(v.notiz || "")}</textarea></div>
     <details class="an-block"><summary>Verlauf</summary>${(v.verlauf || []).slice().reverse().map(([z, t]) => `<div class="meta">${esc(z)} – ${esc(t)}</div>`).join("")}</details>
-    <div class="knoepfe">${fest ? "" : `<button class="btn" id="pj-loeschen" style="color:var(--rot)">Projekt löschen</button>`}
-      ${v.anfrage_id ? `<button class="btn" id="pj-anfrage">Zur Anfrage</button>` : ""}
-      ${typeof kontaktOeffnen === "function" && (k.name || k.firma || k.mail) ? `<button class="btn" id="pj-kontakt">👤 Kundenakte</button>` : ""}</div>`;
+    <div class="knoepfe">${v.anfrage_id ? `<button class="btn" id="pj-anfrage">Zur Anfrage</button>` : ""}
+      ${typeof kontaktOeffnen === "function" && (k.name || k.firma || k.mail) ? `<button class="btn" id="pj-kontakt">👤 Kundenakte</button>` : ""}
+      ${fest || (r.frueher || []).length || (r.abschlaege || []).length ? "" : `<button class="btn" id="pj-loeschen" style="color:var(--rot)">Projekt löschen</button>`}</div>`;
   pjBinden(el, v);
   if (typeof pjIfcBinden === "function") pjIfcBinden(v); // Gebäudemodell (IFC), public/projekte-ifc.js
   const ko = $("#pj-kontakt"); if (ko) ko.onclick = () => kontaktOeffnen(k.firma || k.name, k.mail);
+}
+
+// Eingegangene Zahlungen zur Rechnung
+function pjZahlungen(v) {
+  const teile = v.zahlungen || [], ganz = v.zahlung === "bezahlt";
+  if (!teile.length && !ganz) return "";
+  const rest = pjCent(pjSumme(v.rechnung.positionen) - teile.reduce((s, t) => s + (Number(t.betrag) || 0), 0));
+  return `<div class="pj-zahlungen"><b>Zahlungen</b>
+    ${teile.map((t) => `<div>${pjEur(t.betrag)} <span class="meta">am ${pjDe(t.datum)}</span></div>`).join("")}
+    ${ganz ? `<div>${pjEur(rest)} <span class="meta">${v.bezahlt_am ? "am " + pjDe(v.bezahlt_am) : ""}</span></div>` : `<div>Noch offen: <b>${pjEur(v.offen)}</b></div>`}
+    <button class="btn klein" id="pj-zahlung-weg">Letzte Zahlung zurücknehmen</button></div>`;
 }
 
 // Editor für Angebot (p="an") oder Rechnung (p="re")
@@ -237,7 +443,7 @@ function pjBelegEditor(p, b, gesperrt) {
   const v = pjEintrag(PJ.aktuell);
   return `
     <div class="reihe">
-      <div class="feld"><label>Datum</label><input type="date" id="${p}-datum" value="${esc(b.datum || iso(heute()))}" ${d}></div>
+      <div class="feld"><label>Datum</label><input type="date" id="${p}-datum" value="${esc(b.datum || iso(heute()))}" ${b.datum ? "" : "data-auto"} ${d}></div>
       ${p === "an" ? `<div class="feld"><label>Gültig bis</label><input type="date" id="${p}-gueltig" value="${esc(b.gueltig_bis || "")}" ${d}></div>`
         : `<div class="feld"><label>Leistung von</label><input type="date" id="${p}-von" value="${esc(b.leistung_von || "")}" ${d}></div>
            <div class="feld"><label>Leistung bis</label><input type="date" id="${p}-bis" value="${esc(b.leistung_bis || "")}" ${d}></div>`}
@@ -265,7 +471,7 @@ function pjPosZeile(p, x, i, gesperrt) {
       <label>Menge<input class="pp-menge" inputmode="decimal" value="${esc(String(x.menge ?? 1).replace(".", ","))}" ${d}></label>
       <label>Einheit<input class="pp-einheit" value="${esc(x.einheit || "")}" ${d}></label>
       <label>Einzelpreis €<input class="pp-preis" inputmode="decimal" value="${esc(x.preis ? String(x.preis).replace(".", ",") : "")}" ${d}></label>
-      <span class="pp-betrag">${pjEur((Number(x.menge) || 0) * (Number(x.preis) || 0))}</span>
+      <span class="pp-betrag">${pjEur(pjZeile(x))}</span>
       ${gesperrt ? "" : `<button class="btn klein pp-weg" title="Position löschen">✕</button>`}
     </div></div>`;
 }
@@ -277,21 +483,23 @@ function pjPositionenLesen(p) {
 }
 function pjBelegLesen(p) {
   const w = (id) => { const e = $("#" + p + "-" + id); return e ? e.value : undefined; };
-  const b = { datum: w("datum"), betreff: w("betreff"), einleitung: w("einleitung"), schluss: w("schluss"), positionen: pjPositionenLesen(p) };
+  // Datum nicht angefasst: leer lassen, dann gilt der Tag, an dem festgeschrieben wird
+  const dt = $("#" + p + "-datum");
+  const b = { datum: dt && "auto" in dt.dataset ? "" : w("datum"), betreff: w("betreff"), einleitung: w("einleitung"), schluss: w("schluss"), positionen: pjPositionenLesen(p) };
   if (p === "an") b.gueltig_bis = w("gueltig");
   else { b.leistung_von = w("von"); b.leistung_bis = w("bis"); }
   return b;
 }
 
-// Festgeschriebene Rechnung nur anzeigen
-function pjBelegLesen_(b) {
+// Festgeschriebene Rechnung oder vereinbartes Angebot nur anzeigen
+function pjBelegLesen_(b, angebot) {
   return `<table class="g-tab pj-lesen">
-    <tr><td>Datum</td><td>${pjDe(b.datum)}</td><td>Zahlbar bis</td><td>${pjDe(b.faellig)}</td></tr>
-    <tr><td>Leistung</td><td colspan="3">${b.leistung_von && b.leistung_von !== b.leistung_bis ? pjDe(b.leistung_von) + " – " : ""}${pjDe(b.leistung_bis)}</td></tr>
+    <tr><td>Datum</td><td>${pjDe(b.datum)}</td><td>${angebot ? "Gültig bis" : "Zahlbar bis"}</td><td>${pjDe(angebot ? b.gueltig_bis : b.faellig)}</td></tr>
+    ${angebot ? "" : `<tr><td>Leistung</td><td colspan="3">${b.leistung_von && b.leistung_von !== b.leistung_bis ? pjDe(b.leistung_von) + " – " : ""}${pjDe(b.leistung_bis)}</td></tr>`}
     <tr><td>Betreff</td><td colspan="3">${esc(b.betreff || "")}</td></tr></table>
     <table class="g-tab pj-lesen">${(b.positionen || []).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.text)}</td>
-      <td class="z">${String(x.menge).replace(".", ",")} ${esc(x.einheit || "")}</td><td class="z">${pjEur((Number(x.menge) || 0) * (Number(x.preis) || 0))}</td></tr>`).join("")}
-      <tr><td></td><td><b>Rechnungsbetrag</b></td><td></td><td class="z"><b>${pjEur(pjSumme(b.positionen))}</b></td></tr></table>`;
+      <td class="z">${String(x.menge).replace(".", ",")} ${esc(x.einheit || "")}</td><td class="z">${pjEur(pjZeile(x))}</td></tr>`).join("")}
+      <tr><td></td><td><b>${angebot ? "Gesamtbetrag" : "Rechnungsbetrag"}</b></td><td></td><td class="z"><b>${pjEur(pjSumme(b.positionen))}</b></td></tr></table>`;
 }
 
 // Soll/Ist wie im Projektcontrolling von Büro-Software: Honorar gegen erfasste Stunden
@@ -317,8 +525,8 @@ function pjControlling(v) {
   const ziel = Number(String(S.einst.stundensatz || "").replace(",", ".")) || 60;
   const c = pjSollIst(v, zeiten, ziel);
   const zahl = (n) => (n == null ? "–" : n.toLocaleString("de-DE"));
-  return `<div class="an-block">
-    <h3>Soll / Ist</h3>
+  return `<details class="an-block pj-block" ${zeiten.length ? "open" : ""}>
+    <summary><h3>Soll / Ist${zeiten.length ? "" : ` <span class="meta">noch keine Zeiten</span>`}</h3></summary>
     <div class="pj-ctrl">
       <div><b>${pjEur(c.honorar)}</b><span>Honorar (${(v.rechnung || {}).festgeschrieben ? "Rechnung" : "Angebot"})</span></div>
       <div><b>${zahl(c.budget)} h</b><span>Stundenbudget bei ${ziel} €/h</span></div>
@@ -326,7 +534,7 @@ function pjControlling(v) {
       <div class="${c.ampel}"><b>${c.satz == null ? "–" : c.satz + " €/h"}</b><span>tatsächlicher Stundensatz</span></div>
     </div>
     <p class="hinweis">${zeiten.length ? `${zeiten.length} Zeiteinträge zu diesem Projekt.` : "Noch keine Zeiten erfasst. Mit „⏱ Zeit starten“ siehst du hier, ob sich das Projekt lohnt."} Ziel-Stundensatz änderst du unter Menü → Einstellungen → Standort und Stundensatz.</p>
-  </div>`;
+  </details>`;
 }
 
 // Rechnung beginnen: aus Angebot (Paket) oder aus erfassten Stunden
@@ -347,9 +555,9 @@ function pjAbschlaege(v) {
   return `<div class="an-block" id="pj-abschlaege">
     <h3>Abschlagsrechnungen${l.length ? ` <span class="meta">${pjEur(pjAbgerechnet(r))} abgerechnet</span>` : ""}</h3>
     ${l.length ? l.map((a) => `<div class="pj-frueher"><span>${a.storno ? "<s>" : ""}${a.abschlag}. Abschlag <b>${esc(a.nummer)}</b> vom ${pjDe(a.datum)} · ${pjEur(pjSumme(a.positionen))}${a.storno ? "</s>" : ""}
-        ${a.storno ? `<span class="meta">storniert durch ${esc(a.storno.nummer)}${a.storno_grund ? ": " + esc(a.storno_grund) : ""}</span>` : ""}</span>
-      <span><a class="btn klein" href="${pjUrlNr(v, a.nummer)}" target="_blank" rel="noopener">PDF</a>${a.storno ? ` <a class="btn klein" href="${pjUrlNr(v, a.storno.nummer)}" target="_blank" rel="noopener">Storno (PDF)</a>`
-        : fest ? "" : ` <button class="btn klein pj-ab-storno" data-nr="${esc(a.nummer)}" style="color:var(--rot)">Stornieren …</button>`}</span></div>`).join("")
+        ${a.storno ? `<span class="meta">storniert durch ${esc(a.storno.nummer)}${a.storno_grund ? ": " + esc(a.storno_grund) : ""}</span>` : `<span class="chip ${a.zahlung === "bezahlt" ? "gruen" : "gelb"}">${a.zahlung === "bezahlt" ? "bezahlt" : "offen"}</span>`}</span>
+      <span class="knoepfe"><a class="btn klein" href="${pjUrlNr(v, a.nummer)}" target="_blank" rel="noopener">PDF</a>${a.storno ? ` <a class="btn klein" href="${pjUrlNr(v, a.storno.nummer)}" target="_blank" rel="noopener">Storno (PDF)</a> <button class="btn klein pj-nr-senden" data-nr="${esc(a.storno.nummer)}">Storno senden …</button>`
+        : ` <button class="btn klein pj-nr-senden" data-nr="${esc(a.nummer)}">${a.gesendet_am ? "Nochmal senden …" : "Senden …"}</button>${a.zahlung === "offen" ? ` <button class="btn klein pj-ab-bezahlt" data-nr="${esc(a.nummer)}">Bezahlt …</button>` : ""}`}${a.storno || fest ? "" : ` <button class="btn klein pj-ab-storno" data-nr="${esc(a.nummer)}" style="color:var(--rot)">Stornieren …</button>`}</span></div>`).join("")
       : `<p class="meta">Bei längeren Projekten (z. B. TGA-Planung über mehrere Leistungsphasen) rechnest du den erreichten Leistungsstand vorab ab.</p>`}
     ${fest ? "" : `<div class="knoepfe"><button class="btn" id="pj-abschlag">Abschlagsrechnung stellen …</button></div>
       ${l.length ? `<p class="hinweis">Die Schlussrechnung zieht alle Abschläge beim Festschreiben automatisch ab. In der Vorschau siehst du die Abzüge schon.</p>` : ""}`}
@@ -387,7 +595,7 @@ function pjAbschlagDialog(v, fertig) {
   const r = v.rechnung || {};
   const bisher = pjAbgerechnet(r);
   const phasen = pjHoaiPhasen(v);
-  const basis = pjSumme(v.angebot.positionen);
+  const basis = pjSumme(v.angebot.positionen), titel = v.angebot.betreff || v.titel || "";
   const n = (r.abschlaege || []).length + 1;
   const stand = r.abschlag_stand || {}; // letzter Leistungsstand, damit der nächste Abschlag dort weitermacht
   dialog(`<h2>${n}. Abschlagsrechnung</h2>
@@ -403,9 +611,9 @@ function pjAbschlagDialog(v, fertig) {
       <div class="feld"><label for="ab-bis">Leistungsstand bis</label><input type="date" id="ab-bis" value="${iso(heute())}"></div>
     </div>
     <div class="feld"><label for="ab-text">Text auf der Rechnung</label><textarea id="ab-text" rows="5"></textarea></div>
-    <p class="hinweis">Die Abschlagsrechnung bekommt sofort eine Rechnungsnummer und wird im Reiter Geld als offene Einnahme gebucht. Gesendet wird nichts, das PDF schickst du selbst oder über „Per Mail senden“ der Schlussrechnung.</p>
+    <p class="hinweis">Die Abschlagsrechnung bekommt sofort eine Rechnungsnummer und wird im Reiter Geld als offene Einnahme gebucht. Gesendet wird erst danach mit „Senden …“.</p>
     <div class="knoepfe"><button class="btn haupt" id="ja">Abschlagsrechnung stellen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
-    const zahl = (t) => Number(String(t || "").replace(/\./g, "").replace(",", ".")) || 0;
+    const zahl = (t) => alsEuro(t) || 0;
     const standLesen = () => {
       const st = {};
       if (phasen) hg.querySelectorAll(".ab-pz").forEach((i) => { st[i.dataset.nr] = zahl(i.value); }); else if (basis) st.gesamt = zahl($("#ab-pz", hg).value);
@@ -417,7 +625,7 @@ function pjAbschlagDialog(v, fertig) {
       $("#ab-info", hg).innerHTML = phasen || basis ? `Leistungsstand <b>${pjEur(x.gesamt)}</b>${bisher ? ` − bisher abgerechnet ${pjEur(bisher)}` : ""} = <b>${pjEur(Math.max(0, x.rest))}</b>`
         + (x.rest < 0 ? ` <span class="an-fehler">Es ist schon mehr abgerechnet als der Leistungsstand.</span>` : "") : "";
       if (phasen || basis) $("#ab-betrag", hg).value = x.rest > 0 ? x.rest.toFixed(2).replace(".", ",") : "";
-      $("#ab-text", hg).value = `${n}. Abschlag ${v.titel || ""}`.trim() + (x.teile.length ? `\nLeistungsstand: ${x.teile.join(", ")}` : "")
+      $("#ab-text", hg).value = `${n}. Abschlag ${titel}`.trim() + (x.teile.length ? `\nLeistungsstand: ${x.teile.join(", ")}` : "")
         + (bisher ? `\nabzüglich bisheriger Abschläge ${pjEur(bisher)}` : "");
     };
     hg.querySelectorAll(".ab-pz, .ab-pz-g").forEach((i) => { i.oninput = neuRechnen; });
@@ -428,7 +636,7 @@ function pjAbschlagDialog(v, fertig) {
       e.target.disabled = true; e.target.textContent = "Stelle Abschlag …";
       try {
         const x = await speichere(`/vorgang/${encodeURIComponent(v.id)}/abschlag`, "POST", { leistung_bis: $("#ab-bis", hg).value, stand: standLesen(),
-          betreff: `${n}. Abschlagsrechnung ${v.titel || ""}`.trim(), positionen: [{ text: $("#ab-text", hg).value.trim() || `${n}. Abschlag`, menge: 1, einheit: "psch.", preis: betrag }] });
+          betreff: `${n}. Abschlagsrechnung ${titel}`.trim(), positionen: [{ text: $("#ab-text", hg).value.trim() || `${n}. Abschlag`, menge: 1, einheit: "psch.", preis: betrag }] });
         hg.remove();
         toast(`Abschlagsrechnung ${x.nummer} gestellt und im Reiter Geld gebucht.`, 6000);
         oeffnen(pjUrlNr(v, x.nummer));
@@ -453,10 +661,18 @@ function pjRechnungStart(v) {
 
 function pjBinden(el, v) {
   const id = encodeURIComponent(v.id);
-  const neu = async (r) => { if (r && r.vorgang) pjErsetzen(r.vorgang); projekte($("#inhalt")); };
-  const put = async (felder) => { const r = await speichere("/vorgang/" + id, "PUT", felder); pjErsetzen(r.vorgang); return r.vorgang; };
-  const zu = $("#zurueck"); if (zu) zu.onclick = () => history.back();
-  const fg = $("#pj-fg"); if (fg) fg.onclick = () => fgZeigen(fg.dataset.fg);
+  const neu = async (r) => { if (r && r.vorgang) pjErsetzen(r.vorgang); if (S.reiter === "projekte") projekte($("#inhalt")); };
+  // Immer der Reihe nach: erst offene Eingaben, dann diese Änderung
+  const put = async (felder) => { await pjSichern(); const r = await speichere("/vorgang/" + id, "PUT", felder); pjErsetzen(r.vorgang); return r.vorgang; };
+  pjStandBinden(v); pjFassungBinden(v);
+  el.oninput = (e) => {
+    const f = e.target.closest("#an-pos, #re-pos") || e.target;
+    const m = String(f.id || "").match(/^(an|re)-(datum|gueltig|von|bis|betreff|einleitung|schluss|pos)$/);
+    if (!m) return;
+    if (m[2] === "datum") delete f.dataset.auto;
+    pjMerken(v, m[1] === "an" ? "angebot" : "rechnung");
+  };
+  const zu = $("#zurueck"); if (zu) zu.onclick = zurueck;
   $("#pj-titel").onchange = async (e) => { await put({ titel: e.target.value }); projekte($("#inhalt")); };
   el.querySelectorAll("[data-k]").forEach((i) => i.onchange = async () => {
     const x = await put({ kunde: { [i.dataset.k]: i.value.trim() } });
@@ -484,19 +700,20 @@ function pjBinden(el, v) {
     const box = $("#" + p + "-pos");
     if (!box) continue;
     const rechne = () => {
-      box.querySelectorAll(".pj-pos-zeile").forEach((z) => { $(".pp-betrag", z).textContent = pjEur((alsEuro($(".pp-menge", z).value) || 0) * (alsEuro($(".pp-preis", z).value) || 0)); });
+      box.querySelectorAll(".pj-pos-zeile").forEach((z) => { $(".pp-betrag", z).textContent = pjEur(pjZeile({ menge: alsEuro($(".pp-menge", z).value), preis: alsEuro($(".pp-preis", z).value) })); });
       $("#" + p + "-summe").textContent = pjEur(pjSumme(pjPositionenLesen(p)));
     };
     box.oninput = rechne;
-    box.onclick = (e) => { const w = e.target.closest(".pp-weg"); if (w) { w.closest(".pj-pos-zeile").remove(); rechne(); } };
-    const dazu = (x) => { box.insertAdjacentHTML("beforeend", pjPosZeile(p, x, box.children.length, false)); rechne(); };
+    box.onclick = (e) => { const w = e.target.closest(".pp-weg"); if (w) { w.closest(".pj-pos-zeile").remove(); rechne(); pjMerken(v, p === "an" ? "angebot" : "rechnung"); } };
+    const dazu = (x) => { box.insertAdjacentHTML("beforeend", pjPosZeile(p, x, box.children.length, false)); rechne(); if (x.text) pjMerken(v, p === "an" ? "angebot" : "rechnung"); };
     const plus = $("#" + p + "-plus"); if (plus) plus.onclick = () => dazu({ text: "", menge: 1, einheit: "psch.", preis: 0 });
     const pk = $("#" + p + "-paket"); if (pk) pk.onchange = () => {
       const x = (PJ.einst.pakete[v.marke] || [])[+pk.value]; pk.value = "";
       if (x) dazu({ text: x.text, menge: 1, einheit: x.einheit, preis: x.stunden ? PJ.einst.stundensatz : x.preis });
     };
   }
-  const anSpeichern = async () => { const x = await put({ angebot: pjBelegLesen("an") }); return x; };
+  // Alles Getippte ist gespeichert? Sonst nicht weitermachen (Meldung kommt von pjSichern)
+  const gespeichert = async () => { if (!(await pjSichern())) throw new Error("nicht gespeichert"); return pjEintrag(v.id); };
   const hoaiK = $("#an-hoai"); if (hoaiK) hoaiK.onclick = () => hoaiDialog(v.angebot.hoai, async (neuePos, eingaben) => {
     const b = pjBelegLesen("an");
     // Frühere HOAI-Positionen ersetzen, alle anderen Positionen bleiben
@@ -513,42 +730,39 @@ function pjBinden(el, v) {
     await put({ angebot: b });
     toast("Festpreis ins Angebot übernommen"); pjDetail();
   });
-  $("#pj-an-speichern").onclick = async () => { await anSpeichern(); toast("Angebot gespeichert"); };
-  $("#pj-an-pdf").onclick = async () => { await anSpeichern(); oeffnen(pjUrl(v, "angebot")); };
-  $("#pj-an-senden").onclick = async () => { const x = await anSpeichern(); pjSendenDialog(x, "angebot"); };
-  pjInfoliste(v);
-  { const kl = $("#pj-an-link"); if (kl) kl.onclick = async () => { await anSpeichern(); kundenLinkZeigen("vorgang", v.id).catch((e) => toast(e.message, 6000)); }; }
-
-  const zs = $("#pj-zusage");
-  if (zs) zs.onclick = async () => {
-    zs.disabled = true; zs.textContent = "Lege Projekt an …";
-    try {
-      const r = await speichere(`/vorgang/${id}/zusage`, "POST", { frist: $("#pj-frist").value, todo: $("#pj-todo").checked, drive: $("#pj-gdrive").checked });
-      if (r.heizlast_id) { r.vorgang.heizlast_id = r.heizlast_id; if (typeof HL !== "undefined") HL.liste = null; }
-      toast(`Projekt ${r.vorgang.projekt_nr} angelegt${r.heizlast_id ? ", Heizlast-Projekt ist bereit" : ""}${r.hinweise && r.hinweise.length ? ". " + r.hinweise.join(" ") : ""}`, 6000);
-      if (window.aufgabenLaden) aufgabenLaden().then(() => window.aZahlAktualisieren && aZahlAktualisieren());
-      laden().catch(() => {});
-      await neu(r);
-    } catch (e) { zs.disabled = false; zs.textContent = "Kunde hat zugesagt"; }
+  $("#pj-an-pdf").onclick = async () => { await gespeichert(); oeffnen(pjUrl(v, "angebot")); };
+  const auf = $("#pj-an-auf"); if (auf) auf.onclick = () => { PJ.entsperrt = v.id; pjDetail(); };
+  const ans = $("#pj-an-senden"); if (ans) ans.onclick = async () => {
+    const x = await gespeichert();
+    if (!pjSumme(x.angebot.positionen)) { toast("Bitte erst den Preis eintragen"); const p = $("#an-pos .pp-preis"); if (p) p.focus(); return; }
+    pjSendenDialog(x, "angebot");
   };
-  const ab = $("#pj-abgelehnt"); if (ab) ab.onclick = async () => { await put({ status: "Abgelehnt", verlauf_eintrag: "Kunde hat abgelehnt" }); projekte($("#inhalt")); };
-  const wi = $("#pj-wieder"); if (wi) wi.onclick = async () => { await put({ status: v.angebot.gesendet_am ? "Angebot gesendet" : "Angebot in Arbeit", verlauf_eintrag: "Wieder geöffnet" }); projekte($("#inhalt")); };
+  pjInfoliste(v);
+  { const kl = $("#pj-an-link"); if (kl) kl.onclick = async () => { await gespeichert(); kundenLinkZeigen("vorgang", v.id).catch((e) => toast(e.message, 6000)); }; }
+
+  const zs = $("#pj-zusage"); if (zs) zs.onclick = async () => { await gespeichert(); pjZusageDialog(pjEintrag(v.id)); };
+  const ab = $("#pj-abgelehnt"); if (ab) ab.onclick = () => dialog(`<h2>${beauftragt(v) ? "Auftrag abbrechen?" : "Angebot abgelehnt?"}</h2>
+      <p class="meta">Das Projekt wandert nach „Abgelehnt“${beauftragt(v) ? ", das To-do wird abgehakt" : ""}. Es geht keine Mail raus, und du kannst es jederzeit wieder öffnen.</p>
+      <div class="feld"><label for="ab-grund">Grund (optional, nur für dich)</label><input id="ab-grund" placeholder="z. B. zu teuer, Projekt verschoben"></div>
+      <div class="knoepfe"><button class="btn haupt" id="ja">${beauftragt(v) ? "Auftrag abbrechen" : "Als abgelehnt merken"}</button><button class="btn" id="zu">Zurück</button></div>`, (hg) => {
+    $("#ja", hg).onclick = async (e) => {
+      e.target.disabled = true;
+      try { const r = await speichere(`/vorgang/${id}/absage`, "POST", { grund: $("#ab-grund", hg).value }); hg.remove(); laden().catch(() => {}); await neu(r); } catch (err) { e.target.disabled = false; }
+    };
+  });
+  const wi = $("#pj-wieder"); if (wi) wi.onclick = async () => { wi.disabled = true; try { await neu(await speichere(`/vorgang/${id}/wieder-oeffnen`, "POST", {})); laden().catch(() => {}); } catch (e) { wi.disabled = false; } };
   const fr = $("#pj-frist"); if (fr && v.projekt_nr) fr.onchange = () => put({ frist: fr.value, verlauf_eintrag: "Frist: " + pjDe(fr.value) }).then(() => toast("Frist gespeichert"));
   const zt = $("#pj-zeit"); if (zt) zt.onclick = () => zeitStarten({ projekt: pjName(v), bezug: "v:" + v.id, bereich: "planung", beschreibung: v.titel });
-  const dr = $("#pj-drive"); if (dr) dr.onclick = async () => {
-    if (!PJ.einst.google.eingerichtet) return pjEinstellungen("google");
-    const r = await speichere(`/vorgang/${id}/zusage`, "POST", { todo: false, drive: true });
-    toast(r.hinweise && r.hinweise.length ? r.hinweise.join(" ") : "Drive-Ordner angelegt", 5000); await neu(r);
-  };
+  const dr = $("#pj-drive"); if (dr) dr.onclick = () => pjDriveAblegen(v);
 
   // Rechnung
   const reStart = async (positionen, extra = {}) => {
     const e = PJ.einst;
     const heuteIso = iso(heute());
-    const x = await put({ rechnung: { datum: heuteIso, betreff: v.angebot.betreff || v.titel,
+    const x = await put({ rechnung: { datum: "", betreff: v.angebot.betreff || v.titel,
       einleitung: `${(v.angebot.einleitung || "").split("\n")[0] || "Guten Tag,"}\n${e.texte.rechnung_einleitung}`,
-      positionen, schluss: e.texte.rechnung_schluss, leistung_bis: heuteIso, ...extra } });
-    pjErsetzen(x); pjDetail();
+      positionen, schluss: e.texte.rechnung_schluss, leistung_bis: String(pjGeliefert(v)).length >= 10 ? iso(new Date(pjGeliefert(v))) : heuteIso, ...extra } });
+    pjErsetzen(x); pjDetail(); pjZuBlock("#pj-b-rechnung");
   };
   const ra = $("#pj-re-angebot"); if (ra) ra.onclick = () => reStart(v.angebot.positionen || []);
   const rl = $("#pj-re-leer"); if (rl) rl.onclick = () => reStart([{ text: v.titel, menge: 1, einheit: "psch.", preis: 0 }]);
@@ -561,15 +775,27 @@ function pjBinden(el, v) {
     reStart([{ text: `Leistungen nach Aufwand${taetig ? ": " + taetig : ""} (Stundennachweis ${pjDe(tage[0])}${tage.length > 1 ? " – " + pjDe(tage[tage.length - 1]) : ""})`,
       menge: Math.round(min / 60 * 100) / 100, einheit: "Std.", preis: satz }], { zeiten: l.map((z) => z.id), leistung_von: tage[0], leistung_bis: tage[tage.length - 1] });
   };
-  const rsp = $("#pj-re-speichern"); if (rsp) rsp.onclick = async () => { await put({ rechnung: pjBelegLesen("re") }); toast("Entwurf gespeichert"); };
-  const rpdf = $("#pj-re-pdf"); if (rpdf) rpdf.onclick = async () => { if (!v.rechnung.festgeschrieben) await put({ rechnung: pjBelegLesen("re") }); oeffnen(pjUrl(v, "rechnung")); };
+  const rw = $("#pj-re-weg"); if (rw) rw.onclick = async () => {
+    if (!confirm("Diesen Rechnungsentwurf verwerfen? Danach kannst du neu aus dem Angebot oder aus Stunden beginnen.")) return;
+    PJ.auto = null; await put({ rechnung_verwerfen: true, verlauf_eintrag: "Rechnungsentwurf verworfen" }); pjDetail();
+  };
+  const rpdf = $("#pj-re-pdf"); if (rpdf) rpdf.onclick = async () => { if (!v.rechnung.festgeschrieben) await gespeichert(); oeffnen(pjUrl(v, "rechnung")); };
   const rf = $("#pj-fest"); if (rf) rf.onclick = async () => {
+    await gespeichert();
     const b = pjBelegLesen("re");
+    const k = pjEintrag(v.id).kunde;
+    const fehlt = [!pjSumme(b.positionen) && "Betrag", !(k.name || k.firma) && "Name des Kunden", !k.strasse && "Straße des Kunden", !k.ort && "PLZ und Ort des Kunden",
+      !PJ.einst.absender.steuernummer && "deine Steuernummer", !PJ.einst.absender.iban && "deine IBAN"].filter(Boolean);
+    if (fehlt.length) return dialog(`<h2>Für die Rechnung fehlt noch etwas</h2><ul>${fehlt.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      <div class="knoepfe"><button class="btn haupt" id="ja">Jetzt eintragen</button><button class="btn" id="zu">Später</button></div>`, (hg) => {
+      $("#ja", hg).onclick = () => { hg.remove(); const f = $("#pj-detail input.fehlt"); if (f) { f.closest("details").open = true; f.focus(); } else if (fehlt.some((t) => /^deine/.test(t))) einstellungen(); else { const p = $("#re-pos .pp-preis"); if (p) p.focus(); } };
+    });
     const abz = pjAbgerechnet(v.rechnung);
     const betrag = pjSumme(b.positionen) - abz;
     dialog(`<h2>${abz ? "Schlussrechnung" : "Rechnung"} festschreiben?</h2>
-      <p>${esc(v.kunde.firma || v.kunde.name || "")} · <b>${pjEur(betrag)}</b>${abz ? ` <span class="meta">(${pjEur(pjSumme(b.positionen))} abzüglich ${pjEur(abz)} Abschläge)</span>` : ""}</p>
+      <p>${esc(v.kunde.firma || v.kunde.name || "")} · <b>${pjEur(betrag)}</b> · Rechnungsdatum ${pjDe(b.datum || iso(heute()))}${abz ? ` <span class="meta">(${pjEur(pjSumme(b.positionen))} abzüglich ${pjEur(abz)} Abschläge)</span>` : ""}</p>
       <p class="meta">Die Rechnung bekommt die nächste Nummer, wird im Reiter Geld als offene Einnahme gebucht${PJ.einst.google.eingerichtet ? ", als PDF im Drive-Ordner abgelegt und in der Projektliste eingetragen" : ""}. Danach kann sie nicht mehr geändert werden. Gesendet wird noch nichts.</p>
+      ${b.datum && b.datum !== iso(heute()) ? `<p class="an-fehler">Das Rechnungsdatum ist nicht heute. Ist das so gewollt?</p>` : ""}
       <div class="knoepfe"><button class="btn haupt" id="ja">Ja, festschreiben</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
       $("#ja", hg).onclick = async (e) => {
         e.target.disabled = true; e.target.textContent = "Schreibe fest …";
@@ -579,7 +805,8 @@ function pjBinden(el, v) {
           toast(`Rechnung ${r.vorgang.rechnung.nummer} festgeschrieben${r.hinweise && r.hinweise.length ? ". " + r.hinweise.join(" ") : ""}`, 6000);
           if (window.geldLaden) geldLaden().catch(() => {});
           if (window.zeitenLaden) zeitenLaden().catch(() => {});
-          await neu(r);
+          await projekteLaden(); await neu();
+          pjSendenDialog(pjEintrag(v.id), "rechnung"); // gleich weiter: gesendet wird erst nach „Ja, jetzt senden“
         } catch (err) { e.target.disabled = false; e.target.textContent = "Ja, festschreiben"; }
       };
     });
@@ -592,6 +819,12 @@ function pjBinden(el, v) {
       <div class="knoepfe"><button class="btn haupt" id="zu">Verstanden</button></div>`);
     oeffnen(`/api/vorgang/${encodeURIComponent(v.id)}/xrechnung`);
     if (!v.kunde.leitweg) toast("Ohne Leitweg-ID steht die Projektnummer als Käuferreferenz drin. Behörden brauchen ihre Leitweg-ID (Block „Kunde“).", 7000);
+  };
+  el.querySelectorAll(".pj-nr-senden").forEach((b) => { b.onclick = () => pjSendenDialog(v, "rechnung", b.dataset.nr); });
+  el.querySelectorAll(".pj-ab-bezahlt").forEach((b) => { b.onclick = () => pjZahlungDialog(v, b.dataset.nr); });
+  const zw = $("#pj-zahlung-weg"); if (zw) zw.onclick = async () => {
+    if (!confirm("Die letzte Zahlung zurücknehmen? Der Betrag ist dann wieder offen.")) return;
+    const r = await speichere(`/vorgang/${id}/zahlung-zurueck`, "POST", {}); if (window.geldLaden) geldLaden().catch(() => {}); await neu(r); toast("Zahlung zurückgenommen");
   };
   const abs = $("#pj-abschlag"); if (abs) abs.onclick = () => pjAbschlagDialog(v, neu);
   el.querySelectorAll(".pj-ab-storno").forEach((b) => { b.onclick = () => dialog(`<h2>Abschlagsrechnung ${esc(b.dataset.nr)} stornieren?</h2>
@@ -613,7 +846,7 @@ function pjBinden(el, v) {
   const st = $("#pj-storno"); if (st) st.onclick = () => dialog(`<h2>Rechnung ${esc(v.rechnung.nummer)} stornieren?</h2>
       <p>Es entsteht eine <b>Stornorechnung</b> mit neuer Nummer und negativem Betrag (${pjEur(-pjSumme(v.rechnung.positionen))}). Die alte Rechnung bleibt aufbewahrt, im Reiter Geld wird sie als „storniert“ markiert.
       Danach liegt ein neuer Rechnungsentwurf mit denselben Positionen bereit, den du korrigierst und wieder festschreibst.</p>
-      ${v.status === "Bezahlt" ? `<p class="an-fehler">Diese Rechnung ist schon bezahlt. Das Geld musst du zurücküberweisen oder mit der neuen Rechnung verrechnen.</p>` : ""}
+      ${v.status === "Bezahlt" || (v.zahlungen || []).length ? `<p class="an-fehler">Dazu ist schon Geld eingegangen. Das Geld musst du zurücküberweisen oder mit der neuen Rechnung verrechnen.</p>` : ""}
       <div class="feld"><label for="st-grund">Grund (steht auf der Stornorechnung)</label><input id="st-grund" placeholder="z. B. falsche Anschrift, falscher Betrag"></div>
       <div class="knoepfe"><button class="btn haupt" id="ja" style="background:var(--rot);border-color:var(--rot)">Stornorechnung erstellen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
     setTimeout(() => $("#st-grund", hg).focus(), 30);
@@ -622,7 +855,7 @@ function pjBinden(el, v) {
       if (!grund) { $("#st-grund", hg).classList.add("fehlt"); return toast("Bitte einen Grund eintragen"); }
       e.target.disabled = true; e.target.textContent = "Storniere …";
       try {
-        const r = await speichere(`/vorgang/${id}/storno`, "POST", { grund, bezahlt: v.status === "Bezahlt" });
+        const r = await speichere(`/vorgang/${id}/storno`, "POST", { grund });
         hg.remove();
         toast(`Stornorechnung ${r.storno} erstellt. Der neue Entwurf liegt bereit.`, 6000);
         await projekteLaden(); // nächste Rechnungsnummer ist jetzt eine weiter
@@ -632,24 +865,80 @@ function pjBinden(el, v) {
       } catch (err) { e.target.disabled = false; e.target.textContent = "Stornorechnung erstellen"; }
     };
   });
-  const bz = $("#pj-bezahlt"); if (bz) bz.onclick = async () => {
-    await speichere("/buchung/" + encodeURIComponent(v.buchung_id), "PUT", { status: "bezahlt", bezahlt_am: iso(heute()) });
-    await put({ verlauf_eintrag: "Zahlung eingegangen" });
-    if (window.geldLaden) geldLaden().catch(() => {});
-    await projekteLaden(); projekte($("#inhalt")); toast("Als bezahlt gebucht");
-    if (typeof BU !== "undefined") BU.nachfassen = null;
-    // Gleich um eine Bewertung bitten? Nur ein Entwurf, gesendet wird erst nach Freigabe.
-    if (!v.rechnung.bewertung_angefragt && typeof entwurfDialog === "function") {
-      try { entwurfDialog(await api(`/vorgang/${id}/bewertung`), async () => { await projekteLaden(); projekte($("#inhalt")); }); } catch (e) { /* egal */ }
-    }
-  };
+  const bz = $("#pj-bezahlt"); if (bz) bz.onclick = () => pjZahlungDialog(v);
   const gg = $("#pj-geld"); if (gg) gg.onclick = () => geheZu("geld");
   const lo = $("#pj-loeschen"); if (lo) lo.onclick = async () => {
     if (!confirm("Dieses Projekt mit Angebot löschen?")) return;
     await speichere("/vorgang/" + id, "DELETE");
-    PJ.liste = PJ.liste.filter((x) => x.id !== v.id); PJ.aktuell = null; projekte($("#inhalt"));
+    PJ.auto = null; PJ.liste = PJ.liste.filter((x) => x.id !== v.id); PJ.aktuell = null; laden().catch(() => {}); projekte($("#inhalt"));
   };
   const zuA = $("#pj-anfrage"); if (zuA) zuA.onclick = () => { if (typeof AN !== "undefined") { AN.aktuell = v.anfrage_id; AN.filter = "Alle"; } geheZu("anfragen"); };
+}
+
+const beauftragt = (v) => ["Beauftragt", "Rechnung gestellt", "Bezahlt"].includes(v.status);
+
+// Zusage: Frist, To-do, Drive. Gibt es eine geänderte, nicht gesendete Fassung, fragt der Dialog, welche gilt.
+function pjZusageDialog(v) {
+  const g = v.angebot_geaendert ? v.angebot.gesendet_stand : null, a = v.angebot;
+  dialog(`<h2>Kunde hat zugesagt</h2>
+    ${g ? `<p>Welches Angebot hat der Kunde angenommen?</p>
+      <label class="pj-check"><input type="radio" name="zs-f" value="gesendet" checked> ${esc(g.nummer)} über ${pjEur(pjSumme(g.positionen))} (hat er per Mail bekommen)</label>
+      <label class="pj-check"><input type="radio" name="zs-f" value="aktuell"> ${esc(a.nummer)} über ${pjEur(pjSumme(a.positionen))} (deine Änderung, z. B. am Telefon besprochen)</label>`
+      : `<p>Angebot <b>${esc(a.nummer || "")}</b> über <b>${pjEur(pjSumme(a.positionen))}</b></p>`}
+    ${!pjSumme(a.positionen) ? `<p class="an-fehler">Das Angebot hat noch keinen Preis.</p>` : ""}
+    <div class="feld"><label for="zs-frist">Lieferung bis</label><input type="date" id="zs-frist" value="${esc(v.frist || (PJ.einst.frist || {})[v.marke] || "")}"></div>
+    <label class="pj-check"><input type="checkbox" id="zs-todo" checked> To-do mit dieser Frist anlegen</label>
+    <label class="pj-check"><input type="checkbox" id="zs-drive" ${PJ.einst.google.eingerichtet ? "checked" : "disabled"}> Drive-Ordner und Zeile in der Projektliste anlegen${PJ.einst.google.eingerichtet ? "" : " (Google noch nicht verbunden)"}</label>
+    <p class="hinweis">Es geht keine Mail raus. Die Auftragsbestätigung liegt danach fertig unter Freigaben.</p>
+    <div class="knoepfe"><button class="btn haupt" id="ja">Projekt anlegen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    $("#ja", hg).onclick = async (e) => {
+      e.target.disabled = true; e.target.textContent = "Lege Projekt an …";
+      const f = hg.querySelector("[name=zs-f]:checked");
+      try {
+        const r = await speichere(`/vorgang/${encodeURIComponent(v.id)}/zusage`, "POST", { frist: $("#zs-frist", hg).value, todo: $("#zs-todo", hg).checked, drive: $("#zs-drive", hg).checked, fassung: f ? f.value : "" });
+        hg.remove();
+        if (r.heizlast_id) { r.vorgang.heizlast_id = r.heizlast_id; if (typeof HL !== "undefined") HL.liste = null; }
+        toast(`Projekt ${r.vorgang.projekt_nr} angelegt${r.heizlast_id ? ", Heizlast-Projekt ist bereit" : ""}${r.hinweise && r.hinweise.length ? ". " + r.hinweise.join(" ") : ""}`, 6000);
+        pjErsetzen(r.vorgang);
+        if (window.aufgabenLaden) aufgabenLaden().then(() => window.aZahlAktualisieren && aZahlAktualisieren());
+        laden().catch(() => {});
+        if (S.reiter === "projekte") projekte($("#inhalt"));
+      } catch (err) { e.target.disabled = false; e.target.textContent = "Projekt anlegen"; }
+    };
+  });
+}
+
+// Zahlung eintragen, ganz oder teilweise. nr = Nummer einer Abschlagsrechnung
+function pjZahlungDialog(v, nr) {
+  const a = nr ? v.rechnung.abschlaege.find((x) => x.nummer === nr) : null;
+  const offen = a ? pjSumme(a.positionen) : v.offen;
+  dialog(`<h2>Zahlung eintragen</h2>
+    <p>Rechnung <b>${esc(nr || v.rechnung.nummer)}</b> · offen <b>${pjEur(offen)}</b></p>
+    <div class="reihe"><div class="feld"><label for="za-betrag">Eingegangen (€)</label><input id="za-betrag" inputmode="decimal" value="${offen.toFixed(2).replace(".", ",")}" ${a ? "disabled" : ""}></div>
+      <div class="feld"><label for="za-datum">am (Kontoauszug)</label><input type="date" id="za-datum" max="${iso(heute())}" value="${iso(heute())}"></div></div>
+    <p class="meta" id="za-info"></p>
+    <div class="knoepfe"><button class="btn haupt" id="ja">Eintragen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    const info = () => { const b = alsEuro($("#za-betrag", hg).value) || 0, rest = pjCent(offen - b), i = $("#za-info", hg);
+      i.classList.toggle("an-fehler", b <= 0 || rest < 0);
+      i.textContent = b <= 0 ? "Bitte den Betrag eintragen." : rest < 0 ? `Das sind ${pjEur(-rest)} mehr als offen.` : rest > 0 ? `Teilzahlung, danach sind noch ${pjEur(rest)} offen.` : "Damit ist die Rechnung bezahlt."; };
+    $("#za-betrag", hg).oninput = info; info();
+    $("#ja", hg).onclick = async (e) => {
+      e.target.disabled = true;
+      try {
+        const r = await speichere(`/vorgang/${encodeURIComponent(v.id)}/zahlung`, "POST", { betrag: alsEuro($("#za-betrag", hg).value) || 0, datum: $("#za-datum", hg).value, ...(nr ? { nr } : {}) });
+        hg.remove();
+        if (window.geldLaden) geldLaden().catch(() => {});
+        if (typeof BU !== "undefined") BU.nachfassen = null;
+        await projekteLaden(); if (S.reiter === "projekte") projekte($("#inhalt"));
+        const x = r.vorgang;
+        toast(nr ? "Abschlag ist bezahlt" : x.status === "Bezahlt" ? "Als bezahlt gebucht" : `Teilzahlung gebucht, noch ${pjEur(x.offen)} offen`, 4000);
+        // Gleich um eine Bewertung bitten? Nur ein Entwurf, gesendet wird erst nach Freigabe.
+        if (x.status === "Bezahlt" && !x.rechnung.bewertung_angefragt && typeof entwurfDialog === "function") {
+          try { const m = await api(`/vorgang/${encodeURIComponent(v.id)}/bewertung`); if (!m.link_fehlt) entwurfDialog(m, async () => { await projekteLaden(); projekte($("#inhalt")); }); } catch (err) { /* egal */ }
+        }
+      } catch (err) { e.target.disabled = false; }
+    };
+  });
 }
 
 // ---------------------------------------------------------------------
@@ -724,37 +1013,51 @@ async function pjInfoliste(v) {
 // ---------------------------------------------------------------------
 //  Senden (nur nach Bestätigung)
 // ---------------------------------------------------------------------
-async function pjSendenDialog(v, art) {
+async function pjSendenDialog(v, art, nr = "") {
   const id = encodeURIComponent(v.id);
-  const m = await speichere(`/vorgang/${id}/mail?art=${art}`, "GET");
+  const m = await speichere(`/vorgang/${id}/mail?art=${art}${nr ? "&nr=" + encodeURIComponent(nr) : ""}`, "GET");
+  const name = nr ? (m.datei.startsWith("Storno") ? "Stornorechnung" : "Abschlagsrechnung") : art === "rechnung" ? "Rechnung" : "Angebot";
+  const pdfUrl = (dl) => nr ? pjUrlNr(v, nr) : pjUrl(v, art, dl);
+  const abgelaufen = art === "angebot" && v.angebot.gueltig_bis && datum(v.angebot.gueltig_bis) < heute();
   const absender = v.marke === "bim" ? "info@bimundcad.de" : "info@heizlast-profi.de";
-  dialog(`<h2>${art === "rechnung" ? "Rechnung" : "Angebot"} senden</h2>
-    <p class="meta">Von <b>${absender}</b> · Anhang: 📎 <a href="${pjUrl(v, art)}" target="_blank" rel="noopener">${esc(m.datei)}</a></p>
+  dialog(`<h2>${name} senden</h2>
+    ${abgelaufen ? `<p class="an-fehler">Das Angebot ist nur bis ${pjDe(v.angebot.gueltig_bis)} gültig. Bitte erst „Gültig bis“ ändern.</p>` : ""}
+    <p class="meta">Von <b>${absender}</b> · Anhang: 📎 <a href="${pdfUrl()}" target="_blank" rel="noopener">${esc(m.datei)}</a></p>
     <div class="feld"><label>An</label><input id="pm-an" value="${esc(m.an)}" placeholder="kunde@beispiel.de"></div>
     <div class="feld"><label>Betreff</label><input id="pm-betreff" value="${esc(m.betreff)}"></div>
     <div class="feld"><label>Text</label><textarea id="pm-text" rows="9">${esc(m.text)}</textarea></div>
     ${m.postfach_ok ? "" : `<p class="an-fehler">Das Postfach ${absender} ist noch nicht mit der App verbunden. Du kannst die Mail im Mailprogramm senden: PDF herunterladen und anhängen.</p>`}
+    <p class="an-fehler" id="pm-fehler" role="alert" hidden></p>
     <div class="knoepfe">
       ${m.postfach_ok ? `<button class="btn haupt" id="pm-ja">Ja, jetzt senden</button>` : ""}
       <button class="btn" id="pm-prog">Im Mailprogramm öffnen</button>
       <button class="btn" id="zu">Abbrechen</button>
     </div>`, (hg) => {
     const w = () => ({ an: $("#pm-an", hg).value.trim(), betreff: $("#pm-betreff", hg).value, text: $("#pm-text", hg).value });
-    const ja = $("#pm-ja", hg);
+    const ja = $("#pm-ja", hg); let falsch = "";
     if (ja) ja.onclick = async () => {
       const x = w();
       if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x.an)) return toast("Bitte eine gültige Adresse eintragen");
-      ja.disabled = true; ja.textContent = "Sende …";
+      ja.disabled = true; ja.textContent = "Sende …"; $("#pm-fehler", hg).hidden = true;
       try {
-        const r = await speichere(`/vorgang/${id}/senden`, "POST", { art, ...x });
+        const r = await api(`/vorgang/${id}/senden`, "POST", { art, nr, ...x });
+        // Adresse war falsch und wurde hier berichtigt: auch beim Kunden merken, sonst geht die nächste Mail wieder daneben
+        if (falsch && falsch !== x.an && r.vorgang.kunde.mail === falsch) try { r.vorgang = (await api("/vorgang/" + id, "PUT", { kunde: { mail: x.an } })).vorgang; } catch (e) { /* gesendet ist gesendet */ }
         hg.remove(); toast(`Gesendet an ${x.an}${r.kopie ? ". Kopie liegt in „" + r.kopie + "“" : ""}.`, 5000);
-        pjErsetzen(r.vorgang); projekte($("#inhalt"));
-      } catch (e) { ja.disabled = false; ja.textContent = "Ja, jetzt senden"; }
+        pjErsetzen(r.vorgang); if (S.reiter === "projekte") projekte($("#inhalt"));
+      } catch (e) {
+        // Bleibt stehen, bis es klappt: der Text ist noch da, die Mail ist nicht raus
+        ja.disabled = false; ja.textContent = "Nochmal versuchen";
+        if (/550|Empfänger/.test(e.message)) falsch = falsch || x.an;
+        const f = $("#pm-fehler", hg); f.hidden = false;
+        f.textContent = `Nicht gesendet: ${e.message}${/550|Empfänger/.test(e.message) ? ". Bitte die Adresse prüfen." : ""}`;
+      }
     };
     $("#pm-prog", hg).onclick = () => {
       const x = w();
-      oeffnen(pjUrl(v, art, true));
+      oeffnen(pdfUrl(true));
       mailto(x.an, x.betreff, x.text + "\n\n(PDF bitte anhängen: " + m.datei + ")");
+      if (nr) return;
       // Ohne Postfach in der App: danach von Hand als gesendet markieren (zählt dann für Nachfassen)
       setTimeout(async () => {
         if (!confirm(`Hast du ${art === "rechnung" ? "die Rechnung" : "das Angebot"} im Mailprogramm abgeschickt? Dann markiere ich es als gesendet.`)) return;
@@ -774,10 +1077,14 @@ function pjNeuDialog() {
     <div class="feld"><label>Titel (z. B. Heizlastberechnung EFH, Musterstraße 1, Köln)</label><input id="pn-titel"></div>
     <div class="reihe"><div class="feld"><label>Kunde</label><input id="pn-name"></div><div class="feld"><label>E-Mail</label><input id="pn-mail"></div></div>
     <div class="knoepfe"><button class="btn haupt" id="pn-ok">Anlegen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
-    $("#pn-ok", hg).onclick = async () => {
+    $("#pn-titel", hg).focus();
+    $("#pn-ok", hg).onclick = async (ev) => {
+      ev.target.disabled = true; // Doppelklick legt sonst zwei Angebote an
+      try {
       const r = await speichere("/vorgaenge", "POST", { marke: $("#pn-marke", hg).value, titel: $("#pn-titel", hg).value.trim(),
         kunde: { name: $("#pn-name", hg).value.trim(), mail: $("#pn-mail", hg).value.trim() } });
-      hg.remove(); pjErsetzen(r.vorgang); PJ.aktuell = r.vorgang.id; PJ.filter = "Offen"; projekte($("#inhalt"));
+      hg.remove(); pjErsetzen(r.vorgang); PJ.aktuell = r.vorgang.id; PJ.filter = "Offen"; PJ.seite = "Alle"; detailVerlauf(); projekte($("#inhalt"));
+      } catch (e) { ev.target.disabled = false; }
     };
   });
 }
@@ -870,7 +1177,8 @@ function pjEinstellungen(fokus) {
       const paket = (t) => t.split("\n").map((z) => z.split("|").map((s) => s.trim())).filter((x) => x.length >= 3 && x[2]).map(([p, ein, ...txt]) =>
         /^std/i.test(p) ? { text: txt.join(" | "), einheit: ein || "Std.", preis: 0, stunden: true } : { text: txt.join(" | "), einheit: ein || "psch.", preis: alsEuro(p) || 0 });
       return {
-        naechste: { rechnung: +$("#pe-nr-rechnung", hg).value, angebot: +$("#pe-nr-angebot", hg).value, projekt: +$("#pe-nr-projekt", hg).value },
+        // nur geänderte Nummern schicken: inzwischen kann eine Rechnung dazugekommen sein
+        naechste: Object.fromEntries(["rechnung", "angebot", "projekt"].map((k) => [k, +$("#pe-nr-" + k, hg).value]).filter(([k, n]) => n !== e.naechste[k])),
         zahlungsziel: +$("#pe-ziel", hg).value, gueltig: +$("#pe-gueltig", hg).value,
         pakete: { heizlast: paket($("#pe-pak-heizlast", hg).value), bim: paket($("#pe-pak-bim", hg).value) },
         texte: { angebot_einleitung: $("#pe-t-ae", hg).value, angebot_schluss_heizlast: $("#pe-t-ash", hg).value, angebot_schluss_bim: $("#pe-t-asb", hg).value,

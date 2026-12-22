@@ -26,6 +26,7 @@ import { datenschutzApi } from "./datenschutz.js";
 import { gobdApi } from "./gobd.js";
 import { IFC_SCHEMA, ifcApi } from "./ifc.js";
 import { grundinfosApi } from "./grundinfos.js";
+import { CLAUDE_SCHEMA, istClaudePfad, claudeZugang, claudeZugangApi } from "./claude-zugang.js";
 
 const TREFFER_URL = "https://raw.githubusercontent.com/mobertoritz/ausschreibungs-agent/main/daten/treffer.json";
 const SITZUNG_TAGE = 120;
@@ -75,6 +76,8 @@ const SCHEMA = [
   BELEG_SCHEMA,
   // IFC-Modelle zu Projekten (src/ifc.js)
   ...IFC_SCHEMA,
+  // Claude-Zugang (nur lesen): Prüfsummen der Schlüssel (src/claude-zugang.js)
+  ...CLAUDE_SCHEMA,
 ];
 let schemaFertig = false;
 
@@ -93,6 +96,11 @@ export default {
     // Kunden-Link: öffentliche Seite ohne Login (nur mit geheimem Schlüssel)
     const k = url.pathname.match(/^\/k\/([\w-]{20,40})\/?$/);
     if (k) { try { await schema(env); return await kundenSeite(env, k[1]); } catch (e) { return new Response("Fehler", { status: 500 }); } }
+    // Claude-Zugang: eigene Anmeldung, nur lesen (src/claude-zugang.js)
+    if (istClaudePfad(url.pathname)) {
+      try { await schema(env); return await claudeZugang(request, env, url, (pw) => passwortPruefen(request, env, pw)); }
+      catch (e) { console.log("Fehler:", url.pathname, (e && e.stack) || e); return json({ fehler: "Fehler im Auftragsmanager" }, 500); }
+    }
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       await schema(env);
@@ -163,7 +171,7 @@ async function api(request, env, url) {
   // Kunden-Link: Daten für die öffentliche Seite (nur mit Schlüssel, ohne Login)
   if (pfad.startsWith("/kunde/")) {
     const b = m === "GET" ? {} : await request.json().catch(() => ({}));
-    const d = await kundenApi(env, pfad, m, b);
+    const d = await kundenApi(env, pfad, m, b, await angemeldet(request, env));
     if (d instanceof Response) return d;
     return d ? json(d) : json({ fehler: "unbekannt" }, 404);
   }
@@ -174,6 +182,7 @@ async function api(request, env, url) {
   const body = m === "GET" || m === "DELETE" ? null : await request.json().catch(() => ({}));
 
   appUrlMerken(env, url.origin).catch(() => {});
+  { const c = await claudeZugangApi(env, pfad, m, body, url); if (c) return json(c); }
   if (pfad === "/alles" && m === "GET") return json(await alles(env));
   { const r = pfad.match(/^\/kundenlink\/(heizlast|vorgang)\/([^/]+)$/); if (r && m === "GET") return json(await linkFuer(env, r[1], decodeURIComponent(r[2]))); }
   if (pfad === "/kundenlink" && m === "GET") return json(await kundenlinkEinst(env));
@@ -603,14 +612,14 @@ async function angemeldet(request, env) {
   return erwartet === sig;
 }
 
-async function login(request, env) {
-  if (!env.APP_PASSWORT) return json({ fehler: "Es ist noch kein Passwort eingerichtet (Geheimnis APP_PASSWORT im Cloudflare-Dashboard)." }, 503);
+// Passwort prüfen, mit Sperre nach 8 Fehlversuchen in 15 Minuten (für den Login und den Claude-Zugang)
+async function passwortPruefen(request, env, passwort) {
+  if (!env.APP_PASSWORT) return { ok: false, status: 503, fehler: "Es ist noch kein Passwort eingerichtet (Geheimnis APP_PASSWORT im Cloudflare-Dashboard)." };
   await schema(env);
   const ip = request.headers.get("CF-Connecting-IP") || "?";
   const seit = Date.now() - 15 * 60 * 1000;
   const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM anmeldeversuche WHERE ip=? AND zeit>?").bind(ip, seit).first();
-  if (n && n.n >= 8) return json({ fehler: "Zu viele Versuche. Bitte 15 Minuten warten." }, 429);
-  const { passwort } = await request.json().catch(() => ({}));
+  if (n && n.n >= 8) return { ok: false, status: 429, fehler: "Zu viele Versuche. Bitte 15 Minuten warten." };
   const a = new TextEncoder().encode(String(passwort || ""));
   const b = new TextEncoder().encode(env.APP_PASSWORT);
   let gleich = a.length === b.length;
@@ -620,8 +629,15 @@ async function login(request, env) {
       env.DB.prepare("INSERT INTO anmeldeversuche VALUES (?,?)").bind(ip, Date.now()),
       env.DB.prepare("DELETE FROM anmeldeversuche WHERE zeit<?").bind(seit),
     ]);
-    return json({ fehler: "Passwort falsch." }, 401);
+    return { ok: false, status: 401, fehler: "Passwort falsch." };
   }
+  return { ok: true };
+}
+
+async function login(request, env) {
+  const { passwort } = await request.json().catch(() => ({}));
+  const p = await passwortPruefen(request, env, passwort);
+  if (!p.ok) return json({ fehler: p.fehler }, p.status);
   const ablauf = String(Date.now() + SITZUNG_TAGE * 864e5);
   const sig = b64(await crypto.subtle.sign("HMAC", await schluessel(env), new TextEncoder().encode(ablauf)));
   const token = `${ablauf}.${sig}`;
