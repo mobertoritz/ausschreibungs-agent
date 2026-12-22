@@ -109,12 +109,14 @@ function akqBueroBereiche(b) {
 const akqPasst = (hat, bereich) => bereich === "alle" || ![].concat(hat).filter(Boolean).length || [].concat(hat).includes(bereich);
 
 // Reihenfolge für Büros, gleiche Skala wie shkScore()
+const akqStelleId = (id) => /\|job:/.test(String(id || "")); // Kennung des Agenten für Stellenanzeigen
 function akqBueroScore(b, woche = new Set()) {
   let p = 35; const gruende = [];
   const plus = (n, t) => { p += n; if (t) gruende.push(t); };
   if (b.status === "Antwort erhalten") plus(40, "hat geantwortet"); else if (b.status === "Gespräch") plus(30, "hat Interesse"); else if (b.status === "Kunde") plus(30, "ist schon Kunde");
   else if (/Brief geschickt/.test(b.status)) plus(8, "kennt deinen Brief");
-  if ((b.herkunft || []).length) plus(12, "hat gerade einen Auftrag gewonnen oder sucht Leute");
+  if (akqStellenVon(b).length) plus(20, `sucht gerade Leute (${akqBeruf(akqStellenVon(b)[0].titel)}${akqStellenVon(b).length > 1 ? " und mehr" : ""})`);
+  if ((b.herkunft || []).some((x) => !akqStelleId(x.id))) plus(12, "hat gerade einen Auftrag gewonnen");
   if (/tga/i.test(b.leistung || "")) plus(8, "plant Haustechnik");
   if (b.km != null) plus(b.km <= 15 ? 18 : b.km <= 30 ? 12 : b.km <= 60 ? 5 : 0, b.km <= 60 ? b.km + " km" : "");
   if (b.plz && woche.has(String(b.plz).slice(0, 2))) plus(12, "im Wochen-Gebiet");
@@ -123,37 +125,110 @@ function akqBueroScore(b, woche = new Set()) {
   return { punkte: Math.max(1, Math.min(100, Math.round(p))), gruende };
 }
 
+// Firmen, die laut Jobbörse gerade Leute suchen (Mo 12-2026: zu viel Arbeit, also anrufen und Zuarbeit anbieten).
+// Je Firma ein Eintrag mit allen Anzeigen der letzten 60 Tage: Map Büro-Kennung → [Treffer]
+function akqStellen(treffer = S.treffer || []) {
+  if (AKQ.stellenVon === treffer && AKQ.stellenN === treffer.length) return AKQ.stellen;
+  const seit = plusTage(-60), m = new Map();
+  for (const d of treffer) {
+    if (d.art !== "Stellenanzeige" || !akqFirma(d) || (d.gefunden && datum(d.gefunden) < seit)) continue;
+    const id = typeof bueroId === "function" ? bueroId(akqFirma(d)) : akqFirma(d).toLowerCase();
+    m.set(id, [...(m.get(id) || []), d]);
+  }
+  AKQ.stellenVon = treffer; AKQ.stellenN = treffer.length; AKQ.stellen = m;
+  return m;
+}
+const akqStelleOffen = (d) => d.status !== "Passt nicht" && d.offen !== false && !(typeof ausgeblendet === "function" && ausgeblendet(d));
+// Anzeigen zur Leistung des Büros zuerst, damit Gesprächseinstieg und Angebot zusammenpassen
+const akqStellenVon = (b) => b.stellen || (akqStellen().get(b.id) || []).filter(akqStelleOffen)
+  .sort((x, y) => (AKQ_LEISTUNG[y.fachgebiet] === b.leistung) - (AKQ_LEISTUNG[x.fachgebiet] === b.leistung));
+// „Techn. Systemplaner*in (m/w/d) TGA“ → „Techn. Systemplaner*in TGA“, damit man es am Telefon sagen kann
+const akqBeruf = (t) => String(t || "").replace(/\\/g, "").replace(/\((?:[mwdfgx]\s*[/|]\s*)+[mwdfgx]\)|\((?:gn|all genders?)\)/gi, " ").replace(/\s+/g, " ").trim().slice(0, 90);
+
 // Wie lange wartet jemand schon? "heute dran", "seit gestern", "seit 5 Tagen"
 function akqSeit(d) { const n = d ? Math.round((heute() - d) / 864e5) : 0; return n < 1 ? "heute dran" : n === 1 ? "seit gestern dran" : `seit ${n} Tagen dran`; }
 
-// Eine Anrufliste aus allem: erst wer wartet (Wiedervorlage fällig), dann nach Punkten. Nur Kontakte mit Telefonnummer.
+// Eine Anrufliste aus allem: erst wer wartet (Wiedervorlage fällig), dann nach Punkten. Nur Kontakte mit Telefonnummer, dazu Firmen, die gerade Leute suchen.
 // geht = false: Partner und laufende Probeprojekte haben kein Anruf-Fenster, die öffnet man direkt
 function akqAnrufe(plan) {
   const shk = (typeof SHK !== "undefined" && SHK.liste) || [];
   const punkt = (typ, b, warm) => {
     const s = typ === "shk" ? shkScore(b, plan.woche) : akqBueroScore(b, plan.woche);
     const gruende = s.gruende.map((g) => g.replace(/^[+-]\d+ /, "").replace("Wochen-Gebiet", "im Wochen-Gebiet").replace("im im", "im"));
-    return { typ, b, geht: typ !== "shk" || shkAnrufQueue([b]).length > 0, id: b.id, name: b.name, tel: b.telefon, punkte: s.punkte, warm, seit: warm ? akqSeit(b.wv_d) : "", warum: gruende.filter((g) => g !== "Heizung/Wärmepumpe").slice(0, 3).join(" · ").replace(/(\d) km/g, "$1\u00a0km") };
+    return { typ, b, geht: typ !== "shk" || shkAnrufQueue([b]).length > 0, id: b.id, d: typ === "stelle" ? b.stellen[0] : null, name: b.name, tel: b.telefon, punkte: s.punkte, warm, seit: warm ? akqSeit(b.wv_d) : "", warum: gruende.filter((g) => g !== "Heizung/Wärmepumpe").slice(0, 3).join(" · ").replace(/(\d) km/g, "$1\u00a0km") };
   };
   return [
     ...plan.warm.filter((x) => x.tel).map((x) => punkt(x.typ, x.typ === "shk" ? shk.find((b) => b.id === x.id) : (S.bueros || []).find((b) => b.id === x.id), true)),
-    ...[...plan.anrufe.map((b) => punkt("shk", b, false)), ...plan.anrufeBuero.map((b) => punkt("buero", b, false))].sort((a, b) => b.punkte - a.punkte),
+    ...[...plan.anrufe.map((b) => punkt("shk", b, false)), ...plan.anrufeBuero.map((b) => punkt("buero", b, false)),
+      // Nummer fehlt noch: etwas weiter hinten, denn vor dem Anruf muss man sie suchen
+      ...plan.stellen.map((b) => { const x = punkt(b.verlauf ? "buero" : "stelle", b, false); return b.telefon ? x : { ...x, punkte: x.punkte - 10 }; })].sort((a, b) => b.punkte - a.punkte),
   ];
 }
 // Der Reihe nach anrufen ab Platz i, SHK-Betriebe und Büros gemischt. Die Liste steht beim Start fest, damit „Vorheriger“ auch Erledigte wieder öffnet.
 function akqAnrufen(liste, i = 0) {
   if (i >= liste.length) { toast("Anrufliste durch. Wer nicht dran war, kommt am Wiedervorlage-Tag von selbst wieder.", 5000); return render(); }
   const kette = { nr: i + 1, von: liste.length, weiter: () => akqAnrufen(liste, i + 1), zurueck: i ? () => akqAnrufen(liste, i - 1) : null };
-  if (liste[i].typ === "shk") shkAnrufliste([liste[i].b], kette); else bAnrufDialog([liste[i].b], true, kette);
+  const x = liste[i];
+  if (x.typ === "shk") return shkAnrufliste([x.b], kette);
+  if (x.typ === "buero") x.b = (S.bueros || []).find((b) => b.id === x.id) || x.b; // nach laden() sind es neue Objekte
+  if (x.b.telefon && x.typ === "buero") bAnrufDialog([x.b], true, kette); else akqNummer(x, kette);
 }
 
-// Neue Chancen aus den Treffern: Gesuche zuerst, je Firma nur einmal, ohne Firmen, die abgesagt haben.
+// Noch keine Telefonnummer: suchen, eintragen, gleich anrufen. x.typ "stelle" = Firma aus einer Stellenanzeige, die noch kein Büro ist.
+function akqNummer(x, kette) {
+  const b = x.b, stellen = x.typ === "stelle" ? b.stellen : akqStellenVon(b), d0 = stellen[0];
+  const adresse = (web) => (/^https?:/.test(web) ? web : "https://" + web);
+  dialog(`<div class="shk-fort"><i style="width:${Math.round(((kette.nr - 1) / kette.von) * 100)}%"></i></div>
+    <div class="meta">${kette.nr} von ${kette.von}${b.km != null ? ` · ${b.km} km` : ""}</div>
+    <h2 style="margin:4px 0">${esc(b.name)}</h2>
+    <p class="meta">${stellen.length ? `Sucht gerade: ${stellen.slice(0, 3).map((d) => esc(akqBeruf(d.titel))).join("; ")}${stellen.length > 3 ? ` und ${stellen.length - 3} weitere` : ""}` : esc([b.ort, b.leistung].filter(Boolean).join(" · "))}</p>
+    <div class="knoepfe"><button class="btn" id="an-web">Nummer im Web suchen</button>${b.web ? `<button class="btn" id="an-seite">Website</button>` : ""}${d0 && d0.link ? `<button class="btn" id="an-anzeige">Anzeige öffnen</button>` : ""}</div>
+    <div class="feld"><label>Telefonnummer der Firma</label><input id="an-tel" type="tel" value="${esc(b.telefon || "")}" placeholder="steht im Impressum, oft auch in der Anzeige"></div>
+    <div class="knoepfe"><button class="btn haupt" id="an-ok">Speichern und anrufen</button><button class="btn" id="an-brief">Keine Nummer, Brief planen</button>${x.typ === "stelle" ? `<button class="btn" id="an-weg">✕ Passt nicht</button>` : ""}</div>
+    <div class="knoepfe"><button class="btn klein" id="an-zurueck" ${kette.zurueck ? "" : "disabled"}>← Vorheriger</button><button class="btn klein" id="an-weiter">Überspringen →</button><button class="btn klein" id="zu">Pause</button></div>`, (d) => {
+    const tel = $("#an-tel", d), knoepfe = [...d.querySelectorAll("button")];
+    // Speichert die Felder am Büro; aus einer Stellenanzeige wird dabei erst ein Büro
+    const sichern = async (felder, text) => {
+      knoepfe.forEach((k) => (k.disabled = true));
+      try {
+        if (x.typ === "stelle") { await akqAlsBuero(d0, true, true); x.typ = "buero"; }
+        const buero = S.bueros.find((y) => y.id === x.id);
+        if (!buero) throw new Error("Büro nicht gefunden");
+        await speichere("/buero/" + encodeURIComponent(x.id), "PUT", { ...felder, verlauf_eintrag: text });
+        Object.assign(buero, felder); bueroAbleiten(buero); x.b = buero;
+        buero.verlauf = [...(buero.verlauf || []), [new Date().toLocaleString("de-DE"), text]];
+        d.remove(); return true;
+      } catch (e) { knoepfe.forEach((k) => (k.disabled = false)); toast("Nicht gespeichert: " + e.message, 5000); return false; }
+    };
+    $("#an-web", d).onclick = () => oeffnen("https://www.google.com/search?q=" + encodeURIComponent(`${b.name} ${b.ort || ""} Telefon Impressum`));
+    if (b.web) $("#an-seite", d).onclick = () => oeffnen(adresse(b.web));
+    if (d0 && d0.link) $("#an-anzeige", d).onclick = () => oeffnen(d0.link);
+    $("#an-ok", d).onclick = async () => {
+      const nr = tel.value.trim();
+      if (nr.replace(/\D/g, "").length < 5) { toast("Bitte die Telefonnummer eintragen"); return tel.focus(); }
+      if (await sichern({ telefon: nr }, "Telefonnummer eingetragen")) bAnrufDialog([x.b], true, kette);
+    };
+    tel.onkeydown = (e) => { if (e.key === "Enter") $("#an-ok", d).click(); };
+    $("#an-brief", d).onclick = async () => { if (await sichern({ status: "Brief geplant" }, `Status: ${b.status || "Neu"} → Brief geplant (keine Telefonnummer gefunden)`)) kette.weiter(); };
+    if ($("#an-weg", d)) $("#an-weg", d).onclick = async () => {
+      knoepfe.forEach((k) => (k.disabled = true));
+      try { for (const { id } of stellen) { const t = S.treffer.find((y) => y.id === id); if (t) await trefferAendern(t, { status: "Passt nicht", gelesen: 1 }, `Status: ${t.status || "Neu"} → Passt nicht`); } }
+      catch (e) { knoepfe.forEach((k) => (k.disabled = false)); return toast("Nicht gespeichert: " + e.message, 5000); }
+      d.remove(); kette.weiter();
+    };
+    $("#an-zurueck", d).onclick = () => { d.remove(); kette.zurueck(); };
+    $("#an-weiter", d).onclick = () => { d.remove(); kette.weiter(); };
+    $("#zu", d).onclick = () => { d.remove(); render(); };
+  });
+}
+
+// Neue Chancen aus den Treffern (Stellenanzeigen stehen gleich auf der Anrufliste): Gesuche zuerst, je Firma nur einmal, ohne Firmen, die abgesagt haben.
 function akqChancen(treffer, bueros, bereich = "alle") {
   const zu = new Set(bueros.filter((b) => /Sperre|Kein Bedarf/.test(b.status || "")).map((b) => b.id));
   const id = (n) => (typeof bueroId === "function" ? bueroId(n) : n.toLowerCase());
   const da = new Map();
   for (const d of treffer) {
-    if (d.eigen || d.offen === false || (typeof ausgeblendet === "function" && ausgeblendet(d)) || !akqPasst(akqTrefferBereich(d), bereich)) continue;
+    if (d.eigen || d.offen === false || d.art === "Stellenanzeige" || (typeof ausgeblendet === "function" && ausgeblendet(d)) || !akqPasst(akqTrefferBereich(d), bereich)) continue;
     const gesuch = d.art === "Gesuch", firma = akqFirma(d);
     if (gesuch ? (d.status || "Neu") !== "Neu" : d.gelesen || !firma) continue;
     if (firma && zu.has(id(firma))) continue;
@@ -195,9 +270,21 @@ function akqPlan(bereich = "alle") {
   const anrufeBuero = (typeof bAnrufQueue === "function" ? bAnrufQueue(bueros) : []).filter((b) => !warmIds.has(b.id));
   const telIds = new Set(anrufeBuero.map((b) => b.id));
   const briefeShk = shk.filter((b) => b.strasse && b.ort && ((b.status === "Brief 1 geschickt" && faellig(b)) || (b.status === "Brief geplant")));
-  const briefeBuero = bueros.filter((b) => !b.telefon && !telIds.has(b.id) && ((faellig(b) && ["Brief geschickt", "Neu", "Brief geplant"].includes(b.status)) || (!b.wv_d && b.status === "Brief geplant")));
+  const briefeBuero = bueros.filter((b) => !b.telefon && !telIds.has(b.id) && ((faellig(b) && ["Brief geschickt", "Brief geplant"].includes(b.status)) || (!b.wv_d && b.status === "Brief geplant")));
   const neu = akqChancen(S.treffer || [], S.bueros || [], bereich);
-  return { warm, anrufe, anrufeBuero, briefeShk, briefeBuero, neu, woche };
+  // Firmen, die gerade Leute suchen und noch keine Nummer haben oder noch kein Büro sind
+  const alle = new Map((S.bueros || []).map((b) => [b.id, b])), stellen = [];
+  for (const [id, liste] of akqStellen()) {
+    const b = alle.get(id), offen = liste.filter(akqStelleOffen);
+    if (b) { if (offen.length && !b.telefon && b.status === "Neu" && !b.wv_d && akqPasst(akqBueroBereiche(b), bereich)) stellen.push(b); continue; }
+    const passend = offen.filter((d) => (d.status || "Neu") === "Neu" && akqPasst(akqTrefferBereich(d), bereich));
+    if (!passend.length || offen.length < liste.length && liste.some((d) => d.status === "Passt nicht")) continue;
+    const d = passend[0];
+    stellen.push({ id, name: akqFirma(d), telefon: d.kontaktTel || "", km: d.km, ort: [d.plz, d.ortname].filter(Boolean).join(" ") || d.ort || "", plz: d.plz, status: "Neu", stellen: passend });
+  }
+  const inStellen = new Set(stellen.map((b) => b.id));
+  const ohneTel = bueros.filter((b) => !b.telefon && b.status === "Neu" && (!b.wv_d || faellig(b)) && !inStellen.has(b.id));
+  return { warm, anrufe, anrufeBuero, briefeShk, briefeBuero, neu, woche, stellen, ohneTel };
 }
 
 // Firma hinter einem Treffer: Gewinner (Zuschlag) oder Auftraggeber (Stellenanzeige)
@@ -205,12 +292,12 @@ const akqFirma = (d) => String(d.gewinner || d.auftraggeber || "").split(";")[0]
 const akqBueroDa = (name) => typeof bueroId === "function" && (S.bueros || []).some((b) => b.id === bueroId(name));
 const AKQ_LEISTUNG = { entwaesserung: "Entwässerung", heizlast: "Heizlast", bim: "BIM" };
 // Gewinner/Auftraggeber als Büro anlegen (mit Bezug auf den Treffer) und gleich öffnen; Brief dann mit einem Klick im Büro
-async function akqAlsBuero(d, bleiben = false) {
+async function akqAlsBuero(d, bleiben = false, still = false) {
   const name = akqFirma(d);
   if (!name) return;
   if (!akqBueroDa(name)) {
     // Zuschlag: kein Anlass-Satz (das Los ist nur Info für Mo, er fragt allgemein nach)
-    const bezug = d.art === "Zuschlag" ? "" : `Sie suchen derzeit Unterstützung („${String(d.titel || "").slice(0, 100)}“).`;
+    const bezug = d.art === "Zuschlag" ? "" : `Sie suchen derzeit Unterstützung („${akqBeruf(d.titel)}“).`;
     const eindeutig = d.art === "Zuschlag" && !String(d.gewinner || "").includes(";");
     await speichere("/bueros", "POST", { bueros: [{ name, leistung: AKQ_LEISTUNG[d.fachgebiet] || "", bezug,
       // Zuschlag: Anschrift des Gewinners aus der Bekanntmachung; Stellenanzeige: Ort der Anzeige
@@ -218,7 +305,7 @@ async function akqAlsBuero(d, bleiben = false) {
       ...(eindeutig ? { strasse: d.gewinnerStrasse || "", telefon: d.gewinnerTel || "", web: d.gewinnerWeb || "" } : {}),
       herkunft: { id: d.id, titel: d.titel, auftraggeber: d.auftraggeber, fachgebiet: d.fachgebiet } }] });
     if (typeof laden === "function") await laden();
-    toast(eindeutig && d.gewinnerTel ? `${name} als Büro angelegt, mit Telefon aus der Bekanntmachung. Anrufen und fragen, ob sie etwas haben.` : `${name} als Büro angelegt. Telefonnummer aus dem Impressum ergänzen, dann anrufen.`, 5000);
+    if (!still) toast(eindeutig && d.gewinnerTel ? `${name} als Büro angelegt, mit Telefon aus der Bekanntmachung. Anrufen und fragen, ob sie etwas haben.` : `${name} als Büro angelegt. Telefonnummer aus dem Impressum ergänzen, dann anrufen.`, 5000);
   }
   if (!bleiben) zeigeBuero(bueroId(name));
 }
@@ -279,7 +366,7 @@ async function akquise(el) {
   const aktAlle = akqAktivitaeten(shkAlle, S.bueros || []), akt = akqAktivitaeten(shkListe, bueros);
   const proTag = akqProTag(aktAlle), heuteN = proTag[akqTag(h)] || 0, serie = akqSerie(proTag, ziel); // Tagesziel zählt immer alles
   const plan = akqPlan(bereich), anrufe = akqAnrufe(plan), jetzt = anrufe[0];
-  const anzahl = (b) => { const p = b === bereich ? plan : akqPlan(b); return p.warm.filter((x) => x.tel).length + p.anrufe.length + p.anrufeBuero.length + p.neu.length; };
+  const anzahl = (b) => { const p = b === bereich ? plan : akqPlan(b); return akqAnrufe(p).length + p.neu.length; };
   const frei = typeof shkFeiertag === "function" ? shkFeiertag(h) : "", we = h.getDay() === 0 || h.getDay() === 6;
 
   // Quellen-Filter für die Chancen (nur Quellen, die gerade etwas haben)
@@ -300,8 +387,8 @@ async function akquise(el) {
   const tMax = Math.max(1, ...trichter.map(([, n]) => n));
 
   const nummer = (t) => esc(String(t || "").replace(/[^\d+]/g, ""));
-  const knopf = (x, i) => x.geht ? `<button class="btn klein" data-anruf="${i}">📞 Anrufen</button>` : `<button class="btn klein" data-auf="${i}">Öffnen</button>`;
-  const art = (x) => (x.typ === "shk" ? "SHK-Betrieb" : "Planungsbüro");
+  const knopf = (x, i) => x.geht && !x.tel ? `<button class="btn klein" data-anruf="${i}">Nummer suchen</button>` : x.geht ? `<button class="btn klein" data-anruf="${i}">📞 Anrufen</button>` : `<button class="btn klein" data-auf="${i}">Öffnen</button>`;
+  const art = (x) => (x.typ === "shk" ? "SHK-Betrieb" : x.typ === "stelle" ? "Firma" : "Planungsbüro");
   const zeile = (x, i) => `<div class="akq-zeile" data-auf="${i}">
       <div class="akq-z-text"><b>${esc(x.name)}</b><span class="meta">${x.warm ? `<span class="chip gruen">${esc(x.seit)}</span> ` : ""}${art(x)}${x.warum ? " · " + esc(x.warum) : ""}</span></div>${knopf(x, i)}</div>`;
   const chance = (c, i) => { const d = c.d, da = c.firma && akqBueroDa(c.firma), tel = d.kontaktTel || d.gewinnerTel;
@@ -321,7 +408,7 @@ async function akquise(el) {
   ];
   const erste = schritte.every(([ok]) => ok) || akt.length > 20 ? "" : `<div class="karte akq-erste"><h3>So startest du</h3>
     ${schritte.map(([ok, t, txt, id, k]) => `<div class="akq-e ${ok ? "ok" : ""}"><span class="akq-haken">${ok ? "✓" : ""}</span><div><b>${t}</b><div class="meta">${txt}</div></div>${ok || (id === "akq-e-start" && !anrufe.some((x) => x.geht)) ? "" : `<button class="btn klein" id="${id}">${k}</button>`}</div>`).join("")}</div>`;
-  const briefe = plan.briefeShk.length, ohneTel = plan.briefeBuero.length;
+  const briefe = plan.briefeShk.length, briefeB = plan.briefeBuero.length, ohneTel = plan.ohneTel.length;
 
   el.innerHTML = `<div class="akq">
     <div class="akq-kopf">
@@ -331,14 +418,15 @@ async function akquise(el) {
     </div>
     ${jetzt ? `<section class="karte akq-jetzt"><div><span class="meta">${frei ? `Heute ist ${esc(frei)}, da geht meist keiner ran. Danach zuerst` : we ? "Wochenende. Am Montag zuerst" : "Als Nächstes"}</span>
         <h2>${esc(jetzt.name)}</h2><p class="meta">${jetzt.warm ? `<span class="chip gruen">${esc(jetzt.seit)}</span> ` : ""}${art(jetzt)}${jetzt.b.ansprechpartner ? " · " + esc(jetzt.b.ansprechpartner) : ""}${jetzt.warum ? " · " + esc(jetzt.warum) : ""}</p></div>
-        ${jetzt.geht ? `<button class="btn haupt" data-anruf="0">📞 ${esc(jetzt.tel)}</button>` : `<button class="btn haupt" data-auf="0">Öffnen</button>`}</section>` : ""}
+        ${jetzt.geht ? `<button class="btn haupt" data-anruf="0">${jetzt.tel ? "📞 " + esc(jetzt.tel) : "Nummer suchen und anrufen"}</button>` : `<button class="btn haupt" data-auf="0">Öffnen</button>`}</section>` : ""}
     ${erste}
     <div class="akq-spalten">
       <section class="akq-schritt" aria-label="Anrufen"><div class="akq-s-kopf"><h3>Anrufen</h3><span class="meta">${anrufe.length || ""}</span></div>
         ${anrufe.slice(1, AKQ.alleAnrufe ? 60 : AKQ_KURZ + 1).map((x, i) => zeile(x, i + 1)).join("") || `<p class="meta">${jetzt ? "Danach ist die Liste leer." : shkListe.length || bueros.length ? "Gerade niemand dran. Alle sind erledigt, haben eine spätere Wiedervorlage oder keine Telefonnummer." : "Noch keine Kontakte in diesem Bereich."}</p>`}
         ${anrufe.length > AKQ_KURZ + 1 ? `<button class="tag-mehr" id="akq-mehr-a">${AKQ.alleAnrufe ? (anrufe.length > 60 ? `Weniger zeigen (60 von ${anrufe.length} sichtbar)` : "Weniger zeigen") : `${anrufe.length - AKQ_KURZ - 1} weitere zeigen`}</button>` : ""}
         ${briefe ? `<div class="akq-dazu"><span>${briefe} ${briefe === 1 ? "Brief ist" : "Briefe sind"} fällig</span><button class="btn klein" id="akq-briefe">Drucken</button></div>` : ""}
-        ${ohneTel ? `<div class="akq-dazu"><span>${ohneTel} ${ohneTel === 1 ? "Büro" : "Büros"} ohne Telefonnummer: Brief schicken oder Nummer suchen</span><button class="btn klein" id="akq-ohne">Ansehen</button></div>` : ""}
+        ${ohneTel ? `<div class="akq-dazu"><span>${ohneTel} ${ohneTel === 1 ? "Büro" : "Büros"} noch ohne Telefonnummer</span><button class="btn klein" id="akq-ohne">Nummern suchen</button></div>` : ""}
+        ${briefeB ? `<div class="akq-dazu"><span>${briefeB === 1 ? "1 Brief" : `${briefeB} Briefe`} an Büros ${briefeB === 1 ? "steht" : "stehen"} an</span><button class="btn klein" id="akq-briefe-b">Ansehen</button></div>` : ""}
       </section>
       <section class="akq-schritt" aria-label="Neue Chancen"><div class="akq-s-kopf"><h3>Neue Chancen</h3><span class="meta">${plan.neu.length || ""}</span></div>
         ${qZahl.size > 1 ? `<div class="akq-filter"><button class="chip ${AKQ.quelle ? "" : "blau"}" data-quelle="">Alle Quellen</button>${[...qZahl].sort((a, b) => b[1] - a[1]).map(([q, n]) => `<button class="chip ${AKQ.quelle === q ? "blau" : ""}" data-quelle="${esc(q)}">${esc(q)} ${n}</button>`).join("")}</div>` : ""}
@@ -369,11 +457,11 @@ async function akquise(el) {
   const an = (id, fn) => { const x = $(id); if (x) x.onclick = fn; };
   const neu = () => { if (S.reiter === "akquise") akquise(el); };
   const start = (x) => { const l = anrufe.filter((y) => y.geht); akqAnrufen(l, Math.max(0, l.indexOf(x))); };
-  const oeffnen = (x) => { if (x.typ === "shk") { SHK.status = "Alle"; SHK.aktuell = x.id; S.suche = ""; geheZu("shk"); } else zeigeBuero(x.id); };
+  const auf = (x) => { if (x.typ === "stelle") zeigeTreffer(x.d.id); else if (x.typ === "shk") { SHK.status = "Alle"; SHK.aktuell = x.id; S.suche = ""; geheZu("shk"); } else zeigeBuero(x.id); };
   el.querySelectorAll("[data-bereich]").forEach((x) => x.onclick = () => { localStorage.setItem("akqBereich", x.dataset.bereich); AKQ.quelle = ""; AKQ.alleAnrufe = AKQ.alleChancen = false; neu(); });
   el.querySelectorAll("[data-quelle]").forEach((x) => x.onclick = () => { AKQ.quelle = x.dataset.quelle; neu(); });
   el.querySelectorAll("[data-anruf]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); start(anrufe[+x.dataset.anruf]); });
-  el.querySelectorAll("[data-auf]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); oeffnen(anrufe[+x.dataset.auf]); });
+  el.querySelectorAll("[data-auf]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); auf(anrufe[+x.dataset.auf]); });
   el.querySelectorAll("[data-chance]").forEach((x) => x.onclick = () => zeigeTreffer(chancen[+x.dataset.chance].d.id));
   el.querySelectorAll("[data-firma]").forEach((x) => x.onclick = async () => {
     const c = chancen[+x.dataset.firma], da = akqBueroDa(c.firma);
@@ -393,7 +481,8 @@ async function akquise(el) {
   an("#akq-mehr-a", () => { AKQ.alleAnrufe = !AKQ.alleAnrufe; neu(); });
   an("#akq-mehr-c", () => { AKQ.alleChancen = !AKQ.alleChancen; neu(); });
   an("#akq-briefe", () => shkSerie(plan.briefeShk));
-  an("#akq-ohne", () => { S.bStatus = "Alle"; S.suche = ""; S.bAktuell = plan.briefeBuero[0].id; geheZu("bueros"); });
+  an("#akq-ohne", () => akqAnrufen(plan.ohneTel.map((b) => ({ typ: "buero", id: b.id, b }))));
+  an("#akq-briefe-b", () => { S.bStatus = "Alle"; S.suche = ""; S.bAktuell = plan.briefeBuero[0].id; geheZu("bueros"); });
   an("#akq-pipe", () => geheZu("pipeline"));
   an("#akq-karte", () => geheZu("karte"));
   an("#akq-planen", async () => { const t = await akqWochePlanen(); if (t) toast(t, 4000); neu(); });

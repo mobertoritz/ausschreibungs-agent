@@ -28,7 +28,7 @@ function laden() {
     const findeOrt = () => null; const speichere = async () => ({ ok: true }); const toast = () => {};
     const $ = () => null; const esc = (t) => String(t ?? "");
   ` + lies("shk.js") + lies("akquise.js") + lies("anruf.js") + nummer + `
-    globalThis.T = { akqTrefferBereich, akqBueroBereiche, akqPasst, akqPlan, akqAnrufe, akqChancen, akqQuellen, akqBueroScore, shkFeiertag, shkWerktag, nurNummer, SHK, S };`, ctx);
+    globalThis.T = { akqTrefferBereich, akqBueroBereiche, akqPasst, akqPlan, akqAnrufe, akqChancen, akqQuellen, akqBueroScore, akqBeruf, shkFeiertag, shkWerktag, nurNummer, SHK, S };`, ctx);
   return ctx.T;
 }
 const gleich = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
@@ -96,4 +96,28 @@ test("Telefonnummern in jeder Schreibweise sind gleich", () => {
   const T = laden();
   for (const n of ["+49 212 1234-56", "0049 (0)212 123456", "0212/123456", "+49 (0) 212 123456"]) assert.equal(T.nurNummer(n), "0212123456", n);
   assert.equal(T.nurNummer(null), "");
+});
+
+test("Firmen mit Stellenanzeige: stehen auf der Anrufliste mit Grund, je Firma einmal, auch ohne Nummer", () => {
+  const T = laden();
+  const j = (id, auftraggeber, mehr) => ({ id: "bim|job:" + id, art: "Stellenanzeige", auftraggeber, titel: "BIM Modeller (m/w/d)", fachgebiet: "bim", gefunden: "2026-12-10", status: "Neu", km: 10, ...mehr });
+  T.S.treffer = [j(1, "Alpha GmbH"), j(2, "Alpha GmbH"), j(3, "Heiz", { fachgebiet: "heizlast" }), j(4, "Alt", { gefunden: "2026-09-01" }),
+    j(5, "Nein", { status: "Passt nicht" }), j(6, "Kennt"), j(7, "Gesperrt")];
+  T.S.bueros = [{ id: "kennt", name: "Kennt", km: 10, telefon: "5", status: "Neu", leistung: "BIM", herkunft: [{ id: "bim|job:6" }], verlauf: [] },
+    { id: "gesperrt", name: "Gesperrt", telefon: "6", status: "Kein Bedarf", leistung: "BIM", verlauf: [] },
+    { id: "ohne", name: "Ohne", telefon: "", status: "Neu", leistung: "BIM", verlauf: [] }];
+  const plan = T.akqPlan("bim"), l = T.akqAnrufe(plan);
+  gleich(l.map((x) => [x.name, x.typ]), [["Kennt", "buero"], ["Alpha GmbH", "stelle"]]); // mit Nummer zuerst
+  assert.ok(l.every((x) => /sucht gerade Leute/.test(x.warum) && !/gewonnen/.test(x.warum)));
+  assert.equal(l[1].b.stellen.length, 2); assert.equal(l[1].tel, "");
+  gleich(plan.neu, []); // nicht doppelt unter „Neue Chancen“
+  gleich(plan.ohneTel.map((b) => b.id), ["ohne"]); // geht nicht mehr verloren
+  gleich(T.akqAnrufe(T.akqPlan("heizlast")).map((x) => x.name), ["Heiz"]);
+});
+
+test("Berufsbezeichnung aus der Anzeige lässt sich vorlesen", () => {
+  const T = laden();
+  assert.equal(T.akqBeruf("Technischen Systemplaner/  Zeichner  (m/w/d) TGA"), "Technischen Systemplaner/ Zeichner TGA");
+  assert.equal(T.akqBeruf("Ingenieur\\*in (m/w/d) der Fachrichtung HLS"), "Ingenieur*in der Fachrichtung HLS");
+  assert.equal(T.akqBeruf("BIM Modeller Brückenbau (gn)"), "BIM Modeller Brückenbau");
 });
