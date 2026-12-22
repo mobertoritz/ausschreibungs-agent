@@ -5,7 +5,7 @@
 // =====================================================================
 import { euro, datumDE, summe } from "./beleg-pdf.js";
 import { regelnLaden, postfachEingerichtet } from "./anfragen.js";
-import { anrede } from "./vorgaenge.js";
+import { anrede, angebotFuerKunden, angebotGeaendert } from "./vorgaenge.js";
 import { NutzerFehler } from "./fehler.js";
 
 export const ANGEBOT_TAGE = 5;     // so lange auf Antwort warten, dann nachfragen
@@ -24,7 +24,7 @@ export function mahnstufe(tageUeber, letzteStufe = 0) {
 }
 
 export async function nachfassenListe(env, heute = heuteISO()) {
-  const zeilen = (await env.DB.prepare(`SELECT v.*, b.status AS zahlung, b.bezahlt_am FROM vorgaenge v LEFT JOIN buchungen b ON b.id = v.buchung_id`).all()).results;
+  const zeilen = (await env.DB.prepare(`SELECT v.*, b.status AS zahlung, b.bezahlt_am, b.betrag AS offen_betrag FROM vorgaenge v LEFT JOIN buchungen b ON b.id = v.buchung_id`).all()).results;
   const ziel = Number((await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel='beleg_zahlungsziel'").first() || {}).wert) || 14;
   const aus = { angebote: [], rechnungen: [], bewertungen: [], ohne_vorgang: [] };
   for (const r of zeilen) {
@@ -33,7 +33,7 @@ export async function nachfassenListe(env, heute = heuteISO()) {
     const basis = { vorgang_id: v.id, titel: v.titel, kunde, mail: v.kunde.mail || "", marke: v.marke, projekt_nr: v.projekt_nr || "" };
     const letzte = (l) => (l || []).slice(-1)[0] || null;
     // Angebot gesendet, keine Entscheidung
-    if (v.status === "Angebot gesendet" && v.angebot.gesendet_am) {
+    if (v.status === "Angebot gesendet" && v.angebot.gesendet_am && !angebotGeaendert(v.angebot)) {
       const seit = tageZwischen(v.angebot.gesendet_am, heute);
       const l = letzte(v.angebot.erinnerungen);
       const ruhe = l ? tageZwischen(l.zeit, heute) : Infinity;
@@ -49,7 +49,7 @@ export async function nachfassenListe(env, heute = heuteISO()) {
       const l = letzte(v.rechnung.erinnerungen);
       const ruhe = l ? tageZwischen(l.zeit, heute) : Infinity;
       if (ueber > 0 && ruhe >= PAUSE_TAGE) {
-        aus.rechnungen.push({ ...basis, art: "rechnung", nummer: v.rechnung.nummer, betrag: summe(v.rechnung.positionen), faellig,
+        aus.rechnungen.push({ ...basis, art: "rechnung", nummer: v.rechnung.nummer, betrag: r.offen_betrag == null ? summe(v.rechnung.positionen) : Number(r.offen_betrag), faellig,
           tage_ueber: ueber, stufe: mahnstufe(ueber, l ? l.stufe : 0), letzte_stufe: l ? l.stufe : 0, letzte_erinnerung: l ? l.zeit : "" });
       }
     }
@@ -60,8 +60,9 @@ export async function nachfassenListe(env, heute = heuteISO()) {
     }
   }
   // Offene Einnahmen ohne Projekt (z. B. aus der Zeiterfassung oder importiert): nur Hinweis, Text zum Kopieren
+  // Stornierte Rechnungen sind nicht mehr offen
   const mitVorgang = new Set(zeilen.map((r) => r.buchung_id).filter(Boolean));
-  for (const b of (await env.DB.prepare("SELECT * FROM buchungen WHERE art='einnahme' AND status<>'bezahlt'").all()).results) {
+  for (const b of (await env.DB.prepare("SELECT * FROM buchungen WHERE art='einnahme' AND status='offen'").all()).results) {
     if (mitVorgang.has(b.id) || !b.datum) continue;
     const faellig = plusTage(b.datum, ziel), ueber = tageZwischen(faellig, heute);
     if (ueber > 0) aus.ohne_vorgang.push({ art: "buchung", buchung_id: b.id, nummer: b.nummer || "", kunde: b.partner || "", titel: b.beschreibung || "",
@@ -98,7 +99,7 @@ export async function nachfassenEntwurf(env, { art, id, stufe }, heute = heuteIS
   const postfach_ok = postfachEingerichtet(env, v.marke === "bim" ? "bim" : "heizlast");
   const basis = { art, an: v.kunde.mail || "", postfach_ok, senden_moeglich: true, vorgang_id: v.id, marke: v.marke };
   if (art === "angebot") {
-    const a = v.angebot;
+    const a = angebotFuerKunden(v.angebot);
     if (!a.nummer) throw new NutzerFehler("Zu diesem Projekt gibt es kein Angebot.");
     return { ...basis, beleg: "angebot", zweck: "nachfassen", betreff: `Ihr Angebot ${a.nummer}${a.betreff ? ": " + a.betreff : ""}`.slice(0, 180),
       text: `${gruss}\n\nvor einigen Tagen habe ich Ihnen mein Angebot ${a.nummer} über ${euro(summe(a.positionen))}${a.betreff ? ` für „${a.betreff}“` : ""} geschickt. `
@@ -109,27 +110,30 @@ export async function nachfassenEntwurf(env, { art, id, stufe }, heute = heuteIS
     const b = v.rechnung;
     if (!b.festgeschrieben) throw new NutzerFehler("Die Rechnung ist noch nicht festgeschrieben.");
     const l = (b.erinnerungen || []).slice(-1)[0];
+    const bu = v.buchung_id ? await env.DB.prepare("SELECT betrag, status FROM buchungen WHERE id=?").bind(v.buchung_id).first() : null;
+    const gesamt = summe(b.positionen), offen = bu && bu.status === "offen" ? Number(bu.betrag) : gesamt;
     const s = Math.min(3, Math.max(1, Number(stufe) || mahnstufe(tageZwischen(b.faellig || heute, heute), l ? l.stufe : 0)));
     return { ...basis, beleg: "rechnung", zweck: "erinnerung", stufe: s,
       betreff: `${s === 3 ? "Mahnung" : s === 2 ? "Zweite Zahlungserinnerung" : "Zahlungserinnerung"}: Rechnung ${b.nummer}`,
-      text: rechnungText({ anrede: gruss, nummer: b.nummer, datum: b.datum, betrag: summe(b.positionen), faellig: b.faellig, stufe: s, heute, sig, anhang: true, vorher: (b.erinnerungen || []).length }) };
+      text: rechnungText({ anrede: gruss, nummer: b.nummer, datum: b.datum, betrag: gesamt, offen, faellig: b.faellig, stufe: s, heute, sig, anhang: true, vorher: (b.erinnerungen || []).length }) };
   }
   if (art === "bewertung") return bewertungEntwurf(env, v, { ...basis, sig, gruss });
   throw new NutzerFehler("Unbekannte Art.");
 }
 
-function rechnungText({ anrede: gruss, nummer, datum, betrag, faellig, stufe, heute, sig, anhang, vorher = 0 }) {
+function rechnungText({ anrede: gruss, nummer, datum, betrag, offen = betrag, faellig, stufe, heute, sig, anhang, vorher = 0 }) {
   const frist = datumDE(plusTage(heute, 7));
-  const kopf = `meine Rechnung ${nummer}${datum ? " vom " + datumDE(datum) : ""} über ${euro(betrag)}${faellig ? ` war am ${datumDE(faellig)} fällig` : " ist noch offen"}.`;
+  const kopf = `meine Rechnung ${nummer}${datum ? " vom " + datumDE(datum) : ""} über ${euro(betrag)}${faellig ? ` war am ${datumDE(faellig)} fällig` : " ist noch offen"}.${offen < betrag ? ` Davon sind ${euro(betrag - offen)} eingegangen, vielen Dank. Offen sind noch ${euro(offen)}.` : ""}`;
+  const keins = offen < betrag ? "keine weitere Zahlung" : "keinen Zahlungseingang";
   const nochmal = anhang ? " Die Rechnung hänge ich noch einmal an." : "";
   const schon = "Falls Sie schon überwiesen haben, betrachten Sie diese Mail bitte als gegenstandslos.";
-  if (stufe >= 3) return `${gruss}\n\n${kopf} ${vorher ? "Trotz meiner Erinnerung" + (vorher > 1 ? "en" : "") + " habe ich" : "Ich habe"} bisher keinen Zahlungseingang gesehen.\n\n`
-    + `Bitte überweisen Sie den offenen Betrag von ${euro(betrag)} bis spätestens ${frist} unter Angabe der Rechnungsnummer ${nummer}.${nochmal} `
+  if (stufe >= 3) return `${gruss}\n\n${kopf} ${vorher ? "Trotz meiner Erinnerung" + (vorher > 1 ? "en" : "") + " habe ich" : "Ich habe"} bisher ${keins} gesehen.\n\n`
+    + `Bitte überweisen Sie den offenen Betrag von ${euro(offen)} bis spätestens ${frist} unter Angabe der Rechnungsnummer ${nummer}.${nochmal} `
     + `Geht bis dahin keine Zahlung ein, muss ich weitere Schritte prüfen. Gibt es ein Problem mit der Rechnung, melden Sie sich bitte kurz bei mir.\n\n${schon}\n\n${sig}`;
-  if (stufe === 2) return `${gruss}\n\n${kopf} ${vorher ? "Auf meine Erinnerung habe ich" : "Ich habe"} noch keinen Zahlungseingang gesehen.\n\n`
-    + `Bitte überweisen Sie den Betrag bis ${frist} unter Angabe der Rechnungsnummer ${nummer}.${nochmal}\n\n${schon}\n\n${sig}`;
-  return `${gruss}\n\nsicher ist es im Alltag untergegangen: ${kopf.charAt(0).toUpperCase() + kopf.slice(1)} Bisher habe ich noch keinen Zahlungseingang gesehen.\n\n`
-    + `Bitte überweisen Sie den Betrag in den nächsten Tagen unter Angabe der Rechnungsnummer ${nummer}.${nochmal}\n\n${schon}\n\n${sig}`;
+  if (stufe === 2) return `${gruss}\n\n${kopf} ${vorher ? "Auf meine Erinnerung habe ich" : "Ich habe"} noch ${keins} gesehen.\n\n`
+    + `Bitte überweisen Sie ${offen < betrag ? "den Rest" : "den Betrag"} bis ${frist} unter Angabe der Rechnungsnummer ${nummer}.${nochmal}\n\n${schon}\n\n${sig}`;
+  return `${gruss}\n\nsicher ist es im Alltag untergegangen: ${kopf.charAt(0).toUpperCase() + kopf.slice(1)} Bisher habe ich noch ${keins} gesehen.\n\n`
+    + `Bitte überweisen Sie ${offen < betrag ? "den Rest" : "den Betrag"} in den nächsten Tagen unter Angabe der Rechnungsnummer ${nummer}.${nochmal}\n\n${schon}\n\n${sig}`;
 }
 
 // Bitte um Bewertung nach „Bezahlt“ (Link aus der Einstellung bewertung_link). Nur Entwurf.

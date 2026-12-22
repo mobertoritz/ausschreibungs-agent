@@ -20,7 +20,7 @@
 import { euro, datumDE, summe } from "./beleg-pdf.js";
 import { anfrageSenden, postfachEingerichtet, postfachSenden, mailAnMo, regelnLaden, signaturText } from "./anfragen.js";
 import { infolisteFuer, infolisteMailAbsatz, infolistePdf } from "./infoliste.js";
-import { vorgaengeApi, laden as vorgangLaden, speichern as vorgangSpeichern, belegEinstellungen, zusage, anrede, pdfVon, dateiName, abschlaegeGueltig } from "./vorgaenge.js";
+import { vorgaengeApi, laden as vorgangLaden, speichern as vorgangSpeichern, belegEinstellungen, zusage, anrede, pdfVon, dateiName, abschlaegeGueltig, angebotFuerKunden, angebotGeaendert } from "./vorgaenge.js";
 import { heizlastZuVorgang, heizlastFuerVorgang } from "./verknuepfung.js";
 import { nachfassenListe, nachfassenEntwurf } from "./nachfassen.js";
 import { linkFuer, uploadAbsatz } from "./kundenlink.js";
@@ -257,7 +257,7 @@ export async function autopilotMorgen(env, verbinde) {
 // ---------------------------------------------------------------------
 //  Liste der Freigaben
 // ---------------------------------------------------------------------
-const PRIO = { zusage: 1, bestaetigung: 2, rechnung: 2, erinnerung: 3, anfrage_angebot: 4, heizlast: 5, anfrage: 6, angebot: 7, unterlagen: 7, nachfassen: 8, bewertung: 9, loeschfrist: 10 };
+const PRIO = { zusage: 1, bestaetigung: 2, rechnung: 2, beleg: 2, erinnerung: 3, anfrage_angebot: 4, heizlast: 5, anfrage: 6, angebot: 7, unterlagen: 7, nachfassen: 8, bewertung: 9, loeschfrist: 10 };
 
 async function signatur(env, marke) { return signaturText(env, await regelnLaden(env, marke === "bim" ? "bim" : "heizlast")); }
 
@@ -310,9 +310,9 @@ export async function freigabenListe(env) {
     if (d === "frage") continue; // normale Rückfrage: bleibt als Anfrage-Antwort in der Liste
     // Bei „unklar“ bleibt der normale Antwort-Entwurf zusätzlich sichtbar
     if (d !== "unklar") antworten.forEach((x) => verbraucht.add(x.id));
-    dazu({ id: `zusage:${v.id}`, art: "zusage", marke: v.marke, vorgang_id: v.id, anfrage_id: a.id, kunde: kundeName(v.kunde), betrag: summe(v.angebot.positionen),
+    dazu({ id: `zusage:${v.id}`, art: "zusage", marke: v.marke, vorgang_id: v.id, anfrage_id: a.id, kunde: kundeName(v.kunde), betrag: summe(angebotFuerKunden(v.angebot).positionen),
       titel: d === "zusage" ? "Zusage erkannt" : d === "absage" ? "Absage erkannt" : "Antwort auf Angebot",
-      text: `${kundeName(v.kunde)} hat auf Angebot ${v.angebot.nummer} geantwortet (${zeitKurz(a.eingang)}):`,
+      text: `${kundeName(v.kunde)} hat auf Angebot ${angebotFuerKunden(v.angebot).nummer} geantwortet (${zeitKurz(a.eingang)}):`,
       zitat: neuerTeil(a.text).slice(0, 600), deutung: d,
       folge: d === "absage" ? "„Absage bestätigen“ setzt das Projekt auf Abgelehnt." : "„Zusage bestätigen“ vergibt die Projektnummer, legt To-do, Drive-Ordner und Heizlast-Projekt an. Es geht keine Mail raus.",
       aktionen: d === "absage" ? [["absage", "Absage bestätigen", 1], ["zusage", "Doch Zusage"], ["oeffnen", "Projekt öffnen"]]
@@ -347,10 +347,12 @@ export async function freigabenListe(env) {
     const k = v.marke === "bim" ? "bim" : "heizlast";
     const basis = { marke: k, vorgang_id: v.id, kunde: kundeName(v.kunde), postfach_ok: pf[k] };
     // Angebot fertig, aber nicht gesendet (und nicht schon oben mit der Anfrage)
-    if (v.status === "Angebot in Arbeit" && !verbraucht.has("v:" + v.id) && (v.angebot.positionen || []).length) {
+    const geaendert = v.status === "Angebot gesendet" && angebotGeaendert(v.angebot);
+    if ((v.status === "Angebot in Arbeit" || geaendert) && !verbraucht.has("v:" + v.id) && (v.angebot.positionen || []).length) {
       const betrag = summe(v.angebot.positionen);
       const m = await mailVorschlagLeicht(env, v, "angebot");
-      dazu({ ...basis, id: `angebot:${v.id}`, art: "angebot", betrag, titel: "Angebot senden", text: `Angebot ${v.angebot.nummer}: ${v.titel}`,
+      dazu({ ...basis, id: `angebot:${v.id}`, art: "angebot", betrag, titel: geaendert ? "Geändertes Angebot senden" : "Angebot senden",
+        text: `Angebot ${v.angebot.nummer}: ${v.titel}${geaendert ? `. Der Kunde hat bisher nur ${v.angebot.gesendet_stand.nummer}.` : ""}`,
         fehlt: [!betrag && "Preis", !mailOk(v.kunde.mail) && "Mail-Adresse des Kunden"].filter(Boolean),
         mail: { ...m, anhang: [`Angebot ${v.angebot.nummer}.pdf`] }, aktionen: [["senden", "Freigeben und senden", 1], ["oeffnen", "Angebot bearbeiten"], ["spaeter", "Später"]] });
     }
@@ -379,6 +381,21 @@ export async function freigabenListe(env) {
         folge: r.festgeschrieben ? "" : `„Freigeben und senden“ vergibt die nächste Rechnungsnummer (RE-${e.jahr}-${String(e.naechste.rechnung).padStart(3, "0")}), bucht sie im Reiter Geld und sendet sie als PDF. Danach ist sie nicht mehr änderbar.`,
         fehlt, mail: { ...m, anhang: [`Rechnung ${r.nummer || "RE-…"}.pdf`] },
         aktionen: [["senden", r.festgeschrieben ? "Freigeben und senden" : "Festschreiben und senden", 1], ["oeffnen", "Rechnung bearbeiten"], ["spaeter", "Später"]] });
+    }
+  }
+
+  // Abschlags- und Stornorechnungen, die der Kunde noch nicht hat
+  for (const v of vorgaenge) {
+    const k = v.marke === "bim" ? "bim" : "heizlast", r = v.rechnung || {};
+    const l = [...(r.abschlaege || []).filter((a) => !a.storno && !a.gesendet_am && tageSeit(a.festgeschrieben) <= 60),
+      ...[...(r.frueher || []), ...(r.abschlaege || [])].filter((f) => f.storno && f.gesendet_am && !f.storno.gesendet_am && tageSeit(f.storno.festgeschrieben) <= 60).map((f) => f.storno)];
+    for (const b of l) {
+      const m = await vApi(env, null, `/vorgang/${encodeURIComponent(v.id)}/mail?art=rechnung&nr=${encodeURIComponent(b.nummer)}`, "GET").catch(() => null);
+      if (!m) continue;
+      dazu({ id: `beleg:${v.id}:${b.nummer}`, art: "beleg", marke: k, vorgang_id: v.id, kunde: kundeName(v.kunde), postfach_ok: pf[k], betrag: summe(b.positionen),
+        titel: b.storno_von ? "Stornorechnung senden" : "Abschlagsrechnung senden", text: `${b.betreff || b.nummer}.`, fehlt: mailOk(v.kunde.mail) ? [] : ["Mail-Adresse des Kunden"],
+        mail: { an: m.an, betreff: m.betreff, text: m.text, anhang: [m.datei] },
+        aktionen: [["senden", "Freigeben und senden", 1], ["nie", "Nicht nötig"], ["oeffnen", "Projekt öffnen"], ["spaeter", "Später"]] });
     }
   }
 
@@ -515,7 +532,7 @@ async function ausfuehren(env, verbinde, body) {
       brauchtMail();
       const v = await vorgangLaden(env, body.vorgang_id);
       if (!summe(v.angebot.positionen)) throw new NutzerFehler("Im Angebot fehlt noch der Preis. Bitte erst im Angebot eintragen.");
-      const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(v.id)}/senden`, "POST", { art: "angebot", ...mail });
+      const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(v.id)}/senden`, "POST", { art: "angebot", anfrage_selbst: true, ...mail });
       if (r.message_id) {
         const pid = a.projekt_id || "";
         await mailIdMerken(env, r.message_id, pid).catch(() => {});
@@ -533,9 +550,7 @@ async function ausfuehren(env, verbinde, body) {
     return { ok: true, meldung: `Zusage übernommen: Projekt ${r.vorgang.projekt_nr}.`, hinweise: r.hinweise, heizlast_id: r.heizlast_id };
   }
   if (aktion === "absage") {
-    const v = await vorgangLaden(env, vid);
-    v.status = "Abgelehnt";
-    await vorgangSpeichern(env, v, "Absage des Kunden übernommen");
+    await vApi(env, null, `/vorgang/${encodeURIComponent(vid)}/absage`, "POST", {});
     if (ref) await anfrageErledigt(env, ref, "Als Absage übernommen");
     return { ok: true, meldung: "Projekt auf „Abgelehnt“ gesetzt." };
   }
@@ -573,6 +588,11 @@ async function ausfuehren(env, verbinde, body) {
     }
     const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "rechnung", ...mail });
     return { ok: true, meldung: `Rechnung ${v.rechnung.nummer} an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.`, hinweise };
+  }
+  if (art === "beleg") {
+    const nr = id.split(":").pop();
+    const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "rechnung", nr, ...mail });
+    return { ok: true, meldung: `${nr} an ${mail.an} gesendet${r.kopie ? ", Kopie in „" + r.kopie + "“" : ""}.` };
   }
   if (art === "erinnerung") {
     const r = await vApi(env, verbinde, `/vorgang/${encodeURIComponent(vid)}/senden`, "POST", { art: "rechnung", zweck: "erinnerung", stufe: Number(body.stufe) || 1, ...mail });

@@ -500,7 +500,7 @@ function heuteGeschaeft() {
     const rechnungen = PJ.liste.filter((v) => v.status === "Rechnung gestellt");
     const ueber = rechnungen.filter((v) => v.rechnung.faellig && datum(v.rechnung.faellig) < heute());
     kacheln.push(["Angebote offen", angebote.length, "", false, "", `data-pjf="Angebote"`]);
-    kacheln.push(["Rechnungen unbezahlt", rechnungen.length ? `${rechnungen.length} · ${euro(rechnungen.reduce((s, v) => s + summe(v.rechnung.positionen), 0)) || "0 €"}` : 0, "", ueber.length > 0, "", `data-pjf="Rechnung offen"`]);
+    kacheln.push(["Rechnungen unbezahlt", rechnungen.length ? `${rechnungen.length} · ${euro(rechnungen.reduce((s, v) => s + (v.offen ?? summe(v.rechnung.positionen)), 0)) || "0 €"}` : 0, "", ueber.length > 0, "", `data-pjf="Rechnung offen"`]);
     const zeile = (v, meta) => ({ v, text: `${v.angebot.nummer || ""} ${v.kunde.firma || v.kunde.name || v.titel}`.trim(), meta });
     if (angebote.length || rechnungen.length) bereiche.push(["Offene Angebote und Rechnungen", [
       ...ueber.map((v) => zeile(v, `Rechnung ${v.rechnung.nummer} überfällig seit ${de(datum(v.rechnung.faellig))}`)),
@@ -684,6 +684,7 @@ function zurueck() { if (history.state && history.state.detail) history.back(); 
 function schliesseDetail() {
   if (S.reiter === "auftraege" && S.aktuell) { S.aktuell = null; detail(); markiere(); }
   if (S.reiter === "bueros" && S.bAktuell) { S.bAktuell = null; bDetail(); }
+  if (S.reiter === "projekte" && PJ.aktuell) { pjSichern(); PJ.aktuell = null; projekte($("#inhalt")); }
 }
 window.addEventListener("popstate", schliesseDetail);
 

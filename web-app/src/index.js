@@ -171,7 +171,7 @@ async function api(request, env, url) {
   // Kunden-Link: Daten für die öffentliche Seite (nur mit Schlüssel, ohne Login)
   if (pfad.startsWith("/kunde/")) {
     const b = m === "GET" ? {} : await request.json().catch(() => ({}));
-    const d = await kundenApi(env, pfad, m, b);
+    const d = await kundenApi(env, pfad, m, b, await angemeldet(request, env));
     if (d instanceof Response) return d;
     return d ? json(d) : json({ fehler: "unbekannt" }, 404);
   }
