@@ -835,7 +835,7 @@ function bueros(el) {
     <div class="eintrag ${b.id === S.bAktuell ? "an" : ""} ${b.wv_d && b.wv_d <= heute() ? "dringend" : ""} ${b.status === "Kein Interesse / Sperre" ? "erledigt" : ""} ${BUERO_AKTIV.has(b.status) ? "projekt" : ""}" data-id="${esc(b.id)}">
       <div class="t">${esc(b.name)}</div>
       <div class="meta">${esc([b.plz, b.ortname].filter(Boolean).join(" "))}${b.km != null ? ` · ${b.km} km` : ""}</div>
-      <div class="chips">${b.leistung ? `<span class="chip blau">${esc(b.leistung)}</span>` : ""}${b.herkunft && b.herkunft.length ? `<span class="chip">${b.herkunft.length} Zuschlag</span>` : ""}
+      <div class="chips">${b.leistung ? `<span class="chip blau">${esc(b.leistung)}</span>` : ""}${bGewonnen(b).length ? `<span class="chip">${bGewonnen(b).length} Zuschlag</span>` : ""}${(b.herkunft || []).length > bGewonnen(b).length ? `<span class="chip">sucht Leute</span>` : ""}
         <span class="chip ${BUERO_AKTIV.has(b.status) ? "gruen" : ""}">${esc(b.status)}</span>${b.wv_d ? `<span class="chip ${b.wv_d <= heute() ? "rot" : ""}">WV ${de(b.wv_d)}</span>` : ""}</div>
     </div>`).join("") + (liste.length > S.grenze ? `<div class="mehr"><button class="btn" id="bmehr">Weitere anzeigen</button></div>` : "");
   // PC: rechts gleich das erste Büro zeigen statt einer leeren Fläche
@@ -874,7 +874,7 @@ function bDetail() {
       <div class="feld"><label>Wiedervorlage</label><input type="date" data-k="wiedervorlage" value="${iso(b.wv_d)}"></div></div>
     <div class="feld"><label>Notizen</label><textarea data-k="notiz">${esc(b.notiz || "")}</textarea></div>
     <div class="gespeichert" id="bgesp"></div>
-    <div class="box">${b.herkunft && b.herkunft.length ? "Nur zur Info für dich (im Gespräch und in der Mail nicht erwähnen), gewonnene Ausschreibungen:\n" + b.herkunft.map((h) => "• " + esc(`${h.titel} (${h.auftraggeber || ""}, ${FACH[h.fachgebiet] || ""})`)).join("\n") + "\n\n" : ""}${b.angeschrieben ? "Zuletzt angeschrieben am " + de(datum(b.angeschrieben)) + "\n\n" : ""}${b.quelle ? "Quelle der Adresse: " + esc(b.quelle + " " + (b.quelle_url || "")) + "\n\n" : ""}${(b.verlauf || []).length ? "Verlauf:\n" + b.verlauf.slice().reverse().map((v) => esc(v[0] + "  " + v[1])).join("\n") : ""}</div>
+    <div class="box">${bGewonnen(b).length ? "Nur zur Info für dich (im Gespräch und in der Mail nicht erwähnen), gewonnene Ausschreibungen:\n" + bGewonnen(b).map((h) => "• " + esc(`${h.titel} (${h.auftraggeber || ""}, ${FACH[h.fachgebiet] || ""})`)).join("\n") + "\n\n" : ""}${b.angeschrieben ? "Zuletzt angeschrieben am " + de(datum(b.angeschrieben)) + "\n\n" : ""}${b.quelle ? "Quelle der Adresse: " + esc(b.quelle + " " + (b.quelle_url || "")) + "\n\n" : ""}${(b.verlauf || []).length ? "Verlauf:\n" + b.verlauf.slice().reverse().map((v) => esc(v[0] + "  " + v[1])).join("\n") : ""}</div>
     <p><button class="btn klein" id="bloeschen">Büro löschen</button></p>`;
   $("#bzurueck").onclick = zurueck;
   el.querySelectorAll("[data-k]").forEach((f) => f.onchange = async () => {
@@ -1007,6 +1007,8 @@ function briefVorlagen() {
     $("#std", d).onclick = () => LEISTUNGEN.forEach((l) => { $("#vb_" + l, d).value = BRIEF_VORLAGEN[l].betreff; $("#vt_" + l, d).value = BRIEF_VORLAGEN[l].text; });
   });
 }
+// Gewonnene Aufträge ohne Stellenanzeigen (deren Kennung enthält "|job:")
+const bGewonnen = (b) => (b.herkunft || []).filter((h) => !/\|job:/.test(h.id || ""));
 function bueroNeu() {
   dialog(`<h2>Büro anlegen</h2>${BFELDER.map(([k, t]) => `<div class="feld"><label>${t}</label><input id="n_${k}"></div>`).join("")}
     <div class="knoepfe"><button class="btn haupt" id="ok">Anlegen</button><button class="btn" id="zu">Abbrechen</button></div>`, (d) => {

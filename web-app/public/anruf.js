@@ -108,7 +108,9 @@ function bAnrufDialog(liste, einzeln = false, kette = null) {
       if (i >= q.length) return ende();
       const b = q[i], n = bVersuche(b);
       const tag = typeof akqHeuteZahl === "function" ? akqHeuteZahl() : null;
-      const gewonnen = (b.herkunft || []).map((h) => h.titel).filter(Boolean);
+      const stellen = typeof akqStellenVon === "function" ? akqStellenVon(b) : [];
+      const hilfe = { BIM: "BIM-Datenarbeit", Heizlast: "Heizlastberechnungen", "Entwässerung": "Entwässerungsgesuchen" }[leistungFuer(b)] || "";
+      const gewonnen = (b.herkunft || []).filter((h) => !/\|job:/.test(h.id || "")).map((h) => h.titel).filter(Boolean);
       el.innerHTML = `<div class="shk-fort"><i style="width:${Math.round(((kette ? kette.nr - 1 : i) / (kette ? kette.von : q.length)) * 100)}%"></i></div>
         <div class="meta">Anruf ${kette ? kette.nr : i + 1} von ${kette ? kette.von : q.length}${b.km != null ? ` · ${b.km} km` : ""}${tag ? ` · heute ${tag[0]} von ${tag[1]} Kontakten` : ""}</div>
         <h2 style="margin:4px 0">${esc(b.name)}</h2>
@@ -118,10 +120,13 @@ function bAnrufDialog(liste, einzeln = false, kette = null) {
           <a class="btn haupt" style="font-size:18px" href="tel:${esc(String(b.telefon).replace(/[^\d+]/g, ""))}">📞 ${esc(b.telefon)}</a>
           ${b.web ? `<button class="btn" id="baweb">Website</button>` : ""}
         </div>
-        <details open><summary class="meta">Gesprächsleitfaden</summary><div class="box">Guten Tag, ${esc(a.name || "…")} von ${esc(a.firma || "BIM und CAD")}. Ich unterstütze Planungsbüros als Zuarbeit${{ BIM: " bei BIM-Datenarbeit", Heizlast: " bei Heizlastberechnungen", "Entwässerung": " bei Entwässerungsgesuchen" }[leistungFuer(b)] || ""}.
-Kurze Frage: Haben Sie gerade oder demnächst etwas, bei dem Sie Unterstützung brauchen?
+        <details open><summary class="meta">Gesprächsleitfaden</summary><div class="box">Guten Tag, ${esc(a.name || "…")} von ${esc(a.firma || "BIM und CAD")}. ${stellen.length ? `Ich habe gesehen, dass Sie gerade jemanden suchen: „${esc(akqBeruf(stellen[0].titel))}“. Bis die Stelle besetzt ist, kann ich Ihnen als Zuarbeit aushelfen${hilfe ? ", zum Beispiel bei " + hilfe : ""}.
+Kurze Frage: Bleibt bei Ihnen gerade etwas liegen, das ich Ihnen abnehmen kann?
+→ Personalabteilung dran: „Wer leitet bei Ihnen die Planung? Darf ich kurz mit der Person sprechen?“` : `Ich unterstütze Planungsbüros als Zuarbeit${hilfe ? " bei " + hilfe : ""}.
+Kurze Frage: Haben Sie gerade oder demnächst etwas, bei dem Sie Unterstützung brauchen?`}
 → Ja / vielleicht: „Darf ich Ihnen kurz per Mail schicken, was ich mache? An welche Adresse?“
 → Nein: bedanken, „Kein Bedarf“ wählen, keine Mail.</div></details>
+        ${stellen.length ? `<div class="b-info">Sucht gerade: ${stellen.slice(0, 3).map((t) => (/^https?:/.test(t.link || "") ? `<a href="${esc(t.link)}" target="_blank" rel="noopener">${esc(akqBeruf(t.titel))}</a>` : esc(akqBeruf(t.titel)))).join("; ")}</div>` : ""}
         ${gewonnen.length ? `<div class="b-info"><b>Nur für dich, nicht ansprechen:</b> gewonnen ${esc(gewonnen.slice(0, 2).join("; ").slice(0, 200))}</div>` : ""}
         ${bAnrufe(b).length ? `<div class="meta" style="margin:6px 0">${bAnrufe(b).slice(-3).reverse().map((v) => esc(v[0] + "  " + v[1])).join("<br>")}</div>` : ""}
         <div class="reihe"><div class="feld"><label>Ansprechpartner</label><input id="baap" value="${esc(b.ansprechpartner || "")}" placeholder="z. B. Frau Schmidt"></div>
