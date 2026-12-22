@@ -88,6 +88,8 @@ export default {
     maxGewinner: 2,
     maxProLauf: 10,
     cpv: [],
+    // Nur Bau (45) und Planung (71): sonst rutschen Fahrzeuge oder Software mit „Generalunternehmer“ im Text durch
+    nurCpv: ["45", "71"],
     auchBeschreibung: true,
     woerter: ["generalunternehm", "generalübernehm", "totalunternehm", "totalübernehm", "schlüsselfertig", "design (&|and) build"],
     nicht: [
@@ -95,7 +97,7 @@ export default {
       "lieferung", "photovoltaik", "pv-anlage", "spielplatz", "sportplatz", "projektsteuerung", "rohbau", "software",
       "elektro", "leitstelle", "fassade", "dach", "glasfaser", "breitband", "kläranlage", "windenergie",
       "\\blos \\d", "gewerk",
-      "sigeko", "cluster", "erschließung", "beratung", "fachplanung", "gutacht", "prüfstatik", "verkehrstechn",
+      "sigeko", "cluster", "erschließung", "beratung", "projektleitung", "leistungsbeschreibung", "fachplanung", "gutacht", "prüfstatik", "verkehrstechn",
     ],
     ted: 'FT ~ ("Generalunternehmer") OR FT ~ ("Generalübernehmer") OR FT ~ ("Totalunternehmer") OR FT ~ ("schlüsselfertig") OR FT ~ ("schlüsselfertige")',
   },
