@@ -171,6 +171,8 @@ async function shk(el) {
         ${b.projekte ? `<span class="chip gruen">${b.projekte} Projekt${b.projekte > 1 ? "e" : ""}</span>` : ""}${b.einwand ? `<span class="chip">${esc(b.einwand)}</span>` : ""}
         ${b.wv_d ? `<span class="chip ${b.wv_d <= heute() ? "rot" : ""}">WV ${de(b.wv_d)}</span>` : ""}</div>
     </div>`).join("") + (liste.length > S.grenze ? `<div class="mehr"><button class="btn" id="smehr">Weitere anzeigen</button></div>` : "");
+  // PC: rechts gleich den ersten Betrieb zeigen statt einer leeren Fläche
+  if (!SHK.aktuell && !schmal() && liste.length) { SHK.aktuell = liste[0].id; $("#sliste .eintrag").classList.add("an"); }
   $("#sliste").onclick = (e) => {
     const k = e.target.closest(".eintrag");
     if (k) { SHK.aktuell = k.dataset.id; detailVerlauf(); shkDetail(); document.querySelectorAll("#sliste .eintrag").forEach((x) => x.classList.toggle("an", x.dataset.id === SHK.aktuell)); }
@@ -639,7 +641,7 @@ async function shkCsv(datei) {
 
 // --- In die App einhängen (ohne app.js zu ändern) ---
 function shkBadge() {
-  const k = document.querySelector('.reiter button[data-r="shk"]');
+  const k = document.querySelector('.unterreiter button[data-r="shk"]');
   if (!k) return;
   const alt = k.querySelector(".zahl"); if (alt) alt.remove();
   const n = shkWvZahl();

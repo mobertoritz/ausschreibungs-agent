@@ -83,7 +83,7 @@ function kalender(el) {
       <button class="btn klein" id="k-google" title="Google Kalender verbinden / neu laden">${K.google && K.google.eingerichtet ? "⟳ Google" : "＋ Google Kalender"}</button>
       ${K.google && K.google.eingerichtet ? `<button class="btn klein" id="k-gplus" title="Weiteren Google Kalender hinzufügen">＋ Kalender</button>` : ""}
     </div>
-    ${ueberfaellig ? `<div class="k-hinweis">${ueberfaellig} überfällige Termine liegen in der Vergangenheit. Zieh sie einfach auf einen neuen Tag.</div>` : ""}
+    ${ueberfaellig ? `<div class="k-hinweis">${ueberfaellig} überfällige${ueberfaellig === 1 ? "r Termin liegt" : " Termine liegen"} in der Vergangenheit.${schmal() ? "" : " Zieh sie auf einen neuen Tag oder:"} <button class="btn klein" id="k-holen">Alle auf heute holen</button></div>` : ""}
     <div class="k-layout">
       <div class="k-gitter" style="--zeilen:${sichtbar / 7}">
         ${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((t) => `<div class="k-wt">${t}</div>`).join("")}
@@ -106,6 +106,13 @@ function kalender(el) {
   $("#k-zurueck").onclick = () => neuMonat(-1);
   $("#k-vor").onclick = () => neuMonat(1);
   $("#k-heute").onclick = () => { K.monat = null; K.tag = iso(h); kalender(el); };
+  if ($("#k-holen")) $("#k-holen").onclick = async (e) => {
+    e.target.disabled = true;
+    const l = termine.filter((x) => x.tag < iso(h) && x.ziehen).map((x) => [x.ziehen, x.tag]);
+    const setzen = async (liste) => { for (const [z, tag] of liste) await kSetzen(z, tag); aZahlAktualisieren(); if (S.reiter === "kalender") kalender($("#inhalt")); if (window.erinnerungenZaehlen) erinnerungenZaehlen(); };
+    try { await setzen(l.map(([z]) => [z, iso(h)])); } catch { return kalender(el); }
+    rueckgaengig(`${l.length} auf heute geholt`, () => setzen(l));
+  };
   $("#k-ics").onclick = icsExport;
   $("#k-google").onclick = async () => {
     if (K.google && K.google.eingerichtet) { toast("Lade Google Kalender …"); await kGoogleLaden(true); kalender(el);
@@ -151,10 +158,10 @@ function kNeuesTodo(tag) {
   setTimeout(() => $("#af-titel", hg).focus(), 30);
 }
 
-async function kVerschieben(z, tag) {
-  if (!z) return;
+// Einen Termin („todo:“, „wv:“ oder „bwv:“ + id) auf einen Tag setzen und speichern
+async function kSetzen(z, tag) {
   const [art, ...rest] = z.split(":"), id = rest.join(":");
-  if (art === "todo") { await aSpeichern(id, { faellig: tag }); aZahlAktualisieren(); }
+  if (art === "todo") await aSpeichern(id, { faellig: tag });
   else if (art === "wv") {
     const d = eintrag(id); if (!d) return;
     d.wiedervorlage = tag; ableiten(d);
@@ -164,6 +171,11 @@ async function kVerschieben(z, tag) {
     b.wiedervorlage = tag; bueroAbleiten(b);
     await speichere("/buero/" + encodeURIComponent(id), "PUT", { wiedervorlage: tag, verlauf_eintrag: "Wiedervorlage: " + de(datum(tag)) });
   }
+}
+async function kVerschieben(z, tag) {
+  if (!z) return;
+  await kSetzen(z, tag);
+  aZahlAktualisieren();
   toast("Verschoben auf " + de(datum(tag)));
   K.tag = tag;
   kalender($("#inhalt"));
