@@ -343,6 +343,7 @@ export function bewerteMitGewerk(n, R) {
   // Bei vielen Gewinnern (Sammelmeldung aller Gewerke) ist nicht erkennbar, wer die Heizung macht
   if (!namen.length || namen.length > (G.maxGewinner || 2)) return normal;
   if (n.gewinnerLand && !/DEU|deutschland|germany|\bDE\b/i.test(n.gewinnerLand)) return normal;
+  if (G.nurCpv && (n.cpv || []).length && !n.cpv.some((c) => G.nurCpv.some((p) => String(c).startsWith(p)))) return normal;
   const titel = String(n.titel || "");
   if (G.nicht.some((w) => rx(w).test(titel))) return normal;
   const wort = G.woerter.find((w) => rx(w).test(titel)) || (G.auchBeschreibung && G.woerter.find((w) => rx(w).test(n.beschreibung || "")));

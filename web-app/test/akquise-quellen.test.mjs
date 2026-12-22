@@ -77,6 +77,10 @@ test("Generalunternehmer: Gebäude ja, Straßenbau nein", () => {
   assert.equal(bewerteMitGewerk(zuschlag({ titel: "Neubau Grundschule", beschreibung: "schlüsselfertige Errichtung", cpv: ["45214200"] }), gu).kategorie, "Generalunternehmer mit neuem Auftrag");
   assert.ok(!bewerteMitGewerk(zuschlag({ titel: "Ersatzneubau Campus / SiGeKo", beschreibung: "Generalübernehmer" }), gu).gewerk);
   assert.ok(!bewerteMitGewerk(zuschlag({ titel: "Straßenbau", beschreibung: "Generalunternehmer" }), gu).gewerk);
+  // echte Fehltreffer vom 22.12.2026: Fahrzeug, Software, reine Steuerung
+  assert.ok(!bewerteMitGewerk(zuschlag({ titel: "Wechselladerfahrzeug", beschreibung: "als Generalunternehmerleistung", cpv: ["34144210"] }), gu).gewerk);
+  assert.ok(!bewerteMitGewerk(zuschlag({ titel: "Finanzbuchhaltungssystem", beschreibung: "Generalunternehmer", cpv: ["48440000"] }), gu).gewerk);
+  assert.ok(!bewerteMitGewerk(zuschlag({ titel: "Unterstützende Projektleitung und GU-Steuerung", beschreibung: "Generalunternehmer", cpv: ["71541000"] }), gu).gewerk);
 });
 
 test("Gleicher Allerweltstitel, andere Firma: zählt als eigener Treffer", () => {
