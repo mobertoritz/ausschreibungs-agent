@@ -59,7 +59,7 @@ async function freigaben(el) {
 }
 
 function fgKarte(s) {
-  const [art, farbe] = FG_ART[s.art] || [s.art, ""];
+  const [art, farbe] = s.deutung === "absage" ? ["Absage", ""] : FG_ART[s.art] || [s.art, ""];
   const m = s.mail;
   const offen = FG.offen === s.id;
   const sperre = (s.fehlt || []).length > 0;

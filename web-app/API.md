@@ -114,6 +114,7 @@ Google: `web-app/google/projektablage.gs` als Web-App im Konto von Mo (an die Pr
 - `GET /api/vorgang/{id}/pdf?nr=AN-…` → frühere Angebots-Fassung.
 - `GET /api/vorgang/{id}/pdf?nr=RE-…` → PDF einer stornierten Rechnung oder ihrer Stornorechnung.
 - Freigaben: Schritt `unterlagen:{anfrage_id}:{n}` (src/unterlagen.js) erinnert an fehlende Unterlagen, Aktion `nie` = nicht mehr erinnern.
+- Freigaben: `warnung` (Liste von Texten) an jedem Schritt, erkannt in src/anliegen.js. Kennung der Zusage jetzt `zusage:{vorgang_id}:{anfrage_id}`, Aktion `nie` = weder Zu- noch Absage. Absage vor dem Angebot: `zusage:{anfrage_id}` mit `heizlast_id`, Aktionen `senden` (kurz antworten und abschließen) und `absage`. Aktion `erledigt` an Anfragen = ohne Antwort abhaken.
 
 ## Abschläge, Belege, Datenschutz, GoBD, Preisregeln
 
