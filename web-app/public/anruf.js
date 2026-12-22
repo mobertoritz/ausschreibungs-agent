@@ -118,7 +118,7 @@ function bAnrufDialog(liste, einzeln = false, kette = null) {
           <a class="btn haupt" style="font-size:18px" href="tel:${esc(String(b.telefon).replace(/[^\d+]/g, ""))}">📞 ${esc(b.telefon)}</a>
           ${b.web ? `<button class="btn" id="baweb">Website</button>` : ""}
         </div>
-        <details open><summary class="meta">Gesprächsleitfaden</summary><div class="box">Guten Tag, ${esc(a.name || "…")} von ${esc(a.firma || "BIM und CAD")}. Ich unterstütze Planungsbüros als Zuarbeit${b.leistung ? " bei " + esc(b.leistung === "BIM" ? "BIM-Datenarbeit" : b.leistung === "Heizlast" ? "Heizlastberechnungen" : "Entwässerungsgesuchen") : ""}.
+        <details open><summary class="meta">Gesprächsleitfaden</summary><div class="box">Guten Tag, ${esc(a.name || "…")} von ${esc(a.firma || "BIM und CAD")}. Ich unterstütze Planungsbüros als Zuarbeit${{ BIM: " bei BIM-Datenarbeit", Heizlast: " bei Heizlastberechnungen", "Entwässerung": " bei Entwässerungsgesuchen" }[leistungFuer(b)] || ""}.
 Kurze Frage: Haben Sie gerade oder demnächst etwas, bei dem Sie Unterstützung brauchen?
 → Ja / vielleicht: „Darf ich Ihnen kurz per Mail schicken, was ich mache? An welche Adresse?“
 → Nein: bedanken, „Kein Bedarf“ wählen, keine Mail.</div></details>
