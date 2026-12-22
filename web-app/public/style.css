@@ -983,6 +983,8 @@ button.p-kpi { cursor: pointer; }
 .gi-punkt:hover { background: var(--rand); }
 .gi-karte .gi-hinweis { border-left: 3px solid var(--akzent-rand); padding-left: 8px; }
 .an-nachricht-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow-y: auto; font-size: 14px; }
+.an-dateien { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.an-dateien .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; height: auto; }
 .an-vorschlag { margin-top: 8px; }
 .an-frage { border-left: 3px solid var(--akzent-rand); padding: 4px 8px; margin: 0 0 8px; }
 .an-zuordnung .btn { margin-left: 6px; }

@@ -655,7 +655,7 @@ function detail() {
   el.innerHTML = `
     <button class="btn klein zurueck" id="zurueck">← Zurück zur Liste</button>
     <h2>${esc(d.titel)}</h2>
-    <div class="meta">${esc(d.auftraggeber || "")} ${esc(d.ort || "")}${d.land ? " · " + esc(d.land) : ""}${d.km != null ? ` · ${d.km} km von dir` : ""}</div>
+    <div class="meta">${esc(d.auftraggeber || "")} ${esc(d.ort || "")}${d.land ? " · " + esc(d.land) : ""}${d.km != null ? ` · ${d.km} km von dir` : ""}${d.kontaktTel || d.gewinnerTel ? ` · <a href="tel:${esc(String(d.kontaktTel || d.gewinnerTel).replace(/[^\d+]/g, ""))}">${esc(d.kontaktTel || d.gewinnerTel)}</a>` : ""}</div>
     <div class="meta">${esc(FACH[d.fachgebiet] || "")} · ${esc(d.art || "")}${d.kategorie ? " · " + esc(d.kategorie) : ""}${d.punkte != null && d.punkte !== "" ? ` · ${d.punkte} Punkte` : ""}</div>
     <div class="meta">${d.frist_d ? `<b style="color:${d.fristbald ? "var(--rot)" : "inherit"}">Frist ${de(d.frist_d)} (${tageText(d.frist_d)})</b>` : d.frist ? "Frist " + esc(d.frist) : "Frist: keine Angabe"}
       ${d.gewinner ? " · Gewinner: " + esc(d.gewinner) : ""} · ${esc(d.quelle || "")} · gefunden ${de(datum(d.gefunden))}</div>

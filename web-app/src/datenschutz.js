@@ -10,6 +10,8 @@
 import { NutzerFehler } from "./fehler.js";
 
 export const FRIST_JAHRE = 3;
+// Heizlast-Projekte hatten keine Notiz-Spalte: ohne sie scheitert das Sperren (Vermerk „DSGVO gesperrt“)
+export const DSGVO_SPALTEN = ["ALTER TABLE heizlast_projekte ADD COLUMN notiz TEXT DEFAULT ''"];
 const jetzt = () => new Date().toISOString();
 const js = (t, e) => { try { const v = JSON.parse(t || ""); return v == null ? e : v; } catch (x) { return e; } };
 
@@ -27,23 +29,29 @@ async function gibtTabelle(env, t) {
   return !!(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").bind(t).first());
 }
 
+// Wurde schon irgendeine Rechnung gestellt? Auch Abschläge, Schlussrechnung und Storniertes muss Mo aufbewahren.
+const hatRechnung = (text) => { const re = js(text, {}); return !!re.festgeschrieben || (re.frueher || []).length > 0 || (re.abschlaege || []).length > 0; };
+
+// Gibt es unter den passenden Aufträgen einen mit Rechnung? Bei einem Datenbank-Fehler lieber abbrechen als löschen.
+async function auftragMitRechnung(env, wo, ...werte) {
+  try {
+    return (await env.DB.prepare(`SELECT rechnung FROM vorgaenge WHERE ${wo}`).bind(...werte).all()).results.some((v) => hatRechnung(v.rechnung));
+  } catch (e) {
+    if (/no such table: vorgaenge/i.test(e.message)) return false;
+    throw e;
+  }
+}
+
 // Was ist mit einem Treffer erlaubt? löschen | sperren
 async function behandlung(env, t, r) {
   if (t === "buchungen") return { aktion: "sperren", grund: "Buchungen 10 Jahre aufbewahren (§ 147 AO)" };
-  if (t === "vorgaenge") {
-    const re = js(r.rechnung, {});
-    if (re.festgeschrieben || (re.frueher || []).length || (re.abschlaege || []).length) return { aktion: "sperren", grund: "Rechnung 10 Jahre aufbewahren (§ 14b UStG)" };
-  }
-  if (t === "heizlast_projekte" && r.vorgang_id) {
-    const v = await env.DB.prepare("SELECT rechnung FROM vorgaenge WHERE id=?").bind(r.vorgang_id).first().catch(() => null);
-    const re = v ? js(v.rechnung, {}) : {};
-    if (re.festgeschrieben || (re.frueher || []).length) return { aktion: "sperren", grund: "gehört zu einem Auftrag mit Rechnung" };
-  }
-  if (t === "anfragen") {
-    const v = await env.DB.prepare("SELECT rechnung FROM vorgaenge WHERE anfrage_id=? AND anfrage_id<>''").bind(r.id).first().catch(() => null);
-    const re = v ? js(v.rechnung, {}) : {};
-    if (re.festgeschrieben || (re.frueher || []).length) return { aktion: "sperren", grund: "gehört zu einem Auftrag mit Rechnung" };
-  }
+  if (t === "vorgaenge" && hatRechnung(r.rechnung)) return { aktion: "sperren", grund: "Rechnung 10 Jahre aufbewahren (§ 14b UStG)" };
+  // Ein Heizlast-Projekt hängt direkt oder über dieselbe Anfrage am Auftrag (wie in verknuepfung.js)
+  const mitRechnung = t === "heizlast_projekte"
+    ? await auftragMitRechnung(env, "(id=? AND id<>'') OR (anfrage_id=? AND anfrage_id<>'')", r.vorgang_id || "", r.anfrage_id || "")
+    : t === "anfragen" && await auftragMitRechnung(env, `anfrage_id=? OR id IN (SELECT vorgang_id FROM heizlast_projekte
+        WHERE vorgang_id<>'' AND (anfrage_id=? OR id=?))`, r.id, r.id, r.projekt_id || "");
+  if (mitRechnung) return { aktion: "sperren", grund: "gehört zu einem Auftrag mit Rechnung" };
   return { aktion: "loeschen", grund: "" };
 }
 
@@ -101,6 +109,9 @@ async function protokoll(env, eintrag) {
 async function loeschenEins(env, t, id, hinweise) {
   const del = async (sql, ...a) => { try { await env.DB.prepare(sql).bind(...a).run(); } catch (e) { /* Tabelle fehlt */ } };
   if (t === "anfragen") {
+    // Dateien, die nur zu dieser Anfrage gehören (Postfach bimundcad.de), samt Inhalt löschen
+    await del("DELETE FROM heizlast_teile WHERE datei_id IN (SELECT datei_id FROM agent_anhaenge WHERE anfrage_id=? AND datei_id<>'' AND COALESCE(projekt_id,'')='')", id);
+    await del("DELETE FROM ablage_dateien WHERE projekt_id=?", "anfrage:" + id);
     await del("DELETE FROM agent_anhaenge WHERE anfrage_id=?", id);
     await del("DELETE FROM anfragen WHERE id=?", id);
   } else if (t === "heizlast_projekte") {

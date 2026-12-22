@@ -53,7 +53,7 @@ async function daten(env) {
     q(`SELECT v.*, b.status AS zahlung, b.bezahlt_am FROM vorgaenge v LEFT JOIN buchungen b ON b.id = v.buchung_id
        WHERE COALESCE(v.notiz,'') NOT LIKE '%DSGVO gesperrt%' ORDER BY v.geaendert DESC`),
     q(`SELECT id, name, kunde, adresse, status, anfrage_id, vorgang_id, kunde_mail, angelegt, geaendert, json_extract(daten,'$.agent') AS agent
-       FROM heizlast_projekte ORDER BY geaendert DESC`),
+       FROM heizlast_projekte WHERE COALESCE(notiz,'') NOT LIKE '%DSGVO gesperrt%' ORDER BY geaendert DESC`),
     q(`SELECT id, quelle, postfach, eingang, von_mail, von_name, betreff, status, projekt_id, pruefung, anhaenge, gesendet_am, entwurf_betreff
        FROM anfragen WHERE status<>'Aussortiert' AND COALESCE(notiz,'') NOT LIKE '%DSGVO gesperrt%' ORDER BY eingang DESC`),
     q("SELECT id, name, ansprechpartner, mail, telefon, ort, status, wiedervorlage FROM bueros WHERE COALESCE(notiz,'') NOT LIKE '%DSGVO gesperrt%'"),
@@ -62,7 +62,7 @@ async function daten(env) {
     q("SELECT id, titel, projekt, faellig, bezug FROM aufgaben WHERE erledigt=0 ORDER BY CASE WHEN faellig='' THEN '9' ELSE faellig END"),
     q("SELECT id, anfrage_id FROM vorgaenge WHERE COALESCE(notiz,'') LIKE '%DSGVO gesperrt%'"),
   ]);
-  // Heizlast-Projekte haben kein eigenes Sperr-Kennzeichen: sie folgen dem gesperrten Projekt
+  // Heizlast-Projekte folgen außerdem dem gesperrten Projekt, auch wenn sie selbst nicht gesperrt sind
   const gesperrt = new Set(zu.flatMap((x) => [x.id, x.anfrage_id]).filter(Boolean));
   const vorgaenge = v.map((r) => ({ ...r, kunde: js(r.kunde, {}), angebot: js(r.angebot, {}), rechnung: js(r.rechnung, {}), drive: js(r.drive, {}), verlauf: js(r.verlauf, []) }));
   for (const x of vorgaenge) if (x.status === "Rechnung gestellt" && x.zahlung === "bezahlt") x.status = "Bezahlt";

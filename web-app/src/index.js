@@ -23,7 +23,7 @@ import { wochenberichtSenden, wochenberichtFaellig } from "./wochenbericht.js";
 import { bezahlteHeizlastAbschliessen } from "./verknuepfung.js";
 import { E_RECHNUNG_SCHEMA, eRechnungApi } from "./e-rechnung.js";
 import { BELEG_SCHEMA, belegeApi } from "./belege.js";
-import { datenschutzApi } from "./datenschutz.js";
+import { DSGVO_SPALTEN, datenschutzApi } from "./datenschutz.js";
 import { gobdApi } from "./gobd.js";
 import { IFC_SCHEMA, ifcApi } from "./ifc.js";
 import { grundinfosApi } from "./grundinfos.js";
@@ -146,7 +146,7 @@ async function schema(env) {
   for (const sql of ["ALTER TABLE buchungen ADD COLUMN aufteilung TEXT DEFAULT ''",
     "ALTER TABLE anfragen ADD COLUMN freigabe_code TEXT DEFAULT ''",
     "ALTER TABLE bueros ADD COLUMN bereich TEXT DEFAULT ''",
-    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'", ...AGENT_SPALTEN, ...ABLAUF_SPALTEN]) {
+    "ALTER TABLE anfragen ADD COLUMN postfach TEXT DEFAULT 'heizlast'", ...AGENT_SPALTEN, ...ABLAUF_SPALTEN, ...DSGVO_SPALTEN]) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* schon vorhanden */ }
   }
   schemaFertig = true;
@@ -396,7 +396,7 @@ async function bearbeite(env, id, body) {
 async function eigenerAuftrag(env, t) {
   const id = "eigen|" + crypto.randomUUID().slice(0, 12);
   const daten = { ...t, id, fachgebiet: t.fachgebiet || "eigen", gefunden: new Date().toISOString().slice(0, 10),
-    art: "Eigener Auftrag", quelle: "selbst eingetragen" };
+    art: "Eigener Auftrag", quelle: String(t.quelle || "").trim().slice(0, 60) || "selbst eingetragen" };
   await env.DB.batch([
     env.DB.prepare("INSERT INTO treffer (id, daten, gefunden, eigen) VALUES (?,?,?,1)").bind(id, JSON.stringify(daten), daten.gefunden),
     env.DB.prepare("INSERT INTO bearbeitung (id, status, gelesen) VALUES (?, 'Interessant', 1)").bind(id),

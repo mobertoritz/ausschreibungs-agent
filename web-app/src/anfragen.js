@@ -11,7 +11,7 @@ import { Imap, smtpSenden, baueMail } from "./post.js";
 import { zerlegeMail, textStueck } from "./mime.js";
 import { formularFelder } from "./kundendaten.js";
 import { ruecklaeufer, mailZuordnung } from "./zuordnung.js";
-import { agentAktiv, anhaengeVormerken, linksVormerken, agentNachEingang, mailIdMerken } from "./agent.js";
+import { agentAktiv, anhaengeVormerken, linksVormerken, agentNachEingang, mailIdMerken, anhaengeLaden, anfrageDateien, anfrageDateienLoeschen } from "./agent.js";
 
 export const KI_MODELL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const ABHOLEN_PRO_LAUF = 3;      // Mails pro Durchlauf (kostenloser Tarif: wenig Rechenzeit)
@@ -257,6 +257,8 @@ export async function postAbholen(env, verbinde, { ki = true, postfach: k = "hei
           await anhaengeVormerken(env, { anfrage_id: a.id, projekt_id: pid || "", postfach: k, uidvalidity, uid, teile: m.teile });
           await linksVormerken(env, { anfrage_id: a.id, projekt_id: pid || "", text: mail.text });
         }
+        // bimundcad.de: kein Heizlast-Projekt, die Anhänge hängen an der Anfrage selbst
+        if (k === "bim" && a.status === "Neu") await anhaengeVormerken(env, { anfrage_id: a.id, projekt_id: "", postfach: k, uidvalidity, uid, teile: m.teile });
         neu.push(a);
         if (a.status === "Aussortiert" && /mailer-daemon|postmaster@/i.test(mail.von.mail)) await ruecklaeufer(env, mail, p.benutzer).catch((e) => console.log("Rückläufer:", e.message));
       }
@@ -862,9 +864,15 @@ export async function anfragenApi(env, verbinde, pfad, m, body) {
   if ((r = pfad.match(/^\/anfrage\/([^/]+)\/pruefen$/)) && m === "POST") return await anfragePruefen(env, decodeURIComponent(r[1]), { erzwingen: true });
   if ((r = pfad.match(/^\/anfrage\/([^/]+)\/freigabe$/)) && m === "POST") return await freigabeMailSenden(env, verbinde, decodeURIComponent(r[1]));
   if ((r = pfad.match(/^\/anfrage\/([^/]+)\/senden$/)) && m === "POST") return await anfrageSenden(env, verbinde, decodeURIComponent(r[1]), body || {});
+  if ((r = pfad.match(/^\/anfrage\/([^/]+)\/dateien$/))) {
+    // POST lädt ein Stück aus dem Postfach. Der Browser ruft so lange auf, bis alles da ist
+    const id = decodeURIComponent(r[1]);
+    const l = m === "POST" ? await anhaengeLaden(env, verbinde, 1, { anfrage: id }) : {};
+    if (m === "GET" || m === "POST") return { dateien: await anfrageDateien(env, id), fehler: l.fehler || "", stuecke: l.stuecke || 0 };
+  }
   if ((r = pfad.match(/^\/anfrage\/([^/]+)$/))) {
     const id = decodeURIComponent(r[1]);
-    if (m === "DELETE") { await env.DB.prepare("DELETE FROM anfragen WHERE id=?").bind(id).run(); return { ok: true }; }
+    if (m === "DELETE") { await anfrageDateienLoeschen(env, id); await env.DB.prepare("DELETE FROM anfragen WHERE id=?").bind(id).run(); return { ok: true }; }
     if (m === "PUT") {
       const f = FELDER.filter((k) => body && k in body);
       const sets = f.map((k) => `${k}=?`);

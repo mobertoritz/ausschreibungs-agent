@@ -198,6 +198,51 @@ function anSchliessen() {
 }
 window.addEventListener("popstate", anSchliessen);
 
+// Anhänge der Mail: antippen zum Öffnen. Was noch im Postfach liegt, wird dabei geladen
+const AN_ANSEHEN = /^(?:application\/pdf|image\/(?:png|jpeg|webp|gif))$/;
+const anGroesse = (b) => (b >= 1e6 ? (b / 1e6).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1000)) + " KB");
+async function anDateienZeigen(a) {
+  const box = $("#an-dateien");
+  let r;
+  try { r = await api("/anfrage/" + encodeURIComponent(a.id) + "/dateien"); } catch (e) { return; }   // Namen stehen schon da
+  if (!box || !box.isConnected || !r.dateien.length) return;
+  const zeichne = () => {
+    box.innerHTML = r.dateien.map((d, i) => d.status === "fertig" || d.ladbar
+      ? `<button class="btn klein" data-datei="${i}">📎 ${esc(d.name)} <span class="meta">${d.groesse ? anGroesse(d.groesse) : ""}</span></button>`
+      : `<span class="meta">📎 ${esc(d.name)}${d.fehler ? ` (${esc(d.fehler)}, liegt im Postfach)` : ""}</span>`).join(" ");
+    box.querySelectorAll("[data-datei]").forEach((b) => b.onclick = () => oeffne(+b.dataset.datei));
+  };
+  const oeffne = async (i) => {
+    const knopf = box.querySelector(`[data-datei="${i}"]`), text = knopf.innerHTML, ansehen = AN_ANSEHEN.test(r.dateien[i].typ);
+    const fenster = ansehen ? window.open("", "_blank") : null;   // sofort öffnen, sonst blockt der Browser das Fenster
+    box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    try {
+      for (let n = 0; r.dateien[i].status !== "fertig"; n++) {
+        knopf.textContent = `Lade aus dem Postfach … ${n ? n + 1 : ""}`;
+        const neu = await api("/anfrage/" + encodeURIComponent(a.id) + "/dateien", "POST", {});
+        r.dateien = neu.dateien;
+        if (neu.fehler) throw new Error(neu.fehler);
+        if (r.dateien[i].status !== "fertig" && (!r.dateien[i].ladbar || !neu.stuecke || n > 300)) throw new Error(r.dateien[i].fehler || "Die Datei ist im Postfach nicht zu finden.");
+      }
+      const d = r.dateien[i];
+      let b64 = "";
+      for (let t = 0; t < d.teile; t++) b64 += (await api(`/heizlast/datei/${encodeURIComponent(d.datei_id)}/${t}`)).daten;
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      // Nur PDF und Bilder im Browser zeigen, alles andere herunterladen
+      const url = URL.createObjectURL(new Blob([bytes], { type: ansehen ? d.typ : "application/octet-stream" }));
+      if (fenster) fenster.location = url;
+      else { const l = document.createElement("a"); l.href = url; l.download = d.name; l.click(); }
+      setTimeout(() => URL.revokeObjectURL(url), 6e5);
+    } catch (e) {
+      if (fenster) fenster.close();
+      toast("Datei konnte nicht geladen werden: " + e.message, 5000);
+    }
+    knopf.innerHTML = text;
+    if (box.isConnected) zeichne();
+  };
+  zeichne();
+}
+
 function anDetail() {
   const el = $("#an-detail");
   if (!el) return;
@@ -230,7 +275,7 @@ function anDetail() {
       ${pr.zusammenfassung ? `<div>${esc(pr.zusammenfassung)}</div>` : ""}
     </div>
     ${a.fehler ? (/kam nicht an/.test(a.fehler) ? `<div class="an-block an-ampel rot"><b>⚠ ${esc(a.fehler)}</b></div>` : `<div class="an-fehler">⚠ ${esc(a.fehler)}</div>`) : ""}
-    ${a.text ? `<div class="an-block an-nachricht"><h3>Nachricht${a.anhaenge.length ? ` <span class="meta">📎 ${a.anhaenge.map(esc).join(", ")}</span>` : ""}</h3><div class="an-nachricht-text">${esc(anNeuerText(a.text))}</div></div>` : ""}
+    ${a.text ? `<div class="an-block an-nachricht"><h3>Nachricht</h3><div class="an-nachricht-text">${esc(anNeuerText(a.text))}</div>${a.anhaenge.length ? `<div class="an-dateien" id="an-dateien"><span class="meta">📎 ${a.anhaenge.map(esc).join(", ")}</span></div>` : ""}</div>` : ""}
     ${(() => {
       const l = AN.liste.filter((b) => b.id !== a.id && b.status !== "Aussortiert" && ((a.projekt_id && b.projekt_id === a.projekt_id) || (a.von_mail && b.von_mail === a.von_mail && (!a.projekt_id || !b.projekt_id))));
       return l.length ? `<details class="an-block"><summary>Weitere Mails mit diesem Kunden (${l.length})</summary>${l.slice(0, 20).map((b) =>
@@ -309,6 +354,7 @@ function anDetail() {
   };
   el.querySelectorAll("[data-an-mail]").forEach((x) => x.onclick = () => { anEntwurfSichern(); AN.aktuell = x.dataset.anMail; anDetail(); anMarkiere(); el.scrollTop = 0; });
   anZuordnungZeigen(a);
+  if (a.anhaenge.length && a.quelle === "mail") anDateienZeigen(a);
   const neuLaden = async () => { await anEntwurfSichern(); await anfragenLaden(); anfragen($("#inhalt")); };
   const setze = async (status, eintrag) => {
     await speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { status, verlauf_eintrag: eintrag || "Status: " + status });
@@ -500,7 +546,7 @@ function anEinrichtenHilfe(k) {
   dialog(`<h2>Postfach ${AN_SEITE[k]} verbinden (einmalig, ca. 5 Minuten)</h2>
     <ol>
       <li>Im Cloudflare-Dashboard <b>Workers &amp; Pages → auftragsmanager → Settings → Variables and Secrets</b> öffnen.</li>
-      <li><b>Add</b> → Typ <b>Secret</b>, Name <code>${v}BENUTZER</code>, Wert: <code>info@${AN_SEITE[k]}</code>.</li>
+      <li><b>Add</b> → Typ <b>Secret</b>, Name <code>${v}BENUTZER</code>, Wert: die Mail-Adresse des Postfachs, zum Beispiel <code>info@${AN_SEITE[k]}</code>.</li>
       <li>Nochmal <b>Add</b> → Typ <b>Secret</b>, Name <code>${v}PASSWORT</code>, Wert: das Passwort dieses Postfachs (aus Bitwarden). <b>Deploy</b> klicken.</li>
       <li>Hier auf „Postfächer jetzt prüfen“ tippen. Danach holt die App regelmäßig selbst neue Mails.</li>
     </ol>
