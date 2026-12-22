@@ -95,7 +95,7 @@ export default {
       "lieferung", "photovoltaik", "pv-anlage", "spielplatz", "sportplatz", "projektsteuerung", "rohbau", "software",
       "elektro", "leitstelle", "fassade", "dach", "glasfaser", "breitband", "kläranlage", "windenergie",
       "\\blos \\d", "gewerk",
-      "sigeko", "erschließung", "beratung", "fachplanung", "gutacht", "prüfstatik", "verkehrstechn",
+      "sigeko", "cluster", "erschließung", "beratung", "fachplanung", "gutacht", "prüfstatik", "verkehrstechn",
     ],
     ted: 'FT ~ ("Generalunternehmer") OR FT ~ ("Generalübernehmer") OR FT ~ ("Totalunternehmer") OR FT ~ ("schlüsselfertig") OR FT ~ ("schlüsselfertige")',
   },
