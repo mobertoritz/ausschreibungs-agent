@@ -384,7 +384,7 @@ async function alles(env) {
 async function bearbeite(env, id, body) {
   const felder = Object.fromEntries(Object.entries(body || {}).filter(([k]) => BEARB_FELDER.includes(k)));
   const alt = await env.DB.prepare("SELECT verlauf FROM bearbeitung WHERE id=?").bind(id).first();
-  if (!alt) await env.DB.prepare("INSERT INTO bearbeitung (id) VALUES (?)").bind(id).run();
+  if (!alt) await env.DB.prepare("INSERT OR IGNORE INTO bearbeitung (id) VALUES (?)").bind(id).run();
   if (body && body.verlauf_eintrag) {
     const v = JSON.parse((alt && alt.verlauf) || "[]");
     v.push([zeitDE(), String(body.verlauf_eintrag).slice(0, 300)]);
