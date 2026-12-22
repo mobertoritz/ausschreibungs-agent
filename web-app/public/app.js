@@ -824,6 +824,7 @@ function bueros(el) {
   const liste = gefilterteBueros();
   el.innerHTML = `<div class="knoepfe">
       <button class="btn" id="bneu">＋ Büro</button>
+      <button class="btn" id="bosm">Planungsbüros in der Nähe laden</button>
       <label class="btn">CSV importieren<input type="file" id="bcsv" accept=".csv,text/csv" hidden></label>
       <button class="btn" id="bvorlagen">Briefvorlagen</button>
       <button class="btn" id="bserie">Briefe für diese Liste</button>
@@ -845,6 +846,7 @@ function bueros(el) {
   };
   if ($("#bmehr")) $("#bmehr").onclick = () => { S.grenze += 60; bueros(el); };
   $("#bneu").onclick = bueroNeu;
+  $("#bosm").onclick = () => akqBuerosLaden();
   $("#bcsv").onchange = (e) => csvImport(e.target.files[0]);
   $("#bvorlagen").onclick = briefVorlagen;
   $("#bserie").onclick = () => briefeListe(liste);

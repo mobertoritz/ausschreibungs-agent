@@ -41,6 +41,10 @@ test("Bereich: Feld vom Agenten geht vor, sonst nach Fachgebiet; Entwässerung g
   gleich(T.akqBueroBereiche({ leistung: "Heizlast, BIM/CAD" }), ["heizlast", "bim"]);
   gleich(T.akqBueroBereiche({ herkunft: [{ fachgebiet: "heizlast" }] }), ["heizlast"]);
   gleich(T.akqBueroBereiche({}), ["bim"]);
+  gleich(T.akqBueroBereiche({ bereich: "bim", leistung: "Architektur" }), ["bim"]);
+  gleich(T.akqBueroBereiche({ bereich: "bim", leistung: "TGA-Planung" }), ["bim", "heizlast"]); // TGA braucht auch Heizlast
+  gleich(T.akqBueroBereiche({ bereich: "heizlast" }), ["heizlast"]);
+  assert.ok(T.akqBueroScore({ status: "Neu", leistung: "TGA-Planung" }).punkte > T.akqBueroScore({ status: "Neu", leistung: "Architektur" }).punkte);
   assert.equal(T.akqPasst(T.akqTrefferBereich({ fachgebiet: "eigen" }), "heizlast"), true); // unbekannt: überall sichtbar
 });
 

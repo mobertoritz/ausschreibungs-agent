@@ -99,9 +99,9 @@ const akqBereichVonFach = (f) => (f === "heizlast" ? "heizlast" : f === "bim" ||
 const akqTrefferBereich = (d) => (d.bereich === "heizlast" || d.bereich === "bim" ? d.bereich : akqBereichVonFach(d.fachgebiet));
 // Ein Büro kann zu beiden gehören (Leistung „Heizlast, BIM“). Ohne Angabe: nach dem Treffer, aus dem es stammt, sonst BIM und CAD.
 function akqBueroBereiche(b) {
-  const l = String(b.leistung || ""), r = [];
-  if (/heizlast|tga|heizung/i.test(l)) r.push("heizlast");
-  if (/bim|cad|entw(ä|ae)sser/i.test(l)) r.push("bim");
+  const l = String(b.leistung || ""), r = b.bereich === "heizlast" || b.bereich === "bim" ? [b.bereich] : [];
+  if (/heizlast|tga|heizung/i.test(l) && !r.includes("heizlast")) r.push("heizlast");
+  if (/bim|cad|entw(ä|ae)sser/i.test(l) && !r.includes("bim")) r.push("bim");
   if (!r.length) for (const x of b.herkunft || []) { const y = akqBereichVonFach(x.fachgebiet); if (y && !r.includes(y)) r.push(y); }
   return r.length ? r : ["bim"];
 }
@@ -115,6 +115,7 @@ function akqBueroScore(b, woche = new Set()) {
   if (b.status === "Antwort erhalten") plus(40, "hat geantwortet"); else if (b.status === "Gespräch") plus(30, "hat Interesse"); else if (b.status === "Kunde") plus(30, "ist schon Kunde");
   else if (/Brief geschickt/.test(b.status)) plus(8, "kennt deinen Brief");
   if ((b.herkunft || []).length) plus(12, "hat gerade einen Auftrag gewonnen oder sucht Leute");
+  if (/tga/i.test(b.leistung || "")) plus(8, "plant Haustechnik");
   if (b.km != null) plus(b.km <= 15 ? 18 : b.km <= 30 ? 12 : b.km <= 60 ? 5 : 0, b.km <= 60 ? b.km + " km" : "");
   if (b.plz && woche.has(String(b.plz).slice(0, 2))) plus(12, "im Wochen-Gebiet");
   const n = typeof bVersuche === "function" ? bVersuche(b) : 0;
@@ -314,7 +315,7 @@ async function akquise(el) {
   // Erste Schritte, solange noch nichts los ist (statt lauter Nullen)
   const schritte = [
     [!!S.heimat, "Deine Postleitzahl eintragen", "Damit Entfernungen und die Reihenfolge stimmen.", "akq-e-plz", "Einstellungen"],
-    ...(bereich === "bim" ? [[bueros.length > 0, "Planungsbüros eintragen", "Liste importieren oder unten eine neue Chance auf die Anrufliste setzen.", "akq-e-bueros", "Zu den Büros"]]
+    ...(bereich === "bim" ? [[bueros.length > 0, "Planungsbüros eintragen", "Ingenieur- und Architekturbüros in deiner Nähe übernehmen (ein Klick, kostenlos).", "akq-e-bueros", "Büros laden"]]
       : [[shkListe.length > 0, "Betriebe in deiner Nähe holen", "Heizungsbauer im Umkreis übernehmen (ein Klick, kostenlos).", "akq-e-finden", "Betriebe finden"]]),
     [akt.length > 0, "Ersten Anruf machen", "Die App gibt dir einen nach dem anderen, du trägst nur das Ergebnis ein.", "akq-e-start", "Anrufen"],
   ];
@@ -397,7 +398,7 @@ async function akquise(el) {
   an("#akq-karte", () => geheZu("karte"));
   an("#akq-planen", async () => { const t = await akqWochePlanen(); if (t) toast(t, 4000); neu(); });
   an("#akq-e-plz", () => einstellungen());
-  an("#akq-e-bueros", () => geheZu("bueros"));
+  an("#akq-e-bueros", () => akqBuerosLaden());
   an("#akq-e-finden", () => { geheZu("shk"); setTimeout(() => typeof shkQuellen === "function" && shkQuellen(), 50); });
   an("#akq-e-start", () => start());
   $(".akq-zahlenblock").ontoggle = (e) => localStorage.setItem("akqZahlen", e.target.open ? "1" : "");
@@ -411,6 +412,32 @@ async function akquise(el) {
 }
 // nach laden() sind die Treffer neue Objekte, deshalb über die Kennung holen
 async function akqGelesen(c, wert) { for (const { id } of c.alle) { const d = S.treffer.find((x) => x.id === id); if (d) await trefferAendern(d, { gelesen: wert }); } }
+
+// Planungsbüros im Umkreis aus OpenStreetMap übernehmen (Route /bueros/osm, dauert bis zu 1 Minute)
+function akqBuerosLaden() {
+  dialog(`<h2>Planungsbüros in der Nähe laden</h2>
+    <p class="hinweis">Holt Ingenieur- und Architekturbüros rund um ${S.heimat ? "deinen Standort" : "Wermelskirchen (eigene PLZ unter Einstellungen)"}. Büros für Haustechnik kommen zuerst, danach die nächsten. Nur öffentliche Firmendaten, Doppelte werden nicht neu angelegt.</p>
+    <div class="reihe"><div class="feld"><label>Umkreis (km)</label><input id="bo-km" type="number" min="5" max="300" value="50"></div>
+      <div class="feld"><label>Höchstens neue Büros</label><input id="bo-max" type="number" min="1" max="1000" value="100"></div></div>
+    <div class="knoepfe"><button class="btn haupt" id="bo-los">Büros übernehmen</button><button class="btn" id="zu">Schließen</button></div>
+    <p class="meta" id="bo-erg" role="status"></p>
+    <p class="meta">Daten © OpenStreetMap-Mitwirkende (ODbL), über den deutschen Server des FOSSGIS e. V.</p>`, (d) => {
+    const k = $("#bo-los", d), erg = $("#bo-erg", d);
+    k.onclick = async () => {
+      const zahl = (id, min, max, sonst) => Math.min(max, Math.max(min, parseInt($(id, d).value, 10) || sonst));
+      const h = S.heimat || [51.139, 7.217], max = zahl("#bo-max", 1, 1000, 100);
+      k.disabled = true; k.textContent = "Lade … (bis zu 1 Minute)"; erg.textContent = "";
+      try {
+        const r = await speichere("/bueros/osm", "POST", { lat: h[0], lon: h[1], km: zahl("#bo-km", 5, 300, 50), max });
+        if (!r.ok) throw new Error(r.fehler || "unbekannter Fehler");
+        await laden(); render();
+        erg.textContent = !r.gefunden ? "Im Umkreis nichts gefunden. Umkreis vergrößern und noch einmal versuchen."
+          : `${r.neu} neue Büros übernommen, ${r.mit_telefon} davon mit Telefon${r.tga ? `, ${r.tga} für Haustechnik` : ""}. ${r.gefunden} im Umkreis gefunden, ${r.schon_da} waren schon da.${r.neu >= max ? " Noch einmal klicken holt die nächsten." : ""}`;
+      } catch (e) { erg.textContent = "Hat nicht geklappt: " + e.message; }
+      k.disabled = false; k.textContent = "Büros übernehmen";
+    };
+  });
+}
 
 // Eigener Fund: Empfehlung, Anruf, Kleinanzeige, LinkedIn … Landet mit Wiedervorlage in der Pipeline.
 const AKQ_WOHER = ["Empfehlung", "Anruf", "Kleinanzeigen", "MyHammer", "LinkedIn", "Facebook-Gruppe", "Messe", "Alter Kunde"];
