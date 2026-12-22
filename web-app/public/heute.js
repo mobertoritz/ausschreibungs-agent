@@ -17,7 +17,7 @@ const TAG_ART = { // Beschriftung und Farbe des Schildchens
 const TAG_FG = { zusage: "zusage", bestaetigung: "zusage", anfrage: "anfrage", anfrage_angebot: "anfrage", heizlast: "heizlast", angebot: "geld", rechnung: "geld",
   erinnerung: "zahlung", nachfassen: "nachfassen", unterlagen: "nachfassen", bewertung: "rest", loeschfrist: "rest" };
 const TAG_KURZ = 7;   // so viele Zeilen ohne „weitere zeigen“
-const TAG = { alle: false };
+const TAG = { alle: false, folge: null };
 
 // Kern ohne Bildschirm (testbar). q: { h, freigaben, aufgaben, treffer, vorgaenge, heizlast, warm, bueros, ohneVorgang }
 // treffer/bueros mit frist_d, wv_d, fristbald, wvfaellig wie aus ableiten()/bueroAbleiten()
@@ -118,7 +118,8 @@ function tagHtml(kacheln) {
   let tag = "";
   return `<div class="tag">
     <section class="karte tag-liste" aria-label="Dein Tag">
-      <div class="tag-kopf"><h3>Dein Tag</h3><span class="meta">${l.length ? `${l.length} ${l.length === 1 ? "Sache" : "Sachen"}, das Wichtigste oben` : ""}</span></div>
+      <div class="tag-kopf"><h3>Dein Tag</h3><span class="meta">${l.length ? `${l.length} ${l.length === 1 ? "Sache" : "Sachen"}, das Wichtigste oben` : ""}</span>
+        ${l.length > 1 && !TAG.folge ? `<button class="btn klein" id="tag-folge-los" title="Eine Sache nach der anderen öffnen">▶ Der Reihe nach</button>` : ""}</div>
       ${zeigen.map(tagZeile).join("")}
       ${laedt ? `<div class="meta tag-laedt">Freigaben werden noch geladen …</div>` : !l.length ? `<div class="tag-leer"><b>✓ Für heute ist nichts offen.</b>
         <span class="meta">Zeit für neue Aufträge: ein paar Anrufe machen den Unterschied.</span><button class="btn haupt" data-geh="akquise">Zur Akquise</button></div>` : ""}
@@ -155,7 +156,13 @@ async function tagMorgen(x) {
 }
 function tagOeffnen(x, anrufen) {
   if (x.typ === "todo") return aBearbeiten(S.aufgaben.find((a) => a.id === x.id));
-  if (x.typ === "fg") return fgZeigen(x.id);
+  if (x.typ === "fg") {
+    fgZeigen(x.id);
+    // gleich zur richtigen Karte statt an den Anfang der Seite
+    const k = [...document.querySelectorAll(".fg-karte")].find((e) => e.dataset.id === String(x.id));
+    if (k) scrollTo(0, Math.max(0, k.getBoundingClientRect().top + scrollY - 80));
+    return;
+  }
   if (x.typ === "v") return zeigeVorgang(x.id);
   if (x.typ === "h") return heizlastOeffnen(x.id);
   if (x.typ === "t") return zeigeTreffer(x.id);
@@ -170,11 +177,53 @@ function tagOeffnen(x, anrufen) {
   zeigeBuero(x.id);
 }
 
+// „Der Reihe nach“: eine Sache nach der anderen öffnen, unten bleibt eine Leiste mit „Weiter“.
+// Ohne Bildschirm testbar: nächste noch offene Sache ab Stelle i, oder -1
+function tagNaechste(keys, i, offen) {
+  for (; i < keys.length; i++) if (offen.has(keys[i])) return i;
+  return -1;
+}
+function tagFolgeStart() { TAG.folge = { keys: tagListe().map((x) => x.key), i: 0 }; tagFolgeZeigen(); }
+function tagFolgeEnde(text) {
+  TAG.folge = null;
+  const b = $("#tag-folge"); if (b) b.remove();
+  geheZu("heute");
+  if (text) toast(text);
+}
+function tagFolgeZeigen() {
+  const f = TAG.folge; if (!f) return;
+  const l = new Map(tagListe().map((x) => [x.key, x])), i = tagNaechste(f.keys, f.i, l);
+  if (i < 0) return tagFolgeEnde(l.size ? `Einmal durch. ${l.size} ${l.size === 1 ? "Sache ist" : "Sachen sind"} noch offen.` : "Alles geschafft.");
+  f.i = i;
+  const x = l.get(f.keys[i]), todo = x.typ === "todo";
+  document.querySelectorAll(".dialog-hg").forEach((d) => d.remove());
+  // Aufgabe mit Kunde oder Projekt: dorthin springen, sonst reicht die Leiste
+  if (todo) { if (x.bezug) aBezugOeffnen(x.bezug); else geheZu("heute"); } else tagOeffnen(x, false);
+  let b = $("#tag-folge");
+  if (!b) { b = document.createElement("div"); b.id = "tag-folge"; b.className = "tag-folge"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "Der Reihe nach"); document.body.appendChild(b); }
+  b.innerHTML = `<span class="tag-folge-text"><span class="meta">${i + 1} von ${f.keys.length} · ${TAG_ART[x.art][0]}</span><b>${esc(x.titel)}${x.wer ? " · " + esc(x.wer) : ""}</b></span>
+    ${todo ? `<button class="btn klein" data-f="fertig">✓ Erledigt</button>` : ""}
+    ${todo || x.art === "wv" || ["buero", "shk"].includes(x.typ) ? `<button class="btn klein" data-f="morgen">morgen</button>` : ""}
+    <button class="btn klein haupt" data-f="weiter">Weiter</button><button class="btn klein" data-f="ende" title="Beenden" aria-label="Beenden">✕</button>`;
+  b.onclick = async (e) => {
+    const k = e.target.closest("[data-f]"); if (!k || b.dataset.laeuft) return;
+    if (k.dataset.f === "ende") return tagFolgeEnde();
+    b.dataset.laeuft = "1";
+    try {
+      if (k.dataset.f === "morgen") await tagMorgen(x);
+      if (k.dataset.f === "fertig") await aAbhaken(S.aufgaben.find((a) => a.id === x.id), b);
+      f.i = i + 1; tagFolgeZeigen();
+    } catch { /* Fehler steht schon als Hinweis da, die Sache bleibt offen */ }
+    finally { b.classList.remove("weg"); delete b.dataset.laeuft; }
+  };
+}
+
 function tagBinden() {
   const box = $(".tag"); if (!box) return;
   const l = tagListe(), woche = tagWoche();
   box.querySelectorAll("[data-geh]").forEach((b) => b.onclick = () => geheZu(b.dataset.geh));
   box.querySelectorAll("[data-woche]").forEach((b) => b.onclick = () => woche[+b.dataset.woche].los());
+  const fl = $("#tag-folge-los"); if (fl) fl.onclick = tagFolgeStart;
   const m = $("#tag-mehr"); if (m) m.onclick = () => { TAG.alle = !TAG.alle; render(); };
   box.querySelectorAll(".tag-zeile").forEach((z) => z.onclick = async (e) => {
     const b = e.target.closest("[data-was]"), x = l.find((y) => y.key === z.dataset.key);

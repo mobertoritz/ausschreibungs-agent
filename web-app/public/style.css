@@ -975,6 +975,21 @@ button.p-kpi { cursor: pointer; }
 .tag-termine button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag-termine button i { flex: none; width: 8px; height: 8px; border-radius: 3px; }
 .tag-datum { font-size: 12px; font-weight: 600; color: var(--text2); padding: 8px 6px 2px; }
+.tag-kopf #tag-folge-los { margin-left: auto; }
+.tag-folge { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 55; display: flex; align-items: center; gap: 8px; width: min(720px, calc(100vw - 20px)); padding: 10px 12px; background: var(--weiss); border: 1px solid var(--akzent-rand); border-radius: 14px; box-shadow: var(--schatten-gross); }
+.a-undo button { white-space: nowrap; }
+@media (max-width: 900px) { .a-undo { width: max-content; max-width: calc(100vw - 20px); } }
+.tag-folge-text { flex: 1; min-width: 0; }
+.tag-folge-text b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body:has(#tag-folge) #inhalt { padding-bottom: 110px; }
+body:has(#tag-folge) :is(.toast, .a-undo) { bottom: 96px; }
+@media (max-width: 900px) {
+  .tag-folge { flex-wrap: wrap; bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .tag-folge-text { flex-basis: 100%; }
+  .tag-folge .btn { min-height: 40px; } .tag-folge [data-f="weiter"] { flex: 1; justify-content: center; }
+  body:has(#tag-folge) :is(.toast, .a-undo) { bottom: calc(178px + env(safe-area-inset-bottom)); }
+  body:has(#tag-folge) .zwei > .detail { padding-bottom: 190px; }
+}
 .h-alles > summary { cursor: pointer; color: var(--text2); font-weight: 600; font-size: 14px; padding: 8px 2px; margin-bottom: 8px; }
 .h-alles > summary:hover { color: var(--akzent); }
 @media (max-width: 1100px) { .tag { grid-template-columns: minmax(0, 1fr); } }

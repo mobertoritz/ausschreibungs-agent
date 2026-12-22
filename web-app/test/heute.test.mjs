@@ -5,7 +5,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const ctx = vm.createContext({ console, Math, Date, Map, Set, String, Object });
-vm.runInContext(fs.readFileSync(new URL("../public/heute.js", import.meta.url), "utf8") + "\nglobalThis.T = { tagSammeln };", ctx);
+vm.runInContext(fs.readFileSync(new URL("../public/heute.js", import.meta.url), "utf8") + "\nglobalThis.T = { tagSammeln, tagNaechste };", ctx);
 const tag = (n) => new Date(2026, 11, 22 + n);
 const datum = (s) => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
 const liste = (q) => ctx.T.tagSammeln({ h: tag(0), datum, ...q });
@@ -54,4 +54,21 @@ test("Rückruf und Büro-Wiedervorlage zum selben Büro nur einmal", () => {
   const l = liste({ warm: [{ typ: "buero", id: "B1", name: "Büro 1", meta: "Gespräch" }], bueros: [{ id: "B1", name: "Büro 1", status: "Gespräch", wv_d: tag(0) }] });
   assert.equal(l.length, 1);
   assert.equal(l[0].art, "anruf");
+});
+
+test("Der Reihe nach: überspringt Erledigtes und hört am Ende auf", () => {
+  const { tagNaechste } = ctx.T, keys = ["a", "b", "c"];
+  assert.equal(tagNaechste(keys, 0, new Set(keys)), 0);
+  assert.equal(tagNaechste(keys, 1, new Set(["a", "c"])), 2);
+  assert.equal(tagNaechste(keys, 3, new Set(keys)), -1);
+  assert.equal(tagNaechste(keys, 0, new Set()), -1);
+});
+
+test("Nächster Schritt: nur bei Bezug ohne weitere offene Aufgabe", () => {
+  const src = fs.readFileSync(new URL("../public/aufgaben.js", import.meta.url), "utf8").match(/function aOhneNaechsten\(.*\n/)[0];
+  const f = vm.runInNewContext(src + "aOhneNaechsten");
+  const a = { id: "1", bezug: "v:9" };
+  assert.equal(f({ id: "1", bezug: "" }, []), false);
+  assert.equal(f(a, [a, { id: "2", bezug: "v:9", erledigt: 1 }]), true);
+  assert.equal(f(a, [a, { id: "2", bezug: "v:9" }]), false);
 });
