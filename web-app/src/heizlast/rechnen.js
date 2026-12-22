@@ -78,6 +78,36 @@ export function uAequivEmpirisch(k, { u, B, z = 0 }) {
 // ---------------------------------------------------------------------
 //  Hauptfunktion
 // ---------------------------------------------------------------------
+// Wandmaße "aussen" (je Projekt wählbar, Standard ist Innenmaß): Mo trägt weiter Innenmaße ein, der Code
+// rechnet sie um. Je Wandende kommt an einer Gebäudeecke die Außenwanddicke dazu, sonst die halbe Innenwand.
+// Höhe = Raumhöhe + Decke. Das Raumvolumen (Lüftung) bleibt innen. Annahmen in m, wenn nichts eingetragen ist:
+export const WANDMASSE = { dicke_aussen: 0.365, dicke_innen: 0.115, dicke_decke: 0.25 };
+const RICHTUNGEN = ["N", "NO", "O", "SO", "S", "SW", "W", "NW"];
+export function aussenmasse(r, dicke) {
+  const aw = (r.bauteile || []).filter((b) => ["AW", "KW"].includes(b.typ));
+  const n = aw.length, nr = (b) => RICHTUNGEN.indexOf(b.orientierung);
+  const bekannt = aw.every((b) => nr(b) >= 0);
+  // Wie viele Enden dieser Außenwand liegen an einer Gebäudeecke? (0 bis 2)
+  const ecken = (b) => {
+    if (!bekannt) return n > 3 ? 2 : n ? (2 * (n - 1)) / n : 0; // ohne Himmelsrichtung: Wände hängen zusammen
+    const quer = new Set(aw.map(nr).filter((x) => x !== nr(b) && Math.abs(x - nr(b)) !== 4));
+    return Math.min(2, quer.size) / aw.filter((x) => nr(x) === nr(b)).length;
+  };
+  const da = dicke.aussen, di = dicke.innen / 2;
+  const laenge = (b, l) => { const e = aw.includes(b) ? ecken(b) : 0; return l + e * da + (2 - e) * di; };
+  // Boden und Decke: Raumfläche + Streifen unter den Wänden + die vier Ecken
+  const flaeche = (A) => {
+    const l = zahl(r.laenge), b = zahl(r.breite);
+    const umfang = l && b ? 2 * (l + b) : 4 * Math.sqrt(A);
+    const lAussen = Math.min(umfang, aw.reduce((s, w) => s + (zahl(w.laenge) ?? 0) * (zahl(w.anzahl) ?? 1), 0));
+    const seiten = bekannt ? new Set(aw.map(nr)).size : Math.min(4, n);
+    const eckig = Math.min(4, aw.reduce((s, w) => s + ecken(w), 0) / 2);
+    const gemischt = Math.max(0, Math.min(4 - eckig, 2 * seiten - 2 * eckig));
+    return A + lAussen * da + (umfang - lAussen) * di + eckig * da * da + gemischt * da * di + (4 - eckig - gemischt) * di * di;
+  };
+  return { laenge, flaeche };
+}
+
 export function berechne(projekt, eigeneParameter) {
   const P = parameterMischen(eigeneParameter);
   const g = projekt.gebaeude || {};
@@ -107,6 +137,13 @@ export function berechne(projekt, eigeneParameter) {
   if (erdVerf === "jahresmittel" && thetaME == null) erdVerf = "b_faktor_ersatz";
   const nachbarModus = g.nachbar_modus || P.nachbar.modus || "fest";
   const waende_h = zahl(g.wandhoehe);
+  const aussen = g.wandmasse === "aussen";
+  const dicke = { aussen: zahl(g.dicke_aussen) ?? WANDMASSE.dicke_aussen, innen: zahl(g.dicke_innen) ?? WANDMASSE.dicke_innen, decke: zahl(g.dicke_decke) ?? WANDMASSE.dicke_decke };
+  if (aussen) {
+    const fehlt = [["dicke_aussen", "Außenwand"], ["dicke_innen", "Innenwand"], ...(waende_h == null ? [["dicke_decke", "Decke"]] : [])].filter(([k]) => zahl(g[k]) == null);
+    if (fehlt.length) hinweis("warnung", `Außenmaße: Dicke fehlt, angenommen ${fehlt.map(([k, t]) => `${t} ${String(r2(WANDMASSE[k] * 100)).replace(".", ",")} cm`).join(", ")}. Bitte unter „Gebäude und Bauteile“ eintragen.`);
+    if (Math.max(dicke.aussen, dicke.innen, dicke.decke) > 1.2) hinweis("fehler", "Außenmaße: Wand- und Deckendicken bitte in Metern eintragen (z. B. 0,365).");
+  }
 
   const raeume = (projekt.raeume || []).filter((r) => r.beheizt !== false);
   const thetaInt = (r) => zahl(r.theta_int) ?? P.innentemperatur[r.nutzung] ?? P.innentemperatur.sonstiges;
@@ -126,12 +163,14 @@ export function berechne(projekt, eigeneParameter) {
     if (zahl(r.hoehe) == null && zahl(g.raumhoehe) == null && zahl(r.volumen) == null)
       hinweis("warnung", "Raumhöhe fehlt, mit 2,50 m gerechnet.", r, { fehlt: "raumhoehe" });
     const posten = [];
+    const am = aussen ? aussenmasse(r, dicke) : null;
 
     for (const b0 of r.bauteile || []) {
       const b = { ...b0, u: uVon(b0), bezeichnung: b0.bezeichnung || katalog[b0.katalog]?.bezeichnung };
       const anz = zahl(b.anzahl) ?? 1;
-      const hw = zahl(b.hoehe) ?? zahl(r.wandhoehe) ?? waende_h ?? h;
-      const brutto = (zahl(b.flaeche) ?? (b.flaeche_wie_raum ? A : (zahl(b.laenge) ?? 0) * hw)) * anz;
+      const hw = zahl(b.hoehe) ?? zahl(r.wandhoehe) ?? waende_h ?? (am ? h + dicke.decke : h);
+      const laenge = am && zahl(b.laenge) ? am.laenge(b0, zahl(b.laenge)) : zahl(b.laenge);
+      const brutto = (zahl(b.flaeche) ?? (b.flaeche_wie_raum ? (am && A > 0 ? am.flaeche(A) : A) : (laenge ?? 0) * hw)) * anz;
       const oeff = (b.oeffnungen || []).map((o) => ({ ...o, u: uVon(o), A: (zahl(o.breite) ?? 0) * (zahl(o.hoehe) ?? 0) * (zahl(o.anzahl) ?? 1) }));
       if (!brutto) { hinweis("fehler", `${b.bezeichnung || b.typ}: Länge oder Fläche fehlt.`, r); continue; }
       for (const o of oeff) if (!(o.A > 0)) hinweis("fehler", `${o.bezeichnung || BAUTEIL_TYPEN[o.typ] || "Öffnung"}: Breite oder Höhe fehlt.`, r);
@@ -140,7 +179,7 @@ export function berechne(projekt, eigeneParameter) {
 
       // geo: nur für die Anzeige im Formblatt (Anzahl, Breite, Länge/Höhe, Brutto, Abzug), ändert nichts an der Rechnung
       const mitFlaeche = zahl(b.flaeche) != null || b.flaeche_wie_raum;
-      const geoWand = { n: anz, b: mitFlaeche ? null : zahl(b.laenge), l: mitFlaeche ? null : hw, brutto, abzug: brutto - Math.max(0, netto) };
+      const geoWand = { n: anz, b: mitFlaeche ? null : laenge, l: mitFlaeche ? null : hw, brutto, abzug: brutto - Math.max(0, netto) };
       const teile = [{ ...b, A: Math.max(0, netto), istOeffnung: false, geo: geoWand }, ...oeff.map((o) => ({
         ...b, ...o, u: o.u, u_aequiv: undefined, b_u: b.gegen === "erdreich" ? undefined : b.b_u, A: o.A, istOeffnung: true,
         geo: { n: zahl(o.anzahl) ?? 1, b: zahl(o.breite), l: zahl(o.hoehe), brutto: o.A, abzug: 0 },
@@ -215,6 +254,7 @@ export function berechne(projekt, eigeneParameter) {
     gebaeude: {
       theta_e: te, theta_m_e: thetaME, delta_u_wb: dUwb, n50, e_z: eZ, epsilon: eps, b_strich: Bstrich,
       lueftung_verfahren: lueftung, erdreich_verfahren: erdVerf, nachbar_modus: nachbarModus,
+      wandmasse: aussen ? "aussen" : "innen", dicken: aussen ? dicke : null,
       volumen: Vges, flaeche: flaecheGes, A_env: AenvGes, q_inf: qInfGes, q_v: qVGeb, theta_mittel: thetaM,
       phi_T: phiTGeb, phi_V: phiVGeb, phi_HL: phiTGeb + phiVGeb, phi_RH: phiRHGeb, phi_hu: phiRHGeb,
       phi_auslegung: phiTGeb + phiVGeb + phiRHGeb,

@@ -2,7 +2,7 @@
 // Die Sollwerte sind von Hand nachgerechnet (Rechenweg steht im Kommentar).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { berechne, uAequivBoden, pruefeErfassung } from "../src/heizlast/rechnen.js";
+import { berechne, aussenmasse, uAequivBoden, pruefeErfassung } from "../src/heizlast/rechnen.js";
 import { uPauschal, uNachDaemmung, baualterKlasse } from "../src/heizlast/parameter.js";
 
 const nah = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
@@ -196,4 +196,44 @@ test("Prüfung: gegenüberliegende Außenwände, zu lange Wand, geprüfter Raum"
   assert.match(texte(), /Norden zusammen 10 m, nach Süden nur 5 m/);
   p.raeume[0].bauteile[2].laenge = 9;
   assert.match(texte(), /Außenwand W: 9 m lang/);
+});
+
+test("Außenmaße: Eckraum von Hand nachgerechnet, Innenmaße bleiben Standard", () => {
+  const w = (orientierung, laenge) => ({ typ: "AW", u: 1, gegen: "aussen", orientierung, laenge });
+  const p = { gebaeude: { theta_e: -12, dicke_aussen: 0.4, dicke_innen: 0.2, dicke_decke: 0.3 }, raeume: [
+    { id: "a", name: "Eckraum", nutzung: "wohnen", flaeche: 20, laenge: 5, breite: 4, hoehe: 2.5,
+      bauteile: [w("S", 5), w("O", 4), { typ: "FB", u: 1, gegen: "aussen", flaeche_wie_raum: true }] }] };
+  const innen = berechne(p);
+  assert.equal(innen.gebaeude.wandmasse, "innen");
+  assert.deepEqual(innen.raeume[0].posten.map((x) => x.A), [12.5, 10, 20]);
+  p.gebaeude.wandmasse = "aussen";
+  const e = berechne(p);
+  // Süd: 5 + 0,4 (Ecke) + 0,1 (halbe Innenwand) = 5,5 m · 2,8 m = 15,4 m²; Ost: 4,5 · 2,8 = 12,6 m²; Boden: 5,5 · 4,5 = 24,75 m²
+  nah(e.raeume[0].posten[0].A, 15.4);
+  nah(e.raeume[0].posten[1].A, 12.6);
+  nah(e.raeume[0].posten[2].A, 24.75);
+  assert.equal(e.raeume[0].volumen, 50); // Lüftung weiter mit Innenmaßen
+  assert.equal(e.raeume[0].phi_V, innen.raeume[0].phi_V);
+  assert.ok(!e.hinweise.some((h) => /Dicke fehlt/.test(h.text)));
+});
+
+test("Außenmaße: Lage im Haus, fehlende Himmelsrichtung, fehlende Dicken, feste Höhe", () => {
+  const d = { aussen: 0.4, innen: 0.2 };
+  const r = (...o) => ({ laenge: 5, breite: 4, bauteile: o.map((x) => ({ typ: "AW", orientierung: x, laenge: ["N", "S"].includes(x) ? 5 : 4 })) });
+  const boden = (x) => aussenmasse(x, d).flaeche(20);
+  nah(boden(r()), 5.2 * 4.2); // innen liegend
+  nah(boden(r("S")), 5.2 * 4.5); // eine Außenwand
+  nah(boden(r("N", "S")), 5.2 * 4.8); // durchgehender Raum
+  nah(boden(r("N", "S", "O")), 5.5 * 4.8); // Giebel
+  nah(boden(r("N", "O", "S", "W")), 5.8 * 4.8); // freistehend
+  const ohne = r("S", "O"); ohne.bauteile.forEach((b) => { b.orientierung = "unbekannt"; });
+  nah(aussenmasse(ohne, d).laenge(ohne.bauteile[0], 5), 5.5);
+  nah(boden(ohne), 5.5 * 4.5);
+  const p = einRaum();
+  p.gebaeude.wandmasse = "aussen";
+  delete p.raeume[0].bauteile[0].hoehe;
+  p.gebaeude.wandhoehe = 2.8;
+  const e = berechne(p);
+  assert.ok(e.hinweise.some((h) => /Dicke fehlt.*36,5 cm/.test(h.text)));
+  assert.equal(e.raeume[0].posten[0].geo.l, 2.8); // eingetragene Geschosshöhe gilt, Decke kommt nicht noch einmal dazu
 });

@@ -376,7 +376,7 @@ export function excelBlaetter(p, e, hf = null) {
   const rb = [
     [fett("Randbedingung"), fett("Wert")],
     ["Norm-Außentemperatur θ_e °C", g.theta_e], ["Jahresmittel θ_m,e °C", g.theta_m_e ?? ""],
-    ["Wärmebrückenzuschlag ΔU_WB W/m²K", g.delta_u_wb], ["n50 1/h", g.n50], ["Höhenkorrektur ε", g.epsilon ?? ""], ["Erdreich", g.erdreich_verfahren], ["Beheizte Nachbarn", g.nachbar_modus], ["B' Bodenplatte m", g.b_strich ?? ""],
+    ["Wärmebrückenzuschlag ΔU_WB W/m²K", g.delta_u_wb], ["n50 1/h", g.n50], ["Höhenkorrektur ε", g.epsilon ?? ""], ["Erdreich", g.erdreich_verfahren], ["Beheizte Nachbarn", g.nachbar_modus], ["Wandmaße", g.wandmasse === "aussen" ? "Außenmaße (Beiblatt 1)" : "Innenmaße"], ["B' Bodenplatte m", g.b_strich ?? ""],
     ["Mittlere Innentemperatur °C", F(g.theta_mittel)],
     ["Baujahr", (p.daten.gebaeude || {}).baujahr || ""],
     [], [fett("Bauteilkatalog"), fett("U W/m²K")],

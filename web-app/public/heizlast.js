@@ -634,6 +634,10 @@ function hlGebaeude() {
       <label>Bodenplatte Fläche m² ${inp("bodenplatte.flaeche", g.bodenplatte.flaeche, "für Erdreich")}</label>
       <label>Bodenplatte Umfang m ${inp("bodenplatte.umfang", g.bodenplatte.umfang, "für Erdreich")}</label>
       <label>Wandhöhe (Geschosshöhe) m ${inp("wandhoehe", g.wandhoehe, "leer = Raumhöhe")}</label>
+      <label>Wandmaße ${sel("wandmasse", [["", "Innenmaße (Standard)"], ["aussen", "Außenmaße (Beiblatt 1)"]], g.wandmasse)}</label>
+      ${g.wandmasse === "aussen" ? `<label>Dicke Außenwand m ${inp("dicke_aussen", g.dicke_aussen, "0,365")}</label>
+      <label>Dicke Innenwand m ${inp("dicke_innen", g.dicke_innen, "0,115")}</label>
+      <label>Dicke Decke m ${inp("dicke_decke", g.dicke_decke, "0,25")}</label>` : ""}
       <label>Abschirmung e ${inp("e", g.e, hlF(P.luft.e, 2))}</label>
       <label>Windabschirmung ${sel("abschirmung", [["moderat", "moderat (Standard)"], ["keine", "keine (freie Lage)"], ["gut", "gut (Stadtzentrum)"]], g.abschirmung)}</label>
       <label>Höhenkorrektur ε ${inp("epsilon", g.epsilon, hlF(P.luft.epsilon ?? 1, 1))}</label>
@@ -642,6 +646,7 @@ function hlGebaeude() {
       <label class="hl-haken"><input type="checkbox" data-g="grundwasser_hoch" ${g.grundwasser_hoch ? "checked" : ""}> Grundwasser weniger als 3 m unter Bodenplatte</label>
       <label>Aufheizleistung W/m² (getrennt) ${inp("aufheiz_w_m2", g.aufheiz_w_m2, "0 = keine")}</label>
     </div>
+    ${g.wandmasse === "aussen" ? `<p class="meta">Außenmaße: In der Raumliste weiter Innenmaße eintragen. Die App rechnet Wanddicken und Decke selbst dazu. Das Raumvolumen bleibt innen.</p>` : ""}
     <h4>Bauteilkatalog <span class="meta">U-Werte gelten für alle Bauteile mit diesem Kürzel</span></h4>
     <table class="hl-tab"><tr><th>Kürzel</th><th>Bezeichnung</th><th>U W/m²K</th><th></th></tr>
     ${Object.entries(g.katalog).map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td><input data-g="katalog.${k}.bezeichnung" value="${esc(v.bezeichnung || "")}"></td>
@@ -655,6 +660,7 @@ function hlGebaeude() {
     const v = i.type === "checkbox" ? i.checked : i.dataset.num ? hlZahl(i.value.replace(",", ".")) : i.value;
     hlSetze(g, i.dataset.g, v);
     if (i.dataset.g === "raumhoehe") hlRaeume();
+    if (i.dataset.g === "wandmasse") { hlGebaeude(); const n = $('[data-g="wandmasse"]'); if (n) n.focus(); }
     hlRechnen(); hlSpeichern();
   });
   box.querySelectorAll("[data-pauschal]").forEach((b) => b.onclick = () => hlPauschalDialog(b.dataset.pauschal));
@@ -801,6 +807,8 @@ async function hlRechnen() {
   const projekt = { gebaeude: d.gebaeude || {}, raeume: d.raeume || [] };
   if (HL.kern) {
     HL.erg = HL.kern.berechne(projekt, HL.eigene);
+    // Bei Außenmaßen zum Vergleich auch das Ergebnis mit Innenmaßen zeigen
+    if (projekt.gebaeude.wandmasse === "aussen") HL.erg.innen = HL.kern.berechne({ ...projekt, gebaeude: { ...projekt.gebaeude, wandmasse: "" } }, HL.eigene).gebaeude.phi_HL;
     HL.erg.pruefung = HL.kern.pruefeErfassung(projekt, HL.eigene);
   } else {
     await hlSpeichernJetzt();
@@ -819,6 +827,7 @@ function hlErgebnis() {
       <div><span class="meta">Summe Räume</span><b>${hlW(g.summe_raeume)} W</b><span class="meta">Transmission ${hlW(g.phi_T)} W · Lüftung ${hlW(g.phi_V)} W</span></div>
       ${g.phi_RH ? `<div><span class="meta">Auslegung mit Aufheizen</span><b>${hlW(g.phi_auslegung)} W</b><span class="meta">Aufheizleistung ${hlW(g.phi_RH)} W</span></div>` : ""}
     </div>
+    ${e.innen && !fehler ? `<div class="meta">Mit Außenmaßen gerechnet. Mit Innenmaßen wären es ${hlW(e.innen)} W (Außenmaße: ${g.phi_HL >= e.innen ? "+" : "−"}${hlF(Math.abs(g.phi_HL / e.innen - 1) * 100, 1)} %).</div>` : ""}
     ${HL.p.daten.ki ? `<div class="meta">Erfasst: ${esc(HL.p.daten.ki.modell || "")} · ${esc(new Date(HL.p.daten.ki.zeit).toLocaleString("de-DE"))}${HL.p.daten.ki.massstab ? " · Maßstab " + esc(HL.p.daten.ki.massstab) : ""}${HL.p.daten.ki.kosten != null ? " · Kosten " + hlEuroCent(HL.p.daten.ki.kosten) : ""}</div>` : ""}`;
 }
 function hlHinweise() {
@@ -891,6 +900,7 @@ function hlSchnellVerbinden(box) {
 function hlAbweichungen() {
   const g = HL.p.daten.gebaeude || {}, P = hlWerte(), l = [];
   if (g.waermebruecke && g.waermebruecke !== P.waermebruecke_vorgabe) l.push(`Wärmebrückenzuschlag ${hlF(P.waermebruecke[g.waermebruecke])} W/m²K ist an (Standard: ${hlF(P.waermebruecke[P.waermebruecke_vorgabe])}).`);
+  if (g.wandmasse === "aussen") l.push("Wände, Böden und Decken werden mit Außenmaßen gerechnet (Standard: Innenmaße).");
   if (g.nachbar_modus && g.nachbar_modus !== P.nachbar.modus) l.push("Beheizte Nachbarn werden nicht als gleich warm gerechnet.");
   if (g.erdreich_verfahren && g.erdreich_verfahren !== P.erdreich.verfahren) l.push("Erdreich wird nicht mit dem üblichen Verfahren gerechnet.");
   return l;
@@ -1010,7 +1020,8 @@ async function hlBericht() {
     <table><tr><td>Norm-Außentemperatur θ_e</td><td class="z">${hlF(g.theta_e, 1)} °C</td><td>Jahresmittel θ_m,e</td><td class="z">${g.theta_m_e == null ? "–" : hlF(g.theta_m_e, 1) + " °C"}</td></tr>
     <tr><td>Wärmebrückenzuschlag ΔU_WB</td><td class="z">${hlF(g.delta_u_wb)} W/(m²K)</td><td>Luftdichtheit n50</td><td class="z">${hlF(g.n50)} 1/h</td></tr>
     <tr><td>Abschirmung e / Höhenkorrektur ε</td><td class="z">${e.raeume[0] ? hlF(e.raeume[0].e, 2) : "–"} / ${hlF(g.epsilon, 1)}</td><td>Erdreich / Nachbarn</td><td class="z">${g.erdreich_verfahren === "jahresmittel" ? "θ_m,e-Verfahren" : "Faktor b"} / ${{ jahresmittel: "Jahresmittel", gleich: "ΔT = 0", fest: "feste Temp." }[g.nachbar_modus] || ""}</td></tr>
-    <tr><td>Baujahr</td><td class="z">${esc(gd.baujahr || "–")}</td><td>Innenvolumen beheizt</td><td class="z">${hlF(g.volumen, 1)} m³</td></tr></table>
+    <tr><td>Baujahr</td><td class="z">${esc(gd.baujahr || "–")}</td><td>Innenvolumen beheizt</td><td class="z">${hlF(g.volumen, 1)} m³</td></tr>
+    <tr><td>Wandmaße</td><td class="z">${g.wandmasse === "aussen" ? "Außenmaße" : "Innenmaße"}</td><td></td><td></td></tr></table>
     ${kat ? `<h3>Bauteile</h3><table><tr><th>Kürzel</th><th>Bauteil</th><th class="z">U W/(m²K)</th></tr>${kat}</table>` : ""}
     <h2>Raumweise Berechnung</h2>${details}
     <h2>Hinweise</h2><p class="klein">Grundlage: vom Auftraggeber übergebene Pläne${p.daten.ki && p.daten.ki.dateien && p.daten.ki.dateien.length ? " (" + esc(p.daten.ki.dateien.join(", ")) + ")" : ""}. Raumgeometrie KI-gestützt aus den Plänen übernommen und vom Bearbeiter geprüft. Rechnung durch festes Programm (Standardverfahren). U-Werte ohne Angabe von Aufbauten als Pauschalwerte nach Baualter. Die Berechnung gilt nur für die genannten Randbedingungen.</p>

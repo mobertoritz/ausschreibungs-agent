@@ -97,6 +97,7 @@ So liest du deutsche Bauzeichnungen:
 - Länge und Breite eines Raums nimmst du aus den Innenmaßketten. Fehlen sie, lies sie aus Außenmaßketten minus Wanddicken ab und setze quelle/unsicher entsprechend. Nur wenn gar keine Maße lesbar sind, schätze über den Maßstab und schreibe "geschaetzt".
 - Kontrolle: Gedruckte Fläche und Länge × Breite passen bei rechteckigen Räumen zusammen. Passen sie nicht, lies die Maße (vor allem hochgestellte Ziffern) noch einmal. Bleibt der Widerspruch, übernimm beide Werte wie gedruckt und beschreibe ihn im Feld unsicher.
 - Ein Fenster ohne Beschriftung trotzdem aufnehmen: breite und hoehe null, unsicher "ohne Maß".
+- Die Länge jeder Außenwand ist das Innenmaß im Raum (nicht die Außenmaßkette mit Wanddicken).
 - Himmelsrichtung der Außenwände nur über einen Nordpfeil bestimmen. Ohne Nordpfeil: "unbekannt".
 - Außenwand = Wand, die an Außenluft grenzt. Wand zu Treppenhaus, Garage, Nachbarhaus oder Nachbarwohnung ist KEINE Außenwand, sondern ein Nachbar.
 - Für jeden Raum: Nachbarn mit Art und ungefährer gemeinsamer Wandlänge, besonders Bad/Dusche (wärmer) und unbeheizte Räume.

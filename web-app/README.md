@@ -104,6 +104,9 @@ Gerechnet wird **nicht von der KI**, sondern von festem Code (`src/heizlast/rech
 
 Ohne Schlüssel geht alles andere trotzdem: Räume von Hand anlegen oder mit „Beispiel laden“ ein erfundenes Haus ausprobieren.
 
+### Innenmaße oder Außenmaße
+Standard sind Innenmaße. Unter **Gebäude und Bauteile → Wandmaße** lässt sich ein Projekt auf Außenmaße umstellen, wie es das Beiblatt 1 der Norm vorsieht. In der Raumliste stehen weiter Innenmaße, die App rechnet Wanddicken und Decke dazu und zeigt beide Ergebnisse im Vergleich. Ohne eingetragene Dicken nimmt sie 36,5 cm Außenwand, 11,5 cm Innenwand und 25 cm Decke an und weist darauf hin.
+
 ### Rechenwerte
 Unter **⋯ → Rechenwerte** stehen alle Zahlen, mit denen gerechnet wird (Innentemperaturen, Wärmebrückenzuschlag, Mindestluftwechsel, Faktoren fürs Erdreich usw.). Die Startwerte stammen aus öffentlichen Quellen. Bitte einmal gegen die eigene Norm prüfen, abweichende Werte eintragen und unten „geprüft“ ausfüllen. Diese Werte liegen nur in der App-Datenbank, nicht im (öffentlichen) Repository. Solange das Feld leer ist, steht im Bericht ein Hinweis.
 
