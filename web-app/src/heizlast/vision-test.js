@@ -14,7 +14,7 @@ export function bewerten(erf, wahrheit) {
     if (!r) { z.details.push(`${w.name}: fehlt`); continue; }
     z.raeume_gefunden++;
     if (nah(r.flaeche_plan, w.flaeche, 0.05)) z.flaeche_ok++; else z.details.push(`${w.name}: Fläche ${r.flaeche_plan} statt ${w.flaeche}`);
-    const lb = [r.laenge, r.breite].sort(), sl = [w.laenge, w.breite].sort();
+    const lb = [r.laenge, r.breite].sort((a, b) => a - b), sl = [w.laenge, w.breite].sort((a, b) => a - b);
     if (nah(lb[0], sl[0], 0.02) && nah(lb[1], sl[1], 0.02)) z.masse_ok++; else z.details.push(`${w.name}: Maße ${r.laenge}×${r.breite} statt ${w.laenge}×${w.breite}`);
     if (nah(r.hoehe, wahrheit.raumhoehe, 0.01)) z.hoehe_ok++;
     const richt = (r.aussenwaende || []).map((a) => a.richtung);

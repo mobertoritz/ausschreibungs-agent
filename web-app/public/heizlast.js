@@ -64,6 +64,9 @@ function hlMischen(a, b) {
   }
   return a;
 }
+// Werte, mit denen wirklich gerechnet wird: Startwerte plus Mos eigene Rechenwerte
+function hlWerte() { return hlMischen(structuredClone(HL.stamm.standard), HL.eigene || {}); }
+const hlEuroCent = (dollar) => (dollar == null ? "" : dollar < 0.01 ? "unter 1 US-Cent" : `etwa ${Math.round(dollar * 100)} US-Cent`);
 function hlParameterGeprueft() { return !!(HL.eigene && HL.eigene._geprueft); }
 
 function hlNeu() {
@@ -134,6 +137,7 @@ function hlProjektAnsicht(el) {
   $("#hl-mehr").onclick = (e) => kleinesMenue(e.currentTarget, [
     ["Rechenwerte (Parameter)", "", hlParameterDialog],
     ["🔗 Kunden-Link (Unterlagen hochladen)", "", () => kundenLinkZeigen("heizlast", HL.p.id)],
+    ...(HL.p.daten.raeume_vorher ? [[`↩ Raumliste von vor dem Auslesen (${HL.p.daten.raeume_vorher.raeume.length} Räume)`, "", hlRaeumeZurueck]] : []),
     ["Als geliefert markieren (ohne Mail)", "", () => hlGeliefert("")],
     ["Projekt löschen", "", hlLoeschen],
   ]);
@@ -424,16 +428,43 @@ async function hlPlanZeigen(id) {
     HL.plaene[id] = URL.createObjectURL(new Blob([bytes], { type: d.typ }));
   }
   const a = $("#hl-ansicht"); if (!a || HL.aktivPlan !== id) return;
+  if (d.typ === "application/pdf" && matchMedia("(pointer: coarse)").matches) return hlPdfSeiten(a, id, d);
   a.innerHTML = d.typ === "application/pdf"
     ? `<iframe src="${HL.plaene[id]}#view=FitH" title="Plan"></iframe>`
     : `<div class="hl-bild"><img src="${HL.plaene[id]}" alt="Plan"></div><div class="meta">Zum Vergrößern ins Bild klicken.</div>`;
   const img = $(".hl-bild img", a); if (img) img.onclick = () => img.classList.toggle("gross");
 }
 
+// Handy und Tablet zeigen PDFs nicht im Rahmen an: Seiten als Bilder zeichnen (Antippen vergrößert)
+async function hlPdfSeiten(a, id, d) {
+  a.innerHTML = `<p class="laden">Lade Plan …</p>`;
+  const link = `<a class="btn klein" href="${HL.plaene[id]}" target="_blank" rel="noopener">PDF öffnen</a>`;
+  try {
+    const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+    const doc = await pdfjs.getDocument({ data: await (await fetch(HL.plaene[id])).arrayBuffer() }).promise;
+    if (HL.aktivPlan !== id || !a.isConnected) return;
+    a.innerHTML = `<div class="hl-bild" id="hl-pdf-seiten"></div><div class="meta" style="padding:6px 8px">Zum Vergrößern antippen. ${link}${doc.numPages > 8 ? ` Gezeigt werden 8 von ${doc.numPages} Seiten.` : ""}</div>`;
+    const box = $("#hl-pdf-seiten", a);
+    for (let n = 1; n <= Math.min(doc.numPages, 8); n++) {
+      const seite = await doc.getPage(n), v0 = seite.getViewport({ scale: 1 });
+      const v = seite.getViewport({ scale: 2200 / Math.max(v0.width, v0.height) });
+      const c = document.createElement("canvas"); c.width = Math.round(v.width); c.height = Math.round(v.height);
+      c.setAttribute("role", "img"); c.setAttribute("aria-label", `${d.name}, Seite ${n}`);
+      await seite.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
+      c.onclick = () => c.classList.toggle("gross");
+      if (!box.isConnected) return;
+      box.appendChild(c);
+    }
+  } catch (e) {
+    if (a.isConnected) a.innerHTML = `<div class="hl-leer">Der Plan kann hier nicht angezeigt werden.<br><br>${link}</div>`;
+  }
+}
+
 async function hlHochladen(dateien) {
   for (const f0 of dateien) {
     let f = f0;
-    if (f.type.startsWith("image/") && f.size > 4.5 * 1024 * 1024) f = await hlBildVerkleinern(f);
+    if (f.type.startsWith("image/") && f.size > HL_FOTO_MAX) f = await hlBildVerkleinern(f);
     if (f.size > 15 * 1024 * 1024) { toast(`${f.name}: zu groß (max. 15 MB).`, 5000); continue; }
     toast(`Lade ${f.name} hoch …`, 60000);
     const b64 = await new Promise((ok, fehler) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = fehler; r.readAsDataURL(f); });
@@ -448,7 +479,7 @@ async function hlHochladen(dateien) {
   // Agent-Projekt: fehlte nur der Grundriss, ist es jetzt bereit
   if (HL.p.daten.agent) { try { await speichere("/agent/projekt/" + encodeURIComponent(HL.p.id) + "/plan", "POST", {}); hlAgentBox(); } catch (e) { /* egal */ } }
 }
-// Fotos über 4,5 MB auf max. 4000 px verkleinern (Claude nimmt Bilder bis 5 MB)
+// Fotos über 3,6 MB auf max. 4000 px verkleinern (Claude nimmt Bilder bis 5 MB)
 async function hlBildVerkleinern(f) {
   const bmp = await createImageBitmap(f);
   const s = Math.min(1, 4000 / Math.max(bmp.width, bmp.height));
@@ -467,26 +498,40 @@ async function hlKi() {
   const frei = HL.kiInfo.art === "frei";
   dialog(`<h2>Grundriss mit ${esc(HL.modell)} auslesen</h2>
     <p>Die KI liest Räume, Raumstempel, Maße, Fenster und Nachbarräume aus ${p.dateien.length === 1 ? "dem Plan" : `den ${p.dateien.length} Plänen`}. Gerechnet wird danach vom festen Programm. ${frei ? "Kostenloses Modell (Test): kostet nichts, verbraucht aber Tageskontingent und ist ungenauer als Claude. Bitte alles prüfen." : "Kosten: etwa 10–40 Cent je Durchlauf."}</p>
-    ${p.daten.raeume.length ? `<p class="hl-warn">Die aktuelle Raumliste (${p.daten.raeume.length} Räume) wird dabei ersetzt.</p>` : ""}
+    ${p.daten.raeume.length ? `<p class="hl-warn">Die aktuelle Raumliste (${p.daten.raeume.length} Räume) wird dabei ersetzt. Zurückholen geht über ⋯.</p>` : ""}
     <div class="feld"><label>Hinweis an die KI (optional)</label><textarea id="ki-hinweis" placeholder="z. B. Keller unbeheizt, Treppenhaus gehört zur Wohnung, Seite 2 ist das OG"></textarea></div>
     <div class="knoepfe"><button class="btn haupt" id="ki-los">Auslesen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
-    $("#ki-los", hg).onclick = async () => {
-      const hinweis = $("#ki-hinweis", hg).value;
+    $("#ki-hinweis", hg).value = HL.kiHinweis || "";
+    const los = async () => {
+      const feld = $("#ki-hinweis", hg); if (feld) HL.kiHinweis = feld.value; // beim zweiten Versuch gilt der alte Hinweis
       hg.innerHTML = `<div class="dialog"><h2>${esc(HL.modell)} liest den Plan …</h2><p class="laden" id="ki-stand">${frei ? "Pläne werden vorbereitet …" : "Das dauert meist 1 bis 3 Minuten. Fenster offen lassen."}</p></div>`;
       try {
         await hlSpeichernJetzt();
-        const bilder = frei ? await hlPlanBilder((t) => { const x = $("#ki-stand", hg); if (x) x.textContent = t; }) : [];
-        HL.p = await api(`/heizlast/${encodeURIComponent(p.id)}/erfassen`, "POST", { hinweis, bilder });
-        hg.remove(); toast("Fertig. Bitte alle orange markierten Werte prüfen.", 5000); inhalt();
-      } catch (e) { hg.remove(); toast("KI-Auslesen fehlgeschlagen: " + e.message, 8000); }
+        const stand = (t) => { const x = $("#ki-stand", hg); if (x) x.textContent = t; };
+        const zuGross = p.dateien.filter((d) => d.typ.startsWith("image/") && d.groesse > HL_FOTO_MAX);
+        const bilder = frei ? await hlPlanBilder(stand) : zuGross.length ? await hlPlanBilder(stand, zuGross, 4000) : [];
+        HL.p = await api(`/heizlast/${encodeURIComponent(p.id)}/erfassen`, "POST", { hinweis: HL.kiHinweis, bilder });
+        const k = HL.p.daten.ki || {}; HL.kiHinweis = "";
+        hg.remove(); inhalt();
+        toast(`${HL.p.daten.raeume.length} Räume gelesen${k.kosten != null ? " (" + hlEuroCent(k.kosten) + ")" : ""}. Bitte die orangen Werte prüfen.`, 5000);
+      } catch (e) {
+        hg.innerHTML = `<div class="dialog"><h2>Auslesen hat nicht geklappt</h2><div class="hl-warn">${esc(e.message)}</div>
+          <p class="meta">Deine bisherigen Räume sind unverändert.</p>
+          <div class="knoepfe"><button class="btn haupt" id="ki-nochmal">Noch einmal versuchen</button><button class="btn" id="ki-zu">Schließen</button></div></div>`;
+        $("#ki-nochmal", hg).onclick = los;
+        $("#ki-zu", hg).onclick = () => hg.remove();
+      }
     };
+    $("#ki-los", hg).onclick = los;
   });
 }
 // Für das kostenlose Modell: alle Pläne als JPG-Bilder (PDF-Seiten über pdf.js, Fotos verkleinert)
+// oder, für Claude, nur die zu großen Fotos (z. B. aus Mails) verkleinert.
 const HL_BILD_MAX = 2000;
-async function hlPlanBilder(stand) {
+const HL_FOTO_MAX = 3.6 * 1024 * 1024; // als Base64 knapp unter 5 MB
+async function hlPlanBilder(stand, dateien = HL.p.dateien, maxPx = HL_BILD_MAX) {
   const bilder = [];
-  for (const d of HL.p.dateien) {
+  for (const d of dateien) {
     stand(`Bereite ${d.name} vor …`);
     let b64 = "";
     for (let i = 0; i < d.teile; i++) b64 += (await api(`/heizlast/datei/${encodeURIComponent(d.id)}/${i}`)).daten;
@@ -507,7 +552,7 @@ async function hlPlanBilder(stand) {
       }
     } else {
       const bmp = await createImageBitmap(new Blob([bytes], { type: d.typ }));
-      const f = Math.min(1, HL_BILD_MAX / Math.max(bmp.width, bmp.height));
+      const f = Math.min(1, maxPx / Math.max(bmp.width, bmp.height));
       const c = document.createElement("canvas"); c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f);
       const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(bmp, 0, 0, c.width, c.height);
       bilder.push({ name: d.name, typ: "image/jpeg", daten: c.toDataURL("image/jpeg", 0.85).split(",")[1] });
@@ -527,15 +572,17 @@ async function hlKiWahl() {
     ${radio("claude", "Claude", k.claude_bereit ? "Beste Qualität, etwa 10–40 Cent je Plan." : "Claude-Schlüssel fehlt noch.")}
     ${radio("frei", "Kostenloses Modell (Test)", "Läuft über Cloudflare Workers AI, verbraucht Tageskontingent (10.000 Neuronen, geteilt mit der Anfragen-Prüfung). Ungenauer: alles prüfen.")}
     <div class="feld"><label>Kostenloses Modell</label><select id="ki-mf">${Object.entries(modelle).map(([id, n]) => `<option value="${esc(id)}" ${id === k.modell_frei ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
-    <div class="meta">Probelauf: Das gewählte kostenlose Modell liest einen erfundenen Musterplan (7 Räume, 10 Fenster/Türen) mit bekannter Lösung. <a href="/heizlast-test/testplan-eg.png" target="_blank">Musterplan ansehen</a></div>
+    <div class="meta">Probelauf: Die oben gewählte Bilderkennung liest einen erfundenen Musterplan (7 Räume, 10 Fenster/Türen) mit bekannter Lösung.${k.claude_bereit ? " Mit Claude kostet das ein paar Cent." : ""} <a href="/heizlast-test/testplan-eg.png" target="_blank">Musterplan ansehen</a></div>
     <div id="ki-test-erg"></div>
     <div class="knoepfe"><button class="btn haupt" id="ki-ok">Speichern</button><button class="btn" id="ki-test">Probelauf mit Musterplan</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
     $("#ki-test", hg).onclick = async (ev) => {
       const box = $("#ki-test-erg", hg); ev.target.disabled = true;
+      const q = (hg.querySelector("input[name=kiq]:checked") || {}).value;
+      const mitClaude = q === "claude" || (q === "auto" && k.claude_bereit);
       box.innerHTML = `<p class="laden">Modell liest den Musterplan, meist 20–90 Sekunden …</p>`;
       try {
-        const r = await api("/heizlast/ki/test", "POST", { modell: $("#ki-mf", hg).value });
-        box.innerHTML = `<div class="karte" style="margin:8px 0"><b>${esc(r.name)}: ${r.gesamt} % richtig</b> <span class="meta">(${r.sekunden} s)</span><div class="meta">${esc(r.kurz)}</div>${r.details.length ? `<details><summary class="meta">Fehler (${r.details.length})</summary>${r.details.map((d) => `<div class="meta">${esc(d)}</div>`).join("")}</details>` : ""}</div>`;
+        const r = await api("/heizlast/ki/test", "POST", { modell: $("#ki-mf", hg).value, quelle: mitClaude ? "claude" : "frei" });
+        box.innerHTML = `<div class="karte" style="margin:8px 0"><b>${esc(r.name)}: ${r.gesamt} % richtig</b> <span class="meta">(${r.sekunden} s${r.kosten ? ", " + hlEuroCent(r.kosten) : ""})</span><div class="meta">${esc(r.kurz)}</div>${r.details.length ? `<details><summary class="meta">Fehler (${r.details.length})</summary>${r.details.map((d) => `<div class="meta">${esc(d)}</div>`).join("")}</details>` : ""}</div>`;
       } catch (x) { box.innerHTML = `<div class="hl-warn">Probelauf fehlgeschlagen: ${esc(x.message)}</div>`; }
       ev.target.disabled = false;
     };
@@ -546,6 +593,14 @@ async function hlKiWahl() {
       hg.remove(); toast(`Bilderkennung: ${r.name}`); inhalt();
     };
   });
+}
+
+// Raumliste von vor dem letzten Auslesen zurückholen (nochmal drücken tauscht wieder)
+function hlRaeumeZurueck() {
+  const d = HL.p.daten, v = d.raeume_vorher;
+  d.raeume_vorher = { zeit: new Date().toISOString(), raeume: d.raeume };
+  d.raeume = v.raeume;
+  hlRaeume(); hlRechnen(); hlSpeichern(); toast("Vorherige Raumliste ist wieder da.");
 }
 
 async function hlBeispiel() {
@@ -562,7 +617,7 @@ function hlGebaeude() {
   const g = HL.p.daten.gebaeude = HL.p.daten.gebaeude || {};
   g.katalog = g.katalog || structuredClone(HL.stamm.katalog);
   g.bodenplatte = g.bodenplatte || {};
-  const P = HL.stamm.standard;
+  const P = hlWerte();
   const sel = (pfad, opts, wert) => `<select data-g="${pfad}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(wert ?? "") ? "selected" : ""}>${t}</option>`).join("")}</select>`;
   const inp = (pfad, wert, ph = "", num = true) => `<input data-g="${pfad}" ${num ? 'data-num="1" inputmode="decimal"' : ""} value="${esc(num ? hlKomma(wert) : wert ?? "")}" placeholder="${esc(ph)}">`;
   $("#hl-geb-inhalt").innerHTML = `
@@ -579,6 +634,10 @@ function hlGebaeude() {
       <label>Bodenplatte Fläche m² ${inp("bodenplatte.flaeche", g.bodenplatte.flaeche, "für Erdreich")}</label>
       <label>Bodenplatte Umfang m ${inp("bodenplatte.umfang", g.bodenplatte.umfang, "für Erdreich")}</label>
       <label>Wandhöhe (Geschosshöhe) m ${inp("wandhoehe", g.wandhoehe, "leer = Raumhöhe")}</label>
+      <label>Wandmaße ${sel("wandmasse", [["", "Innenmaße (Standard)"], ["aussen", "Außenmaße (Beiblatt 1)"]], g.wandmasse)}</label>
+      ${g.wandmasse === "aussen" ? `<label>Dicke Außenwand m ${inp("dicke_aussen", g.dicke_aussen, "0,365")}</label>
+      <label>Dicke Innenwand m ${inp("dicke_innen", g.dicke_innen, "0,115")}</label>
+      <label>Dicke Decke m ${inp("dicke_decke", g.dicke_decke, "0,25")}</label>` : ""}
       <label>Abschirmung e ${inp("e", g.e, hlF(P.luft.e, 2))}</label>
       <label>Windabschirmung ${sel("abschirmung", [["moderat", "moderat (Standard)"], ["keine", "keine (freie Lage)"], ["gut", "gut (Stadtzentrum)"]], g.abschirmung)}</label>
       <label>Höhenkorrektur ε ${inp("epsilon", g.epsilon, hlF(P.luft.epsilon ?? 1, 1))}</label>
@@ -587,6 +646,7 @@ function hlGebaeude() {
       <label class="hl-haken"><input type="checkbox" data-g="grundwasser_hoch" ${g.grundwasser_hoch ? "checked" : ""}> Grundwasser weniger als 3 m unter Bodenplatte</label>
       <label>Aufheizleistung W/m² (getrennt) ${inp("aufheiz_w_m2", g.aufheiz_w_m2, "0 = keine")}</label>
     </div>
+    ${g.wandmasse === "aussen" ? `<p class="meta">Außenmaße: In der Raumliste weiter Innenmaße eintragen. Die App rechnet Wanddicken und Decke selbst dazu. Das Raumvolumen bleibt innen.</p>` : ""}
     <h4>Bauteilkatalog <span class="meta">U-Werte gelten für alle Bauteile mit diesem Kürzel</span></h4>
     <table class="hl-tab"><tr><th>Kürzel</th><th>Bezeichnung</th><th>U W/m²K</th><th></th></tr>
     ${Object.entries(g.katalog).map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td><input data-g="katalog.${k}.bezeichnung" value="${esc(v.bezeichnung || "")}"></td>
@@ -600,6 +660,7 @@ function hlGebaeude() {
     const v = i.type === "checkbox" ? i.checked : i.dataset.num ? hlZahl(i.value.replace(",", ".")) : i.value;
     hlSetze(g, i.dataset.g, v);
     if (i.dataset.g === "raumhoehe") hlRaeume();
+    if (i.dataset.g === "wandmasse") { hlGebaeude(); const n = $('[data-g="wandmasse"]'); if (n) n.focus(); }
     hlRechnen(); hlSpeichern();
   });
   box.querySelectorAll("[data-pauschal]").forEach((b) => b.onclick = () => hlPauschalDialog(b.dataset.pauschal));
@@ -634,9 +695,11 @@ function hlRaeume() {
   const p = HL.p, d = p.daten, S2 = HL.stamm, g = d.gebaeude || {};
   const kat = Object.keys(g.katalog || {});
   const nutz = Object.entries(S2.nutzungen);
-  const ti = (r) => S2.standard.innentemperatur[r.nutzung] ?? 20;
+  const P = hlWerte();
+  const ti = (r) => P.innentemperatur[r.nutzung] ?? 20;
   const offen = HL.offen = HL.offen || {};
   const u = (x) => (x.unsicher ? ` unsicher" title="${esc(typeof x.unsicher === "string" ? x.unsicher : "unsicher erkannt")}` : "");
+  const stimmt = (x, pfad) => (x.unsicher ? `<button class="btn klein hl-stimmt" data-stimmt="${pfad}" title="${esc(`${typeof x.unsicher === "string" ? x.unsicher : "Unsicher erkannt"}. Antippen, wenn der Wert stimmt`)}">✓ stimmt</button>` : "");
   const feld = (pfad, wert, ph = "", cls = "", num = true) => `<input class="${cls}" data-p="${pfad}" ${num ? 'data-num="1" inputmode="decimal"' : ""} value="${esc(num ? hlKomma(wert) : wert ?? "")}" placeholder="${esc(ph)}">`;
   const katSel = (pfad, wert) => `<select data-p="${pfad}"><option value="">eigener U</option>${kat.map((k) => `<option ${k === wert ? "selected" : ""}>${esc(k)}</option>`).join("")}</select>`;
   const uPh = (x) => { const k = g.katalog && g.katalog[x.katalog]; return k && k.u != null ? hlF(k.u) : "U"; };
@@ -646,27 +709,27 @@ function hlRaeume() {
     const bt = (r.bauteile || []).map((b, bi) => {
       const bp = `${rp}.bauteile.${bi}`;
       const extra = b.gegen === "unbeheizt"
-        ? `<select data-p="${bp}.b_u_art" title="Art des unbeheizten Raums (b_u)"><option value="">b_u …</option>${Object.entries(S2.standard.b_u).map(([k, v]) => `<option value="${k}" ${k === b.b_u_art ? "selected" : ""}>${k.replace(/_/g, " ")} (${hlF(v)})</option>`).join("")}</select>`
+        ? `<select data-p="${bp}.b_u_art" title="Art des unbeheizten Raums (b_u)"><option value="">b_u …</option>${Object.entries(P.b_u).map(([k, v]) => `<option value="${k}" ${k === b.b_u_art ? "selected" : ""}>${k.replace(/_/g, " ")} (${hlF(v)})</option>`).join("")}</select>`
         : b.gegen === "beheizt" ? `<select data-p="${bp}.raum"><option value="">Raum …</option>${d.raeume.filter((x) => x.id !== r.id).map((x) => `<option value="${esc(x.id)}" ${x.id === b.raum ? "selected" : ""}>${esc(x.name)} (${esc(x.geschoss || "")})</option>`).join("")}</select>`
         : b.gegen === "erdreich" ? feld(`${bp}.tiefe_z`, b.tiefe_z, "Tiefe z m", "kurz")
         : b.gegen && b.gegen.startsWith("nachbar") ? feld(`${bp}.theta_a`, b.theta_a, "θ °C", "kurz") : "";
       const oe = (b.oeffnungen || []).map((o, oi) => {
         const op = `${bp}.oeffnungen.${oi}`;
         return `<tr class="hl-oeff${u(o)}"><td>↳ <select data-p="${op}.typ"><option ${o.typ === "FE" ? "selected" : ""}>FE</option><option ${o.typ === "TU" ? "selected" : ""}>TU</option></select></td>
-          <td>${feld(`${op}.bezeichnung`, o.bezeichnung, "Bezeichnung", "", false)}</td><td></td>
+          <td>${feld(`${op}.bezeichnung`, o.bezeichnung, "Bezeichnung", "", false)}${stimmt(o, op)}</td><td></td>
           <td>${katSel(`${op}.katalog`, o.katalog)} ${feld(`${op}.u`, o.u, uPh(o), "kurz")}</td>
           <td><span class="hl-paar">${feld(`${op}.breite`, o.breite, "B", "kurz")} × ${feld(`${op}.hoehe`, o.hoehe, "H", "kurz")}</span></td>
-          <td title="Anzahl">${feld(`${op}.anzahl`, o.anzahl, "1", "kurz")}</td><td></td><td><button class="btn klein" data-weg="${op}">✕</button></td></tr>`;
+          <td title="Anzahl" class="hl-stk">${feld(`${op}.anzahl`, o.anzahl, "1", "kurz")}</td><td></td><td class="hl-nw"><button class="btn klein" data-weg="${op}" title="Entfernen">✕</button></td></tr>`;
       }).join("");
       return `<tr class="${u(b).trim() ? "unsicher" : ""}" ${b.unsicher ? `title="${esc(String(b.unsicher))}"` : ""}>
         <td><select data-p="${bp}.typ" title="${esc(S2.typen[b.typ] || "")}">${Object.entries(S2.typen).filter(([k]) => HL_TYPEN_WAND.includes(k)).map(([k, t]) => `<option value="${k}" title="${esc(t)}" ${k === b.typ ? "selected" : ""}>${k}</option>`).join("")}</select></td>
-        <td>${feld(`${bp}.bezeichnung`, b.bezeichnung, "Bezeichnung", "", false)}</td>
+        <td>${feld(`${bp}.bezeichnung`, b.bezeichnung, "Bezeichnung", "", false)}${stimmt(b, bp)}</td>
         <td><div class="hl-gg"><select data-p="${bp}.gegen" data-neu="1">${Object.entries(HL_GEGEN_KURZ).map(([k, t]) => `<option value="${k}" ${k === b.gegen ? "selected" : ""}>${t}</option>`).join("")}</select>${extra}</div></td>
         <td>${katSel(`${bp}.katalog`, b.katalog)} ${feld(`${bp}.u`, b.u, uPh(b), "kurz")}</td>
         <td><span class="hl-paar">${feld(`${bp}.laenge`, b.laenge, "L", "kurz")} × ${feld(`${bp}.hoehe`, b.hoehe, hlF(r.hoehe ?? g.raumhoehe ?? 2.5), "kurz")}</span></td>
         <td>${feld(`${bp}.flaeche`, b.flaeche, b.flaeche_wie_raum ? "= Raum" : "A m²", "kurz")}</td>
         <td><select data-p="${bp}.orientierung">${RICHTUNGEN.map((x) => `<option ${x === (b.orientierung === "unbekannt" ? "" : b.orientierung || "") ? "selected" : ""}>${x}</option>`).join("")}</select></td>
-        <td class="hl-nw"><button class="btn klein" data-fe="${bp}" title="Fenster hinzufügen">+F</button><button class="btn klein" data-tu="${bp}" title="Tür hinzufügen">+T</button><button class="btn klein" data-weg="${bp}">✕</button></td></tr>${oe}`;
+        <td class="hl-nw"><button class="btn klein" data-fe="${bp}" title="Fenster hinzufügen">+F</button><button class="btn klein" data-tu="${bp}" title="Tür hinzufügen">+T</button><button class="btn klein" data-weg="${bp}" title="Entfernen">✕</button></td></tr>${oe}`;
     }).join("");
     const offenR = offen[r.id] ?? !!(r.unsicher || (r.bauteile || []).some((b) => b.unsicher || (b.oeffnungen || []).some((o) => o.unsicher)));
     return `<details class="karte hl-raum ${r.beheizt === false ? "aus" : ""} ${r.geprueft ? "ok" : ""}" data-rid="${esc(r.id)}" ${offenR ? "open" : ""}>
@@ -683,6 +746,7 @@ function hlRaeume() {
         <label title="Länge × Breite aus den Maßketten, nur zur Kontrolle">L × B m <span class="hl-paar">${feld(`${rp}.laenge`, r.laenge, "", "kurz")} × ${feld(`${rp}.breite`, r.breite, "", "kurz")}</span></label>
         <label class="hl-haken"><input type="checkbox" data-p="${rp}.beheizt" ${r.beheizt !== false ? "checked" : ""}> beheizt</label>
         <label class="hl-haken"><input type="checkbox" data-p="${rp}.geprueft" ${r.geprueft ? "checked" : ""}> von mir geprüft</label>
+        ${r.unsicher ? `<span class="hl-grund">${esc(typeof r.unsicher === "string" ? r.unsicher : "Von der KI unsicher erkannt")} ${stimmt(r, rp)}</span>` : ""}
         ${r.flaeche_plan != null ? `<span class="meta">Plan: ${hlF(r.flaeche_plan)} m²</span>` : ""}
       </div>
       <div class="hl-scroll"><table class="hl-tab hl-bt"><tr><th>Typ</th><th>Bezeichnung</th><th>grenzt an</th><th>Katalog / U</th><th>Länge × Höhe m</th><th>Fläche m² / Stk</th><th>Ri.</th><th></th></tr>${bt}</table></div>
@@ -704,6 +768,7 @@ function hlRaeume() {
       hlRechnen(); hlSpeichern();
     };
   });
+  box.querySelectorAll("[data-stimmt]").forEach((b) => b.onclick = () => { hole(b.dataset.stimmt).unsicher = null; hlRaeume(); hlRechnen(); hlSpeichern(); });
   const hole = (pfad) => { let o = d; for (const k of pfad.split(".")) o = o[k]; return o; };
   box.querySelectorAll("[data-fe],[data-tu]").forEach((b) => b.onclick = () => {
     const w = hole(b.dataset.fe || b.dataset.tu); const fe = !!b.dataset.fe;
@@ -742,6 +807,8 @@ async function hlRechnen() {
   const projekt = { gebaeude: d.gebaeude || {}, raeume: d.raeume || [] };
   if (HL.kern) {
     HL.erg = HL.kern.berechne(projekt, HL.eigene);
+    // Bei Außenmaßen zum Vergleich auch das Ergebnis mit Innenmaßen zeigen
+    if (projekt.gebaeude.wandmasse === "aussen") HL.erg.innen = HL.kern.berechne({ ...projekt, gebaeude: { ...projekt.gebaeude, wandmasse: "" } }, HL.eigene).gebaeude.phi_HL;
     HL.erg.pruefung = HL.kern.pruefeErfassung(projekt, HL.eigene);
   } else {
     await hlSpeichernJetzt();
@@ -760,18 +827,83 @@ function hlErgebnis() {
       <div><span class="meta">Summe Räume</span><b>${hlW(g.summe_raeume)} W</b><span class="meta">Transmission ${hlW(g.phi_T)} W · Lüftung ${hlW(g.phi_V)} W</span></div>
       ${g.phi_RH ? `<div><span class="meta">Auslegung mit Aufheizen</span><b>${hlW(g.phi_auslegung)} W</b><span class="meta">Aufheizleistung ${hlW(g.phi_RH)} W</span></div>` : ""}
     </div>
-    ${HL.p.daten.ki ? `<div class="meta">Erfasst: ${esc(HL.p.daten.ki.modell || "")} · ${esc(new Date(HL.p.daten.ki.zeit).toLocaleString("de-DE"))}${HL.p.daten.ki.massstab ? " · Maßstab " + esc(HL.p.daten.ki.massstab) : ""}</div>` : ""}`;
+    ${e.innen && !fehler ? `<div class="meta">Mit Außenmaßen gerechnet. Mit Innenmaßen wären es ${hlW(e.innen)} W (Außenmaße: ${g.phi_HL >= e.innen ? "+" : "−"}${hlF(Math.abs(g.phi_HL / e.innen - 1) * 100, 1)} %).</div>` : ""}
+    ${HL.p.daten.ki ? `<div class="meta">Erfasst: ${esc(HL.p.daten.ki.modell || "")} · ${esc(new Date(HL.p.daten.ki.zeit).toLocaleString("de-DE"))}${HL.p.daten.ki.massstab ? " · Maßstab " + esc(HL.p.daten.ki.massstab) : ""}${HL.p.daten.ki.kosten != null ? " · Kosten " + hlEuroCent(HL.p.daten.ki.kosten) : ""}</div>` : ""}`;
 }
 function hlHinweise() {
   const e = HL.erg, box = $("#hl-hinweise"); if (!box || !e) return;
-  const alle = [...e.hinweise, ...(e.pruefung || []), ...((HL.p.daten.ki && HL.p.daten.ki.hinweise) || []).map((t) => ({ stufe: "info", text: "KI: " + t, raum: "" }))];
+  // Fehlende U-Werte, θ_e und Raumhöhe werden oben einmal gesammelt abgefragt statt je Bauteil gemeldet
+  const kat = (HL.p.daten.gebaeude || {}).katalog || {};
+  const gesammelt = (h) => h.fehlt === "theta_e" || h.fehlt === "raumhoehe" || (h.fehlt === "u" && kat[h.katalog]);
+  const schnell = e.hinweise.filter(gesammelt);
+  const hoeheDoppelt = new Set(schnell.filter((h) => h.fehlt === "raumhoehe").map((h) => h.rid));
+  const pruefung = (e.pruefung || []).filter((h) => !(h.stufe === "info" && hoeheDoppelt.has(h.rid) && /Raumhöhe fehlt/.test(h.text)));
+  const alle = [...e.hinweise.filter((h) => !gesammelt(h)), ...pruefung, ...((HL.p.daten.ki && HL.p.daten.ki.hinweise) || []).map((t) => ({ stufe: "info", text: "KI: " + t, raum: "" }))];
   const offenRaeume = (HL.p.daten.raeume || []).filter((r) => !r.geprueft).length;
   if (!offenRaeume && (HL.p.daten.raeume || []).length && !e.hinweise.some((h) => h.stufe === "fehler") && ["Erfassung", "Prüfen"].includes(HL.p.status)) {
     HL.p.status = "Berechnet"; const sel = document.querySelector('.hl-kopf [data-feld="status"]'); if (sel) sel.value = "Berechnet"; hlSpeichern();
   }
-  box.innerHTML = `<b>Prüfliste</b> <span class="meta">${offenRaeume ? `${offenRaeume} Räume noch nicht als geprüft markiert` : "alle Räume geprüft"}</span>
+  // Wichtiges zuerst; Unsicheres je Raum zusammengefasst, damit die Liste kurz bleibt
+  const mitRaum = (h) => { const r = (HL.p.daten.raeume || []).find((x) => x.id === h.rid); return r ? `${r.geschoss ? r.geschoss + " · " : ""}${r.name}` : h.raum; };
+  const zeile = (h) => `<li class="${h.stufe}">${h.rid ? `<button class="hl-sprung" data-sprung="${esc(h.rid)}" title="Raum öffnen">${esc(mitRaum(h))}</button> ` : h.raum ? `<b>${esc(h.raum)}:</b> ` : ""}${esc(h.text)}</li>`;
+  const infos = alle.filter((h) => h.stufe === "info" && h.rid), proRaum = new Map();
+  for (const h of infos) proRaum.set(h.rid, [...(proRaum.get(h.rid) || []), h.text]);
+  const gruppe = (titel, liste, kl) => (liste.length ? `<div class="hl-pgruppe ${kl}"><b>${titel}</b> <span class="meta">${liste.length}</span><ul class="hl-hinweise">${liste.map(zeile).join("")}</ul></div>` : "");
+  const abw = hlAbweichungen();
+  box.innerHTML = `<b>Prüfliste</b> <span class="meta">${!(HL.p.daten.raeume || []).length ? "noch keine Räume" : offenRaeume ? `${offenRaeume} Räume noch nicht als geprüft markiert` : "alle Räume geprüft"}</span>
     ${hlParameterGeprueft() ? "" : `<div class="hl-warn">Rechenwerte noch nicht gegen die Norm geprüft (⋯ → Rechenwerte).</div>`}
-    <ul class="hl-hinweise">${alle.map((h) => `<li class="${h.stufe}">${h.raum ? `<b>${esc(h.raum)}:</b> ` : ""}${esc(h.text)}</li>`).join("") || `<li class="ok">Keine Auffälligkeiten.</li>`}</ul>`;
+    ${hlSchnellHtml(schnell)}
+    ${gruppe("Fehlt noch", alle.filter((h) => h.stufe === "fehler"), "fehler")}
+    ${gruppe("Passt nicht zusammen", alle.filter((h) => h.stufe === "warnung"), "warnung")}
+    ${gruppe("Von der KI unsicher gelesen", [...proRaum].map(([rid, t]) => ({ stufe: "info", rid, text: t.join(" ") })), "info")}
+    ${gruppe("Hinweise zum Plan", alle.filter((h) => h.stufe === "info" && !h.rid), "info")}
+    ${abw.length ? `<div class="hl-pgruppe info"><b>Anders als dein Standard</b><ul class="hl-hinweise">${abw.map((t) => `<li class="info">${esc(t)}</li>`).join("")}</ul></div>` : ""}
+    ${alle.length || schnell.length || !(HL.p.daten.raeume || []).length ? "" : `<ul class="hl-hinweise"><li class="ok">Keine Auffälligkeiten.</li></ul>`}`;
+  hlSchnellVerbinden(box);
+  box.querySelectorAll("[data-sprung]").forEach((b) => b.onclick = () => {
+    const det = document.querySelector(`.hl-raum[data-rid="${CSS.escape(b.dataset.sprung)}"]`); if (!det) return;
+    det.open = true; det.scrollIntoView({ behavior: "smooth", block: "start" });
+    det.classList.add("hl-blink"); setTimeout(() => det.classList.remove("hl-blink"), 1600);
+  });
+}
+// "Kurz ergänzen": die wenigen Angaben, die für viele Bauteile gleichzeitig fehlen
+function hlSchnellHtml(fehlt) {
+  if (!fehlt.length) return "";
+  const g = HL.p.daten.gebaeude, kat = g.katalog || {}, zahl = {};
+  for (const h of fehlt) if (h.fehlt === "u") zahl[h.katalog] = (zahl[h.katalog] || 0) + 1;
+  const hat = (art) => fehlt.some((h) => h.fehlt === art);
+  const feld = (pfad, text, ph, extra = "") => `<label><span>${text}</span><span class="hl-paar"><input data-schnell="${pfad}" inputmode="${pfad === "theta_e" ? "text" : "decimal"}" placeholder="${ph}">${extra}</span></label>`;
+  return `<div class="hl-schnell"><b>Kurz ergänzen</b> <span class="meta">gilt für das ganze Haus</span><div class="hl-schnell-felder">
+    ${hat("theta_e") ? feld("theta_e", "Außentemperatur θ_e °C", "z. B. -12") : ""}
+    ${hat("raumhoehe") ? feld("raumhoehe", `Raumhöhe m (${fehlt.filter((h) => h.fehlt === "raumhoehe").length} Räume)`, "z. B. 2,50") : ""}
+    ${Object.keys(zahl).length && !g.baujahr ? feld("baujahr", "Baujahr", "z. B. 1974") : ""}
+    ${Object.entries(zahl).map(([k, n]) => feld(`katalog.${k}.u`, `U-Wert ${esc(kat[k].bezeichnung || k)} (${n}×)`, "W/m²K", g.baujahr ? `<button class="btn klein" tabindex="-1" data-schnell-bj="${esc(k)}" title="Pauschalwert nach Baujahr ${esc(g.baujahr)}">nach Baujahr</button>` : "")).join("")}
+  </div></div>`;
+}
+function hlSchnellVerbinden(box) {
+  box.querySelectorAll("[data-schnell]").forEach((i) => i.onchange = () => {
+    let v = hlZahl(i.value.replace(",", ".").replace(/^\s*[−–]/, "-")); if (v == null) return;
+    // Norm-Außentemperaturen sind in Deutschland immer unter null: vergessenes Minus ergänzen und sagen
+    if (i.dataset.schnell === "theta_e" && v > 0) { v = -v; toast(`Außentemperatur als ${v} °C übernommen (Minus ergänzt).`, 5000); }
+    const g = HL.p.daten.gebaeude; hlSetze(g, i.dataset.schnell, v);
+    if (i.dataset.schnell === "raumhoehe") for (const r of HL.p.daten.raeume) if (r.unsicher === "Raumhöhe fehlt") r.unsicher = null;
+    // erst den Sprung ins nächste Feld abwarten, dann neu zeichnen und dort weitermachen
+    setTimeout(() => {
+      const weiter = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.schnell : "";
+      hlGebaeude(); hlRaeume(); hlRechnen(); hlSpeichern();
+      const n = weiter && document.querySelector(`[data-schnell="${CSS.escape(weiter)}"]`); if (n) n.focus();
+    }, 0);
+  });
+  box.querySelectorAll("[data-schnell-bj]").forEach((b) => b.onclick = () => hlPauschalDialog(b.dataset.schnellBj));
+}
+// Einstellungen im Projekt, die von Mos üblicher Rechenweise abweichen (z. B. ältere Projekte mit Wärmebrückenzuschlag)
+function hlAbweichungen() {
+  const g = HL.p.daten.gebaeude || {}, P = hlWerte(), l = [];
+  if (g.waermebruecke && g.waermebruecke !== P.waermebruecke_vorgabe) l.push(`Wärmebrückenzuschlag ${hlF(P.waermebruecke[g.waermebruecke])} W/m²K ist an (Standard: ${hlF(P.waermebruecke[P.waermebruecke_vorgabe])}).`);
+  if (g.wandmasse === "aussen") l.push("Wände, Böden und Decken werden mit Außenmaßen gerechnet (Standard: Innenmaße).");
+  if (g.nachbar_modus && g.nachbar_modus !== P.nachbar.modus) l.push("Beheizte Nachbarn werden nicht als gleich warm gerechnet.");
+  if (g.erdreich_verfahren && g.erdreich_verfahren !== P.erdreich.verfahren) l.push("Erdreich wird nicht mit dem üblichen Verfahren gerechnet.");
+  return l;
 }
 function hlErgebnisseInRaeume() {
   if (!HL.erg) return;
@@ -888,7 +1020,8 @@ async function hlBericht() {
     <table><tr><td>Norm-Außentemperatur θ_e</td><td class="z">${hlF(g.theta_e, 1)} °C</td><td>Jahresmittel θ_m,e</td><td class="z">${g.theta_m_e == null ? "–" : hlF(g.theta_m_e, 1) + " °C"}</td></tr>
     <tr><td>Wärmebrückenzuschlag ΔU_WB</td><td class="z">${hlF(g.delta_u_wb)} W/(m²K)</td><td>Luftdichtheit n50</td><td class="z">${hlF(g.n50)} 1/h</td></tr>
     <tr><td>Abschirmung e / Höhenkorrektur ε</td><td class="z">${e.raeume[0] ? hlF(e.raeume[0].e, 2) : "–"} / ${hlF(g.epsilon, 1)}</td><td>Erdreich / Nachbarn</td><td class="z">${g.erdreich_verfahren === "jahresmittel" ? "θ_m,e-Verfahren" : "Faktor b"} / ${{ jahresmittel: "Jahresmittel", gleich: "ΔT = 0", fest: "feste Temp." }[g.nachbar_modus] || ""}</td></tr>
-    <tr><td>Baujahr</td><td class="z">${esc(gd.baujahr || "–")}</td><td>Innenvolumen beheizt</td><td class="z">${hlF(g.volumen, 1)} m³</td></tr></table>
+    <tr><td>Baujahr</td><td class="z">${esc(gd.baujahr || "–")}</td><td>Innenvolumen beheizt</td><td class="z">${hlF(g.volumen, 1)} m³</td></tr>
+    <tr><td>Wandmaße</td><td class="z">${g.wandmasse === "aussen" ? "Außenmaße" : "Innenmaße"}</td><td></td><td></td></tr></table>
     ${kat ? `<h3>Bauteile</h3><table><tr><th>Kürzel</th><th>Bauteil</th><th class="z">U W/(m²K)</th></tr>${kat}</table>` : ""}
     <h2>Raumweise Berechnung</h2>${details}
     <h2>Hinweise</h2><p class="klein">Grundlage: vom Auftraggeber übergebene Pläne${p.daten.ki && p.daten.ki.dateien && p.daten.ki.dateien.length ? " (" + esc(p.daten.ki.dateien.join(", ")) + ")" : ""}. Raumgeometrie KI-gestützt aus den Plänen übernommen und vom Bearbeiter geprüft. Rechnung durch festes Programm (Standardverfahren). U-Werte ohne Angabe von Aufbauten als Pauschalwerte nach Baualter. Die Berechnung gilt nur für die genannten Randbedingungen.</p>

@@ -92,6 +92,9 @@ Der Reiter **Heizlast** macht aus Grundrissen eine raumweise Heizlastberechnung:
 1. **Plan hochladen** (PDF direkt aus dem CAD ist am besten, Fotos/Scans gehen auch).
 2. **Mit KI auslesen:** Claude liest Räume, Raumstempel, Maße, Fenster und Nachbarräume ab. Was es nicht sicher lesen kann, wird **orange** markiert.
 3. **Prüfen:** Plan links, Raumliste rechts. Werte korrigieren, Raum als „von mir geprüft“ abhaken. Die Heizlast rechnet bei jeder Änderung sofort neu.
+   - **Kurz ergänzen:** Was fürs ganze Haus fehlt (Außentemperatur, Raumhöhe, U-Werte), steht einmal oben in der Prüfliste statt bei jedem Bauteil.
+   - **Prüfliste:** sortiert nach „Fehlt noch“, „Passt nicht zusammen“ und „Von der KI unsicher gelesen“. Ein Klick springt zum Raum. Stimmt ein oranger Wert, auf **✓ stimmt** drücken.
+   - **Noch einmal ausgelesen und schlechter?** Unter **⋯** lässt sich die Raumliste von vorher zurückholen.
 4. **Bericht / PDF** und **Excel** erzeugen.
 
 Gerechnet wird **nicht von der KI**, sondern von festem Code (`src/heizlast/rechnen.js`). Gleiche Eingaben ergeben immer dasselbe Ergebnis.
@@ -99,9 +102,12 @@ Gerechnet wird **nicht von der KI**, sondern von festem Code (`src/heizlast/rech
 ### Claude-Schlüssel hinterlegen (einmalig)
 1. Unter [platform.claude.com](https://platform.claude.com) ein Konto anlegen, Zahlungsmittel hinterlegen und einen API-Schlüssel erstellen.
 2. Im Cloudflare-Dashboard: Worker **auftragsmanager → Settings → Variables and Secrets → Add**, Typ **Secret**, Name `ANTHROPIC_API_KEY`, Wert = der Schlüssel. Speichern.
-3. Danach ist der Knopf „Mit KI auslesen“ aktiv. Kosten je Plan etwa 10 bis 40 Cent (Modell Claude Opus 5.5).
+3. Danach ist der Knopf „Mit KI auslesen“ aktiv. Kosten je Plan etwa 10 bis 40 Cent (Modell Claude Opus 5.6).
 
 Ohne Schlüssel geht alles andere trotzdem: Räume von Hand anlegen oder mit „Beispiel laden“ ein erfundenes Haus ausprobieren.
+
+### Innenmaße oder Außenmaße
+Standard sind Innenmaße. Unter **Gebäude und Bauteile → Wandmaße** lässt sich ein Projekt auf Außenmaße umstellen, wie es das Beiblatt 1 der Norm vorsieht. In der Raumliste stehen weiter Innenmaße, die App rechnet Wanddicken und Decke dazu und zeigt beide Ergebnisse im Vergleich. Ohne eingetragene Dicken nimmt sie 36,5 cm Außenwand, 11,5 cm Innenwand und 25 cm Decke an und weist darauf hin.
 
 ### Rechenwerte
 Unter **⋯ → Rechenwerte** stehen alle Zahlen, mit denen gerechnet wird (Innentemperaturen, Wärmebrückenzuschlag, Mindestluftwechsel, Faktoren fürs Erdreich usw.). Die Startwerte stammen aus öffentlichen Quellen. Bitte einmal gegen die eigene Norm prüfen, abweichende Werte eintragen und unten „geprüft“ ausfüllen. Diese Werte liegen nur in der App-Datenbank, nicht im (öffentlichen) Repository. Solange das Feld leer ist, steht im Bericht ein Hinweis.
@@ -120,6 +126,7 @@ Statt Claude kann ein kostenloses Bildmodell aus Cloudflare Workers AI die Grund
 - Kosten: nur Neuronen aus dem Tageskontingent (10.000/Tag frei, geteilt mit Anfragen-Prüfung und KI-Noten).
 - „Probelauf mit Musterplan“: liest den erfundenen Plan `public/heizlast-test/testplan-eg.png` und vergleicht mit
   `wahrheit.json` (Räume, Flächen, Maße, Außenwände, Fenster). Neu bauen: `node test/vision/plan-bauen.mjs`.
+  Geht auch mit Claude und zeigt dann die Kosten. Weitere erfundene Pläne samt Lösung: `node test/vision/muster-bauen.mjs <Ordner> <Zahl> sauber|luecken|blatt`.
   Dasselbe per GitHub Actions: Workflow „Heizlast – kostenlose Bilderkennung testen“ (braucht CF_ACCOUNT_ID + CF_AI_TOKEN).
 
 ## Projekt-Agent für Heizlast-Anfragen (`src/agent.js`)
