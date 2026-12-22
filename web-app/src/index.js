@@ -391,7 +391,7 @@ async function bearbeite(env, id, body) {
 async function eigenerAuftrag(env, t) {
   const id = "eigen|" + crypto.randomUUID().slice(0, 12);
   const daten = { ...t, id, fachgebiet: t.fachgebiet || "eigen", gefunden: new Date().toISOString().slice(0, 10),
-    art: "Eigener Auftrag", quelle: "selbst eingetragen" };
+    art: "Eigener Auftrag", quelle: String(t.quelle || "").trim().slice(0, 60) || "selbst eingetragen" };
   await env.DB.batch([
     env.DB.prepare("INSERT INTO treffer (id, daten, gefunden, eigen) VALUES (?,?,?,1)").bind(id, JSON.stringify(daten), daten.gefunden),
     env.DB.prepare("INSERT INTO bearbeitung (id, status, gelesen) VALUES (?, 'Interessant', 1)").bind(id),
