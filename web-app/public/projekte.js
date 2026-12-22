@@ -192,22 +192,26 @@ const pjVor = (t) => t <= 0 ? "heute" : t === 1 ? "gestern" : `vor ${t} Tagen`;
 function pjNaechstes(v) {
   const a = v.angebot || {}, r = v.rechnung || {};
   const fg = typeof fgFuerVorgang === "function" ? fgFuerVorgang(v.id) : null;
-  const ausFg = fg && ["zusage", "nachfassen", "erinnerung", "beleg"].includes(fg.art)
+  const ausFg = fg && ["zusage", "bestaetigung", "nachfassen", "erinnerung", "beleg"].includes(fg.art)
     ? { text: fg.titel + (fg.art === "erinnerung" || fg.art === "nachfassen" ? ": " + fg.text : ""), kurz: "👉 " + fg.titel, ton: fg.art === "erinnerung" ? "rot" : "", knopf: ["Ansehen und freigeben", "freigabe"] } : null;
   if (v.status === "Abgelehnt") return { text: `${v.projekt_nr ? "Auftrag abgebrochen" : "Abgelehnt"}. Hier ist nichts mehr zu tun.`, kurz: "" };
+  const w = ["Angebot in Arbeit", "Angebot gesendet"].includes(v.status) && a.wunsch;
+  if (w) return { text: `${w.name} möchte beauftragen (${pjEur(w.summe)}${w.zusatz.length ? ` mit ${w.zusatz.length} Zusatzleistung${w.zusatz.length > 1 ? "en" : ""}` : ""}). Bis du bestätigst, gilt noch nichts.${w.nachricht ? ` Nachricht: „${w.nachricht.slice(0, 200)}“` : ""}`,
+    kurz: "👉 Kunde möchte beauftragen, bitte prüfen", knopf: ["Prüfen und bestätigen …", "zusage"] };
   if (v.status === "Angebot in Arbeit") {
     if (!pjSumme(a.positionen)) return { text: "Im Angebot fehlt noch der Preis.", kurz: "👉 Preis eintragen", knopf: ["Preis eintragen", "preis"] };
     return { text: "Angebot prüfen und an den Kunden senden.", kurz: "👉 Angebot senden", knopf: ["Angebot senden …", "angebot"] };
   }
   if (v.status === "Angebot gesendet") {
     if (v.angebot_geaendert) return { text: `Du hast das Angebot nach dem Senden geändert. Der Kunde kennt nur ${a.gesendet_stand.nummer}.`, kurz: "👉 Geändertes Angebot senden", knopf: ["Geändertes Angebot senden …", "angebot"] };
+    if (ausFg && fg.art === "zusage" && (a.zusatz || []).length) return { ...ausFg, knopf: ["Prüfen und bestätigen …", "zusage"], zweit: ["Antwort lesen", "freigabe"] };
     if (ausFg) return ausFg;
     const t = pjTage(a.gesendet_am);
     const auf = v.angebot_geoeffnet ? `, ${pjVor(pjTage(v.angebot_geoeffnet))} vom Kunden geöffnet` : "";
     return { text: `Angebot liegt beim Kunden (${pjVor(t)} gesendet${auf}). Sagt er zu, klick auf „Kunde hat zugesagt“.`, kurz: v.angebot_geoeffnet ? `👁 Kunde hat das Angebot ${pjVor(pjTage(v.angebot_geoeffnet))} geöffnet` : `Wartet auf den Kunden, ${pjVor(t)} gesendet`, ton: "warten", knopf: ["Kunde hat zugesagt", "zusage"] };
   }
   if (v.status === "Beauftragt") {
-    if (fg && fg.art === "beleg") return ausFg;
+    if (fg && ["beleg", "bestaetigung"].includes(fg.art)) return ausFg;
     const st = (r.frueher || []).find((f) => f.gesendet_am && f.storno && !f.storno.gesendet_am);
     if (st) return { text: `Der Kunde hat noch die alte Rechnung ${st.nummer}. Schick ihm die Stornorechnung ${st.storno.nummer}, danach die neue Rechnung.`, kurz: "👉 Stornorechnung senden", knopf: ["Stornorechnung senden …", "storno-senden:" + st.storno.nummer] };
     if ((r.positionen || []).length) return { text: "Der Rechnungsentwurf liegt bereit. Prüfen, festschreiben, dann senden.", kurz: "👉 Rechnung festschreiben", knopf: ["Rechnung ansehen", "rechnung"] };
@@ -292,7 +296,7 @@ async function pjDriveAblegen(v) {
     toast(r.hinweise.length ? r.hinweise.join(" ") : "Alles liegt im Drive-Ordner", 5000);
   } catch (e) { /* Meldung kommt von speichere */ }
 }
-const pjAngebotKopf = (v) => { const a = v.angebot || {}; return `1. Angebot ${esc(a.nummer || "")} · ${pjEur(pjSumme(a.positionen))} ${a.gesendet_am ? `<span class="chip ${v.angebot_geaendert ? "gelb" : "gruen"}">${v.angebot_geaendert ? "geändert, noch nicht gesendet" : "gesendet " + pjZeit(a.gesendet_am)}</span>` : ""}${a.online_beauftragt ? ` <span class="chip gruen">online beauftragt ${pjZeit(a.online_beauftragt.zeit)}</span>` : ""}`; };
+const pjAngebotKopf = (v) => { const a = v.angebot || {}; return `1. Angebot ${esc(a.nummer || "")} · ${pjEur(pjSumme(a.positionen))} ${a.gesendet_am ? `<span class="chip ${v.angebot_geaendert ? "gelb" : "gruen"}">${v.angebot_geaendert ? "geändert, noch nicht gesendet" : "gesendet " + pjZeit(a.gesendet_am)}</span>` : ""}${a.wunsch ? ` <span class="chip gruen">Wunsch vom Kunden ${pjZeit(a.wunsch.zeit)}</span>` : ""}`; };
 const pjSendenText = (v) => v.angebot_geaendert ? "Neue Fassung senden …" : v.angebot.gesendet_am ? "Nochmal senden …" : "Per Mail senden …";
 const pjFassungHtml = (v) => !v.angebot_geaendert ? "" : `<div class="pj-fassung">Das ist eine <b>neue Fassung (${esc(v.angebot.nummer)})</b>. Der Kunde hat ${esc(v.angebot.gesendet_stand.nummer)} über ${pjEur(pjSumme(v.angebot.gesendet_stand.positionen))}, das gilt, bis du die neue sendest.
   <span class="knoepfe"><a class="btn klein" href="${pjUrlNr(v, v.angebot.gesendet_stand.nummer)}" target="_blank" rel="noopener">Gesendete Fassung (PDF)</a><button class="btn klein" id="pj-an-zurueck">Änderungen verwerfen</button></span></div>`;
@@ -360,7 +364,7 @@ function pjDetail() {
       <div class="knoepfe">
         <button class="btn ${a.gesendet_am && !v.angebot_geaendert ? "" : "haupt"}" id="pj-an-senden">${pjSendenText(v)}</button>
         <button class="btn" id="pj-an-pdf">PDF ansehen</button>
-        ${typeof kundenLinkZeigen === "function" ? `<button class="btn" id="pj-an-link" title="Link, über den der Kunde das Angebot online beauftragt">🔗 Annahme-Link</button>` : ""}
+        ${typeof kundenLinkZeigen === "function" ? `<button class="btn" id="pj-an-link" title="Seite, auf der der Kunde das Angebot ansieht und dir seinen Wunsch schickt">🔗 Kunden-Link</button>` : ""}
         <span class="meta pj-gesp" id="pj-an-status" role="status">speichert von selbst</span>
       </div>`}
     </details>
@@ -461,6 +465,13 @@ function pjBelegEditor(p, b, gesperrt) {
       ${p === "an" && typeof preisDialog === "function" ? `<button class="btn klein" id="an-preis" title="Festpreis mit Eilzuschlag, Wohneinheiten und Partnerrabatt">🧮 Preisrechner</button>` : ""}</div>`}
     ${pos.some((x) => !Number(x.preis)) && !gesperrt ? `<p class="an-fehler pj-ohne-preis">⚠ Mindestens eine Position hat noch keinen Preis.</p>` : ""}
     <div class="pj-summe">${p === "re" ? "Rechnungsbetrag" : "Gesamtbetrag"}: <b id="${p}-summe">${pjEur(pjSumme(pos))}</b> <span class="meta">(Kleinunternehmer, ohne USt.)</span></div>
+    ${p !== "an" || gesperrt ? "" : `${v.marke === "heizlast" && pos.some((x) => /Mehrfamilienhaus/.test(x.text) && Number(x.preis) === 349) ? `<p class="hinweis">349 € ist dein Ab-Preis für Mehrfamilienhäuser. Bei größeren Häusern bitte anpassen.</p>` : ""}
+    <details class="pj-zusatz" ${(b.zusatz || []).length ? "open" : ""}><summary><b>Zusatzleistungen zum Ankreuzen</b> <span class="meta">${(b.zusatz || []).length || "keine"}</span></summary>
+      <p class="hinweis">Stehen im Angebot unter „Auf Wunsch zusätzlich“ und zählen nicht zum Gesamtbetrag. Was der Kunde möchte, wählst du bei der Zusage aus.</p>
+      <div class="pj-pos" id="anz-pos">${(b.zusatz || []).map((x, i) => pjPosZeile("anz", x, i, false)).join("")}</div>
+      <div class="knoepfe"><button class="btn klein" id="anz-plus">＋ Zusatzleistung</button>
+        <select id="anz-paket" class="btn klein"><option value="">＋ Aus Paketen …</option>${(paket[v.marke] || []).map((x, i) => x.stunden || !x.preis ? "" : `<option value="${i}">${esc(x.text.slice(0, 60))}${x.text.length > 60 ? "…" : ""} (${pjEur(x.preis)})</option>`).join("")}</select></div>
+    </details>`}
     <div class="feld"><label>Schlusstext</label><textarea id="${p}-schluss" rows="3" ${d}>${esc(b.schluss || "")}</textarea></div>`;
 }
 function pjPosZeile(p, x, i, gesperrt) {
@@ -486,7 +497,7 @@ function pjBelegLesen(p) {
   // Datum nicht angefasst: leer lassen, dann gilt der Tag, an dem festgeschrieben wird
   const dt = $("#" + p + "-datum");
   const b = { datum: dt && "auto" in dt.dataset ? "" : w("datum"), betreff: w("betreff"), einleitung: w("einleitung"), schluss: w("schluss"), positionen: pjPositionenLesen(p) };
-  if (p === "an") b.gueltig_bis = w("gueltig");
+  if (p === "an") { b.gueltig_bis = w("gueltig"); if ($("#anz-pos")) b.zusatz = pjPositionenLesen("anz"); }
   else { b.leistung_von = w("von"); b.leistung_bis = w("bis"); }
   return b;
 }
@@ -666,11 +677,11 @@ function pjBinden(el, v) {
   const put = async (felder) => { await pjSichern(); const r = await speichere("/vorgang/" + id, "PUT", felder); pjErsetzen(r.vorgang); return r.vorgang; };
   pjStandBinden(v); pjFassungBinden(v);
   el.oninput = (e) => {
-    const f = e.target.closest("#an-pos, #re-pos") || e.target;
-    const m = String(f.id || "").match(/^(an|re)-(datum|gueltig|von|bis|betreff|einleitung|schluss|pos)$/);
+    const f = e.target.closest("#an-pos, #re-pos, #anz-pos") || e.target;
+    const m = String(f.id || "").match(/^(anz?|re)-(datum|gueltig|von|bis|betreff|einleitung|schluss|pos)$/);
     if (!m) return;
     if (m[2] === "datum") delete f.dataset.auto;
-    pjMerken(v, m[1] === "an" ? "angebot" : "rechnung");
+    pjMerken(v, m[1] === "re" ? "rechnung" : "angebot");
   };
   const zu = $("#zurueck"); if (zu) zu.onclick = zurueck;
   $("#pj-titel").onchange = async (e) => { await put({ titel: e.target.value }); projekte($("#inhalt")); };
@@ -711,6 +722,14 @@ function pjBinden(el, v) {
       const x = (PJ.einst.pakete[v.marke] || [])[+pk.value]; pk.value = "";
       if (x) dazu({ text: x.text, menge: 1, einheit: x.einheit, preis: x.stunden ? PJ.einst.stundensatz : x.preis });
     };
+  }
+  const zb = $("#anz-pos"); if (zb) {
+    const betraege = () => zb.querySelectorAll(".pj-pos-zeile").forEach((z) => { $(".pp-betrag", z).textContent = pjEur(pjZeile({ menge: alsEuro($(".pp-menge", z).value), preis: alsEuro($(".pp-preis", z).value) })); });
+    const dazu = (x) => { zb.insertAdjacentHTML("beforeend", pjPosZeile("anz", x, zb.children.length, false)); if (x.text) pjMerken(v, "angebot"); };
+    zb.oninput = betraege;
+    zb.onclick = (e) => { const w = e.target.closest(".pp-weg"); if (w) { w.closest(".pj-pos-zeile").remove(); pjMerken(v, "angebot"); } };
+    $("#anz-plus").onclick = () => dazu({ text: "", menge: 1, einheit: "psch.", preis: 0 });
+    $("#anz-paket").onchange = (e) => { const x = (PJ.einst.pakete[v.marke] || [])[+e.target.value]; e.target.value = ""; if (x) dazu({ text: x.text, menge: 1, einheit: x.einheit, preis: x.preis }); };
   }
   // Alles Getippte ist gespeichert? Sonst nicht weitermachen (Meldung kommt von pjSichern)
   const gespeichert = async () => { if (!(await pjSichern())) throw new Error("nicht gespeichert"); return pjEintrag(v.id); };
@@ -879,23 +898,36 @@ const beauftragt = (v) => ["Beauftragt", "Rechnung gestellt", "Bezahlt"].include
 
 // Zusage: Frist, To-do, Drive. Gibt es eine geänderte, nicht gesendete Fassung, fragt der Dialog, welche gilt.
 function pjZusageDialog(v) {
-  const g = v.angebot_geaendert ? v.angebot.gesendet_stand : null, a = v.angebot;
-  dialog(`<h2>Kunde hat zugesagt</h2>
+  const g = v.angebot_geaendert ? v.angebot.gesendet_stand : null, a = v.angebot, w = a.wunsch;
+  let wahl = []; // Zusatzleistungen der gewählten Fassung
+  dialog(`<h2>${w ? "Wunsch prüfen und bestätigen" : "Kunde hat zugesagt"}</h2>
+    ${w ? `<p>${esc(w.name)} möchte Angebot <b>${esc(w.nummer)}</b> beauftragen.${w.sofort ? " <b>Du sollst schon vor Ablauf der Widerrufsfrist beginnen.</b>" : ""}</p>${w.nachricht ? `<blockquote class="pj-wunsch">${esc(w.nachricht)}</blockquote>` : ""}` : ""}
     ${g ? `<p>Welches Angebot hat der Kunde angenommen?</p>
       <label class="pj-check"><input type="radio" name="zs-f" value="gesendet" checked> ${esc(g.nummer)} über ${pjEur(pjSumme(g.positionen))} (hat er per Mail bekommen)</label>
       <label class="pj-check"><input type="radio" name="zs-f" value="aktuell"> ${esc(a.nummer)} über ${pjEur(pjSumme(a.positionen))} (deine Änderung, z. B. am Telefon besprochen)</label>`
       : `<p>Angebot <b>${esc(a.nummer || "")}</b> über <b>${pjEur(pjSumme(a.positionen))}</b></p>`}
     ${!pjSumme(a.positionen) ? `<p class="an-fehler">Das Angebot hat noch keinen Preis.</p>` : ""}
+    <div id="zs-zusatz"></div>
     <div class="feld"><label for="zs-frist">Lieferung bis</label><input type="date" id="zs-frist" value="${esc(v.frist || (PJ.einst.frist || {})[v.marke] || "")}"></div>
     <label class="pj-check"><input type="checkbox" id="zs-todo" checked> To-do mit dieser Frist anlegen</label>
     <label class="pj-check"><input type="checkbox" id="zs-drive" ${PJ.einst.google.eingerichtet ? "checked" : "disabled"}> Drive-Ordner und Zeile in der Projektliste anlegen${PJ.einst.google.eingerichtet ? "" : " (Google noch nicht verbunden)"}</label>
-    <p class="hinweis">Es geht keine Mail raus. Die Auftragsbestätigung liegt danach fertig unter Freigaben.</p>
+    <p class="hinweis">Es geht keine Mail raus. Die Auftragsbestätigung liegt danach fertig unter Freigaben. Erst mit ihr ist der Auftrag für den Kunden bestätigt.</p>
     <div class="knoepfe"><button class="btn haupt" id="ja">Projekt anlegen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    const zeichnen = () => {
+      const f = hg.querySelector("[name=zs-f]:checked"), b = g && !(f && f.value === "aktuell") ? g : a;
+      wahl = b.zusatz || [];
+      const an = (x) => !!w && w.zusatz.some((y) => y.text === x.text && y.preis === x.preis);
+      $("#zs-zusatz", hg).innerHTML = wahl.length ? `<p><b>Welche Zusatzleistungen möchte der Kunde?</b></p>${wahl.map((x, i) => `<label class="pj-check"><input type="checkbox" name="zs-z" value="${i}" ${an(x) ? "checked" : ""}> ${esc(x.text)} (+ ${pjEur(pjZeile(x))})</label>`).join("")}<p>Auftrag gesamt: <b id="zs-summe"></b></p>` : "";
+      const rechne = () => { const s = $("#zs-summe", hg); if (s) s.textContent = pjEur(pjSumme([...b.positionen, ...gewaehlt()])); };
+      hg.querySelectorAll("[name=zs-z]").forEach((x) => { x.onchange = rechne; }); rechne();
+    };
+    const gewaehlt = () => [...hg.querySelectorAll("[name=zs-z]:checked")].map((x) => wahl[+x.value]);
+    hg.querySelectorAll("[name=zs-f]").forEach((x) => { x.onchange = zeichnen; }); zeichnen();
     $("#ja", hg).onclick = async (e) => {
       e.target.disabled = true; e.target.textContent = "Lege Projekt an …";
       const f = hg.querySelector("[name=zs-f]:checked");
       try {
-        const r = await speichere(`/vorgang/${encodeURIComponent(v.id)}/zusage`, "POST", { frist: $("#zs-frist", hg).value, todo: $("#zs-todo", hg).checked, drive: $("#zs-drive", hg).checked, fassung: f ? f.value : "" });
+        const r = await speichere(`/vorgang/${encodeURIComponent(v.id)}/zusage`, "POST", { frist: $("#zs-frist", hg).value, todo: $("#zs-todo", hg).checked, drive: $("#zs-drive", hg).checked, fassung: f ? f.value : "", zusatz: gewaehlt() });
         hg.remove();
         if (r.heizlast_id) { r.vorgang.heizlast_id = r.heizlast_id; if (typeof HL !== "undefined") HL.liste = null; }
         toast(`Projekt ${r.vorgang.projekt_nr} angelegt${r.heizlast_id ? ", Heizlast-Projekt ist bereit" : ""}${r.hinweise && r.hinweise.length ? ". " + r.hinweise.join(" ") : ""}`, 6000);
@@ -1150,6 +1182,13 @@ function pjEinstellungen(fokus) {
         <div class="meta">Mit „Entwässerung:“, „Lüftung:“, „TGA:“ oder „BIM:“ vorne gilt der Punkt nur für Angebote zu dieser Leistung. Der Kunde sieht das Wort davor nicht.</div></div>
       <p class="hinweis">Feld leeren und speichern = Standardliste wiederherstellen.</p>
     </details>
+    <details class="an-block"><summary><b>Widerruf und AGB</b> ${e.recht.frei ? `<span class="chip gruen">geht an Kunden</span>` : `<span class="chip gelb">Entwurf, Kunden sehen nichts</span>`}</summary>
+      <p class="meta">Textentwurf, nicht anwaltlich geprüft. Nach der Freigabe hängt er als letzte Seiten am Angebots-PDF und steht auf der Kundenseite. {name}, {anschrift}, {tel} und {mail} setzt die App ein.</p>
+      <div class="feld"><label for="pe-r-wid">Widerrufsbelehrung</label><textarea id="pe-r-wid" rows="8">${esc(e.recht.widerruf)}</textarea></div>
+      <div class="feld"><label for="pe-r-agb">AGB</label><textarea id="pe-r-agb" rows="8">${esc(e.recht.agb)}</textarea></div>
+      <label class="pj-check"><input type="checkbox" id="pe-r-frei" ${e.recht.frei ? "checked" : ""}> Texte sind geprüft, ab jetzt den Kunden zeigen</label>
+      <p class="hinweis">Feld leeren und speichern = Entwurf wiederherstellen.</p>
+    </details>
     <details class="an-block" ${fokus === "google" ? "open" : ""}><summary><b>Google Drive und Projektliste</b> ${e.google.eingerichtet ? `<span class="chip gruen">verbunden</span>` : `<span class="chip">nicht verbunden</span>`}</summary>
       <p class="meta">Bei „Kunde hat zugesagt“ legt die App im Drive-Ordner <b>BIM und CAD / 01 Planung und Zeichnen / Projekte</b> einen Projektordner an, legt Angebot und Rechnung dort ab und trägt das Projekt in die Tabelle „Projektliste BIM und CAD“ ein.</p>
       <p class="meta">Außerdem bekommt jedes <b>Heizlast-Projekt</b> dort einen Ordner. Mail-Anhänge landen automatisch darin, und was du selbst in den Ordner legst, erscheint im Projekt (alle 10 Minuten oder mit „Jetzt abgleichen“ im Projekt). Gelöscht wird nie etwas.</p>
@@ -1184,6 +1223,7 @@ function pjEinstellungen(fokus) {
         texte: { angebot_einleitung: $("#pe-t-ae", hg).value, angebot_schluss_heizlast: $("#pe-t-ash", hg).value, angebot_schluss_bim: $("#pe-t-asb", hg).value,
           rechnung_einleitung: $("#pe-t-re", hg).value, rechnung_schluss: $("#pe-t-rs", hg).value },
         google_url: $("#pe-g-url", hg).value.trim(), google_token: $("#pe-g-token", hg).value.trim(),
+        recht: { widerruf: $("#pe-r-wid", hg).value, agb: $("#pe-r-agb", hg).value, frei: $("#pe-r-frei", hg).checked },
         infoliste: { aus: !$("#pe-il-aus", hg).checked, wo: $("#pe-il-wo", hg).value, titel: $("#pe-il-titel", hg).value, einleitung: $("#pe-il-ein", hg).value,
           schluss: $("#pe-il-schluss", hg).value, heizlast: $("#pe-il-heizlast", hg).value, bim: $("#pe-il-bim", hg).value },
       };

@@ -17,10 +17,10 @@
 //   POST /api/autopilot/lauf            Hintergrund-Schritt sofort ausführen
 //   POST /api/autopilot/ausfuehren      { id, aktion, an, betreff, text }  (Freigabe)
 // =====================================================================
-import { euro, datumDE, summe } from "./beleg-pdf.js";
+import { euro, datumDE, summe, posSumme } from "./beleg-pdf.js";
 import { anfrageSenden, postfachEingerichtet, postfachSenden, mailAnMo, regelnLaden, signaturText } from "./anfragen.js";
 import { infolisteFuer, infolisteMailAbsatz, infolistePdf } from "./infoliste.js";
-import { vorgaengeApi, laden as vorgangLaden, speichern as vorgangSpeichern, belegEinstellungen, zusage, anrede, pdfVon, dateiName, abschlaegeGueltig, angebotFuerKunden, angebotGeaendert } from "./vorgaenge.js";
+import { vorgaengeApi, laden as vorgangLaden, speichern as vorgangSpeichern, belegEinstellungen, zusage, anrede, pdfVon, dateiName, abschlaegeGueltig, angebotFuerKunden, angebotGeaendert, annahmeText, wunschOffen } from "./vorgaenge.js";
 import { heizlastZuVorgang, heizlastFuerVorgang } from "./verknuepfung.js";
 import { nachfassenListe, nachfassenEntwurf } from "./nachfassen.js";
 import { linkFuer, uploadAbsatz } from "./kundenlink.js";
@@ -270,8 +270,8 @@ async function angebotAbsatz(env, v, entwurf = "") {
   const il = await infolisteFuer(env, v).catch(() => null);
   let liste = infolisteMailAbsatz(il);
   if (liste && /^\s*-\s+\S/m.test(entwurf)) liste = infolistePdf(il) ? "Im Angebot finden Sie auf der letzten Seite noch einmal die Liste, was ich für die Bearbeitung brauche." : "";
-  return `Mein verbindliches Angebot ${a.nummer} über ${euro(summe(a.positionen))} (Kleinunternehmer, ohne Umsatzsteuer) finden Sie im Anhang.`
-    + ` Zur Beauftragung genügt eine kurze Antwort auf diese Mail${link ? ` oder ein Klick auf diesen Link:\n${link}` : "."}${liste ? "\n\n" + liste : ""}`;
+  return `Mein Angebot ${a.nummer} über ${euro(summe(a.positionen))} (Kleinunternehmer, ohne Umsatzsteuer) finden Sie im Anhang.`
+    + ` ${annahmeText(v, link)}${liste ? "\n\n" + liste : ""}`;
 }
 export function vorGruss(text, absatz) {
   const t = String(text || "").replace(/\s+$/, "");
@@ -300,8 +300,17 @@ export async function freigabenListe(env) {
   const dazu = (s) => { if (!(pause[s.id] && pause[s.id] > heute)) schritte.push({ prio: PRIO[s.art] || 9, ...s }); };
   const verbraucht = new Set(); // Anfragen, die schon in einem anderen Schritt stecken
 
+  // Kunde hat über den Kunden-Link gesagt, dass er beauftragen möchte: Mo prüft und bestätigt
+  for (const v of vorgaenge.filter(wunschOffen)) {
+    const w = v.angebot.wunsch;
+    dazu({ id: `zusage:${v.id}`, art: "zusage", marke: v.marke, vorgang_id: v.id, kunde: kundeName(v.kunde), betrag: w.summe, titel: "Kunde möchte beauftragen",
+      text: `${w.name} möchte Angebot ${w.nummer} beauftragen${w.zusatz.length ? `, dazu ${w.zusatz.map((p) => p.text).join(", ")}` : ""}.${w.sofort ? " Du sollst schon vor Ablauf der Widerrufsfrist beginnen." : ""}`,
+      zitat: w.nachricht, deutung: "zusage", folge: "Bis du bestätigst, gilt noch nichts.",
+      aktionen: [["oeffnen", "Prüfen und bestätigen", 1], ["absage", "Absagen"]] });
+  }
+
   // Zusage/Absage: Kundenmail nach dem gesendeten Angebot
-  for (const v of vorgaenge.filter((x) => x.status === "Angebot gesendet" && x.angebot.gesendet_am && x.kunde.mail)) {
+  for (const v of vorgaenge.filter((x) => x.status === "Angebot gesendet" && !x.angebot.wunsch && x.angebot.gesendet_am && x.kunde.mail)) {
     if (!E.zusage_erkennen) break;
     const antworten = anfragen.filter((a) => String(a.von_mail).toLowerCase() === String(v.kunde.mail).toLowerCase() && a.eingang > v.angebot.gesendet_am);
     if (!antworten.length) continue;
@@ -316,7 +325,8 @@ export async function freigabenListe(env) {
       zitat: neuerTeil(a.text).slice(0, 600), deutung: d,
       folge: d === "absage" ? "„Absage bestätigen“ setzt das Projekt auf Abgelehnt." : "„Zusage bestätigen“ vergibt die Projektnummer, legt To-do, Drive-Ordner und Heizlast-Projekt an. Es geht keine Mail raus.",
       aktionen: d === "absage" ? [["absage", "Absage bestätigen", 1], ["zusage", "Doch Zusage"], ["oeffnen", "Projekt öffnen"]]
-        : [["zusage", "Zusage bestätigen", 1], ["absage", "Ist eine Absage"], ["oeffnen", "Projekt öffnen"]] });
+        // Mit Zusatzleistungen im Angebot muss Mo wählen, welche der Kunde möchte
+        : [(angebotFuerKunden(v.angebot).zusatz || []).length ? ["oeffnen", "Prüfen und bestätigen", 1] : ["zusage", "Zusage bestätigen", 1], ["absage", "Ist eine Absage"], ["oeffnen", "Projekt öffnen"]] });
   }
 
   // Anfragen mit Antwort-Entwurf (mit Angebot im Anhang, wenn eins vorbereitet ist)
@@ -362,7 +372,7 @@ export async function freigabenListe(env) {
       if (z && tageSeit(v.geaendert) <= 14) {
         const m = await bestaetigungEntwurf(env, v);
         dazu({ ...basis, id: `bestaetigung:${v.id}`, art: "bestaetigung", betrag: summe(v.angebot.positionen), titel: "Auftrag bestätigen",
-          text: `Projekt ${v.projekt_nr}: kurze Bestätigung an ${kundeName(v.kunde)}${m.upload ? ", mit Link zum Hochladen der fehlenden Unterlagen" : ""}.`,
+          text: `Projekt ${v.projekt_nr}: kurze Bestätigung an ${kundeName(v.kunde)}${m.upload ? ", mit der Bitte um die fehlenden Unterlagen" : ""}.`,
           mail: { an: v.kunde.mail, betreff: m.betreff, text: m.text, anhang: [] },
           aktionen: [["senden", "Freigeben und senden", 1], ["nie", "Nicht nötig"], ["oeffnen", "Projekt öffnen"]] });
       }
@@ -470,12 +480,12 @@ async function bestaetigungEntwurf(env, v) {
     const ag = h ? (js(h.daten, {}).agent || {}) : {};
     if (h && (ag.fehlt || []).length) {
       const absatz = await uploadAbsatz(env, h.id).catch(() => "");
-      if (absatz) upload = `Damit ich starten kann, fehlt mir noch:\n${ag.fehlt.map((f) => "- " + f).join("\n")}\n\n${absatz}`;
+      upload = `Damit ich starten kann, fehlt mir noch:\n${ag.fehlt.map((f) => "- " + f).join("\n")}\n\n${absatz || "Schicken Sie mir das einfach als Antwort auf diese Mail, Fotos vom Handy reichen."}`;
     }
   }
   const dauer = v.marke === "heizlast" ? "Die Berechnung liegt etwa 48 Stunden nach Eingang der vollständigen Unterlagen vor." : (v.frist ? `Als Termin habe ich den ${datumDE(v.frist)} eingeplant.` : "");
   return { upload: !!upload, betreff: `Auftragsbestätigung ${v.projekt_nr}: ${v.angebot.betreff || v.titel}`.slice(0, 180),
-    text: `${anrede(v.kunde)}\n\nvielen Dank für Ihren Auftrag. Hiermit bestätige ich ihn gemäß Angebot ${v.angebot.nummer || ""} über ${euro(summe(v.angebot.positionen))}. Ihre Projektnummer ist ${v.projekt_nr}.\n\n${upload ? upload + "\n\n" : ""}${dauer ? dauer + " " : ""}Die Rechnung erhalten Sie nach Lieferung.\n\n${sig}`.replace(/\n{3,}/g, "\n\n") };
+    text: `${anrede(v.kunde)}\n\nvielen Dank für Ihren Auftrag. Hiermit bestätige ich ihn auf Grundlage meines Angebots ${(v.angebot.gesendet_stand || v.angebot).nummer || ""}. Ihre Projektnummer ist ${v.projekt_nr}.\n\nVereinbart ist:\n${(v.angebot.positionen || []).map((p) => `- ${String(p.text).split("\n")[0]}: ${euro(posSumme(p))}`).join("\n")}\nGesamt: ${euro(summe(v.angebot.positionen))} (Kleinunternehmer, ohne Umsatzsteuer)\n\n${upload ? upload + "\n\n" : ""}${dauer ? dauer + " " : ""}Die Rechnung erhalten Sie nach Lieferung.\n\n${sig}`.replace(/\n{3,}/g, "\n\n") };
 }
 
 // Mail-Vorschlag aus vorgaenge.js; die Rechnungsnummer gibt es erst beim Festschreiben → Platzhalter

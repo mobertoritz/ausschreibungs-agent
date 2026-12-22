@@ -126,6 +126,7 @@ test("Ablauf: Kunde anlegen → Entwurf → gesendet → Antwort per Mail wird z
   // Fehler: ohne gültige Adresse
   await assert.rejects(abfrageAnlegen(env, { name: "X", mail: "kaputt" }), /gültige E-Mail/);
 
+  env.roh.exec("INSERT INTO einstellungen VALUES ('kundenlink_an','1')"); // Mo hat den Kunden-Link eingeschaltet
   const r = await abfrageAnlegen(env, { name: "Erika Muster", mail: "Erika@Example.org", ort: "42929 Wermelskirchen" });
   assert.ok(r.projekt_id && r.anfrage_id);
   const e = env.roh.prepare("SELECT * FROM anfragen WHERE id=?").get(r.anfrage_id);

@@ -134,8 +134,9 @@ test("Kompletter Auftrag: Mo klickt nur noch „Freigeben“", async () => {
   assert.ok(s1, "Antwort mit Angebot liegt bereit");
   assert.equal(l.schritte.filter((s) => s.anfrage_id === aid).length, 1, "nicht doppelt (Anfrage und Angebot als eine Freigabe)");
   assert.equal(s1.betrag, 199);
-  assert.match(s1.mail.text, /verbindliches Angebot AN-\d{4}-001 über 199,00 €/);
-  assert.match(s1.mail.text, /\/k\/[\w-]{20,}/, "Link zum Online-Beauftragen");
+  assert.match(s1.mail.text, /Mein Angebot AN-\d{4}-001 über 199,00 €/);
+  assert.doesNotMatch(s1.mail.text, /\/k\//, "Kunden-Link nur, wenn Mo ihn einschaltet");
+  assert.match(s1.mail.text, /bestätige Ihnen den Auftrag per E-Mail/);
   assert.ok(s1.mail.text.indexOf("Angebot AN-") < s1.mail.text.indexOf("Viele Grüße"), "Angebots-Absatz steht vor dem Gruß");
   // Zweiter Lauf legt kein zweites Angebot an
   await autopilotLauf(env);
