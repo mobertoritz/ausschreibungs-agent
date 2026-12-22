@@ -216,7 +216,7 @@ section.dunkel h2 em{color:var(--cyan)}
 .zeich .dick{stroke-width:2.4}
 .zeich .duenn{stroke-width:.8;opacity:.5}
 .zeich .gestr{stroke-dasharray:4 4}
-.zeich text{font-family:var(--mono);font-size:9px;fill:currentColor;stroke:none;letter-spacing:.04em}
+.zeich text{font-family:var(--mono);font-size:9px;fill:currentColor;stroke:none;letter-spacing:0}
 .zeich .voll{fill:currentColor}
 .js .zeich .z{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.6s cubic-bezier(.6,.05,.2,1)}
 .js .zeich.da .z,.js .da .zeich .z{stroke-dashoffset:0}
@@ -251,7 +251,7 @@ a:hover .zeich .fliess,.zeich.immer .fliess{opacity:1}
 .eigenschaften{padding:14px;border-left:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:.7rem;color:#9fb4cc}
 .eigenschaften h4{color:#fff;font-family:var(--mono);font-size:.72rem;margin:0 0 10px;font-weight:500;letter-spacing:.04em}
 .eigenschaften dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0}
-.eigenschaften dt{color:#5a7593}
+.eigenschaften dt{color:#7f98b3}
 .eigenschaften dd{margin:0;color:#e3ecf6;transition:color .3s}
 .eigenschaften dd.neu{color:var(--cyan)}
 .pruef{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
@@ -587,12 +587,12 @@ section.artikel{padding:88px 0 110px}
 @keyframes rk-ein{from{opacity:0}to{opacity:1}}
 .rk-mass{font-family:ui-monospace,Consolas,monospace;font-size:9px;fill:#5fd3c4}
 /* Revit-Plugins: Menüband und Protokoll */
-.pl-gruppe{display:flex;align-items:center;padding:0 12px;background:#0b1626;font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:#5a7593}
+.pl-gruppe{display:flex;align-items:center;padding:0 12px;background:#0b1626;font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:#7f98b3}
 .pl-protokoll{padding:18px 18px 20px;font-family:var(--mono);font-size:.76rem;color:#9fb4cc;min-height:236px;background:linear-gradient(rgba(95,211,196,.04) 1px,transparent 1px) 0 0/100% 22px}
 .pl-titel{color:#fff;margin:0 0 12px;font-size:.78rem}
 .pl-protokoll ol{list-style:none;margin:0;padding:0;counter-reset:z}
 .pl-protokoll li{counter-increment:z;padding:5px 0 5px 34px;position:relative;border-bottom:1px dashed rgba(255,255,255,.06)}
-.pl-protokoll li:before{content:counter(z,decimal-leading-zero);position:absolute;left:0;color:#5a7593}
+.pl-protokoll li:before{content:counter(z,decimal-leading-zero);position:absolute;left:0;color:#7f98b3}
 .pl-ende{margin:14px 0 0;color:var(--cyan)}
 .js .pl-protokoll.laeuft li,.js .pl-protokoll.laeuft .pl-ende{opacity:0;animation:pl-zeile .3s ease forwards}
 .js .pl-protokoll.laeuft li:nth-child(2){animation-delay:.25s}.js .pl-protokoll.laeuft li:nth-child(3){animation-delay:.5s}.js .pl-protokoll.laeuft li:nth-child(4){animation-delay:.75s}.js .pl-protokoll.laeuft .pl-ende{animation-delay:1s}
@@ -605,11 +605,11 @@ section.artikel{padding:88px 0 110px}
 .lod-buehne:active{cursor:grabbing}
 .lod-buehne:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(95,211,196,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(95,211,196,.05) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
 .lod-buehne canvas{position:absolute;inset:0;display:block}
-.lod-lade{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5a7593;font-size:.75rem;letter-spacing:.06em;transition:opacity .4s}
+.lod-lade{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#7f98b3;font-size:.75rem;letter-spacing:.06em;transition:opacity .4s}
 .lod-buehne.bereit .lod-lade{opacity:0;pointer-events:none}
 .lod-kopf{position:absolute;left:14px;right:14px;top:12px;display:flex;justify-content:space-between;gap:12px;font-size:.68rem;color:#9fb4cc;pointer-events:none}
 .lod-kopf span:last-child{color:var(--cyan)}
-.lod-hinweis{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:.66rem;color:#5a7593;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;transition:opacity .5s}
+.lod-hinweis{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:.66rem;color:#7f98b3;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;transition:opacity .5s}
 .lod-buehne.gedreht .lod-hinweis{opacity:0}
 .lod-seite{border-left:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column}
 .lod-wahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)}
@@ -622,7 +622,7 @@ section.artikel{padding:88px 0 110px}
 .lod-text{padding:20px 18px 8px;flex:1}
 .lod-nr{color:var(--cyan);font-size:.75rem;margin:0 0 10px;letter-spacing:.05em}
 .lod-text p{color:#c6d0de;font-size:.98rem;margin:0 0 18px}
-.lod-text .lod-m-kopf{font-size:.66rem;color:#5a7593;text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px}
+.lod-text .lod-m-kopf{font-size:.66rem;color:#7f98b3;text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px}
 .lod-m-kopf span{color:#fff}
 .lod-merkmale{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .lod-merkmale li{font-family:var(--mono);font-size:.68rem;color:#9fb4cc;border:1px solid rgba(255,255,255,.12);padding:4px 8px}
@@ -633,14 +633,14 @@ section.artikel{padding:88px 0 110px}
 @media(max-width:600px){.lod-kopf{flex-direction:column;gap:2px}}
 /* Revit-Plugins: nachgebaute Revit-Oberfläche */
 .revit{background:#0b1626;border:1px solid rgba(255,255,255,.12);color:#c6d0de;font-size:.8rem;box-shadow:0 50px 90px -40px rgba(0,0,0,.6)}
-.rv-titel{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#07101c;font-size:.68rem;color:#5a7593;border-bottom:1px solid rgba(255,255,255,.06)}
+.rv-titel{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#07101c;font-size:.68rem;color:#7f98b3;border-bottom:1px solid rgba(255,255,255,.06)}
 .rv-titel i{width:8px;height:8px;border-radius:50%;background:#2a3a52}.rv-titel span{margin-left:10px}.rv-titel .rechts{margin-left:auto;color:var(--cyan)}
 .rv-reiter{display:flex;gap:0;background:#0e1b2d;border-bottom:1px solid rgba(255,255,255,.08);overflow-x:auto;scrollbar-width:none}
-.rv-reiter span,.rv-reiter b{padding:8px 14px;font-size:.74rem;white-space:nowrap;color:#5a7593;font-weight:400}
+.rv-reiter span,.rv-reiter b{padding:8px 14px;font-size:.74rem;white-space:nowrap;color:#7f98b3;font-weight:400}
 .rv-reiter b{color:#fff;background:#13243a;border-top:2px solid var(--cyan);font-weight:500}
 .rv-band{display:flex;background:#13243a;border-bottom:1px solid rgba(255,255,255,.08);overflow-x:auto}
 .rv-panel{display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08);padding:6px 6px 0}
-.rv-panel p{margin:4px 0 0;padding:3px 0;text-align:center;font-family:var(--mono);font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:#5a7593;border-top:1px solid rgba(255,255,255,.06)}
+.rv-panel p{margin:4px 0 0;padding:3px 0;text-align:center;font-family:var(--mono);font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:#7f98b3;border-top:1px solid rgba(255,255,255,.06)}
 .rv-knoepfe{display:flex;gap:2px}
 .rv-werkzeug{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid transparent;background:none;color:#e3ecf6;font:inherit;font-size:.7rem;line-height:1.15;padding:6px 10px;cursor:pointer;border-radius:2px;min-width:78px}
 .rv-werkzeug svg{width:28px;height:28px;fill:none;stroke:var(--cyan);stroke-width:1.5}
@@ -651,7 +651,7 @@ section.artikel{padding:88px 0 110px}
 .rv-koerper{display:grid;grid-template-columns:minmax(0,1fr) 250px;position:relative;min-height:420px}
 .rv-ansicht{display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08)}
 .rv-ansicht svg{display:block;width:100%;height:auto;flex:1}
-.rv-t{font-family:ui-monospace,Consolas,monospace;font-size:7px;fill:#5a7593}
+.rv-t{font-family:ui-monospace,Consolas,monospace;font-size:7px;fill:#7f98b3}
 .rv-teil{cursor:pointer;outline:none}
 .rv-teil .rv-treffer{fill:transparent;stroke:none}
 .rv-teil .rv-k{fill:#1d3350;stroke:#9fb4cc;stroke-width:1.4}
@@ -669,11 +669,11 @@ section.artikel{padding:88px 0 110px}
 .rv-eig{padding:12px 14px;font-family:var(--mono);font-size:.7rem}
 .rv-eig h4{margin:0 0 10px;color:#fff;font-size:.72rem;font-weight:500;letter-spacing:.04em}
 .rv-eig dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0}
-.rv-eig dt{color:#5a7593}.rv-eig dd{margin:0;color:#e3ecf6}.rv-eig dd i{color:#ff8a8d;font-style:normal}
+.rv-eig dt{color:#7f98b3}.rv-eig dd{margin:0;color:#e3ecf6}.rv-eig dd i{color:#ff8a8d;font-style:normal}
 .rv-eig dd.neu{color:var(--cyan);animation:rk-ein .6s ease}
 .rv-typ{margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)}
 .rv-typ b{display:block;color:#fff;font-weight:500}.rv-typ span{color:#9fb4cc}
-.rv-leer{color:#5a7593;margin:0}
+.rv-leer{color:#7f98b3;margin:0}
 .rv-dialog{position:absolute;inset:0;background:rgba(7,16,28,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:3;backdrop-filter:blur(2px)}
 .rv-dialog[hidden]{display:none}
 .rv-fenster{background:#e9edf1;color:#1b2a3f;width:min(560px,100%);box-shadow:0 30px 60px -20px rgba(0,0,0,.7);border:1px solid #9fb4cc;animation:rv-auf .25s ease}
@@ -708,7 +708,7 @@ section.artikel{padding:88px 0 110px}
 .anim-zeich .w{stroke:#9fb4cc;stroke-width:3}
 .anim-zeich .w2{stroke:#9fb4cc;stroke-width:1.6}
 .anim-zeich .keller{fill:#132238}
-.anim-zeich .t{font-family:var(--mono);font-size:11px;fill:#5a7593;letter-spacing:.06em}
+.anim-zeich .t{font-family:var(--mono);font-size:11px;fill:#7f98b3;letter-spacing:.06em}
 .anim-zeich .t.hell,.anim-zeich .alw{fill:#9fb4cc}
 /* Leitungswege und laufende Teilchen */
 .anim-zeich .spur{stroke-width:2;opacity:.22}
@@ -726,7 +726,7 @@ section.artikel{padding:88px 0 110px}
 @keyframes anim-dreh{to{transform:rotate(360deg)}}
 /* Leiste mit Stufen bzw. Schritten */
 .anim-leiste{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.08)}
-.anim-wahl{position:relative;display:grid;gap:1px;padding:10px 12px 12px;border-right:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:.66rem;color:#5a7593;letter-spacing:.03em;transition:color .3s,background .3s;-webkit-tap-highlight-color:transparent}
+.anim-wahl{position:relative;display:grid;gap:1px;padding:10px 12px 12px;border-right:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:.66rem;color:#7f98b3;letter-spacing:.03em;transition:color .3s,background .3s;-webkit-tap-highlight-color:transparent}
 .anim-wahl:last-child{border-right:0}
 .anim-wahl b{color:#9fb4cc;font-weight:600;font-size:.74rem}
 .anim-wahl em{font-style:normal}
@@ -807,7 +807,7 @@ section.artikel{padding:88px 0 110px}
 .tga-schema .fluss path{stroke-width:2.4;stroke-dasharray:2 30;opacity:0;animation:tga-fl 2s linear infinite,tga-ein 1s ease 3.2s forwards}
 .tga-schema .fluss .pwc{stroke:#7ff0c2}.tga-schema .fluss .pwh,.tga-schema .fluss .vl{stroke:#ff9a9d}.tga-schema .fluss .pwhc{stroke:#d9b4ff}
 .tga-schema .fluss .rl{stroke:#9cc0ff}.tga-schema .fluss .gas{stroke:#ffe27a}.tga-schema .fluss .sw{stroke:#e0b07a}
-.tga-schema .bez text{font-family:var(--mono);font-size:9px;letter-spacing:.08em;fill:#5a7593}
+.tga-schema .bez text{font-family:var(--mono);font-size:9px;letter-spacing:.08em;fill:#7f98b3}
 .tga-schema .auf{transform:scaleX(0);animation:tga-auf 3.4s cubic-bezier(.45,.05,.25,1) .3s forwards}
 @keyframes tga-auf{to{transform:scaleX(1)}}
 @keyframes tga-fl{to{stroke-dashoffset:-32}}
@@ -822,4 +822,26 @@ section.artikel{padding:88px 0 110px}
  .tga-schema .auf{animation:none;transform:none}
  .tga-schema .fluss{display:none}
  .tga-schema{animation:none!important}
+}
+
+/* ---------- Prüfung 12/2026: Darstellung ---------- */
+/* Farbige Leitungen über dem Schriftkopf statt quer durch die Beschriftung */
+.straenge{position:relative;bottom:auto;display:block;margin-top:-82px;margin-bottom:12px}
+.dunkel .spez dd small{color:var(--grau-d)}
+.spez.gross dd small{font-family:var(--sans);letter-spacing:0;font-weight:400}
+@media(max-width:900px){
+ .straenge{bottom:auto;height:48px;margin-top:-58px;margin-bottom:10px}
+ .schriftfeld{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
+ .schriftfeld a{font-size:.84rem;padding:5px 0}
+ .schriftfeld>div{padding:22px 12px}
+ .schriftfeld>div:last-child{grid-column:1/-1;border-right:0;border-bottom:0}
+ .kontaktzeile a{display:inline-block;padding:8px 0}
+ .b-zeile legend{padding-top:18px}
+ .b-zeile:has(>legend){padding-top:0}
+}
+@media(max-width:380px){
+ .index h3{font-size:1.45rem}
+ .schriftfeld{grid-template-columns:minmax(0,1fr)}
+ .schriftfeld>div{border-right:0}
+ .artikel-liste b{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
 }

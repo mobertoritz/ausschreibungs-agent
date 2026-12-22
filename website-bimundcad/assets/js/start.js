@@ -23,7 +23,7 @@ function aufdecken() {
     }, 380);
   }, rest);
 }
-setTimeout(aufdecken, 9000); // Notbremse
+setTimeout(aufdecken, 3500); // Langsames Netz: Text und Knöpfe zeigen, das Modell kommt nach
 try {
   text.textContent = 'Lade Geometrie';
   const { starteKlinik } = await import('./klinik3d.js');

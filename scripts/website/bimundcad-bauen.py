@@ -100,7 +100,7 @@ SKIZZE_LUEFT = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
 {z("path",'d="M150 120V30H164" style="--f:#e5484d"',"farbe dick")}{z("circle",'cx="150" cy="122" r="7" style="--f:#e5484d"',"farbe")}
 <path class="fliess farbe dick" style="--f:#a8c6ff" d="M2 74H60"/><path class="fliess farbe dick" style="--f:#ffb3b5" d="M150 120V30H164"/>
 {z("rect",'x="196" y="22" width="58" height="22"')}{z("path",'d="M196 58H254M196 76H254M196 94H254M196 112H254"',"duenn")}
-<text x="202" y="37">DIN 1946-6</text><text x="198" y="54">FL  ✓</text><text x="198" y="72">RL</text><text x="198" y="90">NL</text><text x="198" y="108">IL</text>
+<text x="198" y="37">DIN 1946-6</text><text x="198" y="54">FL  ✓</text><text x="198" y="72">RL</text><text x="198" y="90">NL</text><text x="198" y="108">IL</text>
 <text x="36" y="70">ZUL</text><text x="156" y="22">ABL</text><text x="140" y="140">Bad</text>
 </svg>'''
 SKIZZE_PLUGIN = f'''<svg class="zeich" viewBox="0 0 260 150" aria-hidden="true">
@@ -134,13 +134,13 @@ def modellfenster():
 <svg viewBox="0 0 360 260" aria-label="Grundriss mit Leuchten. Eine Leuchte anwählen, um ihre Eigenschaften zu sehen."><rect width="360" height="260" fill="#0b1626"/>
 <g stroke="#17283f" stroke-width="1">{"".join(f'<path d="M{x} 0V260"/>' for x in range(0,361,20))}{"".join(f'<path d="M0 {y}H360"/>' for y in range(0,261,20))}</g>
 <g fill="none" stroke="#9fb4cc" stroke-width="3"><rect x="30" y="30" width="300" height="205"/><path d="M230 30v130M30 165h150M210 165h120"/></g>
-<g fill="#5a7593" font-family="ui-monospace,Consolas,monospace" font-size="9"><text x="38" y="46">R 2.14 Büro</text><text x="238" y="46">R 2.15</text><text x="38" y="181">R 2.20 Flur</text></g>
+<g fill="#7f98b3" font-family="ui-monospace,Consolas,monospace" font-size="9"><text x="38" y="46">R 2.14 Büro</text><text x="238" y="46">R 2.15</text><text x="38" y="181">R 2.20 Flur</text></g>
 {lum}
 <g class="marker" id="lp-marker" pointer-events="none"><path id="lp-linie" d="M{x+9} {y-9} L{x+46} {y-34}" stroke="#5fd3c4" stroke-width="1.2"/><rect id="lp-rahmen" x="{x+44}" y="{y-46}" width="76" height="20" rx="4" fill="#0f8f80"/><text id="lp-text" x="{x+51}" y="{y-32}" font-family="ui-monospace,Consolas,monospace" font-size="10" fill="#fff">{nr}</text></g>
 </svg>
 <div class="eigenschaften"><h4>Eigenschaften</h4><dl>
 <dt>Pos.-Nr.</dt><dd id="lp-nr">{nr}</dd><dt>Geschoss</dt><dd>E02</dd><dt>Raum</dt><dd id="lp-raum">{raum}</dd><dt>OKS</dt><dd id="lp-oks">{oks}</dd><dt>Typ</dt><dd id="lp-typ">{typ}</dd><dt>Leistung</dt><dd id="lp-p">{p}</dd></dl>
-<div class="pruef">Datenprüfung <span class="ok" id="lp-pruef">✓ vollständig</span><div class="balken" style="--w:92%"><b></b></div><div style="margin-top:6px;color:#5a7593">11 von 12 Bauteilen vollständig</div></div></div>
+<div class="pruef">Datenprüfung <span class="ok" id="lp-pruef">✓ vollständig</span><div class="balken" style="--w:92%"><b></b></div><div style="margin-top:6px;color:#7f98b3">11 von 12 Bauteilen vollständig</div></div></div>
 </div></div>
 <div class="fenster-fuss"><span>Leuchte anwählen</span><span>Beispielhafte Darstellung</span></div>'''
 
@@ -184,7 +184,7 @@ def lueftung_grafik():
 <path d="M0 282H640" stroke="#5a7593" stroke-width="2"/>
 <g fill="none" stroke="#9fb4cc" stroke-width="2.4"><path d="M120 282V120L310 40L500 120V282Z"/><path d="M120 200H500M300 120V282M380 200V282M240 200V282" stroke-width="1.6"/><path d="M120 120H500" stroke-width="1.6"/></g>
 <g fill="#13243a" stroke="#9fb4cc" stroke-width="1.2"><rect x="114" y="232" width="12" height="30"/><rect x="114" y="150" width="12" height="30"/><rect x="494" y="232" width="12" height="30"/></g>
-<g font-family="ui-monospace,Consolas,monospace" font-size="11" fill="#5a7593"><text x="132" y="140">Schlafen</text><text x="312" y="140">Bad</text><text x="132" y="220">Wohnen</text><text x="252" y="220">Flur</text><text x="312" y="220">Küche</text><text x="392" y="220">Kind</text></g>
+<g font-family="ui-monospace,Consolas,monospace" font-size="11" fill="#7f98b3"><text x="132" y="140">Schlafen</text><text x="312" y="140">Bad</text><text x="132" y="220">Wohnen</text><text x="252" y="220">Flur</text><text x="312" y="220">Küche</text><text x="392" y="220">Kind</text></g>
 <g fill="none" stroke="#6fa8ff" stroke-width="2.6" stroke-linecap="round"><path d="M70 165H112" marker-end="url(#pf-zu)"/><path d="M70 247H112" marker-end="url(#pf-zu)"/><path d="M560 247H520" marker-end="url(#pf-zu)"/>
 <path d="M140 268H226" stroke-dasharray="5 5" marker-end="url(#pf-zu)"/><path d="M470 268H392" stroke-dasharray="5 5" marker-end="url(#pf-zu)"/><path d="M226 186H290" stroke-dasharray="5 5" marker-end="url(#pf-zu)"/></g>
 <g fill="none" stroke="#ff6b6f" stroke-width="2.6" stroke-linecap="round"><path d="M340 160V20" marker-end="url(#pf-ab)"/><path d="M340 250V200" stroke-dasharray="5 5"/></g>
@@ -227,7 +227,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
     nav = "".join(f'<li><a href="{d}"{" aria-current=\"page\"" if d==datei else ""}>{n}</a></li>' for d,n in MENUE)
     nav += '<li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li>'
     kopf_extra = '<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js">' if start else ''
-    skripte = '<script src="assets/js/site.js?v=9" defer></script>' + ('<script type="module" src="assets/js/start.js"></script>' if start else '') + js
+    skripte = '<script src="assets/js/site.js?v=9" defer></script>' + ('<script type="module" src="assets/js/start.js?v=2"></script>' if start else '') + js
     html = f'''<!DOCTYPE html>
 <html lang="de" class="ohne-js">
 <head>
@@ -247,7 +247,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <link rel="alternate" type="application/rss+xml" title="BIM und CAD: Fachartikel" href="feed.xml">
 <script>document.documentElement.className='js'</script>
 </head>
@@ -443,13 +443,13 @@ def bauteilfenster():
 <svg viewBox="0 0 360 280" aria-label="Ansicht und Seitenansicht eines Plattenheizkörpers mit Bemaßung. Typ wählen, um die Maße zu ändern."><rect width="360" height="280" fill="#0b1626"/>
 <g stroke="#17283f" stroke-width="1">{"".join(f'<path d="M{x} 0V280"/>' for x in range(0,361,20))}{"".join(f'<path d="M0 {y}H360"/>' for y in range(0,281,20))}</g>
 <path d="M10 216H350" stroke="#5a7593" stroke-width="1" stroke-dasharray="6 3"/>
-<g fill="#5a7593" font-family="ui-monospace,Consolas,monospace" font-size="9"><text x="14" y="270">ANSICHT</text><text x="314" y="270">SEITE</text></g>
+<g fill="#7f98b3" font-family="ui-monospace,Consolas,monospace" font-size="9"><text x="14" y="270">ANSICHT</text><text x="314" y="270">SEITE</text></g>
 {"".join(_rk_typ(i,*r) for i,r in enumerate(RK_TYPEN))}
 </svg>
 <div class="eigenschaften"><h4>Typeigenschaften</h4><dl>
 <dt>Typ</dt><dd id="rk-typ">{a}</dd><dt>Bauhöhe</dt><dd id="rk-h">{b} mm</dd><dt>Baulänge</dt><dd id="rk-l">{c} mm</dd><dt>Bautiefe</dt><dd id="rk-t">{t} mm</dd>
 <dt>Anschluss</dt><dd>unten rechts</dd><dt>Systeme</dt><dd>VL · RL</dd><dt>IFC</dt><dd>IfcSpaceHeater</dd></dl>
-<div class="pruef">Merkmalliste <span class="ok">✓ 14 von 14</span><div class="balken" style="--w:100%"><b></b></div><div style="margin-top:6px;color:#5a7593">alle Typen geprüft</div></div></div>
+<div class="pruef">Merkmalliste <span class="ok">✓ 14 von 14</span><div class="balken" style="--w:100%"><b></b></div><div style="margin-top:6px;color:#7f98b3">alle Typen geprüft</div></div></div>
 </div></div>
 <div class="fenster-fuss"><span>Typ wählen</span><span>Beispielhafte Darstellung</span></div>'''
 
@@ -554,7 +554,7 @@ PL_ABLAUF = [("Zeigen","Bildschirmvideo oder kurzer Termin: welcher Schritt, wie
  ("Einsatz","Installation für Ihr Team, kurze Anleitung, Anpassung bei neuer Revit-Version nach Absprache.")]
 seite("revit-plugins.html", "Revit-Plugins und Automatisierung | BIM und CAD",
  "Revit-Add-ins nach Ihrem Ablauf: Nummerieren, Excel-Abgleich, Räume und OKS, Prüfroutinen, Pläne in Serie. Für Planungsbüros, GU und TGA-Firmen.",
- held("Revit-Plugins", "Ein Knopf. <em>Kein Nachmittag.</em>",
+ held("Revit-Plugins", "Plugins für Ihre Abläufe in Revit",
       "Werkzeuge für Revit, die wiederkehrende Arbeit übernehmen. Gebaut für Ihren Ablauf, Ihren Standard und Ihre Revit-Version.",
       knoepfe='<a class="knopf" href="#ausprobieren">Ausprobieren</a><a class="knopf zweit" href="kontakt.html?l=plugin#anfragebogen">Werkzeug anfragen</a>',
       felder=[("Blatt","Revit-Plugins"),("Technik","Revit API · C#"),("Form","Add-in, Dynamo"),("Stand",STAND)], klein=True) +
@@ -565,7 +565,7 @@ seite("revit-plugins.html", "Revit-Plugins und Automatisierung | BIM und CAD",
 <section><div class="wrap">{blattkopf("04","Ablauf","So läuft ein Auftrag.","Sie zeigen den Schritt, ich baue das Werkzeug. Erst eine Testversion, dann der Einsatz im Team.")}
 {ablauf(PL_ABLAUF)}
 <div class="knopfreihe"><a class="knopf" href="kontakt.html?l=plugin#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="bim-bauteile.html">BIM-Bauteile</a></div></div></section>''' +
- cta("Was machen Sie jede Woche von Hand?", "Den Ablauf kurz beschreiben oder als Video schicken. Sie bekommen eine Einschätzung und einen Festpreis.", "Anfrage Revit-Plugin", "Werkzeug anfragen", "plugin"),
+ cta("Revit-Plugin anfragen", "Den Ablauf kurz beschreiben oder als Video schicken. Sie bekommen eine Einschätzung und einen Festpreis.", "Anfrage Revit-Plugin", "Werkzeug anfragen", "plugin"),
  daten=[service_ld("Revit-Plugins und Automatisierung", "Entwicklung von Revit-Add-ins und Dynamo-Skripten zur Automatisierung wiederkehrender Modellarbeit", "revit-plugins.html")])
 
 ENTW_UNTERLAGEN = [
