@@ -16,11 +16,19 @@ const AN_OFFEN = new Set(["Neu", "Entwurf bereit"]);
 const AN_FILTER = {
   "Offen": (a) => AN_OFFEN.has(a.status),
   "Passt nicht": (a) => a.status === "Passt nicht",
+  "Wartet auf Kunde": (a) => anWartet(a) >= 0,
   "Gesendet": (a) => a.status === "Gesendet",
   "Erledigt": (a) => a.status === "Erledigt",
   "Aussortiert": (a) => a.status === "Aussortiert",
   "Alle": () => true,
 };
+// Tage, seit denen der Kunde nicht geantwortet hat (-1 = es wartet niemand). Abwesenheitsnotizen zählen nicht als Antwort.
+function anWartet(a) {
+  if (a.status !== "Gesendet" || !a.gesendet_am) return -1;
+  const gleich = (b) => (a.projekt_id && b.projekt_id === a.projekt_id) || (a.von_mail && String(b.von_mail).toLowerCase() === String(a.von_mail).toLowerCase());
+  const spaeter = AN.liste.some((b) => b.id !== a.id && gleich(b) && b.status !== "Aussortiert" && (b.quelle === "agent" ? b.gesendet_am > a.gesendet_am : b.eingang > a.gesendet_am));
+  return spaeter ? -1 : Math.floor((Date.now() - Date.parse(a.gesendet_am)) / 864e5);
+}
 const AMPEL = { ja: ["gruen", "passt"], unklar: ["blau", "prüfen"], nein: ["rot", "passt nicht"] };
 
 async function anfragenLaden() {
@@ -66,7 +74,7 @@ async function anfragen(el) {
     `<div class="a-leer">${AN.filter === "Offen" ? "Keine offenen Anfragen. Neue Mails werden alle 10 Minuten geholt." : "Nichts in dieser Ansicht."}</div>`;
   $("#an-liste").onclick = (e) => {
     const k = e.target.closest(".eintrag");
-    if (k) { AN.aktuell = k.dataset.id; detailVerlauf(); anDetail(); anMarkiere(); }
+    if (k) { anEntwurfSichern(); AN.aktuell = k.dataset.id; detailVerlauf(); anDetail(); anMarkiere(); }
   };
   el.querySelectorAll(".an-status-filter button").forEach((b) => b.onclick = () => { AN.filter = b.dataset.f; anfragen(el); });
   el.querySelectorAll(".an-seiten button").forEach((b) => b.onclick = () => { AN.seite = b.dataset.s; anfragen(el); });
@@ -77,6 +85,78 @@ async function anfragen(el) {
   $("#an-regeln").onclick = () => anRegelnDialog();
   anDetail();
 }
+// Änderungen am Entwurf gehen nie verloren: gespeichert wird kurz nach dem Tippen und beim Wechseln der Anfrage
+let anSichernT = null, anUngesichert = null;
+async function anEntwurfSichern() {
+  clearTimeout(anSichernT);
+  const u = anUngesichert; anUngesichert = null;
+  if (!u) return;
+  const zeige = (t) => { const s = $("#an-gesichert"); if (s && AN.aktuell === u.id) s.textContent = t; };
+  try {
+    await api("/anfrage/" + encodeURIComponent(u.id), "PUT", { entwurf_betreff: u.betreff, entwurf_text: u.text });
+    zeige("✓ gespeichert");
+  } catch (e) { if (!anUngesichert) anUngesichert = u; zeige("⚠ noch nicht gespeichert, bitte „Entwurf speichern“ tippen"); }
+}
+
+// Mail einem Projekt zuordnen (z. B. wenn der Kunde von einer anderen Adresse schreibt)
+async function anZuordnen(a, pid) {
+  await anEntwurfSichern();
+  const r = await speichere("/grundinfos/zuordnung/" + encodeURIComponent(a.id), "POST", { projekt_id: pid });
+  if (typeof HL !== "undefined") HL.liste = null;
+  if (typeof GI !== "undefined") GI.cache = {};
+  toast(pid ? `Zugeordnet: ${r.name}. Anhänge und Prüfliste sind mitgezogen.` : "Vom Projekt gelöst.", 4000);
+  await anfragenLaden(); anfragen($("#inhalt"));
+}
+async function anZuordnungDialog(a) {
+  const r = await api("/grundinfos/zuordnung/" + encodeURIComponent(a.id));
+  const zeilen = (q) => r.projekte.filter((p) => !q || [p.name, p.kunde, p.adresse].join(" ").toLowerCase().includes(q)).slice(0, 30).map((p) =>
+    `<button class="btn an-projektwahl ${p.id === a.projekt_id ? "haupt" : ""}" data-p="${esc(p.id)}"><b>${esc(p.name || p.kunde)}</b><span class="meta">${esc([p.kunde !== p.name ? p.kunde : "", p.adresse, p.status, p.grund].filter(Boolean).join(" · "))}</span></button>`).join("")
+    || `<p class="meta">Kein passendes Projekt gefunden.</p>`;
+  dialog(`<h2>Zu welchem Projekt gehört die Mail?</h2>
+    <p class="meta">Die Anhänge ziehen mit um. Weitere Mails von ${esc(a.von_mail)} landen danach von selbst in diesem Projekt.</p>
+    <div class="feld"><label>Suchen</label><input id="az-suche" placeholder="Name, Ort oder Straße"></div>
+    <div id="az-liste">${zeilen("")}</div>
+    <div class="knoepfe">${a.projekt_id ? `<button class="btn" id="az-loesen">Gehört zu keinem Projekt</button>` : ""}<button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    const los = async (pid) => {
+      hg.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      try { await anZuordnen(a, pid); hg.remove(); } catch (e) { hg.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
+    };
+    $("#az-suche", hg).oninput = (e) => { $("#az-liste", hg).innerHTML = zeilen(e.target.value.trim().toLowerCase()); };
+    $("#az-liste", hg).onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) (b.dataset.p === a.projekt_id ? hg.remove() : los(b.dataset.p)); };
+    const l = $("#az-loesen", hg); if (l) l.onclick = () => los("");
+  });
+}
+async function anZuordnungZeigen(a) {
+  const el = $("#an-zuordnung");
+  if (!el) return;
+  const dlg = () => anZuordnungDialog(a).catch((e) => toast("Fehler: " + e.message, 4000));
+  if (a.projekt_id) {
+    const wie = (a.verlauf || []).map((x) => x[1]).reverse().find((t) => /^(?:Projekt erkannt|Von Hand zugeordnet)/.test(t)) || "";
+    el.innerHTML = `📁 Gehört zu <b id="an-projektname">Heizlast-Projekt</b>${/^Von Hand/.test(wie) ? ` <span class="meta">(von dir zugeordnet)</span>` : wie ? ` <span class="meta">${esc(wie.replace(/^Projekt erkannt\s*/, ""))}</span>` : ""} <button class="btn klein" id="az-auf">Ändern</button>`;
+    $("#az-auf").onclick = dlg;
+    if (!(a.verlauf || []).some((x) => x[1] === "Kein laufendes Projekt gefunden") || /^Von Hand/.test(wie)) return;
+    // Für diese Mail ist ein eigenes Projekt entstanden. Sieht es nach einem bekannten Kunden aus, gleich fragen
+    const r = await api("/grundinfos/zuordnung/" + encodeURIComponent(a.id)).catch(() => null);
+    if (!r || !r.vorschlag || !el.isConnected) return;
+    const v = r.vorschlag, d = document.createElement("div");
+    d.className = "an-vorschlag";
+    d.innerHTML = `Oder gehört die Mail zu <b>${esc(v.name || v.kunde)}</b>? <span class="meta">(${esc(v.grund)})</span> <button class="btn klein haupt" id="az-ja">Ja, zuordnen</button>`;
+    el.append(d);
+    $("#az-ja").onclick = (e) => { e.target.disabled = true; anZuordnen(a, v.id).catch(() => { e.target.disabled = false; }); };
+    return;
+  }
+  let r;
+  try { r = await api("/grundinfos/zuordnung/" + encodeURIComponent(a.id)); } catch (e) { return el.remove(); }
+  if (!el.isConnected) return;
+  if (!r.projekte.length) return el.remove();   // es gibt noch kein Projekt, nichts zuzuordnen
+  const v = r.vorschlag;
+  el.innerHTML = v
+    ? `📁 Gehört wahrscheinlich zu <b>${esc(v.name || v.kunde)}</b> <span class="meta">(${esc(v.grund)})</span> <button class="btn klein haupt" id="az-ja">Zuordnen</button> <button class="btn klein" id="az-auf">Anderes Projekt</button>`
+    : `📁 Noch keinem Projekt zugeordnet. <button class="btn klein" id="az-auf">Projekt wählen</button>`;
+  if (v) $("#az-ja").onclick = (e) => { e.target.disabled = true; anZuordnen(a, v.id).catch(() => { e.target.disabled = false; }); };
+  $("#az-auf").onclick = dlg;
+}
+
 function anMarkiere() { document.querySelectorAll("#an-liste .eintrag").forEach((x) => x.classList.toggle("an", x.dataset.id === AN.aktuell)); }
 
 function anKarte(a) {
@@ -88,11 +168,13 @@ function anKarte(a) {
     amp && a.status !== "Aussortiert" ? `<span class="chip ${amp[0]}">${amp[1]}</span>` : "",
     `<span class="chip ${a.status === "Gesendet" ? "gruen" : a.status === "Entwurf bereit" ? "blau" : ""}">${esc(a.status)}</span>`,
     pr.art === "nachtrag" ? `<span class="chip lila">Nachtrag</span>` : "",
-    fehlt ? `<span class="chip rot">${fehlt} Unterlage${fehlt > 1 ? "n" : ""} fehlt</span>` : "",
+    anWartet(a) >= 0 ? `<span class="chip ${anWartet(a) >= 4 ? "gelb" : ""}">⏳ wartet ${anWartet(a) ? `seit ${anWartet(a)} Tag${anWartet(a) > 1 ? "en" : ""}` : "seit heute"}</span>` : "",
+    fehlt && !["Erledigt", "Aussortiert"].includes(a.status) ? `<span class="chip rot">es fehl${fehlt > 1 ? "en" : "t"} ${fehlt} Angabe${fehlt > 1 ? "n" : ""}</span>` : "",
     a.anhaenge.length ? `<span class="chip">📎 ${a.anhaenge.length}</span>` : "",
     a.projekt_id ? `<span class="chip lila" title="Gehört zu einem Heizlast-Projekt des Agenten">🤖 Projekt</span>` : "",
     a.freigabe_code && a.status !== "Gesendet" ? `<span class="chip blau">✉ zur Freigabe gemailt</span>` : "",
-    a.fehler ? `<span class="chip rot" title="${esc(a.fehler)}">⚠</span>` : "",
+    (pr.fragen || []).length && AN_OFFEN.has(a.status) ? `<span class="chip gelb">❓ Kunde fragt etwas</span>` : "",
+    a.fehler ? `<span class="chip rot" title="${esc(a.fehler)}">⚠${/kam nicht an/.test(a.fehler) ? " kam nicht an" : ""}</span>` : "",
   ].join("");
   return `<div class="eintrag ${AN_OFFEN.has(a.status) ? "neu" : ""} ${a.id === AN.aktuell ? "an" : ""}" data-id="${esc(a.id)}">
     <div class="t">${esc(a.von_name || a.von_mail || "Unbekannt")}</div>
@@ -100,6 +182,21 @@ function anKarte(a) {
     ${pr.zusammenfassung ? `<div class="meta an-kurz">${esc(pr.zusammenfassung)}</div>` : ""}
     <div class="chips">${chips}</div></div>`;
 }
+
+// Nur was der Kunde neu geschrieben hat, ohne die alte Mail darunter (die ganze Mail steht unter „Original-Mail“)
+function anNeuerText(t) {
+  const z = String(t || "").split("\n");
+  const i = z.findIndex((x, n) => n > 0 && (/^\s*(?:Von|From):\s/.test(x) || /^-{3,}\s*(?:Urspr|Original|Weitergel)/i.test(x) || /^\s*Am .{6,90}(?:schrieb|<\s*$)/.test(x)));
+  return (i > 0 ? z.slice(0, i) : z).filter((x) => !/^\s*>/.test(x)).join("\n").replace(/\n{3,}/g, "\n\n").trim() || String(t || "").trim();
+}
+
+// Handy: „Zurück zur Liste“ und die Zurück-Taste schließen die offene Anfrage
+function anSchliessen() {
+  if (S.reiter !== "anfragen" || !AN.aktuell) return;
+  anEntwurfSichern();
+  AN.aktuell = null; anDetail(); anMarkiere();
+}
+window.addEventListener("popstate", anSchliessen);
 
 function anDetail() {
   const el = $("#an-detail");
@@ -131,8 +228,15 @@ function anDetail() {
       <b>${amp ? (pr.passt === "ja" ? "✔ Passt" : pr.passt === "nein" ? "✖ Passt nicht" : "? Bitte selbst prüfen") : "Noch nicht geprüft"}</b>
       ${pr.grund ? ` – ${esc(pr.grund)}` : ""}
       ${pr.zusammenfassung ? `<div>${esc(pr.zusammenfassung)}</div>` : ""}
-      ${a.fehler ? `<div class="an-fehler">⚠ ${esc(a.fehler)}</div>` : ""}
     </div>
+    ${a.fehler ? (/kam nicht an/.test(a.fehler) ? `<div class="an-block an-ampel rot"><b>⚠ ${esc(a.fehler)}</b></div>` : `<div class="an-fehler">⚠ ${esc(a.fehler)}</div>`) : ""}
+    ${a.text ? `<div class="an-block an-nachricht"><h3>Nachricht${a.anhaenge.length ? ` <span class="meta">📎 ${a.anhaenge.map(esc).join(", ")}</span>` : ""}</h3><div class="an-nachricht-text">${esc(anNeuerText(a.text))}</div></div>` : ""}
+    ${(() => {
+      const l = AN.liste.filter((b) => b.id !== a.id && b.status !== "Aussortiert" && ((a.projekt_id && b.projekt_id === a.projekt_id) || (a.von_mail && b.von_mail === a.von_mail && (!a.projekt_id || !b.projekt_id))));
+      return l.length ? `<details class="an-block"><summary>Weitere Mails mit diesem Kunden (${l.length})</summary>${l.slice(0, 20).map((b) =>
+        `<button class="btn an-projektwahl" data-an-mail="${esc(b.id)}"><b>${b.status === "Gesendet" ? "↗" : "↙"} ${esc(b.betreff || b.entwurf_betreff || "(ohne Betreff)")}</b><span class="meta">${anDatum(b.eingang)} · ${esc(b.status)}${b.anhaenge.length ? ` · 📎 ${b.anhaenge.length}` : ""} · ${esc(anNeuerText(b.text || b.entwurf_text || "").slice(0, 110))}</span></button>`).join("")}</details>` : "";
+    })()}
+    ${seite === "heizlast" && a.quelle !== "agent" && a.status !== "Aussortiert" ? `<div class="an-block an-zuordnung" id="an-zuordnung"><span class="meta">Suche passendes Projekt …</span></div>` : ""}
     ${typeof angebotAusAnfrage === "function" && a.status !== "Aussortiert" ? `<div class="knoepfe">${(() => {
       const v = (PJ.liste || []).find((x) => x.anfrage_id === a.id);
       return v ? `<button class="btn" id="an-angebot">📄 Zum Angebot ${esc(v.angebot.nummer || "")} (${esc(v.status)})</button>`
@@ -144,7 +248,7 @@ function anDetail() {
         ${angabenZeilen}
       </table></div>
       <div class="an-block"><h3>Unterlagen</h3>
-        ${(pr.unterlagen || []).map((u) => `<div class="an-unterlage">${sym[u.status] || "❔"} ${esc(u.name)}</div>`).join("") || `<p class="meta">Noch nicht geprüft.</p>`}
+        <div class="an-unterlagen-ki">${(pr.unterlagen || []).map((u) => `<div class="an-unterlage">${sym[u.status] || "❔"} ${esc(u.name)}</div>`).join("") || `<p class="meta">Noch nicht geprüft.</p>`}</div>
         ${a.anhaenge.length ? `<div class="meta" style="margin-top:6px">📎 ${a.anhaenge.map(esc).join(", ")}</div>` : `<div class="meta" style="margin-top:6px">Keine Anhänge</div>`}
         ${(pr.rueckfragen || []).length ? `<h3>Rückfragen</h3>${pr.rueckfragen.map((r) => `<div class="an-unterlage">• ${esc(r)}</div>`).join("")}` : ""}
       </div>
@@ -152,9 +256,12 @@ function anDetail() {
 
     <div class="an-block">
       <h3>Antwort ${gesendet ? `<span class="chip gruen">gesendet ${anDatum(a.gesendet_am)}</span>` : "(Entwurf, wird erst nach Freigabe gesendet)"}</h3>
+      ${(pr.fragen || []).length && !gesendet ? `<div class="an-frage"><b>❓ Der Kunde fragt:</b>${pr.fragen.map((f) => `<div>„${esc(f)}“</div>`).join("")}</div>` : ""}
       <div class="feld"><label>An</label><input id="an-an" value="${esc(a.von_mail)}"></div>
       <div class="feld"><label>Betreff</label><input id="an-betreff" value="${esc(a.entwurf_betreff || "Re: " + (a.betreff || ""))}"></div>
-      <div class="feld"><label>Text</label><textarea id="an-text" rows="14">${esc(a.entwurf_text || "")}</textarea></div>
+      <div class="feld"><label>Text <span class="meta" id="an-gesichert"></span></label><textarea id="an-text" rows="14">${esc(a.entwurf_text || "")}</textarea></div>
+      ${((pfA.regeln || {}).hinweise || []).length ? `<div class="feld"><select id="an-baustein" aria-label="Textbaustein einfügen"><option value="">＋ Textbaustein einfügen (Preis, Lieferzeit, Ablauf …)</option>${pfA.regeln.hinweise.map((h, i) =>
+        `<option value="${i}">${esc(h.length > 90 ? h.slice(0, 88) + "…" : h)}</option>`).join("")}<option value="regeln">✎ Bausteine ändern …</option></select></div>` : ""}
       <div class="knoepfe">
         <button class="btn haupt" id="an-senden" ${pfA.eingerichtet ? "" : "disabled title=\"Erst das Postfach " + esc(AN_SEITE[seite]) + " verbinden\""}>${gesendet ? "Nochmal senden" : "Freigeben und senden"}</button>
         <button class="btn" id="an-mailprog" title="Entwurf in Thunderbird öffnen und dort selbst senden">Im Mailprogramm öffnen</button>
@@ -180,14 +287,35 @@ function anDetail() {
     <details class="an-block"><summary>Verlauf</summary>${(a.verlauf || []).slice().reverse().map(([z, t]) => `<div class="meta">${esc(z)} – ${esc(t)}</div>`).join("")}</details>`;
 
   const wert = () => ({ an: $("#an-an").value.trim(), betreff: $("#an-betreff").value, text: $("#an-text").value });
-  const zu = $("#zurueck"); if (zu) zu.onclick = () => history.back();
-  const neuLaden = async () => { await anfragenLaden(); anfragen($("#inhalt")); };
+  const zu = $("#zurueck"); if (zu) zu.onclick = () => (history.state && history.state.detail ? history.back() : anSchliessen());
+  for (const f of ["#an-text", "#an-betreff"]) $(f).addEventListener("input", () => {
+    const w = wert();
+    Object.assign(a, { entwurf_betreff: w.betreff, entwurf_text: w.text });
+    if (gesendet) return;   // was schon beim Kunden ist, bleibt im Verlauf, wie es war
+    anUngesichert = { id: a.id, betreff: w.betreff, text: w.text };
+    $("#an-gesichert").textContent = "…";
+    clearTimeout(anSichernT); anSichernT = setTimeout(anEntwurfSichern, 1200);
+  });
+  // Baustein kommt an die Stelle „[hier antworten]“, sonst dorthin, wo der Cursor steht
+  const bs = $("#an-baustein");
+  if (bs) bs.onchange = () => {
+    const v = bs.value; bs.value = "";
+    if (v === "regeln") return anRegelnDialog(seite);
+    const satz = v !== "" && pfA.regeln.hinweise[+v], t = $("#an-text");
+    if (!satz) return;
+    const l = t.value.indexOf("[hier antworten]");
+    if (l >= 0) t.setRangeText(satz, l, l + 16, "end"); else t.setRangeText(satz, t.selectionStart, t.selectionEnd, "end");
+    t.dispatchEvent(new Event("input")); t.focus();
+  };
+  el.querySelectorAll("[data-an-mail]").forEach((x) => x.onclick = () => { anEntwurfSichern(); AN.aktuell = x.dataset.anMail; anDetail(); anMarkiere(); el.scrollTop = 0; });
+  anZuordnungZeigen(a);
+  const neuLaden = async () => { await anEntwurfSichern(); await anfragenLaden(); anfragen($("#inhalt")); };
   const setze = async (status, eintrag) => {
     await speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { status, verlauf_eintrag: eintrag || "Status: " + status });
     await neuLaden();
   };
   $("#an-speichern").onclick = async () => {
-    const w = wert();
+    const w = wert(); clearTimeout(anSichernT); anUngesichert = null;
     await speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { entwurf_betreff: w.betreff, entwurf_text: w.text, von_mail: w.an });
     Object.assign(a, { entwurf_betreff: w.betreff, entwurf_text: w.text, von_mail: w.an });
     toast("Entwurf gespeichert");
@@ -218,6 +346,7 @@ function anDetail() {
   $("#an-notiz").onchange = (e) => speichere("/anfrage/" + encodeURIComponent(a.id), "PUT", { notiz: e.target.value }).then(() => { a.notiz = e.target.value; });
   $("#an-pruefen").onclick = async (e) => {
     if (a.entwurf_text && !confirm("Neu prüfen ersetzt den jetzigen Entwurf. Weiter?")) return;
+    clearTimeout(anSichernT); anUngesichert = null;
     e.target.disabled = true; e.target.textContent = "Prüfe …";
     try { await speichere("/anfrage/" + encodeURIComponent(a.id) + "/pruefen", "POST", {}); toast("Neu geprüft"); }
     finally { await neuLaden(); }
@@ -232,6 +361,12 @@ function anDetail() {
   $("#an-senden").onclick = () => {
     const w = wert();
     if (!w.text.trim()) return toast("Der Text ist leer.");
+    const luecke = w.text.indexOf("[hier antworten]");
+    if (luecke >= 0) {
+      $("#an-text").focus(); $("#an-text").setSelectionRange(luecke, luecke + 16);
+      return toast("Der Kunde hat etwas gefragt. Bitte bei „[hier antworten]“ deine Antwort eintragen oder die Zeile löschen.", 6000);
+    }
+    clearTimeout(anSichernT); anUngesichert = null;
     dialog(`<h2>Antwort jetzt senden?</h2>
       <p>Von <b>${esc(pfA.adresse)}</b> an <b>${esc(w.an)}</b></p>
       <p class="meta">Betreff: ${esc(w.betreff)}</p>

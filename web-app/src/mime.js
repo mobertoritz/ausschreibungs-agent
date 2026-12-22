@@ -99,8 +99,15 @@ function teil(roh, erg, tiefe = 0) {
     erg.anhaenge.push({ name: name || "(ohne Namen)", typ: ct._ });
     return;
   }
-  if (ct._ === "text/plain" && !erg.text) erg.text = binZuText(inhalt(rumpf, felder["content-transfer-encoding"]), ct.charset);
+  // Handy-Mails bestehen oft aus mehreren Textstücken zwischen den Fotos: alle zusammen lesen
+  if (ct._ === "text/plain") erg.text = [erg.text, binZuText(inhalt(rumpf, felder["content-transfer-encoding"]), ct.charset).trim()].filter(Boolean).join("\n\n");
   else if (ct._ === "text/html" && !erg.html) erg.html = binZuText(inhalt(rumpf, felder["content-transfer-encoding"]), ct.charset);
+}
+
+// Ein einzeln geladenes Textstück lesen (für lange Mails, deren Text hinter den Fotos steht)
+export function textStueck(roh, { typ, kodierung, zeichensatz }) {
+  const t = binZuText(inhalt(roh, kodierung), zeichensatz);
+  return (typ === "text/html" ? htmlZuText(t) : t).replace(/\r\n/g, "\n").trim();
 }
 
 export function adresse(s) {
@@ -133,7 +140,8 @@ export function zerlegeMail(roh) {
     datum: isoDatum(felder.date),
     von, antwort,
     listenmail: !!felder["list-unsubscribe"] || /bulk|list/i.test(felder.precedence || ""),
-    automatisch: /auto-(replied|generated)/i.test(felder["auto-submitted"] || ""),
+    automatisch: /auto-(replied|generated)/i.test(felder["auto-submitted"] || "") || /auto_reply|autoreply/i.test(felder.precedence || "") || "x-autoreply" in felder
+      || /^\s*(?:automatische\s+antwort|abwesenheitsnotiz|automatic\s+reply|out\s+of\s+office|abwesend\b)/i.test(kopfText(felder.subject || "")),
     text, anhaenge: erg.anhaenge,
   };
 }

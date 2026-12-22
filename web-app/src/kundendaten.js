@@ -41,7 +41,7 @@ const STRASSE = new RegExp(`((?:(?:Am|An der|An den|Auf dem|Auf der|Im|In der|In
   `(?:${WORT}[- ])?(?:[A-ZÄÖÜ][a-zäöüß]*(?:straße|strasse|str\\.|weg|allee|platz|ring|gasse|damm|pfad|steig|ufer|chaussee|hof|berg|feld|markt|graben|kamp|wall)|Straße|Strasse|Str\\.|Weg|Allee|Platz|Ring|Gasse|Damm)|` +
   `(?:Am|An der|Auf dem|Auf der|Im|In der|Zum|Zur)\\s${WORT})\\s+(\\d{1,4}\\s?[a-zA-Z]?(?:\\s?[-–]\\s?\\d{1,4}[a-zA-Z]?)?)\\b`);
 // Vorwörter wie „Adresse Teststraße 12“ nicht als Teil des Straßennamens übernehmen
-export const VORWORT = /^(?:Adresse|Anschrift|Objekt|Objektadresse|Gebäude|Haus|Standort|Lage|Bauvorhaben|Straße|Strasse)[\s:,-]+/i;
+export const VORWORT = /^(?:(?:zu[mr]?|für|das|unser|mein)\s+(?:das\s+)?(?:Haus|Gebäude|Objekt|Adresse)|Adresse|Anschrift|Objekt|Objektadresse|Gebäude|Haus|Standort|Lage|Bauvorhaben|Straße|Strasse)[\s:,-]+/i;
 const PLZ_ORT = new RegExp(`\\b(\\d{5})\\s+((?:Bad|Sankt|St\\.|Bergisch|Königs|Hansestadt|Lutherstadt)\\s${WORT}|${WORT}(?:\\s(?:am|an der|im|in der|bei|ob der|vor der)\\s${WORT}|\\s\\(${WORT}\\))?)`);
 const TELEFON = /(?:(?:tel(?:efon)?|mobil|handy|fon|phone)\.?\s*:?\s*)?((?:\+49|0049|0)[\s\-/()]*\d(?:[\s\-/()]*\d){6,13})/i;
 

@@ -52,7 +52,9 @@ export async function unterlagenOffen(env, jetzt = new Date().toISOString()) {
     if (tage(letzte, jetzt) < (g.n ? PAUSE_TAGE : ERINNERN_TAGE)) continue;
     const mail = mailK;
     // Hat der Kunde seitdem geschrieben (oder ist schon ein Projekt beauftragt)? Dann kein Nachhaken.
-    const antwort = await env.DB.prepare("SELECT 1 FROM anfragen WHERE lower(von_mail)=? AND eingang>? AND id<>? LIMIT 1").bind(mail, a.gesendet_am, a.id).first();
+    // Abwesenheitsnotizen (aussortiert) zählen nicht. Antworten von einer anderen Adresse zum selben Projekt schon.
+    const antwort = await env.DB.prepare(`SELECT 1 FROM anfragen WHERE (lower(von_mail)=? OR (COALESCE(projekt_id,'')<>'' AND projekt_id=?)) AND eingang>? AND id<>?
+        AND quelle<>'agent' AND status<>'Aussortiert' LIMIT 1`).bind(mail, a.projekt_id || "-", a.gesendet_am, a.id).first();
     if (antwort) continue;
     const v = await env.DB.prepare("SELECT status FROM vorgaenge WHERE anfrage_id=? ORDER BY geaendert DESC LIMIT 1").bind(a.id).first().catch(() => null);
     if (v && ["Abgelehnt", "Rechnung gestellt", "Bezahlt"].includes(v.status)) continue;

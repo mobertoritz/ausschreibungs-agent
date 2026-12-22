@@ -8,8 +8,10 @@
 //  Die Regeln stehen in der App (Anfragen → Regeln) und lassen sich dort ändern.
 // =====================================================================
 import { Imap, smtpSenden, baueMail } from "./post.js";
-import { zerlegeMail } from "./mime.js";
-import { agentAktiv, mailZuordnen, anhaengeVormerken, linksVormerken, agentNachEingang, mailIdMerken } from "./agent.js";
+import { zerlegeMail, textStueck } from "./mime.js";
+import { formularFelder } from "./kundendaten.js";
+import { ruecklaeufer, mailZuordnung } from "./zuordnung.js";
+import { agentAktiv, anhaengeVormerken, linksVormerken, agentNachEingang, mailIdMerken } from "./agent.js";
 
 export const KI_MODELL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const ABHOLEN_PRO_LAUF = 3;      // Mails pro Durchlauf (kostenloser Tarif: wenig Rechenzeit)
@@ -215,6 +217,22 @@ export async function postAbholen(env, verbinde, { ki = true, postfach: k = "hei
       const id = `${P.id}:${uidvalidity}:${uid}`;
       if (await env.DB.prepare("SELECT 1 FROM anfragen WHERE id=?").bind(id).first()) continue;
       const mail = zerlegeMail(m.roh);
+      // Lange Mail (viele Fotos): Textstücke hinter den Fotos einzeln nachladen
+      if (m.groesse > MAIL_BYTES && (m.texte || []).length && (m.texte.length > 1 || !mail.text)) {
+        const st = [];
+        for (const t of m.texte.slice(0, 6)) {
+          const roh = await imap.teilHolen(uid, t.teil, 0, 30000).catch(() => null);
+          if (roh) st.push(textStueck(roh, t));
+        }
+        const ganz = st.filter(Boolean).join("\n\n");
+        if (ganz.length > mail.text.length) mail.text = ganz;
+      }
+      // Kontaktformular ohne Antwort-Adresse: Mail und Name stehen im Text. Nie an noreply@formspree.io antworten.
+      if (/formspree|no-?reply/i.test(mail.antwort.mail || mail.von.mail)) {
+        const f = formularFelder(mail.text);
+        const adr = (String(f.mail || "").match(/[^\s<>]+@[^\s<>]+\.[a-z]{2,}/i) || [""])[0].toLowerCase();
+        if (adr) mail.antwort = { mail: adr, name: [f.vorname, f.nachname].filter(Boolean).join(" ") };
+      }
       if (freigabeAn && mail.von.mail === freigabeAn) { // Mails von Mo selbst: nur Freigabe-Antworten auswerten
         if (/Freigabe \[[A-Z0-9]{6}\]/.test(mail.betreff)) antworten.push(mail);
         continue;
@@ -229,16 +247,21 @@ export async function postAbholen(env, verbinde, { ki = true, postfach: k = "hei
       if (a) {
         // Heizlast: gehört die Mail zu einem laufenden Projekt (Antwort im Mailverlauf oder gleicher Absender)?
         if (k === "heizlast" && a.status === "Neu" && (await agentAktiv(env))) {
-          const pid = await mailZuordnen(env, mail, a.von_mail);
+          const z = await mailZuordnung(env, mail, a.von_mail);
+          const pid = z.pid;
           const bezug = [mail.inReplyTo, ...mail.referenzen].filter(Boolean).join(" ");
           if (pid) a.projekt_id = pid;
-          await env.DB.prepare("UPDATE anfragen SET projekt_id=?, bezug=? WHERE id=?").bind(pid || "", bezug, a.id).run();
+          await env.DB.prepare("UPDATE anfragen SET projekt_id=?, bezug=?, verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)) WHERE id=?")
+            .bind(pid || "", bezug, JSON.stringify([zeitDE(), pid ? `Projekt erkannt (${z.wie})${z.unsicher ? ". " + z.unsicher + " Bitte prüfen, ob es das richtige ist." : ""}` : z.neu ? "Neue Anfrage eines bekannten Kunden" : "Kein laufendes Projekt gefunden"]), a.id).run();
           await mailIdMerken(env, mail.messageId, pid);
           await anhaengeVormerken(env, { anfrage_id: a.id, projekt_id: pid || "", postfach: k, uidvalidity, uid, teile: m.teile });
           await linksVormerken(env, { anfrage_id: a.id, projekt_id: pid || "", text: mail.text });
         }
         neu.push(a);
+        if (a.status === "Aussortiert" && /mailer-daemon|postmaster@/i.test(mail.von.mail)) await ruecklaeufer(env, mail, p.benutzer).catch((e) => console.log("Rückläufer:", e.message));
       }
+      // Nach jeder Mail merken, wie weit gelesen ist: Bricht die nächste ab, geht diese nicht verloren
+      if (uidvalidity && letzte > 0) await setzeEinst(env, P.einst + "stand", `${uidvalidity}:${letzte}`);
     }
     // Merken, bis wohin gelesen wurde (nie "0", sonst käme beim nächsten Mal das ganze Postfach)
     if (uidvalidity && letzte > 0) await setzeEinst(env, P.einst + "stand", `${uidvalidity}:${letzte}`);
@@ -251,7 +274,10 @@ export async function postAbholen(env, verbinde, { ki = true, postfach: k = "hei
     await imap.schliessen().catch(() => {});
   }
   const agentAn = k === "heizlast" && (await agentAktiv(env));
-  if (ki) for (const a of neu) if (a.status === "Neu") {
+  // Mails, deren Prüfung beim letzten Lauf abgebrochen ist, blieben früher für immer auf „Neu“ stehen: nachholen
+  const haenger = !ki ? [] : (await env.DB.prepare("SELECT id, status FROM anfragen WHERE status='Neu' AND quelle='mail' AND COALESCE(postfach,'heizlast')=? AND angelegt<? AND angelegt>? ORDER BY eingang LIMIT 2")
+    .bind(k, new Date(Date.now() - 8 * 6e4).toISOString(), new Date(Date.now() - 14 * 864e5).toISOString()).all()).results;
+  if (ki) for (const a of [...neu, ...haenger]) if (a.status === "Neu") {
     if (agentAn) { await agentNachEingang(env, verbinde, a.id).catch((e) => console.log("Agent:", e.message || e)); continue; }
     await anfragePruefen(env, a.id).catch(() => {});
     await freigabeMailSenden(env, verbinde, a.id).catch(() => {});
@@ -493,18 +519,57 @@ export function unterlagenErkennen(a, pflicht, angaben = {}) {
   return pflicht.map((name) => { const [status, quelle] = erkenne(String(name)); return { name, status, quelle }; });
 }
 
+// Jahreszahlen zu diesen Wörtern gehören zum Bauteil, nicht zum Haus („Gasheizung von 2015“, „Fenster Baujahr 2010“)
+export const GERAET = /heiz(?!last)|kessel|therme|brenner|fenster|verglas|dach(?!geschoss)|fassade|d(?:ä|ae)mm|sanier|renovier|modernisier|anbau|umbau|w(?:ä|ae)rmepumpe|solar|photovoltaik|energieausweis|t(?:ü|ue)r/i;
+const HAUS = /haus(?!t)|geb(?:ä|ae)ude|\befh\b|\bdhh\b|\bmfh\b|objekt|immobilie|bungalow|villa/i;
+
+export function baujahrFinden(text) {
+  const J = "((?:1[6-9]|20)\\d{2})(?!\\d)";
+  const muster = [
+    [new RegExp(`\\b(?:baujahr|bauj\\.|bj\\.?)\\D{0,14}?${J}`, "gi"), 3],
+    [new RegExp(`\\b(?:gebaut|erbaut|errichtet|fertiggestellt)\\D{0,14}?${J}`, "gi"), 3],
+    [new RegExp(`${J}\\s+(?:gebaut|erbaut|errichtet|fertiggestellt)`, "gi"), 3],
+    [new RegExp(`\\b(?:haus|gebäude|efh|dhh|mfh|bungalow)\\s*,?\\s*(?:ist\\s+)?(?:aus\\s+dem\\s+jahr(?:e)?|aus|von|etwa|ca\\.?)?\\s*${J}`, "gi"), 2],
+    [new RegExp(`\\b(?:von|aus\\s+dem\\s+jahr(?:e)?)\\s+(?:ca\\.?\\s*|etwa\\s*)?${J}`, "gi"), 1],
+  ];
+  let best = 0, jahr = 0;
+  for (const zeile of String(text || "").split("\n")) for (const [re, punkte] of muster) for (const m of zeile.matchAll(re)) {
+    // Letztes Haupt-Stichwort vor der Jahreszahl entscheidet: Bauteil oder Haus?
+    const davor = zeile.slice(0, m.index).split(/[.;!?]\s/).pop();
+    const teil = davor.split(/,\s*/).pop();
+    const bauteil = GERAET.test(teil) && !HAUS.test(teil.slice(teil.search(GERAET)).replace(GERAET, ""));
+    const nurBauteil = !/^(?:ge|er)baut|^errichtet|^fertig/i.test(m[0]) && !teil.trim() && GERAET.test(davor) && !HAUS.test(davor);
+    if (bauteil || nurBauteil) continue;
+    if (punkte === 1 && !HAUS.test(davor)) continue; // „von 2015“ ohne Haus davor sagt nichts
+    if (punkte > best) { best = punkte; jahr = +m[1]; }
+  }
+  return jahr;
+}
+
+// Wohnfläche: Zahl bei „Wohnfläche“/„beheizt“ geht vor, Grundstück und Dachfläche zählen nie
+export function flaecheFinden(text) {
+  const zahl = (v) => Number(String(v).replace(/\.(?=\d{3})/g, "").replace(",", ".")) || 0;
+  const Z = "(\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d{2,5}(?:[,.]\\d+)?)", E = "\\s*(?:m²|m2|qm|quadratmeter)";
+  const t = String(text || "");
+  // „140 m² Wohnfläche“ geht vor; hinter „Wohnfläche“ darf keine Postleitzahl als Fläche gelesen werden
+  const direkt = t.match(new RegExp(`${Z}${E}\\s+(?:beheizte\\s+|reine\\s+)?wohnfl`, "i"))
+    || t.match(new RegExp(`(?:wohnfl|wfl|beheizte\\s+fl|nutzfl|wohn-)[^\\d\\n]{0,40}(?!\\d{5}\\s+[A-ZÄÖÜa-zäöü]{3})${Z}(?!\\d)`, "i"));
+  if (direkt) return zahl(direkt[1]);
+  for (const m of t.matchAll(new RegExp(Z + E, "gi"))) {
+    const davor = t.slice(Math.max(0, m.index - 40), m.index).split(/[,.;\n]/).pop(), danach = t.slice(m.index + m[0].length, m.index + m[0].length + 14);
+    if (/grundst|dachfl|garten|garage|keller|fenster|zimmer|raum\b/i.test(davor) || /^\s*(?:grundst|garten|dachfl|keller)/i.test(danach)) continue;
+    return zahl(m[1]);
+  }
+  return 0;
+}
+
 // Was die KI übersieht, aus dem Text holen (Fläche, Baujahr, PLZ)
 export function angabenErgaenzen(g, text) {
   const t = String(text || "");
-  const zahl = (v) => Number(String(v ?? "").replace(/\./g, "").replace(",", ".")) || 0;
-  if (!zahl(g.flaeche_m2)) {
-    const m = t.match(/(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{2,5}(?:,\d+)?)\s*(?:m²|m2|qm|quadratmeter)/i);
-    if (m) g.flaeche_m2 = zahl(m[1]);
-  } else g.flaeche_m2 = zahl(g.flaeche_m2);
-  if (!zahl(g.baujahr)) {
-    const m = t.match(/(?:baujahr|gebaut|errichtet|von|aus dem jahr)\D{0,12}((?:18|19|20)\d{2})/i);
-    if (m) g.baujahr = +m[1];
-  } else g.baujahr = zahl(g.baujahr);
+  const zahl = (v) => Number(String(v ?? "").replace(/\.(?=\d{3}(?:\D|$))/g, "").replace(",", ".")) || 0;
+  g.flaeche_m2 = zahl(g.flaeche_m2) || flaecheFinden(t) || g.flaeche_m2;
+  g.baujahr = zahl(g.baujahr) || baujahrFinden(t) || g.baujahr;
+  for (const k of ["flaeche_m2", "baujahr"]) if (!g[k]) delete g[k];
   if (!g.plz) { const m = t.match(/\b(\d{5})\s+[A-ZÄÖÜ][a-zäöüß]/) || t.match(/\b(?:PLZ|Postleitzahl)\s*:?\s*(\d{5})\b/i); if (m) g.plz = m[1]; }
   return g;
 }
@@ -578,6 +643,12 @@ export async function pruefungSpeichern(env, id, a, erg, fehler) {
 // ---------------------------------------------------------------------
 //  Freigeben und senden (nur auf Knopfdruck in der App)
 // ---------------------------------------------------------------------
+// Letzte Sperre vor jedem Versand an Kunden
+function textPruefen(an, text) {
+  if (/\[hier antworten\]/.test(text)) throw new Error("Im Text steht noch „[hier antworten]“. Bitte die Frage des Kunden beantworten oder die Zeile löschen.");
+  if (/@formspree\.io$|^no-?reply@/i.test(an)) throw new Error("Das ist die Adresse des Formulars, nicht die des Kunden. Bitte die richtige Adresse eintragen.");
+}
+
 export async function anfrageSenden(env, verbinde, id, body) {
   const a = await env.DB.prepare("SELECT * FROM anfragen WHERE id=?").bind(id).first();
   if (!a) throw new Error("Anfrage nicht gefunden");
@@ -587,6 +658,7 @@ export async function anfrageSenden(env, verbinde, id, body) {
   const betreff = String(body.betreff ?? a.entwurf_betreff ?? "").trim() || "Ihre Anfrage";
   const text = String(body.text ?? a.entwurf_text ?? "");
   if (!text.trim()) throw new Error("Der Antworttext ist leer.");
+  textPruefen(an, text);
   const k = pfSchluessel(a.postfach);
   const p = postfach(env, k);
   if (!p.benutzer || !p.passwort) throw new Error(`Postfach ${pf(k).name} nicht eingerichtet.`);
@@ -606,7 +678,7 @@ export async function anfrageSenden(env, verbinde, id, body) {
   } catch (e) { /* egal */ }
 
   await mailIdMerken(env, neueId, a.projekt_id || "");
-  await env.DB.prepare(`UPDATE anfragen SET antwort_id=?, status='Gesendet', gesendet_am=?, entwurf_betreff=?, entwurf_text=?,
+  await env.DB.prepare(`UPDATE anfragen SET antwort_id=?, fehler='', status='Gesendet', gesendet_am=?, entwurf_betreff=?, entwurf_text=?,
       verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
     .bind(neueId, jetzt(), betreff, text, JSON.stringify([zeitDE(), `Gesendet an ${an}${kopie ? " (Kopie in " + kopie + ")" : ""}`]), jetzt(), id).run();
   return { ok: true, message_id: neueId, kopie };
@@ -619,6 +691,7 @@ export async function postfachSenden(env, verbinde, k, { an, betreff, text, anha
   const p = postfach(env, k);
   if (!p.benutzer || !p.passwort) throw new Error(`Postfach ${pf(k).name} nicht eingerichtet.`);
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(an || ""))) throw new Error("Empfängeradresse ungültig.");
+  textPruefen(an, text);
   const vonName = (await einst(env, pf(k).einst + "absender_name")) || "";
   const { id, nachricht } = baueMail({ vonName, von: p.benutzer, an, betreff, text, anhaenge, antwortAuf });
   await smtpSenden(verbinde, { host: p.smtp, benutzer: p.benutzer, passwort: p.passwort }, { von: p.benutzer, an, nachricht });

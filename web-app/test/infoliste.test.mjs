@@ -170,7 +170,7 @@ test("Nebenbei erwähntes Erdgeschoss zählt nicht als Angabe zu Geschossen und 
   const liste = GRUNDINFOS.map((g) => g.frage);
   const nebenbei = infolistePruefen({ marke: "heizlast", liste, mails: [{ text: "Einfamilienhaus, Baujahr 1965. Den Grundriss vom Erdgeschoss hänge ich an." }], dateien: [] });
   assert.equal(nebenbei.find((p) => grundinfoFuer(p.text) === "geschosse").schon, false);
-  assert.equal(nebenbei.find((p) => grundinfoFuer(p.text) === "gebaeude").wert, "in der Mail");
+  assert.equal(nebenbei.find((p) => grundinfoFuer(p.text) === "gebaeude").wert, "Einfamilienhaus, Baujahr 1965."); // nur der Satz, nicht die ganze Mail
   const echt = infolistePruefen({ marke: "heizlast", liste, mails: [{ text: "Keller, Erdgeschoss und Dachgeschoss, Raumhöhe 2,50 m" }], dateien: [] });
   assert.equal(echt.find((p) => grundinfoFuer(p.text) === "geschosse").schon, true);
 });

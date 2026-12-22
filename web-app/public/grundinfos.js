@@ -70,29 +70,65 @@ function giKarteHtml(s, imEntwurf = false) {
   if (s.schritt === "entwurf" && imEntwurf) text = `<p>Unten steht die fertige Mail an <b>${esc(s.kunde_mail)}</b> mit allen Fragen zum Haus. Lies sie durch, ändere sie bei Bedarf und sende sie selbst („Freigeben und senden“ oder „Im Mailprogramm öffnen“).</p>`;
   else if (s.schritt === "entwurf") text = `<p>Die Mail an <b>${esc(s.kunde_mail)}</b> liegt als Entwurf im Reiter „Anfragen“. Prüfe sie und sende sie dort selbst.</p>`;
   else if (s.schritt === "warten") text = `<p>Gesendet am ${esc(giDatum(s.gesendet_am))}. Sobald der Kunde antwortet, erkennt der Auftragsmanager die Antwort beim nächsten Postfach-Abruf und zeigt hier, was da ist und was fehlt.</p>`;
-  else text = `<p>${s.antworten.length} Antwort${s.antworten.length > 1 ? "en" : ""} vom Kunden${s.dateien.length ? `, ${s.dateien.length} Datei${s.dateien.length > 1 ? "en" : ""}` : ""}. ${s.vollstaendig ? "Alle Pflichtangaben sind da. Du kannst mit der Berechnung starten." : "Es fehlt noch: <b>" + s.fehlt.map(esc).join(", ") + "</b>."}</p>`;
+  else {
+    const quelle = [s.antworten.length ? `${s.antworten.length} Mail${s.antworten.length > 1 ? "s" : ""} vom Kunden` : "", s.nachrichten ? `${s.nachrichten} Nachricht${s.nachrichten > 1 ? "en" : ""} über den Kunden-Link` : "",
+      s.dateien.length ? `${s.dateien.length} Datei${s.dateien.length > 1 ? "en" : ""}` : ""].filter(Boolean).join(", ");
+    const ansehen = s.ansehen || [], fehlt = s.fehlt.filter((x) => !ansehen.includes(x));
+    text = `<p>${quelle ? quelle + ". " : ""}${s.vollstaendig ? "Alle Pflichtangaben sind da. Du kannst mit der Berechnung starten." : fehlt.length ? "Es fehlt noch: <b>" + fehlt.map(esc).join(", ") + "</b>." : ""}</p>`
+      + (ansehen.length ? `<p class="gi-hinweis">👀 Bitte kurz ansehen: <b>${ansehen.map(esc).join(", ")}</b>. Es sind Dateien da, aber am Namen ist nicht zu erkennen, was drin ist. Der Kunde wird danach nicht gefragt.</p>` : "")
+      + ((s.selbst_pruefen || []).length ? `<p class="gi-hinweis">✍ Deine eigenen Punkte im Angebot prüft die App nicht, bitte selbst nachsehen: <b>${s.selbst_pruefen.map(esc).join(", ")}</b>.</p>` : "");
+  }
   const zeilen = s.schritt === "antwort" || s.schritt === "vollstaendig"
     ? `<div class="gi-balken"><span style="width:${proz}%"></span></div>
        <div class="gi-liste">${s.punkte.map((p) => { const frei = !p.pflicht && p.status === "fehlt";
-         const [sym, wort] = frei ? ["➖", "nicht geschickt"] : GI_SYM[p.status] || GI_SYM.fehlt;
-         return `<div class="gi-punkt ${frei ? "frei" : p.status}" title="${esc(wort)}"><span class="gi-sym">${sym}</span><span><b>${esc(p.name)}</b>${p.pflicht ? "" : ` <span class="meta">(freiwillig)</span>`}${p.wert ? `<span class="meta"> · ${esc(p.wert)}</span>` : p.status === "fehlt" ? `<span class="meta"> · ${esc(wort)}</span>` : ""}</span></div>`; }).join("")}</div>`
+         const [sym, wort] = frei ? ["➖", "nicht geschickt"] : p.ansehen ? ["👀", "bitte ansehen"] : GI_SYM[p.status] || GI_SYM.fehlt;
+         const zusatz = (p.pflicht ? "" : ` <span class="meta">(freiwillig)</span>`) + (p.wert ? `<span class="meta"> · ${esc(p.wert)}</span>` : p.status === "fehlt" ? `<span class="meta"> · ${esc(wort)}</span>` : "") + (p.hand ? `<span class="meta"> · ✋ von dir gesetzt</span>` : "");
+         return `<button type="button" class="gi-punkt ${frei ? "frei" : p.status}" data-gi-punkt="${esc(p.id)}" title="${esc(wort)}. Antippen zum Ändern"><span class="gi-sym">${sym}</span><span><b>${esc(p.name)}</b>${zusatz}</span></button>`; }).join("")}</div>
+       <div class="meta">Stimmt etwas nicht? Punkt antippen und selbst setzen.</div>`
     : "";
   const knoepfe = [
     s.schritt === "entwurf" ? `<button class="btn haupt" data-gi="oeffnen" data-id="${esc(s.entwurf_id || s.abfrage_id)}">✉️ Mail prüfen und senden</button>` : "",
     s.schritt === "warten" ? `<button class="btn" data-gi="oeffnen" data-id="${esc(s.abfrage_id)}">✉️ Gesendete Mail ansehen</button>` : "",
-    s.schritt === "antwort" ? (s.entwurf_id
-      ? `<button class="btn haupt" data-gi="oeffnen" data-id="${esc(s.entwurf_id)}">✉️ Nachfrage prüfen und senden</button>`
+    s.schritt === "antwort" && s.fehlt.length > (s.ansehen || []).length ? (s.entwurf_id
+      ? `<button class="btn haupt" data-gi="oeffnen" data-id="${esc(s.entwurf_id)}">✉️ Antwort prüfen und senden</button>`
       : `<button class="btn haupt" data-gi="nachfragen">✉️ Fehlendes nachfragen</button>`) : "",
     s.schritt !== "entwurf" ? `<button class="btn" data-gi="antwort">✍ Antwort von Hand eintragen</button>` : "",
     `<button class="btn" data-gi="projekt">🔥 Heizlast-Projekt öffnen</button>`,
   ].join("");
   return `<div class="gi-karte" data-pid="${esc(s.projekt_id)}">
-    <div class="gi-kopf"><b>🔥 Heizlast-Grundinfos</b> <span class="chip ${kopf[0]}">${esc(kopf[1])}</span></div>
+    <div class="gi-kopf"><b>🔥 ${s.liste === "angebot" ? "Infoliste aus dem Angebot" : "Heizlast-Grundinfos"}</b> <span class="chip ${kopf[0]}">${esc(kopf[1])}</span></div>
     ${text}${zeilen}
     <div class="knoepfe">${knoepfe}</div></div>`;
 }
 
+// Einen Punkt selbst setzen (die App hat etwas falsch verstanden, oder Mo weiß es vom Telefon)
+function giPunktDialog(s, id, nachher) {
+  const p = s.punkte.find((x) => x.id === id);
+  if (!p) return;
+  const wahl = [["da", "✅ Ist da"], ["egal", "🤷 Mit Annahme rechnen"], ["fehlt", "❌ Fehlt"]];
+  dialog(`<h2>${esc(p.name)}</h2>
+    <p>${p.wert ? `Erkannt: <b>${esc(p.wert)}</b>` : "In den Mails des Kunden wurde dazu nichts gefunden."}</p>
+    ${p.id === "plaene" && s.dateien.length ? `<p class="meta">Dateien vom Kunden: ${s.dateien.map(esc).join(", ")}</p>` : ""}
+    <p class="meta">Was du hier setzt, gilt vor der automatischen Erkennung. Ein automatischer Antwort-Entwurf wird angepasst, von dir geänderte Texte bleiben.</p>
+    <div class="knoepfe gi-wahl">${wahl.map(([w, t]) => `<button class="btn ${p.hand === w ? "haupt" : ""}" data-w="${w}">${t}</button>`).join("")}
+      ${p.hand ? `<button class="btn" data-w="">↺ Wieder automatisch</button>` : ""}
+      ${s.dateien.length ? `<button class="btn" id="gi-dateien-auf">📎 Dateien ansehen</button>` : ""}<button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    const auf = $("#gi-dateien-auf", hg);
+    if (auf) auf.onclick = () => { hg.remove(); heizlastOeffnen(s.projekt_id); };
+    hg.querySelectorAll("[data-w]").forEach((b) => b.onclick = async () => {
+      hg.querySelectorAll("button").forEach((x) => (x.disabled = true));
+      try {
+        const r = await speichere("/grundinfos/" + encodeURIComponent(s.projekt_id) + "/punkt", "POST", { punkt: id, wert: b.dataset.w });
+        hg.remove();
+        toast(r.stand.vollstaendig ? "Gespeichert. Alles da." : "Gespeichert." + (r.entwurf_neu ? " Der Entwurf ist angepasst." : ""), 3000);
+        nachher && nachher(r);
+      } catch (e) { hg.querySelectorAll("button").forEach((x) => (x.disabled = false)); }
+    });
+  });
+}
+
 function giBinden(box, s, nachher) {
+  box.querySelectorAll("[data-gi-punkt]").forEach((b) => b.onclick = () => giPunktDialog(s, b.dataset.giPunkt, nachher));
   box.querySelectorAll("[data-gi]").forEach((b) => b.onclick = async () => {
     const was = b.dataset.gi;
     if (was === "oeffnen") return giEntwurfOeffnen(b.dataset.id);
@@ -220,7 +256,7 @@ async function koNachSpeichern(neu, hg) {
   return true;
 }
 
-// Anfragen: Bei Antworten und Entwürfen zu einer Grundinfo-Abfrage die Karte zeigen
+// Anfragen: Karte zum Projekt, zu dem die Mail gehört
 (function () {
   if (typeof anDetail !== "function") return;
   const alt = anDetail;
@@ -228,17 +264,43 @@ async function koNachSpeichern(neu, hg) {
     alt();
     const a = AN.aktuell && anEintrag(AN.aktuell);
     const el = $("#an-detail");
-    if (!a || !el || !a.projekt_id || !a.von_mail) return;
+    const ampel = el && el.querySelector(".an-ampel");
+    if (!a || !ampel || !a.projekt_id || a.status === "Aussortiert") return;
     const box = document.createElement("div");
-    const ampel = el.querySelector(".an-ampel");
-    if (!ampel) return;
-    ampel.after(box);
+    ($("#an-zuordnung", el) || ampel).after(box);
     if (a.pruefung && a.pruefung.grundinfos) {
       // Deine eigene Mail an den Kunden: KI-Ampel, Angebot und Unterlagen-Raster passen hier nicht, die Karte zeigt den Stand
       ampel.remove();
       const ang = $("#an-angebot", el); if (ang) ang.closest(".knoepfe").remove();
       const r = el.querySelector(".an-raster"); if (r) r.remove();
     }
-    giZeichnen(box, [a.von_mail], a.projekt_id, a.status === "Entwurf bereit" ? a.id : "").then(() => box.querySelectorAll(`[data-gi="oeffnen"]`).forEach((b) => { if (b.dataset.id === a.id) b.remove(); }));
+    const zeigen = async () => {
+      box.innerHTML = `<div class="gi-karte"><span class="meta">Lade, was da ist und was fehlt …</span></div>`;
+      try {
+        const s = await api("/grundinfos/" + encodeURIComponent(a.projekt_id));
+        if (!box.isConnected) return;
+        box.innerHTML = giKarteHtml(s, a.status === "Entwurf bereit" && s.entwurf_id === a.id);
+        const name = $("#an-projektname", el); if (name) name.textContent = s.projekt_name || s.kunde;
+        // Nur eine Liste zeigen: Die Karte ersetzt die grobe Unterlagen-Liste aus der ersten Prüfung
+        el.querySelectorAll(".an-unterlagen-ki").forEach((x) => { const b = x.closest(".an-block"); x.remove(); if (b && !b.querySelector(".an-unterlage")) b.remove(); });
+        // Für diesen Kunden gibt es schon ein Angebot: dorthin führen, statt ein zweites anzubieten
+        const ang = $("#an-angebot", el);
+        if (s.vorgang_id && ang && typeof zeigeVorgang === "function") {
+          ang.textContent = "📄 Zum Angebot dieses Kunden"; ang.classList.remove("haupt");
+          if (ang.nextElementSibling) ang.nextElementSibling.remove();
+          ang.onclick = () => zeigeVorgang(s.vorgang_id);
+        }
+        box.querySelectorAll(`[data-gi="oeffnen"]`).forEach((b) => { if (b.dataset.id === a.id) b.remove(); });
+        giBinden(box, s, async (r) => {
+          if (typeof anEntwurfSichern === "function") await anEntwurfSichern();
+          GI.cache = {};
+          if (r) { await anfragenLaden(); anfragen($("#inhalt")); } else zeigen();
+        });
+      } catch (e) {
+        box.innerHTML = `<div class="gi-karte"><span class="meta">⚠ Der Stand der Unterlagen konnte nicht geladen werden (${esc(e.message)}).</span> <button class="btn klein" data-gi-neu>Nochmal</button></div>`;
+        box.querySelector("[data-gi-neu]").onclick = zeigen;
+      }
+    };
+    zeigen();
   };
 })();
