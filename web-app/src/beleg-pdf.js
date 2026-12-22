@@ -146,6 +146,19 @@ export function belegPdf(d) {
   y += 26;
   absatz("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).", { farbe: GRAU });
   y += 10;
+  // Zusatzleistungen: kann der Kunde dazunehmen, stehen nicht im Gesamtbetrag
+  if (!istRechnung && (d.zusatz || []).length) {
+    seitenUmbruch(60);
+    pdf.text(L, y, "Auf Wunsch zusätzlich (nicht im Gesamtbetrag enthalten)", { groesse: 10, fett: true }); y += 16;
+    for (const p of d.zusatz) {
+      const zeilen = umbrechen(p.text || "", sp.preis - 60 - L, 9.5);
+      seitenUmbruch(zeilen.length * 12.5 + 6);
+      zeilen.forEach((z, j) => pdf.text(L + (j ? 8 : 0), y + j * 12.5, (j ? "" : "+ ") + z, { groesse: 9.5 }));
+      pdf.text(sp.betrag, y, `${Number(p.menge) !== 1 ? `${mengeDE(p.menge)} ${p.einheit || ""} · ` : ""}${euro(posSumme(p))}`, { groesse: 9.5, rechts: true });
+      y += zeilen.length * 12.5 + 4;
+    }
+    y += 10;
+  }
   if (d.schluss) { absatz(d.schluss); y += 10; }
   // GiroCode (EPC-QR): Kunde scannt mit der Banking-App, Betrag und Verwendungszweck sind eingetragen
   if (istRechnung && d.girocode && !d.entwurf) {
@@ -202,6 +215,20 @@ export function belegPdf(d) {
       y += zeilen.length * 12.5 + 5;
     }
     if (il.schluss) { y += 6; absatz(il.schluss, { farbe: GRAU }); }
+  }
+
+  // Widerruf und AGB (nur Angebot, nur wenn Mo sie freigegeben hat; src/rechtliches.js)
+  for (const [ueber, t] of !istRechnung && d.recht ? [["Widerrufsbelehrung", d.recht.widerruf], ["Allgemeine Geschäftsbedingungen", d.recht.agb]] : []) {
+    if (!t) continue;
+    pdf.neueSeite(); kopf(); y = mm(40);
+    pdf.text(L, y, ueber, { groesse: 13, fett: true, farbe: M.dunkel }); y += 20;
+    let vorher = ""; // Überschrift = kurze Zeile nach einer Leerzeile
+    for (const zeile of String(t).split("\n")) {
+      const nachLeer = !vorher.trim(); vorher = zeile;
+      if (!zeile.trim()) { y += 6; continue; }
+      const titelzeile = nachLeer && zeile.length < 45 && !/[.:,)*]$/.test(zeile);
+      for (const z of umbrechen(zeile, BREIT, 9, titelzeile)) { seitenUmbruch(12); pdf.text(L, y, z, { groesse: 9, fett: titelzeile }); y += 12; }
+    }
   }
 
   const n = pdf.seiten.length;

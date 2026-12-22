@@ -7,7 +7,7 @@ import { AGENT_SCHEMA, AGENT_SPALTEN } from "../src/agent.js";
 import { HEIZLAST_SCHEMA } from "../src/heizlast/api.js";
 import { KUNDENLINK_SCHEMA, kundenApi, linkFuer } from "../src/kundenlink.js";
 import { VERKNUEPFUNG_SPALTEN } from "../src/verknuepfung.js";
-import { VORGANG_SCHEMA, vorgaengeApi, lieferfrist } from "../src/vorgaenge.js";
+import { VORGANG_SCHEMA, vorgaengeApi, lieferfrist, paketeAuffrischen, STANDARD_PAKETE } from "../src/vorgaenge.js";
 import { summe, posSumme } from "../src/beleg-pdf.js";
 import { kennzahlen } from "../src/kennzahlen.js";
 import { nachfassenListe } from "../src/nachfassen.js";
@@ -189,4 +189,20 @@ test("Lieferfrist fällt nie auf Wochenende oder Feiertag", () => {
   assert.equal(lieferfrist("heizlast", "2026-12-22"), "2026-12-28"); // 25.12. (Fr) → Mo
   assert.equal(lieferfrist("heizlast", "2027-03-23"), "2027-03-30"); // Karfreitag bis Ostermontag → Di
   assert.equal(lieferfrist("bim", "2027-01-05"), "2027-01-12");
+});
+
+test("Widerruf und AGB: erst nach Freigabe im Angebots-PDF, Zusatzleistungen immer", async () => {
+  const a = await aufbau();
+  await a.tu("", { angebot: { positionen: a.pos(300), zusatz: [{ text: "Extra", menge: 1, preis: 50 }] } });
+  let p = await a.pdf("art=angebot");
+  assert.ok(p.includes("Auf Wunsch zus") && !p.includes("Widerrufsbelehrung"));
+  await a.api("/vorgaenge/einstellungen", "PUT", { recht: { frei: true } });
+  p = await a.pdf("art=angebot");
+  assert.ok(p.includes("Widerrufsbelehrung") && !p.includes("{name}"));
+});
+
+test("Mehrfamilienhaus ab 349 €, auch wenn das Paket noch mit 0 € gespeichert ist; eigener Preis bleibt", () => {
+  const text = STANDARD_PAKETE.heizlast[1].text, preis = (p) => paketeAuffrischen({ heizlast: [{ text, preis: p }], bim: [] }).heizlast[0].preis;
+  assert.equal(STANDARD_PAKETE.heizlast[1].preis, 349);
+  assert.equal(preis(0), 349); assert.equal(preis(420), 420);
 });

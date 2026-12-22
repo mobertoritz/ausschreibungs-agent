@@ -54,7 +54,11 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 - **Speichert von selbst:** Angebot und Rechnungsentwurf werden beim Tippen gespeichert.
 - **Angebot nach dem Senden ändern:** Es entsteht eine neue Fassung (`AN-2026-001-V2`). Der Kunde sieht über seinen Link weiter die alte, bis du die neue sendest.
 - **Zahlung eintragen:** ganz oder als Teilzahlung, mit Datum vom Kontoauszug. Die letzte Zahlung lässt sich zurücknehmen.
-- **Kunde hat geöffnet:** Öffnet der Kunde den Link aus der Angebots-Mail, steht das am Projekt (nur die Zeit, keine IP).
+- **Alles läuft per E-Mail:** Angebot, Zusage und Unterlagen brauchen keinen Link. Ein Auftrag gilt erst, wenn du ihn bestätigst.
+- **Zusatzleistungen:** Im Angebot unter „Zusatzleistungen“ eintragen. Sie stehen mit Preis im PDF, zählen aber nicht zum Gesamtbetrag. Bei der Zusage hakst du an, was der Kunde möchte.
+- **Kunden-Link (ab Werk aus):** Einschalten im Reiter Heizlast in den Einstellungen „Projekt-Agent“. Der Kunde kann dort nur einen Wunsch schicken, den du prüfst und bestätigst.
+- **Widerruf und AGB:** Projekte → Einstellungen. Der Text ist ein Entwurf und nicht rechtlich geprüft. Kunden sehen ihn erst, wenn du ihn freigibst.
+- **Kunde hat geöffnet:** Öffnet der Kunde den Kunden-Link, steht das am Projekt (nur die Zeit, keine IP).
 - **Stornieren:** Festgeschriebene Rechnungen werden nie geändert. „Stornieren …“ schreibt eine Stornorechnung (neue Nummer, minus), markiert die Buchung als storniert und legt einen neuen Entwurf an. Beide PDFs bleiben im Projekt.
 - **HOAI-Honorar TGA (im Angebot, bimundcad.de):** Honorar nach HOAI 2021 § 55/56 je Anlagengruppe, Honorarzone, Satz in der Spanne, Leistungsphasen, Umbauzuschlag und Nebenkosten. „Ins Angebot übernehmen“ legt die Positionen an; die Eingaben bleiben gespeichert.
 - **Unterlagen nachfordern (Freigaben):** Hat ein Kunde nach der Rückfrage 4 Tage lang nichts geschickt, liegt eine Erinnerung mit den fehlenden Punkten bereit (höchstens zweimal, 5 Tage Abstand). Gesendet wird nur auf Klick. Checklisten für Lüftungskonzept (DIN 1946-6) und Entwässerung stehen unter Anfragen → Regeln (bimundcad.de).

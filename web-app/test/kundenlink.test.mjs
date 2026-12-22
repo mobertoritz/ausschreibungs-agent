@@ -90,7 +90,8 @@ test("Upload über den Link: Datei landet im Projekt, Agent geht auf bereit, To-
   await env.DB.prepare("INSERT INTO heizlast_projekte (id, name, kunde, adresse, anfrage_id, daten, angelegt, geaendert) VALUES (?,?,?,?,?,?,?,?)")
     .bind("p1", "EFH Probe", "Erika Beispiel", "", "a1", JSON.stringify(daten), "x", "x").run();
   await env.DB.prepare("INSERT INTO einstellungen VALUES ('anfrage_regeln', ?)").bind(JSON.stringify({ pflicht: ["Grundrisse aller Geschosse"] })).run();
-  // Rückfrage-Entwurf bekommt den Link
+  // Rückfrage-Entwurf bekommt den Link, wenn Mo ihn eingeschaltet hat
+  await env.DB.prepare("INSERT INTO einstellungen VALUES ('kundenlink_an','1')").run();
   await env.DB.prepare("INSERT INTO anfragen (id, quelle, eingang, von_mail, betreff, text, status, entwurf_text, postfach, projekt_id, verlauf, angelegt, geaendert) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
     .bind("a1", "mail", new Date().toISOString(), "erika@example.org", "Heizlast", "Hallo", "Entwurf bereit", "Guten Tag,\n\nbitte Grundrisse schicken.\n\nViele Grüße\nMo", "heizlast", "p1", "[]", "x", "x").run();
   assert.equal(await linkInRueckfrage(env, "p1", "a1"), true);
@@ -124,32 +125,39 @@ test("Upload über den Link: Datei landet im Projekt, Agent geht auf bereit, To-
   assert.equal((await kundenSeite(env, "abcdefghijklmnopqrstuvwx")).status, 404);
 });
 
-test("Angebot online beauftragen: Zusage wie Mos Knopf, Angebotsmail enthält den Link", async () => {
+test("Kunden-Link: der Kunde schickt nur einen Wunsch, erst Mos Bestätigung ist die Zusage", async () => {
   const env = await umgebung();
   const { vorgang } = await vApi(env, "/vorgaenge", "POST", { marke: "heizlast", titel: "EFH Probe", kunde: { name: "Erika Beispiel", mail: "erika@example.org" } });
-  await vApi(env, `/vorgang/${encodeURIComponent(vorgang.id)}`, "PUT", { angebot: { nummer: "AN-2026-001", positionen: [{ text: "Heizlast EFH", menge: 1, einheit: "psch.", preis: 390 }] } });
-  const l = await linkFuer(env, "vorgang", vorgang.id);
-  const s = schl(l.url);
-  const v = await kundenApi(env, `/kunde/${s}`, "GET", {});
-  assert.equal(v.angebot.summe, 390);
-  assert.equal(v.beauftragt, false);
-  await assert.rejects(kundenApi(env, `/kunde/${s}/beauftragen`, "POST", { name: "Erika Beispiel" }), /Häkchen/);
-  const r = await kundenApi(env, `/kunde/${s}/beauftragen`, "POST", { name: "Erika Beispiel", bestaetigt: true });
-  assert.ok(r.projekt_nr);
-  const v2 = await kundenApi(env, `/kunde/${s}`, "GET", {});
-  assert.equal(v2.beauftragt, true);
+  const u = `/vorgang/${encodeURIComponent(vorgang.id)}`;
+  await vApi(env, u, "PUT", { angebot: { positionen: [{ text: "Heizlast EFH", menge: 1, einheit: "psch.", preis: 390 }], zusatz: [{ text: "Extra A", menge: 1, preis: 50 }, { text: "Extra B", menge: 1, preis: 70 }] } });
+  const s = schl((await linkFuer(env, "vorgang", vorgang.id)).url), k = `/kunde/${s}`;
+  const v = await kundenApi(env, k, "GET", {}), nummer = v.angebot.nummer;
+  assert.equal(v.angebot.summe, 390, "Zusatz zählt nicht zum Gesamtbetrag");
+  assert.equal(v.recht, null, "Rechtstexte erst nach Freigabe");
+  const roh = async () => { const r = await env.DB.prepare("SELECT status, projekt_nr, angebot FROM vorgaenge WHERE id=?").bind(vorgang.id).first(); return { ...r, angebot: JSON.parse(r.angebot) }; };
+  await assert.rejects(kundenApi(env, k + "/beauftragen", "POST", { name: "Erika Beispiel", bestaetigt: true }), /nichts beauftragt/);
+  await assert.rejects(kundenApi(env, k + "/wunsch", "POST", { name: "Erika Beispiel", nummer: "AN-alt" }), /geändert/);
+  await kundenApi(env, k + "/wunsch", "POST", { name: "Erika Beispiel", nummer, zusatz: [1, 99], nachricht: "Bitte bald" });
+  let r = await roh();
+  assert.equal(r.status, "Angebot in Arbeit"); assert.ok(!r.projekt_nr, "kein Auftrag ohne Mo");
+  assert.equal(r.angebot.wunsch.summe, 460);
+  let v2 = await kundenApi(env, k, "GET", {});
+  assert.equal(v2.beauftragt, false); assert.deepEqual(v2.wunsch.zusatz, ["Extra B"]);
+  assert.equal((await kundenApi(env, k + "/wunsch", "POST", { name: "Erika Beispiel", nummer })).schon, true);
+  const z = await vApi(env, u + "/zusage", "POST", {});
+  assert.ok(z.vorgang.projekt_nr);
+  assert.deepEqual(z.vorgang.angebot.positionen.map((p) => p.text), ["Heizlast EFH", "Extra B"]);
+  v2 = await kundenApi(env, k, "GET", {});
+  assert.equal(v2.beauftragt, true); assert.equal(v2.angebot.summe, 460);
   assert.ok(v2.upload, "nach Zusage: Upload für das neue Heizlast-Projekt");
-  const nochmal = await kundenApi(env, `/kunde/${s}/beauftragen`, "POST", { name: "Erika Beispiel", bestaetigt: true });
-  assert.equal(nochmal.schon, true);
-  const roh = await env.DB.prepare("SELECT status, angebot, verlauf FROM vorgaenge WHERE id=?").bind(vorgang.id).first();
-  assert.equal(roh.status, "Beauftragt");
-  assert.equal(JSON.parse(roh.angebot).online_beauftragt.name, "Erika Beispiel");
-  assert.match(roh.verlauf, /Online beauftragt/);
   // Mailvorschlag zum Angebot nennt den Link (neuer Vorgang)
   const { vorgang: v3 } = await vApi(env, "/vorgaenge", "POST", { marke: "heizlast", titel: "Zweites", kunde: { name: "Max" } });
   await vApi(env, `/vorgang/${encodeURIComponent(v3.id)}`, "PUT", { angebot: { nummer: "AN-2026-002", positionen: [{ text: "x", menge: 1, preis: 1 }] } });
   const mv = await vorgaengeApi(env, null, `/vorgang/${encodeURIComponent(v3.id)}/mail`, "GET", null, new URL("https://x/?art=angebot"));
-  assert.match(mv.text, /\/k\/[\w-]+/);
+  assert.doesNotMatch(mv.text, /\/k\//, "ohne Einschalten läuft alles per E-Mail");
+  assert.match(mv.text, /bestätige Ihnen den Auftrag per E-Mail/);
+  await env.DB.prepare("INSERT INTO einstellungen VALUES ('kundenlink_an','1')").run();
+  assert.match((await vorgaengeApi(env, null, `/vorgang/${encodeURIComponent(v3.id)}/mail`, "GET", null, new URL("https://x/?art=angebot"))).text, /\/k\/[\w-]+/);
 });
 
 test("Wochenbericht: Text mit Abschnitten, Montag erkannt", async () => {
