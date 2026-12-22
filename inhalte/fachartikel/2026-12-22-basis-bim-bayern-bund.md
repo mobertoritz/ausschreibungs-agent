@@ -52,7 +52,7 @@ Am Ende der LPH 8 steht in der Regel ein fortgeschriebenes As-Planned-Modell. Ei
 
 Der Leitfaden stellt fest, dass die HOAI methodenneutral ist. BIM-Leistungen werden deshalb überwiegend als Besondere Leistungen zu den Grundleistungen vereinbart. Die Bausteine dafür beruhen unter anderem auf Heft 11 des AHO und können einzelnen Fachplanern zugeordnet werden. Honorarsätze nennt der Leitfaden nicht.
 
-Das passt zum Stand der [HOAI-Novelle](fachartikel-2026-12-13-hoai-novelle-stand-tga.html), nach deren Vorschlägen BIM ebenfalls projektspezifisch bleibt.
+Das passt zum Stand der [HOAI-Novelle](https://bimundcad.de/fachartikel-2026-12-13-hoai-novelle-stand-tga.html), nach deren Vorschlägen BIM ebenfalls projektspezifisch bleibt.
 
 ## Der Bund: Basis-BIM ersetzt die Level
 
