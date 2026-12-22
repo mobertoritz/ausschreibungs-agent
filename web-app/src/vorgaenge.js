@@ -12,7 +12,7 @@ import { mailIdMerken } from "./agent.js";
 import { postfachSenden, postfachEingerichtet, regelnLaden, signaturText } from "./anfragen.js";
 import { NutzerFehler } from "./fehler.js";
 import { firmaLaden, firmaSpeichern } from "./firma.js";
-import { heizlastFuerVorgang, heizlastZuVorgang, bezahlteHeizlastAbschliessen } from "./verknuepfung.js";
+import { heizlastFuerVorgang, heizlastZuVorgang, bezahlteHeizlastAbschliessen, heizlastArchivieren, heizlastZurueckholen } from "./verknuepfung.js";
 import { kundenAngaben } from "./kundendaten.js";
 import { linkFuer, linkOeffnungen } from "./kundenlink.js";
 import { xrechnungXml, xrechnungFehlt } from "./e-rechnung.js";
@@ -676,6 +676,8 @@ async function absage(env, id, body) {
   const t = jetzt();
   if (v.aufgabe_id) await env.DB.prepare("UPDATE aufgaben SET erledigt=1, erledigt_am=?, geaendert=? WHERE id=? AND erledigt=0").bind(heuteISO(), t, v.aufgabe_id).run();
   if (v.treffer_id) await env.DB.prepare("UPDATE bearbeitung SET status='Verloren', geaendert=? WHERE id=?").bind(t, v.treffer_id).run();
+  const h = v.marke === "heizlast" ? await heizlastZuVorgang(env, v).catch(() => null) : null;
+  if (h) await heizlastArchivieren(env, h.id, v.projekt_nr ? "Auftrag abgebrochen" : "Kunde hat abgesagt");
   return { ok: true, vorgang: v };
 }
 async function wiederOeffnen(env, id) {
@@ -687,6 +689,8 @@ async function wiederOeffnen(env, id) {
   const t = jetzt();
   if (v.projekt_nr && v.aufgabe_id) await env.DB.prepare("UPDATE aufgaben SET erledigt=0, erledigt_am='', geaendert=? WHERE id=?").bind(t, v.aufgabe_id).run();
   if (v.projekt_nr && v.treffer_id) await env.DB.prepare("UPDATE bearbeitung SET status='In Arbeit', geaendert=? WHERE id=?").bind(t, v.treffer_id).run();
+  const h = v.marke === "heizlast" ? await heizlastZuVorgang(env, v).catch(() => null) : null;
+  if (h) await heizlastZurueckholen(env, h.id, "Projekt");
   return { ok: true, vorgang: v };
 }
 

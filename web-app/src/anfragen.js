@@ -7,6 +7,7 @@
 //  4. Mo prüft den Entwurf in der App. Gesendet wird NUR auf Knopfdruck (SMTP).
 //  Die Regeln stehen in der App (Anfragen → Regeln) und lassen sich dort ändern.
 // =====================================================================
+import { istWerbung } from "./anliegen.js";
 import { Imap, smtpSenden, baueMail } from "./post.js";
 import { zerlegeMail, textStueck } from "./mime.js";
 import { formularFelder } from "./kundendaten.js";
@@ -247,7 +248,7 @@ export async function postAbholen(env, verbinde, { ki = true, postfach: k = "hei
       if (a) {
         // Heizlast: gehört die Mail zu einem laufenden Projekt (Antwort im Mailverlauf oder gleicher Absender)?
         if (k === "heizlast" && a.status === "Neu" && (await agentAktiv(env))) {
-          const z = await mailZuordnung(env, mail, a.von_mail);
+          const z = await mailZuordnung(env, { ...mail, anhaenge }, a.von_mail);
           const pid = z.pid;
           const bezug = [mail.inReplyTo, ...mail.referenzen].filter(Boolean).join(" ");
           if (pid) a.projekt_id = pid;
@@ -618,6 +619,7 @@ export async function kiAuswerten(env, a, k, { erzwingen = false, frueher = "" }
     }
   }
   if (!erg) erg = regelEntwurf(a, regeln, signatur, k);
+  if (fehler && !frueher && istWerbung(a.betreff, a.text)) Object.assign(erg, { art: "werbung", passt: "nein", grund: "Werbung (ohne KI erkannt)", antwort_text: "" });
   erg.angaben = angabenErgaenzen(erg.angaben || {}, a.text);
   if (erg.antwort_text) erg.antwort_text = textFormen(erg.antwort_text);
   erg.fehlt = (erg.unterlagen || []).filter((u) => u.status === "fehlt").map((u) => u.name);

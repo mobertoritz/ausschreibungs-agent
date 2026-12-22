@@ -71,6 +71,7 @@ function fgKarte(s) {
           ${s.marke === "bim" ? `<span class="chip an-seite bim">BIM und CAD</span>` : ""}</div>
         <div class="fg-text">${esc(s.text || "")}</div>
         ${s.zitat ? `<blockquote class="fg-zitat">${esc(s.zitat)}</blockquote>` : ""}
+        ${(s.warnung || []).map((w) => `<div class="fg-warnung">⚠ ${esc(w)}</div>`).join("")}
         ${sperre ? `<div class="fg-fehlt">Fehlt noch: <b>${esc(s.fehlt.join(", "))}</b> <a href="#" data-a="oeffnen">jetzt eintragen</a></div>` : ""}
         ${s.folge ? `<div class="meta fg-folge">${esc(s.folge)}</div>` : ""}
       </div>
@@ -222,6 +223,7 @@ function fgZeigen(id) { FG.offen = id; geheZu("freigaben"); }
 .fg-zitat { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--rand); background: var(--hell); border-radius: 6px; white-space: pre-wrap; font-size: 14px; }
 .fg-fehlt { margin-top: 6px; color: var(--rot); font-size: 14px; }
 .fg-folge { margin-top: 6px; }
+.fg-warnung { margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--gelb) 12%, var(--weiss)); border: 1px solid color-mix(in srgb, var(--gelb) 30%, var(--weiss)); font-size: 14px; }
 .fg-mail { margin-top: 10px; border-top: 1px solid var(--linie); padding-top: 10px; }
 .fg-mail textarea { width: 100%; font: inherit; font-size: 14px; line-height: 1.45; }
 .fg-knoepfe { margin-top: 10px; flex-wrap: wrap; }

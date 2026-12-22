@@ -211,7 +211,7 @@ test("„Mehr habe ich nicht“: Rest wird angenommen, aber nach Grundrissen wir
   const r = await abfrageAnlegen(env, { name: "Erika Muster", mail: "erika@example.org" });
   const a = await mailRein({ von: "erika@example.org", text: "3. 1965\n6. habe ich keine\nMehr weiß ich leider nicht." });
   const s = await abfrageStand(env, r.projekt_id);
-  assert.deepEqual(s.fehlt, ["Grundrisse"]);
+  assert.deepEqual(s.fehlt, ["Adresse des Hauses", "Grundrisse"], "ohne Ort kein Klima, ohne Plan keine Räume: beides lässt sich nicht annehmen");
   assert.match(a.entwurf_text, /Skizze je Geschoss/);
 });
 

@@ -38,11 +38,12 @@ function claudeAntwort(daten) {
 }
 
 // ki: "ohne" = Workers AI aus (Entwurf aus festen Regeln), sonst eine Funktion (Mailtext) → Felder der KI-Antwort
-export async function spielfeld({ ki = "ohne", start = "2027-01-11T09:00:00Z", plan = BEISPIEL_ERFASSUNG } = {}) {
+export async function spielfeld({ ki = "ohne", start = "2027-01-11T09:00:00Z", link = false, plan = BEISPIEL_ERFASSUNG } = {}) {
   mock.timers.enable({ apis: ["Date"], now: new Date(start) });
   const env = d1(TABELLEN);
   for (const s of ABLAUF_SPALTEN) { try { env.roh.exec(s); } catch (e) { /* schon da */ } }
   env.roh.exec("INSERT INTO einstellungen VALUES ('sig_name','Moritz Eisbach'),('sig_tel','01525 0000000')");
+  if (!link) env.roh.exec("INSERT INTO einstellungen VALUES ('kundenlink_aus','1')"); // Hauptweg: alles nur per E-Mail
   Object.assign(env, { POST_BENUTZER: "info@heizlast-profi.de", POST_PASSWORT: "x", ANTHROPIC_API_KEY: "test" });
   const echtesFetch = globalThis.fetch;
   let planJetzt = plan;
