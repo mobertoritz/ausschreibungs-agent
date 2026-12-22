@@ -187,7 +187,7 @@ async function api(request, env, url) {
   { const r = pfad.match(/^\/kundenlink\/(heizlast|vorgang)\/([^/]+)$/); if (r && m === "GET") return json(await linkFuer(env, r[1], decodeURIComponent(r[2]))); }
   if (pfad === "/kundenlink" && m === "GET") return json(await kundenlinkEinst(env));
   if (pfad === "/kundenlink" && m === "PUT") {
-    if ("aktiv" in body) await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('kundenlink_aus', ?)").bind(body.aktiv ? "0" : "1").run();
+    if ("aktiv" in body) await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('kundenlink_an', ?)").bind(body.aktiv ? "1" : "0").run();
     if ("hinweis" in body) await env.DB.prepare("INSERT OR REPLACE INTO einstellungen VALUES ('kundenlink_hinweis', ?)").bind(String(body.hinweis || "").slice(0, 2000)).run();
     return json(await kundenlinkEinst(env));
   }
@@ -391,7 +391,7 @@ async function bearbeite(env, id, body) {
 async function eigenerAuftrag(env, t) {
   const id = "eigen|" + crypto.randomUUID().slice(0, 12);
   const daten = { ...t, id, fachgebiet: t.fachgebiet || "eigen", gefunden: new Date().toISOString().slice(0, 10),
-    art: "Eigener Auftrag", quelle: "selbst eingetragen" };
+    art: "Eigener Auftrag", quelle: String(t.quelle || "").trim().slice(0, 60) || "selbst eingetragen" };
   await env.DB.batch([
     env.DB.prepare("INSERT INTO treffer (id, daten, gefunden, eigen) VALUES (?,?,?,1)").bind(id, JSON.stringify(daten), daten.gefunden),
     env.DB.prepare("INSERT INTO bearbeitung (id, status, gelesen) VALUES (?, 'Interessant', 1)").bind(id),

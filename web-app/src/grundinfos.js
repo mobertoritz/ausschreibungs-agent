@@ -21,6 +21,7 @@ import { NutzerFehler } from "./fehler.js";
 import { standAnwenden } from "./agent.js";
 import { infolisteEinstellungen } from "./infoliste.js";
 import { kundenAngaben } from "./kundendaten.js";
+import { anliegenText, sagtZu } from "./anliegen.js";
 import { zuordnungVorschlaege, mailUmhaengen } from "./zuordnung.js";
 
 // Die Fragen. Reihenfolge = Nummer in der Mail (der Kunde kann einfach „3. 1965“ antworten).
@@ -38,7 +39,7 @@ export const GRUNDINFOS = [
     wort: /keller(?!decke)|erdgeschoss|obergeschoss|dachgeschoss|\b(?:eg|og|dg|ug|kg)\b|geschoss|etage|stockwerk|raumh(?:ö|oe)he|deckenh(?:ö|oe)he|\b2[,.]\d{1,2}\s?m\b/i },
   { id: "plaene", name: "Grundrisse", pflicht: true, anhang: true,
     frage: "Grundrisse aller Geschosse mit Maßen (PDF, Scan oder Handyfoto genügt)",
-    wort: /grundriss|grundriß|bauplan|baupläne|bauplaene|zeichnung/i },
+    wort: /grundriss|grundriß|bauplan|\b(?:bau)?pl(?:ä|ae)ne\b|zeichnung/i },
   { id: "fenster", name: "Fenster", pflicht: true,
     frage: "Fenster: wann eingebaut oder getauscht, Zweifach- oder Dreifachverglasung, Rahmen aus Holz, Kunststoff oder Alu",
     wort: /fenster|verglas|isolierglas/i },
@@ -66,7 +67,7 @@ export const GRUNDINFOS = [
 ];
 
 // Antworten wie „weiß ich nicht“, „unbekannt“, „habe ich nicht“: Punkt ist erledigt, Mo rechnet mit Annahmen
-const UNBEKANNT = /wei(?:ß|ss)\s+(?:ich|wir)\s+(?:(?:leider|auch|aber)\s+)*nicht|wissen\s+wir\s+(?:leider\s+)?nicht|unbekannt|keine\s+ahnung|nicht\s+bekannt|habe?\s+(?:ich\s+|wir\s+)?(?:leider\s+)?(?:keine|nicht)|haben\s+wir\s+(?:leider\s+)?(?:keine|nicht)|liegt\s+(?:mir\s+|uns\s+)?(?:leider\s+)?nicht\s+vor|nicht\s+vorhanden|^\s*[-?–]+\s*$/i;
+const UNBEKANNT = /wei(?:ß|ss)\s+(?:ich|wir)\s+(?:(?:leider|auch|aber)\s+)*nicht|wissen\s+wir\s+(?:leider\s+)?nicht|unbekannt|keine\s+ahnung|nicht\s+bekannt|habe?\s+(?:ich\s+|wir\s+)?(?:(?:leider|auch|aber)\s+)*(?:keine|nicht)|haben\s+wir\s+(?:(?:leider|auch|aber)\s+)*(?:keine|nicht)|liegt\s+(?:mir\s+|uns\s+)?(?:leider\s+)?nicht\s+vor|nicht\s+vorhanden|^\s*[-?–]+\s*$/i;
 // Ein Wort wie „nicht gedämmt“ ist eine echte Antwort, keine Unkenntnis
 const KEINE_UNKENNTNIS = /nicht\s+gedämmt|nicht\s+gedaemmt|ungedämmt|keine\s+dämmung|keine\s+daemmung|nicht\s+beheizt|nicht\s+unterkellert|kein(?:en)?\s+keller|keine\s+fu(?:ß|ss)bodenheizung|nicht\s+saniert/i;
 // „weiß ich nicht genau, ca. 1965“ ist trotzdem eine brauchbare Angabe
@@ -163,6 +164,7 @@ export function antwortZeilen(text) {
     }
     if (istVorlage(kern)) { frage = 0; continue; }
     if (zitat) { const q = ganz.match(/^(\d{1,2})\s*[.)]\s+\S/); if (q) frage = +q[1]; continue; }
+    if (/^p\.?\s?s\.?\s*[:.]?\s+\S/i.test(ganz) && frage === -1) frage = 0; // „PS: Die Pläne …“ nach dem Gruß gehört zur Nachricht
     if (/^(?:viele|beste|freundliche|liebe|herzliche)?\s*gr(?:ü|ue)(?:ß|ss)e\b|^(?:viele\s+)?gru(?:ß|ss)\b|^mit freundlichen/i.test(ganz)) { frage = -1; continue; } // Gruß: ab hier Signatur
     if (frage === -1 || (alt && frage <= 0)) continue;
     if (/^(?:Gesendet mit|Gesendet von|Von meinem .* gesendet|Diese Nachricht wurde von meinem|Sent from my|--\s*$)/i.test(ganz)) { frage = -1; continue; }
@@ -240,7 +242,9 @@ export function grundinfosPruefen(mails = [], dateien = [], opt = {}) {
       const plan = namen.filter((n) => PLAN_DATEI.test(lesbar(n)));
       const bilder = namen.filter((n) => BILD_DATEI.test(n) && FOTO_NAME.test(n) && !PLAN_DATEI.test(lesbar(n)));
       const dok = namen.filter((n) => DOK_DATEI.test(n) && !bilder.includes(n) && !/energieausweis|energiepass|rechnung|angebot|auftrag/i.test(n));
-      const erwaehnt = (direkt && direkt[0] === "da") || alleSaetze.some((z) => g.wort.test(z) && !UNBEKANNT.test(z) && !SPAETER.test(z));
+      // Handyfotos heißen IMG_2041.jpg: Das kann der abfotografierte Grundriss sein. Mo schaut kurz, der Kunde wird nicht gleich noch einmal gefragt.
+      const namenlos = /\b(?:anbei|anhang|angehängt|beigef(?:ü|ue)gt|fotos?|bilder)\b/i.test(text) && bilder.some((n) => !/foto|ansicht|fassade|seite|haus/i.test(n)) && !/(?:fotos?|bilder)\s+(?:von\s+|vom\s+|der\s+|des\s+)?(?:au(?:ß|ss)en|haus|hauses|fassade|unserem\s+haus|allen\s+seiten)/i.test(text);
+      const erwaehnt = namenlos || (direkt && direkt[0] === "da") || alleSaetze.some((z) => g.wort.test(z) && !UNBEKANNT.test(z) && !SPAETER.test(z));
       if (plan.length) setze("da", plan.join(", "));
       else if (dok.length || (bilder.length && erwaehnt)) { setze("unklar", (dok.length ? dok : bilder).join(", ") + " (bitte ansehen, ob es Grundrisse sind)"); p.ansehen = true; }
     }
@@ -390,6 +394,9 @@ export function folgeText({ name = "", signatur = "", upload = "", stand, auftra
   }
   return `${anrede(name)}\n\n${text}\n\n${f}${signatur}`.replace(/\n{3,}/g, "\n\n").trim();
 }
+
+// Den Upload-Link setzt die App nachträglich ein (kundenlink.js), das ist keine Änderung von Mo
+const ohneLink = (t) => String(t || "").replace(/Pläne und Fotos können Sie auch direkt über diesen persönlichen Link[^\n]*\n\S+/g, "").replace(/\s+/g, " ").trim();
 
 // Liste („- …“) in einem KI-Entwurf durch das ersetzen, was laut Prüfung wirklich fehlt
 export function listeErsetzen(text, punkte) {
@@ -554,6 +561,7 @@ export async function standFuer(env, p, mails) {
     // Wortlaut aus Mos Regeln; bei Sammelpunkten nur nennen, was davon wirklich fehlt
     stand.fehlt_kunde = liste.zeilen.filter((z) => idsAusZeile(z).some(offen)).map((z) => {
       const ids = idsAusZeile(z), rest = ids.filter(offen);
+      if (ids.includes("plaene") && status.plaene.keine) return "Grundrisse: Wenn Sie keine haben, genügt eine einfache Skizze je Geschoss mit den Raummaßen (Handyfoto reicht). Oft liegen Pläne auch beim Bauamt.";
       const ohne = ids.includes("plaene") && /Datei fehlt\)$/.test(status.plaene.wert || "") ? " (in Ihrer Mail war leider kein Anhang dabei)" : "";
       return rest.length === ids.length ? z + ohne : rest.map((id) => GRUNDINFOS.find((g) => g.id === id).frage).join("; ");
     });
@@ -679,7 +687,31 @@ export async function folgeEntwurf(env, pid, { name = "", text = "", mitFrage = 
   const signatur = await signaturText(env, await regelnLaden(env, "heizlast"));
   const upload = stand.fehlt_kunde.length ? await uploadAbsatz(env, pid).catch(() => "") : "";
   const n = istPerson(name) ? name : istPerson(p.kunde) ? p.kunde : "";
+  const besonders = await besondererEntwurf(env, pid, { name: n, text, p, liste, signatur, mitFrage });
+  if (besonders) return besonders;
+  if (liste.auftrag === "angebot" && sagtZu(text)) return zusageText({ name: n, signatur, upload, stand });
   return folgeText({ name: n, signatur, upload, stand, auftrag: liste.auftrag, frage: mitFrage && kundenFragen(text).length > 0 });
+}
+
+// Absage, Preisfrage, Storno, Reklamation, „schon bezahlt“ und alles nach der Lieferung (src/anliegen.js); "" = normale Mail zu Unterlagen
+export async function besondererEntwurf(env, pid, { name = "", text = "", p = null, liste = null, signatur = null, mitFrage = true } = {}) {
+  p = p || (await projektLaden(env, pid));
+  liste = liste || (await listeFuer(env, p));
+  const lage = ["Geliefert", "Abgeschlossen"].includes(p.status) ? "geliefert" : liste.auftrag;
+  const t = anliegenText(text, { lage, fragt: mitFrage && kundenFragen(text).length > 0 });
+  if (!t) return "";
+  if (signatur == null) signatur = await signaturText(env, await regelnLaden(env, "heizlast"));
+  return `${anrede(istPerson(name) ? name : p.kunde)}\n\n${t}\n\n${signatur}`.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+// Kunde hat gerade zugesagt: bedanken, nicht noch einmal um die Zusage bitten. Verbindlich wird es erst mit Mos Auftragsbestätigung.
+function zusageText({ name, signatur, upload, stand }) {
+  const fehlt = fehlZeilen(stand);
+  return `${anrede(name)}
+
+vielen Dank für Ihren Auftrag. Sie bekommen dazu gleich eine Auftragsbestätigung von mir.
+${fehlt.length ? `\nDamit ich mit der Berechnung starten kann, fehlt mir noch:\n\n${fehlt.join("\n")}\n\nWas Sie nicht wissen, ist kein Problem: Dann treffe ich begründete Annahmen.${upload ? "\n\n" + upload : ""}\n` : ""}
+${signatur}`.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 // Offenen automatischen Entwurf nach einer Änderung neu schreiben. Von Mo geänderte Texte bleiben unangetastet.
@@ -687,10 +719,12 @@ export async function entwurfAuffrischen(env, pid) {
   const a = await env.DB.prepare(`SELECT id, text, von_name, entwurf_text, pruefung FROM anfragen WHERE projekt_id=? AND quelle<>'agent' AND status='Entwurf bereit' ORDER BY eingang DESC LIMIT 1`).bind(pid).first();
   if (!a) return false;
   const pr = js(a.pruefung, {});
-  const eigen = !pr.auto_text || pr.auto_text !== a.entwurf_text;
-  const neu = eigen ? a.entwurf_text : await folgeEntwurf(env, pid, { name: a.von_name, text: a.text });
-  if (!eigen) pr.auto_text = neu;
   const p = await projektLaden(env, pid);
+  // Erste Antwort der KI: nur die Liste „fehlt noch“ nachziehen, der übrige Text bleibt
+  const nurListe = !!pr.liste_text && ohneLink(pr.liste_text) === ohneLink(a.entwurf_text);
+  const eigen = !nurListe && (!pr.auto_text || ohneLink(pr.auto_text) !== ohneLink(a.entwurf_text));
+  const neu = eigen ? a.entwurf_text : nurListe ? listeErsetzen(a.entwurf_text, (p.daten.agent && p.daten.agent.fehlt) || []) : await folgeEntwurf(env, pid, { name: a.von_name, text: a.text });
+  if (nurListe) pr.liste_text = neu; else if (!eigen) pr.auto_text = neu;
   pr.fehlt = (p.daten.agent && p.daten.agent.fehlt) || [];
   await env.DB.prepare("UPDATE anfragen SET entwurf_text=?, pruefung=?, geaendert=? WHERE id=?").bind(neu, JSON.stringify(pr), jetzt(), a.id).run();
   return !eigen;

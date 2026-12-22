@@ -12,9 +12,10 @@ import { mailIdMerken } from "./agent.js";
 import { postfachSenden, postfachEingerichtet, regelnLaden, signaturText } from "./anfragen.js";
 import { NutzerFehler } from "./fehler.js";
 import { firmaLaden, firmaSpeichern } from "./firma.js";
-import { heizlastFuerVorgang, heizlastZuVorgang, bezahlteHeizlastAbschliessen } from "./verknuepfung.js";
+import { heizlastFuerVorgang, heizlastZuVorgang, bezahlteHeizlastAbschliessen, heizlastArchivieren, heizlastZurueckholen } from "./verknuepfung.js";
 import { kundenAngaben } from "./kundendaten.js";
 import { linkFuer, linkOeffnungen } from "./kundenlink.js";
+import { rechtEinstellungen, rechtSpeichern, rechtFuerKunden } from "./rechtliches.js";
 import { xrechnungXml, xrechnungFehlt } from "./e-rechnung.js";
 import { infolisteFuer, infolisteMailAbsatz, infolistePdf, infolisteEinstellungen, infolisteSpeichern, angebotInfolisteSauber } from "./infoliste.js";
 
@@ -31,7 +32,7 @@ export const STATUS = ["Angebot in Arbeit", "Angebot gesendet", "Beauftragt", "R
 export const STANDARD_PAKETE = {
   heizlast: [
     { text: "Raumweise Heizlastberechnung nach DIN EN 12831 für ein Einfamilienhaus, mit Bericht als PDF (Nachweis für BAFA/KfW)", einheit: "psch.", preis: 199 },
-    { text: "Raumweise Heizlastberechnung nach DIN EN 12831 für ein Zwei- oder Mehrfamilienhaus, mit Bericht als PDF", einheit: "psch.", preis: 0 },
+    { text: "Raumweise Heizlastberechnung nach DIN EN 12831 für ein Zwei- oder Mehrfamilienhaus, mit Bericht als PDF", einheit: "psch.", preis: 349 },
     { text: "Leistungen nach Aufwand", einheit: "Std.", preis: 0, stunden: true },
   ],
   // Festpreise wie auf bimundcad.de (von Mo freigegeben 19.12.2026)
@@ -60,6 +61,9 @@ function preisregelnSauber(p) {
 // Frühere Standardpakete: stehen sie unverändert in den gespeicherten Paketen, kommen die neuen Festpreise an ihre Stelle
 const ALTE_STANDARD_PAKETE = ["Entwässerungsgesuch Einfamilienhaus nach DIN 1986-100: Lageplan und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung, Formulare der Kommune", "Entwässerungsgesuch Mehrfamilienhaus nach DIN 1986-100: Lageplan und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung, Überflutungsnachweis, Formulare der Kommune", "Lüftungskonzept nach DIN 1946-6 für ein Ein- oder Zweifamilienhaus: Feststellung der Notwendigkeit lüftungstechnischer Maßnahmen, Nachweis Lüftung zum Feuchteschutz, Empfehlung Lüftungssystem, Bericht als PDF"];
 export function paketeAuffrischen(gespeichert) {
+  // Mehrfamilienhaus stand früher ohne Preis in der Liste: Ab-Preis von Mo (22.12.2026) einsetzen
+  const mfh = STANDARD_PAKETE.heizlast[1];
+  if (gespeichert && Array.isArray(gespeichert.heizlast)) gespeichert = { ...gespeichert, heizlast: gespeichert.heizlast.map((p) => p.text === mfh.text && !Number(p.preis) ? { ...p, preis: mfh.preis } : p) };
   const l = gespeichert && Array.isArray(gespeichert.bim) ? gespeichert.bim : null;
   if (!l || !l.some((p) => ALTE_STANDARD_PAKETE.includes(p.text))) return gespeichert;
   const neu = STANDARD_PAKETE.bim.filter((p) => /^(Entwässerungsgesuch|Überflutungsnachweis|Lüftungskonzept)/.test(p.text) && !l.some((x) => x.text === p.text));
@@ -69,6 +73,9 @@ export function paketeAuffrischen(gespeichert) {
   return { ...gespeichert, bim: rest };
 }
 
+// Beauftragt wird nie von selbst: Der Kunde sagt Bescheid, Mo prüft und bestätigt
+const AUFTRAG_ALT = "Zur Beauftragung genügt eine kurze Antwort per E-Mail.";
+const AUFTRAG_SATZ = "Wenn Sie beauftragen möchten, genügt eine kurze Antwort per E-Mail. Ich prüfe dann alles; der Auftrag kommt mit meiner Auftragsbestätigung zustande.";
 export const STANDARD_TEXTE = {
   angebot_einleitung: "vielen Dank für Ihre Anfrage. Gern biete ich Ihnen folgende Leistung an:",
   angebot_schluss_heizlast: "Die Berechnung liegt etwa 48 Stunden nach Eingang der vollständigen Unterlagen vor. Sie erhalten einen Bericht als PDF.\nZur Beauftragung genügt eine kurze Antwort per E-Mail. Die Rechnung erhalten Sie nach Lieferung.",
@@ -117,7 +124,8 @@ export async function belegEinstellungen(env) {
   return {
     absender: { ...STANDARD_ABSENDER, ...nichtLeer(js(abs, {})), ...nichtLeer(firma) },
     pakete: { ...STANDARD_PAKETE, ...paketeAuffrischen(js(pak, {})) },
-    texte: { ...STANDARD_TEXTE, ...js(tx, {}) },
+    texte: Object.fromEntries(Object.entries({ ...STANDARD_TEXTE, ...js(tx, {}) }).map(([k, t]) => [k, String(t ?? "").replace(AUFTRAG_ALT, AUFTRAG_SATZ)])),
+    recht: await rechtEinstellungen(env),
     zahlungsziel: Number(ziel) || 14, gueltig: Number(gueltig) || 30, stundensatz: Number(sts) || 0,
     google: { url: hookUrl ? "(hinterlegt)" : "", token: hookToken ? "(hinterlegt)" : "", eingerichtet: !!(hookUrl && hookToken) },
     frist: { heizlast: lieferfrist("heizlast"), bim: lieferfrist("bim") },
@@ -212,13 +220,15 @@ async function mitSperre(env, id, tun) {
 //  Eine Änderung danach ist eine neue Fassung mit eigener Nummer (AN-2026-001-V2). Bis sie gesendet ist,
 //  gilt für den Kunden (Kunden-Link, Zusage, Nachfrage) weiter die zuletzt gesendete.
 // ---------------------------------------------------------------------
-const FASSUNG_FELDER = ["nummer", "datum", "gueltig_bis", "betreff", "einleitung", "positionen", "schluss"];
+const FASSUNG_FELDER = ["nummer", "datum", "gueltig_bis", "betreff", "einleitung", "positionen", "schluss", "zusatz"];
 const fassungText = (a) => { const t = (x) => String(x ?? "").replace(/\r/g, "").trim();
-  return JSON.stringify([t(a.datum), t(a.gueltig_bis), t(a.betreff), t(a.einleitung), t(a.schluss),
-    (a.positionen || []).map((p) => [t(p.text), Number(p.menge) || 0, t(p.einheit), Number(p.preis) || 0])]); };
-const fassungVon = (a) => structuredClone(Object.fromEntries(FASSUNG_FELDER.map((k) => [k, a[k] ?? (k === "positionen" ? [] : "")])));
+  const pos = (l) => (l || []).map((p) => [t(p.text), Number(p.menge) || 0, t(p.einheit), Number(p.preis) || 0]);
+  return JSON.stringify([t(a.datum), t(a.gueltig_bis), t(a.betreff), t(a.einleitung), t(a.schluss), pos(a.positionen), pos(a.zusatz)]); };
+const fassungVon = (a) => structuredClone(Object.fromEntries(FASSUNG_FELDER.map((k) => [k, a[k] ?? (k === "positionen" || k === "zusatz" ? [] : "")])));
 export const angebotGeaendert = (a) => !!(a && a.gesendet_stand && fassungText(a) !== fassungText(a.gesendet_stand));
-export const angebotFuerKunden = (a) => (a && a.gesendet_stand ? { ...a, ...a.gesendet_stand } : a || {});
+// auftrag_stand = was bei der Zusage vereinbart wurde (mit gewählten Zusatzleistungen)
+export const angebotFuerKunden = (a) => (a && (a.auftrag_stand || a.gesendet_stand) ? { ...a, ...(a.auftrag_stand || a.gesendet_stand) } : a || {});
+export const wunschOffen = (v) => (["Angebot in Arbeit", "Angebot gesendet"].includes(v.status) && v.angebot && v.angebot.wunsch) || null;
 function fassungNummerieren(a) {
   if (!a.gesendet_stand) return;
   const [, basis, n] = String(a.gesendet_stand.nummer || "").match(/^(.*?)(?:-V(\d+))?$/);
@@ -227,6 +237,7 @@ function fassungNummerieren(a) {
 function angebotAlsGesendet(a, an, wie = "") {
   if (a.gesendet_stand && angebotGeaendert(a)) a.fruehere = [...(a.fruehere || []), { ...a.gesendet_stand, gesendet_am: a.gesendet_am, gesendet_an: a.gesendet_an }].slice(-10);
   a.gesendet_am = jetzt(); a.gesendet_an = an;
+  delete a.auftrag_stand; delete a.wunsch; // der Wunsch galt für die vorige Fassung
   if (wie) a.gesendet_wie = wie; else delete a.gesendet_wie;
   a.gesendet_stand = fassungVon(a);
 }
@@ -384,12 +395,15 @@ function aenderungAnwenden(v, body) {
   }
   return body.verlauf_eintrag || "";
 }
+const positionenSauber = (l, max) => l.slice(0, max).map((p) => ({
+  text: String(p.text || "").slice(0, 1000), menge: Number(p.menge) || 0, einheit: String(p.einheit || "").slice(0, 20), preis: Math.round((Number(p.preis) || 0) * 100) / 100,
+  ...(p.abzug ? { abzug: String(p.abzug).slice(0, 30) } : {}) }));
 function sauberBeleg(b) {
   const f = {};
   for (const k of ["datum", "gueltig_bis", "betreff", "einleitung", "schluss", "leistung_von", "leistung_bis", "faellig"]) if (k in b) f[k] = String(b[k] ?? "").slice(0, 4000);
-  if (Array.isArray(b.positionen)) f.positionen = b.positionen.slice(0, 40).map((p) => ({
-    text: String(p.text || "").slice(0, 1000), menge: Number(p.menge) || 0, einheit: String(p.einheit || "").slice(0, 20), preis: Math.round((Number(p.preis) || 0) * 100) / 100,
-    ...(p.abzug ? { abzug: String(p.abzug).slice(0, 30) } : {}) }));
+  if (Array.isArray(b.positionen)) f.positionen = positionenSauber(b.positionen, 40);
+  // Zusatzleistungen (nur Angebot): kann der Kunde dazunehmen, zählen nicht zum Gesamtbetrag
+  if (Array.isArray(b.zusatz)) f.zusatz = positionenSauber(b.zusatz, 12).filter((p) => p.text.trim());
   if (Array.isArray(b.zeiten)) f.zeiten = b.zeiten.map(String).slice(0, 500);
   // Eingaben des HOAI-Rechners (nur Angebot), damit er beim nächsten Öffnen wieder so dasteht
   if (b.hoai && typeof b.hoai === "object") { const t = JSON.stringify(b.hoai); if (t.length < 8000) f.hoai = JSON.parse(t); }
@@ -436,7 +450,9 @@ export async function pdfVon(env, v, art, nummer, { gesendet = false } = {}) {
   const schluss = String(b.schluss || "").replace(/\{faellig\}/g, datumDE(b.faellig)).replace(/\{nummer\}/g, b.nummer || "");
   const st = (art === "rechnung" && b.festgeschrieben && b.stand) || standVon(v, e.absender);
   const infoliste = art === "angebot" ? infolistePdf(await infolisteFuer(env, v).catch(() => null)) : null;
-  return belegPdf({ infoliste, art, marke: st.marke, absender: st.absender, kunde: st.kunde, nummer: b.nummer, datum: b.datum || (art === "rechnung" ? heuteISO() : ""), projekt_nr: st.projekt_nr,
+  // Widerruf und AGB gehen erst mit, wenn Mo die Texte freigegeben hat (src/rechtliches.js)
+  const recht = art === "angebot" ? await rechtFuerKunden(env, st.absender, (MARKEN[st.marke] || MARKEN.bim).mail) : null;
+  return belegPdf({ infoliste, recht, zusatz: art === "angebot" ? b.zusatz : [], art, marke: st.marke, absender: st.absender, kunde: st.kunde, nummer: b.nummer, datum: b.datum || (art === "rechnung" ? heuteISO() : ""), projekt_nr: st.projekt_nr,
     leistung_von: b.leistung_von, leistung_bis: b.leistung_bis, faellig: b.faellig, gueltig_bis: b.gueltig_bis, betreff: b.betreff,
     einleitung: b.einleitung, positionen: b.positionen, schluss, entwurf: art === "rechnung" && !b.festgeschrieben,
     girocode: art === "rechnung" && b.nummer ? girocodeFuer(b, st) : null });
@@ -451,13 +467,14 @@ export const dateiName = (v, art, beleg) => {
   return `${b.storno_von ? "Stornorechnung" : b.abschlag ? "Abschlagsrechnung" : art === "rechnung" ? "Rechnung" : "Angebot"}_${b.nummer || "Entwurf"}${k ? "_" + k : ""}.pdf`;
 };
 
-// Beauftragung: per Antwortmail oder mit einem Klick über den Kunden-Link (src/kundenlink.js)
+// Was der Kunde tun soll, wenn er beauftragen möchte. Der Link steht nur dabei, wenn Mo ihn eingeschaltet hat.
+export const annahmeText = (v, link = "") => `Wenn Sie beauftragen möchten, genügt eine kurze Antwort auf diese Mail.${(v.angebot.zusatz || []).length ? " Schreiben Sie gern dazu, welche Zusatzleistungen aus dem Angebot Sie möchten." : ""} Ich prüfe dann alles und bestätige Ihnen den Auftrag per E-Mail.${link ? `\nSie können das Angebot auch hier ansehen und mir Ihren Wunsch schicken:\n${link}` : ""}`;
 async function annahmeZeile(env, v) {
   try {
     const l = await linkFuer(env, "vorgang", v.id);
-    if (l.aktiv) return `Zur Beauftragung genügt eine kurze Antwort auf diese Mail oder ein Klick auf diesen Link:\n${l.url}${v.marke !== "bim" ? "\nÜber denselben Link können Sie danach auch gleich Ihre Pläne hochladen." : ""}`;
+    if (l.aktiv) return annahmeText(v, l.url);
   } catch (e) { /* ohne Link weiter */ }
-  return "Zur Beauftragung genügt eine kurze Antwort auf diese Mail.";
+  return annahmeText(v);
 }
 
 // Liste der benötigten Infos (src/infoliste.js) als Absatz mit Leerzeile danach, sonst leer
@@ -551,23 +568,39 @@ async function anfrageBeantwortet(env, v, messageId = "") {
 
 // Kunde hat zugesagt: Projektnummer, To-do mit Frist, Pipeline-Karte, Drive-Ordner + Projektliste
 // body.fassung: "aktuell" = geänderte, noch nicht gesendete Fassung gilt; sonst gilt, was der Kunde bekommen hat.
-// body.online = { name, nummer } (Kunden-Link): beauftragt genau das angezeigte Angebot.
+// body.zusatz = gewählte Zusatzleistungen (Positionen); ohne Angabe gilt, was der Kunde angekreuzt hat.
+// Der Kunde möchte beauftragen (Kunden-Link). Nur ein Wunsch: Mo prüft und bestätigt, erst dann gilt die Zusage.
+export async function wunschMerken(env, id, { name, nummer, zusatz = [], nachricht = "", sofort = false }) {
+  let schon = false;
+  const v = await aendernSicher(env, id, (x) => {
+    const a = angebotFuerKunden(x.angebot);
+    schon = !["Angebot in Arbeit", "Angebot gesendet"].includes(x.status) || !!wunschOffen(x);
+    if (schon) return "";
+    if (nummer !== a.nummer) throw new NutzerFehler("Das Angebot wurde inzwischen geändert. Bitte laden Sie die Seite neu und prüfen Sie die neue Fassung.", 409);
+    const dazu = (a.zusatz || []).filter((_, i) => zusatz.includes(i));
+    x.angebot.wunsch = { zeit: jetzt(), name, nummer: a.nummer, zusatz: structuredClone(dazu), nachricht, sofort, summe: summe([...a.positionen, ...dazu]) };
+    return `Kunde möchte beauftragen: „${name}“, Angebot ${a.nummer}${dazu.length ? ` mit ${dazu.length} Zusatzleistung${dazu.length > 1 ? "en" : ""}` : ""}, ${euro(x.angebot.wunsch.summe)}. Noch nicht bestätigt.`;
+  });
+  return { schon, vorgang: v };
+}
 export async function zusage(env, id, body) {
   const hinweise = [];
-  let schon = false, heizlast = null;
+  let heizlast = null;
   let v = await mitSperre(env, id, async (v) => {
     const offen = ["Angebot in Arbeit", "Angebot gesendet", "Abgelehnt"].includes(v.status);
-    if (body.online) {
-      if (!offen || v.status === "Abgelehnt") { schon = true; return v; }
-      const a = angebotFuerKunden(v.angebot);
-      if (body.online.nummer && body.online.nummer !== a.nummer) throw new NutzerFehler("Das Angebot wurde inzwischen geändert. Bitte laden Sie die Seite neu und prüfen Sie die neue Fassung.", 409);
-      v.angebot.online_beauftragt = { zeit: jetzt(), name: body.online.name, summe: summe(a.positionen), nummer: a.nummer || "" };
-      v.verlauf = [...(v.verlauf || []), [zeitDE(), `Online beauftragt über den Kunden-Link von „${body.online.name}“ (Angebot ${a.nummer || ""}, ${euro(summe(a.positionen))})`]];
-    }
     const neu = !v.projekt_nr;
     if (offen && angebotGeaendert(v.angebot) && body.fassung !== "aktuell") {
       v.verlauf = [...(v.verlauf || []), [zeitDE(), `Nicht gesendete Änderungen am Angebot verworfen, es gilt ${v.angebot.gesendet_stand.nummer}`]];
       v.angebot = { ...v.angebot, ...structuredClone(v.angebot.gesendet_stand) };
+    }
+    if (offen) {
+      const w = wunschOffen(v), dazu = Array.isArray(body.zusatz) ? sauberBeleg({ zusatz: body.zusatz }).zusatz : (w && w.zusatz) || [];
+      if (dazu.length) {
+        v.angebot.positionen = [...v.angebot.positionen, ...dazu]; v.angebot.zusatz = [];
+        fassungNummerieren(v.angebot);
+        v.verlauf = [...(v.verlauf || []), [zeitDE(), `Zusatzleistungen aufgenommen: ${dazu.map((p) => p.text).join(", ").slice(0, 300)}`]];
+      }
+      v.angebot.auftrag_stand = fassungVon(v.angebot);
     }
     if (neu) v.projekt_nr = await naechsteNummer(env, "projekt");
     if (offen) v.status = "Beauftragt"; // nie zurückstellen, wenn schon abgerechnet ist
@@ -600,7 +633,6 @@ export async function zusage(env, id, body) {
     await speichern(env, v, offen ? `Zusage: Projekt ${v.projekt_nr}${v.frist ? ", Frist " + datumDE(v.frist) : ""}${heizlast ? (heizlast.neu ? ", Heizlast-Projekt angelegt" : ", mit Heizlast-Projekt verknüpft") : ""}` : "");
     return v;
   });
-  if (schon) return { ok: true, schon: true, vorgang: v, hinweise };
   if (body.drive !== false) {
     const d = await driveAblegen(env, v);
     v = d.vorgang; hinweise.push(...d.hinweise);
@@ -676,6 +708,8 @@ async function absage(env, id, body) {
   const t = jetzt();
   if (v.aufgabe_id) await env.DB.prepare("UPDATE aufgaben SET erledigt=1, erledigt_am=?, geaendert=? WHERE id=? AND erledigt=0").bind(heuteISO(), t, v.aufgabe_id).run();
   if (v.treffer_id) await env.DB.prepare("UPDATE bearbeitung SET status='Verloren', geaendert=? WHERE id=?").bind(t, v.treffer_id).run();
+  const h = v.marke === "heizlast" ? await heizlastZuVorgang(env, v).catch(() => null) : null;
+  if (h) await heizlastArchivieren(env, h.id, v.projekt_nr ? "Auftrag abgebrochen" : "Kunde hat abgesagt");
   return { ok: true, vorgang: v };
 }
 async function wiederOeffnen(env, id) {
@@ -687,6 +721,8 @@ async function wiederOeffnen(env, id) {
   const t = jetzt();
   if (v.projekt_nr && v.aufgabe_id) await env.DB.prepare("UPDATE aufgaben SET erledigt=0, erledigt_am='', geaendert=? WHERE id=?").bind(t, v.aufgabe_id).run();
   if (v.projekt_nr && v.treffer_id) await env.DB.prepare("UPDATE bearbeitung SET status='In Arbeit', geaendert=? WHERE id=?").bind(t, v.treffer_id).run();
+  const h = v.marke === "heizlast" ? await heizlastZuVorgang(env, v).catch(() => null) : null;
+  if (h) await heizlastZurueckholen(env, h.id, "Projekt");
   return { ok: true, vorgang: v };
 }
 
@@ -949,6 +985,7 @@ async function einstellungenSpeichern(env, body) {
   if (body.pakete) await setzeEinst(env, "beleg_pakete", JSON.stringify(body.pakete));
   if (body.texte) await setzeEinst(env, "beleg_texte", JSON.stringify(body.texte));
   if (body.infoliste && typeof body.infoliste === "object") await infolisteSpeichern(env, body.infoliste);
+  if (body.recht && typeof body.recht === "object") await rechtSpeichern(env, body.recht);
   if (body.preisregeln && typeof body.preisregeln === "object") await setzeEinst(env, "preisregeln", JSON.stringify(preisregelnSauber(body.preisregeln)));
   if (body.zahlungsziel) await setzeEinst(env, "beleg_zahlungsziel", Number(body.zahlungsziel) || 14);
   if (body.gueltig) await setzeEinst(env, "beleg_gueltig", Number(body.gueltig) || 30);

@@ -82,7 +82,7 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 |---|---|---|
 | GET | /api/vorgaenge | Liste, Einstellungen (Absender, Pakete, nächste Nummern), Postfach-Status |
 | POST | /api/vorgaenge | Neues Projekt mit Angebot `{anfrage_id?, marke?, titel?, kunde?}` → Nummer AN-JJJJ-NNN |
-| PUT | /api/vorgaenge/einstellungen | Absender/Bank/Steuernummer, Pakete, Texte, nächste Nummern, Google-Anbindung |
+| PUT | /api/vorgaenge/einstellungen | Absender/Bank/Steuernummer, Pakete, Texte, nächste Nummern, Google-Anbindung, `recht: {widerruf, agb, frei}` (src/rechtliches.js) |
 | POST | /api/vorgaenge/google-test | Verbindung zum Apps Script prüfen |
 | PUT | /api/vorgang/{id} | Titel, Kunde, Angebot, Rechnungsentwurf, Frist, Status, Notiz |
 | DELETE | /api/vorgang/{id} | nur ohne festgeschriebene Rechnung |
@@ -91,7 +91,7 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 | GET | /api/vorgang/{id}/infoliste | Infoliste zum Angebot: Punkte, was schon da ist, was mitgeht |
 | POST | /api/vorgang/{id}/senden | `{art, an, betreff, text, zweck?, stufe?}` Mail mit PDF über das Postfach der Website (nur auf Knopfdruck). `zweck`: nachfassen, erinnerung (Stufe 1–3), bewertung (ohne Anhang) |
 | PUT | /api/vorgang/{id} `{als_gesendet: "angebot"\|"rechnung"}` | im Mailprogramm gesendet markieren |
-| POST | /api/vorgang/{id}/zusage | `{frist, todo, drive, heizlast?, fassung?}` (`fassung:"aktuell"` = geänderte, nicht gesendete Fassung gilt) Projektnummer JJJJ-NNN, To-do, Pipeline, Drive + Projektliste; bei heizlast-profi.de Heizlast-Projekt anlegen/verknüpfen → `heizlast_id` |
+| POST | /api/vorgang/{id}/zusage | `{frist, todo, drive, heizlast?, fassung?, zusatz?}` (`zusatz` = gewählte Zusatzleistungen als Positionen) (`fassung:"aktuell"` = geänderte, nicht gesendete Fassung gilt) Projektnummer JJJJ-NNN, To-do, Pipeline, Drive + Projektliste; bei heizlast-profi.de Heizlast-Projekt anlegen/verknüpfen → `heizlast_id` |
 | POST | /api/vorgang/{id}/absage | `{grund}` Angebot abgelehnt oder Auftrag abgebrochen; nicht nach der Rechnung |
 | POST | /api/vorgang/{id}/wieder-oeffnen | Absage zurücknehmen |
 | POST | /api/vorgang/{id}/zahlung | `{betrag, datum, nr?}` Zahlung oder Teilzahlung; `nr` = Abschlagsrechnung |
@@ -115,6 +115,7 @@ Google: `web-app/google/projektablage.gs` als Web-App im Konto von Mo (an die Pr
 - `GET /api/vorgang/{id}/pdf?nr=AN-…` → frühere Angebots-Fassung.
 - `GET /api/vorgang/{id}/pdf?nr=RE-…` → PDF einer stornierten Rechnung oder ihrer Stornorechnung.
 - Freigaben: Schritt `unterlagen:{anfrage_id}:{n}` (src/unterlagen.js) erinnert an fehlende Unterlagen, Aktion `nie` = nicht mehr erinnern.
+- Freigaben: `warnung` (Liste von Texten) an jedem Schritt, erkannt in src/anliegen.js. Kennung der Zusage jetzt `zusage:{vorgang_id}:{anfrage_id}`, Aktion `nie` = weder Zu- noch Absage. Absage vor dem Angebot: `zusage:{anfrage_id}` mit `heizlast_id`, Aktionen `senden` (kurz antworten und abschließen) und `absage`. Aktion `erledigt` an Anfragen = ohne Antwort abhaken.
 
 ## Abschläge, Belege, Datenschutz, GoBD, Preisregeln
 
@@ -152,7 +153,7 @@ Fehler: Eingabe- und Prüffehler antworten mit 400 (404 nicht gefunden, 409 Zust
 | GET | /k/{schluessel} | Kundenseite (HTML, noindex) im Stil der Marke |
 | GET | /api/kunde/{schluessel} | Angebot (Positionen, Summe), Stand, was fehlt |
 | GET | /api/kunde/{schluessel}/angebot.pdf | Angebots-PDF |
-| POST | /api/kunde/{schluessel}/beauftragen | `{name, bestaetigt: true}` → gleiche Zusage wie „Kunde hat zugesagt“ + To-do |
+| POST | /api/kunde/{schluessel}/wunsch | `{name, nummer, zusatz: [Index], nachricht, sofort}` → nur ein Wunsch (`angebot.wunsch`), kein Auftrag. Mo prüft und bestätigt in der App |
 | POST | /api/kunde/{schluessel}/datei | `{name, typ, groesse, teile}` PDF/JPG/PNG ≤ 15 MB, max. 30 Dateien je Link |
 | PUT | /api/kunde/{schluessel}/datei/{id}/{nr} | Dateistück (Base64 ≤ 1,5 Mio. Zeichen), nur eigene Dateien |
 | POST | /api/kunde/{schluessel}/fertig | `{notiz}` → Projekt-Log, `planEingegangen`, To-do für Mo |
@@ -162,7 +163,7 @@ Nach Login:
 | Methode | Pfad | Zweck |
 |---|---|---|
 | GET | /api/kundenlink/{heizlast\|vorgang}/{id} | Link holen/anlegen `{url, ablauf, aktiv}` |
-| GET/PUT | /api/kundenlink | `{aktiv, hinweis}`: Link automatisch in Rückfrage- und Angebotsentwürfe; Hinweis über dem Beauftragen-Knopf |
+| GET/PUT | /api/kundenlink | `{aktiv, hinweis}`: Link automatisch in Rückfrage- und Angebotsentwürfe, ab Werk aus; Hinweis über dem Knopf „Wunsch unverbindlich senden“ |
 | GET/PUT | /api/wochenbericht | Vorschau `{aktiv, betreff, text}` / `{aktiv}` ein- und ausschalten |
 | POST | /api/wochenbericht | sofort an Mo senden (`{vorschau: true}` nur Text) |
 

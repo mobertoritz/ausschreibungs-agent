@@ -33,7 +33,7 @@ export async function nachfassenListe(env, heute = heuteISO()) {
     const basis = { vorgang_id: v.id, titel: v.titel, kunde, mail: v.kunde.mail || "", marke: v.marke, projekt_nr: v.projekt_nr || "" };
     const letzte = (l) => (l || []).slice(-1)[0] || null;
     // Angebot gesendet, keine Entscheidung
-    if (v.status === "Angebot gesendet" && v.angebot.gesendet_am && !angebotGeaendert(v.angebot)) {
+    if (v.status === "Angebot gesendet" && v.angebot.gesendet_am && !angebotGeaendert(v.angebot) && !v.angebot.wunsch) {
       const seit = tageZwischen(v.angebot.gesendet_am, heute);
       const l = letzte(v.angebot.erinnerungen);
       const ruhe = l ? tageZwischen(l.zeit, heute) : Infinity;
@@ -104,7 +104,7 @@ export async function nachfassenEntwurf(env, { art, id, stufe }, heute = heuteIS
     return { ...basis, beleg: "angebot", zweck: "nachfassen", betreff: `Ihr Angebot ${a.nummer}${a.betreff ? ": " + a.betreff : ""}`.slice(0, 180),
       text: `${gruss}\n\nvor einigen Tagen habe ich Ihnen mein Angebot ${a.nummer} über ${euro(summe(a.positionen))}${a.betreff ? ` für „${a.betreff}“` : ""} geschickt. `
         + `Haben Sie noch Fragen dazu, oder fehlt Ihnen etwas für die Entscheidung? Ich helfe gern weiter.\n\n`
-        + `Wenn Sie beauftragen möchten, genügt eine kurze Antwort auf diese Mail.${a.gueltig_bis ? ` Das Angebot gilt bis ${datumDE(a.gueltig_bis)}.` : ""} Das Angebot hänge ich zur Sicherheit noch einmal an.\n\n${sig}` };
+        + `Wenn Sie beauftragen möchten, genügt eine kurze Antwort auf diese Mail, ich bestätige Ihnen den Auftrag dann.${a.gueltig_bis ? ` Das Angebot gilt bis ${datumDE(a.gueltig_bis)}.` : ""} Das Angebot hänge ich zur Sicherheit noch einmal an.\n\n${sig}` };
   }
   if (art === "rechnung") {
     const b = v.rechnung;

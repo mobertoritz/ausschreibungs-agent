@@ -10,7 +10,8 @@
 //  Es wird nie etwas automatisch gemailt. Der Link steht nur in Entwürfen, die Mo selbst freigibt.
 // =====================================================================
 import { euro, datumDE, summe, posSumme, MARKEN } from "./beleg-pdf.js";
-import { laden as vorgangLaden, pdfVon, zusage, dateiName, angebotFuerKunden } from "./vorgaenge.js";
+import { laden as vorgangLaden, pdfVon, wunschMerken, wunschOffen, dateiName, angebotFuerKunden, belegEinstellungen } from "./vorgaenge.js";
+import { rechtFuerKunden } from "./rechtliches.js";
 import { planEingegangen, PHASEN } from "./agent.js";
 import { NutzerFehler } from "./fehler.js";
 
@@ -42,9 +43,9 @@ async function schema(env) {
 }
 
 export async function einstellungen(env) {
-  const r = (await env.DB.prepare("SELECT schluessel, wert FROM einstellungen WHERE schluessel IN ('app_url','kundenlink_aus','kundenlink_hinweis')").all()).results;
+  const r = (await env.DB.prepare("SELECT schluessel, wert FROM einstellungen WHERE schluessel IN ('app_url','kundenlink_an','kundenlink_hinweis')").all()).results;
   const e = Object.fromEntries(r.map((x) => [x.schluessel, x.wert]));
-  return { app_url: (e.app_url || STANDARD_APP_URL).replace(/\/+$/, ""), aktiv: e.kundenlink_aus !== "1", hinweis: e.kundenlink_hinweis || "" };
+  return { app_url: (e.app_url || STANDARD_APP_URL).replace(/\/+$/, ""), aktiv: e.kundenlink_an === "1", hinweis: e.kundenlink_hinweis || "" };
 }
 
 // Adresse der App merken, sobald Mo sie benutzt (für Links in Entwürfen, die der Hintergrund-Agent schreibt)
@@ -129,12 +130,15 @@ async function ansicht(env, z) {
     aus.angebot = summe(b.positionen) ? {
       nummer: b.nummer || "", datum: b.datum || "", gueltig_bis: b.gueltig_bis || "", betreff: b.betreff || v.titel || "",
       positionen: b.positionen.map((p) => ({ text: p.text, menge: p.menge, einheit: p.einheit, preis: p.preis, summe: posSumme(p) })),
+      zusatz: (b.zusatz || []).map((p) => ({ text: p.text, summe: posSumme(p) })),
       summe: summe(b.positionen), gesendet: !!b.gesendet_am, abgelaufen: !!b.gueltig_bis && b.gueltig_bis < heuteISO(),
     } : null;
     aus.kunde = (v.kunde && (v.kunde.name || v.kunde.firma)) || "";
     aus.beauftragt = ["Beauftragt", "Rechnung gestellt", "Bezahlt"].includes(v.status);
     aus.abgelehnt = v.status === "Abgelehnt";
-    aus.online_beauftragt = (b.online_beauftragt && b.online_beauftragt.zeit) || "";
+    const w = wunschOffen(v);
+    aus.wunsch = w ? { zeit: w.zeit, summe: w.summe, zusatz: w.zusatz.map((p) => p.text) } : null;
+    aus.recht = await rechtFuerKunden(env, (await belegEinstellungen(env)).absender, MARKEN[aus.marke].mail);
   }
   if (hp) {
     const ag = js(hp.daten, {}).agent || {};
@@ -184,26 +188,28 @@ export async function kundenApi(env, pfad, m, body, intern = false) {
     return new Response(pdf, { headers: { "content-type": "application/pdf", "cache-control": "no-store",
       "content-disposition": `inline; filename="${encodeURIComponent(dateiName(v, "angebot", angebotFuerKunden(v.angebot)))}"` } });
   }
-  if (rest === "beauftragen" && m === "POST" && z.art === "vorgang") {
+  // Seite von früher noch offen („Zahlungspflichtig beauftragen“): gilt nicht mehr
+  if (rest === "beauftragen" && m === "POST") throw new NutzerFehler("Bitte laden Sie die Seite neu. Es wurde nichts beauftragt.", 409);
+  if (rest === "wunsch" && m === "POST" && z.art === "vorgang") {
     const name = String((body && body.name) || "").trim().slice(0, 120);
     if (name.length < 3) throw new NutzerFehler("Bitte Ihren Namen eintragen.");
-    if (!body.bestaetigt) throw new NutzerFehler("Bitte das Häkchen setzen.");
-    const v = await vorgangLaden(env, z.ziel_id);
-    if (!["Angebot gesendet", "Angebot in Arbeit"].includes(v.status)) return { ok: true, schon: true };
-    const a = angebotFuerKunden(v.angebot);
+    const a = angebotFuerKunden((await vorgangLaden(env, z.ziel_id)).angebot);
     if (!summe(a.positionen)) throw new NutzerFehler("Zu diesem Link gibt es noch kein Angebot.");
     if (a.gueltig_bis && a.gueltig_bis < heuteISO())
       throw new NutzerFehler("Das Angebot ist nicht mehr gültig. Bitte melden Sie sich kurz per E-Mail.");
-    const zs = await zusage(env, v.id, { online: { name, nummer: String(body.nummer || "") } });
-    if (zs.schon) return { ok: true, schon: true };
-    await todo(env, `Online beauftragt: ${v.titel || "Projekt"} (${name})`, `Angebot ${a.nummer || ""} über ${euro(summe(a.positionen))}. Bitte kurz bestätigen.`, "v:" + v.id, 1);
-    return { ok: true, projekt_nr: zs.vorgang.projekt_nr };
+    const r = await wunschMerken(env, z.ziel_id, { name, nummer: String(body.nummer || ""), zusatz: (Array.isArray(body.zusatz) ? body.zusatz : []).map(Number),
+      nachricht: String(body.nachricht || "").trim().slice(0, 2000), sofort: !!body.sofort });
+    if (r.schon) return { ok: true, schon: true };
+    const w = r.vorgang.angebot.wunsch;
+    await todo(env, `Kunde möchte beauftragen: ${r.vorgang.titel || "Projekt"} (${name})`,
+      `Angebot ${w.nummer} über ${euro(w.summe)}${w.zusatz.length ? " mit " + w.zusatz.map((p) => p.text).join(", ") : ""}. Bitte prüfen und bestätigen, vorher gilt nichts.${w.nachricht ? "\n\nNachricht: " + w.nachricht : ""}`, "v:" + r.vorgang.id, 1);
+    return { ok: true };
   }
 
   // Upload (nur mit verknüpftem Heizlast-Projekt)
   const hp = await heizlastFuerLink(env, z);
   if (rest === "datei" && m === "POST") {
-    if (!hp) throw new NutzerFehler("Hochladen ist erst nach der Beauftragung möglich.");
+    if (!hp) throw new NutzerFehler("Hochladen ist erst möglich, wenn der Auftrag bestätigt ist.");
     if (z.dateien.length >= MAX_DATEIEN) throw new NutzerFehler("Es sind schon sehr viele Dateien da. Bitte schicken Sie weitere per E-Mail.");
     const groesse = Number(body.groesse) || 0;
     if (groesse > MAX_DATEI) throw new NutzerFehler("Datei zu groß (max. 15 MB). Bitte als PDF speichern oder das Foto verkleinern.");
@@ -277,7 +283,7 @@ td.r{text-align:right;white-space:nowrap}tr.s td{font-weight:700;border-bottom:0
 .btn{display:inline-block;background:var(--d);color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:16px;cursor:pointer;text-decoration:none}
 .btn.a{background:var(--a);color:#111;font-weight:700}.btn:disabled{opacity:.5}.hell{background:#e8eaee;color:#1a1a1a}
 input[type=text],textarea{width:100%;padding:10px;border:1px solid #c9c9c9;border-radius:8px;font:inherit}label{display:block;margin:8px 0}
-ul{padding-left:20px}.ok{color:#1d7a3a;font-weight:600}.fehler{color:#b3261e;font-weight:600}.zone{border:2px dashed #c9c9c9;border-radius:10px;padding:18px;text-align:center}
+.wahl{display:flex;gap:8px;align-items:flex-start}.wahl span{flex:1}.wahl b{white-space:nowrap}summary{cursor:pointer;padding:6px 0}.recht{white-space:pre-line;font-size:14px}ul{padding-left:20px}.ok{color:#1d7a3a;font-weight:600}.fehler{color:#b3261e;font-weight:600}.zone{border:2px dashed #c9c9c9;border-radius:10px;padding:18px;text-align:center}
 .datei{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-bottom:1px solid #f0f0f0}footer{text-align:center;font-size:12px;color:#5b6372;padding:20px}
 </style></head><body><header><b>${esc(M.name)}</b><div>${esc(M.zusatz)}</div></header><main id="m">
 ${fehler ? `<div class="karte"><p class="fehler">${esc(fehler)}</p><p class="meta">Kontakt: ${esc(M.mail)}</p></div>` : `<div class="karte"><p class="meta">Wird geladen …</p></div>`}
@@ -304,12 +310,17 @@ function zeigen(){let h="";
    a.positionen.map(p=>'<tr><td>'+esc(p.text)+'</td><td class="r">'+(p.menge!=1?String(p.menge).replace(".",",")+" "+esc(p.einheit)+" · ":"")+euro(p.summe)+'</td></tr>').join("")+
    '<tr class="s"><td>Gesamt</td><td class="r">'+euro(a.summe)+'</td></tr></table><p class="meta">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>'+
    '<p><a class="btn hell" href="'+A+'/angebot.pdf" target="_blank" rel="noopener">Angebot als PDF</a></p></div>';
-   if(D.beauftragt)h+='<div class="karte"><p class="ok">✓ Vielen Dank, der Auftrag ist eingegangen'+(D.online_beauftragt?' ('+new Date(D.online_beauftragt).toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"})+')':'')+'.</p>'+(D.upload?'<p>Bitte laden Sie unten Ihre Unterlagen hoch.</p>':'<p>Ich melde mich mit den nächsten Schritten.</p>')+'</div>';
+   if(D.beauftragt)h+='<div class="karte"><p class="ok">✓ Ihr Auftrag ist angenommen. Vielen Dank!</p>'+(D.upload?'<p>Bitte laden Sie unten Ihre Unterlagen hoch.</p>':'<p>Ich melde mich mit den nächsten Schritten.</p>')+'</div>';
+   else if(D.wunsch)h+='<div class="karte"><p class="ok">✓ Ihr Wunsch ist angekommen ('+new Date(D.wunsch.zeit).toLocaleString("de-DE",{timeZone:"Europe/Berlin",dateStyle:"medium",timeStyle:"short"})+').</p>'+(D.wunsch.zusatz.length?'<p>Zusätzlich gewünscht:</p><ul>'+D.wunsch.zusatz.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>':'')+'<p>Ich prüfe alles und melde mich per E-Mail. Der Auftrag gilt erst, wenn ich ihn bestätige.</p></div>';
    else if(D.abgelehnt)h+='<div class="karte"><p>Dieses Angebot ist nicht mehr aktiv. Bei Fragen melden Sie sich gern per E-Mail.</p></div>';
    else if(a.abgelaufen)h+='<div class="karte"><p>Dieses Angebot war bis '+dat(a.gueltig_bis)+' gültig. Schreiben Sie mir kurz eine E-Mail, dann bekommen Sie ein aktuelles.</p></div>';
-   else h+='<div class="karte"><h2>Jetzt beauftragen</h2><label>Ihr Name<input type="text" id="bn" autocomplete="name" value="'+esc(D.kunde)+'"></label>'+
-    '<label><input type="checkbox" id="bh"> Ich beauftrage die Leistung zu den Bedingungen dieses Angebots.</label>'+(D.hinweis?'<p class="meta">'+esc(D.hinweis).replace(/\n/g,"<br>")+'</p>':'')+
-    '<button class="btn a" id="bb">Zahlungspflichtig beauftragen</button> <span id="bm" class="meta"></span></div>';
+   else h+='<div class="karte"><h2>Möchten Sie beauftragen?</h2><p>Schicken Sie mir Ihren Wunsch. Ich prüfe alles und bestätige Ihnen den Auftrag per E-Mail. Erst dann ist er verbindlich.</p>'+
+    (a.zusatz.length?'<p><b>Gern auch dazu:</b></p>'+a.zusatz.map((p,i)=>'<label class="wahl"><input type="checkbox" class="bz" value="'+i+'"> <span>'+esc(p.text)+'</span> <b>+ '+euro(p.summe)+'</b></label>').join("")+'<p>Gesamt mit Ihrer Auswahl: <b id="bg">'+euro(a.summe)+'</b></p>':'')+
+    '<label>Ihr Name<input type="text" id="bn" autocomplete="name" value="'+esc(D.kunde)+'"></label><label>Nachricht (freiwillig)<textarea id="bt" rows="2"></textarea></label>'+
+    (D.recht?'<label class="wahl"><input type="checkbox" id="bso"> <span>Freiwillig, nur für Verbraucher: Bitte beginnen Sie schon vor Ablauf der Widerrufsfrist. Mir ist bekannt, dass mein Widerrufsrecht erlischt, wenn die Leistung vollständig erbracht ist.</span></label>':'')+
+    (D.hinweis?'<p class="meta">'+esc(D.hinweis).replace(/\n/g,"<br>")+'</p>':'')+
+    '<button class="btn a" id="bb">Wunsch unverbindlich senden</button> <span id="bm" class="meta"></span></div>';
+   if(D.recht)h+='<div class="karte"><details><summary>Widerrufsbelehrung</summary><p class="recht">'+esc(D.recht.widerruf)+'</p></details><details><summary>Allgemeine Geschäftsbedingungen</summary><p class="recht">'+esc(D.recht.agb)+'</p></details></div>';
   }
  }
  if(D.upload){const u=D.upload;
@@ -325,14 +336,15 @@ function zeigen(){let h="";
   h+='</div>';
  }
  m.innerHTML=h;
- const bb=document.getElementById("bb");if(bb)bb.onclick=beauftragen;
+ const bb=document.getElementById("bb");if(bb)bb.onclick=wunsch;
+ document.querySelectorAll(".bz").forEach(x=>x.onchange=()=>{document.getElementById("bg").textContent=euro(wahl().reduce((s,i)=>s+D.angebot.zusatz[i].summe,D.angebot.summe))});
  const fw=document.getElementById("fw");if(fw){const f=document.getElementById("f");fw.onclick=()=>f.click();f.onchange=()=>{gewaehlt=[...gewaehlt,...f.files];liste()};document.getElementById("fs").onclick=senden}
 }
 function liste(){document.getElementById("fl").innerHTML=gewaehlt.map((f,i)=>'<div class="datei"><span>'+esc(f.name)+'</span><span id="fz'+i+'">'+(f.size/1048576).toFixed(1)+' MB</span></div>').join("")}
-async function beauftragen(){const b=document.getElementById("bb"),mm=document.getElementById("bm");
- if(!document.getElementById("bh").checked){mm.textContent="Bitte das Häkchen setzen.";return}
+const wahl=()=>[...document.querySelectorAll(".bz:checked")].map(x=>+x.value);
+async function wunsch(){const b=document.getElementById("bb"),mm=document.getElementById("bm"),so=document.getElementById("bso");
  b.disabled=true;mm.textContent="Wird gesendet …";
- try{await post("/beauftragen",{name:document.getElementById("bn").value,bestaetigt:true,nummer:D.angebot.nummer});await start()}catch(e){b.disabled=false;mm.textContent=e.message}}
+ try{await post("/wunsch",{name:document.getElementById("bn").value,nachricht:document.getElementById("bt").value,zusatz:wahl(),sofort:!!(so&&so.checked),nummer:D.angebot.nummer});await start()}catch(e){b.disabled=false;mm.textContent=e.message}}
 function b64(f){return new Promise((ok,nein)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=nein;r.readAsDataURL(f)})}
 async function verkleinern(f){if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<4e6)return f;
  try{const bm=await createImageBitmap(f),s=Math.min(1,3000/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=bm.width*s;c.height=bm.height*s;c.getContext("2d").drawImage(bm,0,0,c.width,c.height);

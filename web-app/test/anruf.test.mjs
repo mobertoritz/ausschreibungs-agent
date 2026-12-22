@@ -39,7 +39,7 @@ test("Erreicht – Interesse: Status Gespräch, Wiedervorlage in einer Woche", (
   const T = laden();
   const [f, text] = T.bAnrufErgebnis({ status: "Neu", verlauf: [] }, "interesse", "Herr Meier, Projekte im Frühjahr");
   assert.equal(f.status, "Gespräch");
-  assert.equal(f.wiedervorlage, "2026-12-25"); // 7 Tage später, ein Werktag
+  assert.equal(f.wiedervorlage, "2026-12-28"); // 7 Tage später wäre Weihnachten, also der nächste Werktag
   assert.match(text, /^Anruf: erreicht, Interesse/);
   assert.match(text, /Status: Neu → Gespräch/);
   assert.match(f.notiz, /Anruf: Herr Meier/);
@@ -56,7 +56,7 @@ test("Nicht erreicht: bleibt anrufbar, nächster Werktag, ab dem 3. Versuch eine
   assert.equal(T.bVersuche(b), 2);
   assert.equal(T.bNochmal(b), true);
   const [f3, t3] = T.bAnrufErgebnis(b, "nicht", "");
-  assert.equal(f3.wiedervorlage, "2026-12-25");
+  assert.equal(f3.wiedervorlage, "2026-12-28");
   assert.match(t3, /3\. Versuch/);
 });
 

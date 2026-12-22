@@ -202,6 +202,8 @@ export async function infolisteFuer(env, v) {
 export function infolisteMailAbsatz(l) {
   if (!l || l.aus || !l.offen.length) return "";
   if (l.wo === "pdf") return `Im Angebot finden Sie auf der letzten Seite eine kurze Liste, was ich für die Bearbeitung noch von Ihnen brauche.`;
+  // Ist alles Nötige da, klingt „brauche ich noch“ falsch: Es fehlt ja nichts mehr
+  if (l.offen.every((t) => /^(?:falls\s+vorhanden|wenn\s+m(?:ö|oe)glich)/i.test(t))) return `Ich habe alles, was ich zum Start brauche. Wenn Sie es zur Hand haben, hilft mir zusätzlich:\n${l.offen.map((t) => "- " + t).join("\n")}`;
   return `${l.einleitung}\n${l.offen.map((t) => "- " + t).join("\n")}\n${l.schluss}`;
 }
 
