@@ -21,6 +21,61 @@
     });
   } else ziele.forEach(function (el) { el.classList.add('da'); });
 
+  // Steigleitungen am Seitenrand: wachsen beim Scrollen mit nach unten und biegen vor dem Kontaktblock ab.
+  // Sie liegen nur im freien Rand neben dem Text. Reicht der Platz nicht, werden es zwei statt vier.
+  (function () {
+    var main = d.querySelector('main'), NS = 'http://www.w3.org/2000/svg';
+    if (!main || !d.querySelector('main .blattkopf')) return;
+    var svg = d.createElementNS(NS, 'svg'), wege = [], ist = 0, soll = 0, bild = 0, ende = 0, masse = '';
+    svg.setAttribute('class', 'steig'); svg.setAttribute('aria-hidden', 'true'); main.appendChild(svg);
+    var FARBEN = ['#e5484d', '#3d7bf0', '#1fae7a', '#a8713d'];
+    function sichtbare(q) { return Array.prototype.filter.call(main.querySelectorAll(q), function (e) { return e.offsetWidth; }); }
+    function baue() {
+      var koepfe = sichtbare('.blattkopf'); if (!koepfe.length) return;
+      var oben = main.getBoundingClientRect().top, B = main.offsetWidth, H = main.offsetHeight, y = function (e) { return e.getBoundingClientRect().top - oben; };
+      var erster = koepfe[0].closest('section'), schluss = sichtbare('.cta')[0], start = y(erster), innen = koepfe[0].getBoundingClientRect().left;
+      var unten = schluss ? y(schluss) : H, neu = [B, H, start, unten, innen].map(Math.round).join();
+      if (neu === masse) return; masse = neu;
+      var n = innen >= 74 ? 4 : 2, schritt = innen >= 74 ? 9 : 5, rand = innen >= 74 ? 34 : Math.max(9, innen / 2 - 2), rund = n > 2 ? 14 : 5;
+      svg.setAttribute('viewBox', '0 0 ' + B + ' ' + H); svg.setAttribute('width', B); svg.setAttribute('height', H);
+      svg.textContent = ''; wege = []; ende = unten;
+      for (var i = 0; i < n; i++) {
+        var x = innen - rand - i * schritt, a = start + 16 + (n - i) * schritt, b = unten - 12 - i * schritt;
+        var weg = 'M0 ' + a + 'H' + (x - rund) + 'q' + rund + ' 0 ' + rund + ' ' + rund + 'V' + (schluss ? b - rund + 'q0 ' + rund + ' ' + rund + ' ' + rund + 'H' + B : H);
+        var p = d.createElementNS(NS, 'path'); p.setAttribute('d', weg); p.setAttribute('stroke', FARBEN[i]); svg.appendChild(p);
+        var lang = p.getTotalLength(); p.style.strokeDasharray = lang; wege.push({ p: p, lang: lang, vor: x, a: a, b: b });
+      }
+      // Abzweige: je Abschnitt geht eine Leitung an die Linie über der Überschrift
+      koepfe.forEach(function (k, j) {
+        var z = k.querySelector('.bk-zeile'), yz = z.getBoundingClientRect().bottom - oben - .5, i = j % n, x = wege[i].vor;
+        var p = d.createElementNS(NS, 'path'); p.setAttribute('d', 'M' + x + ' ' + yz + 'H' + innen); p.setAttribute('stroke', FARBEN[i]); svg.appendChild(p);
+        p.style.strokeDasharray = innen - x; wege.push({ p: p, lang: innen - x, ab: yz });
+      });
+      ziel(); if (ruhig) ist = soll; male();
+    }
+    function ziel() {
+      var o = main.getBoundingClientRect().top, blick = innerHeight * .72 - o;
+      soll = innerHeight - o >= main.offsetHeight - 40 ? 1e6 : blick; if (ruhig) soll = 1e6;
+    }
+    function male() {
+      wege.forEach(function (w) {
+        var g = w.ab !== undefined ? (ist - w.ab) * .8 : ist < w.a ? 0 : ist < w.b ? w.vor + ist - w.a : w.vor + w.b - w.a + (ist - w.b) * 6;
+        w.p.style.strokeDashoffset = Math.max(0, w.lang - Math.max(0, g));
+        w.p.style.visibility = g > 0 ? '' : 'hidden';
+      });
+    }
+    function lauf() {
+      var bis = Math.min(soll, ende + innerWidth / 6 + 60); ist += (bis - ist) * .14;
+      if (Math.abs(bis - ist) < .6) { ist = bis; bild = 0; } else bild = requestAnimationFrame(lauf);
+      male();
+    }
+    function los() { ziel(); if (!bild && !ruhig) bild = requestAnimationFrame(lauf); }
+    baue(); los();
+    addEventListener('scroll', los, { passive: true });
+    if ('ResizeObserver' in w) new ResizeObserver(function () { baue(); los(); }).observe(main); else addEventListener('resize', baue);
+    addEventListener('hashchange', function () { requestAnimationFrame(function () { masse = ''; baue(); los(); }); });
+  })();
+
   // Kopfzeile auf der Startseite
   if (d.body.classList.contains('start')) {
     var f = function () { d.body.classList.toggle('gescrollt', scrollY > innerHeight * 0.6); };

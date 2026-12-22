@@ -1,6 +1,6 @@
 // BIM und CAD: Kamerafahrt von der Startseite zur Unterseite.
 // Klick auf eine Leistung (Menü oder Liste): Das Modell wird bildfüllend, die Kamera fährt an die passende Stelle.
-// Danach öffnet sich ganz normal die Unterseite. Dort schrumpft dasselbe Bild in den Seitenkopf (landung.js).
+// Danach öffnet sich ganz normal die Unterseite. Dort geht dasselbe Bild in die Grafik im Seitenkopf über (landung.js).
 // Das Schlussbild muss zu assets/img/halt-<name>.webp passen. Nach Änderungen an HALTE die Bilder neu aufnehmen:
 // scripts/website/bimundcad-standbilder.js
 import { lueftungsgeraet, arbeitsplatz, TISCH } from './requisiten3d.js?v=1';

@@ -226,8 +226,8 @@ LADER = f'''<div id="lader" role="status" aria-label="Seite wird geladen"><div c
 </div></div>
 <script>(function(){{var e=document.getElementById('lader-zahl'),a=document.getElementById('lader-vl'),b=document.getElementById('lader-rl');window.__lader={{ziel:.08,ist:0}};function f(){{var L=window.__lader;L.ist+=(Math.max(L.ziel,L.ist)-L.ist)*.12;if(L.ziel<.55)L.ziel+=.004;var p=Math.min(1,L.ist);e.textContent=Math.round(p*100)+' %';a.style.strokeDashoffset=100-p*100;b.style.strokeDashoffset=100-Math.min(1,p*1.08)*100;if(!L.fertig)requestAnimationFrame(f)}}f()}})()</script>'''
 
-# Ankunft von der Startseite: das letzte Bild der Kamerafahrt steht sofort da und schrumpft in den Kopf der Unterseite.
-LANDUNG = '<script src="assets/js/landung.js?v=1"></script>'
+# Ankunft von der Startseite: das letzte Bild der Kamerafahrt steht sofort da und geht in die Grafik der Unterseite über.
+LANDUNG = '<script src="assets/js/landung.js?v=2"></script>'
 
 def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website", noindex=False, js=""):
     url = "https://bimundcad.de/" + ("" if datei == "index.html" else datei)
@@ -238,7 +238,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
     nav += '<li><a class="knopf-klein" href="kontakt.html">Projekt anfragen</a></li>'
     ist_leistung = datei[:-5] in SEITEN
     kopf_extra = '<link rel="modulepreload" href="assets/js/three.module.min.js"><link rel="modulepreload" href="assets/js/klinik3d.js?v=2">' if start else ''
-    skripte = '<script src="assets/js/site.js?v=10" defer></script>' + ('<script type="module" src="assets/js/start.js?v=3"></script>' if start else '') + js
+    skripte = '<script src="assets/js/site.js?v=11" defer></script>' + ('<script type="module" src="assets/js/start.js?v=3"></script>' if start else '') + js
     html = f'''<!DOCTYPE html>
 <html lang="de" class="ohne-js">
 <head>
@@ -258,7 +258,7 @@ def seite(datei, titel, beschr, inhalt, start=False, daten=None, og_typ="website
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {kopf_extra}
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <link rel="alternate" type="application/rss+xml" title="BIM und CAD: Fachartikel" href="feed.xml">
 <script>document.documentElement.className='js'</script>
 </head>
@@ -303,9 +303,9 @@ def held(eyebrow, h1, text, rechts="", knoepfe="", felder=None, klein=False, bil
 
 def cta(h, t, betreff="Projektanfrage", label="Projekt anfragen", bogen=""):
     ziel = f"kontakt.html?l={bogen}#anfragebogen" if bogen else "kontakt.html"
-    return f'''<section class="cta"><div class="wrap"><span class="mono">Kontakt</span><h2>{h}</h2><p>{t}</p>
-<a class="grossmail" href="mailto:{MAIL}?subject={betreff.replace(' ','%20')}">{MAIL}</a>
-<div class="kontaktzeile"><span>Telefon <a href="tel:{TEL}">{TEL_ANZ}</a></span><span><a href="{ziel}">{label} →</a></span></div></div></section>'''
+    return f'''<section class="cta"><div class="wrap"><div><span class="mono">Kontakt</span><h2>{h}</h2><p>{t}</p></div>
+<div class="cta-wege"><a class="grossmail" href="mailto:{MAIL}?subject={betreff.replace(' ','%20')}">{MAIL}</a>
+<div class="kontaktzeile"><span>Telefon <a href="tel:{TEL}">{TEL_ANZ}</a></span><span><a href="{ziel}">{label} →</a></span></div></div></div></section>'''
 
 def leistungsseite(name, titel, beschr, daten, js=""):
     """Setzt die Teile einer Leistungsseite zusammen. Sichtbar ist der Teil aus der Adresse (nur CSS, :target), sonst der erste."""
@@ -365,8 +365,8 @@ seite("index.html", "TGA-Planung, BIM-Daten, Entwässerung | BIM und CAD",
 {ix("02","bim-datenarbeit.html","BIM-Datenarbeit","Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung nach den Vorgaben Ihres Auftraggebers.",["RVT","IFC","Merkmallisten","OKS","Prüfprotokoll"],SKIZZE_BIM)}
 {ix("03","bim-datenarbeit.html#bim-bauteile","BIM-Bauteile","Revit-Familien und BIM-Objekte, parametrisch und mit allen Merkmalen. Für Bürobibliothek, Projekt oder Hersteller.",["RFA","Typenkatalog","Parameter","Anschlüsse","IFC"],SKIZZE_BAUTEIL)}
 {ix("04","bim-datenarbeit.html#revit-plugins","Revit-Plugins","Werkzeuge für Revit, die wiederkehrende Arbeit übernehmen. Nach Ihrem Ablauf gebaut.",["Revit API","C#","Dynamo","Excel","Prüfroutinen"],SKIZZE_PLUGIN)}
-{ix("05","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Festpreis ab 750 €, prüffähig in 5 Werktagen.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
-{ix("06","entwaesserungsgesuche.html#lueftungskonzept","Lüftungskonzept","Nachweis Feuchteschutz und lüftungstechnische Maßnahme für Neubau und Sanierung. Festpreis ab 390 €.",["DIN 1946-6","Feuchteschutz","Volumenströme","Neubau und Sanierung"],SKIZZE_LUEFT)}
+{ix("05","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Festpreis ab 750&nbsp;€, prüffähig in 5 Werktagen.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
+{ix("06","entwaesserungsgesuche.html#lueftungskonzept","Lüftungskonzept","Nachweis Feuchteschutz und lüftungstechnische Maßnahme für Neubau und Sanierung. Festpreis ab 390&nbsp;€.",["DIN 1946-6","Feuchteschutz","Volumenströme","Neubau und Sanierung"],SKIZZE_LUEFT)}
 </ul></div></section>
 <section><div class="wrap">{blattkopf("02","Person","Moritz Eisbach","","51,14° N · 7,22° O")}
 <div class="person"><div><div class="signatur"><div><b>Technischer Systemplaner HKLS</b><span>BIM und CAD · Hasenpfad 63 · 42929 Wermelskirchen</span></div></div></div>
@@ -402,10 +402,10 @@ TEIL["tga-planung"] = (held("TGA-Planung", "Heizung, Lüftung und Sanitär nach 
       felder=[("Blatt","TGA-Planung"),("Gewerke","H · L · S · E"),("Leistungsphasen","1–9"),("Stand",STAND)], bild=TGA_SCHEMA) +
  f'''<section><div class="wrap">{blattkopf("01","Gewerke","Was ich plane.")}{gew_spez}</div></section>
 <section class="grau"><div class="wrap">{blattkopf("02","Ergebnisse","Was Sie bekommen.","Auszug. Den genauen Umfang legen wir im Angebot je Phase fest.")}{liefer}</div></section>
-<section><div class="wrap">{blattkopf("03","Ablauf","So läuft ein Auftrag.","Ein Ansprechpartner von der Anfrage bis zur Übergabe. Rückfragen sammle ich und stelle sie gebündelt.")}
+<section><div class="wrap">{blattkopf("03","Ablauf und Konditionen","So läuft ein Auftrag.","Ein Ansprechpartner von der Anfrage bis zur Übergabe. Rückfragen sammle ich und stelle sie gebündelt.")}
 {ablauf(TGA_ABLAUF)}
-<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=tga#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="assets/muster-strangschema.pdf" target="_blank" rel="noopener">Muster Strangschema (PDF)</a></div></div></section>
-<section class="dunkel eng"><div class="wrap">{blattkopf("04","Konditionen","Was vorher feststeht")}{spez([KONDITIONEN[0],KONDITIONEN[1],KONDITIONEN[2],("Honorar","Nach HOAI oder pauschal je Leistungsphase.<small>Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</small>")])}</div></section>''' +
+<div class="knopfreihe"><a class="knopf" href="kontakt.html?l=tga#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="assets/muster-strangschema.pdf" target="_blank" rel="noopener">Muster Strangschema (PDF)</a></div>
+<h3 class="zwischen">Was vorher feststeht</h3>{spez([KONDITIONEN[0],KONDITIONEN[1],KONDITIONEN[2],("Honorar","Nach HOAI oder pauschal je Leistungsphase.<small>Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</small>")])}</div></section>''' +
  cta("Leistungsphasen anfragen", "Pläne und gewünschte Leistungsphasen schicken. Sie bekommen Honorar und Termine.", "Anfrage TGA-Planung", "Planung anfragen", "tga"))
 
 # ================= BIM =================
@@ -595,13 +595,12 @@ TEIL["entwaesserungsgesuche"] = (held("Entwässerungsgesuche", "Entwässerungsge
 <div><p class="klein-grau">Festpreis bei vollständigen Unterlagen, inklusive einer Runde Änderungen aus der Prüfung der Kommune. Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</p>
 <div class="hinweis"><b>Ohne Kanalanschluss:</b> Kleinkläranlage oder Grauwassernutzung nach Angebot. Anrufen: <a href="tel:{TEL}">{TEL_ANZ}</a></div></div></div>
 </div></section>
-<section class="grau"><div class="wrap">{blattkopf("02","Ablauf","Vom Plan bis zum eingereichten Antrag")}
+<section class="grau"><div class="wrap">{blattkopf("02","Ablauf und Unterlagen","Vom Plan bis zum eingereichten Antrag","Je vollständiger die Unterlagen, desto schneller. Fehlt etwas, frage ich einmal gesammelt nach.")}
 {ablauf([("Pläne","Grundrisse, Schnitte, Lageplan als PDF, DWG oder IFC."),("Bestätigung","Paket und Liefertermin schriftlich. Fehlt etwas, kommt eine Liste."),("5 Werktage","Unterlagen liegen prüffähig vor."),("Einreichen","Sie unterschreiben, auf Wunsch reiche ich ein.")])}
-</div></section>
-<section><div class="wrap">{blattkopf("03","Unterlagen","Diese Unterlagen brauche ich","Je vollständiger, desto schneller. Fehlt etwas, frage ich einmal gesammelt nach.")}
+<h3 class="zwischen">Diese Unterlagen brauche ich</h3>
 {spez(ENTW_UNTERLAGEN)}
 <div class="knopfreihe"><a class="knopf" href="kontakt.html?l=entw#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="assets/muster-entwaesserungsantrag.pdf" target="_blank" rel="noopener">Muster ansehen (PDF)</a></div></div></section>
-<section class="grau"><div class="wrap">{blattkopf("04","Fragen","Häufige Fragen")}
+<section><div class="wrap">{blattkopf("03","Fragen","Häufige Fragen")}
 {spez([(l, f"<b>{q}</b><small>{a}</small>") for l, (q, a) in zip(ENTW_FAQ_LABEL, ENTW_FAQ)])}</div></section>''' +
  cta("Entwässerungsgesuch anfragen", "Schicken Sie Grundrisse, Schnitte und Lageplan. Sie bekommen einen Festpreis.", "Anfrage Entwässerungsgesuch", "Entwässerungsgesuch anfragen", "entw"))
 
@@ -722,13 +721,12 @@ TEIL["lueftungskonzept"] = (held("Lüftungskonzept", "Lüftungskonzept nach DIN 
 <div><p class="klein-grau">Festpreis bei vollständigen Unterlagen, inklusive einer Runde Änderungen. Kleinunternehmer nach § 19 UStG, ohne Umsatzsteuer.</p>
 <div class="hinweis">Heizlast nach DIN EN 12831 gleich mit anfragen. Die Raumdaten werden dann nur einmal aufgenommen.</div></div></div>
 </div></section>
-<section class="grau"><div class="wrap">{blattkopf("02","Ablauf","Ablauf")}
+<section class="grau"><div class="wrap">{blattkopf("02","Ablauf und Unterlagen","Ablauf","Fehlt eine Unterlage, kommt eine Liste mit allen offenen Punkten auf einmal.")}
 {ablauf([("Pläne","Grundrisse, Schnitt und Angaben zum Gebäude per Mail oder Anfragebogen."),("Bestätigung","Paket und Liefertermin schriftlich. Fehlt etwas, kommt eine Liste."),("5 Werktage","Konzept und Auslegung liegen als PDF vor."),("Abstimmung","Rückfragen aus Planung oder Förderung arbeite ich ein.")])}
-</div></section>
-<section><div class="wrap">{blattkopf("03","Unterlagen","Benötigte Unterlagen","Fehlt etwas, kommt eine Liste mit allen offenen Punkten auf einmal.")}
+<h3 class="zwischen">Benötigte Unterlagen</h3>
 {spez(LU_UNTERLAGEN)}
 <div class="knopfreihe"><a class="knopf" href="kontakt.html?l=lueft#anfragebogen">Anfragebogen öffnen</a><a class="knopf zweit" href="tga-planung.html">Ganze Lüftungsplanung</a></div></div></section>
-<section class="grau"><div class="wrap">{blattkopf("04","Fragen","Häufige Fragen")}
+<section><div class="wrap">{blattkopf("03","Fragen","Häufige Fragen")}
 {spez([(l, f"<b>{q}</b><small>{a}</small>") for l, (q, a) in zip(LU_FAQ_LABEL, LU_FAQ)])}</div></section>""" +
  cta("Lüftungskonzept anfragen", "Grundrisse und Schnitt schicken. Paket und Liefertermin bekommen Sie schriftlich.", "Anfrage Lüftungskonzept", "Lüftungskonzept anfragen", "lueft"))
 
