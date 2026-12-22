@@ -16,13 +16,15 @@
 import { nachLieferung, rechnungFuerErgebnis, rechnungAlsGesendet } from "./autopilot.js";
 import {
   einst, setzeEinst, jetzt, zeitDE, tag, postfach, regelnLaden, kiAuswerten, pruefungSpeichern,
-  anfrageSenden, freigabeMailSenden, mailAnMo, kuerzen, signaturText, anfragePruefen, postfachEingerichtet,
+  anfrageSenden, freigabeMailSenden, mailAnMo, signaturText, anfragePruefen, postfachEingerichtet,
 } from "./anfragen.js";
 import { linkInRueckfrage, linkFuer } from "./kundenlink.js";
 import { Imap, smtpSenden, baueMail, binAus } from "./post.js";
 import { KATALOG_STANDARD } from "./heizlast/erfassen.js";
 import { heizlastUebernehmen, heizlastRechnen, excelDatei, berichtDatei, austauschDatei, kiEinst, planAuslesen } from "./heizlast/api.js";
 import { ordnerVormerken, vorschauZuPdfs } from "./drive.js";
+import { standFuer, folgeEntwurf, entwurfAuffrischen, antwortLesbar, kundenFragen, listeErsetzen, idsAusZeile } from "./grundinfos.js";
+import { mailZuordnung } from "./zuordnung.js";
 import { kundenAngaben, dateiLinks, fremdeLinks, eigenerText } from "./kundendaten.js";
 
 export const AGENT_SCHEMA = [
@@ -101,23 +103,11 @@ function log(p, text) {
 // ---------------------------------------------------------------------
 export async function mailIdMerken(env, messageId, projektId) {
   if (!messageId) return;
-  await env.DB.prepare("INSERT OR REPLACE INTO agent_mailids VALUES (?,?,?)").bind(messageId, projektId || "", jetzt()).run();
+  await env.DB.prepare("INSERT INTO agent_mailids VALUES (?,?,?) ON CONFLICT(message_id) DO UPDATE SET projekt_id=excluded.projekt_id WHERE excluded.projekt_id<>''")
+    .bind(messageId, projektId || "", jetzt()).run(); // eine bekannte Zuordnung nie durch „unbekannt“ ersetzen
 }
 
-export async function mailZuordnen(env, mail, vonMail) {
-  const ids = [mail.inReplyTo, ...(mail.referenzen || [])].filter(Boolean).slice(-20);
-  if (ids.length) {
-    const r = await env.DB.prepare(`SELECT projekt_id FROM agent_mailids WHERE projekt_id<>'' AND message_id IN (${ids.map(() => "?").join(",")}) LIMIT 1`)
-      .bind(...ids).first();
-    if (r) return r.projekt_id;
-  }
-  if (!vonMail) return "";
-  // Gleicher Absender mit laufendem Projekt (z. B. Pläne in einer neuen Mail nachgeschickt)
-  const grenze = new Date(Date.now() - 90 * 864e5).toISOString();
-  const r = await env.DB.prepare(`SELECT id FROM heizlast_projekte WHERE kunde_mail=? AND geaendert>? AND status<>'Abgeschlossen'
-      ORDER BY geaendert DESC LIMIT 1`).bind(String(vonMail).toLowerCase(), grenze).first();
-  return r ? r.id : "";
-}
+export const mailZuordnen = async (env, mail, vonMail) => (await mailZuordnung(env, mail, vonMail)).pid; // src/zuordnung.js
 
 // Anhänge merken, geladen werden sie später in Stücken
 export async function anhaengeVormerken(env, { anfrage_id, projekt_id, postfach: k, uidvalidity, uid, teile }) {
@@ -158,6 +148,7 @@ export async function agentNachEingang(env, verbinde, anfrageId) {
     if (E.projekt_anlegen && a.status === "Entwurf bereit" && pr.art === "anfrage") {
       pid = await projektAusAnfrage(env, a, pr);
       await phaseSetzen(env, pid, pr, "Anfrage eingegangen, Projekt angelegt");
+      await listeAngleichen(env, pid, a.id);
     }
   } else {
     await env.DB.prepare(`UPDATE anfragen SET verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)) WHERE id=?`)
@@ -224,58 +215,77 @@ export async function kundendatenUebernehmen(env, pid) {
   return g;
 }
 
-// Ganzen Mailverlauf des Projekts neu prüfen (eine Llama-Anfrage), Entwurf an die neueste Kundenmail hängen
-export async function agentPruefen(env, pid, antwortAufId, { erzwingen = false, grund = "" } = {}) {
+// Erste Anfrage: Die KI schreibt die Antwort, aber die Liste „fehlt noch“ kommt aus der festen Prüfung
+async function listeAngleichen(env, pid, anfrageId) {
+  const a = await env.DB.prepare("SELECT entwurf_text, pruefung FROM anfragen WHERE id=?").bind(anfrageId).first();
   const p = await projekt(env, pid);
+  if (!a || !p || !String(a.entwurf_text || "").trim()) return;
+  const neu = listeErsetzen(a.entwurf_text, p.daten.agent.fehlt || []);
+  const pr = { ...json(a.pruefung, {}), fehlt: p.daten.agent.fehlt || [] };
+  await env.DB.prepare("UPDATE anfragen SET entwurf_text=?, pruefung=? WHERE id=?").bind(neu, JSON.stringify(pr), anfrageId).run();
+}
+
+// Ganzen Mailverlauf des Projekts neu prüfen, Entwurf an die neueste Kundenmail hängen.
+// Ob etwas fehlt, entscheidet der feste Code (standFuer in grundinfos.js). Die KI hilft beim Verstehen freier Texte
+// und beim Beantworten von Fragen.
+export async function agentPruefen(env, pid, antwortAufId, { erzwingen = false, grund = "" } = {}) {
+  let p = await projekt(env, pid);
   if (!p) throw new Error("Projekt nicht gefunden");
   const mails = (await env.DB.prepare("SELECT * FROM anfragen WHERE projekt_id=? ORDER BY eingang").bind(pid).all()).results;
-  const ziel = mails.find((m) => m.id === antwortAufId) || [...mails].reverse().find((m) => m.status !== "Gesendet") || mails[mails.length - 1];
-  if (!ziel) throw new Error("Keine Mail zum Projekt");
+  const vomKunden = mails.filter((m) => m.quelle !== "agent" && m.status !== "Aussortiert");
+  const ziel = mails.find((m) => m.id === antwortAufId) || [...vomKunden].reverse().find((m) => m.status !== "Gesendet") || vomKunden[vomKunden.length - 1];
+  if (!ziel) throw new Error("Zu diesem Projekt gibt es noch keine Mail vom Kunden.");
   const namen = await dateiNamen(env, pid);
   const gesamt = {
     ...ziel,
     betreff: ziel.betreff,
     anhaenge: JSON.stringify(namen),
-    text: mails.filter((m) => m.quelle !== "agent").map((m) => `--- Mail vom ${String(m.eingang).slice(0, 10)} ---\n${kuerzen(m.text)}`).join("\n\n").slice(-9000),
+    text: vomKunden.map((m) => `--- Mail vom ${String(m.eingang).slice(0, 10)} ---\n${antwortLesbar(m.text)}`).join("\n\n").slice(-9000),
   };
   const frueher = p.daten.agent.fehlt && p.daten.agent.fehlt.length
     ? `Laufendes Projekt. Bereits beim Kunden angefragt: ${p.daten.agent.fehlt.join("; ")}. Alle bisher erhaltenen Anhänge stehen oben unter „Anhänge“. Schreibt der Kunde, dass er etwas nicht hat oder nicht weiß, ist der Punkt erledigt: NICHT erneut danach fragen, fehlt bleibt dafür leer.`
     : "Laufendes Projekt, Kunde schickt Unterlagen nach.";
   const { erg, fehler } = await kiAuswerten(env, gesamt, "heizlast", { erzwingen, frueher });
   if (erg.art === "werbung" || erg.art === "sonstiges") erg.art = "nachtrag";
-  // Kunde hat geantwortet, dass er nichts weiter hat: nicht nochmal fragen, sondern mit Annahmen
-  // weiter (Mo entscheidet beim Prüfen). Nur wenn schon einmal nachgefragt wurde.
-  const letzte = [...mails].reverse().find((m) => m.quelle !== "agent" && m.status !== "Gesendet");
-  const schonGefragt = (p.daten.agent.fehlt || []).length || mails.some((m) => m.status === "Gesendet" || m.antwort_id);
-  if (schonGefragt && letzte && kundeHatNichtsMehr(letzte.text)) {
-    const offen = [...new Set([...(erg.fehlt || []), ...(p.daten.agent.fehlt || [])])];
-    {
-      erg.fehlt = [];
-      erg.antwort_text = "";
-      const q = await projekt(env, pid);
-      q.daten.agent.annahmen = offen;
-      await projektSchreiben(env, q);
-      await pruefungSpeichern(env, ziel.id, ziel, erg, fehler);
-      await env.DB.prepare("UPDATE anfragen SET status='Erledigt' WHERE id=? AND status<>'Gesendet'").bind(ziel.id).run();
-      await phaseSetzen(env, pid, erg, `Kunde hat keine weiteren Unterlagen${offen.length ? ` (mit Annahmen rechnen: ${offen.join("; ")})` : ""}`);
-      return { ok: true, fehler, nichts_mehr: true };
-    }
+  erg.passt = erg.passt === "nein" ? "unklar" : erg.passt; // laufendes Projekt: nie still als „passt nicht“ ablegen
+  // Kunde hat nichts weiter: für alles Offene Annahmen treffen. Ohne Grundrisse geht es aber nicht, danach wird weiter gefragt.
+  if (kundeHatNichtsMehr(ziel.text)) {
+    const { stand } = await standFuer(env, p);
+    p = await projekt(env, pid);
+    const offen = stand.punkte.filter((x) => x.pflicht && x.id !== "plaene" && ["fehlt", "unklar"].includes(x.status));
+    p.daten.agent.hand = { ...(p.daten.agent.hand || {}), ...Object.fromEntries(offen.map((x) => [x.id, "egal"])) };
+    log(p, `Kunde hat keine weiteren Unterlagen${offen.length ? ` (mit Annahmen rechnen: ${offen.map((x) => x.name).join("; ")})` : ""}`);
+    await projektSchreiben(env, p);
   }
-  await pruefungSpeichern(env, ziel.id, ziel, erg, fehler);
   await phaseSetzen(env, pid, erg, grund || "Verlauf neu geprüft");
+  p = await projekt(env, pid);
+  erg.fehlt = p.daten.agent.fehlt || [];
+  erg.fragen = kundenFragen(ziel.text);
+  // Hat der Kunde etwas gefragt und die KI geantwortet, bleibt ihr Text (mit richtiger Liste). Sonst der feste Text.
+  const kiText = erg.fragen.length && !fehler && String(erg.antwort_text || "").trim();
+  if (kiText) erg.antwort_text = listeErsetzen(erg.antwort_text, erg.fehlt);
+  else { erg.antwort_text = await folgeEntwurf(env, pid, { name: ziel.von_name, text: ziel.text }); erg.auto_text = erg.antwort_text; }
+  if (!erg.antwort_betreff || !kiText) erg.antwort_betreff = /^(re|aw):/i.test(ziel.betreff || "") ? ziel.betreff : "Re: " + (ziel.betreff || "Ihre Heizlastberechnung");
+  await pruefungSpeichern(env, ziel.id, ziel, erg, fehler);
+  // Ältere, noch offene Entwürfe desselben Projekts sind überholt: sonst fragt Mo zweimal nach demselben
+  for (const m of vomKunden) if (m.id !== ziel.id && ["Entwurf bereit", "Neu"].includes(m.status) && m.eingang <= ziel.eingang) {
+    await env.DB.prepare(`UPDATE anfragen SET status='Erledigt', verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)), geaendert=? WHERE id=?`)
+      .bind(JSON.stringify([zeitDE(), "Entwurf überholt: Kunde hat inzwischen noch einmal geschrieben"]), jetzt(), m.id).run();
+  }
   await kundendatenUebernehmen(env, pid).catch(() => {});
   return { ok: true, fehler };
 }
 
-// „Habe ich nicht“, „keine weiteren Unterlagen“, „weiß ich nicht“ …
+// „Mehr habe ich nicht“, „keine weiteren Unterlagen“, „das ist alles“: gilt für alles, was noch offen ist.
+// Einzelne Punkte („Das Baujahr weiß ich nicht“) erkennt grundinfosPruefen, sie sagen nichts über den Rest.
 export function kundeHatNichtsMehr(text) {
-  const t = String(text || "").split(/\n\s*(Am .{5,80} schrieb|-----\s*Original|Von:)/)[0]
-    .split("\n").filter((z) => !/^\s*>/.test(z)).join("\n").toLowerCase();
-  return /(keine|nicht mehr|keine weiteren|keine anderen)\s+(weiteren\s+)?(unterlagen|infos?|informationen|angaben|daten|pläne|plaene|dokumente)/.test(t)
-    || /(habe|hab|haben)\s+(ich\s+|wir\s+)?(leider\s+)?(nichts|keine)\b/.test(t)
-    || /(weiß|weiss|wissen)\s+(ich|wir)\s+(leider\s+)?nicht/.test(t)
-    || /nicht\s+(vorhanden|bekannt|verfügbar)/.test(t)
-    || /\bmehr\s+(habe|hab|haben)\s+(ich|wir)\s+(leider\s+)?nicht/.test(t);
+  const t = eigenerText(text).toLowerCase().split(/(?<=[.!?])\s+|\n+/).filter((z) => !/\?\s*$/.test(z)).join("\n");
+  return /\bkeine\s+(?:weiteren|anderen|sonstigen)\s+(?:unterlagen|infos?|informationen|angaben|daten|pläne|plaene|dokumente)/.test(t)
+    || /\bkeine\s+(?:unterlagen|infos?|informationen|dokumente)\s+(?:mehr|vorhanden)/.test(t)
+    || /\bnicht\s+mehr\s+(?:unterlagen|infos?|informationen|angaben|daten)/.test(t)
+    || /(?:habe|hab|haben)\s+(?:ich\s+|wir\s+)?(?:leider\s+)?(?:nichts\s+(?:mehr|weiter(?:es)?|anderes)|sonst\s+nichts)/.test(t)
+    || /\bmehr\s+(?:habe|hab|haben|weiß|weiss|wissen)\s+(?:ich|wir)\s+(?:leider\s+)?nicht/.test(t)
+    || /\b(?:das|dies)\s+ist\s+(?:leider\s+)?alles(?:,?\s+was\s+(?:ich|wir)\s+hab|\s*[.!]?\s*$)/m.test(t);
 }
 
 async function dateiNamen(env, pid) {
@@ -284,44 +294,56 @@ async function dateiNamen(env, pid) {
   return [...new Set([...fertig, ...offen])];
 }
 
-// Phase aus der Prüfung und dem Stand der Anhänge
+// Ergebnis der KI-Prüfung ins Projekt übernehmen, danach Stand und Phase neu bestimmen
 async function phaseSetzen(env, pid, erg, anlass) {
   const p = await projekt(env, pid);
   if (!p) return;
   const ag = p.daten.agent;
-  const regeln = await regelnLaden(env, "heizlast");
-  const fehlt = [...(erg.fehlt || [])];
-  const plaene = (await env.DB.prepare(`SELECT (SELECT COUNT(*) FROM heizlast_dateien WHERE projekt_id=?) +
-      (SELECT COUNT(*) FROM agent_anhaenge WHERE projekt_id=? AND status='offen' AND ${PLAN_SQL}) AS n`).bind(pid, pid).first()).n;
-  if (!plaene && regeln.pflicht && regeln.pflicht[0] && !fehlt.includes(regeln.pflicht[0])) fehlt.unshift(regeln.pflicht[0]);
-  ag.fehlt = fehlt;
   ag.angaben = { ...(ag.angaben || {}), ...Object.fromEntries(Object.entries(erg.angaben || {}).filter(([, v]) => v !== "" && v != null && v !== 0)) };
   if (erg.zusammenfassung) ag.zusammenfassung = erg.zusammenfassung;
   if (Number(ag.angaben.baujahr) && !p.daten.gebaeude?.baujahr) (p.daten.gebaeude = p.daten.gebaeude || {}).baujahr = Number(ag.angaben.baujahr);
-  const alt = ag.phase;
-  if (!["ergebnis_pruefen", "abgeschlossen"].includes(alt)) {
-    ag.phase = fehlt.length ? "unterlagen_fehlen" : (await offeneAnhaenge(env, pid)) ? "dateien_laden" : "bereit";
-  } else if (anlass) anlass += " (Ergebnis liegt schon vor, bitte prüfen, ob es sich ändert)";
-  log(p, `${anlass}: ${PHASEN[ag.phase]}${fehlt.length ? ` – fehlt: ${fehlt.join("; ")}` : ""}`);
-  await projektSchreiben(env, p, { status: ag.phase === "unterlagen_fehlen" ? "Unterlagen" : undefined });
+  // Was hat die KI im Text gefunden? Zählt als Hinweis, wenn der feste Code nichts findet (nicht bei der Ersatz-Prüfung ohne KI)
+  if (erg.modell) ag.ki_da = [...new Set((erg.unterlagen || []).filter((u) => u.status === "vorhanden").flatMap((u) => idsAusZeile(u.name)))];
+  else if (!ag.ki_da && !(ag.fehlt || []).length) ag.ki_da = [];
+  await projektSchreiben(env, p);
+  await standAnwenden(env, pid, anlass);
+}
+
+// Was fehlt noch, und in welcher Phase ist das Projekt? Nach jeder neuen Mail, jedem Upload und jeder Entscheidung von Mo.
+export async function standAnwenden(env, pid, anlass = "") {
+  const vorher = await projekt(env, pid);
+  if (!vorher) return null;
+  const { stand, ki_da } = await standFuer(env, vorher);
+  const p = await projekt(env, pid);
+  const ag = p.daten.agent;
+  if (ki_da) ag.ki_da = ki_da;
+  ag.fehlt = stand.fehlt_kunde;
+  ag.ansehen = stand.ansehen;
+  ag.annahmen = stand.punkte.filter((x) => x.pflicht && x.status === "unbekannt").map((x) => x.name);
+  const fertig = ["ergebnis_pruefen", "abgeschlossen"].includes(ag.phase);
+  if (!fertig) ag.phase = stand.fehlt_kunde.length || stand.ansehen.length ? "unterlagen_fehlen" : (await offeneAnhaenge(env, pid)) ? "dateien_laden" : "bereit";
+  log(p, `${anlass || "Neu geprüft"}${fertig ? " (Ergebnis liegt schon vor, bitte prüfen, ob es sich ändert)" : ""}: `
+    + (ag.fehlt.length ? `es fehlt noch: ${ag.fehlt.join("; ")}` : ag.ansehen.length ? `bitte Dateien ansehen (${ag.ansehen.join(", ")})` : "alles da")
+    + (fertig ? "" : ` – ${ag.phase === "unterlagen_fehlen" && !ag.fehlt.length ? "wartet auf dich" : PHASEN[ag.phase]}`));
+  await projektSchreiben(env, p, { status: fertig ? undefined : ag.phase === "unterlagen_fehlen" ? "Unterlagen" : p.status === "Unterlagen" ? "Erfassung" : undefined });
+  return stand;
 }
 
 const offeneAnhaenge = async (env, pid) =>
   (await env.DB.prepare(`SELECT COUNT(*) AS n FROM agent_anhaenge WHERE projekt_id=? AND status='offen' AND ${PLAN_SQL}`).bind(pid).first()).n;
 
-// Mo hat einen Plan in den Drive-Ordner gelegt (oder in der App hochgeladen): fehlte nur der Grundriss,
-// ist das Projekt jetzt bereit. Ohne neue KI-Prüfung und ohne Mail an den Kunden.
-export async function planEingegangen(env, pid) {
+// Mo hat einen Plan in den Drive-Ordner gelegt oder in der App hochgeladen: Der zählt als Grundriss, egal wie die Datei heißt.
+// Kommt die Datei vom Kunden (Kunden-Link), wird normal geprüft: Ein Foto der Fassade ist noch kein Grundriss.
+export async function planEingegangen(env, pid, { vomKunden = false } = {}) {
   const p = await projekt(env, pid);
-  if (!p || !p.daten.agent || p.daten.agent.phase !== "unterlagen_fehlen") return;
-  const regeln = await regelnLaden(env, "heizlast");
-  const plan = regeln.pflicht && regeln.pflicht[0];
-  const fehlt = (p.daten.agent.fehlt || []).filter((f) => f !== plan && !/grundriss|plan|zeichnung/i.test(f));
-  if (fehlt.length === (p.daten.agent.fehlt || []).length) return;
-  p.daten.agent.fehlt = fehlt;
-  p.daten.agent.phase = fehlt.length ? "unterlagen_fehlen" : (await offeneAnhaenge(env, pid)) ? "dateien_laden" : "bereit";
-  log(p, `Plan ist da: ${PHASEN[p.daten.agent.phase]}${fehlt.length ? ` – fehlt noch: ${fehlt.join("; ")}` : ""}`);
-  await projektSchreiben(env, p, { status: fehlt.length ? "Unterlagen" : "Erfassung" });
+  if (!p) return;
+  if (!vomKunden) {
+    if (p.daten.agent.phase !== "unterlagen_fehlen") return;
+    p.daten.agent.hand = { ...(p.daten.agent.hand || {}), plaene: "da" };
+    await projektSchreiben(env, p);
+  }
+  await standAnwenden(env, pid, vomKunden ? "Kunde hat über den Link etwas geschickt" : "Plan ist da");
+  await entwurfAuffrischen(env, pid);
 }
 
 // Rückfrage automatisch senden, wenn Mo es eingeschaltet hat (Standard: aus)
@@ -330,7 +352,7 @@ async function autoSenden(env, verbinde, id, E) {
   const a = await env.DB.prepare("SELECT * FROM anfragen WHERE id=?").bind(id).first();
   const pr = json(a && a.pruefung, {});
   if (!a || a.status !== "Entwurf bereit" || !a.projekt_id || pr.passt !== "ja" || !["anfrage", "nachtrag"].includes(pr.art)) return;
-  if (!String(a.entwurf_text || "").trim() || pr.modell === "") return; // ohne KI-Prüfung nie automatisch
+  if (!String(a.entwurf_text || "").trim() || pr.modell === "" || /\[hier antworten\]/.test(a.entwurf_text)) return; // ohne KI-Prüfung nie automatisch
   await anfrageSenden(env, verbinde, id, {});
   await env.DB.prepare(`UPDATE anfragen SET verlauf=json_insert(COALESCE(verlauf,'[]'), '$[#]', json(?)) WHERE id=?`)
     .bind(JSON.stringify([zeitDE(), "Automatisch gesendet (Einstellung „Rückfragen automatisch senden“)"]), id).run();

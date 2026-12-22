@@ -68,8 +68,11 @@ export function neuerTeil(text) {
     .split(/\n\s*(?:Am .{5,120}schrieb|On .{5,120}wrote|-{3,}\s*(?:Original|Ursprüngliche)|Von:\s|From:\s)/)[0]
     .split("\n").filter((z) => !/^\s*>/.test(z)).join("\n").trim().slice(0, 1500);
 }
-const ZUSAGE = /(beauftrag|auftrag\s+(erteil|geben|an\s+sie)|erteile[n]?\s+(ich|wir|ihnen)?\s*(hiermit\s+)?(den\s+)?auftrag|nehme[n]?\s+(ich|wir)?\s*(das|ihr)\s+angebot\s+an|angebot\s+(an(genommen)?|nehme)|einverstanden|zusage|legen\s+sie\s+(gerne?\s+)?los|können\s+(gerne?\s+)?(loslegen|starten|anfangen)|machen\s+wir\s+so|gerne?\s+so\s+machen|passt\s+(so|für\s+(mich|uns))|bitte\s+(gerne?\s+)?(beginnen|starten|anfangen|loslegen))/i;
-const ABSAGE = /(kein(en)?\s+(bedarf|interesse|auftrag)|absage|absagen|anderweitig|anderen?\s+(anbieter|planer|büro)|zu\s+teuer|nicht\s+(mehr\s+)?(nötig|notwendig|benötigt|beauftragen|interessiert)|verzichten|hat\s+sich\s+erledigt|leider\s+(nicht|kein|doch\s+nicht|anders\s+entschieden)|doch\s+nicht)/i;
+const ZUSAGE = /(beauftrag|auftrag\s+(erteil|geben|an\s+sie)|erteile[n]?\s+([a-zäöüß]+\s+){0,3}(den\s+)?auftrag|erteile[n]?\s+(ich|wir|ihnen)?\s*(hiermit\s+)?(den\s+)?auftrag|nehme[n]?\s+(ich|wir)?\s*(das|ihr)\s+angebot\s+an|angebot\s+(an(genommen)?|nehme)|einverstanden|zusage|legen\s+sie\s+(gerne?\s+)?los|können\s+(gerne?\s+)?(loslegen|starten|anfangen)|machen\s+wir\s+so|gerne?\s+so\s+machen|passt\s+(so|für\s+(mich|uns))|bitte\s+(gerne?\s+)?(beginnen|starten|anfangen|loslegen))/i;
+const ABSAGE = /(kein(en)?\s+(bedarf|interesse|auftrag)|absage|absagen|anderweitig|anderen?\s+(anbieter|planer|büro)|zu\s+teuer|nicht\s+(mehr\s+)?(nötig|notwendig|benötigt|beauftragen|interessiert)|verzichten|hat\s+sich\s+erledigt|leider\s+(doch\s+nicht|anders\s+entschieden|(nicht|kein(e[nmrs]?)?)\s+(beauftrag|zusag|auftrag|bedarf|interesse|in\s+frage))|leider\s+nicht\s*[.!]?$|doch\s+nicht)/i;
+// „Einen Energieausweis habe ich leider nicht“, „leider kein Schnitt vorhanden“: Auskunft zu Unterlagen, keine Absage
+const UNTERLAGE_SATZ = /energieausweis|schnitt|grundriss|pläne?n?\b|zeichnung|unterlagen|baujahr|dämm|angaben|fotos?\b|fenster|raumh/i;
+const KLARE_ABSAGE = /auftrag|absag|bedarf|interesse|teuer|anderweitig|anbieter|entschieden|erledigt|verzicht/i;
 // Satz für Satz: ein Treffer zählt nur, wenn er nicht verneint, nicht bedingt und keine Frage ist.
 const ABSAGE_SATZ = /(beauftragen\s+(sie|wir|euch|ihr\s+büro)?\s*(doch\s+)?nicht|ander(e[nm]?)?\s+([a-zäöüß-]+\s+){0,2}(beauftragt|genommen|entschieden)|anders\s+entschieden)/i;
 const VERNEINT = /\b(nicht|nie|kein(e[nmrs]?)?)\b/i;
@@ -81,7 +84,7 @@ export function antwortDeuten(text) {
   let ja = false, bedingt = false, nein = false;
   for (const satz of saetze) {
     const s = satz.replace(/kein\s+problem|keine\s+frage|nicht\s+nur|nichts\s+dagegen/gi, " ");
-    const absage = ABSAGE.test(s) || ABSAGE_SATZ.test(s);
+    const absage = (ABSAGE.test(s) || ABSAGE_SATZ.test(s)) && !(UNTERLAGE_SATZ.test(s) && !KLARE_ABSAGE.test(s));
     if (absage) { nein = true; continue; }
     if (!ZUSAGE.test(s)) continue;
     if (VERNEINT.test(s) || OFFEN.test(s)) continue;     // „keine Zusage“, „ob wir beauftragen“
@@ -188,8 +191,9 @@ export async function autopilotLauf(env) {
       const pr = js(a.pruefung, {});
       if (pr.art !== "anfrage" || pr.passt !== "ja") continue;
       // Gleicher Kunde hat schon ein offenes Projekt (z. B. zweite Mail zur selben Sache): kein zweites Angebot
-      const da = await env.DB.prepare(`SELECT 1 FROM vorgaenge WHERE lower(json_extract(kunde,'$.mail'))=lower(?) AND status IN ('Angebot in Arbeit','Angebot gesendet','Beauftragt')`)
-        .bind(a.von_mail || "-").first();
+      // (auch wenn die Mail von einer anderen Adresse kam und zum Projekt des Kunden gehört)
+      const da = await env.DB.prepare(`SELECT 1 FROM vorgaenge WHERE (lower(json_extract(kunde,'$.mail'))=lower(?) OR id=(SELECT vorgang_id FROM heizlast_projekte WHERE id=? AND vorgang_id<>''))
+          AND status IN ('Angebot in Arbeit','Angebot gesendet','Beauftragt')`).bind(a.von_mail || "-", a.projekt_id || "-").first();
       if (da) continue;
       try {
         const r = await vApi(env, null, "/vorgaenge", "POST", { anfrage_id: a.id });
