@@ -84,6 +84,10 @@ Regeln (welche Unterlagen Pflicht sind, wann eine Anfrage nicht passt, Preise un
 3. **Antwort-Entwurf:** nennt, was angekommen ist, und fragt nur nach dem Rest. Hat der Kunde etwas gefragt, steht im Text „[hier antworten]“. Solange das drinsteht, wird nichts gesendet. Über **Textbaustein einfügen** kommen die Fakten aus deinen Regeln (Preis, Lieferzeit, Ablauf) in den Text. Änderungen speichert die App von selbst.
 4. **Wartet auf Kunde:** dieser Filter zeigt, wer seit wie vielen Tagen nicht geantwortet hat. Kam deine Mail nicht an, geht die Anfrage mit einem roten Hinweis wieder auf.
 
+### Anhänge direkt aus der Mail öffnen
+
+Unter der Nachricht stehen die Anhänge zum Antippen: PDF und Bilder öffnen sich, andere Dateien (DWG, Word …) werden heruntergeladen. Liegt eine Datei noch im Postfach, holt die App sie dabei. Das gilt auch für das zweite Postfach (bimundcad.de), sobald es verbunden ist. Dort lädt die App Anhänge auch von selbst im Hintergrund, außer bei Werbung. Dateien über 15 MB bleiben im Postfach.
+
 ### Neuer Heizlast-Kunde: Grundinfos per Mail abfragen
 
 Im Reiter **Kontakte** mit **＋ Kontakt** den Kunden mit E-Mail anlegen und das Häkchen „Neuer Heizlast-Kunde“ setzen (oder später in der Akte **🔥 Heizlast-Anfrage: Grundinfos abfragen** drücken). Dann entstehen ein Heizlast-Projekt und eine fertige Mail mit 14 nummerierten Fragen (Adresse, Hausart, Baujahr, Wohnfläche, Geschosse, Grundrisse, Fenster, Wände, Dach, Keller, Heizung, Heizkörper/Fußbodenheizung, freiwillig Energieausweis und Fotos) plus persönlichem Upload-Link. Die Mail liegt als Entwurf im Reiter **Anfragen**: lesen, bei Bedarf ändern und **selbst senden**. Antwortet der Kunde, erkennt der Auftragsmanager die Mail am Mailverlauf oder an der Absenderadresse und zeigt in der Kontakt-Akte und bei der Anfrage eine Liste: ✅ da, ❌ fehlt, ❔ bitte ansehen, 🤷 weiß der Kunde nicht. Mit **Fehlendes nachfragen** entsteht ein zweiter Entwurf nur mit den offenen Punkten. Antworten per Telefon oder WhatsApp trägst du mit **Antwort von Hand eintragen** ein. Code: `src/grundinfos.js`, `public/grundinfos.js`.

@@ -4,8 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { d1, EINSTELLUNGEN, BUCHUNGEN } from "./hilfe/d1.mjs";
 import { postfachServer } from "./hilfe/postfach.mjs";
-import { ANFRAGE_SCHEMA, postAbholen, anfrageSenden, angabenErgaenzen, STANDARD_REGELN } from "../src/anfragen.js";
-import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi } from "../src/agent.js";
+import { ANFRAGE_SCHEMA, anfragenApi, alleAbholen, postAbholen, anfrageSenden, angabenErgaenzen, STANDARD_REGELN } from "../src/anfragen.js";
+import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi, agentSchritt, anhaengeLaden } from "../src/agent.js";
 import { HEIZLAST_SCHEMA } from "../src/heizlast/api.js";
 import { DRIVE_SCHEMA } from "../src/drive.js";
 import { KUNDENLINK_SCHEMA, kundenApi, linkFuer } from "../src/kundenlink.js";
@@ -278,4 +278,47 @@ test("Erste Anfrage mit vergessenem Anhang: der Entwurf sagt es dem Kunden", asy
   const { env, mailRein, eine } = umgebung();
   const a = await mailRein({ von: "lena@example.org", name: "Lena Beispiel", betreff: "Heizlast", text: "Guten Tag, ich brauche eine Heizlast für unser Haus. Anbei die Grundrisse." });
   assert.match(eine("SELECT entwurf_text FROM anfragen WHERE id=?", a.id).entwurf_text, /Grundrisse.*in Ihrer Mail war leider kein Anhang dabei/);
+});
+
+test("Postfach bimundcad.de: Anhänge werden geladen, ohne Postfach bleibt alles still, Löschen nimmt die Dateien mit", async () => {
+  const { env, post: heizlast, eine, mailRein } = umgebung();
+  // Zwei getrennte Postfächer
+  const bim = postfachServer(), post = { kommt: bim.kommt, verbinde: (z) => (z.hostname === "imap.bim.example" ? bim : heizlast).verbinde(z) };
+  const api = (pfad, m = "GET") => anfragenApi(env, post.verbinde, pfad, m, {});
+  // Postfach noch nicht angelegt: Abruf und Laden laufen ohne Fehler
+  assert.deepEqual(await alleAbholen(env, post.verbinde), { ok: true, neu: 0, fehler: "" });
+  assert.equal((await agentSchritt(env, post.verbinde)).geladen.fehler, undefined);
+  Object.assign(env, { BIM_POST_BENUTZER: "m@bimundcad.de", BIM_POST_PASSWORT: "x", BIM_POST_IMAP_HOST: "imap.bim.example" });
+  const m = post.kommt({ von: "planer@example.org", name: "Büro Beispiel", betreff: "TGA-Planung", text: "Guten Tag, bitte ein Angebot. Unterlagen anbei.", dateien: ["Lageplan.pdf", { datei: "Modell.dwg", typ: "application/acad", groesse: 500000 }, { datei: "logo.png", groesse: 900 }] });
+  assert.equal((await postAbholen(env, post.verbinde, { postfach: "bim" })).neu, 1);
+  const a = eine("SELECT * FROM anfragen WHERE message_id=?", m.id), pfad = `/anfrage/${encodeURIComponent(a.id)}`;
+  let r = await api(pfad + "/dateien");
+  assert.deepEqual(r.dateien.map((d) => [d.name, d.status, d.ladbar]), [["Lageplan.pdf", "offen", true], ["Modell.dwg", "offen", true], ["logo.png", "übersprungen", false]]);
+  // Postfach fällt weg: nichts wird geladen, kein Fehler
+  const pw = env.BIM_POST_PASSWORT; env.BIM_POST_PASSWORT = "";
+  assert.deepEqual(await anhaengeLaden(env, post.verbinde), { stuecke: 0 });
+  env.BIM_POST_PASSWORT = pw;
+  for (let i = 0; i < 20 && r.dateien.some((d) => d.status === "offen"); i++) r = await api(pfad + "/dateien", "POST");
+  assert.deepEqual(r.dateien.map((d) => d.status), ["fertig", "fertig", "übersprungen"]);
+  const inhalt = (d) => Buffer.from(env.roh.prepare("SELECT daten FROM heizlast_teile WHERE datei_id=? ORDER BY nr").all(d.datei_id).map((t) => t.daten).join(""), "base64");
+  assert.equal(inhalt(r.dateien[0]).length, 40009);
+  assert.ok(r.dateien[1].teile > 1 && inhalt(r.dateien[1]).length > 500000);
+  assert.equal(eine("SELECT COUNT(*) AS n FROM heizlast_dateien").n, 0, "kein Heizlast-Plan daraus machen");
+  await api(pfad, "DELETE");
+  assert.equal(eine("SELECT (SELECT COUNT(*) FROM heizlast_teile)+(SELECT COUNT(*) FROM ablage_dateien)+(SELECT COUNT(*) FROM agent_anhaenge) AS n").n, 0);
+  // Werbung lädt nichts; beide Postfächer in einem Lauf, auch wenn die Anmeldung bei einem nicht klappt
+  post.kommt({ von: "news@example.org", betreff: "Rabatt", text: "Newsletter", dateien: ["Werbung.pdf"], kopfzeilen: ["List-Unsubscribe: <https://example.org>"] });
+  post.kommt({ von: "planer@example.org", betreff: "Nachtrag", text: "Hier noch der Schnitt.", dateien: ["Schnitt.pdf"] });
+  await postAbholen(env, post.verbinde, { postfach: "bim" });
+  assert.equal(eine("SELECT COUNT(*) AS n FROM agent_anhaenge WHERE name='Werbung.pdf'").n, 0);
+  await abfrageAnlegen(env, { name: "Erika Muster", mail: "erika@example.org" });
+  await mailRein({ von: "erika@example.org", betreff: "Pläne", text: "anbei", dateien: ["Grundriss.pdf"] });
+  env.roh.exec("UPDATE agent_anhaenge SET status='offen', datei_id='', pos=0, nr=0");
+  const kaputt = (z) => { if (z.hostname === "imap.bim.example") throw new Error("Anmeldung fehlgeschlagen"); return post.verbinde(z); };
+  const l = await anhaengeLaden(env, kaputt, 2);
+  assert.match(l.fehler, /Anmeldung/);
+  const stand = () => env.roh.prepare("SELECT name, status FROM agent_anhaenge ORDER BY name").all().map((x) => x.name + ":" + x.status);
+  assert.deepEqual(stand(), ["Grundriss.pdf:fertig", "Schnitt.pdf:offen"], "das andere Postfach lädt trotzdem");
+  await anhaengeLaden(env, post.verbinde, 2);
+  assert.deepEqual(stand(), ["Grundriss.pdf:fertig", "Schnitt.pdf:fertig"]);
 });

@@ -16,7 +16,7 @@
 import { nachLieferung, rechnungFuerErgebnis, rechnungAlsGesendet } from "./autopilot.js";
 import {
   einst, setzeEinst, jetzt, zeitDE, tag, postfach, regelnLaden, kiAuswerten, pruefungSpeichern,
-  anfrageSenden, freigabeMailSenden, mailAnMo, signaturText, anfragePruefen, postfachEingerichtet,
+  anfrageSenden, freigabeMailSenden, mailAnMo, signaturText, anfragePruefen, postfachEingerichtet, eingerichtetePostfaecher,
 } from "./anfragen.js";
 import { linkInRueckfrage, linkFuer } from "./kundenlink.js";
 import { Imap, smtpSenden, baueMail, binAus } from "./post.js";
@@ -363,7 +363,8 @@ async function autoSenden(env, verbinde, id, E) {
 // ---------------------------------------------------------------------
 export async function agentSchritt(env, verbinde) {
   const E = await agentEinst(env);
-  if (!E.aktiv) return { ok: true, aus: true };
+  // Agent aus: nur die Anhänge aus dem Postfach bimundcad.de laden, damit hat der Heizlast-Agent nichts zu tun
+  if (!E.aktiv) return { ok: true, aus: true, geladen: await anhaengeLaden(env, verbinde, STUECKE_PRO_LAUF, { nurBim: true }).catch((e) => ({ fehler: e.message || String(e) })) };
   const geladen = await anhaengeLaden(env, verbinde).catch((e) => ({ fehler: e.message || String(e) }));
   const ausgelesen = await naechstesAuslesen(env, verbinde, E).catch((e) => ({ fehler: e.message || String(e) }));
   return { ok: true, geladen, ausgelesen };
@@ -429,23 +430,30 @@ async function linkStueck(env, a) {
   return { fertig, did, pos, nr, neu };
 }
 
-export async function anhaengeLaden(env, verbinde, max = STUECKE_PRO_LAUF, nurProjekt = "") {
-  const offen = (nurProjekt
-    ? await env.DB.prepare(`SELECT * FROM agent_anhaenge WHERE status='offen' AND projekt_id=? ORDER BY (${PLAN_SQL}) DESC, angelegt LIMIT 5`).bind(nurProjekt).all()
-    : await env.DB.prepare(`SELECT * FROM agent_anhaenge WHERE status='offen' AND projekt_id<>'' ORDER BY (${PLAN_SQL}) DESC, angelegt LIMIT 5`).all()).results;
+// Anhänge aus dem Postfach bimundcad.de gehören zu keinem Heizlast-Projekt, sondern zur Anfrage selbst
+export const anfrageAblage = (anfrageId) => "anfrage:" + anfrageId;
+
+// Was geladen wird: Anhänge von Heizlast-Projekten und von echten Anfragen an bimundcad.de (keine Werbung).
+// Ist ein Postfach nicht eingerichtet, bleiben seine Anhänge einfach liegen, ohne Fehler.
+export async function anhaengeLaden(env, verbinde, max = STUECKE_PRO_LAUF, { projekt: nurProjekt = "", anfrage = "", nurBim = false } = {}) {
+  const da = eingerichtetePostfaecher(env);
+  const BIM = "(postfach='bim' AND EXISTS (SELECT 1 FROM anfragen a WHERE a.id=anfrage_id AND a.status NOT IN ('Neu','Aussortiert')))";
+  const [wo, ...werte] = nurProjekt ? ["projekt_id=?", nurProjekt] : anfrage ? ["anfrage_id=? AND (projekt_id<>'' OR postfach='bim')", anfrage] : [nurBim ? BIM : `(projekt_id<>'' OR ${BIM})`];
+  const offen = (await env.DB.prepare(`SELECT * FROM agent_anhaenge WHERE status='offen' AND ${wo} AND (kodierung='url' OR postfach IN (${da.map((k) => `'${k}'`).join(",") || "''"}))
+      ORDER BY (${PLAN_SQL}) DESC, angelegt LIMIT 5`).bind(...werte).all()).results;
   if (!offen.length) return { stuecke: 0 };
   let stuecke = 0;
   const fertigProjekte = new Set();
-  let imap = null, uidvalidity = "";
+  let imap = null, uidvalidity = "", offenesPostfach = "", stoerung = null;
   const speichernFertig = async (a, did, pos, nr) => {
     const laenge = (await env.DB.prepare("SELECT COALESCE(SUM(LENGTH(daten)),0) AS l FROM heizlast_teile WHERE datei_id=?").bind(did).first()).l;
-    const tabelle = PLAN_TYPEN.test(a.typ) ? "heizlast_dateien" : "ablage_dateien";
+    const tabelle = a.projekt_id && PLAN_TYPEN.test(a.typ) ? "heizlast_dateien" : "ablage_dateien";
     await env.DB.batch([
       env.DB.prepare(`INSERT OR REPLACE INTO ${tabelle} (id, projekt_id, name, typ, groesse, teile, angelegt) VALUES (?,?,?,?,?,?,?)`)
-        .bind(did, a.projekt_id, a.name, a.typ, Math.floor((laenge * 3) / 4), nr, jetzt()),
+        .bind(did, a.projekt_id || anfrageAblage(a.anfrage_id), a.name, a.typ, Math.floor((laenge * 3) / 4), nr, jetzt()),
       env.DB.prepare("UPDATE agent_anhaenge SET status='fertig', datei_id=?, pos=?, nr=?, fehler='' WHERE id=?").bind(did, pos, nr, a.id),
     ]);
-    fertigProjekte.add(a.projekt_id);
+    if (a.projekt_id) fertigProjekte.add(a.projekt_id);
   };
   try {
     for (const a of offen) {
@@ -457,12 +465,16 @@ export async function anhaengeLaden(env, verbinde, max = STUECKE_PRO_LAUF, nurPr
         if (r.fertig) await speichernFertig({ ...a, ...r.neu }, r.did, r.pos, r.nr);
         continue;
       }
-      if (!imap) {
-        const p = postfach(env, "heizlast");
-        if (!p.benutzer || !p.passwort) return { fehler: "Postfach nicht eingerichtet" };
-        imap = new Imap(verbinde, { host: p.imap, benutzer: p.benutzer, passwort: p.passwort });
-        await imap.oeffnen();
-        uidvalidity = (await imap.ordnerWaehlen("INBOX")).uidvalidity;
+      if (stoerung && stoerung.k === a.postfach) continue;
+      if (offenesPostfach !== a.postfach) {
+        if (imap) await imap.schliessen().catch(() => {});
+        offenesPostfach = ""; imap = null;
+        const p = postfach(env, a.postfach);
+        const neu = new Imap(verbinde, { host: p.imap, benutzer: p.benutzer, passwort: p.passwort });
+        // Klappt die Anmeldung bei einem Postfach nicht, laden die Anhänge des anderen trotzdem
+        try { await neu.oeffnen(); uidvalidity = (await neu.ordnerWaehlen("INBOX")).uidvalidity; }
+        catch (e) { await neu.schliessen().catch(() => {}); stoerung = { k: a.postfach, text: e.message || String(e) }; continue; }
+        imap = neu; offenesPostfach = a.postfach;
       }
       if (String(a.uidvalidity) !== String(uidvalidity)) {
         await env.DB.prepare("UPDATE agent_anhaenge SET status='fehler', fehler=? WHERE id=?").bind("Mail nicht mehr im Postfach", a.id).run();
@@ -500,7 +512,24 @@ export async function anhaengeLaden(env, verbinde, max = STUECKE_PRO_LAUF, nurPr
       await projektSchreiben(env, pr);
     }
   }
-  return { stuecke };
+  return { stuecke, ...(stoerung ? { fehler: stoerung.text } : {}) };
+}
+
+// Dateien einer Mail für die Oberfläche: Name, Stand und (wenn geladen) die Nummer zum Öffnen
+export async function anfrageDateien(env, anfrageId) {
+  const l = (await env.DB.prepare("SELECT name, typ, groesse, status, fehler, datei_id, nr, projekt_id, postfach, kodierung FROM agent_anhaenge WHERE anfrage_id=? ORDER BY angelegt, id").bind(anfrageId).all()).results;
+  const da = eingerichtetePostfaecher(env);
+  return l.map((d) => ({ name: d.name, typ: d.typ, status: d.status, fehler: d.fehler, groesse: d.kodierung === "base64" ? Math.floor(d.groesse * 0.74) : d.groesse,
+    datei_id: d.status === "fertig" ? d.datei_id : "", teile: d.nr, ladbar: d.status === "offen" && !!(d.projekt_id || d.postfach === "bim") && (d.kodierung === "url" || da.includes(d.postfach)) }));
+}
+
+// Anfrage wird gelöscht: ihre eigenen Dateien mit löschen. Dateien eines Heizlast-Projekts bleiben beim Projekt.
+export async function anfrageDateienLoeschen(env, anfrageId) {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM heizlast_teile WHERE datei_id IN (SELECT datei_id FROM agent_anhaenge WHERE anfrage_id=? AND datei_id<>'' AND COALESCE(projekt_id,'')='')").bind(anfrageId),
+    env.DB.prepare("DELETE FROM ablage_dateien WHERE projekt_id=?").bind(anfrageAblage(anfrageId)),
+    env.DB.prepare("DELETE FROM agent_anhaenge WHERE anfrage_id=? AND COALESCE(projekt_id,'')=''").bind(anfrageId),
+  ]);
 }
 
 async function claudeZaehler(env, max) {
@@ -710,7 +739,7 @@ export async function agentApi(env, verbinde, pfad, m, body) {
   }
   if (aktion === "laden" && m === "POST") {
     // Aus der App: ein Stück je Aufruf, der Browser ruft so lange auf, bis alles da ist
-    const r = await anhaengeLaden(env, verbinde, 1, pid);
+    const r = await anhaengeLaden(env, verbinde, 1, { projekt: pid });
     const alle = (await env.DB.prepare("SELECT COUNT(*) AS n FROM agent_anhaenge WHERE projekt_id=? AND status='offen'").bind(pid).first()).n;
     return { ...r, offen: alle };
   }
