@@ -292,13 +292,14 @@ async function dateien(env, pid, mails) {
 }
 
 // Stand einer Abfrage für die Oberfläche
-export async function abfrageStand(env, pid) {
+// nurLesen: nichts zuordnen (Claude-Zugang, src/auftragslage.js)
+export async function abfrageStand(env, pid, { nurLesen = false } = {}) {
   const p = await projektLaden(env, pid);
   const entwuerfe = (await env.DB.prepare(`SELECT id, status, gesendet_am, eingang, entwurf_betreff FROM anfragen WHERE projekt_id=? AND quelle='agent' ORDER BY eingang`)
     .bind(pid).all()).results;
   const mails = await kundenMails(env, p);
   // Antworten, die nur über die Adresse gefunden wurden, gleich dem Projekt zuordnen (dann sieht sie auch der Heizlast-Agent)
-  for (const m of mails) if (!m.projekt_id) await env.DB.prepare("UPDATE anfragen SET projekt_id=? WHERE id=? AND (projekt_id='' OR projekt_id IS NULL)").bind(pid, m.id).run();
+  if (!nurLesen) for (const m of mails) if (!m.projekt_id) await env.DB.prepare("UPDATE anfragen SET projekt_id=? WHERE id=? AND (projekt_id='' OR projekt_id IS NULL)").bind(pid, m.id).run();
   const files = await dateien(env, pid, mails);
   const stand = grundinfosPruefen(mails, files);
   const erste = entwuerfe[0] || null;

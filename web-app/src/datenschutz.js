@@ -82,7 +82,7 @@ export async function dsgvoAuskunft(env, q) {
     art: "Auskunft nach Art. 15 DSGVO", erstellt: jetzt(), suche,
     hinweise: [
       "Zweck: Bearbeitung Ihrer Anfrage, Angebot, Auftrag und Abrechnung (Art. 6 Abs. 1 lit. b DSGVO), Aufbewahrung von Rechnungen (Art. 6 Abs. 1 lit. c DSGVO, § 147 AO).",
-      "Empfänger: Hosting der App (Cloudflare), E-Mail-Postfach (Strato), Ablage (Google Drive), bei Bedarf Steuerberatung.",
+      "Empfänger: Hosting der App (Cloudflare), E-Mail-Postfach (Strato), Ablage (Google Drive), KI-Assistenz (Anthropic, wenn genutzt), bei Bedarf Steuerberatung.",
       "Speicherdauer: Anfragen ohne Auftrag bis zu 3 Jahre, Rechnungen und Buchungen 10 Jahre.",
       "Sie haben das Recht auf Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerspruch und Beschwerde bei einer Aufsichtsbehörde.",
     ],
