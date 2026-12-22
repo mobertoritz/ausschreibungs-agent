@@ -407,7 +407,16 @@ function shkAnrufQueue(liste) {
   return liste.filter((b) => b.telefon && !SHK_NICHT_ANRUFEN.has(b.status) && (!b.wv_d || b.wv_d <= heute()))
     .map((b) => [b, shkScore(b, woche).punkte]).sort((x, y) => y[1] - x[1] || (x[0].km ?? 9999) - (y[0].km ?? 9999) || x[0].name.localeCompare(y[0].name)).map(([b]) => b);
 }
-function shkWerktag(n) { const d = plusTage(n); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return d; }
+// Feiertag in NRW oder 24./31.12.: Name des Tages, sonst "" (da erreicht man niemanden)
+function shkFeiertag(d) {
+  const j = d.getFullYear(), a = j % 19, b = Math.floor(j / 100), c = j % 100, e = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - e - (c % 4)) % 7, m = Math.floor((a + 11 * e + 22 * l) / 451);
+  const ostern = new Date(j, Math.floor((e + l - 7 * m + 114) / 31) - 1, ((e + l - 7 * m + 114) % 31) + 1);
+  const fest = { "1.1": "Neujahr", "1.5": "Tag der Arbeit", "3.10": "Tag der Deutschen Einheit", "1.11": "Allerheiligen", "24.12": "Heiligabend", "25.12": "1. Weihnachtstag", "26.12": "2. Weihnachtstag", "31.12": "Silvester" };
+  const nachOstern = { "-2": "Karfreitag", 1: "Ostermontag", 39: "Christi Himmelfahrt", 50: "Pfingstmontag", 60: "Fronleichnam" };
+  return fest[`${d.getDate()}.${d.getMonth() + 1}`] || nachOstern[Math.round((new Date(j, d.getMonth(), d.getDate()) - ostern) / 864e5)] || "";
+}
+function shkWerktag(n) { const d = plusTage(n); while (d.getDay() === 0 || d.getDay() === 6 || shkFeiertag(d)) d.setDate(d.getDate() + 1); return d; }
 const shkVersuche = (b) => (b.verlauf || []).filter((v) => String(v[1]).startsWith("Anruf: nicht erreicht")).length;
 // Ergebnis eines Anrufs → Felder + Verlaufstext (auch für Tests)
 function shkAnrufErgebnis(b, art, kommentar, datumWv) {
@@ -423,22 +432,24 @@ function shkAnrufErgebnis(b, art, kommentar, datumWv) {
   if (k) felder.notiz = (b.notiz ? b.notiz.trim() + "\n" : "") + de(heute()) + " Anruf: " + k;
   return [felder, "Anruf: " + E[1] + (k ? " – " + k : "")];
 }
-function shkAnrufliste(liste) {
-  const q = shkAnrufQueue(liste);
+// kette (von „Akquise heute“): { nr, von, weiter, zurueck } – nach dem letzten Betrieb geht es dort weiter statt „Fertig“
+function shkAnrufliste(liste, kette) {
+  const q = kette ? liste : shkAnrufQueue(liste);
   if (!q.length) return toast("Niemand zum Anrufen: Alle mit Telefon sind erledigt oder haben eine spätere Wiedervorlage. Filter oben ändern oder Betriebe laden.", 6500);
   let i = 0;
   const a = absender();
   dialog(`<div id="anruf"></div>`, (d) => {
     const zeige = () => {
       const el = $("#anruf", d);
+      if (i >= q.length && kette) { d.remove(); return kette.weiter(); }
       if (i >= q.length) {
         el.innerHTML = `<h2>Fertig für heute</h2><p>${q.length} Betriebe durch. Nicht erreichte und Nachhaken-Termine kommen am Wiedervorlage-Tag wieder in die Liste.</p><div class="knoepfe"><button class="btn haupt" id="aende">Schließen</button></div>`;
         $("#aende", d).onclick = () => d.remove(); return;
       }
       const b = q[i], n = shkVersuche(b);
       const tag = typeof akqHeuteZahl === "function" ? akqHeuteZahl() : null;
-      el.innerHTML = `<div class="shk-fort"><i style="width:${Math.round((i / q.length) * 100)}%"></i></div>
-        <div class="meta">Anruf ${i + 1} von ${q.length}${b.km != null ? ` · ${b.km} km` : ""}${tag ? ` · heute ${tag[0]} von ${tag[1]} Kontakten${tag[0] >= tag[1] ? " ✓" : ""}` : ""}</div>
+      el.innerHTML = `<div class="shk-fort"><i style="width:${Math.round(((kette ? kette.nr - 1 : i) / (kette ? kette.von : q.length)) * 100)}%"></i></div>
+        <div class="meta">Anruf ${kette ? kette.nr : i + 1} von ${kette ? kette.von : q.length}${kette ? " · Heizlast" : ""}${b.km != null ? ` · ${b.km} km` : ""}${tag ? ` · heute ${tag[0]} von ${tag[1]} Kontakten${tag[0] >= tag[1] ? " ✓" : ""}` : ""}</div>
         <h2 style="margin:4px 0">${esc(b.name)}</h2>
         <div class="meta">${esc([b.strasse, [b.plz, b.ortname].filter(Boolean).join(" ")].filter(Boolean).join(", "))}${b.schwerpunkt ? " · " + esc(b.schwerpunkt) : ""}${b.status !== "Neu" ? " · " + esc(b.status) : ""}${n ? ` · ${n}× nicht erreicht` : ""}</div>
         <div class="knoepfe" style="margin:10px 0">
@@ -462,10 +473,10 @@ Kurze Frage: Wer rechnet das bei Ihnen? Sie berechnen die Heizlast Ihrem Kunden 
           <button class="btn" data-e="kein">✕ Kein Bedarf – keine Mail</button>
         </div>
         <div class="meta shk-tasten" style="margin:-2px 0 6px">Tasten: 1 Interesse · 2 nachhaken · 3 nicht erreicht · 4 später · 5 kein Bedarf · → überspringen</div>
-        <div class="knoepfe"><button class="btn klein" id="azur" ${i ? "" : "disabled"}>← Vorheriger</button><button class="btn klein" id="aweiter">Überspringen →</button><button class="btn klein" id="azu">Pause</button></div>
+        <div class="knoepfe"><button class="btn klein" id="azur" ${i || (kette && kette.zurueck) ? "" : "disabled"}>← Vorheriger</button><button class="btn klein" id="aweiter">Überspringen →</button><button class="btn klein" id="azu">Pause</button></div>
         <div class="gespeichert" id="agesp"></div>`;
       if ($("#aweb", d)) $("#aweb", d).onclick = () => oeffnen(/^https?:/.test(b.web) ? b.web : "https://" + b.web);
-      $("#azur", d).onclick = () => { i = Math.max(0, i - 1); zeige(); };
+      $("#azur", d).onclick = () => { if (!i && kette && kette.zurueck) { d.remove(); return kette.zurueck(); } i = Math.max(0, i - 1); zeige(); };
       $("#aweiter", d).onclick = () => { i++; zeige(); };
       $("#azu", d).onclick = () => d.remove();
       el.querySelectorAll("[data-e]").forEach((x) => x.onclick = async () => {

@@ -11,7 +11,7 @@
 "use strict";
 
 const B_NICHT_ANRUFEN = new Set(["Kein Interesse / Sperre", "Kein Bedarf", "Kunde"]);
-const bWerktag = (n, ab = heute()) => { const d = new Date(ab); d.setDate(d.getDate() + n); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return d; };
+const bWerktag = (n, ab = heute()) => { const d = new Date(ab); d.setDate(d.getDate() + n); while (d.getDay() === 0 || d.getDay() === 6 || (typeof shkFeiertag === "function" && shkFeiertag(d))) d.setDate(d.getDate() + 1); return d; };
 
 // Anruf-Einträge im Verlauf (neueste zuletzt)
 const bAnrufe = (b) => (b.verlauf || []).filter((v) => String(v[1]).startsWith("Anruf:"));
@@ -70,7 +70,8 @@ function bAnrufMail(b, a, ansprechpartner) {
 
 // --- Dialog: Anrufliste (eine oder mehrere Büros der Reihe nach) ---
 // einzeln = aus dem Büro heraus: auch anrufen, wenn die Wiedervorlage noch nicht fällig ist
-function bAnrufDialog(liste, einzeln = false) {
+// kette (von „Akquise heute“): { nr, von, weiter, zurueck } – danach geht es dort weiter statt „fertig“
+function bAnrufDialog(liste, einzeln = false, kette = null) {
   const q = einzeln ? (liste || []).filter((b) => b.telefon) : bAnrufQueue(liste);
   if (!q.length) {
     const ohneTel = (liste || []).filter((b) => !b.telefon && !B_NICHT_ANRUFEN.has(b.status)).length;
@@ -81,6 +82,7 @@ function bAnrufDialog(liste, einzeln = false) {
   dialog(`<div id="banruf"></div>`, (d) => {
     const el = $("#banruf", d);
     const ende = () => {
+      if (kette) { d.remove(); return kette.weiter(); }
       el.innerHTML = `<h2>Anrufliste fertig</h2><p>${erledigt} von ${q.length} Büros erfasst. Nicht erreichte kommen am Wiedervorlage-Tag wieder auf die Liste.</p><div class="knoepfe"><button class="btn haupt" id="baende">Schließen</button></div>`;
       $("#baende", d).onclick = () => { d.remove(); render(); };
     };
@@ -93,7 +95,7 @@ function bAnrufDialog(liste, einzeln = false) {
         <div class="feld"><label>Betreff</label><input id="bm-betreff" value="${esc(m.betreff)}"></div>
         <div class="feld"><label>Text</label><textarea id="bm-text" style="min-height:260px">${esc(m.text)}</textarea></div>
         <div class="knoepfe"><button class="btn haupt" id="bm-oeffnen">✉ Im Mailprogramm öffnen</button><button class="btn" id="bm-kopie">Text kopieren</button>
-          <button class="btn" id="bm-weiter">${i < q.length ? "Weiter zum nächsten →" : "Fertig"}</button></div>`;
+          <button class="btn" id="bm-weiter">${i < q.length || (kette && kette.nr < kette.von) ? "Weiter zum nächsten →" : "Fertig"}</button></div>`;
       $("#bm-oeffnen", d).onclick = () => {
         const an = $("#bm-an", d).value.trim();
         if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(an)) { toast("Bitte eine gültige E-Mail-Adresse eintragen."); $("#bm-an", d).focus(); return; }
@@ -107,8 +109,8 @@ function bAnrufDialog(liste, einzeln = false) {
       const b = q[i], n = bVersuche(b);
       const tag = typeof akqHeuteZahl === "function" ? akqHeuteZahl() : null;
       const gewonnen = (b.herkunft || []).map((h) => h.titel).filter(Boolean);
-      el.innerHTML = `<div class="shk-fort"><i style="width:${Math.round((i / q.length) * 100)}%"></i></div>
-        <div class="meta">Anruf ${i + 1} von ${q.length}${b.km != null ? ` · ${b.km} km` : ""}${tag ? ` · heute ${tag[0]} von ${tag[1]} Kontakten` : ""}</div>
+      el.innerHTML = `<div class="shk-fort"><i style="width:${Math.round(((kette ? kette.nr - 1 : i) / (kette ? kette.von : q.length)) * 100)}%"></i></div>
+        <div class="meta">Anruf ${kette ? kette.nr : i + 1} von ${kette ? kette.von : q.length}${b.km != null ? ` · ${b.km} km` : ""}${tag ? ` · heute ${tag[0]} von ${tag[1]} Kontakten` : ""}</div>
         <h2 style="margin:4px 0">${esc(b.name)}</h2>
         <div class="meta">${esc([b.strasse, [b.plz, b.ortname].filter(Boolean).join(" ")].filter(Boolean).join(", "))}${b.leistung ? " · " + esc(b.leistung) : ""}${b.status !== "Neu" ? " · " + esc(b.status) : ""}</div>
         ${n ? `<div class="b-nochmal">📞 Nochmal anrufen: ${n}× nicht erreicht</div>` : ""}
@@ -131,9 +133,9 @@ Kurze Frage: Haben Sie gerade oder demnächst etwas, bei dem Sie Unterstützung 
           <button class="btn" data-e="kein">✕ Kein Bedarf – keine Mail</button>
         </div>
         <div class="meta shk-tasten" style="margin:-2px 0 6px">Tasten: 1 Interesse · 2 nicht erreicht · 3 kein Bedarf · → überspringen</div>
-        <div class="knoepfe"><button class="btn klein" id="bazur" ${i ? "" : "disabled"}>← Vorheriger</button><button class="btn klein" id="baweiter">Überspringen →</button><button class="btn klein" id="bazu">Pause</button></div>`;
+        <div class="knoepfe"><button class="btn klein" id="bazur" ${i || (kette && kette.zurueck) ? "" : "disabled"}>← Vorheriger</button><button class="btn klein" id="baweiter">Überspringen →</button><button class="btn klein" id="bazu">Pause</button></div>`;
       if ($("#baweb", d)) $("#baweb", d).onclick = () => oeffnen(/^https?:/.test(b.web) ? b.web : "https://" + b.web);
-      $("#bazur", d).onclick = () => { i = Math.max(0, i - 1); zeige(); };
+      $("#bazur", d).onclick = () => { if (!i && kette && kette.zurueck) { d.remove(); return kette.zurueck(); } i = Math.max(0, i - 1); zeige(); };
       $("#baweiter", d).onclick = () => { i++; zeige(); };
       $("#bazu", d).onclick = () => { d.remove(); render(); };
       el.querySelectorAll("[data-e]").forEach((x) => x.onclick = async () => {

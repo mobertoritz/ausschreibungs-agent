@@ -2,9 +2,10 @@
 //  Auftragsmanager – Reiter „Akquise heute“ (Akquise-Cockpit)
 //  Ein Blick am Morgen: Was bringt heute Geld? Wie bei Pipedrive „Focus“, HubSpot „Sequences“ oder Close „Power Dialer“,
 //  aber ohne Massenmails (UWG § 7): Mo ruft selbst an und schreibt Briefe.
-//  - Tagesziel (Kontakte = Anrufe + Briefe) mit Fortschrittsring, Serie in Werktagen und Wochenraster
-//  - Tagesplan in fester Reihenfolge: 1. warm nachhaken, 2. Anrufblock nach Lead-Score, 3. fällige Briefe, 4. neue Auftraggeber vom Agenten
-//  - Wochen-Gebiet aus dem Reiter Karte, Erfolgsquoten und beste Anrufzeit aus dem Verlauf
+//  - Umschalter Heizlast (heizlast-profi.de: SHK-Betriebe, TGA) / BIM und CAD (bimundcad.de: BIM, Entwässerung), gemerkt je Gerät
+//  - „Als Nächstes“ und „Anrufen“: eine Liste aus SHK-Betrieben und Büros, warme Kontakte zuerst, mit Grund in einem Satz
+//  - „Neue Chancen“: Treffer des Agenten, je Firma einmal, filterbar nach Quelle; eigene Funde über „Chance eintragen“
+//  - „Zahlen und Gebiet“ (zugeklappt): Woche, Quellen, Wochen-Gebiet, beste Anrufzeit, Verlauf, SHK-Trichter
 //  Keine eigenen Server-Daten: liest SHK-Verlauf (shk.js), Büros und Treffer (app.js), Karte (karte.js).
 //  Einstellung: akq_tagesziel (Standard 10).
 // =====================================================================
@@ -90,27 +91,111 @@ function akqBesteZeit(akt) {
   return l.sort((a, b) => a.std - b.std);
 }
 
+// ---------------------------------------------------------------------
+//  Bereich: Heizlast (heizlast-profi.de) oder BIM und CAD (bimundcad.de, dazu gehört auch die Entwässerung)
+// ---------------------------------------------------------------------
+const AKQ_BEREICH = { alle: "Alles", heizlast: "Heizlast", bim: "BIM und CAD" };
+const akqBereichVonFach = (f) => (f === "heizlast" ? "heizlast" : f === "bim" || f === "entwaesserung" ? "bim" : "");
+const akqTrefferBereich = (d) => (d.bereich === "heizlast" || d.bereich === "bim" ? d.bereich : akqBereichVonFach(d.fachgebiet));
+// Ein Büro kann zu beiden gehören (Leistung „Heizlast, BIM“). Ohne Angabe: nach dem Treffer, aus dem es stammt, sonst BIM und CAD.
+function akqBueroBereiche(b) {
+  const l = String(b.leistung || ""), r = [];
+  if (/heizlast|tga|heizung/i.test(l)) r.push("heizlast");
+  if (/bim|cad|entw(ä|ae)sser/i.test(l)) r.push("bim");
+  if (!r.length) for (const x of b.herkunft || []) { const y = akqBereichVonFach(x.fachgebiet); if (y && !r.includes(y)) r.push(y); }
+  return r.length ? r : ["bim"];
+}
+// Ohne erkennbaren Bereich („Eigene“) in beiden zeigen, damit nichts verschwindet
+const akqPasst = (hat, bereich) => bereich === "alle" || ![].concat(hat).filter(Boolean).length || [].concat(hat).includes(bereich);
+
+// Reihenfolge für Büros, gleiche Skala wie shkScore()
+function akqBueroScore(b, woche = new Set()) {
+  let p = 35; const gruende = [];
+  const plus = (n, t) => { p += n; if (t) gruende.push(t); };
+  if (b.status === "Antwort erhalten") plus(40, "hat geantwortet"); else if (b.status === "Gespräch") plus(30, "hat Interesse"); else if (b.status === "Kunde") plus(30, "ist schon Kunde");
+  else if (/Brief geschickt/.test(b.status)) plus(8, "kennt deinen Brief");
+  if ((b.herkunft || []).length) plus(12, "hat gerade einen Auftrag gewonnen oder sucht Leute");
+  if (b.km != null) plus(b.km <= 15 ? 18 : b.km <= 30 ? 12 : b.km <= 60 ? 5 : 0, b.km <= 60 ? b.km + " km" : "");
+  if (b.plz && woche.has(String(b.plz).slice(0, 2))) plus(12, "im Wochen-Gebiet");
+  const n = typeof bVersuche === "function" ? bVersuche(b) : 0;
+  if (n) plus(-7 * n, n + "× nicht erreicht");
+  return { punkte: Math.max(1, Math.min(100, Math.round(p))), gruende };
+}
+
+// Wie lange wartet jemand schon? "heute dran", "seit gestern", "seit 5 Tagen"
+function akqSeit(d) { const n = d ? Math.round((heute() - d) / 864e5) : 0; return n < 1 ? "heute dran" : n === 1 ? "seit gestern dran" : `seit ${n} Tagen dran`; }
+
+// Eine Anrufliste aus allem: erst wer wartet (Wiedervorlage fällig), dann nach Punkten. Nur Kontakte mit Telefonnummer.
+// geht = false: Partner und laufende Probeprojekte haben kein Anruf-Fenster, die öffnet man direkt
+function akqAnrufe(plan) {
+  const shk = (typeof SHK !== "undefined" && SHK.liste) || [];
+  const punkt = (typ, b, warm) => {
+    const s = typ === "shk" ? shkScore(b, plan.woche) : akqBueroScore(b, plan.woche);
+    const gruende = s.gruende.map((g) => g.replace(/^[+-]\d+ /, "").replace("Wochen-Gebiet", "im Wochen-Gebiet").replace("im im", "im"));
+    return { typ, b, geht: typ !== "shk" || shkAnrufQueue([b]).length > 0, id: b.id, name: b.name, tel: b.telefon, punkte: s.punkte, warm, seit: warm ? akqSeit(b.wv_d) : "", warum: gruende.filter((g) => g !== "Heizung/Wärmepumpe").slice(0, 3).join(" · ").replace(/(\d) km/g, "$1\u00a0km") };
+  };
+  return [
+    ...plan.warm.filter((x) => x.tel).map((x) => punkt(x.typ, x.typ === "shk" ? shk.find((b) => b.id === x.id) : (S.bueros || []).find((b) => b.id === x.id), true)),
+    ...[...plan.anrufe.map((b) => punkt("shk", b, false)), ...plan.anrufeBuero.map((b) => punkt("buero", b, false))].sort((a, b) => b.punkte - a.punkte),
+  ];
+}
+// Der Reihe nach anrufen ab Platz i, SHK-Betriebe und Büros gemischt. Die Liste steht beim Start fest, damit „Vorheriger“ auch Erledigte wieder öffnet.
+function akqAnrufen(liste, i = 0) {
+  if (i >= liste.length) { toast("Anrufliste durch. Wer nicht dran war, kommt am Wiedervorlage-Tag von selbst wieder.", 5000); return render(); }
+  const kette = { nr: i + 1, von: liste.length, weiter: () => akqAnrufen(liste, i + 1), zurueck: i ? () => akqAnrufen(liste, i - 1) : null };
+  if (liste[i].typ === "shk") shkAnrufliste([liste[i].b], kette); else bAnrufDialog([liste[i].b], true, kette);
+}
+
+// Neue Chancen aus den Treffern: Gesuche zuerst, je Firma nur einmal, ohne Firmen, die abgesagt haben.
+function akqChancen(treffer, bueros, bereich = "alle") {
+  const zu = new Set(bueros.filter((b) => /Sperre|Kein Bedarf/.test(b.status || "")).map((b) => b.id));
+  const id = (n) => (typeof bueroId === "function" ? bueroId(n) : n.toLowerCase());
+  const da = new Map();
+  for (const d of treffer) {
+    if (d.eigen || d.offen === false || (typeof ausgeblendet === "function" && ausgeblendet(d)) || !akqPasst(akqTrefferBereich(d), bereich)) continue;
+    const gesuch = d.art === "Gesuch", firma = akqFirma(d);
+    if (gesuch ? (d.status || "Neu") !== "Neu" : d.gelesen || !firma) continue;
+    if (firma && zu.has(id(firma))) continue;
+    const key = gesuch || !firma ? "t:" + d.id : id(firma);
+    const alt = da.get(key);
+    if (alt) alt.alle.push(d); else da.set(key, { gesuch, firma, alle: [d] });
+  }
+  const wert = (d) => ((d.ki && d.ki.note) || 0) * 100 + (+d.punkte || 0);
+  return [...da.values()].map((c) => { c.alle.sort((a, b) => wert(b) - wert(a)); return { ...c, d: c.alle[0] }; }).sort((a, b) => b.gesuch - a.gesuch || wert(b.d) - wert(a.d));
+}
+const akqQuellenVon = (d) => String(d.quelle || "unbekannt").split(" + ").map((q) => q.trim()).filter(Boolean);
+// Welche Quelle bringt etwas? genutzt = angefasst (Status weiter) oder Firma als Büro angelegt
+function akqQuellen(treffer, bueros, bereich, seit) {
+  const m = new Map(), ids = new Set(bueros.map((b) => b.id));
+  for (const d of treffer) {
+    if (String(d.gefunden || "") < seit || !akqPasst(akqTrefferBereich(d), bereich)) continue;
+    const genutzt = !["Neu", "Passt nicht"].includes(d.status || "Neu") || (typeof bueroId === "function" && !!akqFirma(d) && ids.has(bueroId(akqFirma(d))));
+    for (const q of akqQuellenVon(d)) { const z = m.get(q) || { quelle: q, n: 0, genutzt: 0 }; z.n++; if (genutzt) z.genutzt++; m.set(q, z); }
+  }
+  return [...m.values()].sort((a, b) => b.genutzt - a.genutzt || b.n - a.n);
+}
+
 // Tagesplan: vier Schritte, jeweils Einträge mit Typ und Aktion
-function akqPlan() {
-  const h = heute(), shk = (typeof SHK !== "undefined" && SHK.liste) || [];
+function akqPlan(bereich = "alle") {
+  const h = heute(), shk = ((typeof SHK !== "undefined" && SHK.liste) || []).filter(() => bereich !== "bim");
+  const bueros = (S.bueros || []).filter((b) => akqPasst(akqBueroBereiche(b), bereich));
   const woche = typeof shkWochenGebiete === "function" ? shkWochenGebiete() : new Set();
   const score = (b) => (typeof shkScore === "function" ? shkScore(b, woche).punkte : 50);
   const faellig = (x) => x.wv_d && x.wv_d <= h;
   const warm = [
     ...shk.filter((b) => faellig(b) && (b.einwand === "Interesse" || ["Gespräch", "Probeprojekt", "Partner"].includes(b.status) || (b.status === "Angerufen" && b.telefon)))
       .map((b) => ({ typ: "shk", id: b.id, name: b.name, meta: `${b.status}${b.ansprechpartner ? " · " + b.ansprechpartner : ""} · WV ${de(b.wv_d)}`, tel: b.telefon, punkte: score(b) })),
-    ...(S.bueros || []).filter((b) => faellig(b) && ["Gespräch", "Antwort erhalten", "Kunde"].includes(b.status))
-      .map((b) => ({ typ: "buero", id: b.id, name: b.name, meta: `${b.status} · WV ${de(b.wv_d)}`, tel: b.telefon, punkte: 80 })),
+    ...bueros.filter((b) => faellig(b) && ["Gespräch", "Antwort erhalten", "Kunde"].includes(b.status))
+      .map((b) => ({ typ: "buero", id: b.id, name: b.name, meta: `${b.status} · WV ${de(b.wv_d)}`, tel: b.telefon, punkte: akqBueroScore(b, woche).punkte })),
   ].sort((a, b) => b.punkte - a.punkte);
   const warmIds = new Set(warm.map((x) => x.id));
   const anrufe = (typeof shkAnrufQueue === "function" ? shkAnrufQueue(shk) : []).filter((b) => !warmIds.has(b.id));
   // Büros: anrufen (allgemein fragen, ob sie etwas haben); Brief nur, wenn keine Telefonnummer da ist
-  const anrufeBuero = (typeof bAnrufQueue === "function" ? bAnrufQueue(S.bueros || []) : []).filter((b) => !warmIds.has(b.id));
+  const anrufeBuero = (typeof bAnrufQueue === "function" ? bAnrufQueue(bueros) : []).filter((b) => !warmIds.has(b.id));
   const telIds = new Set(anrufeBuero.map((b) => b.id));
   const briefeShk = shk.filter((b) => b.strasse && b.ort && ((b.status === "Brief 1 geschickt" && faellig(b)) || (b.status === "Brief geplant")));
-  const briefeBuero = (S.bueros || []).filter((b) => !b.telefon && !telIds.has(b.id) && ((faellig(b) && ["Brief geschickt", "Neu", "Brief geplant"].includes(b.status)) || (!b.wv_d && b.status === "Brief geplant")));
-  const neu = (S.treffer || []).filter((d) => !d.gelesen && ["Zuschlag", "Stellenanzeige"].includes(d.art) && (d.gewinner || d.auftraggeber))
-    .sort((a, b) => (b.punkte || 0) - (a.punkte || 0));
+  const briefeBuero = bueros.filter((b) => !b.telefon && !telIds.has(b.id) && ((faellig(b) && ["Brief geschickt", "Neu", "Brief geplant"].includes(b.status)) || (!b.wv_d && b.status === "Brief geplant")));
+  const neu = akqChancen(S.treffer || [], S.bueros || [], bereich);
   return { warm, anrufe, anrufeBuero, briefeShk, briefeBuero, neu, woche };
 }
 
@@ -119,7 +204,7 @@ const akqFirma = (d) => String(d.gewinner || d.auftraggeber || "").split(";")[0]
 const akqBueroDa = (name) => typeof bueroId === "function" && (S.bueros || []).some((b) => b.id === bueroId(name));
 const AKQ_LEISTUNG = { entwaesserung: "Entwässerung", heizlast: "Heizlast", bim: "BIM" };
 // Gewinner/Auftraggeber als Büro anlegen (mit Bezug auf den Treffer) und gleich öffnen; Brief dann mit einem Klick im Büro
-async function akqAlsBuero(d) {
+async function akqAlsBuero(d, bleiben = false) {
   const name = akqFirma(d);
   if (!name) return;
   if (!akqBueroDa(name)) {
@@ -134,7 +219,7 @@ async function akqAlsBuero(d) {
     if (typeof laden === "function") await laden();
     toast(eindeutig && d.gewinnerTel ? `${name} als Büro angelegt, mit Telefon aus der Bekanntmachung. Anrufen und fragen, ob sie etwas haben.` : `${name} als Büro angelegt. Telefonnummer aus dem Impressum ergänzen, dann anrufen.`, 5000);
   }
-  zeigeBuero(bueroId(name));
+  if (!bleiben) zeigeBuero(bueroId(name));
 }
 // Wochen-Gebiet für diese Woche planen (wie „Nächste Woche planen“ im Reiter Karte, aber für die laufende Woche)
 async function akqWochePlanen() {
@@ -175,169 +260,185 @@ function akqRaster(proTag, ziel) {
 }
 const akqProz = (q) => (q == null ? "–" : Math.round(q * 100) + " %");
 
+const AKQ_KURZ = 6;
 async function akquise(el) {
   if (typeof SHK !== "undefined" && !SHK.liste) {
     el.innerHTML = `<p class="laden">Lade Akquise …</p>`;
-    try { await shkLaden(); } catch (e) { el.innerHTML = `<p class="laden">Fehler: ${esc(e.message)}</p>`; return; }
+    try { await shkLaden(); } catch (e) {
+      if (S.reiter !== "akquise") return;
+      el.innerHTML = `<div class="karte akq-box"><h3>Akquise konnte nicht geladen werden</h3><p class="meta">${esc(e.message)}</p><button class="btn haupt" id="akq-nochmal">Erneut versuchen</button></div>`;
+      $("#akq-nochmal").onclick = () => akquise(el); return;
+    }
+    if (S.reiter !== "akquise") return; // inzwischen woanders
   }
-  const shkListe = (typeof SHK !== "undefined" && SHK.liste) || [];
-  const akt = akqAktivitaeten(shkListe, S.bueros || []);
-  const proTag = akqProTag(akt), ziel = akqZiel(), h = heute();
-  const heuteN = proTag[akqTag(h)] || 0, serie = akqSerie(proTag, ziel);
+  const bereich = AKQ_BEREICH[localStorage.getItem("akqBereich")] ? localStorage.getItem("akqBereich") : "alle";
+  const h = heute(), ziel = akqZiel();
+  const shkAlle = (typeof SHK !== "undefined" && SHK.liste) || [], shkListe = bereich === "bim" ? [] : shkAlle;
+  const bueros = (S.bueros || []).filter((b) => akqPasst(akqBueroBereiche(b), bereich));
+  const aktAlle = akqAktivitaeten(shkAlle, S.bueros || []), akt = akqAktivitaeten(shkListe, bueros);
+  const proTag = akqProTag(aktAlle), heuteN = proTag[akqTag(h)] || 0, serie = akqSerie(proTag, ziel); // Tagesziel zählt immer alles
+  const plan = akqPlan(bereich), anrufe = akqAnrufe(plan), jetzt = anrufe[0];
+  const anzahl = (b) => { const p = b === bereich ? plan : akqPlan(b); return p.warm.filter((x) => x.tel).length + p.anrufe.length + p.anrufeBuero.length + p.neu.length; };
+  const frei = typeof shkFeiertag === "function" ? shkFeiertag(h) : "", we = h.getDay() === 0 || h.getDay() === 6;
+
+  // Quellen-Filter für die Chancen (nur Quellen, die gerade etwas haben)
+  const qZahl = new Map();
+  for (const c of plan.neu) for (const q of new Set(c.alle.flatMap(akqQuellenVon))) qZahl.set(q, (qZahl.get(q) || 0) + 1);
+  if (AKQ.quelle && !qZahl.has(AKQ.quelle)) AKQ.quelle = "";
+  const chancen = AKQ.quelle ? plan.neu.filter((c) => c.alle.some((d) => akqQuellenVon(d).includes(AKQ.quelle))) : plan.neu;
+  const laufend = (S.treffer || []).filter((d) => ["Interessant", "Angefragt", "Angebot abgegeben"].includes(d.status) && akqPasst(akqTrefferBereich(d), bereich));
+  const dran = laufend.filter((d) => d.wvfaellig).length;
+
   const montag = new Date(h); montag.setDate(montag.getDate() - ((montag.getDay() + 6) % 7));
   const vor30 = new Date(h); vor30.setDate(vor30.getDate() - 29);
   const woche = akqStatistik(akt, akqTag(montag)), monat = akqStatistik(akt, akqTag(vor30));
-  const heuteSt = akqStatistik(akt, akqTag(h));
-  const plan = akqPlan();
-  const rest = Math.max(0, ziel - heuteN);
-  const block = plan.anrufe.slice(0, Math.max(rest, 5));
-  const zeiten = akqBesteZeit(akt);
-  const beste = zeiten.length ? zeiten.reduce((a, b) => (b.quote > a.quote ? b : a)) : null;
-  const gebiete = [...plan.woche].sort();
-  const imGebiet = (x) => x.plz && plan.woche.has(String(x.plz).slice(0, 2));
-  const gShk = shkListe.filter(imGebiet), gBuero = (S.bueros || []).filter(imGebiet);
-  const gOffen = gShk.filter((b) => b.status === "Neu").length;
-  const spruch = heuteN >= ziel ? "Tagesziel geschafft. Alles ab jetzt ist Bonus." : heuteN ? `Noch ${rest} bis zum Tagesziel.` : h.getDay() === 0 || h.getDay() === 6 ? "Wochenende: Briefe vorbereiten geht immer." : "Der erste Anruf ist der schwerste. Danach läuft es.";
-  const trichter = typeof SHK_TRICHTER !== "undefined" ? SHK_TRICHTER.map((s) => [s, shkListe.filter((b) => b.status === s).length]) : [];
+  const quellen = akqQuellen(S.treffer || [], S.bueros || [], bereich, akqTag(vor30));
+  const zeiten = akqBesteZeit(akt), beste = zeiten.length ? zeiten.reduce((a, b) => (b.quote > a.quote ? b : a)) : null;
+  const gebiete = [...plan.woche].sort(), imGebiet = (x) => x.plz && plan.woche.has(String(x.plz).slice(0, 2));
+  const trichter = typeof SHK_TRICHTER !== "undefined" && shkListe.length ? SHK_TRICHTER.map((s) => [s, shkListe.filter((b) => b.status === s).length]) : [];
   const tMax = Math.max(1, ...trichter.map(([, n]) => n));
+
+  const nummer = (t) => esc(String(t || "").replace(/[^\d+]/g, ""));
+  const knopf = (x, i) => x.geht ? `<button class="btn klein" data-anruf="${i}">📞 Anrufen</button>` : `<button class="btn klein" data-auf="${i}">Öffnen</button>`;
+  const art = (x) => (x.typ === "shk" ? "SHK-Betrieb" : "Planungsbüro");
+  const zeile = (x, i) => `<div class="akq-zeile" data-auf="${i}">
+      <div class="akq-z-text"><b>${esc(x.name)}</b><span class="meta">${x.warm ? `<span class="chip gruen">${esc(x.seit)}</span> ` : ""}${art(x)}${x.warum ? " · " + esc(x.warum) : ""}</span></div>${knopf(x, i)}</div>`;
+  const chance = (c, i) => { const d = c.d, da = c.firma && akqBueroDa(c.firma), tel = d.kontaktTel || d.gewinnerTel;
+    return `<div class="akq-c"><button class="akq-c-text" data-chance="${i}"><b>${esc(c.gesuch ? d.titel : c.firma)}</b>
+        <span class="meta akq-c-titel">${c.gesuch ? esc(d.auftraggeber || d.beschreibung || "") : (d.art === "Zuschlag" ? "hat gewonnen: " : d.art === "Stellenanzeige" ? "sucht: " : "") + esc(d.titel || "")}</span>
+        <span class="chip ${c.gesuch ? "gruen" : ""}">${esc(c.gesuch ? "Sucht genau das" : d.art || "Treffer")}</span> <span class="meta">${esc([d.ortname || d.ort, d.km != null ? d.km + " km" : "", akqQuellenVon(d).join(", ")].filter(Boolean).join(" · "))}${c.alle.length > 1 ? ` · ${c.alle.length - 1} weitere dieser Firma` : ""}</span></button>
+      <span class="knoepfe">${c.gesuch ? (tel ? `<a class="btn klein haupt" href="tel:${nummer(tel)}">📞 Anrufen</a>` : "") + `<button class="btn klein ${tel ? "" : "haupt"}" data-merken="${i}">Merken</button>`
+        : `<button class="btn klein" data-firma="${i}">${da ? "Büro öffnen" : d.gewinnerTel ? "Auf die Anrufliste" : "Als Büro merken"}</button>`}
+        <button class="btn klein" data-weg="${i}" title="Passt nicht" aria-label="Passt nicht: ${esc(c.firma || d.titel)}">✕</button></span></div>`; };
 
   // Erste Schritte, solange noch nichts los ist (statt lauter Nullen)
   const schritte = [
-    [!!S.heimat, "Deine Postleitzahl eintragen", "Damit Entfernungen, Umkreis und der Lead-Score stimmen.", "akq-e-plz", "Einstellungen"],
-    [shkListe.length > 0, "Betriebe in deiner Nähe holen", "Heizungsbauer aus OpenStreetMap im Umkreis übernehmen (ein Klick, kostenlos).", "akq-e-finden", "Betriebe finden"],
-    [gebiete.length > 0, "Wochen-Gebiet festlegen", "Deutschland Stück für Stück: Diese Woche sind diese PLZ-Gebiete dran.", "akq-e-karte", "Diese Woche planen"],
-    [akt.length > 0, "Ersten Anrufblock machen", "Die App gibt dir die besten Betriebe der Reihe nach, du trägst nur das Ergebnis ein.", "akq-e-start", "Anrufblock starten"],
+    [!!S.heimat, "Deine Postleitzahl eintragen", "Damit Entfernungen und die Reihenfolge stimmen.", "akq-e-plz", "Einstellungen"],
+    ...(bereich === "bim" ? [[bueros.length > 0, "Planungsbüros eintragen", "Liste importieren oder unten eine neue Chance auf die Anrufliste setzen.", "akq-e-bueros", "Zu den Büros"]]
+      : [[shkListe.length > 0, "Betriebe in deiner Nähe holen", "Heizungsbauer im Umkreis übernehmen (ein Klick, kostenlos).", "akq-e-finden", "Betriebe finden"]]),
+    [akt.length > 0, "Ersten Anruf machen", "Die App gibt dir einen nach dem anderen, du trägst nur das Ergebnis ein.", "akq-e-start", "Anrufen"],
   ];
-  const ersteSchritte = schritte.every(([ok]) => ok) || akt.length > 20 ? "" : `<div class="karte akq-erste"><h3>So startest du mit der Akquise</h3>
-    ${schritte.map(([ok, t, txt, id, knopf]) => `<div class="akq-e ${ok ? "ok" : ""}"><span class="akq-haken">${ok ? "✓" : ""}</span><div><b>${t}</b><div class="meta">${txt}</div></div>${ok ? "" : `<button class="btn klein" id="${id}">${knopf}</button>`}</div>`).join("")}</div>`;
-
-  const zeile = (x, knopf) => `<div class="akq-zeile" data-typ="${x.typ}" data-id="${esc(x.id)}">
-      <div class="akq-z-text"><b>${esc(x.name)}</b><span class="meta">${esc(x.meta || "")}</span></div>
-      ${x.punkte != null && x.typ === "shk" ? `<span class="chip ${typeof shkScoreFarbe === "function" ? shkScoreFarbe(x.punkte) : ""}">★ ${x.punkte}</span>` : ""}
-      ${knopf || ""}</div>`;
-  const tel = (t) => t ? `<a class="btn klein" href="tel:${esc(String(t).replace(/[^\d+]/g, ""))}" data-stop="1">📞</a>` : "";
-  const schritt = (nr, titel, n, inhalt, aktion, leer) => `<section class="akq-schritt ${n ? "" : "fertig"}">
-      <div class="akq-s-kopf"><span class="akq-nr">${n ? nr : "✓"}</span><h3>${titel}</h3><span class="meta">${n || ""}</span>${n && aktion ? aktion : ""}</div>
-      ${n ? inhalt : `<p class="meta akq-leer">${leer}</p>`}</section>`;
+  const erste = schritte.every(([ok]) => ok) || akt.length > 20 ? "" : `<div class="karte akq-erste"><h3>So startest du</h3>
+    ${schritte.map(([ok, t, txt, id, k]) => `<div class="akq-e ${ok ? "ok" : ""}"><span class="akq-haken">${ok ? "✓" : ""}</span><div><b>${t}</b><div class="meta">${txt}</div></div>${ok || (id === "akq-e-start" && !anrufe.some((x) => x.geht)) ? "" : `<button class="btn klein" id="${id}">${k}</button>`}</div>`).join("")}</div>`;
+  const briefe = plan.briefeShk.length, ohneTel = plan.briefeBuero.length;
 
   el.innerHTML = `<div class="akq">
-    <div class="akq-held karte">
-      <div class="akq-ring-box">${akqRing(heuteN, ziel)}</div>
-      <div class="akq-held-text">
-        <h2>Akquise heute</h2>
-        <p class="akq-spruch">${esc(spruch)}</p>
-        <div class="akq-mini">
-          <span title="Werktage in Folge mit erreichtem Tagesziel">🔥 <b>${serie}</b> ${serie === 1 ? "Tag" : "Tage"} Serie</span>
-          <span>📞 <b>${heuteSt.anruf}</b> Anrufe</span><span>✉ <b>${heuteSt.brief}</b> Briefe</span>
-          ${heuteSt.interesse ? `<span class="akq-gut">✓ <b>${heuteSt.interesse}</b> mit Interesse</span>` : ""}
-        </div>
-        <div class="knoepfe">
-          ${block.length ? `<button class="btn haupt gross" id="akq-start">▶ Anrufblock starten (${block.length})</button>` : ""}
-          ${plan.briefeShk.length ? `<button class="btn" id="akq-briefe">✉ ${plan.briefeShk.length} Briefe drucken</button>` : ""}
-          <label class="akq-ziel">Tagesziel <input type="number" id="akq-ziel" min="1" max="100" value="${ziel}"> Kontakte</label>
-        </div>
-      </div>
-      <div class="akq-raster-box"><div class="meta">Letzte 12 Wochen</div>${akqRaster(proTag, ziel)}
-        <div class="meta akq-legende"><i class="s0"></i>0 <i class="s1"></i>&lt;½ <i class="s2"></i>&lt;Ziel <i class="s3"></i>Ziel</div></div>
+    <div class="akq-kopf">
+      <div class="segment" role="group" aria-label="Bereich">${Object.entries(AKQ_BEREICH).map(([k, t]) => `<button data-bereich="${k}" class="${k === bereich ? "an" : ""}" aria-pressed="${k === bereich}">${t} <span class="meta">${anzahl(k)}</span></button>`).join("")}</div>
+      <button class="btn" id="akq-neu">＋ Chance eintragen</button>
+      <div class="akq-heute ${heuteN >= ziel ? "voll" : ""}" style="--q:${Math.min(100, Math.round((heuteN / ziel) * 100))}%"><i></i><span><b>${heuteN}</b> von ${ziel} heute${serie > 1 ? ` · ${serie} Tage in Folge` : ""}</span></div>
     </div>
-
-    ${ersteSchritte}
+    ${jetzt ? `<section class="karte akq-jetzt"><div><span class="meta">${frei ? `Heute ist ${esc(frei)}, da geht meist keiner ran. Danach zuerst` : we ? "Wochenende. Am Montag zuerst" : "Als Nächstes"}</span>
+        <h2>${esc(jetzt.name)}</h2><p class="meta">${jetzt.warm ? `<span class="chip gruen">${esc(jetzt.seit)}</span> ` : ""}${art(jetzt)}${jetzt.b.ansprechpartner ? " · " + esc(jetzt.b.ansprechpartner) : ""}${jetzt.warum ? " · " + esc(jetzt.warum) : ""}</p></div>
+        ${jetzt.geht ? `<button class="btn haupt" data-anruf="0">📞 ${esc(jetzt.tel)}</button>` : `<button class="btn haupt" data-auf="0">Öffnen</button>`}</section>` : ""}
+    ${erste}
     <div class="akq-spalten">
-      <div class="akq-plan">
-        ${schritt(1, "Warm: zurückrufen und nachhaken", plan.warm.length,
-          plan.warm.slice(0, 8).map((x) => zeile(x, tel(x.tel) + (x.typ === "shk" ? `<button class="btn klein" data-stop="1" data-ergebnis="${esc(x.id)}">Ergebnis</button>` : ""))).join("") + (plan.warm.length > 8 ? `<div class="meta">… und ${plan.warm.length - 8} weitere</div>` : ""),
-          "", "Niemand wartet gerade auf deinen Rückruf.")}
-        ${schritt(2, "Anrufblock: die besten Betriebe zuerst", plan.anrufe.length + plan.anrufeBuero.length,
-          (S.heimat ? "" : `<p class="hinweis akq-hinweis">Ohne deine Postleitzahl kennt die App keine Entfernungen, deshalb haben viele Betriebe gleich viele Punkte. <button class="btn klein" id="akq-plz2">PLZ eintragen</button></p>`)
-          + block.slice(0, 6).map((b) => zeile({ typ: "shk", id: b.id, name: b.name, meta: [[b.plz, b.ortname].filter(Boolean).join(" "), b.km != null ? b.km + " km" : "", b.status !== "Neu" ? b.status : "", typeof shkVersuche === "function" && shkVersuche(b) ? shkVersuche(b) + "× nicht erreicht" : ""].filter(Boolean).join(" · "), punkte: shkScore(b, plan.woche).punkte }, tel(b.telefon))).join("")
-          + (plan.anrufe.length > 6 ? `<div class="meta">… insgesamt ${plan.anrufe.length} anrufbar. Sortiert nach Lead-Score (Interesse, Wärmepumpe, Nähe, Wochen-Gebiet).</div>` : "")
-          + (plan.anrufeBuero.length ? `<div class="akq-unter"><b>Planungsbüros</b><span class="meta">anrufen, allgemein fragen, ob sie etwas haben, Mail danach</span><button class="btn klein haupt" id="akq-bstart">▶ Büros anrufen (${plan.anrufeBuero.length})</button></div>`
-            + plan.anrufeBuero.slice(0, 4).map((b) => zeile({ typ: "buero", id: b.id, name: b.name, meta: [[b.plz, b.ortname].filter(Boolean).join(" "), b.leistung, typeof bNochmal === "function" && bNochmal(b) ? "nochmal anrufen (" + bVersuche(b) + "× nicht erreicht)" : b.status !== "Neu" ? b.status : ""].filter(Boolean).join(" · ") }, tel(b.telefon))).join("")
-            + (plan.anrufeBuero.length > 4 ? `<div class="meta">… und ${plan.anrufeBuero.length - 4} weitere Büros</div>` : "") : ""),
-          plan.anrufe.length ? `<button class="btn klein haupt" id="akq-start2">▶ Starten</button>` : "",
-          shkListe.length || (S.bueros || []).length ? "Alle mit Telefonnummer sind durch oder haben eine spätere Wiedervorlage." : `Noch keine Betriebe. <button class="btn klein" id="akq-finden">Betriebe finden</button>`)}
-        ${schritt(3, "Briefe, die heute raus sollten", plan.briefeShk.length + plan.briefeBuero.length,
-          plan.briefeShk.slice(0, 5).map((b) => zeile({ typ: "shk", id: b.id, name: b.name, meta: b.status === "Brief 1 geschickt" ? "Nachfassbrief fällig" : "Erstbrief geplant", punkte: shkScore(b, plan.woche).punkte },
-            `<button class="btn klein" data-stop="1" data-brief="${esc(b.id)}">✉ Brief</button>`)).join("")
-          + plan.briefeBuero.slice(0, 5).map((b) => zeile({ typ: "buero", id: b.id, name: b.name, meta: `Planungsbüro · ${b.status}${b.wv_d ? " · WV " + de(b.wv_d) : ""}` })).join(""),
-          plan.briefeShk.length ? `<button class="btn klein" id="akq-briefe2">Drucken</button>` : "",
-          "Keine Briefe fällig.")}
-        ${schritt(4, "Neue Auftraggeber vom Agenten", plan.neu.length,
-          plan.neu.slice(0, 6).map((d) => { const n = akqFirma(d), da = akqBueroDa(n); return zeile({ typ: "treffer", id: d.id, name: n, meta: `${d.art}${d.ort ? " · " + d.ort : ""} · ${d.titel || ""}`.slice(0, 140) },
-            `<button class="btn klein ${da ? "" : "haupt"}" data-stop="1" data-firma="${esc(d.id)}">${da ? "Büro öffnen" : "＋ Als Büro"}</button>`); }).join("")
-          + (plan.neu.length > 6 ? `<div class="meta">… und ${plan.neu.length - 6} weitere unter Aufträge</div>` : ""),
-          "", "Keine ungelesenen Zuschläge oder Stellenanzeigen. Der Agent liefert Mo–Fr morgens neue.")}
-      </div>
-
-      <aside class="akq-seite">
-        <div class="karte akq-box">
-          <h3>Wochen-Gebiet</h3>
-          ${gebiete.length ? `<div class="akq-gebiete">${gebiete.map((g) => `<span class="chip blau">PLZ ${g}…</span>`).join("")}</div>
-            <p class="meta">${gShk.length} SHK-Betriebe (${gOffen} noch neu) · ${gBuero.length} Planungsbüros</p>
-            ${gShk.length ? "" : `<p class="meta">In diesem Gebiet sind noch keine Betriebe: im Reiter SHK-Partner „Betriebe finden“.</p>`}`
-          : `<p class="meta">Für diese Woche ist kein Gebiet geplant. „Diese Woche planen“ nimmt die nächsten offenen PLZ-Gebiete ab deinem Standort. Betriebe darin bekommen +12 Punkte im Lead-Score.</p>`}
-          <div class="knoepfe">${gebiete.length ? "" : `<button class="btn klein haupt" id="akq-planen">Diese Woche planen</button>`}<button class="btn klein" id="akq-karte">Karte öffnen</button></div>
-        </div>
-        <div class="karte akq-box">
-          <h3>Diese Woche</h3>
-          <div class="akq-zahlen">
-            <div><b>${woche.kontakte}</b><span>Kontakte</span></div>
-            <div><b>${akqProz(woche.erreichtQuote)}</b><span>erreicht</span></div>
-            <div><b>${woche.interesse}</b><span>Interesse</span></div>
-            <div><b>${woche.probe + woche.partner + woche.kunde}</b><span>Projekte/Partner</span></div>
-          </div>
-          <div class="meta">Letzte 30 Tage: ${monat.anruf} Anrufe, ${monat.brief} Briefe, ${monat.gespraech} Gespräche, ${monat.probe} Probeprojekte${monat.antwort ? `, ${monat.antwort} Antworten von Büros` : ""}. ${monat.erreicht ? `Von den Erreichten hatten ${akqProz(monat.interesseQuote)} Interesse.` : ""}</div>
-        </div>
-        <div class="karte akq-box">
-          <h3>Beste Anrufzeit</h3>
-          ${zeiten.length ? `<div class="akq-zeiten">${zeiten.map((z) => `<div class="${beste && z.std === beste.std ? "top" : ""}" title="${z.anruf} Anrufe, ${akqProz(z.quote)} erreicht"><i style="height:${Math.max(6, Math.round(z.quote * 56))}px"></i><span>${z.std}</span></div>`).join("")}</div>
-            <p class="meta">Am besten erreichst du Betriebe um ${beste.std}–${beste.std + 1} Uhr (${akqProz(beste.quote)}).</p>`
-          : `<p class="meta">Wird nach den ersten Anrufen berechnet (mind. 3 Anrufe je Stunde). Erfahrungswert bei Handwerkern: 7–8 Uhr vor der Baustelle oder 12–13 Uhr.</p>`}
-        </div>
-        ${trichter.length ? `<div class="karte akq-box"><h3>SHK-Trichter</h3>
-          ${trichter.map(([s, n]) => `<div class="akq-balken" data-s="${esc(s)}"><span>${esc(s)}</span><i style="width:${Math.round((n / tMax) * 100)}%"></i><b>${n}</b></div>`).join("")}</div>` : ""}
-      </aside>
+      <section class="akq-schritt" aria-label="Anrufen"><div class="akq-s-kopf"><h3>Anrufen</h3><span class="meta">${anrufe.length || ""}</span></div>
+        ${anrufe.slice(1, AKQ.alleAnrufe ? 60 : AKQ_KURZ + 1).map((x, i) => zeile(x, i + 1)).join("") || `<p class="meta">${jetzt ? "Danach ist die Liste leer." : shkListe.length || bueros.length ? "Gerade niemand dran. Alle sind erledigt, haben eine spätere Wiedervorlage oder keine Telefonnummer." : "Noch keine Kontakte in diesem Bereich."}</p>`}
+        ${anrufe.length > AKQ_KURZ + 1 ? `<button class="tag-mehr" id="akq-mehr-a">${AKQ.alleAnrufe ? (anrufe.length > 60 ? `Weniger zeigen (60 von ${anrufe.length} sichtbar)` : "Weniger zeigen") : `${anrufe.length - AKQ_KURZ - 1} weitere zeigen`}</button>` : ""}
+        ${briefe ? `<div class="akq-dazu"><span>${briefe} ${briefe === 1 ? "Brief ist" : "Briefe sind"} fällig</span><button class="btn klein" id="akq-briefe">Drucken</button></div>` : ""}
+        ${ohneTel ? `<div class="akq-dazu"><span>${ohneTel} ${ohneTel === 1 ? "Büro" : "Büros"} ohne Telefonnummer: Brief schicken oder Nummer suchen</span><button class="btn klein" id="akq-ohne">Ansehen</button></div>` : ""}
+      </section>
+      <section class="akq-schritt" aria-label="Neue Chancen"><div class="akq-s-kopf"><h3>Neue Chancen</h3><span class="meta">${plan.neu.length || ""}</span></div>
+        ${qZahl.size > 1 ? `<div class="akq-filter"><button class="chip ${AKQ.quelle ? "" : "blau"}" data-quelle="">Alle Quellen</button>${[...qZahl].sort((a, b) => b[1] - a[1]).map(([q, n]) => `<button class="chip ${AKQ.quelle === q ? "blau" : ""}" data-quelle="${esc(q)}">${esc(q)} ${n}</button>`).join("")}</div>` : ""}
+        ${chancen.slice(0, AKQ.alleChancen ? 60 : AKQ_KURZ).map(chance).join("") || `<p class="meta">Nichts Neues. Der Agent sucht Montag bis Freitag früh. Eigene Funde trägst du oben mit „Chance eintragen“ ein.</p>`}
+        ${chancen.length > AKQ_KURZ ? `<button class="tag-mehr" id="akq-mehr-c">${AKQ.alleChancen ? (chancen.length > 60 ? `Weniger zeigen (60 von ${chancen.length} sichtbar)` : "Weniger zeigen") : `${chancen.length - AKQ_KURZ} weitere zeigen`}</button>` : ""}
+        ${laufend.length ? `<div class="akq-dazu"><span>${laufend.length} ${laufend.length === 1 ? "läuft" : "laufen"} schon${dran ? `, davon ${dran} heute dran` : ""}</span><button class="btn klein" id="akq-pipe">Zur Pipeline</button></div>` : ""}
+      </section>
     </div>
+    <details class="akq-zahlenblock" ${localStorage.getItem("akqZahlen") ? "open" : ""}><summary>Zahlen und Gebiet</summary><div class="akq-kacheln">
+      <div class="karte akq-box"><h3>Diese Woche</h3>
+        <div class="akq-zahlen"><div><b>${woche.kontakte}</b><span>Kontakte</span></div><div><b>${akqProz(woche.erreichtQuote)}</b><span>erreicht</span></div><div><b>${woche.interesse}</b><span>Interesse</span></div><div><b>${woche.probe + woche.partner + woche.kunde}</b><span>Projekte/Partner</span></div></div>
+        <div class="meta">Letzte 30 Tage: ${monat.anruf} Anrufe, ${monat.brief} Briefe, ${monat.gespraech} Gespräche.${monat.erreicht ? ` Von den Erreichten hatten ${akqProz(monat.interesseQuote)} Interesse.` : ""}</div>
+        <label class="akq-ziel">Tagesziel <input type="number" id="akq-ziel" min="1" max="100" value="${ziel}"> Kontakte</label></div>
+      <div class="karte akq-box"><h3>Welche Quelle bringt etwas?</h3>${quellen.length ? `<div class="akq-quelle meta"><span>Letzte 30 Tage</span><span>gefunden</span><span>genutzt</span></div>${quellen.map((q) => `<div class="akq-quelle"><span>${esc(q.quelle)}</span><b>${q.n}</b><b>${q.genutzt}</b></div>`).join("")}` : `<p class="meta">In den letzten 30 Tagen kam nichts herein.</p>`}</div>
+      <div class="karte akq-box"><h3>Wochen-Gebiet</h3>
+        ${gebiete.length ? `<div class="akq-gebiete">${gebiete.map((g) => `<span class="chip blau">PLZ ${g}…</span>`).join("")}</div><p class="meta">${shkListe.filter(imGebiet).length} SHK-Betriebe · ${bueros.filter(imGebiet).length} Planungsbüros</p>`
+        : `<p class="meta">Für diese Woche ist kein Gebiet geplant. Kontakte im Wochen-Gebiet rücken in der Anrufliste nach oben.</p>`}
+        <div class="knoepfe">${gebiete.length ? "" : `<button class="btn klein haupt" id="akq-planen">Diese Woche planen</button>`}<button class="btn klein" id="akq-karte">Karte öffnen</button></div></div>
+      <div class="karte akq-box"><h3>Beste Anrufzeit</h3>
+        ${zeiten.length ? `<div class="akq-zeiten">${zeiten.map((z) => `<div class="${beste && z.std === beste.std ? "top" : ""}" title="${z.anruf} Anrufe, ${akqProz(z.quote)} erreicht"><i style="height:${Math.max(6, Math.round(z.quote * 56))}px"></i><span>${z.std}</span></div>`).join("")}</div><p class="meta">Am besten erreichst du sie um ${beste.std}–${beste.std + 1} Uhr (${akqProz(beste.quote)}).</p>`
+        : `<p class="meta">Wird nach den ersten Anrufen berechnet (mindestens 3 Anrufe je Stunde).</p>`}</div>
+      <div class="karte akq-box"><h3>Letzte 12 Wochen</h3>${akqRaster(proTag, ziel)}<div class="meta akq-legende"><i class="s0"></i>0 <i class="s1"></i>&lt;½ <i class="s2"></i>&lt;Ziel <i class="s3"></i>Ziel</div></div>
+      ${trichter.length ? `<div class="karte akq-box"><h3>SHK-Betriebe nach Stand</h3>${trichter.map(([s, n]) => `<div class="akq-balken" data-s="${esc(s)}"><span>${esc(s)}</span><i style="width:${Math.round((n / tMax) * 100)}%"></i><b>${n}</b></div>`).join("")}</div>` : ""}
+    </div></details>
   </div>`;
 
   akqBadge();
-  // Aktionen
-  const starte = () => { if (typeof shkAnrufliste === "function") shkAnrufliste(block); };
-  for (const id of ["#akq-start", "#akq-start2"]) if ($(id)) $(id).onclick = starte;
-  if ($("#akq-bstart")) $("#akq-bstart").onclick = () => bAnrufDialog(plan.anrufeBuero);
-  for (const id of ["#akq-briefe", "#akq-briefe2"]) if ($(id)) $(id).onclick = () => shkSerie(plan.briefeShk);
-  if ($("#akq-finden")) $("#akq-finden").onclick = () => { geheZu("shk"); setTimeout(() => typeof shkQuellen === "function" && shkQuellen(), 50); };
-  $("#akq-karte").onclick = () => geheZu("karte");
-  if ($("#akq-planen")) $("#akq-planen").onclick = async () => { const t = await akqWochePlanen(); if (t) toast(t, 4000); akquise(el); };
-  if ($("#akq-e-karte")) $("#akq-e-karte").onclick = async () => { const t = await akqWochePlanen(); if (t) toast(t, 4000); akquise(el); };
+  const an = (id, fn) => { const x = $(id); if (x) x.onclick = fn; };
+  const neu = () => { if (S.reiter === "akquise") akquise(el); };
+  const start = (x) => { const l = anrufe.filter((y) => y.geht); akqAnrufen(l, Math.max(0, l.indexOf(x))); };
+  const oeffnen = (x) => { if (x.typ === "shk") { SHK.status = "Alle"; SHK.aktuell = x.id; S.suche = ""; geheZu("shk"); } else zeigeBuero(x.id); };
+  el.querySelectorAll("[data-bereich]").forEach((x) => x.onclick = () => { localStorage.setItem("akqBereich", x.dataset.bereich); AKQ.quelle = ""; AKQ.alleAnrufe = AKQ.alleChancen = false; neu(); });
+  el.querySelectorAll("[data-quelle]").forEach((x) => x.onclick = () => { AKQ.quelle = x.dataset.quelle; neu(); });
+  el.querySelectorAll("[data-anruf]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); start(anrufe[+x.dataset.anruf]); });
+  el.querySelectorAll("[data-auf]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); oeffnen(anrufe[+x.dataset.auf]); });
+  el.querySelectorAll("[data-chance]").forEach((x) => x.onclick = () => zeigeTreffer(chancen[+x.dataset.chance].d.id));
   el.querySelectorAll("[data-firma]").forEach((x) => x.onclick = async () => {
-    const d = (S.treffer || []).find((t) => t.id === x.dataset.firma); if (!d) return;
+    const c = chancen[+x.dataset.firma], da = akqBueroDa(c.firma);
     x.disabled = true;
-    try { await akqAlsBuero(d); } catch (e) { x.disabled = false; toast("Fehler: " + e.message); }
+    try { await akqAlsBuero(c.d, !da); if (!da) { await akqGelesen(c, 1); neu(); } } catch (e) { x.disabled = false; toast("Nicht gespeichert: " + e.message, 5000); }
   });
+  const status = async (c, st) => {
+    const vorher = c.alle.map((d) => [d, { status: d.status || "Neu", gelesen: d.gelesen ? 1 : 0 }]);
+    try { for (const [d, v] of vorher) await trefferAendern(d, { status: st, gelesen: 1 }, `Status: ${v.status} → ${st}`); }
+    catch (e) { neu(); return toast("Nicht gespeichert: " + e.message, 5000); }
+    neu();
+    rueckgaengig(st === "Passt nicht" ? "Passt nicht, ausgeblendet" : "Gemerkt, steht jetzt in der Pipeline", async () => { for (const [d, v] of vorher) await trefferAendern(d, v, `Status: ${st} → ${v.status}`); neu(); });
+  };
+  el.querySelectorAll("[data-weg]").forEach((x) => x.onclick = () => { x.disabled = true; status(chancen[+x.dataset.weg], "Passt nicht"); });
+  el.querySelectorAll("[data-merken]").forEach((x) => x.onclick = () => { x.disabled = true; status(chancen[+x.dataset.merken], "Interessant"); });
+  an("#akq-neu", () => akqChanceNeu(bereich));
+  an("#akq-mehr-a", () => { AKQ.alleAnrufe = !AKQ.alleAnrufe; neu(); });
+  an("#akq-mehr-c", () => { AKQ.alleChancen = !AKQ.alleChancen; neu(); });
+  an("#akq-briefe", () => shkSerie(plan.briefeShk));
+  an("#akq-ohne", () => { S.bStatus = "Alle"; S.suche = ""; S.bAktuell = plan.briefeBuero[0].id; geheZu("bueros"); });
+  an("#akq-pipe", () => geheZu("pipeline"));
+  an("#akq-karte", () => geheZu("karte"));
+  an("#akq-planen", async () => { const t = await akqWochePlanen(); if (t) toast(t, 4000); neu(); });
+  an("#akq-e-plz", () => einstellungen());
+  an("#akq-e-bueros", () => geheZu("bueros"));
+  an("#akq-e-finden", () => { geheZu("shk"); setTimeout(() => typeof shkQuellen === "function" && shkQuellen(), 50); });
+  an("#akq-e-start", () => start());
+  $(".akq-zahlenblock").ontoggle = (e) => localStorage.setItem("akqZahlen", e.target.open ? "1" : "");
   $("#akq-ziel").onchange = async (e) => {
     const n = Math.max(1, Math.min(100, parseInt(e.target.value, 10) || AKQ_ZIEL_STANDARD));
     S.einst.akq_tagesziel = String(n);
     await speichere("/einstellungen", "PUT", { akq_tagesziel: String(n) });
-    akquise(el);
+    neu();
   };
-  el.querySelectorAll("[data-ergebnis]").forEach((x) => x.onclick = () => { const b = shkB(x.dataset.ergebnis); if (!b) return;
-    if (shkAnrufQueue([b]).length) shkAnrufliste([b]); else { SHK.status = "Alle"; SHK.aktuell = b.id; geheZu("shk"); } });
-  el.querySelectorAll("[data-brief]").forEach((x) => x.onclick = () => {
-    const b = shkB(x.dataset.brief); if (!b) return;
-    shkBriefEinzeln(b, b.status === "Brief 1 geschickt" ? "SHK Nachfassbrief" : b.art === "Energieberater" ? "Energieberater Erstbrief" : "SHK Erstbrief");
-  });
-  if ($("#akq-plz2")) $("#akq-plz2").onclick = () => typeof einstellungen === "function" ? einstellungen() : toast("Menü ⋮ → Einstellungen → Standort-PLZ");
-  if ($("#akq-e-plz")) $("#akq-e-plz").onclick = () => typeof einstellungen === "function" ? einstellungen() : toast("Menü ⋮ → Einstellungen → Standort-PLZ");
-  if ($("#akq-e-finden")) $("#akq-e-finden").onclick = () => { geheZu("shk"); setTimeout(() => typeof shkQuellen === "function" && shkQuellen(), 50); };
-  if ($("#akq-e-start")) $("#akq-e-start").onclick = starte;
   el.querySelectorAll(".akq-balken").forEach((x) => x.onclick = () => { SHK.status = x.dataset.s; geheZu("shk"); });
-  el.querySelectorAll(".akq-zeile").forEach((z) => z.onclick = (e) => {
-    if (e.target.closest("[data-stop]")) return;
-    const { typ, id } = z.dataset;
-    if (typ === "shk") { SHK.status = "Alle"; SHK.aktuell = id; S.suche = ""; geheZu("shk"); }
-    else if (typ === "buero") zeigeBuero(id);
-    else if (typ === "treffer") zeigeTreffer(id);
+}
+// nach laden() sind die Treffer neue Objekte, deshalb über die Kennung holen
+async function akqGelesen(c, wert) { for (const { id } of c.alle) { const d = S.treffer.find((x) => x.id === id); if (d) await trefferAendern(d, { gelesen: wert }); } }
+
+// Eigener Fund: Empfehlung, Anruf, Kleinanzeige, LinkedIn … Landet mit Wiedervorlage in der Pipeline.
+const AKQ_WOHER = ["Empfehlung", "Anruf", "Kleinanzeigen", "MyHammer", "LinkedIn", "Facebook-Gruppe", "Messe", "Alter Kunde"];
+function akqChanceNeu(bereich) {
+  const fach = bereich === "bim" ? "bim" : "heizlast";
+  dialog(`<h2>Chance eintragen</h2><p class="meta">Für alles, was der Agent nicht findet. Nur du siehst das.</p>
+    <div class="feld"><label>Was wird gesucht? *</label><input id="c-titel" placeholder="z. B. Heizlast für Mehrfamilienhaus"></div>
+    <div class="reihe"><div class="feld"><label>Name oder Firma</label><input id="c-wer"></div><div class="feld"><label>Telefon</label><input id="c-tel" type="tel"></div></div>
+    <div class="reihe"><div class="feld"><label>Leistung</label><select id="c-fach">${[["heizlast", "Heizlast"], ["bim", "BIM/CAD"], ["entwaesserung", "Entwässerung"]].map(([k, t]) => `<option value="${k}" ${k === fach ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="feld"><label>Woher?</label><input id="c-woher" list="c-woher-l" placeholder="z. B. Empfehlung"><datalist id="c-woher-l">${AKQ_WOHER.map((w) => `<option value="${w}">`).join("")}</datalist></div></div>
+    <div class="reihe"><div class="feld"><label>PLZ und Ort</label><input id="c-ort"></div><div class="feld"><label>Melden am</label><input type="date" id="c-wv" value="${iso(heute())}"></div></div>
+    <div class="feld"><label>Link oder Notiz</label><textarea id="c-notiz" style="min-height:60px"></textarea></div>
+    <div class="knoepfe"><button class="btn haupt" id="ok">Eintragen</button><button class="btn" id="zu">Abbrechen</button></div>`, (d) => {
+    const v = (id) => $("#c-" + id, d).value.trim();
+    setTimeout(() => $("#c-titel", d).focus(), 30);
+    $("#ok", d).onclick = async () => {
+      if (!v("titel")) { toast("Bitte kurz eintragen, was gesucht wird"); return $("#c-titel", d).focus(); }
+      const link = (v("notiz").match(/https?:\/\/\S+/) || [""])[0], f = v("fach");
+      $("#ok", d).disabled = true;
+      let r;
+      try {
+        r = await speichere("/eigen", "POST", { titel: v("titel"), auftraggeber: v("wer"), kontaktTel: v("tel"), ort: v("ort"), fachgebiet: f, bereich: akqBereichVonFach(f), quelle: v("woher"), link, beschreibung: v("notiz") });
+      } catch { $("#ok", d).disabled = false; return; } // Meldung kommt von speichere(), Eingaben bleiben stehen
+      d.remove();
+      if (v("wv")) await speichere("/bearbeitung/" + encodeURIComponent(r.id), "PUT", { wiedervorlage: v("wv"), verlauf_eintrag: "Wiedervorlage: " + de(datum(v("wv"))) }).catch(() => {});
+      await laden(); render();
+      toast("Eingetragen. Am gewählten Tag steht es in „Dein Tag“.", 4500);
+    };
   });
 }
 
@@ -380,7 +481,7 @@ function akqBuerosAufwerten(el) {
     const l = $("#bliste", el);
     if (l) l.innerHTML = `<div class="karte akq-box akq-erste"><h3>Noch keine Planungsbüros</h3>
       <div class="akq-e"><span class="akq-haken"></span><div><b>Liste importieren</b><div class="meta">CSV mit Name, Straße, PLZ/Ort (z. B. die Büroliste NRW aus den Projektdateien, Ordner kaltakquise).</div></div><button class="btn klein" id="akq-bcsv">CSV importieren</button></div>
-      <div class="akq-e"><span class="akq-haken"></span><div><b>Gewinner aus Zuschlägen übernehmen</b><div class="meta">In „Akquise heute“ unter „Neue Auftraggeber vom Agenten“ mit einem Klick als Büro anlegen.</div></div><button class="btn klein" id="akq-bakq">Akquise heute</button></div>
+      <div class="akq-e"><span class="akq-haken"></span><div><b>Gewinner aus Zuschlägen übernehmen</b><div class="meta">In „Akquise heute“ unter „Neue Chancen“ mit einem Klick als Büro anlegen.</div></div><button class="btn klein" id="akq-bakq">Akquise heute</button></div>
       <div class="akq-e"><span class="akq-haken"></span><div><b>Einzeln anlegen</b><div class="meta">Büro aus Empfehlung, Messe oder Website.</div></div><button class="btn klein" id="akq-bneu">＋ Büro</button></div></div>`;
     if ($("#akq-bcsv")) $("#akq-bcsv").onclick = () => { const f = $("#bcsv"); if (f) f.click(); };
     if ($("#akq-bakq")) $("#akq-bakq").onclick = () => geheZu("akquise");
@@ -394,19 +495,12 @@ function akqBuerosAufwerten(el) {
 (function akqEinhaengen() {
   const st = document.createElement("style");
   st.textContent = `.akq { display: flex; flex-direction: column; gap: 16px; }
-    .akq-held { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; padding: 20px 24px;
-      background: linear-gradient(135deg, var(--weiss) 55%, var(--akzent-hell)); }
     .akq-ring { width: 128px; height: 128px; display: block; }
     .akq-ring-hg { fill: none; stroke: var(--flaeche2); stroke-width: 12; }
     .akq-ring-vg { fill: none; stroke: var(--akzent); stroke-width: 12; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
     .akq-ring-vg.voll { stroke: var(--gruen); }
     .akq-ring-zahl { font-size: 34px; font-weight: 700; fill: var(--text); }
     .akq-ring-ziel { font-size: 13px; fill: var(--text2); }
-    .akq-held h2 { margin: 0 0 2px; font-size: 22px; }
-    .akq-spruch { margin: 0 0 10px; color: var(--text2); }
-    .akq-mini { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; font-size: 13.5px; }
-    .akq-mini .akq-gut { color: var(--gruen); }
-    .akq .btn.gross { font-size: 15.5px; padding: 10px 18px; }
     .akq-ziel { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text2); margin-left: auto; }
     .akq-ziel input { width: 58px; padding: 4px 6px; border: 1px solid var(--rand); border-radius: 8px; color: inherit; }
     .akq-raster-box { text-align: right; }
@@ -420,27 +514,38 @@ function akqBuerosAufwerten(el) {
     .akq i.s3 { background: var(--gruen); }
     .akq i.zukunft { background: transparent; border: 1px dashed var(--rand); }
     .akq i.heute { outline: 2px solid var(--akzent); outline-offset: 1px; }
-    .akq-spalten { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+    .akq-spalten { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .akq-kopf { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+    .akq-kopf .segment button { font-size: 14px; } .akq-kopf .segment .meta { font-size: 12px; }
+    .akq-heute { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--text2); }
+    .akq-heute i { display: block; width: 90px; height: 8px; border-radius: 4px; background: var(--flaeche2); overflow: hidden; }
+    .akq-heute i::before { content: ""; display: block; height: 100%; width: var(--q); background: var(--akzent); border-radius: 4px; }
+    .akq-heute.voll i::before { background: var(--gruen); }
+    .akq-jetzt { display: flex; align-items: center; gap: 20px; padding: 18px 20px; border-color: var(--akzent-rand); background: linear-gradient(135deg, var(--weiss) 55%, var(--akzent-hell)); }
+    .akq-jetzt > div { flex: 1; min-width: 0; } .akq-jetzt h2 { margin: 2px 0 4px; font-size: 21px; overflow-wrap: anywhere; } .akq-jetzt p { margin: 0; }
+    .akq-jetzt .btn.haupt { font-size: 16px; padding: 11px 20px; }
+    .akq-c { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-top: 1px solid var(--linie); }
+    .akq-c-text { flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+    .akq-c-text b { display: block; font-weight: 600; } .akq-c-text:hover b { color: var(--akzent); }
+    .akq-c-titel { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 2px 0 4px; }
+    .akq-c .knoepfe { margin: 0; flex: none; gap: 6px; flex-wrap: nowrap; }
+    .akq-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+    .akq-dazu { display: flex; align-items: center; gap: 8px; padding: 9px 0 0; margin-top: 6px; border-top: 1px solid var(--linie); font-size: 13.5px; color: var(--text2); } .akq-dazu .btn { margin-left: auto; flex: none; }
+    .akq-zahlenblock > summary { cursor: pointer; color: var(--text2); font-weight: 600; font-size: 14px; padding: 6px 2px; }
+    .akq-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-top: 8px; align-items: start; }
+    .akq-quelle { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; padding: 4px 0; font-size: 13.5px; } .akq-quelle span:first-child { overflow: hidden; text-overflow: ellipsis; }
     .akq-plan { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-    .akq-unter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid var(--linie); }
-    .akq-unter .btn { margin-left: auto; }
     .akq-hinweis { margin: 0 0 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    @media (max-width: 640px) { .akq-zeile .chip { font-size: 0; padding: 0; width: 10px; height: 10px; min-width: 10px; border-radius: 50%; background: var(--grau); border: 0; }
-      .akq-zeile .chip.gruen { background: var(--gruen); } .akq-zeile .chip.blau { background: var(--akzent); } .akq-schritt { padding: 12px; } }
+    @media (max-width: 640px) { .akq-schritt { padding: 12px; } }
     .akq-schritt { background: var(--weiss); border: 1px solid var(--rand); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--schatten); }
-    .akq-schritt.fertig { opacity: .75; }
     .akq-s-kopf { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     .akq-s-kopf h3 { margin: 0; font-size: 15px; flex: 0 1 auto; }
     .akq-s-kopf .btn { margin-left: auto; }
-    .akq-nr { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--akzent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
-    .akq-schritt.fertig .akq-nr { background: var(--gruen); }
-    .akq-schritt.fertig .akq-s-kopf { margin-bottom: 2px; }
     .akq-leer { margin: 0 0 0 36px; }
     .akq-zeile { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 0 -6px; border-radius: 8px; cursor: pointer; }
     .akq-zeile:hover { background: var(--hell); }
     .akq-z-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .akq-z-text b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .akq-z-text .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .akq-box, .akq-erste { padding: 14px 16px; }
     .akq-erste h3 { margin: 0 0 8px; font-size: 15px; }
     .akq-e { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--linie); }
@@ -462,9 +567,10 @@ function akqBuerosAufwerten(el) {
     .akq-balken { display: grid; grid-template-columns: 110px 1fr 28px; gap: 8px; align-items: center; font-size: 12.5px; padding: 2px 0; cursor: pointer; }
     .akq-balken i { display: block; height: 10px; min-width: 2px; border-radius: 5px; background: var(--akzent); }
     .akq-balken b { text-align: right; }
-    @media (max-width: 1100px) { .akq-spalten { grid-template-columns: minmax(0, 1fr); } .akq-held { grid-template-columns: auto 1fr; } .akq-raster-box { grid-column: 1 / -1; text-align: left; } .akq-raster, .akq-legende { justify-content: flex-start; } }
-    @media (max-width: 640px) { .akq-held { grid-template-columns: 1fr; text-align: center; padding: 16px; } .akq-ring-box { justify-self: center; }
-      .akq-mini { justify-content: center; } .akq-ziel { margin: 6px auto 0; } .akq .knoepfe { justify-content: center; } }`;
+    @media (max-width: 1100px) { .akq-spalten { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 640px) { .akq-jetzt { flex-direction: column; align-items: stretch; } .akq-jetzt .btn { justify-content: center; min-height: 46px; }
+      .akq-kopf .segment { width: 100%; order: 3; } .akq-kopf .segment button { flex: 1; justify-content: center; min-height: 40px; padding: 7px 6px; white-space: nowrap; }
+      .akq-c { flex-wrap: wrap; } .akq-c .knoepfe { width: 100%; } .akq-c .knoepfe .btn, .akq-zeile .btn { min-height: 38px; } }`;
   document.head.appendChild(st);
   const akq = REITER.find(([g]) => g === "Akquise");
   if (akq && !akq[1].some(([k]) => k === "akquise")) akq[1].unshift(["akquise", "Akquise heute", "ziel"]);

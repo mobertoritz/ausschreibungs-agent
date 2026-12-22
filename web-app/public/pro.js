@@ -211,6 +211,8 @@ function todoZu(titel, bezug) {
 // ---------------------------------------------------------------------
 //  Suche über alles (Strg+K)
 // ---------------------------------------------------------------------
+// Nur Ziffern, Landesvorwahl wie 0: „+49 (212) 12-34“ und „0212 1234“ sind dieselbe Nummer
+const nurNummer = (t) => String(t || "").replace(/\(0\)/g, "").replace(/[^\d+]/g, "").replace(/^(\+49|0049)0?/, "0").replace(/\D/g, "");
 function paletteEintraege() {
   const e = [];
   const geh = (k) => () => geheZu(k);
@@ -234,9 +236,11 @@ function paletteEintraege() {
     { art: "Aktion", t: "Tastenkürzel anzeigen", k: "?", los: tastenHilfe },
   );
   for (const d of S.treffer) e.push({ art: "Auftrag", t: d.titel, u: [d.auftraggeber, d.ortname, d.status !== "Neu" ? d.status : ""].filter(Boolean).join(" · "),
-    such: [d.titel, d.auftraggeber, d.ort, d.plz, d.gewinner, d.notiz].join(" "), los: () => zeigeTreffer(d.id), rang: d.offen ? 1 : 0 });
+    such: [d.titel, d.auftraggeber, d.ort, d.plz, d.gewinner, d.notiz].join(" "), los: () => zeigeTreffer(d.id), rang: d.offen ? 1 : 0, tel: nurNummer(d.kontaktTel || d.gewinnerTel) });
   for (const b of S.bueros) e.push({ art: "Büro", t: b.name, u: [b.ortname, b.status].filter(Boolean).join(" · "),
-    such: [b.name, b.ort, b.plz, b.ansprechpartner, b.notiz].join(" "), los: () => zeigeBuero(b.id), rang: 0 });
+    such: [b.name, b.ort, b.plz, b.ansprechpartner, b.notiz].join(" "), los: () => zeigeBuero(b.id), rang: 0, tel: nurNummer(b.telefon) });
+  if (typeof SHK !== "undefined") for (const b of SHK.liste || []) e.push({ art: "SHK-Partner", t: b.name, u: [b.ortname, b.status].filter(Boolean).join(" · "),
+    such: [b.name, b.ort, b.ansprechpartner, b.notiz].join(" "), los: () => { SHK.status = "Alle"; SHK.aktuell = b.id; S.suche = ""; geheZu("shk"); }, rang: 0, tel: nurNummer(b.telefon) });
   for (const a of S.aufgaben || []) e.push({ art: "To-do", t: a.titel, u: [a.projekt ? "# " + a.projekt : "", a.faellig ? de(datum(a.faellig)) : "", a.erledigt ? "erledigt" : ""].filter(Boolean).join(" · "),
     such: [a.titel, a.notiz, a.projekt].join(" "), los: () => aBearbeiten(a), rang: a.erledigt ? 0 : 2 });
   // Heizlast-Projekte, Anfragen, Angebote/Rechnungen/Projektnummern und Kunden
@@ -269,7 +273,7 @@ function paletteEintraege() {
     const k = v.kunde.firma || v.kunde.name || "";
     e.push({ art: "Projekt", t: `${nr[0] ? nr.join(" · ") + " – " : ""}${v.titel}`, u: [k, v.status].filter(Boolean).join(" · "),
       such: [v.titel, k, v.kunde.mail, v.kunde.ort, v.angebot.nummer, v.rechnung.nummer, v.projekt_nr, v.status].join(" "),
-      los: () => zeigeVorgang(v.id), rang: ["Bezahlt", "Abgelehnt"].includes(v.status) ? 1 : 3 });
+      los: () => zeigeVorgang(v.id), rang: ["Bezahlt", "Abgelehnt"].includes(v.status) ? 1 : 3, tel: nurNummer(v.kunde.telefon) });
     kunde(k, v.kunde.mail, () => zeigeVorgang(v.id), nr[0] || "Projekt");
   }
   for (const k of kunden.values()) e.push({ art: "Kunde", t: k.t, u: [k.mail !== k.t ? k.mail : "", k.u.slice(0, 3).join(", ")].filter(Boolean).join(" · "),
@@ -290,18 +294,19 @@ function palette() {
   if (laden.length) Promise.all(laden).then(() => { if (!document.body.contains(hg)) return; alle = paletteEintraege(); zeichnen(); });
   const hg = document.createElement("div");
   hg.className = "palette-hg";
-  hg.innerHTML = `<div class="palette"><div class="p-eingabe">${ICON.suche}<input id="p-q" placeholder="Kunden, Heizlast-Projekte, Anfragen, AN-/RE-Nummern, Aufträge oder Befehl …" autocomplete="off"><kbd>Esc</kbd></div>
+  hg.innerHTML = `<div class="palette"><div class="p-eingabe">${ICON.suche}<input id="p-q" placeholder="Kunden, Heizlast-Projekte, Anfragen, Telefon- oder AN-/RE-Nummern, Aufträge, Befehl …" autocomplete="off"><kbd>Esc</kbd></div>
     <div class="p-liste" id="p-liste"></div><div class="p-fuss"><span><kbd>↑</kbd><kbd>↓</kbd> wählen</span><span><kbd>Enter</kbd> öffnen</span><span><kbd>Esc</kbd> schließen</span></div></div>`;
   document.body.appendChild(hg);
   const q = $("#p-q", hg), liste = $("#p-liste", hg);
   let treffer = [], wahl = 0;
   const zeichnen = () => {
     const w = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const nr = /^[\d\s()+\/.-]{5,}$/.test(q.value.trim()) ? nurNummer(q.value) : ""; // Rückruf: wer war das?
     if (!w.length) treffer = alle.filter((x) => x.art === "Aktion" || x.art === "Gehe zu");
     else {
       treffer = alle.map((x) => {
         const h = (x.t + " " + (x.such || "") + " " + x.art).toLowerCase();
-        if (!w.every((s) => h.includes(s))) return null;
+        if (!(nr.length > 4 && x.tel && x.tel.includes(nr)) && !w.every((s) => h.includes(s))) return null;
         const p = (String(x.t).toLowerCase().startsWith(w[0]) ? 4 : String(x.t).toLowerCase().includes(w[0]) ? 2 : 0) + (x.rang || 0) + (x.art === "Gehe zu" || x.art === "Aktion" ? 1 : 0);
         return [p, x];
       }).filter(Boolean).sort((a, b) => b[0] - a[0]).slice(0, 60).map((x) => x[1]);
