@@ -172,3 +172,18 @@ Montags im Morgen-Cron geht der Wochenüberblick an die Freigabe-Adresse (einmal
 | GET | /api/heizlast/stammdaten | enthält jetzt `heizflaechen: {standard, arten, bezug, platten, auslegung, ventile}` |
 | PUT | /api/heizlast/ventile | `{ventile:[{name, art: stufen|dynamisch, raster?, stufen:[[stufe, kv], …]}]}` |
 | GET | /api/heizlast/{id}/abgleich | PDF „Heizkörper-Check“ (H 1) + „Abgleich-Einstellwerte“ (H 2) für den Monteur |
+
+## Claude-Zugang (src/claude-zugang.js, nur lesen)
+
+MCP-Server (Streamable HTTP, Fassungen 2026-07-28 und 2025-03-26 bis 2025-11-25) mit OAuth 2.1 (PKCE S256, fester Rückweg zu claude.ai). Antwortet nur, wenn der Zugang eingeschaltet ist, sonst 404.
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| POST | /mcp | Werkzeuge `kunden_stand` {suche, kennung}, `auftragslage`, `verschickt` {tage}; ohne gültigen Schlüssel 401 |
+| GET | /.well-known/oauth-protected-resource[/mcp], /.well-known/oauth-authorization-server | Wegweiser für Claude |
+| POST | /claude/registrieren | feste Kennung `claude`, nur mit Rückadresse von claude.ai |
+| GET/POST | /claude/anmelden | Seite mit Passwortfeld (gleiche Sperre wie der Login) |
+| POST | /claude/schluessel | Zugriff 1 Stunde, Erneuern 90 Tage mit Wechsel bei jedem Mal |
+
+Nach Login in der App: `GET /api/claude-zugang` → `{an, adresse, verbindungen}`, `PUT` `{an}` (aus = alle Verbindungen löschen), `POST /api/claude-zugang/trennen`.
+Neue Abfragen für Claude gehören nach `src/auftragslage.js` und dürfen nur lesen (Test prüft das; höchstens 30 Datenbank-Abfragen je Frage).

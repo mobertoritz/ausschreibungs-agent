@@ -65,6 +65,7 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 - **Belegfotos (Geld → Ausgabe → 📷):** Kassenbon oder Rechnung mit der Handy-Kamera fotografieren oder ein PDF anhängen. Fotos werden verkleinert, ein angehängter Beleg wird nie überschrieben, weitere kommen dazu.
 - **Verfahrensdokumentation (Geld → ⋮):** Vorlage nach GoBD aus den Daten der App (Firma, Nummernkreis, Abläufe), Lücken gelb markiert, zum Ergänzen und Drucken. Keine Steuerberatung.
 - **Datenschutz (Menü ⋮ → Datenschutz):** nach Mail oder Name suchen, Auskunft als Datei (Art. 15 DSGVO), Einträge löschen. Rechnungen und Buchungen werden nur gesperrt (10 Jahre Aufbewahrung). Anfragen ohne Auftrag, die älter als 3 Jahre sind, erscheinen unter Freigaben als Löschvorschlag. Ein Protokoll ohne Personendaten hält fest, was gelöscht wurde.
+- **Mit Claude verbinden (Menü ⋮):** Claude im Chat fragen „Kunde Muster ist da, was ist der Stand?“. Claude liest dafür direkt aus der App, nur lesen. Ab Werk aus, jederzeit trennbar. Siehe unten.
 - Filter nach Fachgebiet, Bundesland, Umkreis um deine PLZ, Sortierung nach PLZ, Entfernung, Frist usw.
 - Kalender-Export (.ics), Excel-Export (CSV), „Feedback für Claude kopieren“.
 - Neue Treffer holt sie Mo–Fr morgens automatisch (nach dem Agenten), sonst Knopf **⟳**.
@@ -99,6 +100,9 @@ Der Reiter **Heizlast** macht aus Grundrissen eine raumweise Heizlastberechnung:
 1. **Plan hochladen** (PDF direkt aus dem CAD ist am besten, Fotos/Scans gehen auch).
 2. **Mit KI auslesen:** Claude liest Räume, Raumstempel, Maße, Fenster und Nachbarräume ab. Was es nicht sicher lesen kann, wird **orange** markiert.
 3. **Prüfen:** Plan links, Raumliste rechts. Werte korrigieren, Raum als „von mir geprüft“ abhaken. Die Heizlast rechnet bei jeder Änderung sofort neu.
+   - **Kurz ergänzen:** Was fürs ganze Haus fehlt (Außentemperatur, Raumhöhe, U-Werte), steht einmal oben in der Prüfliste statt bei jedem Bauteil.
+   - **Prüfliste:** sortiert nach „Fehlt noch“, „Passt nicht zusammen“ und „Von der KI unsicher gelesen“. Ein Klick springt zum Raum. Stimmt ein oranger Wert, auf **✓ stimmt** drücken.
+   - **Noch einmal ausgelesen und schlechter?** Unter **⋯** lässt sich die Raumliste von vorher zurückholen.
 4. **Bericht / PDF** und **Excel** erzeugen.
 
 Gerechnet wird **nicht von der KI**, sondern von festem Code (`src/heizlast/rechnen.js`). Gleiche Eingaben ergeben immer dasselbe Ergebnis.
@@ -106,9 +110,12 @@ Gerechnet wird **nicht von der KI**, sondern von festem Code (`src/heizlast/rech
 ### Claude-Schlüssel hinterlegen (einmalig)
 1. Unter [platform.claude.com](https://platform.claude.com) ein Konto anlegen, Zahlungsmittel hinterlegen und einen API-Schlüssel erstellen.
 2. Im Cloudflare-Dashboard: Worker **auftragsmanager → Settings → Variables and Secrets → Add**, Typ **Secret**, Name `ANTHROPIC_API_KEY`, Wert = der Schlüssel. Speichern.
-3. Danach ist der Knopf „Mit KI auslesen“ aktiv. Kosten je Plan etwa 10 bis 40 Cent (Modell Claude Opus 5.5).
+3. Danach ist der Knopf „Mit KI auslesen“ aktiv. Kosten je Plan etwa 10 bis 40 Cent (Modell Claude Opus 5.6).
 
 Ohne Schlüssel geht alles andere trotzdem: Räume von Hand anlegen oder mit „Beispiel laden“ ein erfundenes Haus ausprobieren.
+
+### Innenmaße oder Außenmaße
+Standard sind Innenmaße. Unter **Gebäude und Bauteile → Wandmaße** lässt sich ein Projekt auf Außenmaße umstellen, wie es das Beiblatt 1 der Norm vorsieht. In der Raumliste stehen weiter Innenmaße, die App rechnet Wanddicken und Decke dazu und zeigt beide Ergebnisse im Vergleich. Ohne eingetragene Dicken nimmt sie 36,5 cm Außenwand, 11,5 cm Innenwand und 25 cm Decke an und weist darauf hin.
 
 ### Rechenwerte
 Unter **⋯ → Rechenwerte** stehen alle Zahlen, mit denen gerechnet wird (Innentemperaturen, Wärmebrückenzuschlag, Mindestluftwechsel, Faktoren fürs Erdreich usw.). Die Startwerte stammen aus öffentlichen Quellen. Bitte einmal gegen die eigene Norm prüfen, abweichende Werte eintragen und unten „geprüft“ ausfüllen. Diese Werte liegen nur in der App-Datenbank, nicht im (öffentlichen) Repository. Solange das Feld leer ist, steht im Bericht ein Hinweis.
@@ -127,6 +134,7 @@ Statt Claude kann ein kostenloses Bildmodell aus Cloudflare Workers AI die Grund
 - Kosten: nur Neuronen aus dem Tageskontingent (10.000/Tag frei, geteilt mit Anfragen-Prüfung und KI-Noten).
 - „Probelauf mit Musterplan“: liest den erfundenen Plan `public/heizlast-test/testplan-eg.png` und vergleicht mit
   `wahrheit.json` (Räume, Flächen, Maße, Außenwände, Fenster). Neu bauen: `node test/vision/plan-bauen.mjs`.
+  Geht auch mit Claude und zeigt dann die Kosten. Weitere erfundene Pläne samt Lösung: `node test/vision/muster-bauen.mjs <Ordner> <Zahl> sauber|luecken|blatt`.
   Dasselbe per GitHub Actions: Workflow „Heizlast – kostenlose Bilderkennung testen“ (braucht CF_ACCOUNT_ID + CF_AI_TOKEN).
 
 ## Projekt-Agent für Heizlast-Anfragen (`src/agent.js`)
@@ -159,6 +167,20 @@ alle 10 Minuten (Zeitauslöser) oder sofort mit „Jetzt abgleichen“ im Projek
 Gelöscht wird nie etwas, in keiner Richtung. Das Script meldet sich mit dem Schlüssel aus Projekte → Einstellungen → Google
 (Kopfzeile `X-Ablage-Token`) nur an `/api/drive/…` an. „Verbindung testen“ übergibt die App-Adresse und schaltet den Zeitauslöser ein.
 Test mit echtem Script und nachgebautem Google Drive: `test/drive.test.mjs`.
+
+## Mit Claude verbinden (`src/claude-zugang.js`, `src/auftragslage.js`)
+
+Einmalig einrichten:
+
+1. In der App Menü **⋮ → Mit Claude verbinden → Zugang einschalten**, dann die Adresse kopieren.
+2. In Claude die [Connectors](https://claude.ai/customize/connectors) öffnen, „+ Add“ → „Add custom connector“, Adresse einfügen.
+3. „Connect“ drücken und auf der Seite des Auftragsmanagers das App-Passwort eingeben. Claude selbst sieht das Passwort nicht.
+4. Einen neuen Chat öffnen und fragen.
+
+Claude kann drei Dinge abfragen: den Stand zu einem Kunden (auch bei ähnlich geschriebenem Namen; bei mehreren Treffern kommt eine Auswahl),
+die Auftragslage im Überblick und was in den letzten Tagen an wen verschickt wurde. Ändern, löschen oder senden geht darüber nicht.
+Nach DSGVO gesperrte Einträge werden nicht ausgegeben. „Zugang ausschalten“ oder ein neues App-Passwort beendet jede Verbindung sofort.
+Was direkt im Mailprogramm geschrieben wurde, kennt die App nicht.
 
 ## Kundendaten (`src/kundendaten.js`)
 

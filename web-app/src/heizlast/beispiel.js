@@ -14,27 +14,27 @@ export const BEISPIEL_ERFASSUNG = {
       name: "EG", lage: "erdgeschoss", raumhoehe: 2.5,
       raeume: [
         raum({ name: "Wohnen/Essen", nutzung: "wohnen", flaeche_plan: 28.5, laenge: 6.0, breite: 4.75,
-          aussenwaende: [wand("S", 6.0, [fe(2.01, 2.135, "2,01/2,135"), fe(1.26, 1.385, "1,26/1,385")]), wand("W", 4.75, [fe(1.01, 1.385, "1,01/1,385")])],
+          aussenwaende: [wand("S", 6.0, [fe(2.01, 2.135, "2,01/2,135"), fe(1.26, 1.385, "1,26/1,385")]), wand("W", 4.75, [fe(1.01, 1.385, "1,01/1,385")]), wand("O", 4.75)],
           nachbarn: [nb("raum", "Küche", 3.0), nb("raum", "Flur", 4.0)] }),
         raum({ name: "Küche", nutzung: "kueche", flaeche_plan: 10.2, laenge: 3.4, breite: 3.0,
           aussenwaende: [wand("O", 3.0, [fe(1.01, 1.135, "1,01/1,135")]), wand("N", 3.4)], nachbarn: [nb("raum", "Flur", 3.4)] }),
         raum({ name: "Flur", nutzung: "flur", flaeche_plan: 8.4, laenge: 4.2, breite: 2.0,
-          aussenwaende: [wand("N", 2.0, [], [fe(1.01, 2.135, "Haustür")])], nachbarn: [nb("raum", "WC", 1.6)] }),
+          aussenwaende: [wand("N", 2.0, [], [fe(1.01, 2.135, "Haustür")]), wand("W", 1.2)], nachbarn: [nb("raum", "WC", 1.6)] }),
         raum({ name: "WC", nutzung: "wc", flaeche_plan: 2.6, laenge: 1.6, breite: 1.625,
-          aussenwaende: [wand("N", 1.6, [fe(0.51, 0.76, "0,51/0,76")])], nachbarn: [] }),
+          aussenwaende: [wand("N", 1.6, [fe(0.51, 0.76, "0,51/0,76")]), wand("W", 1.625)], nachbarn: [] }),
       ],
     },
     {
       name: "OG", lage: "obergeschoss", raumhoehe: 2.45,
       raeume: [
         raum({ name: "Schlafen", nutzung: "schlafen", flaeche_plan: 15.0, laenge: 5.0, breite: 3.0,
-          aussenwaende: [wand("S", 5.0, [fe(1.26, 1.385, "1,26/1,385")]), wand("W", 3.0)], nachbarn: [nb("raum", "Bad", 3.0)] }),
+          aussenwaende: [wand("S", 3.0, [fe(1.26, 1.385, "1,26/1,385")]), wand("W", 5.0)], nachbarn: [nb("raum", "Bad", 3.0)] }),
         raum({ name: "Kind", nutzung: "kind", flaeche_plan: 12.0, laenge: 4.0, breite: 3.0,
-          aussenwaende: [wand("S", 4.0, [fe(1.26, 1.385, "1,26/1,385")]), wand("O", 3.0)], nachbarn: [nb("raum", "Bad", 2.7)] }),
+          aussenwaende: [wand("S", 3.0, [fe(1.26, 1.385, "1,26/1,385")]), wand("O", 4.0)], nachbarn: [nb("raum", "Bad", 2.7)] }),
         raum({ name: "Bad", nutzung: "bad", flaeche_plan: 8.1, laenge: 3.0, breite: 2.7,
-          aussenwaende: [wand("N", 3.0, [fe(0.76, 1.01, "0,76/1,01")])], nachbarn: [nb("raum", "Schlafen", 3.0), nb("raum", "Kind", 2.7), nb("raum", "Flur", 2.7)] }),
+          aussenwaende: [wand("N", 3.0, [fe(0.76, 1.01, "0,76/1,01")]), wand("O", 2.7)], nachbarn: [nb("raum", "Schlafen", 3.0), nb("raum", "Kind", 2.7), nb("raum", "Flur", 2.7)] }),
         raum({ name: "Flur", nutzung: "flur", flaeche_plan: 5.0, laenge: 2.5, breite: 2.0,
-          aussenwaende: [wand("N", 2.0)], nachbarn: [nb("raum", "Bad", 2.7)] }),
+          aussenwaende: [wand("N", 2.0), wand("W", 2.5)], nachbarn: [nb("raum", "Bad", 2.7)] }),
       ],
     },
   ],
@@ -43,7 +43,7 @@ export const BEISPIEL_ERFASSUNG = {
 
 // Passende Gebäudedaten für das Beispiel (U-Werte pauschal nach Baualter 1958–1968)
 export const BEISPIEL_GEBAEUDE = {
-  baujahr: 1965, theta_e: -12, theta_m_e: 9.5, n50_art: "bestand", waermebruecke: "standard",
+  baujahr: 1965, theta_e: -12, theta_m_e: 9.5, n50_art: "bestand",
   unten: "unbeheizt", oben: "unbeheizt",
   katalog: {
     AW: { bezeichnung: "Außenwand Hochlochziegel 30 cm", u: 1.4 },

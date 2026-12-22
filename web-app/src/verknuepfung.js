@@ -80,7 +80,7 @@ async function leeresProjekt(env, v) {
   await spalte(env);
   const k = v.kunde || {};
   const id = neueId();
-  const daten = { gebaeude: { katalog: structuredClone(KATALOG_STANDARD), waermebruecke: "standard", n50_art: "bestand", unten: "unbeheizt", oben: "unbeheizt" }, raeume: [] };
+  const daten = { gebaeude: { katalog: structuredClone(KATALOG_STANDARD), n50_art: "bestand", unten: "unbeheizt", oben: "unbeheizt" }, raeume: [] };
   const adresse = [k.strasse, k.ort].filter(Boolean).join(", ");
   const name = `${k.firma || k.name || v.titel || "Neues Projekt"}${k.ort ? " – " + k.ort : ""}`.slice(0, 120);
   await env.DB.prepare(`INSERT INTO heizlast_projekte (id, name, kunde, adresse, anfrage_id, status, daten, angelegt, geaendert, kunde_mail, vorgang_id)
