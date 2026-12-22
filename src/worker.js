@@ -23,6 +23,8 @@ const FACHGEBIETE = [bim, heizlast, entwaesserung];
 function regelwerk(f, G) {
   return {
     ID: f.id,
+    BEREICH: f.bereich || f.id, // "heizlast" (heizlast-profi.de) oder "bim" (bimundcad.de)
+    GEWERK: f.gewerk || null,
     PROFIL: f.name,
     GRUPPEN: f.stichwoerter,
     BONUS: [...(f.bonus || []), ...G.bonus],
@@ -49,6 +51,8 @@ const TED_URL = "https://api.ted.europa.eu/v3/notices/search";
 const BUND_RSS =
   "https://www.service.bund.de/Content/Globals/Functions/RSSFeed/RSSGenerator_Ausschreibungen.xml";
 const OEV_URL = "https://oeffentlichevergabe.de/api/notice-exports";
+// Land Berlin: vergebene Aufträge (Pflichtveröffentlichung nach § 30 UVgO / § 20 VOB/A), offizielles RSS-Abo
+const BERLIN_RSS = "https://www.berlin.de/vergabeplattform/veroeffentlichungen/info-19-20/feed.rss";
 const KV_KEY = "gesehen";
 const MERKEN_TAGE = 120;
 
@@ -85,7 +89,7 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
   const quellen = (env.QUELLEN || "ted,bund,oev").split(",").map((s) => s.trim());
   const profile = (env.PROFILE || Object.keys(PROFILE).join(",")).split(",").map((s) => s.trim()).filter((p) => PROFILE[p]);
   const heute = new Date();
-  const namen = { jobs: "Jobbörse (Arbeitsagentur)", ted: "TED (EU)", bund: "service.bund.de", oev: "oeffentlichevergabe.de" };
+  const namen = { jobs: "Jobbörse (Arbeitsagentur)", ted: "TED (EU)", bund: "service.bund.de", oev: "oeffentlichevergabe.de", berlin: "Vergabeplattform Berlin" };
   const fehlertext = (e) => String(e && e.message ? e.message : e).slice(0, 200);
 
   // Quellen, die für alle Profile gleich sind, nur einmal holen
@@ -93,6 +97,7 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
   const protokollGemeinsam = [];
   const jobs = {
     bund: () => holeBund(),
+    berlin: () => holeBerlin(),
     // montags auch Freitag + Samstag nachholen (Lauf ist nur Mo–Fr)
     oev: async () => {
       const tage = heute.getUTCDay() === 1 ? 3 : 1;
@@ -133,6 +138,16 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
         tedProtokoll.push(`${namen.ted} (${R.PROFIL}): FEHLER – ${fehlertext(e)}`);
       }
     }
+    // Zweiter Weg: Firmen, die den Bau gewonnen haben (Heizungsbauer, Generalunternehmer), siehe "gewerk" in den Regeln
+    if (quellen.includes("ted") && R.GEWERK && R.GEWERK.ted) {
+      try {
+        const liste = await holeTED(heute, R, `notice-type IN (can-standard can-social) AND (${R.GEWERK.ted})`);
+        tedProtokoll.push(`${namen.ted} (${R.GEWERK.name}): ${liste.length} Bekanntmachungen geprüft`);
+        alle = alle.concat(liste);
+      } catch (e) {
+        tedProtokoll.push(`${namen.ted} (${R.GEWERK.name}): FEHLER – ${fehlertext(e)}`);
+      }
+    }
     if (quellen.includes("jobs") && R.JOB_SUCHE.length) {
       try {
         const liste = await holeJobs(R);
@@ -146,7 +161,7 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
     // Bewerten
     const arten = GEMEINSAM.arten || ["Ausschreibung", "Vorinformation", "Zuschlag", "Stellenanzeige"];
     const bewertet = alle.filter((n) => arten.includes(n.art))
-      .map((n) => bewerte(n, R)).filter((t) => t.punkte >= R.SCHWELLE_MAIL && t.kategorie)
+      .map((n) => bewerteMitGewerk(n, R)).filter((t) => t.punkte >= R.SCHWELLE_MAIL && t.kategorie)
       .filter((t) => !(t.art !== "Zuschlag" && t.frist && t.frist < tag)); // Frist schon abgelaufen
 
     // Gleiche Bekanntmachung aus mehreren Quellen zusammenfassen
@@ -170,6 +185,11 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
     // alleNeu: auch schon gemeldete zurückgeben (zum Nachladen in die Desktop-App)
     const neu = [...zusammen.values()].filter((t) => alleNeu || !schluessel(t).some((k) => gesehen[k]));
     neu.sort((a, b) => b.punkte - a.punkte);
+    // Vom Zweitweg höchstens so viele pro Lauf (die besten), damit die Liste abarbeitbar bleibt
+    if (R.GEWERK && !alleNeu) {
+      let n = 0;
+      neu.splice(0, neu.length, ...neu.filter((t) => !t.gewerk || ++n <= (R.GEWERK.maxProLauf || 15)));
+    }
     teile.push({ pid, R, neu, schluessel });
   }
 
@@ -291,6 +311,10 @@ export function bewerte(n, R) {
 
   const cpvHit = (n.cpv || []).find((c) => R.CPV.some((p) => String(c).startsWith(p)));
   if (cpvHit) { punkte += R.CPV_PUNKTE; gruende.push(`CPV ${cpvHit}`); }
+  // Quellen ohne CPV-Codes (Berlin) nicht benachteiligen: Planungsleistung im Titel zählt wie ein passender Code
+  else if (n.art === "Zuschlag" && !(n.cpv || []).length && besteGruppe && /planung|planer|ingenieur|architekt/i.test(n.titel)) {
+    punkte += R.CPV_PUNKTE; gruende.push("Planungsleistung");
+  }
 
   // CPV für Bauarbeiten/Lieferungen (z. B. 45… = Bauarbeiten) -> Abzug
   const cpvMinus = (n.cpv || []).find((c) => (R.CPV_MINUS || []).some((p) => String(c).startsWith(p)));
@@ -305,8 +329,36 @@ export function bewerte(n, R) {
   return { ...n, punkte, gruende, kategorie: besteGruppe, ids: [...(n.ids || [])] };
 }
 
-function titelSchluessel(t) {
-  return "t:" + (t.art || "") + ":" + (t.titel || "").toLowerCase().replace(/[^a-z0-9äöüß]/g, "").slice(0, 80);
+// Zweitweg: Zuschläge für die Ausführung. Der Gewinner (Heizungsbauer, Generalunternehmer) ist selbst
+// der mögliche Kunde. Die normale Bewertung wirft solche Bauaufträge raus, deshalb eigene Prüfung.
+const NRW_PLZ = /^(3[23]|4[0-8]|5[0-3]|5[7-9])\d{3}\b/;
+export function bewerteMitGewerk(n, R) {
+  const normal = bewerte(n, R);
+  if (normal.kategorie && normal.punkte >= R.SCHWELLE_MAIL) return normal;
+  const G = R.GEWERK;
+  if (!G || n.art !== "Zuschlag" || gewinnerUnpassend(n)) return normal;
+  const namen = String(n.gewinner || "").split(";").map((x) => x.trim()).filter(Boolean);
+  // Bei vielen Gewinnern (Sammelmeldung aller Gewerke) ist nicht erkennbar, wer die Heizung macht
+  if (!namen.length || namen.length > (G.maxGewinner || 2)) return normal;
+  if (n.gewinnerLand && !/DEU|deutschland|germany|\bDE\b/i.test(n.gewinnerLand)) return normal;
+  const titel = String(n.titel || "");
+  if (G.nicht.some((w) => rx(w).test(titel))) return normal;
+  const wort = G.woerter.find((w) => rx(w).test(titel)) || (G.auchBeschreibung && G.woerter.find((w) => rx(w).test(n.beschreibung || "")));
+  const cpv = (n.cpv || []).find((c) => (G.cpv || []).some((p) => String(c).startsWith(p)));
+  if (!wort && !cpv) return normal;
+  let punkte = G.punkte;
+  const gruende = [wort ? sauber(wort) : `CPV ${cpv}`];
+  if (wort && cpv) { punkte += 1; gruende.push(`CPV ${cpv}`); }
+  if (NRW_PLZ.test(n.gewinnerOrt || "")) { punkte += 2; gruende.push("Gewinner in NRW"); }
+  if (n.gewinnerTel) { punkte += 1; gruende.push("Telefon bekannt"); }
+  return { ...n, punkte, gruende, kategorie: G.name, gewerk: true, ids: [...(n.ids || [])] };
+}
+
+export function titelSchluessel(t) {
+  const klein = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9äöüß]/g, "");
+  // Titel wie „Sanitär - Heizung“ gibt es oft: dort zählt der Gewinner mit, sonst gingen neue Aufträge verloren
+  const zusatz = t.gewerk || /Berlin/.test(t.quelle || "") ? ":" + klein(t.gewinner).slice(0, 40) : "";
+  return "t:" + (t.art || "") + ":" + klein(t.titel).slice(0, 80) + zusatz;
 }
 
 // ---------------------------------------------------------------------
@@ -370,11 +422,11 @@ async function holeJobs(R) {
   return [...out.values()];
 }
 
-async function holeTED(heute, R) {
+async function holeTED(heute, R, bedingung = "") {
   const ab = new Date(heute.getTime() - R.TED_TAGE_ZURUECK * 864e5)
     .toISOString().slice(0, 10).replace(/-/g, "");
   const ft = R.TED_SUCHBEGRIFFE.map((b) => `FT ~ (${b})`).join(" OR ");
-  const query = `buyer-country IN (DEU) AND publication-date >= ${ab} AND (${ft})`;
+  const query = `buyer-country IN (DEU) AND publication-date >= ${ab} AND ${bedingung || `(${ft})`}`;
   const felderVoll = [
     "publication-number", "notice-type", "publication-date", "notice-title",
     "buyer-name", "buyer-city", "place-of-performance", "classification-cpv",
@@ -506,6 +558,50 @@ export function parseRss(xml) {
       link,
     };
   });
+}
+
+// ---------------------------------------------------------------------
+//  Quelle: Vergabeplattform Berlin, vergebene Aufträge (RSS)
+//  Auch kleine Aufträge unter der EU-Schwelle, mit Namen der beauftragten Firma.
+//  https://www.berlin.de/vergabeplattform/veroeffentlichungen/info-19-20/
+// ---------------------------------------------------------------------
+async function holeBerlin() {
+  const res = await fetch(BERLIN_RSS, { headers: { accept: "application/rss+xml, application/xml" } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const liste = parseBerlin(await res.text());
+  if (!liste.length) throw new Error("RSS ohne lesbare Einträge (Aufbau geändert?)");
+  return liste;
+}
+
+export function parseBerlin(xml) {
+  const items = String(xml).match(/<item[\s>][\s\S]*?<\/item>/g) || [];
+  return items.map((it) => {
+    const roh = (n) => {
+      const m = it.match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`));
+      return m ? entities(m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")) : "";
+    };
+    const text = roh("description").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const namen = ["Auftragsgegenstand", "Vergabestelle", "Beauftragtes Unternehmen", "Online seit"];
+    const feld = (name) => {
+      const m = text.match(new RegExp(`${name}:\\s*(.*?)\\s*(?=(?:${namen.join("|")}):|$)`));
+      return m ? m[1].trim() : "";
+    };
+    const link = roh("link").trim();
+    const seit = feld("Online seit").match(/(\d{2})\.(\d{2})\.(\d{4})/);
+    return {
+      quelle: "Vergabeplattform Berlin",
+      ids: ["berlin:" + (link.match(/info-19-20\/(.+?)\/?$/) || [, link])[1]],
+      titel: roh("title").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() || "(ohne Titel)",
+      beschreibung: feld("Auftragsgegenstand"),
+      auftraggeber: feld("Vergabestelle"),
+      ort: "Berlin",
+      nuts: [], cpv: [], frist: "",
+      art: "Zuschlag",
+      gewinner: feld("Beauftragtes Unternehmen"),
+      veroeffentlicht: seit ? `${seit[3]}-${seit[2]}-${seit[1]}` : "",
+      link,
+    };
+  }).filter((t) => t.gewinner && /^https:\/\/www\.berlin\.de\//.test(t.link));
 }
 
 function entities(s) {
@@ -763,7 +859,7 @@ function baueAbschnitt(treffer, R, farbe, heute = new Date()) {
     for (const t of sortiere(zuschlaege)) {
       h += `<tr style="border-bottom:1px solid #e2e8f0;vertical-align:top"><td>
 <a href="${esc(t.link)}" style="color:${farbe};font-weight:bold;text-decoration:none">${esc(t.titel)}</a><br>
-<span style="color:#4a5568">${esc(t.auftraggeber || "")}</span> · <span style="color:#a0aec0">${t.punkte} Punkte</span>${kiZeile(t, R)}</td>
+<span style="color:#4a5568">${esc(t.auftraggeber || "")}</span> · <span style="color:#a0aec0">${t.gewerk ? esc(t.kategorie) + " · " : ""}${esc(t.quelle)} · ${t.punkte} Punkte</span>${kiZeile(t, R)}</td>
 <td width="38%">Gewinner: <b>${esc(t.gewinner || "nicht angegeben")}</b>${GEMEINSAM.mailEntwuerfe ? entwurfKnopf(t, R) : ""}</td></tr>`;
     }
     h += `</table>`;
@@ -812,7 +908,7 @@ export function trefferFuerApp(ergebnis, tag) {
     for (const t of liste) {
       out.push({
         id: `${pid}|${t.ids[0]}`,
-        fachgebiet: pid, fachgebietName: R.PROFIL, gefunden: tag,
+        bereich: R.BEREICH, fachgebiet: pid, fachgebietName: R.PROFIL, gefunden: tag,
         titel: t.titel, auftraggeber: t.auftraggeber || "", ort: t.ort || "",
         art: t.art, kategorie: t.kategorie || "", punkte: t.punkte,
         top: t.punkte >= R.SCHWELLE_TOP, frist: t.frist || "",

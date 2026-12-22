@@ -6,6 +6,7 @@
 export default {
   id: "bim",
   name: "BIM/CAD",
+  bereich: "bim", // läuft über bimundcad.de
 
   // Stichwort-Gruppen = Kategorien in der Mail (Reihenfolge = Vorrang).
   // "punkte" gilt pro gefundenem Wort, höchstens 3 Wörter je Gruppe zählen.
@@ -78,6 +79,25 @@ export default {
   // Ab wie vielen Punkten: "Zum Prüfen" bzw. "Top-Treffer"
   schwelleMail: 5,
   schwelleTop: 8,
+
+  // Zweitweg: Generalunternehmer, die ein ganzes Gebäude planen und bauen. Dort fallen
+  // Modelle, Pläne und Bestandsunterlagen an, die sie oft an Zuarbeiter geben.
+  gewerk: {
+    name: "Generalunternehmer mit neuem Auftrag",
+    punkte: 6,
+    maxGewinner: 2,
+    maxProLauf: 10,
+    cpv: [],
+    auchBeschreibung: true,
+    woerter: ["generalunternehm", "generalübernehm", "totalunternehm", "totalübernehm", "schlüsselfertig", "planen und bauen", "design (&|and) build"],
+    nicht: [
+      "straße", "tiefbau", "kanal", "brücke", "gleis", "tunnel", "wasser", "abbruch", "wartung", "reinigung",
+      "lieferung", "photovoltaik", "pv-anlage", "spielplatz", "sportplatz", "projektsteuerung", "rohbau", "software",
+      "elektro", "leitstelle", "fassade", "dach", "glasfaser", "breitband", "kläranlage", "windenergie",
+      "\\blos \\d", "gewerk",
+    ],
+    ted: 'FT ~ ("Generalunternehmer") OR FT ~ ("Generalübernehmer") OR FT ~ ("Totalunternehmer") OR FT ~ ("schlüsselfertig") OR FT ~ ("schlüsselfertige")',
+  },
 
   // Suchbegriffe für Stellenanzeigen (Büros mit Personalbedarf)
   jobSuche: ["BIM", "Bauzeichner", "Technischer Systemplaner", "CAD Konstrukteur Bau", "Revit"],

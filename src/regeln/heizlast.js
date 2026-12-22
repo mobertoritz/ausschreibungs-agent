@@ -7,6 +7,7 @@ import { GROSSPROJEKT } from "./gemeinsam.js";
 export default {
   id: "heizlast",
   name: "Heizlast",
+  bereich: "heizlast", // läuft über heizlast-profi.de
   // Heizlast steckt bei großen Projekten meist in der TGA-/HLS-Planung.
   // Die Zuschläge (wer hat die TGA-Planung gewonnen?) sind dein Hebel.
 
@@ -77,6 +78,24 @@ export default {
   // Ab wie vielen Punkten: "Zum Prüfen" bzw. "Top-Treffer"
   schwelleMail: 5,
   schwelleTop: 9,
+
+  // Zweitweg: Heizungsbauer, die gerade einen Auftrag gewonnen haben. Sie brauchen
+  // für die Ausführung oft Heizlast und hydraulischen Abgleich und sind direkt ansprechbar.
+  gewerk: {
+    name: "Heizungsbauer mit neuem Auftrag",
+    punkte: 6,
+    maxGewinner: 2,   // bei mehr Gewinnern ist unklar, wer die Heizung baut
+    maxProLauf: 15,
+    cpv: ["45331000", "4533110", "4533111"],
+    woerter: ["heizung", "wärmepumpe", "wärmeversorgungsanlage", "\\bhlsk?\\b", "wärmeerzeug"],
+    nicht: [
+      "wartung", "instandhaltung", "reinigung", "elektro", "dach", "tiefbau", "fernwärme", "nahwärme",
+      "lüftung", "raumluft", "kälte", "sprinkler", "feuerlösch", "estrich", "trockenbau", "rohbau", "lieferung",
+      "gebäudeautomation", "msr", "rohrleitung", "kanal", "fenster", "maler", "fliesen", "tischler", "metallbau",
+      "abbruch", "gerüst", "demontage", "freianlagen", "außenanlagen", "schwimmbad", "badewasser", "contracting",
+    ],
+    ted: "classification-cpv IN (45331000 45331100 45331110)",
+  },
 
   // Suchbegriffe für Stellenanzeigen (Büros mit Personalbedarf)
   jobSuche: ["Technischer Systemplaner", "TGA Planer", "Versorgungstechnik", "Heizung Planer", "Energieberater"],

@@ -7,6 +7,7 @@ import { GROSSPROJEKT } from "./gemeinsam.js";
 export default {
   id: "entwaesserung",
   name: "Entwässerung",
+  bereich: "bim", // läuft über bimundcad.de
   // Das Entwässerungsgesuch steckt meist in TGA-, Freianlagen- oder
   // Objektplanung. Die Zuschläge sind wertvoll für Unteraufträge.
 

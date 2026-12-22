@@ -42,8 +42,9 @@ jobs:
           # Gleicher Wert auch im Cloudflare-Worker „auftragsmanager“ eintragen. Ohne: Mails bleiben ganz draußen.
           TREFFER_SCHLUESSEL: ${{ secrets.TREFFER_SCHLUESSEL }}
           MAIL_VON: "Ausschreibungs-Agent <onboarding@resend.dev>"
-          # Quellen: ted, oev (oeffentlichevergabe.de), jobs (Jobbörse), bund (nur offene Ausschreibungen)
-          QUELLEN: "ted,oev,jobs"
+          # Quellen: ted, oev (oeffentlichevergabe.de), jobs (Jobbörse), bund (nur offene Ausschreibungen),
+          # berlin (vergebene Aufträge des Landes Berlin, auch kleine)
+          QUELLEN: "ted,oev,jobs,berlin"
           # Fachgebiete: bim, heizlast, entwaesserung (alle in einer Mail;
           # MAIL_EINZELN: "ja" = eine Mail pro Fachgebiet)
           PROFILE: "bim,heizlast,entwaesserung"
