@@ -75,6 +75,7 @@ test("Heizungsbauer mit neuem Auftrag: passende Gewinner ja, unklare und fremde 
 
 test("Generalunternehmer: Gebäude ja, Straßenbau nein", () => {
   assert.equal(bewerteMitGewerk(zuschlag({ titel: "Neubau Grundschule", beschreibung: "schlüsselfertige Errichtung", cpv: ["45214200"] }), gu).kategorie, "Generalunternehmer mit neuem Auftrag");
+  assert.ok(!bewerteMitGewerk(zuschlag({ titel: "Ersatzneubau Campus / SiGeKo", beschreibung: "Generalübernehmer" }), gu).gewerk);
   assert.ok(!bewerteMitGewerk(zuschlag({ titel: "Straßenbau", beschreibung: "Generalunternehmer" }), gu).gewerk);
 });
 
