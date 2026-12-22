@@ -11,7 +11,7 @@ import { belegPdf, MARKEN, summe, euro, datumDE, cent } from "./beleg-pdf.js";
 import { mailIdMerken } from "./agent.js";
 import { postfachSenden, postfachEingerichtet, regelnLaden, signaturText } from "./anfragen.js";
 import { NutzerFehler } from "./fehler.js";
-import { firmaLaden, firmaSpeichern } from "./firma.js";
+import { firmaLaden, firmaSpeichern, FIRMA_STANDARD } from "./firma.js";
 import { heizlastFuerVorgang, heizlastZuVorgang, bezahlteHeizlastAbschliessen, heizlastArchivieren, heizlastZurueckholen } from "./verknuepfung.js";
 import { kundenAngaben } from "./kundendaten.js";
 import { linkFuer, linkOeffnungen } from "./kundenlink.js";
@@ -84,8 +84,7 @@ export const STANDARD_TEXTE = {
   rechnung_schluss: "Bitte überweisen Sie den Rechnungsbetrag bis zum {faellig} ohne Abzug unter Angabe der Rechnungsnummer {nummer} auf das unten genannte Konto.",
 };
 
-const STANDARD_ABSENDER = { name: "Moritz Eisbach", strasse: "Hasenpfad 63", ort: "42929 Wermelskirchen", tel: "01525 2190276",
-  steuernummer: "", iban: "", bic: "", bank: "" };
+const STANDARD_ABSENDER = { ...FIRMA_STANDARD, steuernummer: "", iban: "", bic: "", bank: "" };
 
 const jetzt = () => new Date().toISOString();
 const heuteISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });

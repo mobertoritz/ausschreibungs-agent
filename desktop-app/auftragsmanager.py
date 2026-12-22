@@ -61,8 +61,7 @@ BRIEF_VORLAGEN = {
                  "ein Einfamilienhaus.\n\n"
                  "Das lohnt sich für Sie, wenn Entwässerungsanträge bei Ihnen Zeit binden, die im Entwurf fehlt, oder wenn "
                  "Spitzen abgefangen werden müssen.\n\n"
-                 "Ein Beispielplan liegt bei. Wenn es passt, melden Sie sich gern per Mail an {mail} oder unter {telefon}. "
-                 "Ich schicke Ihnen dann ein Angebot für Ihr nächstes Projekt."),
+                 "Ein Beispielplan liegt bei. Haben Sie grundsätzlich Interesse an einer solchen Zuarbeit? Dann melden Sie sich gern per Mail an {mail} oder unter {telefon}."),
     },
     "Heizlast": {
         "betreff": "Raumweise Heizlast nach DIN EN 12831 als externe Zuarbeit",
@@ -74,7 +73,7 @@ BRIEF_VORLAGEN = {
                  "sie prüfen und übernehmen kann.\n\n"
                  "Gerade in den Leistungsphasen 3 und 5 entlastet das Ihr Team, ohne dass Sie jemanden einstellen müssen. "
                  "Abrechnung pro Projekt oder nach Stunden.\n\n"
-                 "Ein anonymisiertes Beispiel liegt bei. Wenn es passt, erreichen Sie mich unter {mail} oder {telefon}."),
+                 "Ein anonymisiertes Beispiel liegt bei. Haben Sie grundsätzlich Interesse an einer solchen Zuarbeit? Dann erreichen Sie mich unter {mail} oder {telefon}."),
     },
     "BIM": {
         "betreff": "Attribute, Positionsnummern und Ortskennzeichnung im BIM-Modell – als Zuarbeit",
@@ -86,7 +85,7 @@ BRIEF_VORLAGEN = {
                  "BLB-NRW-Projekt Leuchten mit Positionsnummern und Ortskennzeichnung im Modell versehen. Ich liefere "
                  "geprüfte Modelle mit Prüfprotokoll zurück.\n\n"
                  "Sie sparen damit teure Architekten- und Ingenieurstunden für Routinearbeit und halten die AIA-Termine.\n\n"
-                 "Wenn es passt, melden Sie sich unter {mail} oder {telefon}. Ich zeige Ihnen gern in 15 Minuten am "
+                 "Haben Sie grundsätzlich Interesse an einer solchen Zuarbeit? Dann melden Sie sich unter {mail} oder {telefon}. Ich zeige Ihnen gern in 15 Minuten am "
                  "Bildschirm, wie das bei Ihnen aussehen könnte."),
     },
 }
@@ -94,7 +93,7 @@ ANTWORT_MAIL = {
     "betreff": "Re: Ihre Nachricht – Zusammenarbeit",
     "text": ("Guten Tag,\n\ndanke für Ihre Rückmeldung. Damit ich Ihnen ein Angebot machen kann, schicken Sie mir bitte:\n"
              "- die Pläne (DWG, PDF oder IFC),\n- Stadt/Netzbetreiber (Entwässerung) bzw. Gebäudeart und Standort (Heizlast),\n"
-             "- Ihren Wunschtermin.\n\nSie bekommen das Angebot innerhalb von 24 Stunden.\n\nViele Grüße\n{name}\n{telefon}"),
+             "- Ihren Wunschtermin.\n\nSie bekommen das Angebot innerhalb von 24 Stunden.\n\nViele Grüße\n{name}\n{strasse}, {ort}\nTel. {telefon}"),
 }
 ANSICHTEN = ["Offene", "Alle", "Laufende Projekte", "Frist in 7 Tagen", "Wiedervorlage fällig", "Ungelesen"] + STATUS
 
@@ -1618,8 +1617,6 @@ class App(tk.Tk):
                                             "auftraggeber": t.get("auftraggeber", "")})
                 if neu:
                     self.speicher.buero_aendern(self.speicher.buero_id(name), **{
-                        "bezug": f"Sie haben den Zuschlag für „{t.get('titel', '')}“ erhalten, herzlichen Glückwunsch. "
-                                 "Bei Projekten dieser Art biete ich Unterstützung an",
                         "leistung": {"bim": "BIM", "heizlast": "Heizlast", "entwaesserung": "Entwässerung"}.get(
                             t.get("fachgebiet"), ""),
                         "quelle": f"Zuschlagsbekanntmachung {t.get('quelle', '')}".strip(),
@@ -1740,6 +1737,8 @@ class App(tk.Tk):
         a = self._absender()
         v = self._vorlagen()[leistung]
         bezug = (b.get("bezug") or "").strip()
+        if bezug.startswith("Sie haben den Zuschlag für"):  # alter Anlass-Satz: Projekt nicht mehr ansprechen
+            bezug = ""
         if bezug and not bezug.endswith((".", "!")):
             bezug += "."
         werte = {**a, "bezug": (bezug + "\n\n" if bezug else ""), "firma": b["name"], "ort": b.get("ortname", "")}

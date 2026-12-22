@@ -4,7 +4,7 @@
 //  über den vorhandenen Versandweg /api/vorgang/{id}/senden (mit zweck), oder Mo kopiert den Text.
 // =====================================================================
 import { euro, datumDE, summe } from "./beleg-pdf.js";
-import { regelnLaden, postfachEingerichtet } from "./anfragen.js";
+import { regelnLaden, signaturText, postfachEingerichtet } from "./anfragen.js";
 import { anrede, angebotFuerKunden, angebotGeaendert } from "./vorgaenge.js";
 import { NutzerFehler } from "./fehler.js";
 
@@ -77,8 +77,7 @@ export async function nachfassenListe(env, heute = heuteISO()) {
 
 async function signatur(env, marke) {
   const regeln = await regelnLaden(env, marke === "bim" ? "bim" : "heizlast");
-  const e = Object.fromEntries((await env.DB.prepare("SELECT * FROM einstellungen WHERE schluessel LIKE 'sig_%'").all()).results.map((r) => [r.schluessel, r.wert]));
-  return String(regeln.signatur || "").replace(/\{(sig_\w+)\}/g, (_, k) => e[k] || "").trim();
+  return signaturText(env, regeln);
 }
 
 // Entwurf für einen Eintrag der Liste. art: angebot | rechnung | bewertung | buchung

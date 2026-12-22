@@ -1,3 +1,4 @@
+import { ANSCHREIBEN } from "../../web-app/src/anschreiben.js";
 // =====================================================================
 //  FACHGEBIET ENTWÄSSERUNG – Stichwörter und Vorlagen.
 //  Gemeinsame Regeln (NRW, Auftraggeber, Abzüge, Absender): gemeinsam.js
@@ -104,20 +105,8 @@ export default {
   // Anfrage-Entwürfe (Knopf in der Mail). Du sendest selbst.
   // Platzhalter: {titel} {auftraggeber} {gewinner} {link} {frist}
   vorlagen: {
-    Zuschlag: {
-      betreff: "Entwässerungsgesuch / Grundstücksentwässerung für: {titel}",
-      text: `Sehr geehrte Damen und Herren,
-
-herzlichen Glückwunsch zum Zuschlag für „{titel}“ ({auftraggeber}).
-
-Ich erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.
-
-Falls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.
-
-Bekanntmachung: {link}
-
-Mit freundlichen Grüßen`,
-    },
+    // Initiativ und allgemein, ohne Glückwunsch und ohne Bezug auf das Bauvorhaben (Texte: web-app/src/anschreiben.js)
+    Zuschlag: ANSCHREIBEN.entwaesserung,
     Vorinformation: {
       betreff: "Interesse an: {titel}",
       text: `Sehr geehrte Damen und Herren,

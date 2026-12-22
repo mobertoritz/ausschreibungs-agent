@@ -39,7 +39,7 @@ Felder:
 - fachgebiet: "bim", "heizlast", "entwaesserung" oder "keins" (welches seiner Fachgebiete am besten passt)
 - note: ganze Zahl 1 bis 5 (${noten})
 - begruendung: ein kurzer deutscher Satz (höchstens 25 Wörter), warum die Note so ist
-- einstieg: ein bis zwei Sätze auf Deutsch in Sie-Form als persönlicher Einstieg für Mos Anschreiben an den Gewinner bzw. die suchende Firma. Nur Fakten aus dem Treffer verwenden, nichts erfinden, keine Anrede, keine Grußformel. Bei note 1 oder 2 leer lassen.`;
+- einstieg: ein bis zwei Sätze auf Deutsch in Sie-Form als persönlicher Einstieg für Mos Anschreiben an die suchende Firma, nur bei einer "Stellenanzeige". Bei einem "Zuschlag" immer leer lassen (Mo gratuliert nicht und spricht das Projekt nicht an). Nur Fakten aus dem Treffer verwenden, nichts erfinden, keine Anrede, keine Grußformel. Bei note 1 oder 2 leer lassen.`;
 }
 
 function nutzerText(t) {

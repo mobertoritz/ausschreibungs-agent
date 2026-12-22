@@ -1,3 +1,4 @@
+import { ANSCHREIBEN } from "../../web-app/src/anschreiben.js";
 // =====================================================================
 //  FACHGEBIET BIM/CAD – Stichwörter und Vorlagen.
 //  Gemeinsame Regeln (NRW, Auftraggeber, Abzüge, Absender): gemeinsam.js
@@ -115,20 +116,8 @@ export default {
   // Anfrage-Entwürfe (Knopf in der Mail). Du sendest selbst.
   // Platzhalter: {titel} {auftraggeber} {gewinner} {link} {frist}
   vorlagen: {
-    Zuschlag: {
-      betreff: "Unterstützung bei BIM-Datenarbeit: {titel}",
-      text: `Sehr geehrte Damen und Herren,
-
-herzlichen Glückwunsch zum Zuschlag für „{titel}“ ({auftraggeber}).
-
-Bei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).
-
-Falls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.
-
-Bekanntmachung: {link}
-
-Mit freundlichen Grüßen`,
-    },
+    // Initiativ und allgemein, ohne Glückwunsch und ohne Bezug auf das Bauvorhaben (Texte: web-app/src/anschreiben.js)
+    Zuschlag: ANSCHREIBEN.bim,
     Vorinformation: {
       betreff: "Interesse an: {titel}",
       text: `Sehr geehrte Damen und Herren,

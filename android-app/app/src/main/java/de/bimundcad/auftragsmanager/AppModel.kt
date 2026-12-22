@@ -218,8 +218,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 vorhanden[id] = Buero(
                     id = id, name = name,
                     mail = if (namen.size == 1) t.mailGewinner.ifEmpty { t.entwurf?.an ?: "" } else "",
-                    bezug = "Sie haben den Zuschlag für „${t.titel}“ erhalten, herzlichen Glückwunsch. " +
-                        "Bei Projekten dieser Art biete ich Unterstützung an",
+                    // Kein Anlass-Satz: das gewonnene Projekt ist nur Info, das Anschreiben fragt allgemein nach Interesse
                     leistung = mapOf("bim" to "BIM", "heizlast" to "Heizlast", "entwaesserung" to "Entwässerung")[t.fachgebiet] ?: "",
                     quelle = "Zuschlagsbekanntmachung ${t.quelle}".trim(),
                     quelleUrl = t.link,

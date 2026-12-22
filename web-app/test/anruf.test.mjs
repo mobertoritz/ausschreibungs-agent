@@ -26,7 +26,8 @@ function laden() {
     const findeOrt = () => null; const speichere = async () => ({ ok: true }); const toast = () => {};
     const $ = () => null; const esc = (t) => String(t ?? "");
     const leistungFuer = (b) => { const t = String(b.leistung || "").toLowerCase(); return t.includes("entw") ? "Entwässerung" : t.includes("heiz") ? "Heizlast" : t.includes("bim") ? "BIM" : null; };
-  ` + fs.readFileSync(new URL("../public/shk.js", import.meta.url), "utf8")
+  ` + fs.readFileSync(new URL("../public/app.js", import.meta.url), "utf8").match(/function mailGruss[\s\S]*?\n\}\n/)[0]
+    + fs.readFileSync(new URL("../public/shk.js", import.meta.url), "utf8")
     + fs.readFileSync(new URL("../public/akquise.js", import.meta.url), "utf8")
     + fs.readFileSync(new URL("../public/anruf.js", import.meta.url), "utf8") + `
     globalThis.T = { bAnrufErgebnis, bAnrufQueue, bAnrufMail, bVersuche, bNochmal, akqAktivitaeten, akqPlan, S };`, ctx);

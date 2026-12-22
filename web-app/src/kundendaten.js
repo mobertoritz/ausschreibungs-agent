@@ -6,9 +6,15 @@
 //  Die KI-Prüfung (Llama) ergänzt das, überschreibt es aber nicht.
 // =====================================================================
 
+import { FIRMA_STANDARD } from "./firma.js";
+
+// Unsere Anschrift steht unter jeder Mail. Zitiert ein Kunde sie ohne „>“, darf sie nicht als seine gelten.
+const EIGENE = new RegExp(FIRMA_STANDARD.strasse.replace(/\s+/g, "\\s+") + "[\\s,·]*" + FIRMA_STANDARD.ort.replace(/\s+/g, "\\s+"), "gi");
+export const ohneEigeneAnschrift = (t) => String(t || "").replace(EIGENE, "");
+
 // Zitierte frühere Mails und Signaturen abschneiden, damit nicht unsere eigene Anschrift gefunden wird
 export function eigenerText(text) {
-  return String(text || "").replace(/\r\n/g, "\n")
+  return ohneEigeneAnschrift(text).replace(/\r\n/g, "\n")
     .split(/\n\s*(?:Am .{5,120}schrieb.{0,80}:|-{2,}\s*(?:Original|Ursprüngliche)|Von:\s.+\n(?:Gesendet|Datum):|On .{5,120}wrote:)/)[0]
     .split("\n").filter((z) => !/^\s*>/.test(z)).join("\n");
 }

@@ -359,6 +359,7 @@ fun BueroDetail(m: AppModel, id: String, onAuftrag: (String) -> Unit, onWeg: () 
 private fun antwortMail(m: AppModel, b: Buero, c: android.content.Context) {
     val a = m.absender()
     var text = K.ANTWORT_TEXT.replace("{name}", a.name).replace("{telefon}", a.telefon)
+        .replace("{strasse}", a.strasse).replace("{ort}", a.ort)
     if (b.ansprechpartner.isNotEmpty()) text = text.replaceFirst("Guten Tag,", "Guten Tag ${b.ansprechpartner},")
     mailEntwurf(c, b.mail, K.ANTWORT_BETREFF, text)
 }

@@ -10,7 +10,8 @@
 import { istWerbung } from "./anliegen.js";
 import { Imap, smtpSenden, baueMail } from "./post.js";
 import { zerlegeMail, textStueck } from "./mime.js";
-import { formularFelder } from "./kundendaten.js";
+import { formularFelder, ohneEigeneAnschrift } from "./kundendaten.js";
+import { sigWerte } from "./firma.js";
 import { ruecklaeufer, mailZuordnung } from "./zuordnung.js";
 import { agentAktiv, anhaengeVormerken, linksVormerken, agentNachEingang, mailIdMerken, anhaengeLaden, anfrageDateien, anfrageDateienLoeschen } from "./agent.js";
 
@@ -62,7 +63,7 @@ export const STANDARD_REGELN = {
     "Fehlen einzelne Angaben, helfe ich trotzdem weiter und treffe begründete Annahmen.",
   ],
   ton: "Ich-Form (ein Planer), Kunde in Sie-Form, freundlich, sachlich, kurz (höchstens 150 Wörter). Nur Preise und Fristen aus den Hinweisen nennen, nichts versprechen, nichts erfinden. Keine Heizlast-Werte schätzen oder nennen.",
-  signatur: "Viele Grüße\n{sig_name}\nheizlast-profi.de · Tel. {sig_tel}",
+  signatur: "Viele Grüße\n{sig_name}\n{sig_strasse}, {sig_ort}\nTel. {sig_tel}\nheizlast-profi.de",
   ki_max_tag: 15,
 };
 
@@ -118,7 +119,7 @@ export const STANDARD_REGELN_BIM = {
     "Unterlagen gern als Antwort auf diese Mail oder als Download-Link.",
   ],
   ton: "Ich-Form (ein Planer), Kunde in Sie-Form. Fachmann zu Fachmann: knapp, sachlich, ohne Floskeln, keine Fachbegriffe erklären (höchstens 150 Wörter). Nur Preise und Fristen aus den Fakten nennen, nichts versprechen, nichts erfinden. Nie als BIM-Manager oder Gesamtkoordinator anbieten.",
-  signatur: "Viele Grüße\n{sig_name}\nBIM und CAD · bimundcad.de · Tel. {sig_tel}",
+  signatur: "Viele Grüße\n{sig_name}\n{sig_strasse}, {sig_ort}\nTel. {sig_tel}\nBIM und CAD · bimundcad.de",
   ki_max_tag: 15,
 };
 
@@ -135,6 +136,8 @@ const ALTE_SIGNATUREN = [
   "Viele Grüße\nMoritz Eisbach\nheizlast-profi.de · Tel. 01525 2190276",
   "Viele Grüße\nMoritz Eisbach\nBIM und CAD · bimundcad.de · Tel. 01525 2190276",
   "Viele Grüße\n{sig_name}\nheizlast-profi.de",
+  "Viele Grüße\n{sig_name}\nheizlast-profi.de · Tel. {sig_tel}",
+  "Viele Grüße\n{sig_name}\nBIM und CAD · bimundcad.de · Tel. {sig_tel}",
 ];
 export async function regelnLaden(env, k = "heizlast") {
   const r = await env.DB.prepare("SELECT wert FROM einstellungen WHERE schluessel=?").bind(pf(k).regeln).first();
@@ -434,7 +437,7 @@ async function kiZaehler(env, max) {
 
 export async function signaturText(env, regeln) {
   // Platzhalter {sig_name}, {sig_tel} … kommen aus „Firma und Absender“ (Einstellungen); leere Zeilen fallen weg
-  const e = Object.fromEntries((await env.DB.prepare("SELECT * FROM einstellungen WHERE schluessel LIKE 'sig_%'").all()).results.map((r) => [r.schluessel, r.wert]));
+  const e = await sigWerte(env);
   return String(regeln.signatur || "").replace(/\{(sig_\w+)\}/g, (_, k) => e[k] || "")
     .split("\n").map((z) => z.replace(/\s*·\s*Tel\.\s*$/, "").replace(/\s+$/, "")).filter((z, i, a) => z || (i > 0 && a[i - 1])).join("\n").replace(/\n{2,}$/, "").trim();
 }
@@ -568,7 +571,7 @@ export function flaecheFinden(text) {
 
 // Was die KI übersieht, aus dem Text holen (Fläche, Baujahr, PLZ)
 export function angabenErgaenzen(g, text) {
-  const t = String(text || "");
+  const t = ohneEigeneAnschrift(text);
   const zahl = (v) => Number(String(v ?? "").replace(/\.(?=\d{3}(?:\D|$))/g, "").replace(",", ".")) || 0;
   g.flaeche_m2 = zahl(g.flaeche_m2) || flaecheFinden(t) || g.flaeche_m2;
   g.baujahr = zahl(g.baujahr) || baujahrFinden(t) || g.baujahr;
@@ -666,7 +669,7 @@ export async function anfrageSenden(env, verbinde, id, body) {
   const k = pfSchluessel(a.postfach);
   const p = postfach(env, k);
   if (!p.benutzer || !p.passwort) throw new Error(`Postfach ${pf(k).name} nicht eingerichtet.`);
-  const vonName = (await einst(env, pf(k).einst + "absender_name")) || (await einst(env, "sig_name")) || "";
+  const vonName = (await einst(env, pf(k).einst + "absender_name")) || (await sigWerte(env)).sig_name;
   const referenzen = [String(a.bezug || "").split(" ").slice(-8).join(" "), a.message_id].filter(Boolean).join(" ");
   const { id: neueId, nachricht } = baueMail({ vonName, von: p.benutzer, an, betreff, text, antwortAuf: a.message_id || "", referenzen });
   await smtpSenden(verbinde, { host: p.smtp, benutzer: p.benutzer, passwort: p.passwort }, { von: p.benutzer, an, nachricht });
