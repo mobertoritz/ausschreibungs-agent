@@ -83,6 +83,7 @@ export default {
   // für die Ausführung oft Heizlast und hydraulischen Abgleich und sind direkt ansprechbar.
   gewerk: {
     name: "Heizungsbauer mit neuem Auftrag",
+    nameBuero: "TGA-Planungsbüro mit neuem Auftrag", // wenn der Titel nach Planung klingt
     punkte: 6,
     maxGewinner: 2,   // bei mehr Gewinnern ist unklar, wer die Heizung baut
     maxProLauf: 15,

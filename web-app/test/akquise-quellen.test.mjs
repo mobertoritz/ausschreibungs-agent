@@ -67,6 +67,7 @@ test("Heizungsbauer mit neuem Auftrag: passende Gewinner ja, unklare und fremde 
   const g = bewerteMitGewerk(zuschlag({ gewinnerOrt: "42929 Wermelskirchen" }), heiz);
   assert.equal(g.kategorie, "Heizungsbauer mit neuem Auftrag");
   assert.ok(g.gruende.includes("Gewinner in NRW"));
+  assert.equal(bewerteMitGewerk(zuschlag({ titel: "Fachplanung HLS LPH 1-9" }), heiz).kategorie, "TGA-Planungsbüro mit neuem Auftrag");
   const nein = [{ gewinner: "" }, { gewinner: "A; B; C" }, { titel: "Dachdeckerarbeiten" }, { titel: "Wartung Heizung" },
     { gewinnerLand: "AUT" }, { gewinner: "Stadtwerke Köln" }, { art: "Ausschreibung" }];
   for (const x of nein) assert.ok(!bewerteMitGewerk(zuschlag(x), heiz).gewerk, JSON.stringify(x));

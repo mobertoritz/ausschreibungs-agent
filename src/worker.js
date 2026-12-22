@@ -89,6 +89,8 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
   const quellen = (env.QUELLEN || "ted,bund,oev").split(",").map((s) => s.trim());
   const profile = (env.PROFILE || Object.keys(PROFILE).join(",")).split(",").map((s) => s.trim()).filter((p) => PROFILE[p]);
   const heute = new Date();
+  // Weiter zurück suchen (Knopf „Run workflow“, Feld tage), z. B. einmalig nach neuen Quellen; leer = normal
+  const tageExtra = Math.min(60, Math.max(0, parseInt(env.TAGE, 10) || 0));
   const namen = { jobs: "Jobbörse (Arbeitsagentur)", ted: "TED (EU)", bund: "service.bund.de", oev: "oeffentlichevergabe.de", berlin: "Vergabeplattform Berlin" };
   const fehlertext = (e) => String(e && e.message ? e.message : e).slice(0, 200);
 
@@ -100,7 +102,7 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
     berlin: () => holeBerlin(),
     // montags auch Freitag + Samstag nachholen (Lauf ist nur Mo–Fr)
     oev: async () => {
-      const tage = heute.getUTCDay() === 1 ? 3 : 1;
+      const tage = Math.min(14, tageExtra) || (heute.getUTCDay() === 1 ? 3 : 1);
       let l = [];
       for (let i = 1; i <= tage; i++) l = l.concat(await holeOEV(tagDavor(heute, i)));
       return l;
@@ -127,7 +129,7 @@ export async function lauf(env, { senden, speichern, alleNeu = false }) {
   const teile = []; // je Fachgebiet: { pid, R, neu, schluessel }
 
   for (const pid of profile) {
-    const R = PROFILE[pid];
+    const R = tageExtra ? { ...PROFILE[pid], TED_TAGE_ZURUECK: tageExtra } : PROFILE[pid];
     let alle = [...gemeinsam];
     if (quellen.includes("ted")) {
       try {
@@ -351,7 +353,7 @@ export function bewerteMitGewerk(n, R) {
   if (wort && cpv) { punkte += 1; gruende.push(`CPV ${cpv}`); }
   if (NRW_PLZ.test(n.gewinnerOrt || "")) { punkte += 2; gruende.push("Gewinner in NRW"); }
   if (n.gewinnerTel) { punkte += 1; gruende.push("Telefon bekannt"); }
-  return { ...n, punkte, gruende, kategorie: G.name, gewerk: true, ids: [...(n.ids || [])] };
+  return { ...n, punkte, gruende, kategorie: G.nameBuero && /planung|planer|ingenieur|hoai|\blph\b|leistungsphase/i.test(titel) ? G.nameBuero : G.name, gewerk: true, ids: [...(n.ids || [])] };
 }
 
 export function titelSchluessel(t) {
