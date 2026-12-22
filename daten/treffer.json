@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-22T04:15:13.929Z",
+ "stand": "2026-12-22T05:37:13.474Z",
  "treffer": [
   {
    "id": "entwaesserung|ted:844343-2026",
@@ -597,6 +597,79 @@
     "an": "",
     "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: ABS 38 Nacherkundungsleistungen Entwässerungsplanung, PA03 Abschnitt Ost",
     "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „ABS 38 Nacherkundungsleistungen Entwässerungsplanung, PA03 Abschnitt Ost“ (DB InfraGO AG – Geschäftsbereich Fahrweg (Bukr 16)).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/823354-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:889993-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Fachplanung HLS",
+   "auftraggeber": "Medizinisches Zentrum für Gesundheit Bad Lippspringe GmbH",
+   "ort": "Bad Lippspringe",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 11,
+   "top": true,
+   "frist": "",
+   "gewinner": "Potthoff GmbH",
+   "gewinnerOrt": "Erkrath",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/889993-2026",
+   "gruende": [
+    "hls",
+    "wärmeversorgung",
+    "energetische sanierung",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71240000"
+   ],
+   "beschreibung": "Das Medizinische Zentrum für Gesundheit Bad Lippspringe GmbH (MZG Westfalen) plant die energetische Sanierung sowie weitere bauliche Maßnahmen der Einrichtung Martinusquelle mit Thermalschwimmbad und Sporthalle. Wesentliche Teile des Vorhabens zur energetischen Sanierung befinden sich bereits im Zuge von geförderten Maßnahmen (EFRE) in der Planung. Weitere Baumaßnahmen sollen nun folgen. Dies betrifft Umbauten in verschiedenen Bauteilen (z.B. Umbau Therapiebereiche, Büros, Sanierung Dachflächen) sowie die Umgestaltung des Haupteinganges. Die Einrichtung Martinusquelle wird während der gesamten Umbauphase voll in Betrieb sein, und alle Patienten werden weiterhin vor Ort sein. Die Sanierung erfolgt abschnittsweise. Die Gebäudeteile, die von der Sanierung betroffen sind, werden im Rahmen der Projektrealisierung leer gezogen und können dann in einem Zug saniert werden. Gegenstand der hier angefragten Leistungen sind Planungsleistungen für Heizung, Lüftung, Sanitär (Grundleistungen der HOAI, Leistungsphasen 1-8, §53 ff. HOAI i.V.m. Anlage 15): - Abwasser-, Wasser- und Gasanlagen, - Wärmeversorgungsanlagen, - Lufttechnische Anlagen, - Gebäudeautomation. Teile der Maßnahmen befinden sich bereits in unterschiedlichen Planungsphasen. Daher sind nicht alle Leistungsphasen Bestandteil der angefragten Leistungen. Folgende Leistungsphasen sind Gegenstand des zu vergebenden Auftrages: - Umbau/Neubau Haupteingang: Leistungsphasen 1 bis 8, - Weitere Umbaubereiche: Leistungsphasen 4 bis 8. Di",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Fachplanung HLS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Fachplanung HLS“ (Medizinisches Zentrum für Gesundheit Bad Lippspringe GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/889993-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:891517-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Neubau einer Mensa im Schulpark Senden - Technische Gebäudeausrüstung: Fachplanung Küche",
+   "auftraggeber": "Gemeinde Senden",
+   "ort": "Senden",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 11,
+   "top": true,
+   "frist": "",
+   "gewinner": "Reisner und Frank GmbH Ingenieure und Unternehmensberater",
+   "gewinnerOrt": "Gräfeling",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/891517-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "technischen gebäudeausrüstung",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71000000",
+    "71240000",
+    "71000000"
+   ],
+   "beschreibung": "Die Gemeinde Senden beabsichtigt den Neubau einer Mensa auf dem Schulcampus Senden. Insgesamt werden vier Schulen unterschiedlicher Typen von der geplanten Mensa versorgt. Das Architekturbüro Herrmann & Bosch aus Stuttgart hat sich in einem hochbaulichen Realisierungswettbewerb mit seinem Entwurf, der von einer durchgängigen Holzbauweise gekennzeichnet ist, durchgesetzt. Eine Besonderheit stellt hierbei die auf Schraubfundamenten gegründete Holzkonstruktion dar, die die Bodenplatte des Gebäudes bildet. Der klare, gut ablesbare Entwurf mit seinen längs gerichteten Raumproportionen auf einem durchgängigen Gebäuderaster, bettet sich eingeschossig mit einem zurückversetztem Technikgeschoss auf dem Flachdach, in die Parklandschaft des Schulcampus Senden ein. Im Inneren wird der Besucher in einem Foyer empfangen und von hieraus öffnet sich nach Süden der längs gerichtete Speiseraum hinter einer Glasfassade mit vorgelagertem Dachüberstand. Nördlich erstreckt sich die Großküche und weitere Nutzflächen über eine gesamte Länge von ca. 56 m. Der Betrieb der Mensa ist für ca. 600 Essen täglich in einem 3-Schicht-Betrieb ausgelegt. Zu den Nutzergruppen gehören Kinder der Grundschule bis zur gymnasialen Oberstufe. Es wird aktuell von der Zubereitungsart „cook & freeze“ ausgegangen. Es sollen nun die Fachplanungsleistungen der technischen Gebäudeausrüstung \"Küchenplanung\" in einem Verhandlungsverfahren mit Teilnahmewettbewerb vergeben werden. Die Vergabe erfolgt in folgenden Stufen: Stufe 1",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau einer Mensa im Schulpark Senden - Technische Gebäudeausrüstung: Fachplanung Küche",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau einer Mensa im Schulpark Senden - Technische Gebäudeausrüstung: Fachplanung Küche“ (Gemeinde Senden).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/891517-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
    }
   },
   {
@@ -3975,6 +4048,44 @@
    "entwurf": null
   },
   {
+   "id": "heizlast|ted:893272-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "TGA-Planung - Sanierung der Eissporthalle Rostock",
+   "auftraggeber": "Eigenbetrieb Kommunale Objektbewirtschaftung und -entwicklung der Hanse- und Universitätsstadt Rostock",
+   "ort": "Rostock",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/893272-2026",
+   "gruende": [
+    "tga-planung",
+    "gebäudetechnik",
+    "Großprojekt (sporthalle)",
+    "minus: Gewinner nicht genannt",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71221000",
+    "71321000",
+    "71321000",
+    "71200000"
+   ],
+   "beschreibung": "Die Hanse- und Universitätsstadt Rostock plant die Eishalle in der Schillingallee 51 in Rostock grundhaft zu sanieren, sowie die Schaffung einer Interimslösung zur Überbrückung der Schließzeit während der Sanierung der Eissporthalle. Die Eissporthalle wurde in den Jahren 1970/1971 gebaut und im September 1971 eröffnet. Die statische Konstruktion des Gebäudes besteht aus einem außenliegenden Stahlrahmen mit untergehängter Deckenkonstruktion und separat gegründeten Außenwänden. Sie ist für 1.500 Zuschauer zugelassen und unterliegt der Versammlungsstättenverordnung des Landes Mecklenburg-Vorpommern. Damit gelten vor allem im Hinblick auf den Brandschutz und die Evakuierungsmöglichkeiten der Besucher besonders strenge Vorschriften. Die Eissporthalle wurde ergänzt durch ein Wirtschafts- und Funktionsgebäude, das neben Umkleide- und Sozialräumen, Räumen für Personal und Vereinsbüros, die Zentrale der Gebäudetechnik beherbergt. Beide Gebäudeteile sind durch einen Verbindungstrakt erschlossen. Die Gebäude weisen unterschiedliche Erhaltungszustände aus.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: TGA-Planung - Sanierung der Eissporthalle Rostock",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „TGA-Planung - Sanierung der Eissporthalle Rostock“ (Eigenbetrieb Kommunale Objektbewirtschaftung und -entwicklung der Hanse- und Universitätsstadt Rostock).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/893272-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
    "id": "bim|oev:6be9685b-eba0-4f4d-adb7-99dc5e73f999",
    "bereich": "bim",
    "fachgebiet": "bim",
@@ -5779,6 +5890,257 @@
    }
   },
   {
+   "id": "heizlast|berlin:aut/655068",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Sanitär - Heizung",
+   "auftraggeber": "Land Berlin, vertr. durch das Bezirksamt Treptow-Köpenick von Berlin, SE Facility Management",
+   "ort": "Berlin",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Der Sanitär Bär GmbH",
+   "quelle": "Vergabeplattform Berlin",
+   "link": "https://www.berlin.de/vergabeplattform/veroeffentlichungen/info-19-20/aut/655068",
+   "gruende": [
+    "heizung"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanitär - Heizung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanitär - Heizung“ (Land Berlin, vertr. durch das Bezirksamt Treptow-Köpenick von Berlin, SE Facility Management).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://www.berlin.de/vergabeplattform/veroeffentlichungen/info-19-20/aut/655068\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:885410-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Fachplanung Technische Ausrüstung HLS LPH 1-9 gem. Par 53 HOAI",
+   "auftraggeber": "Landkreis Freising",
+   "ort": "Freising",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planungsbüro mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "IB SCHOLZ GmbH & Co.KG",
+   "gewinnerOrt": "Regensburg",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/885410-2026",
+   "gruende": [
+    "hlsk?"
+   ],
+   "cpv": [
+    "71320000",
+    "71315000",
+    "71300000",
+    "71000000",
+    "71320000",
+    "71315000",
+    "71300000",
+    "71000000"
+   ],
+   "beschreibung": "Neubau eines Erweiterungsbaus mit integrierter Dreifachturnhalle für das Josef-Hofmiller-Gymnasium einschließlich Abbruch bestehender Gebäude auf dem Schulgelände - FP TA HLS LPH 1 - 9",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Fachplanung Technische Ausrüstung HLS LPH 1-9 gem. Par 53 HOAI",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Fachplanung Technische Ausrüstung HLS LPH 1-9 gem. Par 53 HOAI“ (Landkreis Freising).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/885410-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:888600-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS",
+   "auftraggeber": "Verbandsgemeinde Edenkoben",
+   "ort": "Edenkoben",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planungsbüro mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Putschli",
+   "gewinnerOrt": "Edenkoben",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/888600-2026",
+   "gruende": [
+    "hlsk?"
+   ],
+   "cpv": [
+    "71300000",
+    "71321200",
+    "71248000",
+    "71520000",
+    "71300000",
+    "71321200",
+    "71248000",
+    "71520000"
+   ],
+   "beschreibung": "Das bestehende Feuerwehrgerätehaus sowie das angrenzende Service Center in Edenkoben sollen erweitert, technisch modernisiert und an die heutigen funktionalen Anforderungen angepasst werden. Ziel der Maßnahme ist die langfristige Sicherstellung eines leistungsfähigen, wirtschaftlichen und zukunftsfähigen Betriebs beider Einrichtungen unter Berücksichtigung aktueller Anforderungen an Arbeitsschutz, Hygiene, Energieeffizienz, Nachhaltigkeit und die Belange des Feuerwehrwesens. Bei dem Projekt handelt es sich um ein Gebäudeensemble bestehend aus Feuerwehrgerätehaus und Service Center. Das Feuerwehrgerätehaus soll umfassend saniert, energetisch ertüchtigt und funktional erweitert werden. Das Service Center wird durch einen Anbau ergänzt und an die zukünftigen betrieblichen Anforderungen angepasst. Die hierfür erforderlichen Anpassungen der technischen Infrastruktur sind zu berücksichtigen. Die konkreten Nutzungsanforderungen ergeben sich aus Projektbeschreibung, Nutzungsübersicht und Raumbuch, die Bestandteil der Vergabeunterlagen sind. Der Projektbeschreibung ist auch eine Aufschlüsselung der Kostengruppe 400 auf die 2. Ebene zu entnehmen. Die Bauausführung erfolgt abschnittsweise bei laufendem Betrieb. Die Baufertigstellung ist zum 31.12.2028 angestrebt. Die anrechenbaren Kosten (netto) werden nach derzeitiger Schätzung betragen: für die Sanierung: KG 300 Bauwerk - Baukonstruktion: 635.493,00 EUR, KG 400 Bauwerk - Technische Anlagen: 335.124,00 EUR, KG 500 Außenanlagen und Frei",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Verbandsgemeinde Edenkoben - Sanierung und Erweiterung Feuerwehrgerätehaus Edenkoben - Los 2: Fachplanungsleistungen Technische Ausrüstung HLS“ (Verbandsgemeinde Edenkoben).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/888600-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:888783-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Neubau Sporthalle und Hort in Markt Glonn - Fachplanung Technische Ausrüstung HLS der Leistungsphasen 1 - 9",
+   "auftraggeber": "Markt Glonn",
+   "ort": "Glonn",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planungsbüro mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Stefan Kinze GmbH",
+   "gewinnerOrt": "Grafing",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/888783-2026",
+   "gruende": [
+    "hlsk?"
+   ],
+   "cpv": [
+    "71315000",
+    "71000000",
+    "71300000",
+    "71315000",
+    "71000000",
+    "71300000"
+   ],
+   "beschreibung": "Neubau Sporthalle und Hort in Markt Glonn - Fachplanung Technische Ausrüstung HLS der Leistungsphasen 1 - 9 -- Die Gemeinde plant die Errichtung einer Zweifachturnhalle mit integrierter Kinderbetreuung auf dem südlichen Teil des bestehenden Sportgeländes an der Geschwister Scholl-Straße. Grundlage hierfür ist ein Gemeinderatsbeschluss aus dem Februar 2025, wonach die generelle Machbarkeit des Vorhabens untersucht wurde. Im Rahmen einer Machbarkeitsuntersuchung wurde unter Berücksichtigung grundsätzlicher brandschutztechnischer und statischer Anforderungen ein Konzept mit Visualisierungen erstellt und dem Gemeinderat vorgestellt. Vorgesehen ist eine Kombination aus schulischer und sportlicher Nutzung sowie einer Kinderbetreuung innerhalb eines gemeinsamen Gebäudes. Die sportliche Nutzung soll im Erd- und Obergeschoss angeordnet werden, während die Räume der Kinderbetreuung im Dachgeschoss vorgesehen sind. Die Erschließung der Sporthalle ist über die Geschwister-Scholl-Straße vorgesehen. Die Kinderbetreuung soll unmittelbar vom Schulgelände aus erreichbar sein, ohne Querung öffentlicher Verkehrsflächen. Die Abholung der Kinder ist ebenfalls über die Geschwister-Scholl-Straße geplant. Der barrierefreie Zugang sowie die Anlieferung sollen über die Wiesmühlstraße erfolgen. Geplant ist eine überwiegend massive Holzbauweise mit großzügigen Verglasungsflächen. Das Projekt weist erhöhte technische und planerische Anforderungen auf. Das Grundstück befindet sich innerhalb eines festgese",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau Sporthalle und Hort in Markt Glonn - Fachplanung Technische Ausrüstung HLS der Leistungsphasen 1 - 9",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Sporthalle und Hort in Markt Glonn - Fachplanung Technische Ausrüstung HLS der Leistungsphasen 1 - 9“ (Markt Glonn).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/888783-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:891124-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Rahmenvereinbarung für Ingenieurleistungen bei der Technischen Ausrüstung (TGA-HLS) für das Klinikum Landkreis Erding",
+   "auftraggeber": "Landkreis Erding",
+   "ort": "Erding",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Christl GmbH",
+   "gewinnerOrt": "Cham",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/891124-2026",
+   "gruende": [
+    "hls",
+    "anlagengruppen 1"
+   ],
+   "cpv": [
+    "71300000",
+    "71300000"
+   ],
+   "beschreibung": "Rahmenvereinbarung für Ingenieurleistungen bei der Technischen Ausrüstung (TGA-HLS) für das Klinikum Landkreis Erding. Gegenstand der Einzelverträge können sein: Ingenieurleistungen bei der Technischen Ausrüstung nach den §§ 53 ff. HOAI (Anlagengruppen 1, 2, 3, 7 (ohne medizin- und labortechnische Anlagen) und 8; Grundleistungen und Besondere Leistungen) für einzelne Bauabschnitte/Maßnahmenpakete sowie bei Bedarf übergeordnete Planungs- und Beratungsleistungen. Maximal werden auf der der Grundlage der Rahmenvereinbarung 10 Einzelverträge vergeben.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Rahmenvereinbarung für Ingenieurleistungen bei der Technischen Ausrüstung (TGA-HLS) für das Klinikum Landkreis Erding",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Rahmenvereinbarung für Ingenieurleistungen bei der Technischen Ausrüstung (TGA-HLS) für das Klinikum Landkreis Erding“ (Landkreis Erding).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/891124-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:892382-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Rahmenvereinbarungen für IT/TK Planungsleistungen",
+   "auftraggeber": "Flughafen Berlin Brandenburg GmbH",
+   "ort": "Berlin",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "b.i.g. bechtold ingenieurgesellschaft mbh; WG SYSTEMS",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/892382-2026",
+   "gruende": [
+    "technischen gebäudeausrüstung",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71000000",
+    "71240000",
+    "71300000",
+    "71320000",
+    "71311240",
+    "71000000",
+    "71240000",
+    "71300000",
+    "71320000",
+    "71311240"
+   ],
+   "beschreibung": "Im Rahmen der Errichtung, der Inbetriebnahme, dem Betrieb, dem Umbau und der Außerbetriebnahme von Technischen Systeme und Anlagen am Flughafen Berlin Brandenburg (BER) benötigt der Auftraggeber (AG) Architekten- und Ingenieursleistungen zur Vorbereitung und Realisierung der baulichen und technischen Maßnahme. Im Rahmen des Masterplans BER 2040 hat der AG übergeordnete Prämissen und Leitplanken für die infrastrukturelle Entwicklung des BER bis 2040 definiert und detaillierte Teilmasterpläne erarbeitet, aus denen konkrete Projekte und Maßnahmen für die Mediale Infrastruktur, den Neubau von Objekten, den Umbau und dem Betrieb von Objekten und damit auch für die in diesem Zusammenhang stehenden Technische Systeme und Anlagen in den Objekten und in Außenanlagen abgeleitet werden können. Zu den jeweiligen Bauvorhaben, Projekten und Maßnahmen werden Projektziele vom AG definiert und fachbezogene Aufgabenstellungen abgeleitet, aus den sich die notwendigen Planungs- und Ingenieurleistungen in den Kostengruppen der DIN 276 2018-12: 450 Kommunikations-, sicherheits- und informationstechnischen Anlagen in Gebäuden sowie 557 Kommunikations-, sicherheits- und informationstechnischen Anlagen in Außenanlagen bzw. der Technischen Gebäudeausrüstung Anlagengruppe 5 Fernmelde- und informationstechnische Anlagen der Honorarordnung für Architekten und Ingenieure in Inhalt und Umfang ableiten. Der AN wird mit der Erbringung dieser Architekten- und Ingenieursleistungen beauftragt. Der AN hat zur Er",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Rahmenvereinbarungen für IT/TK Planungsleistungen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Rahmenvereinbarungen für IT/TK Planungsleistungen“ (Flughafen Berlin Brandenburg GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/892382-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:893646-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Kardinal-von-Galen-Schule: Heizungsarbeiten - vergebener Auftrag",
+   "auftraggeber": "Stadt Emsdetten",
+   "ort": "Emsdetten",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Bolte KG",
+   "gewinnerOrt": "Rheine",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/893646-2026",
+   "gruende": [
+    "heizung"
+   ],
+   "cpv": [
+    "45315000",
+    "45315000"
+   ],
+   "beschreibung": "Die Stadt Emsdetten beabsichtigt am Padkamp 20 in 48282 Emsdetten die Sanierung und Erweiterung der Kardinal-von-Galen-Grundschule sowie die Errichtung einer Zweifeldsporthalle. Das bestehende Gebäude der umzubauenden Schule wird im Rahmen der Baumaßnahme in Teilbereichen vollständig abgebrochen. Die restlichen Flächen werden im Anschluss saniert und erweitert. Die Gesamtfläche teilt sich im Wesentlichen auf in: - Bauteil Sanierung Schule (3.910 m³ BRI) - Bauteil Erweiterung Schule (12.044 m³ BRI) - Bauteil Erweiterung Sporthalle (14.827 m³ BRI).",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Kardinal-von-Galen-Schule: Heizungsarbeiten - vergebener Auftrag",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Kardinal-von-Galen-Schule: Heizungsarbeiten - vergebener Auftrag“ (Stadt Emsdetten).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/893646-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
    "id": "bim|oev:52e13157-92ac-493a-b4c1-899676330efc",
    "bereich": "bim",
    "fachgebiet": "bim",
@@ -6562,6 +6924,74 @@
    "cpv": [],
    "beschreibung": "",
    "entwurf": null
+  },
+  {
+   "id": "heizlast|ted:889958-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Sanierung und Erweiterung Grundschule + Sporthalle Waffenbrunn – Leistungen der Tragwerksplanung gemäß §§ 49 ff. HOAI // Lph. 1-6",
+   "auftraggeber": "Gemeinde Waffenbrunn",
+   "ort": "Waffenbrunn",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "ALTMANN Ingenieurbüro GmbH & Co. KG",
+   "gewinnerOrt": "Cham",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/889958-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "Großprojekt (sporthalle)"
+   ],
+   "cpv": [
+    "71327000",
+    "71327000"
+   ],
+   "beschreibung": "Die Gemeinde Waffenbrunn hat beschlossen, die Grundschule am Standort Waffenbrunn umfassend zu sanieren und zukunftsfähig weiterzuentwickeln. Darüber hinaus soll die Schule für die Anforderungen des Ganztagesbetreuungsanspruchs ertüchtigt und bedarfsgerecht erweitert werden. Ergänzend hierzu ist die Sanierung der bestehenden Sporthalle vorgesehen. Die erforderlichen Sanierungs- und Erweiterungsmaßnahmen sind unter laufendem Schulbetrieb durchzuführen. Hierfür sind geeignete Bauabschnitte sowie gegebenenfalls Interims- und Auslagerungskonzepte vorzusehen. Das Schulgebäude mit Verwaltungsflügel in Waffenbrunn wurde 1950 errichtet und 1980 um einen Eingangsbereich erweitert. Im Jahr 2010 erfolgte die Generalsanierung des Schulgebäudes, ausgenommen des Verwaltungsflügels. Die benachbarte Sporthalle wurde 1980 errichtet und ist Bestandteil der hier auftragsgegenständlichen Leistungen. Das Schulgebäude einschließlich Verwaltungsflügel wurde in Massivbauweise errichtet. Die Fassade sowie das Dach sind ungenügend bzw. gar nicht gedämmt. Ob Schadstoffe vorhanden sind, kann zum aktuellen Stand nicht zweifelsfrei beantwortet werden. Die technische Gebäudeausrüstung ist veraltet und bedarf einer Generalüberholung. Neben brandschutztechnischen Mängeln wurden im Rahmen der Machbarkeitsstudie auch Defizite hinsichtlich der Barrierefreiheit festgestellt. In diesem Zusammenhang ist die Nachrüstung eines Aufzugs vorgesehen. Die Schule wird voraussichtlich über ein Nahwärmenetz aus der örtliche",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung und Erweiterung Grundschule + Sporthalle Waffenbrunn – Leistungen der Tragwerksplanung gemäß §§ 49 ff. HOAI // Lph. 1-6",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung und Erweiterung Grundschule + Sporthalle Waffenbrunn – Leistungen der Tragwerksplanung gemäß §§ 49 ff. HOAI // Lph. 1-6“ (Gemeinde Waffenbrunn).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/889958-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:893447-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-22",
+   "titel": "Sanierung und Erweiterung Grundschule + Sporthalle Waffenbrunn – Leistungen der Objektplanung Gebäude und Innenräume gemäß §§ 33 ff. HOAI // LPH 1-9",
+   "auftraggeber": "Gemeinde Waffenbrunn",
+   "ort": "Waffenbrunn",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "BG: Gutthann HIW Architekten GmbH / quadrat45°",
+   "gewinnerOrt": "Donaustauf",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/893447-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "Großprojekt (sporthalle)"
+   ],
+   "cpv": [
+    "71221000",
+    "71200000"
+   ],
+   "beschreibung": "Die Gemeinde Waffenbrunn hat beschlossen, die Grundschule am Standort Waffenbrunn umfassend zu sanieren und zukunftsfähig weiterzuentwickeln. Darüber hinaus soll die Schule für die Anforderungen des Ganztagesbetreuungsanspruchs ertüchtigt und bedarfsgerecht erweitert werden. Ergänzend hierzu ist die Sanierung der bestehenden Sporthalle vorgesehen. Die erforderlichen Sanierungs- und Erweiterungsmaßnahmen sind unter laufendem Schulbetrieb durchzuführen. Hierfür sind geeignete Bauabschnitte sowie gegebenenfalls Interims- und Auslagerungskonzepte vorzusehen. Das Schulgebäude mit Verwaltungsflügel in Waffenbrunn wurde 1950 errichtet und 1980 um einen Eingangsbereich erweitert. Im Jahr 2010 erfolgte die Generalsanierung des Schulgebäudes, ausgenommen des Verwaltungsflügels. Die benachbarte Sporthalle wurde 1980 errichtet und ist Bestandteil der hier auftragsgegenständlichen Leistungen. Das Schulgebäude einschließlich Verwaltungsflügel wurde in Massivbauweise errichtet. Die Fassade sowie das Dach sind ungenügend bzw. gar nicht gedämmt. Ob Schadstoffe vorhanden sind, kann zum aktuellen Stand nicht zweifelsfrei beantwortet werden. Die technische Gebäudeausrüstung ist veraltet und bedarf einer Generalüberholung. Neben brandschutztechnischen Mängeln wurden im Rahmen der Machbarkeitsstudie auch Defizite hinsichtlich der Barrierefreiheit festgestellt. In diesem Zusammenhang ist die Nachrüstung eines Aufzugs vorgesehen. Die Schule wird voraussichtlich über ein Nahwärmenetz aus der örtliche",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung und Erweiterung Grundschule + Sporthalle Waffenbrunn – Leistungen der Objektplanung Gebäude und Innenräume gemäß §§ 33 ff. HOAI // LPH 1-9",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung und Erweiterung Grundschule + Sporthalle Waffenbrunn – Leistungen der Objektplanung Gebäude und Innenräume gemäß §§ 33 ff. HOAI // LPH 1-9“ (Gemeinde Waffenbrunn).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/893447-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
   },
   {
    "id": "heizlast|oev:6f85067f-8da4-40f8-baa9-c69d35230e28",
