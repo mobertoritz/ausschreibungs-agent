@@ -60,6 +60,7 @@ function doPost(e) {
     if (d.aktion === 'projekt') return antwort(projekt(d));
     if (d.aktion === 'datei') return antwort(datei(d));
     if (d.aktion === 'rechnung') return antwort(rechnung(d));
+    if (d.aktion === 'beleg') return antwort(beleg(d));
     if (d.aktion === 'abgleich') return antwort(abgleich(60));
     return antwort({ ok: false, fehler: 'unbekannte Aktion' });
   } catch (err) {
@@ -160,6 +161,21 @@ function rechnung(d) {
   var z = zeileVon(b, d.projekt_nr);
   if (z) { b.getRange(z, 5, 1, 3).setValues([['abgerechnet', d.nummer, Number(d.betrag) || 0]]); }
   else b.appendRow([d.projekt_nr, d.titel || '', d.kunde || '', d.bereich || '', 'abgerechnet', d.nummer, Number(d.betrag) || 0, '']);
+  return { ok: true, ordner_id: ordner.getId(), ordner_url: ordner.getUrl(), datei_url: f.datei_url };
+}
+
+// Abschlags- und Stornorechnung: PDF in den Projektordner, Zeile im Blatt „Rechnungen Planung“ (Storno mit Minus).
+// Nach einem Storno steht das Projekt wieder auf „beauftragt“, bis die neue Rechnung kommt.
+function beleg(d) {
+  var ordner = projektOrdner(d);
+  var f = datei({ ordner_id: ordner.getId(), name: d.name, base64: d.base64 });
+  var r = blatt('Rechnungen Planung', ['Rechnung-Nr.', 'Datum', 'Kunde', 'Anschrift', 'Leistung', 'Betrag €', 'Hinweis']);
+  if (!zeileVon(r, d.nummer)) r.appendRow([d.nummer, d.datum, d.kunde || '', d.anschrift || '', d.leistung || '', Number(d.betrag) || 0, 'Projekt ' + d.projekt_nr + ' · aus dem Auftragsmanager']);
+  if (d.storno) {
+    var b = blatt('Projekte', KOPF_PROJEKTE);
+    var z = zeileVon(b, d.projekt_nr);
+    if (z) b.getRange(z, 5, 1, 3).setValues([['beauftragt', '', '']]);
+  }
   return { ok: true, ordner_id: ordner.getId(), ordner_url: ordner.getUrl(), datei_url: f.datei_url };
 }
 

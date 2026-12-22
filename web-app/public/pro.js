@@ -201,6 +201,9 @@ function kleinesMenue(anker, punkte) {
   m.style.top = r.bottom + 6 + "px"; m.style.right = Math.max(10, innerWidth - r.right) + "px";
   m.onclick = (e) => { const b = e.target.closest("button"); if (b) { m.remove(); punkte[+b.dataset.i][2](); } };
   document.body.appendChild(m);
+  // am Handy nicht links aus dem Bild laufen (erst mit vollem Platz messen, wie breit das Menü wird)
+  const rechts = parseFloat(m.style.right); m.style.right = "10px";
+  m.style.right = Math.max(10, Math.min(rechts, innerWidth - Math.ceil(m.offsetWidth) - 11)) + "px";
   setTimeout(() => document.addEventListener("click", function weg(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener("click", weg); } }), 0);
 }
 function todoZu(titel, bezug) {
@@ -305,6 +308,13 @@ function palette() {
         const p = (String(x.t).toLowerCase().startsWith(w[0]) ? 4 : String(x.t).toLowerCase().includes(w[0]) ? 2 : 0) + (x.rang || 0) + (x.art === "Gehe zu" || x.art === "Aktion" ? 1 : 0);
         return [p, x];
       }).filter(Boolean).sort((a, b) => b[0] - a[0]).slice(0, 60).map((x) => x[1]);
+      // Getipptes direkt als Aufgabe anlegen (versteht „morgen“, „p1“, „#Projekt“ wie der Reiter To-dos)
+      const p = aParse(q.value);
+      if (p.titel.length > 2) treffer.push({ art: "Neu", t: `Als To-do anlegen: ${p.titel}`, u: [p.faellig ? de(p.faellig) : "heute", p.projekt && "# " + p.projekt].filter(Boolean).join(" · "), los: async () => {
+        await aSpeichern("", { titel: p.titel, prioritaet: p.prio || 4, wiederholung: p.wdh, projekt: p.projekt, faellig: iso(p.faellig || heute()) });
+        if (["todos", "heute"].includes(S.reiter)) render(); else aZahlAktualisieren();
+        toast("To-do angelegt");
+      } });
     }
     wahl = Math.min(wahl, Math.max(0, treffer.length - 1));
     let gruppe = "";
@@ -334,14 +344,14 @@ function palette() {
 // ---------------------------------------------------------------------
 const TASTEN = [
   ["Strg + K", "Suche über alles und Befehle"], ["/", "Suche über alles"], ["Q", "Neue Aufgabe"], ["T", "Zeiterfassung starten / stoppen"],
-  ["N", "Neu … (Menü)"], ["Alt + 1 … 9", "Bereich wechseln (Übersicht bis Geld)"], ["G dann Ü/D/K/F/A/P/B/J/Z/E", "Gehe zu Übersicht, To-dos, Kalender, Anfragen, Aufträge, Pipeline, Büros, Projekte, Zeit, Geld"],
+  ["N", "Neu … (Menü)"], ["Alt + 1 … 9", "Bereich wechseln (Reihenfolge wie im Menü)"], ["G dann Ü/D/K/F/A/P/B/J/Z/E", "Gehe zu Übersicht, To-dos, Kalender, Anfragen, Ausschreibungen, Pipeline, Büros, Projekte, Zeit, Geld"],
   ["J / K", "Nächster / voriger Auftrag in der Liste"], ["Strg + Shift + L", "Hell / Dunkel"], ["Esc", "Fenster oder Detail schließen"], ["?", "Diese Übersicht"],
 ];
 function tastenHilfe() {
   dialog(`<h2>Tastenkürzel</h2><table class="tasten">${TASTEN.map(([k, t]) => `<tr><td>${k.split(" ").map((x) => /^(\+|…|dann|\/)$/.test(x) && x !== "/" ? x : `<kbd>${esc(x)}</kbd>`).join(" ")}</td><td>${esc(t)}</td></tr>`).join("")}</table>
     <div class="knoepfe"><button class="btn" id="zu">Schließen</button></div>`);
 }
-const ALLE_REITER = () => REITER.flatMap(([, l]) => l.map(([k]) => k));
+const ALLE_REITER = () => menueGruppen().flatMap(([, l]) => l.map((p) => p.k));
 const G_TASTEN = { f: "anfragen", "ü": "heute", u: "heute", h: "heute", d: "todos", k: "kalender", a: "auftraege", p: "pipeline", b: "bueros", z: "zeit", e: "geld", j: "projekte", w: "heizlast" };
 let gWartet = 0;
 document.addEventListener("keydown", (e) => {

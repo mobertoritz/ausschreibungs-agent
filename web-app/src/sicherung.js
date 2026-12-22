@@ -5,8 +5,8 @@
 // =====================================================================
 import { NutzerFehler } from "./fehler.js";
 
-// Nicht in der Sicherung: Datei-Stücke (groß, liegen zusätzlich im Google-Drive-Ordner) und Anmeldeversuche
-export const OHNE = ["heizlast_teile", "anmeldeversuche"];
+// Nicht in der Sicherung: Datei-Stücke (groß, liegen zusätzlich im Google-Drive-Ordner), Anmeldeversuche und Claude-Verbindungen
+export const OHNE = ["heizlast_teile", "anmeldeversuche", "claude_codes", "claude_zugaenge"];
 // Werden beim Einspielen übersprungen, weil die zugehörigen Datei-Stücke nicht in der Sicherung sind
 export const NICHT_EINSPIELEN = ["heizlast_dateien", "ablage_dateien"];
 export const SICHERUNG_VERSION = 1;

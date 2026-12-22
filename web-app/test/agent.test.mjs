@@ -83,7 +83,8 @@ function kiMock() {
     return { response: {
       art: aufrufe.length === 1 ? "anfrage" : "nachtrag", passt: "ja", grund: "Heizlast EFH", zusammenfassung: "Heizlast für ein Einfamilienhaus",
       angaben: { plz: "42929", ort: "Wermelskirchen", ...(hatBaujahr ? { baujahr: 1965 } : {}) },
-      unterlagen: [{ name: "Grundrisse", status: "vorhanden" }, { name: "Baujahr des Gebäudes", status: hatBaujahr ? "vorhanden" : "fehlt" }],
+      unterlagen: [{ name: "Grundrisse", status: "vorhanden" }, { name: "Baujahr des Gebäudes", status: hatBaujahr ? "vorhanden" : "fehlt" },
+        { name: "Gebäudeschnitt oder die Raumhöhen je Geschoss", status: "vorhanden" }, { name: "Angaben zu Außenwänden, Dach, Fenstern und Kellerdecke/Bodenplatte", status: "vorhanden" }],
       antwort_betreff: "Re: Heizlast", antwort_text: hatBaujahr ? "Guten Tag,\n\ndanke, alles da.\n\nViele Grüße" : "Guten Tag,\n\nmir fehlt noch:\n- Baujahr\n\nViele Grüße",
     } };
   } };
@@ -198,9 +199,11 @@ test("Word-Datei und Handyfoto landen in der Ablage, Signatur nicht", async () =
 });
 
 test("Antwort „habe nichts weiter“ wird erkannt", () => {
-  for (const t of ["Hallo, ich habe keine weiteren Unterlagen.", "Mehr habe ich leider nicht", "Das Baujahr weiß ich leider nicht",
+  for (const t of ["Hallo, ich habe keine weiteren Unterlagen.", "Mehr habe ich leider nicht", "Das ist alles, was ich habe.",
     "Hab leider nichts anderes", "Keine Infos vorhanden\n\nAm 10.12. schrieb X: Bitte schicken Sie Pläne"]) assert.ok(kundeHatNichtsMehr(t), t);
-  for (const t of ["Anbei die Pläne, Baujahr 1965.", "> Haben Sie keine weiteren Unterlagen?\nAnbei der Schnitt"]) assert.ok(!kundeHatNichtsMehr(t), t);
+  for (const t of ["Anbei die Pläne, Baujahr 1965.", "> Haben Sie keine weiteren Unterlagen?\nAnbei der Schnitt",
+    // Eine einzelne Wissenslücke sagt nichts über den Rest (früher galt damit alles als erledigt)
+    "Das Baujahr weiß ich leider nicht", "Die Fassade hat keine Dämmung", "Das Baujahr der Heizung ist nicht bekannt, Pläne schicke ich morgen.", "Ich habe keine Eile."]) assert.ok(!kundeHatNichtsMehr(t), t);
 });
 
 test("Formular-Mail: Kundendaten übernommen, Plan-Link heruntergeladen (in Stücken), WeTransfer als Hinweis", async (t) => {

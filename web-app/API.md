@@ -74,6 +74,8 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 - `GET /api/grundinfos?mail=` → `{abfragen:[Stand]}`; `GET /api/grundinfos/{projekt_id}` → Stand `{schritt: entwurf|warten|antwort|vollstaendig, punkte:[{id,name,pflicht,status: da|fehlt|unklar|unbekannt,wert}], fehlt[], pflicht_da, pflicht_gesamt, vollstaendig, antworten[], dateien[], entwurf_id, abfrage_id, gesendet_am}`
 - `POST /api/grundinfos/{projekt_id}/nachfragen` → `{anfrage_id}` Entwurf nur mit den fehlenden Punkten (hängt an der letzten Kundenmail, wenn sie per Mail kam)
 - `POST /api/grundinfos/{projekt_id}/antwort` `{text, anhaenge}` → `{id, stand}` Antwort von Hand eintragen
+- `POST /api/grundinfos/{projekt_id}/punkt` `{punkt, wert: da|egal|fehlt|""}` → `{stand, entwurf_neu}` Punkt selbst setzen (`""` = wieder automatisch)
+- `GET /api/grundinfos/zuordnung/{anfrage_id}` → `{projekt_id, projekte[], vorschlag}`; `POST` mit `{projekt_id}` legt die Mail samt Anhängen in dieses Projekt (`""` = zu keinem)
 
 ## Projekte: Angebot → Zusage → Rechnung (src/vorgaenge.js)
 
@@ -90,7 +92,13 @@ Einstellung `fahrten` (JSON-Text): Strecken für den Fahrtkosten-Rechner. Daraus
 | GET | /api/vorgang/{id}/infoliste | Infoliste zum Angebot: Punkte, was schon da ist, was mitgeht |
 | POST | /api/vorgang/{id}/senden | `{art, an, betreff, text, zweck?, stufe?}` Mail mit PDF über das Postfach der Website (nur auf Knopfdruck). `zweck`: nachfassen, erinnerung (Stufe 1–3), bewertung (ohne Anhang) |
 | PUT | /api/vorgang/{id} `{als_gesendet: "angebot"\|"rechnung"}` | im Mailprogramm gesendet markieren |
-| POST | /api/vorgang/{id}/zusage | `{frist, todo, drive, heizlast?}` Projektnummer JJJJ-NNN, To-do, Pipeline, Drive + Projektliste; bei heizlast-profi.de Heizlast-Projekt anlegen/verknüpfen → `heizlast_id` |
+| POST | /api/vorgang/{id}/zusage | `{frist, todo, drive, heizlast?, fassung?}` (`fassung:"aktuell"` = geänderte, nicht gesendete Fassung gilt) Projektnummer JJJJ-NNN, To-do, Pipeline, Drive + Projektliste; bei heizlast-profi.de Heizlast-Projekt anlegen/verknüpfen → `heizlast_id` |
+| POST | /api/vorgang/{id}/absage | `{grund}` Angebot abgelehnt oder Auftrag abgebrochen; nicht nach der Rechnung |
+| POST | /api/vorgang/{id}/wieder-oeffnen | Absage zurücknehmen |
+| POST | /api/vorgang/{id}/zahlung | `{betrag, datum, nr?}` Zahlung oder Teilzahlung; `nr` = Abschlagsrechnung |
+| POST | /api/vorgang/{id}/zahlung-zurueck | letzte Zahlung zurücknehmen |
+| POST | /api/vorgang/{id}/ablegen | Ordner und fehlende PDFs in Drive nachholen |
+| PUT | /api/vorgang/{id} | auch `angebot_zurueck: true` (Änderungen verwerfen), `rechnung_verwerfen: true` (Entwurf weg) |
 | POST | /api/vorgang/{id}/heizlast-projekt | Heizlast-Projekt anlegen oder vorhandenes (gleiche Anfrage) verknüpfen |
 | GET | /api/vorgang/{id}/bewertung | Entwurf „Bitte um Bewertung“ (Link aus Einstellung `bewertung_link`) |
 | POST | /api/vorgang/{id}/festschreiben | `{rechnung}` Nummer RE-JJJJ-NNN, Buchung im Reiter Geld, Zeiten abgerechnet |
@@ -104,6 +112,8 @@ Google: `web-app/google/projektablage.gs` als Web-App im Konto von Mo (an die Pr
 - `GET /api/e-rechnung/{id}/ansicht` (lesbare Seite), `/original` (Datei wie eingelesen), `/xml`.
 - `GET /api/vorgang/{id}/xrechnung` → XRechnung 3.0 (CII) der festgeschriebenen Rechnung; `?pruefen=1` → `{fehlt:[…]}`.
 - `POST /api/vorgang/{id}/storno` {grund} → Stornorechnung mit neuer Nummer, Buchung „storniert“, neuer Rechnungsentwurf. Alte Rechnung + Storno in `rechnung.frueher`.
+- `POST /api/vorgang/{id}/senden` und `GET …/mail` mit `nr` → Abschlags- oder Stornorechnung als Mail.
+- `GET /api/vorgang/{id}/pdf?nr=AN-…` → frühere Angebots-Fassung.
 - `GET /api/vorgang/{id}/pdf?nr=RE-…` → PDF einer stornierten Rechnung oder ihrer Stornorechnung.
 - Freigaben: Schritt `unterlagen:{anfrage_id}:{n}` (src/unterlagen.js) erinnert an fehlende Unterlagen, Aktion `nie` = nicht mehr erinnern.
 
@@ -166,3 +176,18 @@ Montags im Morgen-Cron geht der Wochenüberblick an die Freigabe-Adresse (einmal
 | GET | /api/heizlast/stammdaten | enthält jetzt `heizflaechen: {standard, arten, bezug, platten, auslegung, ventile}` |
 | PUT | /api/heizlast/ventile | `{ventile:[{name, art: stufen|dynamisch, raster?, stufen:[[stufe, kv], …]}]}` |
 | GET | /api/heizlast/{id}/abgleich | PDF „Heizkörper-Check“ (H 1) + „Abgleich-Einstellwerte“ (H 2) für den Monteur |
+
+## Claude-Zugang (src/claude-zugang.js, nur lesen)
+
+MCP-Server (Streamable HTTP, Fassungen 2026-07-28 und 2025-03-26 bis 2025-11-25) mit OAuth 2.1 (PKCE S256, fester Rückweg zu claude.ai). Antwortet nur, wenn der Zugang eingeschaltet ist, sonst 404.
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| POST | /mcp | Werkzeuge `kunden_stand` {suche, kennung}, `auftragslage`, `verschickt` {tage}; ohne gültigen Schlüssel 401 |
+| GET | /.well-known/oauth-protected-resource[/mcp], /.well-known/oauth-authorization-server | Wegweiser für Claude |
+| POST | /claude/registrieren | feste Kennung `claude`, nur mit Rückadresse von claude.ai |
+| GET/POST | /claude/anmelden | Seite mit Passwortfeld (gleiche Sperre wie der Login) |
+| POST | /claude/schluessel | Zugriff 1 Stunde, Erneuern 90 Tage mit Wechsel bei jedem Mal |
+
+Nach Login in der App: `GET /api/claude-zugang` → `{an, adresse, verbindungen}`, `PUT` `{an}` (aus = alle Verbindungen löschen), `POST /api/claude-zugang/trennen`.
+Neue Abfragen für Claude gehören nach `src/auftragslage.js` und dürfen nur lesen (Test prüft das; höchstens 30 Datenbank-Abfragen je Frage).

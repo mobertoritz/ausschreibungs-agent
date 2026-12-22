@@ -7,6 +7,7 @@
 //  Ohne fremde Bibliothek: kleiner XML-Leser unten, nur was Rechnungen brauchen.
 // =====================================================================
 import { NutzerFehler } from "./fehler.js";
+import { posSumme, summe } from "./beleg-pdf.js";
 
 // ---------------------------------------------------------------------
 //  Kleiner XML-Leser: Elemente, Attribute, Text, CDATA, Kommentare, Entitäten.
@@ -301,8 +302,9 @@ export function xrechnungXml(v, absender) {
   const fehlt = xrechnungFehlt(v, absender);
   if (fehlt.length) throw new NutzerFehler("Für die E-Rechnung fehlt noch: " + fehlt.join(" "));
   const r = v.rechnung, k = v.kunde;
-  const pos = (r.positionen || []).map((p) => ({ ...p, summe: runde((Number(p.menge) || 0) * (Number(p.preis) || 0)) }));
-  const gesamt = runde(pos.reduce((s, p) => s + p.summe, 0));
+  // Einzelpreise dürfen in der XRechnung nicht negativ sein (Regel BR-27): Abzüge haben dafür eine negative Menge
+  const pos = (r.positionen || []).map((p) => ({ ...p, ...(Number(p.preis) < 0 ? { preis: -p.preis, menge: -(Number(p.menge) || 0) } : {}), summe: posSumme(p) }));
+  const gesamt = summe(r.positionen);
   const [aPlz, aOrt] = plzOrt(absender.ort), [kPlz, kOrt] = plzOrt(k.ort);
   const leitweg = String(k.leitweg || "").trim() || v.projekt_nr || r.nummer;
   const iban = String(absender.iban).replace(/\s+/g, "");

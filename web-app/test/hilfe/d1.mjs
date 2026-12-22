@@ -17,7 +17,7 @@ export function d1(schema = []) {
       async run() { const r = db.prepare(sql).run(...s.args); return { success: true, meta: { changes: Number(r.changes) } }; } };
     return s;
   };
-  const env = { DB: { prepare: stmt, async batch(l) { for (const x of l) await x.run(); return []; } }, roh: db };
+  const env = { DB: { prepare: stmt, async batch(l) { const r = []; for (const x of l) r.push(/^\s*select/i.test(x.sql) ? await x.all() : await x.run()); return r; } }, roh: db };
   for (const sql of schema) db.exec(sql);
   return env;
 }

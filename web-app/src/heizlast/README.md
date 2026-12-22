@@ -3,7 +3,7 @@
 | Schritt | Datei | Was passiert |
 |---|---|---|
 | Plan speichern | `api.js` | Upload in 1-MB-Stücken in D1 (`heizlast_dateien`, `heizlast_teile`), damit der Worker kaum Rechenzeit braucht |
-| Erfassen | `erfassen.js` | Claude (Opus 5.5, Bild/PDF-Eingabe, festes JSON-Schema) liest ab, rechnet nicht. `entwurfAusErfassung` macht daraus Räume und Bauteile |
+| Erfassen | `erfassen.js` | Claude (Opus 5.6, Bild/PDF-Eingabe, festes JSON-Schema) liest ab, rechnet nicht. `entwurfAusErfassung` macht daraus Räume und Bauteile |
 | Prüfen | `public/heizlast.js` | Plan neben Raumliste, unsichere Werte orange, Live-Rechnung im Browser mit demselben Kern (`bauen.mjs` kopiert ihn nach `public/heizlast-kern/`) |
 | Rechnen | `rechnen.js` | Raumweise Norm-Heizlast, Standardverfahren, nur Code |
 | Ausgabe | `api.js` (`excelBlaetter`), `xlsx.js`, Bericht in `public/heizlast.js` | Excel mit 4 Blättern, Druckansicht → PDF |
@@ -14,7 +14,7 @@
 
 - **KI liest nur ab.** Studien zu Grundrissen (z. B. Blueprint-Bench, FloorplanQA, 2025) zeigen: Sprachmodelle sind schwach darin, Geometrie aus Bildern zu *messen*. Gut sind sie darin, gedruckten Text zu *lesen*. Deutsche Werkpläne tragen fast alles als Text: Raumstempel mit m², Maßketten, Fenster „B/H“. Deshalb liest Claude diese Zahlen ab und schätzt nur, wenn nichts bemaßt ist (dann markiert).
 - **PDF aus dem CAD ist am genauesten**, weil Claude dort die Textebene mitbekommt. Fotos werden auf max. 4000 px verkleinert.
-- **Feste Prüfungen** nach dem Auslesen: gedruckte Fläche gegen Länge × Breite, Fensteranteil, Fenster ohne Außenwand, auffällige W/m².
+- **Feste Prüfungen** nach dem Auslesen: gedruckte Fläche gegen Länge × Breite, Fensteranteil, Fenster ohne Außenwand oder ohne Maß, fehlende Raumhöhe, Wand länger als der Raum, gegenüberliegende Außenwände verschieden lang, auffällige W/m².
 - **Kein fertiger Open-Source-Rechenkern** für DIN EN 12831-1 + DIN/TS 12831-1 gefunden, der deutsch, raumweise und pflegbar wäre. Daher eigener, kleiner Kern mit Tests, die von Hand nachgerechnet sind.
 - **U-Werte nach Baualter:** Bekanntmachung der Regeln zur Datenaufnahme im Wohngebäudebestand (BAnz AT 04.12.2020 B1), amtliches Werk, frei nutzbar. TABULA/IWU-Typologie wäre die Alternative für ganze Gebäudetypen.
 

@@ -270,23 +270,31 @@ async function aAbhaken(a, zeile) {
     aRueckgaengig(`Nächstes Mal: ${de(n)}`, a.id, vorher);
   } else {
     await aSpeichern(a.id, { erledigt: 1, erledigt_am: iso(new Date()) });
-    aRueckgaengig("Erledigt ✓", a.id, vorher);
+    aRueckgaengig("Erledigt ✓", a.id, vorher, aOhneNaechsten(a, S.aufgaben) ? a : null);
   }
   setTimeout(() => { aNeu(); }, 250);
 }
 
-function aRueckgaengig(text, id, vorher) {
+// Aufgabe zu einem Kunden, Büro oder Projekt, für das danach nichts mehr geplant ist: nach dem nächsten Schritt fragen
+function aOhneNaechsten(a, alle) { return !!a.bezug && !(alle || []).some((b) => b.id !== a.id && !b.erledigt && b.bezug === a.bezug); }
+
+function aRueckgaengig(text, id, vorher, weiter) {
   let bar = $("#a-undo");
   if (!bar) { bar = document.createElement("div"); bar.id = "a-undo"; bar.className = "a-undo"; document.body.appendChild(bar); }
-  bar.innerHTML = `<span>${esc(text)}</span><button>Rückgängig</button>`;
+  bar.innerHTML = `<span>${esc(text)}</span>${weiter ? `<button data-weiter>Nächster Schritt …</button>` : ""}<button data-zurueck>Rückgängig</button>`;
   bar.hidden = false;
-  $("button", bar).onclick = async () => {
+  if (weiter) $("[data-weiter]", bar).onclick = () => {
+    bar.hidden = true;
+    const hg = aBearbeiten({ titel: "", notiz: "Davor: " + weiter.titel, bezug: weiter.bezug, projekt: weiter.projekt || "", prioritaet: 4, faellig: iso(plusTage(7)), wiederholung: "" });
+    setTimeout(() => { const t = $("#af-titel", hg); if (t) t.focus(); }, 30);
+  };
+  $("[data-zurueck]", bar).onclick = async () => {
     bar.hidden = true;
     await aSpeichern(id, vorher);
     aNeu();
   };
   clearTimeout(aRueckgaengig.t);
-  aRueckgaengig.t = setTimeout(() => (bar.hidden = true), 6000);
+  aRueckgaengig.t = setTimeout(() => (bar.hidden = true), weiter ? 12000 : 6000);
 }
 
 function aBearbeiten(a) {
