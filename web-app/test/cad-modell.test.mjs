@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { beispielProjekt } from "../public/cad/beispiel.js";
 import * as M from "../public/cad/modell.js";
 import * as B from "../public/cad/bearbeiten.js";
+import { breite } from "../public/cad/schrift.js";
 import { szene, grenzen } from "../public/cad/szene.js";
 import { dxfProjekt, pdfProjekt } from "../public/cad/ausgabe.js";
 
@@ -54,6 +55,18 @@ test("Automatisch beschriften: nur gewählte Leitungen, nichts doppelt", () => {
   B.autoBeschriften(p, "eg"); const einmal = von(p, "text").length;
   B.autoBeschriften(p, "eg");
   assert.equal(von(p, "text").length, einmal);
+});
+
+test("Automatisch beschriften: Texte liegen nicht übereinander, Hinweislinien wandern mit", () => {
+  const p = beispielProjekt(), mm = p.massstab / 1000;
+  for (const g of ["eg", "og"]) {
+    const k = szene(p, g).filter((t) => t.t && von(p, "text", g).some((e) => e.id === t.e)).map((t) => { const b = breite(t.t, t.h / 0.72) / 2, h = t.h / 2, steht = Math.abs(t.w) > 45; return { t: t.t, x: t.x, y: t.y, b: steht ? h : b, h: steht ? b : h }; });
+    const drueber = k.flatMap((a, i) => k.slice(i + 1).filter((b) => Math.abs(a.x - b.x) < a.b + b.b - 0.2 * mm && Math.abs(a.y - b.y) < a.h + b.h - 0.2 * mm).map((b) => a.t + " / " + b.t));
+    assert.deepEqual(drueber, [], g);
+  }
+  const t = von(p, "text").find((e) => e.ziel), s = p.elemente.find((e) => e.id === t.bezug), vorher = [...t.ziel];
+  B.verschieben(p, [s.id], 0.2, 0);
+  assert.ok(Math.abs(t.ziel[0] - vorher[0] - 0.2) < 1e-6);
 });
 
 test("Automatische Maßkette unten: Summe ist die Hausbreite", () => {
