@@ -9,9 +9,9 @@ import { dwgLesen } from "../dwg.js";
 import { pdfOeffnen, pdfSeiteLesen } from "./pdf.js";
 import { scanLesen } from "./scan.js";
 import { inMeter, massstabFinden, flaechenProbe, planGrenzen } from "./plan.js";
-import { gebaeudeErkennen, raeumeErgaenzen, de } from "./erkennen.js";
+import { gebaeudeErkennen, raeumeErgaenzen, wandUmriss, de } from "./erkennen.js";
 import { massstabMitKi, kiInGebaeude } from "./ki.js";
-import { runden } from "./geometrie.js";
+import { abstand, grenzen, runden } from "./geometrie.js";
 
 export const DATEIARTEN = ".dwg,.dxf,.pdf,.png,.jpg,.jpeg";
 export function dateiArt(bytes, name = "") {
@@ -72,15 +72,38 @@ export function pruefliste(stand) {
   return l;
 }
 
-export function fuerZeichenflaeche(stand, { name = "Erdgeschoss", kurz = "EG", z = 0, hoehe = null } = {}) {
+// Wohin mit dem Gebäude? Erstes Geschoss: äußere Hausecke auf 0/0. Jedes weitere so verschieben, dass
+// möglichst viele Wände über denen des vorhandenen Geschosses liegen. Liefert { dx, dy, sicher }.
+export function ausrichtung(geb, vorhanden = null) {
+  const u = grenzen(geb.waende.flatMap(wandUmriss));
+  if (!vorhanden || !vorhanden.length) return { dx: -u.x1, dy: -u.y1, sicher: true };
+  const achsen = (l, k) => l.filter((w) => Math.abs(w.a[k] - w.b[k]) < 0.02).map((w) => ({ v: (w.a[k] + w.b[k]) / 2, l: abstand(w.a, w.b), d: w.dicke }));
+  const stimmen = (k) => { // k = 0: senkrechte Wände geben dx, k = 1: waagerechte geben dy
+    const alt = achsen(vorhanden, k), neu = achsen(geb.waende, k), v = alt.flatMap((a) => neu.map((n) => ({ d: a.v - n.v, g: Math.min(a.l, n.l) * (Math.abs(a.d - n.d) < 0.03 ? 1 : 0.3) })));
+    let best = null; for (const x of v) { const nah = v.filter((y) => Math.abs(y.d - x.d) < 0.03), g = nah.reduce((z, y) => z + y.g, 0); if (!best || g > best.g) best = { g, d: nah.reduce((z, y) => z + y.d * y.g, 0) / g }; }
+    return best && { d: best.d, anteil: best.g / Math.min(alt.reduce((z, x) => z + x.l, 0), neu.reduce((z, x) => z + x.l, 0)) };
+  };
+  const x = stimmen(0), y = stimmen(1), a = grenzen(vorhanden.flatMap(wandUmriss));
+  return { dx: x ? x.d : a.x1 - u.x1, dy: y ? y.d : a.y1 - u.y1, sicher: !!(x && y && x.anteil > 0.45 && y.anteil > 0.45) };
+}
+// Maßstab ändern, ohne neu zu erkennen: von Hand korrigierte Wände und Namen bleiben erhalten
+export function skalieren(geb, q) {
+  const p = (x) => [runden(x[0] * q), runden(x[1] * q)];
+  return { ...geb, waende: geb.waende.map((w) => ({ ...w, a: p(w.a), b: p(w.b), dicke: runden(w.dicke * q) })), oeffnungen: geb.oeffnungen.map((o) => ({ ...o, abstand: runden(o.abstand * q), breite: runden(o.breite * q) })),
+    raeume: geb.raeume.map((r) => ({ ...r, polygon: r.polygon.map(p), flaeche: runden(r.flaeche * q * q, 2) })) };
+}
+
+export function fuerZeichenflaeche(stand, { name = "Erdgeschoss", kurz = "EG", z = 0, hoehe = null, versatz = null } = {}) {
+  const { dx, dy } = versatz || { dx: 0, dy: 0 }, v = (p) => [runden(p[0] + dx), runden(p[1] + dy)];
   const g = stand.gebaeude, h = g.raeume.map((r) => r.hoehe).filter(Boolean), raumhoehe = hoehe || (h.length ? Math.max(...h) : 2.5);
   return { name, kurz, z, hoehe: raumhoehe,
-    waende: g.waende.map((w) => ({ id: w.id, a: w.a, b: w.b, dicke: w.dicke, hoehe: raumhoehe, art: w.art, unsicher: w.unsicher || null })),
+    waende: g.waende.map((w) => ({ id: w.id, a: v(w.a), b: v(w.b), dicke: w.dicke, hoehe: raumhoehe, art: w.art, unsicher: w.unsicher || null })),
     oeffnungen: g.oeffnungen.filter((o) => g.waende.some((w) => w.id === o.wand)).map(({ art, ...o }) => ({ ...o, art: art === "fenster" ? "fenster" : "tuer", ...(art === "durchgang" ? { durchgang: true } : {}) })),
-    raeume: g.raeume.map((r) => ({ id: r.id, name: r.name, nutzung: r.nutzung, umriss: r.polygon, flaeche: r.flaeche, flaeche_plan: r.flaeche_plan ?? null, hoehe: r.hoehe || raumhoehe, beheizt: r.beheizt, unsicher: r.unsicher || null })) };
+    raeume: g.raeume.map((r) => ({ id: r.id, name: r.name, nutzung: r.nutzung, umriss: r.polygon.map(v), flaeche: r.flaeche, flaeche_plan: r.flaeche_plan ?? null, hoehe: r.hoehe || raumhoehe, beheizt: r.beheizt, unsicher: r.unsicher || null })) };
 }
 // Plan als Hintergrund: { layer, linien:[[x1,y1,x2,y2,layerNr]], texte }
-export function hintergrund(m) {
+export function hintergrund(m0, versatz = null) {
+  const m = versatz ? inMeter(m0, 1, [-versatz.dx, -versatz.dy]) : m0;
   const layer = [], nr = new Map(), n = (l) => { const k = l || "Plan"; if (!nr.has(k)) { nr.set(k, layer.length); layer.push(k); } return nr.get(k); };
   const linien = m.linien.map((l) => [runden(l.a[0]), runden(l.a[1]), runden(l.b[0]), runden(l.b[1]), n(l.layer)]);
   for (const b of m.boegen) { const t = Math.max(3, Math.ceil(Math.abs(b.w2 - b.w1) / 0.2)), p = (i) => { const w = b.w1 + ((b.w2 - b.w1) * i) / t; return [runden(b.m[0] + b.r * Math.cos(w)), runden(b.m[1] + b.r * Math.sin(w))]; }; for (let i = 0; i < t; i++) linien.push([...p(i), ...p(i + 1), n(b.layer)]); }

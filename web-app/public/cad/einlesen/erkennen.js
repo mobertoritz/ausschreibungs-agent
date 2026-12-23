@@ -300,6 +300,17 @@ function eckenSchliessen(waende) {
     if (Math.min(de, df) < -0.05 || de > (f.w.v2 - f.w.v1) / 2 + 0.35 || df > (e.w.v2 - e.w.v1) / 2 + 0.35) continue;
     e.w[e.ende] = s.u; f.w[f.ende] = s.ux; e.zu = f.zu = true;
   }
+  // Hausecke, an der die andere Wand schon an einer dünnen Innenwand hängt: trotzdem bis zur Ecke führen
+  for (const e of enden) {
+    if (e.zu) continue;
+    for (const f of waende) {
+      if (f.g === e.w.g || Math.abs(e.w.g.c * f.g.s - e.w.g.s * f.g.c) < 0.7) continue;
+      const s = achsenschnitt(e.w, f); if (!s) continue;
+      const ende = Math.abs(s.ux - f.u1) < Math.abs(s.ux - f.u2) ? "u1" : "u2", df = ende === "u2" ? s.ux - f.u2 : f.u1 - s.ux, de = e.ende === "u2" ? s.u - e.w.u2 : e.w.u1 - s.u;
+      if (df < -0.05 || de < -0.05 || de > (f.v2 - f.v1) / 2 + 0.05 || df > (e.w.v2 - e.w.v1) / 2 + 0.1) continue;
+      e.w[e.ende] = s.u; f[ende] = s.ux; e.zu = true; break;
+    }
+  }
 }
 function beruehren(w, x) {
   if (w.g === x.g) { // gleiche Achse, Lücke = Tür/Fenster

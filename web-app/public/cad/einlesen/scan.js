@@ -124,8 +124,6 @@ export function scanLesen(bild) {
   if (Math.abs(w) > 0.003) plan.hinweise.push(`Der Scan lag um ${((Math.abs(w) * 180) / Math.PI).toFixed(1).replace(".", ",")}° schief und wurde gerade gerichtet.`);
   return plan;
 }
-// Bildpunkt des geraden Bildes → Bildpunkt des Originals und zurück (y nach unten)
-export function imOriginal(plan, x, y) { const c = Math.cos(plan.schieflage), s = Math.sin(plan.schieflage), cx = plan.breite / 2, cy = plan.hoehe / 2; return [c * (x - cx) - s * (y - cy) + cx, s * (x - cx) + c * (y - cy) + cy]; }
 export function rasterTests(r) {
   const px = (x, y) => [Math.round((x - r.x0) / r.je), Math.round(r.h - (y - r.y0) / r.je)];
   const dunkelAn = (x, y) => { const [i, j] = px(x, y); if (i < 2 || j < 2 || i >= r.b - 2 || j >= r.h - 2) return false; let s = 0; for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) s += r.grau[(j + a) * r.b + i + c]; return s / 25 < 222; };

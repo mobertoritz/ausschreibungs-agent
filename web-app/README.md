@@ -211,3 +211,10 @@ Andere Mail-Anhänge (Word, Excel, HEIC-Fotos, DWG) werden für die Ablage im Dr
 - Danach: Raumliste mit Fläche, Höhe, Volumen (als CSV für Excel), Bauteile mit Aufbau, U-Wert und Eigenschaften, 3D-Ansicht mit Geschoss-Filter. Tippen auf ein Bauteil zeigt seine Daten.
 - Gelesen wird auf dem Gerät. Gespeichert werden nur die gelesenen Daten und die 3D-Form, nicht die Datei. Dieselbe Datei nochmal einlesen ersetzt die alte Fassung.
 - Der Leser (`public/ifc/ifc-lesen.js`) und die 3D-Ansicht (`ifc-ansicht.js`) hängen nicht an der App und lassen sich in andere Programme übernehmen. Keine fremde Bibliothek.
+
+## Grundriss einlesen (CAD)
+1. Plan als DWG, DXF, PDF oder Scan öffnen. Daraus entsteht das Gebäude mit Wänden, Fenstern, Türen und Räumen.
+2. Maßstab und die Liste „Bitte prüfen“ ansehen. Falsches anklicken, ändern, löschen oder neu zeichnen.
+3. In den Plan übernehmen, als DWG speichern oder als Heizlast-Projekt anlegen (U-Werte dort noch prüfen).
+
+Bei Scans fehlen Raumnamen und Maßstab. Entweder zwei Punkte mit bekanntem Abstand anklicken oder „Mit KI ablesen“ (braucht den Claude-Schlüssel, der Plan geht dafür an Anthropic).

@@ -89,3 +89,22 @@ Das Modul exportiert `oeffnen(cad)`:
 | `cad.zeigen(ids)` | Elemente wählen und ins Bild holen |
 | `cad.meldung(text)`, `cad.dialog(html, binden)` | kurze Meldung, Fenster |
 | `cad.speichern()` | sofort speichern (Promise) |
+
+## Grundriss einlesen
+
+Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenstern, Türen und Räumen. Bedienung in `public/cad/einlesen.js`, gerechnet wird in `public/cad/einlesen/`:
+
+| Datei | Aufgabe |
+|---|---|
+| `ablauf.js` | der Weg als Ganzes: `planOeffnen` → `erkennen` → `pruefliste` → `fuerZeichenflaeche`/`hintergrund` |
+| `pdf.js`, `scan.js`, `plan.js` | Linien und Texte aus PDF und Bild holen, Maßstab finden und an Maßzahlen prüfen |
+| `erkennen.js` | Wände (parallele Linien), Öffnungen, Räume. Feste Regeln, keine KI |
+| `ki.js`, `../../src/cad-ki.js` | nur auf Knopfdruck: Claude liest Texte und Öffnungen aus einem Scan. Der Server prüft die Antwort streng |
+| `heizlast.js` | macht aus den Geschossen die Eingabe für den Reiter Heizlast. Der Rechenkern bleibt unverändert |
+| `ifc.js`, `../dwg.js` | als IFC, DWG oder DXF speichern |
+
+- Was unsicher ist, trägt `unsicher: "Grund"` und steht im Fenster unter „Bitte prüfen“.
+- Ein weiteres Geschoss wird von selbst über das vorhandene geschoben (`ausrichtung`).
+- `node cad-bausteine.mjs [ordner]` legt acad-ts (MIT) und pdf.js (Apache-2.0) samt Lizenzen ab. Das Fenster lädt sie von `/cad-bausteine/`.
+- `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/cad-haus.mjs`.
+- Grenzen: Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.

@@ -2,11 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { haus, zeichnen, dwg, pdf, bild } from "./hilfe/cad-haus.mjs";
-import { planOeffnen, planAusBild, erkennen, pruefliste, fuerZeichenflaeche, hintergrund, dateiArt } from "../public/cad/einlesen/ablauf.js";
+import { planOeffnen, planAusBild, erkennen, pruefliste, fuerZeichenflaeche, hintergrund, dateiArt, ausrichtung, skalieren } from "../public/cad/einlesen/ablauf.js";
 import { planZuDwg, dxfZuDwg, dwgLesen } from "../public/cad/dwg.js";
 import { raeumeErgaenzen } from "../public/cad/einlesen/erkennen.js";
 import { erfassungAusGebaeude, lageAusName } from "../public/cad/einlesen/heizlast.js";
-import { gebaeudeKoerper, dreiecke } from "../public/cad/einlesen/dreid.js";
+import { gebaeudeIfc } from "../public/cad/einlesen/ifc.js";
+import { ifcLesen } from "../public/ifc/ifc-lesen.js";
 import { heizlastApi, HEIZLAST_SCHEMA } from "../src/heizlast/api.js";
 import { d1, EINSTELLUNGEN } from "./hilfe/d1.mjs";
 
@@ -122,13 +123,27 @@ test("Heizlast-Projekt aus zwei Geschossen anlegen und rechnen", async () => {
   const erg = await ruf(`/heizlast/${p.id}/rechnen`, "POST"), text = JSON.stringify(erg);
   assert.ok(!/NaN/.test(text)); assert.equal((erg.ergebnis || erg).raeume.length, 12);
 });
-test("3D: Wände mit Öffnungen, Räume und Grundriss auf ihrer Höhe", async () => {
-  const eg = await geschoss("EG", 0), og = await geschoss("OG", 2.8), plan = await planOeffnen(await dwg(zeichnen(haus("EG"))), "a.dwg"); eg.hintergrund = hintergrund(erkennen(plan).m);
-  const k = gebaeudeKoerper([eg, og]), z = (t) => t.pos.filter((_, i) => i % 3 === 2);
-  assert.equal(k.teile.filter((t) => t.kat === "wand").length, 22); assert.equal(k.teile.filter((t) => t.kat === "fenster").length, [...eg.oeffnungen, ...og.oeffnungen].filter((o) => o.art === "fenster").length);
-  assert.ok(k.teile.every((t) => t.pos.length % 9 === 0 && t.pos.every(Number.isFinite)));
-  nahe(Math.min(...z(k.teile.find((t) => t.geschoss === "og" && t.kat === "wand"))), 2.8, 0.001, "OG-Höhe"); nahe(k.groesse[2], 5.3, 0.001, "Gesamthöhe");
-  assert.equal(k.teile.filter((t) => t.kat === "plan").length, 1);
-  const L = [[0, 0], [4, 0], [4, 1], [1, 1], [1, 3], [0, 3]], A = dreiecke(L).reduce((s, [a, b, c]) => s + Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2, 0); nahe(A, 6, 1e-9, "Fläche der Dreiecke");
-  assert.deepEqual(gebaeudeKoerper([{ id: "x", name: "leer", waende: [], oeffnungen: [], raeume: [] }]).teile, []);
+test("IFC: FreeCAD und der eigene IFC-Leser bekommen Geschosse, Wände, Öffnungen und Räume", async () => {
+  const eg = await geschoss("EG", 0), og = await geschoss("OG", 2.8); eg.hintergrund = { linien: [[0, 0, 1, 0, 0]] }; eg.raeume[0].name = "Gäste & 'Büro'\n"; eg.waende[0].unsicher = "schief";
+  const t = gebaeudeIfc([eg, og], { projekt: "Müller", nord: 30 }), m = ifcLesen(t);
+  assert.deepEqual(m.geschosse.map((g) => [g.name, g.hoehe, g.raeume]), [["Erdgeschoss", 0, 6], ["Obergeschoss", 2.8, 6]]);
+  assert.equal(m.raeume[0].name, "Gäste & 'Büro' "); nahe(m.raeume.find((r) => r.name === "Kind 1").flaeche, 16.62, 0.05, "Kind 1");
+  assert.equal((t.match(/=IFCWALL\(/g) || []).length, 22); assert.equal((t.match(/=IFCRELVOIDSELEMENT\(/g) || []).length, eg.oeffnungen.length + og.oeffnungen.length);
+  const ids = [...t.matchAll(/=IFC\w+\('([^']{22})',/g)].map((x) => x[1]); assert.equal(new Set(ids).size, ids.length, "Kennungen eindeutig");
+  assert.ok(!/NaN|undefined|null/.test(t)); assert.match(t, /Bitte pr\\X2\\00FC\\X0\\fen: schief/);
+  assert.equal(gebaeudeIfc([eg, og], { projekt: "Müller", nord: 30, zeit: new Date(0) }).split("DATA;")[1], t.split("DATA;")[1]); // gleiche Kennungen beim nächsten Export
+  assert.throws(() => gebaeudeIfc([]), /noch kein Gebäude/);
+});
+test("Zweites Geschoss: liegt nach dem Ausrichten genau über dem ersten", async () => {
+  const a = erkennen(await planOeffnen(await dwg(zeichnen(haus("EG"))), "a.dwg")), eg = fuerZeichenflaeche(a, { versatz: ausrichtung(a.gebaeude) });
+  assert.ok(Math.abs(Math.min(...eg.waende.map((w) => w.a[0] - w.dicke / 2))) < 0.001, "Hausecke liegt auf 0");
+  const b = erkennen(await planOeffnen(pdf(zeichnen(haus("OG"), { gefuellt: true }), { massstab: 50 }), "b.pdf")), v = ausrichtung(b.gebaeude, eg.waende), og = fuerZeichenflaeche(b, { versatz: v });
+  assert.equal(v.sicher, true); for (const w of og.waende) assert.ok(eg.waende.some((x) => [0, 1].some((k) => Math.abs(w.a[k] - w.b[k]) < 0.01 && Math.abs(x.a[k] - w.a[k]) < 0.01 && Math.abs(x.b[k] - w.b[k]) < 0.01)), w.id);
+  const h = hintergrund(a.m, ausrichtung(a.gebaeude)), x = Math.min(...h.linien.filter((l) => h.layer[l[4]] === "A_WAND").map((l) => l[0])); nahe(x, 0, 0.02, "Grundriss mitverschoben");
+  for (const g of [a.gebaeude, b.gebaeude]) { const aussen = g.waende.filter((w) => w.dicke > 0.3); for (const w of aussen) for (const q of [w.a, w.b]) assert.ok(aussen.some((x) => x !== w && [x.a, x.b].some((r) => Math.hypot(r[0] - q[0], r[1] - q[1]) < 0.01)), `Hausecke an ${w.id} offen`); }
+  assert.equal(ausrichtung(b.gebaeude, [{ a: [0, 0], b: [0.7, 0.7], dicke: 0.1 }]).sicher, false);
+});
+test("Maßstab nachträglich ändern: Korrekturen bleiben, Flächen passen", async () => {
+  const s = erkennen(await planOeffnen(await dwg(zeichnen(haus("EG"))), "a.dwg")), g = skalieren(s.gebaeude, 2);
+  assert.equal(g.waende.length, s.gebaeude.waende.length); nahe(g.waende[0].dicke, s.gebaeude.waende[0].dicke * 2, 0.001, "Dicke"); nahe(g.raeume[0].flaeche, s.gebaeude.raeume[0].flaeche * 4, 0.05, "Fläche");
 });

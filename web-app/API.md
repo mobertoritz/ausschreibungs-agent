@@ -193,3 +193,8 @@ MCP-Server (Streamable HTTP, Fassungen 2026-07-28 und 2025-03-26 bis 2025-11-25)
 
 Nach Login in der App: `GET /api/claude-zugang` → `{an, adresse, verbindungen}`, `PUT` `{an}` (aus = alle Verbindungen löschen), `POST /api/claude-zugang/trennen`.
 Neue Abfragen für Claude gehören nach `src/auftragslage.js` und dürfen nur lesen (Test prüft das; höchstens 30 Datenbank-Abfragen je Frage).
+
+## Grundriss einlesen (src/cad-ki.js, src/heizlast/api.js)
+- `GET /api/cad-ki` → `{bereit, modell}`. `bereit` ist falsch, solange der Claude-Schlüssel fehlt.
+- `POST /api/cad-ki/lesen` `{bild (Base64), typ, breite, hoehe}` → Raumnamen, Maße, Öffnungen und fehlende Wände in Bildpunkten, dazu die Kosten.
+- `POST /api/heizlast/:id/cad` `{erfassung}` → übernimmt ein eingelesenes Gebäude in das Heizlast-Projekt.
