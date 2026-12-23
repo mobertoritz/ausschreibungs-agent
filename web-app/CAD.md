@@ -79,6 +79,7 @@ Die KI darf den Verlauf vorschlagen, gezeichnet und geprüft wird immer mit fest
 | `public/cad/routing-ki.js` | Kurztext für die KI bauen, Antwort prüfen, Rückfall auf die festen Regeln |
 | `src/cad/routing-ki.js` | Claude-Aufruf (`POST /api/cad/routing-ki`, Secret `ANTHROPIC_API_KEY`), ein Aufruf je Klick |
 | `public/cad/platzieren.js` | Gegenstände nach Raumname setzen, Steigstränge im Schacht aufreihen |
+| `public/cad/verlegen.js` | Fenster: Verlegen, Gegenstände setzen, Einstellungen |
 | `public/cad/beispiel-routing.js` | Beispielgrundriss mit Bad, WC und Küche |
 
 ```js
@@ -90,7 +91,7 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 ```
 
 - **Frei oder in Bereichen:** Bei `bereiche` laufen Leitungen nur in `bereich`-Elementen mit `art: "trasse"` (und im Schacht), dazu kommt der kurze Stich zum Anschluss. Sperrflächen (`sperre`) gelten immer. `medien` am Bereich begrenzt ihn auf einzelne Medien.
-- **Regeln:** `projekt.einstellungen.routing = { abwasser: { … }, trinkwasser: { … }, heizung: { … } }`, fehlende Werte kommen aus `REGELN`. Neue Regel: ein Eintrag in `REGELN`, dann in `kostenAn()` (Preis je Meter an einer Stelle) oder `kante()` (Preis je Strecke) auswerten. Das Einstellungsfenster soll sich aus `REGELN` aufbauen.
+- **Regeln:** `projekt.einstellungen.routing = { abwasser: { … }, trinkwasser: { … }, heizung: { … } }`, fehlende Werte kommen aus `REGELN`. Neue Regel: ein Eintrag in `REGELN`, dann in `kostenAn()` (Preis je Meter an einer Stelle) oder `kante()` (Preis je Strecke) auswerten. Das Einstellungsfenster baut sich aus `REGELN` auf.
 - **Von Hand ändern:** Automatische Leitungen tragen `auto: { lauf, spur }`. Weicht die Leitung von `spur` ab, gilt sie als von Hand geändert und bleibt beim nächsten Verlegen stehen (außer mit `alles: true`).
 - **Ziele:** Steigstränge, Kanalanschluss und Quellen (Hausanschluss, Speicher, Wärmeerzeuger). Steht eine Quelle im Geschoss, werden die Stränge von dort versorgt.
 - **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt oder die Länge mehr als verdoppelt, wird verworfen. Der echte Aufruf ist noch nicht getestet (Schlüssel fehlt), geprüft ist er mit nachgestellten Antworten.

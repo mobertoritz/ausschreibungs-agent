@@ -59,7 +59,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
   const f = raum.umriss, ccw = f.reduce((s, q, i) => { const n = f[(i + 1) % f.length]; return s + q[0] * n[1] - n[0] * q[1]; }, 0) > 0, umriss = ccw ? f : [...f].reverse();
   const kanten = umriss.map((a, i) => ({ a, b: umriss[(i + 1) % umriss.length] })).map((k) => ({ ...k, l: abstand(k.a, k.b) })).filter((k) => k.l > 0.3);
   const oeff = oeffnungenAn(p, raum), hier = p.elemente.filter((e) => e.geschoss === raum.geschoss);
-  const straenge = hier.filter((e) => e.typ === "strang"), sw = straenge.find((e) => e.medium === "sw" || e.medium === "mw") || straenge[0];
+  const straenge = hier.filter((e) => e.typ === "strang"), S = hier.find((e) => e.typ === "bereich" && e.art === "schacht"), sw = straenge.find((e) => e.medium === "sw" || e.medium === "mw") || straenge[0] || (S && { p: mitte(S.umriss) }); // ohne Strang zählt der Schacht
   const da = hier.filter((e) => e.typ === "gegenstand" && KATALOG[e.art] && !KATALOG[e.art].papier && imUmriss(raum.umriss, insWelt(e, [0, 0.1])));
   // Türen: Breite frei, Schwenk frei. Sperren und Schächte: nichts hineinstellen
   const zu = oeff.filter((o) => o.art === "tuer").map((o) => { const t = o.dicke / 2 + Math.min(1, o.breite), h = o.breite / 2 + 0.05, n = [-o.u[1], o.u[0]]; return [[-h, -t], [h, -t], [h, t], [-h, t]].map((q) => [o.m[0] + o.u[0] * q[0] + n[0] * q[1], o.m[1] + o.u[1] * q[0] + n[1] * q[1]]); });
