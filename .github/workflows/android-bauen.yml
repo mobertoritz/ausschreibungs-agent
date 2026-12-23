@@ -106,7 +106,7 @@ jobs:
           npm ci
           node bauen.mjs || true
           echo "APP_PASSWORT=test123" > .dev.vars
-          nohup npx --yes wrangler@4 dev --port 8787 --ip 0.0.0.0 > ../wrangler.log 2>&1 &
+          nohup npx --yes wrangler@4 dev --local --port 8787 --ip 0.0.0.0 > ../wrangler.log 2>&1 &
           for i in $(seq 1 60); do curl -s -m 10 -o /dev/null http://127.0.0.1:8787/ && break; sleep 2; done
           T=$(curl -s -m 60 -X POST http://127.0.0.1:8787/api/login -H 'content-type: application/json' -d '{"passwort":"test123"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
           curl -s -m 180 -X POST http://127.0.0.1:8787/api/treffer/holen -H "Authorization: Bearer $T" -H 'content-type: application/json' -d '{}'; echo
