@@ -49,7 +49,7 @@ def _aufruf(name, *texte):
 
 
 def _t(x):
-    return json.dumps(x, ensure_ascii=False)
+    return json.dumps(x)  # nur ASCII: PySide wandelt Zeichen wie Σ sonst nicht nach Qt um
 
 
 def ruf(modul, name, *argumente):

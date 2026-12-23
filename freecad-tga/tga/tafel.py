@@ -2,8 +2,8 @@
 import json
 
 import FreeCADGui as Gui
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF, QRegion
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QDoubleSpinBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                QLineEdit, QListView, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
@@ -59,13 +59,19 @@ class Tafel(QDockWidget):
         self.reiter.addTab(self._katalog(), "Gegenstände")
         self.reiter.addTab(self._layer(), "Layer")
         self.reiter.addTab(self._geschosse(), "Geschosse")
+        self.start = QWidget(); r = QHBoxLayout(self.start); r.setContentsMargins(0, 0, 0, 0)
+        for t, b in (("Neues Projekt", "TGA_Neu"), ("Beispielhaus öffnen", "TGA_Beispiel")):
+            k = QPushButton(t); k.setMinimumHeight(34); k.clicked.connect(lambda _=0, b=b: Gui.runCommand(b)); r.addWidget(k)
+        l.addWidget(self.start); l.addStretch(0)
         self.setWidget(w); self.setMinimumWidth(310)
         werkzeuge.hoerer.append(self._vom_werkzeug)
         ansicht.wechsel.append(self.auffrischen)
         self._vom_werkzeug(None, "")
 
     def _vom_werkzeug(self, werkzeug, text):
-        self.hinweis.setText(text or "Medium wählen und losklicken, oder unter „Gegenstände“ etwas in den Plan setzen.")
+        s = Sitzung.von()
+        self.reiter.setVisible(bool(s)); self.start.setVisible(not s)
+        self.hinweis.setText(text or not s and "Noch kein TGA-Projekt offen. Neu anfangen, das Beispielhaus ausprobieren oder oben über „Öffnen“ eine Datei laden." or "Medium wählen und losklicken, oder unter „Gegenstände“ etwas in den Plan setzen.")
         an = werkzeug.name if werkzeug and text else ""
         for (n, m), b in self.knoepfe.items():
             b.setChecked(n == an and (m is None or m == (werkzeug.opt.get("medium") or werkzeuge.optionen["medium"])))
@@ -301,6 +307,8 @@ class Tafel(QDockWidget):
                     k = QTableWidgetItem(t); f = k.font(); f.setBold(x["id"] == s.geschoss); k.setFont(f); self.t_g.setItem(i, j, k)
         finally:
             self._fuellt = False
+        if not s or self.start.isVisibleTo(self):
+            self._vom_werkzeug(None, "")
 
 
 def _pfeilbild(pfeil):
@@ -348,9 +356,36 @@ def zeigen(an=True):
             return
         _tafel = Tafel(Gui.getMainWindow())
         Gui.getMainWindow().addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, _tafel)
+        _aufgaben_andocken()
     _tafel.setVisible(an)
     if an:
         verbinden()
+
+
+class LeereHuelle(QObject):
+    """FreeCAD zeigt die Hülle für schwebende Fenster immer wieder an, auch wenn nichts darin ist. Leer wird sie weggeschnitten."""
+    def eventFilter(self, w, e):
+        if e.type() in (QEvent.Type.Show, QEvent.Type.Resize, QEvent.Type.LayoutRequest):
+            self.pruefen(w)
+        return False
+
+    @staticmethod
+    def pruefen(w):
+        w.clearMask() if w.findChild(QDockWidget) else w.setMask(QRegion(0, 0, 1, 1))
+
+
+def _aufgaben_andocken():
+    """FreeCAD legt sein Aufgaben-Fenster sonst über die Zeichnung, sobald etwas ausgewählt ist: links neben den Projektbaum damit."""
+    mw = Gui.getMainWindow()
+    aufgaben, baum = mw.findChild(QDockWidget, "Tasks"), mw.findChild(QDockWidget, "Model")
+    if aufgaben and baum and mw.dockWidgetArea(aufgaben) == Qt.DockWidgetArea.NoDockWidgetArea:
+        mw.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, aufgaben)
+        mw.tabifyDockWidget(baum, aufgaben)
+        baum.raise_()
+    leer = mw.findChild(QTabWidget, "OverlayRight")  # die leere Hülle läge sonst unsichtbar über dem Plan und finge Klicks ab
+    if leer:
+        leer.installEventFilter(LeereHuelle(leer))
+        LeereHuelle.pruefen(leer)
 
 
 def verbinden():

@@ -46,10 +46,19 @@ export function beispielProjekt() {
   Lt("og", "twk", [[4.925, 7.82], [4.925, 7.4]]); Lt("og", "twk", [[6.32, 7.82], [6.32, 7.4]]);
   Lt("og", "tww", [[4.3, 7.1], [9.44, 7.125]], { dn: 20 }); Lt("og", "tww", [[5.075, 7.82], [5.075, 7.1036]]);
   Lt("eg", "twk", [[4.3, 7.4], [5.535, 7.4], [5.535, 7.82]]); Lt("eg", "tww", [[4.3, 7.1], [5.685, 7.1], [5.685, 7.82]]);
-  // Heizung im Erdgeschoss: zwei Heizkörper am Wärmeerzeuger
-  G("eg", "heizkoerper", 2.0, 0.18, 0, { breite: 1.4, werte: { leistung: 1250 } }); G("eg", "heizkoerper", 8.0, 0.18, 0, { breite: 1.0, werte: { leistung: 900 } });
-  Lt("eg", "hvl", [[3.7, 7.82], [3.7, 0.9], [2.63, 0.9], [2.63, 0.22]], { dn: 20 }); Lt("eg", "hrl", [[3.4, 7.82], [3.4, 0.7], [2.7, 0.7], [2.7, 0.22]], { dn: 20 });
-  Lt("eg", "hvl", [[3.7, 0.9], [8.45, 0.9], [8.45, 0.22]]); Lt("eg", "hrl", [[3.4, 0.7], [8.5, 0.7], [8.5, 0.22]]);
+  Lt("eg", "twk", [[0.85, 7.4], [0.85, 5.5], [0.18, 5.5]]); Lt("eg", "twk", [[0.85, 6.325], [0.18, 6.325]]);
+  Lt("eg", "tww", [[2.35, 7.1], [1.1, 7.1], [1.1, 6.475], [0.18, 6.475]]);
+  // Heizung: Wärmeerzeuger lädt den Speicher und versorgt je Geschoss drei Heizkörper
+  Lt("eg", "hvl", [[3.7, 6.9], [2.1, 6.9], [2.1, 7.42], [2.275, 7.42]], { dn: 20 }); Lt("eg", "hrl", [[3.4, 6.75], [1.95, 6.75], [1.95, 7.57], [2.275, 7.57]], { dn: 20 });
+  S("eg", "hvl", "HVL 1", [3.7, 6.5], "start_auf", 20); S("og", "hvl", "HVL 1", [3.7, 6.5], "ende_von_unten", 20);
+  S("eg", "hrl", "HRL 1", [3.4, 6.5], "start_auf", 20); S("og", "hrl", "HRL 1", [3.4, 6.5], "ende_von_unten", 20);
+  for (const g of ["eg", "og"]) {
+    const oben = g === "eg" ? 7.82 : 6.5, H = (x, y, breite, leistung) => G(g, "heizkoerper", x, y, 0, { breite, werte: { leistung } });
+    H(2.0, 0.18, 1.8, g === "eg" ? 1800 : 1500); H(8.0, 0.18, 1.4, g === "eg" ? 1500 : 1300); H(5.6, 5.0575, 1.0, 1000);
+    Lt(g, "hvl", [[3.7, oben], [3.7, 0.9], [2.81, 0.9], [2.81, 0.22]], { dn: 20 }); Lt(g, "hrl", [[3.4, oben], [3.4, 0.7], [2.9, 0.7], [2.9, 0.22]], { dn: 20 });
+    Lt(g, "hvl", [[3.7, 0.9], [8.63, 0.9], [8.63, 0.22]]); Lt(g, "hrl", [[3.4, 0.7], [8.7, 0.7], [8.7, 0.22]]);
+    Lt(g, "hvl", [[3.7, 5.7], [6.05, 5.7], [6.05, 5.0975]]); Lt(g, "hrl", [[3.4, 5.5], [6.1, 5.5], [6.1, 5.0975]]);
+  }
   for (const g of ["eg", "og"]) { autoMasse(p, g, ["unten", "links"]); autoBeschriften(p, g); }
   return p;
 }

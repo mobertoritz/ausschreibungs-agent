@@ -98,10 +98,24 @@ class Auswahl:
 _da = []
 
 
+def _voreinstellen():
+    """Beim allerersten Start: Deutsch und glatte Linien. Eigene Einstellungen in FreeCAD bleiben danach unangetastet. Gilt ab dem nächsten Start."""
+    P = lambda g: App.ParamGet("User parameter:BaseApp/Preferences/" + g)
+    if P("Mod/TGA").GetBool("Voreingestellt"):
+        return
+    if not P("General").GetString("Language"):
+        P("General").SetString("Language", "German")
+    if not P("View").GetInt("AntiAliasing"):
+        P("View").SetInt("AntiAliasing", 3)
+    P("Mod/TGA").SetBool("Voreingestellt", True)
+    App.saveParameter()
+
+
 def anmelden():
     if _da:
         return
     _da.extend([Dokumente(), Auswahl()])
+    _voreinstellen()
     App.ParamGet("User parameter:BaseApp/Preferences/Document").SetBool("DuplicateLabels", True)  # mehrere „SW DN 100“ sind normal
     App.addDocumentObserver(_da[0])
     Gui.Selection.addObserver(_da[1])
