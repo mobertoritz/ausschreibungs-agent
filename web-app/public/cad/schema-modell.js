@@ -1,0 +1,418 @@
+// =====================================================================
+//  TGA-CAD – Strangschema Abwasser: Daten, Ableitung aus dem Grundriss, Bearbeiten, Prüfen
+//  Läuft im Browser und in den Tests. Beschreibung: web-app/CAD.md („Schema“)
+//
+//  Das Schema ist ein Baum, der zum Kanal hin fließt. Eine „Kette“ ist eine liegende Leitung:
+//  Liste von Teilen, das erste liegt am weitesten weg, das letzte mündet zuerst ins Ziel.
+//    gegenstand { id, typ, geschoss, art, name?, werte:{du}, leitung }
+//    zweig      { id, typ, teile:[Kette], geschoss? }                     Abzweig mit mehreren Teilen
+//    strang     { id, typ, name, lueftung:"dach"|"ventil"|"keine", dnFest?, anschluesse:[{ id, geschoss, seite:"l"|"r", teile:[Kette] }] }
+//  Jedes Teil hat  leitung (Stück vom Teil bis zur Kette) und  strecke (Stück der Kette danach, bis zum nächsten Teil).
+//  Leitungsstück = { laenge?, gefaelle?, dnFest?, einbau?:["revision","rueckstau","hebeanlage","schacht"], els?:[Ids im Grundriss] }
+// =====================================================================
+import { KATALOG } from "./katalog.js";
+import { netz, PFEILE, geschosseSortiert, neueId, anschluesse, lot, rund } from "./modell.js";
+import { abwasserRechnen } from "./rechnen/abwasser.js";
+import { WERTE_STANDARD } from "./rechnen/werte.js";
+
+export const SCHEMA_VERSION = 1;
+export const EINBAU = { revision: "Reinigungsöffnung", rueckstau: "Rückstauverschluss", hebeanlage: "Hebeanlage", schacht: "Kontrollschacht" };
+export const LUEFTUNG = { dach: "Über Dach", ventil: "Belüftungsventil", keine: "Keine" };
+// Gegenstände, die Abwasser liefern
+export const schemaArten = () => Object.values(KATALOG).filter((k) => k.werte.du != null && k.anschluesse.some((a) => a.medium === "sw"));
+
+const klon = (x) => JSON.parse(JSON.stringify(x));
+const id = () => neueId("s");
+const stueck = () => ({ einbau: [], els: [] });
+const mitStuecken = (t) => ({ ...t, leitung: t.leitung || stueck(), strecke: t.strecke || stueck() });
+
+export function neuesSchema(projekt, mehr = {}) {
+  return { version: SCHEMA_VERSION, quelle: "frei", titel: "Strangschema Abwasser", geschosse: geschosseSortiert(projekt).map(({ id, name, kurz, z, hoehe }) => ({ id, name, kurz, z, hoehe })),
+    kanal: null, rueckstauebene: 0, teile: [], ...mehr };
+}
+
+// --- Durchlaufen -----------------------------------------------------------
+// fn(teil, { kette, i, strang, anschluss, eltern }) für jedes Teil, auch in Zweigen und an Strängen
+export function durchlaufen(kette, fn, kontext = {}) {
+  kette.forEach((t, i) => {
+    fn(t, { ...kontext, kette, i });
+    if (t.typ === "zweig") durchlaufen(t.teile, fn, { ...kontext, eltern: t });
+    if (t.typ === "strang") for (const a of t.anschluesse) durchlaufen(a.teile, fn, { strang: t, anschluss: a, eltern: t });
+  });
+}
+export function finden(schema, gesucht) {
+  let r = null;
+  durchlaufen(schema.teile, (t, k) => { if (t.id === gesucht) r = { teil: t, ...k }; });
+  return r;
+}
+export const straenge = (schema) => { const l = []; durchlaufen(schema.teile, (t) => t.typ === "strang" && l.push(t)); return l; };
+export const gegenstaende = (kette) => { const l = []; durchlaufen(kette, (t) => t.typ === "gegenstand" && l.push(t)); return l; };
+export const hatStrang = (kette) => { let r = false; durchlaufen(kette, (t) => { if (t.typ === "strang") r = true; }); return r; };
+export const duVon = (g) => { const v = g.werte && g.werte.du; return Number.isFinite(v) ? v : ((KATALOG[g.art] || {}).werte || {}).du || 0; };
+export const nameVon = (g) => g.name || (KATALOG[g.art] || {}).name || "Gegenstand";
+
+// Leere Zweige und Anschlüsse entfernen, überflüssige Zweige auflösen
+function aufraeumenKette(kette, geschosse) {
+  const neu = [];
+  for (const t of kette) {
+    if (t.typ === "zweig") {
+      t.teile = aufraeumenKette(t.teile, geschosse);
+      if (!t.teile.length) continue;
+      if (t.teile.length === 1) { const x = t.teile[0]; x.leitung = x.typ === "gegenstand" ? x.leitung : zusammen(x.leitung, x.strecke); x.strecke = t.strecke; neu.push(x); continue; }
+      if (!neu.length) { t.teile[t.teile.length - 1].strecke = zusammen(t.teile[t.teile.length - 1].strecke, t.strecke); neu.push(...t.teile); continue; }
+    }
+    if (t.typ === "strang") {
+      for (const a of t.anschluesse) a.teile = aufraeumenKette(a.teile, geschosse);
+      t.anschluesse = t.anschluesse.filter((a) => a.teile.length && geschosse.has(a.geschoss));
+    }
+    if (t.typ === "gegenstand" && !geschosse.has(t.geschoss)) continue;
+    neu.push(t);
+  }
+  return neu;
+}
+export function aufraeumen(schema) { schema.teile = aufraeumenKette(schema.teile, new Set(schema.geschosse.map((g) => g.id))); return schema; }
+function zusammen(a, b) {
+  a = a || stueck(); b = b || stueck();
+  return { laenge: a.laenge == null && b.laenge == null ? undefined : rund((a.laenge || 0) + (b.laenge || 0), 2), gefaelle: b.gefaelle ?? a.gefaelle, dnFest: b.dnFest || a.dnFest,
+    einbau: [...new Set([...(a.einbau || []), ...(b.einbau || [])])], els: [...new Set([...(a.els || []), ...(b.els || [])])] };
+}
+
+// Gespeichertes Schema lesen, fehlende Felder ergänzen. Liefert null, wenn es kein Schema ist.
+export function schemaLesen(roh) {
+  if (!roh || typeof roh !== "object" || !Array.isArray(roh.teile) || !Array.isArray(roh.geschosse) || !roh.geschosse.length) return null;
+  if (roh.version > SCHEMA_VERSION) return null;
+  const s = klon(roh);
+  const ganz = (kette) => (Array.isArray(kette) ? kette : []).filter((t) => t && t.id && (t.typ === "gegenstand" ? KATALOG[t.art] : t.typ === "zweig" || t.typ === "strang")).map((t) => {
+    t = mitStuecken(t);
+    for (const k of ["leitung", "strecke"]) { t[k].einbau = t[k].einbau || []; t[k].els = t[k].els || []; }
+    if (t.typ === "zweig") t.teile = ganz(t.teile);
+    if (t.typ === "strang") t.anschluesse = (t.anschluesse || []).map((a) => ({ ...a, id: a.id || id(), teile: ganz(a.teile) }));
+    return t;
+  });
+  s.teile = ganz(s.teile);
+  if (!Number.isFinite(s.rueckstauebene)) s.rueckstauebene = 0;
+  return aufraeumen(s);
+}
+
+// --- Bearbeiten (ändern das übergebene Schema) -------------------------------
+export function naechsterStrangname(schema) {
+  const da = new Set(straenge(schema).map((s) => s.name)); let n = 1;
+  while (da.has("SW " + n)) n++;
+  return "SW " + n;
+}
+// Neuer Fallstrang an Stelle i der Grundleitung (0 = am weitesten vom Kanal weg)
+export function strangSetzen(schema, i = schema.teile.length, mehr = {}) {
+  const s = mitStuecken({ id: id(), typ: "strang", name: naechsterStrangname(schema), lueftung: "dach", anschluesse: [], ...mehr });
+  schema.teile.splice(i, 0, s);
+  return s;
+}
+export const kanalSetzen = (schema, seite = "r") => (schema.kanal = { ...(schema.kanal || { id: id() }), seite });
+
+// ziel = { strang, geschoss, seite, i? } (an einen Fallstrang) oder { grund: true, geschoss, i? } (direkt an die Grundleitung)
+export function gegenstandSetzen(schema, ziel, was) {
+  const g = typeof was === "string" ? mitStuecken({ id: id(), typ: "gegenstand", art: was, werte: { du: KATALOG[was].werte.du } }) : was;
+  g.geschoss = ziel.geschoss;
+  if (ziel.grund) { schema.teile.splice(ziel.i ?? schema.teile.length, 0, g); return g; }
+  const s = finden(schema, ziel.strang);
+  if (!s || s.teil.typ !== "strang") throw new Error("Diesen Fallstrang gibt es nicht mehr.");
+  let a = s.teil.anschluesse.find((x) => x.geschoss === ziel.geschoss && x.seite === ziel.seite);
+  if (!a) s.teil.anschluesse.push((a = { id: id(), geschoss: ziel.geschoss, seite: ziel.seite, teile: [] }));
+  a.teile.splice(ziel.i ?? 0, 0, g);
+  return g;
+}
+export function entfernen(schema, welche) {
+  if (schema.kanal && schema.kanal.id === welche) { schema.kanal = null; return true; }
+  const f = finden(schema, welche);
+  if (!f) return false;
+  f.kette.splice(f.i, 1);
+  aufraeumen(schema);
+  return true;
+}
+// Teil an eine andere Stelle ziehen. ziel wie bei gegenstandSetzen, für Stränge { i } in der Grundleitung.
+export function verschieben(schema, welche, ziel) {
+  const f = finden(schema, welche);
+  if (!f) return false;
+  const nach = ziel.grund || f.teil.typ === "strang" ? schema.teile : null;
+  let i = ziel.i;
+  const s = !nach && finden(schema, ziel.strang), a = s && s.teil.anschluesse.find((x) => x.geschoss === ziel.geschoss && x.seite === ziel.seite);
+  if (i != null && f.kette === (nach || (a && a.teile)) && f.i < i) i--;
+  f.kette.splice(f.i, 1);
+  if (f.teil.typ === "strang") schema.teile.splice(i ?? schema.teile.length, 0, f.teil);
+  else gegenstandSetzen(schema, { ...ziel, i }, f.teil);
+  aufraeumen(schema);
+  return true;
+}
+const neueIds = (kette, gid) => { durchlaufen(kette, (t) => { t.id = id(); t.geschoss = t.typ === "strang" ? undefined : gid; t.leitung.els = []; t.strecke.els = []; delete t.el; }); return kette; };
+// Anschlüsse eines Geschosses an demselben Strang auf andere Geschosse übertragen (ersetzt, was dort hängt)
+export function geschossKopieren(schema, strangId, von, nach) {
+  const s = finden(schema, strangId); if (!s) return 0;
+  const vorlage = s.teil.anschluesse.filter((a) => a.geschoss === von && !hatStrang(a.teile));
+  if (!vorlage.length) return 0;
+  const ziele = nach.filter((g) => g !== von && !s.teil.anschluesse.some((a) => a.geschoss === g && hatStrang(a.teile)));
+  s.teil.anschluesse = s.teil.anschluesse.filter((a) => !ziele.includes(a.geschoss));
+  for (const g of ziele) for (const a of vorlage) s.teil.anschluesse.push({ id: id(), geschoss: g, seite: a.seite, teile: neueIds(klon(a.teile), g) });
+  return ziele.length;
+}
+export function geschossDazu(schema, wo) {
+  const l = schema.geschosse;
+  const hoehe = 2.75;
+  if (wo === "unten") {
+    const u = l[0], n = l.filter((g) => g.z < -0.5).length + 1;
+    l.unshift({ id: neueId("g"), name: n > 1 ? n + ". Untergeschoss" : "Kellergeschoss", kurz: n > 1 ? n + ". UG" : "KG", z: rund(u.z - hoehe, 2), hoehe });
+    return l[0];
+  }
+  const o = l[l.length - 1], n = l.filter((g) => g.z > 0.5).length + 1;
+  const g = { id: neueId("g"), name: n + ". Obergeschoss", kurz: n + ". OG", z: rund(o.z + o.hoehe, 2), hoehe };
+  l.push(g);
+  return g;
+}
+export function geschossWeg(schema, gid) {
+  if (schema.geschosse.length < 2) return false;
+  schema.geschosse = schema.geschosse.filter((g) => g.id !== gid);
+  aufraeumen(schema);
+  return true;
+}
+// Leitungsstücke: Schlüssel "<teil>:a" (Anschluss des Teils), "<teil>:s" (Kette danach), "<strang>:f" (Fallstrang)
+export function stueckVon(schema, key) {
+  const [tid, art] = String(key).split(":"), f = finden(schema, tid);
+  if (!f) return null;
+  return { ...f, art, stueck: art === "f" ? f.teil : art === "a" ? f.teil.leitung : f.teil.strecke };
+}
+
+// --- Übergabe an die Abwasser-Rechnung ------------------------------------------
+// Erstes Teil einer Kette: Liegt dort ein Gegenstand, ist dessen Anschluss bis zum nächsten Teil ein einziges Stück.
+export const hatStrecke = (kette, i) => i > 0 || kette[i].typ !== "gegenstand";
+// Baum, wie ihn abwasserRechnen() erwartet: nach = Stück flussabwärts, null = Kanal
+export function rechenTeile(schema, werte = WERTE_STANDARD) {
+  const out = [];
+  const G = werte.gegenstaende;
+  const eins = (key, nach, art, st, mehr = {}) => out.push({ id: key, nach, art, laenge: st.laenge, gefaelle: st.gefaelle, dnFest: st.dnFest || null, ...mehr });
+  const kette = (teile, ziel, liegend) => {
+    let weiter = ziel;
+    for (let i = teile.length - 1; i >= 0; i--) {
+      const t = teile[i], vorher = teile.slice(0, i + 1);
+      if (hatStrecke(teile, i)) {
+        eins(t.id + ":s", weiter, liegend || hatStrang(vorher) ? "grundleitung" : "sammelanschluss", i || t.typ !== "strang" ? t.strecke : zusammen(t.leitung, t.strecke));
+        weiter = t.id + ":s";
+      }
+      if (t.typ === "gegenstand") eins(t.id + ":a", weiter, "einzelanschluss", i ? t.leitung : zusammen(t.leitung, t.strecke), { gegenstaende: [{ name: nameVon(t), du: duVon(t), dn: (G[t.art] || {}).dn || 0, wc: !!(G[t.art] || {}).wc, kueche: !!(G[t.art] || {}).kueche }] });
+      if (t.typ === "zweig") kette(t.teile, weiter, liegend && hatStrang(t.teile));
+      if (t.typ === "strang") {
+        if (i > 0) { eins(t.id + ":a", weiter, "grundleitung", t.leitung); }
+        eins(t.id + ":f", i > 0 ? t.id + ":a" : weiter, "fallstrang", { dnFest: t.dnFest }, { name: t.name });
+        for (const a of t.anschluesse) kette(a.teile, t.id + ":f", false);
+      }
+    }
+  };
+  // Teile mit eigenem Ende (nicht verbunden oder eigener Kanal) fließen nicht mit in die Grundleitung
+  kette(schema.teile.filter((t) => !t.ende), null, true);
+  for (const t of schema.teile.filter((x) => x.ende)) kette(t.typ === "zweig" ? t.teile : [t], null, true);
+  return out;
+}
+export function schemaRechnen(schema, opt = {}) {
+  const r = abwasserRechnen(rechenTeile(schema, opt.werte), { k: schema.k, ...opt }), leer = new Set(straenge(schema).filter((s) => !s.anschluesse.length).map((s) => s.id));
+  r.meldungen = r.meldungen.filter((m) => !/kein Abwasser/.test(m.text) && !leer.has(String(m.teil || "").split(":")[0]));
+  for (const x of Object.values(r.teile)) if (/kein Abwasser/.test(x.warnung || "")) x.warnung = "";
+  return r;
+}
+
+// --- Prüfen ----------------------------------------------------------------------
+// [{ stufe:"fehler"|"warnung", text, ids:[Teile] }]
+export function schemaPruefen(schema) {
+  const h = [], alle = gegenstaende(schema.teile), str = straenge(schema);
+  if (!alle.length && !str.length) return h;
+  if (!schema.kanal) h.push({ stufe: "fehler", art: "kanal", text: "Der Kanalanschluss fehlt. Ohne ihn ist offen, wohin das Abwasser fließt.", ids: [] });
+  const lose = schema.teile.filter((t) => t.ende === "offen");
+  if (lose.length) h.push({ stufe: "fehler", art: "lose", text: `${lose.length === 1 ? "Ein Teil ist" : lose.length + " Teile sind"} im Grundriss nicht mit dem Kanal verbunden.`, ids: lose.map((t) => t.id) });
+  const leer = str.filter((s) => !s.anschluesse.length);
+  if (leer.length) h.push({ stufe: "warnung", text: `Ohne Gegenstände: ${leer.map((s) => s.name).join(", ")}.`, ids: leer.map((s) => s.id) });
+  const ohne = str.filter((s) => s.lueftung === "keine" && s.anschluesse.length);
+  if (ohne.length) h.push({ stufe: "warnung", text: `Ohne Entlüftung nach oben: ${ohne.map((s) => s.name).join(", ")}.`, ids: ohne.map((s) => s.id) });
+  // Rückstau: was tiefer als die Rückstauebene liegt, braucht einen Schutz; was höher liegt, soll nicht darüber laufen
+  const z = new Map(schema.geschosse.map((g) => [g.id, g.z])), tief = [], hoch = [];
+  const schutz = (st) => (st.einbau || []).some((e) => e === "rueckstau" || e === "hebeanlage");
+  const lauf = (kette, ab) => {
+    let s = ab;
+    for (let i = kette.length - 1; i >= 0; i--) {
+      const t = kette[i]; s = s || schutz(t.strecke);
+      const e = s || schutz(t.leitung);
+      if (t.typ === "gegenstand") { const unten = z.get(t.geschoss) < schema.rueckstauebene - 0.01; if (unten && !e) tief.push(t); if (!unten && e) hoch.push(t); }
+      if (t.typ === "zweig") lauf(t.teile, e);
+      if (t.typ === "strang") for (const a of t.anschluesse) lauf(a.teile, e);
+    }
+  };
+  lauf(schema.teile, false);
+  if (tief.length) h.push({ stufe: "warnung", art: "rueckstau", text: `Unter der Rückstauebene und ohne Schutz: ${aufzaehlen(tief)}. Rückstauverschluss oder Hebeanlage vorsehen.`, ids: tief.map((t) => t.id) });
+  if (hoch.length) h.push({ stufe: "warnung", art: "rueckstau_oben", text: `Liegt über der Rückstauebene, läuft aber über einen Rückstauschutz: ${aufzaehlen(hoch)}. Besser mit freiem Gefälle daran vorbei führen.`, ids: hoch.map((t) => t.id) });
+  return h;
+}
+function aufzaehlen(l) {
+  const n = new Map(); for (const t of l) n.set(nameVon(t), (n.get(nameVon(t)) || 0) + 1);
+  const a = [...n].map(([k, v]) => (v > 1 ? v + " × " : "") + k);
+  return a.length > 4 ? a.slice(0, 4).join(", ") + " und weitere" : a.join(", ");
+}
+
+// =====================================================================
+//  Aus dem gezeichneten Grundriss
+// =====================================================================
+// Kurzer Stempel des Abwasser-Teils der Zeichnung: ändert er sich, ist das Schema nicht mehr aktuell
+export function planStempel(p) {
+  const t = JSON.stringify([p.geschosse.map((g) => [g.id, g.name, g.kurz, g.z, g.hoehe]), p.elemente.filter((e) => ["sw", "mw", "lu"].includes(e.medium) || (e.typ === "gegenstand" && istAbwasser(e)))
+    .map((e) => [e.id, e.geschoss, e.medium, e.punkte, e.p, e.drehung, e.spiegel, e.art, e.strang, e.pfeil, e.gefaelle, e.dnFest ? e.dn : 0, e.werte && e.werte.du])]);
+  let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+const istAbwasser = (e) => { const k = KATALOG[e.art]; return !!k && ((e.anschluesse || k.anschluesse).some((a) => a.medium === "sw" || a.medium === "mw") || e.art === "revision" || e.art === "rueckstau"); };
+
+// Liefert { schema, hinweise:[{ stufe, text, els }] }; schema = null, wenn es nichts zu zeigen gibt
+export function schemaAusProjekt(p) {
+  const n = netz(p, { medien: ["sw", "mw", "lu"] }), hinweise = [];
+  const el = new Map(p.elemente.map((e) => [e.id, e])), K = new Map(n.knoten.map((k) => [k.id, k]));
+  const an = new Map(n.knoten.map((k) => [k.id, []]));
+  const kante = (k) => { an.get(k.von).push({ k, zu: k.nach }); an.get(k.nach).push({ k, zu: k.von }); };
+  const luft = n.kanten.filter((k) => k.medium === "lu");
+  for (const k of n.kanten) if (k.medium !== "lu") kante(k);
+  const kn = (elId, ansch) => n.knoten.find((k) => k.an.some((a) => a.el === elId && a.anschluss === ansch));
+  // Hebeanlage: Zulauf und Druckleitung gehören zusammen
+  for (const e of p.elemente) if (e.typ === "gegenstand" && e.art === "hebeanlage") {
+    const a = kn(e.id, "sw"), b = kn(e.id, "druck");
+    if (a && b && a !== b) kante({ id: "hebe" + e.id, el: e.id, medium: "sw", von: a.id, nach: b.id, laenge: 0, einbau: ["hebeanlage"] });
+  }
+  // Einbauteile, die auf einer Leitung sitzen
+  for (const e of p.elemente) if (e.typ === "gegenstand" && (e.art === "revision" || e.art === "rueckstau")) {
+    let best = null;
+    for (const k of n.kanten) {
+      const l = el.get(k.el); if (k.strang || !l || l.geschoss !== e.geschoss || k.medium === "lu") continue;
+      let s = 0;
+      for (let i = 1; i < l.punkte.length; i++) {
+        const a = l.punkte[i - 1], b = l.punkte[i], q = lot(a, b, e.p), len = Math.hypot(b[0] - a[0], b[1] - a[1], (b[2] || 0) - (a[2] || 0)), st = s + q.t * len; s += len;
+        if (q.d < 0.1 && st >= k.s0 - 0.01 && st <= k.s1 + 0.01 && (!best || q.d < best.d)) best = { d: q.d, k };
+      }
+    }
+    if (best) (best.k.einbau = best.k.einbau || []).push(e.art);
+    else hinweise.push({ stufe: "warnung", text: `${KATALOG[e.art].name} sitzt auf keiner Abwasserleitung und fehlt deshalb im Schema.`, els: [e.id] });
+  }
+  const strangEl = (k) => k.an.map((a) => el.get(a.el)).find((e) => e && e.typ === "strang");
+  const gegen = (k) => k.an.map((a) => el.get(a.el)).filter((e) => e && e.typ === "gegenstand");
+  const besucht = new Set(), drin = new Set(); let ring = false;
+  const einbauKnoten = (k) => (gegen(k).some((e) => e.art === "schacht") ? ["schacht"] : []);
+  const dran = (st, k, geschossId) => {
+    const l = el.get(k.el), g = l && Number.isFinite(l.gefaelle) ? l.gefaelle : undefined;
+    return zusammen(st, { laenge: k.laenge, gefaelle: g, dnFest: l && l.dnFest ? l.dn : undefined, einbau: k.einbau || [], els: k.el ? [k.el] : [] });
+  };
+  const verlaengern = (kette, k) => { const t = kette[kette.length - 1]; if (kette.length === 1 && t.typ === "gegenstand") t.leitung = dran(t.leitung, k); else t.strecke = dran(t.strecke, k); return kette; };
+  const alsTeil = (kette) => {
+    if (kette.length > 1) return mitStuecken({ id: id(), typ: "zweig", geschoss: null, teile: kette });
+    const t = kette[0]; if (t.typ !== "gegenstand") { t.leitung = zusammen(t.leitung, t.strecke); t.strecke = stueck(); }
+    return t;
+  };
+  const laengeVon = (kette) => kette.reduce((s, t) => s + (t.strecke.laenge || 0) + (t.typ === "gegenstand" ? 0.01 : 1), kette[0].leitung.laenge || 0);
+  const verketten = (listen) => {
+    if (!listen.length) return [];
+    const haupt = listen.reduce((a, b) => (laengeVon(b) > laengeVon(a) ? b : a));
+    return [...haupt, ...listen.filter((l) => l !== haupt).map(alsTeil)];
+  };
+  const zufluss = (k, ohneStrang) => {
+    const l = [];
+    for (const { k: ka, zu } of an.get(k.id)) {
+      if (ohneStrang && ka.strang) continue;
+      if (besucht.has(ka.id)) continue;
+      besucht.add(ka.id);
+      if (drin.has(zu)) { ring = true; continue; }
+      const kette = sammeln(K.get(zu));
+      if (kette.length) l.push(verlaengern(kette, ka));
+    }
+    return l;
+  };
+  const teilAus = (e) => mitStuecken({ id: id(), typ: "gegenstand", art: e.art, geschoss: e.geschoss, el: e.id, werte: { du: Number.isFinite(e.werte.du) ? e.werte.du : KATALOG[e.art].werte.du }, ...(e.name ? { name: e.name } : {}) });
+  // alles, was an diesem Knoten ankommt, als Kette
+  function sammeln(k) {
+    drin.add(k.id);
+    const s = strangEl(k);
+    let kette;
+    const eigene = gegen(k).filter((e) => (KATALOG[e.art] || { werte: {} }).werte.du != null).map(teilAus);
+    if (s) kette = strangSammeln(k, s);
+    else {
+      kette = verketten(zufluss(k));
+      kette.push(...eigene);
+    }
+    const einb = einbauKnoten(k);
+    if (einb.length && kette.length) { const t = kette[kette.length - 1], st = kette.length === 1 && t.typ === "gegenstand" ? "leitung" : "strecke"; t[st] = zusammen(t[st], { einbau: einb }); }
+    return kette;
+  }
+  function strangSammeln(start, s) {
+    const teil = mitStuecken({ id: id(), typ: "strang", name: s.strang || "SW ?", lueftung: "keine", anschluesse: [], els: [] });
+    const reihe = [start], grund = []; let dn = null;
+    for (let i = 0; i < reihe.length; i++) for (const { k: ka, zu } of an.get(reihe[i].id)) {
+      if (!ka.strang || besucht.has(ka.id)) continue;
+      besucht.add(ka.id);
+      if (!drin.has(zu)) { drin.add(zu); reihe.push(K.get(zu)); }
+    }
+    reihe.sort((a, b) => a.p[2] - b.p[2]);
+    for (const k of reihe) {
+      const e = strangEl(k); if (!e) continue;
+      teil.els.push(e.id); if (e.dnFest) dn = Math.max(dn || 0, e.dn);
+      if ((PFEILE[e.pfeil] || {}).oben === "lueftung") teil.lueftung = "dach";
+      const seiten = { l: [], r: [] };
+      const ketten = zufluss(k, true);
+      const direkt = gegen(k).filter((x) => (KATALOG[x.art] || { werte: {} }).werte.du != null).map((x) => [teilAus(x)]);
+      for (const kette of [...ketten, ...direkt]) {
+        if (k === start && hatStrang(kette)) { grund.push(kette); continue; }
+        const xs = []; durchlaufen(kette, (t) => { const ge = el.get(t.typ === "strang" ? t.els[0] : t.el); if (ge) xs.push(ge.p[0]); });
+        const m = xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
+        seiten[m < k.p[0] ? "l" : "r"].push(kette);
+      }
+      for (const seite of ["l", "r"]) if (seiten[seite].length) teil.anschluesse.push({ id: id(), geschoss: k.geschoss, seite, teile: verketten(seiten[seite]) });
+    }
+    if (luft.some((k) => k.strang && k.strang === s.strang)) teil.lueftung = "dach";
+    if (dn) teil.dnFest = dn;
+    return [...verketten(grund), teil];
+  }
+
+  const kanaele = p.elemente.filter((e) => e.typ === "gegenstand" && e.art === "kanal");
+  const schema = neuesSchema(p, { quelle: "grundriss", stempel: planStempel(p) });
+  let seite = "r";
+  const wurzeln = kanaele.map((e) => kn(e.id, "sw")).filter(Boolean).map((k) => { drin.add(k.id); return { k, kette: verketten(zufluss(k)) }; });
+  wurzeln.sort((a, b) => gegenstaende(b.kette).length - gegenstaende(a.kette).length);
+  const kanalEl = wurzeln.length ? gegen(wurzeln[0].k).find((e) => e.art === "kanal") : null;
+  if (kanalEl) {
+    schema.kanal = { id: id(), el: kanalEl.id, dn: (anschluesse(kanalEl, p.massstab)[0] || {}).dn };
+    schema.teile = wurzeln[0].kette;
+    if (!schema.teile.length) hinweise.push({ stufe: "fehler", text: "Am Kanalanschluss endet keine Leitung.", els: [kanalEl.id] });
+  }
+  const dazu = (kette, ende) => { const t = kette.length > 1 ? mitStuecken({ id: id(), typ: "zweig", geschoss: null, teile: kette }) : kette[0]; t.ende = ende; schema.teile.push(t); };
+  for (const w of wurzeln.slice(1)) if (w.kette.length) dazu(w.kette, "kanal");
+  // Netze ohne Verbindung zum Kanal: vom tiefsten losen Ende bzw. Strangfuß aus lesen
+  const frei = [];
+  for (const t of n.netze) {
+    const kk = t.knoten.map((i) => K.get(i)).filter((k) => !drin.has(k.id) && an.get(k.id).length);
+    if (!kk.length || kk.some((k) => gegen(k).some((e) => e.art === "kanal"))) continue;
+    const rang = (k) => (n.offen.includes(k.id) ? 0 : strangEl(k) ? 1 : 2);
+    kk.sort((a, b) => a.p[2] - b.p[2] || rang(a) - rang(b));
+    const tiefste = kk.filter((k) => k.p[2] < kk[0].p[2] + 1.5).sort((a, b) => rang(a) - rang(b) || a.p[2] - b.p[2]);
+    const kette = sammeln(tiefste[0]);
+    if (gegenstaende(kette).length || straengeIn(kette)) frei.push(kette);
+  }
+  if (!schema.kanal && frei.length === 1) schema.teile = frei[0];
+  else if (!schema.kanal && frei.length) { frei.sort((a, b) => gegenstaende(b).length - gegenstaende(a).length); schema.teile = frei[0]; for (const f of frei.slice(1)) dazu(f, "offen"); }
+  else for (const f of frei) dazu(f, "offen");
+
+  // Der Kanal steht im Schema auf der Seite, auf der er auch im Grundriss liegt
+  if (kanalEl) {
+    const xs = []; durchlaufen(schema.teile, (t) => { const e = el.get(t.typ === "strang" ? (t.els || [])[0] : t.el); if (e) xs.push(e.p[0]); });
+    if (xs.length && kanalEl.p[0] < xs.reduce((a, b) => a + b, 0) / xs.length) seite = "l";
+    schema.kanal.seite = seite;
+  }
+  if (ring) hinweise.push({ stufe: "warnung", text: "Leitungen bilden einen Ring. Im Schema ist er an einer Stelle aufgetrennt.", els: [] });
+  const gezeigt = new Set(); durchlaufen(schema.teile, (t) => t.el && gezeigt.add(t.el));
+  const fehlt = p.elemente.filter((e) => e.typ === "gegenstand" && (KATALOG[e.art] || { werte: {} }).werte.du != null && (KATALOG[e.art].anschluesse || []).some((a) => a.medium === "sw") && !gezeigt.has(e.id));
+  if (fehlt.length) hinweise.push({ stufe: "fehler", text: `Nicht an Abwasser angeschlossen: ${aufzaehlen(fehlt)}.`, els: fehlt.map((e) => e.id) });
+  const lose = n.offen.map((i) => K.get(i)).filter((k) => k.medium !== "lu" && !(k.art === "strang"));
+  if (lose.length) hinweise.push({ stufe: "warnung", text: `${lose.length} ${lose.length === 1 ? "Leitungsende hängt" : "Leitungsenden hängen"} im Grundriss frei.`, els: [...new Set(n.kanten.filter((k) => lose.some((o) => o.id === k.von || o.id === k.nach)).map((k) => k.el))] });
+  if (p.elemente.some((e) => e.typ === "leitung" && e.medium === "rw")) hinweise.push({ stufe: "warnung", text: "Regenwasser ist im Grundriss gezeichnet, das Schema zeigt nur Schmutz- und Mischwasser.", els: [] });
+  if (!schema.teile.length) return { schema: null, hinweise };
+  aufraeumen(schema);
+  schema.meldungen = hinweise;
+  return { schema, hinweise };
+}
+const straengeIn = (kette) => hatStrang(kette);

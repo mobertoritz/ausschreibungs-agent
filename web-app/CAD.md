@@ -89,3 +89,19 @@ Das Modul exportiert `oeffnen(cad)`:
 | `cad.zeigen(ids)` | Elemente wählen und ins Bild holen |
 | `cad.meldung(text)`, `cad.dialog(html, binden)` | kurze Meldung, Fenster |
 | `cad.speichern()` | sofort speichern (Promise) |
+
+## Schema (Strangschema Abwasser)
+
+Entsteht aus dem Grundriss (`schemaAusProjekt(projekt)`, nutzt `netz()`) oder direkt (`neuesSchema`, `strangSetzen`, `gegenstandSetzen`, `kanalSetzen`). Gespeichert unter `projekt.einstellungen.schemaAbwasser`. Der Kern braucht keinen Browser:
+
+| Datei | Aufgabe |
+|---|---|
+| `public/cad/schema-modell.js` | Daten, Ableitung aus dem Grundriss, Bearbeiten, Prüfen (Kanal fehlt, Rückstau, Entlüftung), Übergabe an die Rechnung |
+| `public/cad/schema-bild.js` | ordnet alles an und liefert Linien, Kreise und Texte in mm; daraus SVG |
+| `public/cad/schema-ausgabe.js` | dieselben Zeichenteile als DXF (R12, mm) und PDF (A4 bis A0) |
+| `public/cad/schema.js`, `schema.css` | Fenster `oeffnen(cad)`; braucht nur `cad.projekt`, `cad.aendern`, `cad.zeigen` |
+
+- Das Schema ist ein Baum zum Kanal hin. Eine Kette ist eine liegende Leitung: Teil 0 liegt am weitesten weg, das letzte mündet zuerst. Teile: `gegenstand`, `zweig` (Abzweig mit eigener Kette), `strang` (mit `anschluesse` je Geschoss und Seite).
+- Dimensionen kommen nur aus `rechnen/abwasser.js` und werden nie gespeichert, außer `dnFest` (von Hand festgelegt).
+- `stempel` merkt sich den Stand des Grundrisses. Weicht er ab, bietet das Fenster „Schema neu erzeugen“ an.
+- Regenwasser, Nebenlüftungen und Druckleitungen hinter Hebeanlagen werden nicht bemessen.
