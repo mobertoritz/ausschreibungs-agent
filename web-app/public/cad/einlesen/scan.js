@@ -41,11 +41,17 @@ function otsu(g) {
   let n = 0, s = 0; for (let i = 0; i < 256; i++) { n += h[i]; s += i * h[i]; }
   let n1 = 0, s1 = 0, best = -1, t = 128;
   for (let i = 0; i < 256; i++) { n1 += h[i]; if (!n1 || n1 === n) continue; s1 += i * h[i]; const d = s1 / n1 - (s - s1) / (n - n1), v = n1 * (n - n1) * d * d; if (v > best) { best = v; t = i; } }
-  return Math.max(90, Math.min(205, t + 8));
+  t = Math.max(90, Math.min(205, t + 8));
+  // Graue Wandfüllung? Dann die Schwelle deutlich darunter legen, sonst flackern Strich und Füllung ineinander.
+  const um = (m, r) => { let z = 0; for (let i = m - r; i <= m + r; i++) z += h[i] || 0; return z / (2 * r + 1); };
+  let grau = 0, gw = 0;
+  for (let m = 125; m < 225; m++) { const v = um(m, 5); if (v > gw && v > 1.5 * um(m - 28, 5) && v > 1.5 * um(Math.min(240, m + 22), 3)) { gw = v; grau = m; } }
+  if (gw * 11 > 0.004 * n && t > grau - 38) t = Math.max(80, grau - 38);
+  return t;
 }
 function schieflage(g, b, h, t) {
-  const px = [], schritt = Math.max(1, Math.round(Math.sqrt((b * h) / 1.5e6)));
-  for (let y = 1; y < h; y += schritt) for (let x = 0; x < b; x += schritt) if (g[y * b + x] < t && g[(y - 1) * b + x] >= t) px.push(x, y);
+  const px = [], schritt = Math.max(1, Math.round((b * h) / 1.5e6)); // nur in x ausdünnen: ausgelassene Zeilen würden 0° vortäuschen
+  for (let y = 1; y < h; y++) for (let x = 0; x < b; x += schritt) if (g[y * b + x] < t && g[(y - 1) * b + x] >= t) px.push(x, y);
   const nehme = Math.max(1, Math.ceil(px.length / 2 / 60000)), D = Math.ceil(Math.hypot(b, h)), hist = new Uint32Array(2 * D);
   const guete = (w) => { hist.fill(0); const c = Math.cos(w), s = Math.sin(w); for (let i = 0; i < px.length; i += 2 * nehme) hist[Math.round(-px[i] * s + px[i + 1] * c) + D]++; let q = 0; for (let i = 0; i < hist.length; i++) q += hist[i] * hist[i]; return q; };
   let best = 0, bq = -1;
@@ -109,7 +115,7 @@ export function scanLesen(bild) {
   const t = otsu(g), an = (x, y) => g[y * b + x] < t;
   // Strichstärke schätzen
   const st = []; for (let y = 5; y < h; y += Math.max(3, Math.round(h / 300))) { let l = 0; for (let x = 0; x < b; x++) { if (an(x, y)) l++; else { if (l && l < 40) st.push(l); l = 0; } } }
-  const strich = Math.max(1, median(st) || 2), duenn = Math.max(4, Math.min(8, strich * 2 + 1)), min = Math.max(14, Math.round(Math.max(b, h) / 170));
+  const strich = Math.max(1, median(st) || 2), dick = st.sort((a, z) => a - z)[Math.floor(st.length * 0.8)] || 2, duenn = Math.max(4, Math.min(12, strich * 3 + 2, dick * 1.4 + 1)), min = Math.max(14, Math.round(Math.max(b, h) / 170));
   const waag = striche(kanten((i, j) => an(i, j), b, h, true, min), kanten((i, j) => an(i, j), b, h, false, min), duenn);
   const senk = striche(kanten((i, j) => an(j, i), h, b, true, min), kanten((i, j) => an(j, i), h, b, false, min), duenn);
   const linien = [...waag.map((s) => ({ a: [s.u1, h - s.v], b: [s.u2, h - s.v] })), ...senk.map((s) => ({ a: [s.v, h - s.u2], b: [s.v, h - s.u1] }))].map((l) => ({ ...l, layer: "" }));

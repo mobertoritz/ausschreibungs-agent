@@ -158,7 +158,7 @@ export function bild(z, { pxJeMeter = 79, grad = 0.8, rauschen = 14, dick = 3 } 
   return { data: d, width: b, height: h };
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop())) {
+if (process.argv[1] && import.meta.url.endsWith("/" + process.argv[1].split("/").pop())) {
   const fs = await import("node:fs"), { createRequire } = await import("node:module");
   const ziel = new URL("../../public/cad/beispiel/", import.meta.url); fs.mkdirSync(ziel, { recursive: true });
   const schreibe = (n, x) => { fs.writeFileSync(new URL(n, ziel), x); console.log(n, x.length); };

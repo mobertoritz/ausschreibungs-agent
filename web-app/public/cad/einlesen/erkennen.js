@@ -14,7 +14,7 @@
 //  = Räume, 4. Texte zuordnen (Raumname, m², lichte Höhe, Fenstermaße).
 // =====================================================================
 import { rasterTests } from "./scan.js";
-import { abstand, runden, median, flaeche, punktInPoly, schnitt, grenzen, vereinfachen } from "./geometrie.js";
+import { abstand, runden, median, flaeche, punktInPoly, abstandStrecke, schnitt, grenzen, vereinfachen } from "./geometrie.js";
 
 export const LAYER_WAND = /wand|w(ä|ae)nd|wall|mauer|tragend|(^|[^a-zäöü])(aw|iw)([^a-zäöü]|$)/i;
 export const LAYER_OEFFNUNG = /fenst|window|t(ü|ue)r|door|(ö|oe)ffn|glaz|glas/i;
@@ -145,10 +145,10 @@ function baender(g, striche, dunkel, tol, fuellWichtig) {
       q *= 0.5 + 0.5 * Math.min(1, Math.min(s[i].lang, s[j].lang) / 2.5);
       if (dunkel && d > (dunkel.ab || 0)) {
         const n = Math.max(3, Math.min(25, Math.round(len / 0.15)));
-        for (let k = 0; k < n; k++) for (const t of dunkel.ab ? [0.5, 0.5] : [0.3, 0.7]) if (dunkel(...ausUV(g, u1 + ((k + 0.5) / n) * len, s[i].v + t * d))) fuell += 0.5 / n;
+        for (let k = 0; k < n; k++) for (const t of dunkel.ab && d < dunkel.ab * 1.8 ? [0.5, 0.5] : [0.3, 0.7]) if (dunkel(...ausUV(g, u1 + ((k + 0.5) / n) * len, s[i].v + t * d))) fuell += 0.5 / n;
         if (fuellWichtig) q *= fuell > 0.35 ? 3 : 0.5;
       }
-      if (d > 0.2 && len < 1 && Math.min(s[i].lang, s[j].lang) < 1.6 && fuell < 0.35 && !(s[i].wand && s[j].wand)) q *= 0.5; // kurze Kästchen sind meist Möbel
+      if (d > 0.2 && len < 1 && Math.min(s[i].lang, s[j].lang) < 1.2 && fuell < 0.35 && !(s[i].wand && s[j].wand)) q *= 0.5; // kurze Kästchen sind meist Möbel
       kand.push({ u1, u2, v1: s[i].v, v2: s[j].v, i: s[i], j: s[j], q, fuell, wert: q * Math.min(len, 6) * (0.9 + Math.min(d, 0.4) * 0.4) });
     }
   }
@@ -197,18 +197,19 @@ export function gebaeudeErkennen(plan, opt = {}) {
   // Sind die Wände in diesem Plan gefüllt? Nur dann zählt die Füllung als Hinweis.
   const suche = (voll) => gruppen.flatMap((g) => baenderVerbinden(baender(g, g.striche, dunkel, plan.unschaerfe || 0, voll), tolV).map((b) => ({ ...b, g })));
   waende = suche(false);
-  const gefuellt = !!dunkel && waende.reduce((z, b) => z + (b.fuell > 0.35 ? b.u2 - b.u1 : 0), 0) > 8;
+  const gefuellt = !!dunkel && waende.reduce((z, b) => z + (b.fuell > 0.35 && b.v2 - b.v1 >= (dunkel.ab || 0) * 1.8 ? b.u2 - b.u1 : 0), 0) > 8;
   if (gefuellt) waende = suche(true);
   if (!waende.length) return { waende: [], oeffnungen: [], raeume: [], warnungen: [{ text: "Keine Wände gefunden. Prüfe den Maßstab oder wähle die Wand-Ebene aus.", stufe: "fehler" }] };
 
   endenAnschliessen(waende);
   // Doppelt gefundene Stücke derselben Wand (leicht versetzte Linien) weglassen
-  waende = waende.filter((w) => !waende.some((x) => x !== w && x.g === w.g && x.u2 - x.u1 > w.u2 - w.u1 && w.u1 > x.u1 - 0.1 && w.u2 < x.u2 + 0.1
-    && Math.min(w.v2, x.v2) - Math.max(w.v1, x.v1) > 0.7 * (w.v2 - w.v1)));
+  waende = ohneDoppelte(waende);
   waende = zusammenhaengend(waende);
   const oeff = oeffnungenFinden(waende, detail, plan, gefuellt ? dunkel : null);
   waende = oeff.waende;
   endenAnschliessen(waende);
+  eckenSchliessen(waende);
+  waende = ohneDoppelte(waende);
 
   let nr = 0;
   const w = waende.map((x) => ({
@@ -226,6 +227,7 @@ export function gebaeudeErkennen(plan, opt = {}) {
   for (let k = 0, n = 0; k < r.feld.length; k++) if (r.feld[k] === 0) fuellen(r, k, ++n);
   const bleibt = w.filter((x) => {
     const len = abstand(x.a, x.b), [c, s] = wandRichtung(x), h = x.dicke / 2 + 0.08; let gleich = 0, n = 0;
+    if (len < Math.max(0.3, x.dicke * (x._x.fuell > 0.8 ? 1.2 : 2)) && !(x._x.oeffnungen || []).length) return [x.a, x.b].every((p) => w.some((y) => y !== x && y._x.g !== x._x.g && abstandStrecke(p, y.a, y.b) < 0.05)); // Stummel mit freiem Ende
     if (x._x.fuell > 0.5 || len > 1.8 || (x._x.q >= 0.95 && len > 0.5) || (x._x.oeffnungen || []).length) return true;
     for (let u = 0.1; u < len; u += 0.1) { const p = [x.a[0] + c * u, x.a[1] + s * u], l = r.an(p[0] - s * h, p[1] + c * h), q = r.an(p[0] + s * h, p[1] - c * h); if (l === -1 && q === -1) continue; n++; if (l === q || l === -1 || q === -1) gleich++; }
     return n > 0 && gleich < n * 0.7;
@@ -244,6 +246,8 @@ function baenderVerbinden(b, tol) {
   return aus;
 }
 
+const ohneDoppelte = (waende) => waende.filter((w) => !waende.some((x) => x !== w && x.g === w.g && x.u2 - x.u1 > w.u2 - w.u1 && w.u1 > x.u1 - 0.1 && w.u2 < x.u2 + 0.1
+  && Math.min(w.v2, x.v2) - Math.max(w.v1, x.v1) > 0.7 * (w.v2 - w.v1)));
 const mitte = (w) => (w.v1 + w.v2) / 2;
 const punktA = (w) => ausUV(w.g, w.u1, mitte(w)), punktB = (w) => ausUV(w.g, w.u2, mitte(w));
 // Wo trifft die Achse von w die Achse von x? → u auf w, u auf x
@@ -262,10 +266,38 @@ function endenAnschliessen(waende) {
       const frei = dx / 2 + 0.06, sinus = Math.abs(w.g.c * x.g.s - w.g.s * x.g.c);
       if (sinus < 0.3) continue;
       if (Math.abs(s.u - w[ende]) > frei / sinus) continue;
-      if (s.ux < x.u1 - dw / 2 / sinus - 0.06 || s.ux > x.u2 + dw / 2 / sinus + 0.06) continue;
+      if (s.ux < x.u1 - dw / 2 / sinus - 0.1 || s.ux > x.u2 + dw / 2 / sinus + 0.1) continue;
       if (!best || Math.abs(s.u - w[ende]) < Math.abs(best - w[ende])) best = s.u;
     }
     if (best != null && (ende === "u1" ? best < w.u2 - 0.05 : best > w.u1 + 0.05)) w[ende] = best;
+  }
+}
+// Hausecken, an denen beide Wände zu kurz erkannt wurden: zwei freie Enden bis zum gemeinsamen Eckpunkt verlängern
+function eckenSchliessen(waende) {
+  const enden = [];
+  for (const w of waende) for (const ende of ["u1", "u2"]) {
+    const p = ausUV(w.g, w[ende], mitte(w));
+    const fest = waende.some((x) => { if (x === w || x.g === w.g) return false; const [u, v] = inUV(x.g, p); return Math.abs(v - mitte(x)) < 0.05 && u > x.u1 - 0.1 && u < x.u2 + 0.1; });
+    if (!fest) enden.push({ w, ende });
+  }
+  // Wand hört auf, ihre Linie läuft aber bis zur nächsten Querwand weiter
+  for (const e of enden) {
+    const { w, ende } = e, vor = ende === "u2" ? 1 : -1; let best = null;
+    for (const x of waende) {
+      if (x.g === w.g) continue;
+      const s = achsenschnitt(w, x); if (!s || s.ux < x.u1 - 0.1 || s.ux > x.u2 + 0.1) continue;
+      const weit = (s.u - w[ende]) * vor - (x.v2 - x.v1) / 2;
+      if (weit > 0.05 && weit < 2.5 && (!best || weit < best.weit)) best = { weit, u: s.u };
+    }
+    const bis = best && w[ende] + best.weit * vor;
+    if (best && wandlinieDurch(w.g.striche, w.v1, w.v2, Math.min(w[ende], bis), Math.max(w[ende], bis))) { w[ende] = best.u; e.zu = true; }
+  }
+  for (const e of enden) for (const f of enden) {
+    if (e.w === f.w || e.w.g === f.w.g || e.zu || f.zu) continue;
+    const s = achsenschnitt(e.w, f.w); if (!s || Math.abs(e.w.g.c * f.w.g.s - e.w.g.s * f.w.g.c) < 0.7) continue;
+    const de = e.ende === "u2" ? s.u - e.w.u2 : e.w.u1 - s.u, df = f.ende === "u2" ? s.ux - f.w.u2 : f.w.u1 - s.ux;
+    if (Math.min(de, df) < -0.05 || de > (f.w.v2 - f.w.v1) / 2 + 0.35 || df > (e.w.v2 - e.w.v1) / 2 + 0.35) continue;
+    e.w[e.ende] = s.u; f.w[f.ende] = s.ux; e.zu = f.zu = true;
   }
 }
 function beruehren(w, x) {
@@ -326,9 +358,10 @@ function oeffnungenFinden(waende, detail, plan, dunkel) {
       const p = kette[kette.length - 1];
       if (!p) { kette.push({ ...w, oeffnungen: [] }); continue; }
       const l = w.u1 - p.u2;
-      const querwand = waende.some((x) => x.g !== g && !erledigt.has(x) && (() => { const s = achsenschnitt(p, x); return s && s.u > p.u2 - 0.05 && s.u < w.u1 + 0.05 && s.ux > x.u1 - d && s.ux < x.u2 + d; })());
-      if (l <= 0.05 || (querwand && l < 0.62)) { p.u2 = Math.max(p.u2, w.u2); p.q = Math.max(p.q, w.q); continue; }
+      const querwand = waende.some((x) => x.g !== g && x.u2 - x.u1 > 0.8 && !erledigt.has(x) && (() => { const s = achsenschnitt(p, x); return s && s.u > p.u2 - 0.05 && s.u < w.u1 + 0.05 && s.ux > x.u1 - d && s.ux < x.u2 + d; })());
+      if (l <= 0.05 || (querwand && (l < 0.62 || (l < 2 && wandlinieDurch(laengs, v1, v2, p.u2, w.u1))))) { p.u2 = Math.max(p.u2, w.u2); p.q = Math.max(p.q, w.q); continue; }
       const art = l <= OEFF_MAX && !querwand ? lueckeDeuten(g, v1, v2, p.u2, w.u1, drin, plan) : null;
+      if (art && !art.sicher && wandlinieDurch(laengs, v1, v2, p.u2, w.u1) === 2) { p.u2 = Math.max(p.u2, w.u2); p.q = Math.max(p.q, w.q); continue; }
       const beidseitig = nahLaibung(p.u2, 0.06) != null && nahLaibung(w.u1, 0.06) != null;
       if (art && (art.sicher || (beidseitig && l < 3) || l < 1.4)) {
         if (l >= OEFF_MIN && (art.sicher || l > 0.6)) p.oeffnungen.push({ u1: p.u2, u2: w.u1, art: art.art, unsicher: art.sicher ? null : art.unsicher });
@@ -365,6 +398,10 @@ function oeffnungenFinden(waende, detail, plan, dunkel) {
   }
   return { waende: aus };
 }
+// Läuft wenigstens eine der beiden Wandlinien durch die Lücke? Dann ist es dieselbe Wand.
+function wandlinieDurch(laengs, v1, v2, u1, u2) {
+  return [v1, v2].filter((v) => laengs.reduce((z, l) => z + (Math.abs(l.v - v) < 0.03 ? Math.max(0, Math.min(l.u2, u2) - Math.max(l.u1, u1)) : 0), 0) > 0.7 * (u2 - u1)).length;
+}
 function lueckeDeuten(g, v1, v2, u1, u2, drin, plan) {
   const l = u2 - u1;
   const strich = drin.filter((x) => x.u1 < u1 + 0.2 * l && x.u2 > u2 - 0.2 * l).length;
@@ -389,6 +426,10 @@ function tuerbogen(plan, g, v1, v2, u1, u2) {
     const [u, v] = inUV(g, b.m);
     const links = Math.abs(u - u1) < 0.15, rechts = Math.abs(u - u2) < 0.15;
     if (!(links || rechts) || v < v1 - 0.15 || v > v2 + 0.15) continue;
+    // Der Bogen muss über die Öffnung schlagen, nicht über das Wandstück daneben
+    const richtung = Math.atan2(g.s, g.c) + (links ? 0 : Math.PI), start = Math.min(b.w1, b.w2);
+    const dreh = (((richtung - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    if (dreh > spanne + 0.3 && dreh < 2 * Math.PI - 0.3) continue;
     if (!doppelt) return true;
     halb[links ? 0 : 1] = 1; // zweiflügelige Tür: Bogen an beiden Seiten
   }
