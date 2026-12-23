@@ -1,11 +1,12 @@
 // TGA-CAD: automatisches Verlegen, Platzieren und der KI-Vorschlag (mit nachgestellten Antworten, ohne echten Aufruf)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { netz, neuesElement, pruefen, imUmriss, leitungLaenge } from "../public/cad/modell.js";
+import { netz, neuesElement, neuesProjekt, geschossUebernehmen, pruefen, imUmriss, leitungLaenge } from "../public/cad/modell.js";
 import { verlegen, verlegenMitPlan, anwenden, regelnAus, standardRegeln, medienMitBedarf, vonHandGeaendert, istAuto, schraegen } from "../public/cad/routing.js";
 import { anfrageBauen, antwortPruefen, verlegenMitKi } from "../public/cad/routing-ki.js";
-import { platzieren, straengeSetzen, ausstattungFuer } from "../public/cad/platzieren.js";
-import { beispielProjekt } from "../public/cad/beispiel-routing.js";
+import { platzieren, straengeSetzen, straengeAnwenden, ausstattungFuer } from "../public/cad/platzieren.js";
+import { beispielProjekt, beispielGrundriss } from "../public/cad/beispiel-routing.js";
+import { beispielProjekt as beispielhaus } from "../public/cad/beispiel.js";
 import { routingKi, ROUTING_SCHEMA } from "../src/cad/routing-ki.js";
 
 const G = { geschoss: "eg" }, LEITUNG = ["sw", "tww", "twk", "hvl", "hrl"];
@@ -65,10 +66,10 @@ test("kein Weg gefunden: Gegenstand, Grund und Abhilfe stehen in der Meldung", (
   // Bereich reicht nicht
   const r = beispielProjekt(); r.elemente.push(bereich("trasse", 3.12, 4.12, 4.7, 7));
   assert.match(verlegen(r, { ...G, modus: "bereiche", medien: ["sw"] }).fehler[0].text, /Bereiche reichen nicht/);
-  // Ziel draußen: Außenwand tabu, nach Umschalten geht es
-  const s = beispielProjekt(); s.elemente = s.elemente.filter((x) => x.id !== "s_sw"); s.elemente.push(neuesElement("gegenstand", { geschoss: "eg", art: "kanal", p: [10.5, 5] }));
-  assert.match(verlegen(s, { ...G, medien: ["sw"] }).fehler[0].text, /Außenwand/);
-  assert.deepEqual(verlegen(s, { ...G, medien: ["sw"], regeln: regeln("abwasser", { aussenwand: true }) }).fehler, []);
+  // Wärmepumpe draußen: Außenwand tabu, nach Umschalten geht es
+  const s = beispielProjekt(); s.elemente = s.elemente.filter((x) => x.id !== "s_hvl"); s.elemente.push(neuesElement("gegenstand", { geschoss: "eg", art: "waermepumpe", p: [11, 5], drehung: 90 }));
+  assert.match(verlegen(s, { ...G, medien: ["hvl"] }).fehler[0].text, /Außenwand/);
+  assert.deepEqual(verlegen(s, { ...G, medien: ["hvl"], regeln: regeln("heizung", { aussenwand: true }) }).fehler, []);
   // Kein Ziel auf dem Geschoss
   const t = beispielProjekt(); t.elemente = t.elemente.filter((x) => x.typ !== "strang");
   assert.match(verlegen(t, { ...G, medien: ["tww"] }).fehler[0].text, /fehlt ein Strang, Speicher/);
@@ -154,9 +155,50 @@ test("Platzieren: Ausstattung nach Raumname, ohne Überdeckung, Heizkörper unte
 test("Stränge: im Schacht aufreihen und aus dem Nachbargeschoss übernehmen", () => {
   const p = beispielProjekt(); p.elemente = p.elemente.filter((e) => e.typ !== "strang");
   const e = straengeSetzen(p, { ...G, medien: LEITUNG }); assert.equal(e.neu.length, 5); const s = p.elemente.find((x) => x.id === "schacht"); assert.ok(e.neu.every((x) => imUmriss(s.umriss, x.p)));
-  p.elemente.push(...e.neu); p.geschosse.push({ id: "og", name: "OG", kurz: "OG", z: 2.75, hoehe: 2.75 });
-  const o = straengeSetzen(p, { geschoss: "og", medien: ["sw", "twk"] }); assert.deepEqual(o.neu.map((x) => x.strang), ["SW 1", "TWK 1"]); assert.deepEqual(o.neu[0].p, e.neu[0].p); assert.equal(o.neu[0].pfeil, "durch_lueftung");
-  p.elemente = p.elemente.filter((x) => x.typ === "raum"); assert.match(straengeSetzen(p, { ...G, medien: ["sw"] }).hinweise[0], /fehlt ein Steigstrang/);
+  // Neues Obergeschoss mit Waschbecken: Strang geht dort weiter, im Erdgeschoss passt sich der Pfeil an
+  straengeAnwenden(p, e); p.geschosse.push({ id: "og", name: "OG", kurz: "OG", z: 2.75, hoehe: 2.75 });
+  p.elemente.push(neuesElement("gegenstand", { geschoss: "og", art: "waschtisch", p: [3, 6.2], drehung: 90 }));
+  const o = straengeSetzen(p, { geschoss: "og", medien: ["sw", "twk"] }), sw = o.neu.find((x) => x.medium === "sw"); assert.deepEqual(o.neu.map((x) => [x.geschoss, x.strang, x.pfeil]), [["og", "SW 1", "ab_lueftung"], ["og", "TWK 1", "ende_von_unten"]]); assert.deepEqual(sw.p, e.neu.find((x) => x.medium === "sw").p);
+  straengeAnwenden(p, o); assert.equal(p.elemente.find((x) => x.typ === "strang" && x.geschoss === "eg" && x.medium === "sw").pfeil, "durch_ab");
+  p.elemente = p.elemente.filter((x) => x.typ !== "strang" && x.typ !== "bereich"); const f = straengeSetzen(p, { ...G, medien: ["sw"] }); assert.match(f.hinweise[0], /fehlt ein Steigstrang/); assert.deepEqual(f.offen, [{ medium: "sw", geschosse: ["eg", "og"] }]);
+});
+
+// Zwei Geschosse, Quellen im Erdgeschoss, Kanal vor dem Haus
+function zweiGeschosse(kanal) {
+  const p = neuesProjekt("Zwei Geschosse"); p.geschosse = [{ id: "eg", name: "Erdgeschoss", kurz: "EG", z: 0, hoehe: 2.75 }, { id: "og", name: "Obergeschoss", kurz: "OG", z: 2.75, hoehe: 2.75 }];
+  for (const g of ["eg", "og"]) geschossUebernehmen(p, beispielGrundriss(), { geschoss: g });
+  for (const [art, x, y, d] of [["kanal", ...kanal, 0], ["hausanschluss", 5.4, 0, 0], ["speicher", 6.6, 0, 0], ["waermeerzeuger", 7.8, 0, 0]]) p.elemente.push(neuesElement("gegenstand", { geschoss: "eg", art, p: [x, y], drehung: d }));
+  p.elemente.push(neuesElement("bereich", { geschoss: "og", art: "schacht", umriss: [[4.1, 4.12], [4.7, 4.12], [4.7, 4.42], [4.1, 4.42]] }));
+  for (const g of ["og", "eg"]) p.elemente.push(...platzieren(p, { geschoss: g }).neu);
+  return p;
+}
+test("Zwei Geschosse: Stränge überall, je Medium ein Netz bis zu Quelle und Kanal draußen", () => {
+  for (const kanal of [[10.6, 5], [6, 9.5], [-2, 6]]) for (const wand of [false, true]) {
+    const p = zweiGeschosse(kanal), s = straengeSetzen(p, { geschoss: "og" });
+    assert.deepEqual(new Set(s.neu.map((x) => x.geschoss + " " + x.strang + " " + x.pfeil)), new Set(["eg SW 1 ende_von_oben", "og SW 1 ab_lueftung", "eg TWW 1 start_auf", "og TWW 1 ende_von_unten", "eg TWK 1 start_auf", "og TWK 1 ende_von_unten", "eg HVL 1 start_auf", "og HVL 1 ende_von_unten", "eg HRL 1 ende_von_oben", "og HRL 1 start_ab"]));
+    // Fehlt das Gegenstück im Erdgeschoss, wird genau das gemeldet und ergänzt
+    const halb = klon(p); halb.elemente.push(...s.neu.filter((x) => x.geschoss === "og")); const r = straengeSetzen(halb, { geschoss: "eg" });
+    assert.equal(r.neu.length, 5); assert.ok(r.neu.every((x) => x.geschoss === "eg" && s.neu.some((y) => y.geschoss === "eg" && y.strang === x.strang && y.pfeil === x.pfeil)));
+    straengeAnwenden(p, s); const zwei = straengeSetzen(p, { geschoss: "eg" }); assert.deepEqual([zwei.neu, zwei.geaendert, zwei.offen], [[], [], []], "zweites Mal ändert nichts");
+    if (wand) p.einstellungen = { routing: { abwasser: { aussenwand: true } } };
+    for (const geschoss of ["eg", "og"]) { const e = verlegen(p, { geschoss }); assert.deepEqual(e.fehler, []); anwenden(p, e); }
+    for (const medien of [["sw", "mw", "lu"], ["twk"], ["tww"], ["hvl"], ["hrl"]]) {
+      const n = netz(p, { medien }); assert.deepEqual(n.offen, [], medien[0] + ": lose Enden"); assert.equal(n.netze.length, 1, medien[0] + ": ein Netz über beide Geschosse"); assert.equal(n.knoten.filter((k) => k.art === "anschluss" && !k.grad).length, 0);
+    }
+    // Außenwand: genau ein Durchgang, rechtwinklig, nie längs in der Wand (Innenmaß 9 × 7 m, Wand 36 cm)
+    let quer = 0;
+    for (const l of p.elemente.filter((x) => x.typ === "leitung" && x.medium === "sw" && x.geschoss === "eg")) for (const [a, b] of strecken(l)) {
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02); let drin = 0;
+      for (let i = 0; i <= n; i++) { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; if (x > -0.35 && x < 9.35 && y > -0.35 && y < 7.35 && (x < -0.01 || x > 9.01 || y < -0.01 || y > 7.01)) drin++; }
+      if (drin * 0.02 > 0.1) { quer += drin * 0.02; assert.ok(Math.abs(a[0] - b[0]) < 1e-3 || Math.abs(a[1] - b[1]) < 1e-3, "rechtwinklig"); }
+    }
+    assert.ok(quer > 0.3 && quer < 0.42, `ein Durchgang, nicht ${quer} m in der Wand (Kanal ${kanal})`);
+  }
+});
+test("Stränge: fertiges Beispielhaus bleibt unverändert, unter dem Kanal kommt der Hinweis auf die Hebeanlage", () => {
+  const h = straengeSetzen(beispielhaus(), { geschoss: "eg" }); assert.deepEqual([h.neu, h.geaendert, h.offen], [[], [], []]);
+  const p = zweiGeschosse([10.6, 5]); for (const e of p.elemente) if (e.art === "kanal") e.geschoss = "og";
+  const s = straengeSetzen(p, { geschoss: "og", medien: ["sw"] }); assert.match(s.hinweise[0], /Erdgeschoss liegt unter dem Kanalanschluss.*Hebeanlage/); assert.equal(s.neu.length, 0);
 });
 
 // --- KI: Antworten sind nachgestellt, der echte Aufruf ist damit NICHT geprüft --------------------------

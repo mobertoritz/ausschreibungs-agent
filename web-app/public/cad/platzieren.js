@@ -5,8 +5,9 @@
 //  Bewertet werden: Nähe zum Strang, gemeinsame Installationswand, Ecke, Fenster.
 //  Bewegungsflächen sind übliche Planungsmaße aus frei zugänglichen Quellen, nicht mit einer Norm abgeglichen.
 // =====================================================================
-import { MEDIEN, neuesElement, geschoss as geschossVon, geschosseSortiert, pfeilVorschlag, abstand, imUmriss, insWelt, mitte, flaeche, rund } from "./modell.js";
+import { MEDIEN, PFEILE, neuesElement, geschoss as geschossVon, geschosseSortiert, abstand, imUmriss, insWelt, mitte, flaeche, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
+import { REIHENFOLGE, anschlussListe } from "./routing.js";
 
 // Wort im Raumnamen oder in der Nutzung → Gegenstände. Reihenfolge = Reihenfolge beim Setzen (große zuerst).
 // ["a", "b"] = a, wenn Platz ist, sonst b. Erster Treffer gilt.
@@ -143,30 +144,93 @@ export function platzieren(p, opt) {
   return erg;
 }
 
-// Steigstränge setzen: Stränge aus anderen Geschossen an derselben Stelle weiterführen, sonst neue im Schacht aufreihen.
-// opt: { geschoss, medien:[…] }
-export function straengeSetzen(p, opt) {
-  const erg = { neu: [], hinweise: [] }, gid = opt.geschoss, hier = p.elemente.filter((e) => e.geschoss === gid), z = (geschossVon(p, gid) || {}).z, offen = [];
-  for (const m of opt.medien) {
-    if (hier.some((e) => e.typ === "strang" && e.medium === m)) continue;
-    const g = geschosseSortiert(p).filter((x) => x.id !== gid).sort((a, b) => Math.abs(a.z - z) - Math.abs(b.z - z));
-    let von = null;
-    for (const x of g) { von = p.elemente.find((e) => e.typ === "strang" && e.geschoss === x.id && e.medium === m); if (von) break; }
-    if (von) erg.neu.push(neuesElement("strang", { geschoss: gid, medium: m, p: [...von.p], dn: von.dn, strang: von.strang, pfeil: pfeilVorschlag(von.pfeil, geschossVon(p, von.geschoss).z < z ? "oben" : "unten") }));
-    else offen.push(m);
+// Steigstränge planen und setzen, immer für das ganze Haus: Jeder Strang läuft von der Quelle (Hausanschluss, Speicher,
+// Wärmeerzeuger) bzw. bis zum Kanal durch alle Geschosse, die ihn brauchen. Ohne Quelle kommt er von ganz unten.
+// Vorhandene Stränge werden an derselben Stelle weitergeführt, neue im Schacht aufgereiht.
+// opt: { geschoss: hier wird der Schacht zuerst gesucht, medien?:[…] }. Ändert p nicht. Liefert
+// { neu:[Stränge], geaendert:[{ id, pfeil }], offen:[{ medium, geschosse:[Ids] }] = kein Schacht gefunden, hinweise:[Text] }
+export function straengeSetzen(p, opt = {}) {
+  const erg = { neu: [], geaendert: [], offen: [], hinweise: [] }, G = geschosseSortiert(p), nr = new Map(G.map((g, i) => [g.id, i]));
+  const reihe = [];
+  for (const m of REIHENFOLGE) {
+    if (m === "mw" || m === "lu" || m === "twz" || (opt.medien && !opt.medien.includes(m))) continue;
+    const abw = MEDIEN[m].gewerk === "abwasser", hin = m !== "hrl"; // hin = fließt von der Quelle weg
+    const listen = G.map((g) => anschlussListe(p, g.id, m)), geraet = (x) => x.el.typ === "gegenstand";
+    const quellen = G.map((_, i) => i).filter((i) => listen[i].ziele.some((x) => geraet(x) && x.el.art !== "durchlauferhitzer"));
+    const h = quellen.length ? quellen[0] : abw ? 0 : -1; // -1 = kommt von unterhalb des Hauses
+    let bedarf = G.map((_, i) => i).filter((i) => listen[i].enden.some((x) => geraet(x) && !x.schacht) && !listen[i].ziele.some(geraet));
+    if (abw) {
+      const tief = bedarf.filter((i) => i < h);
+      if (tief.length) erg.hinweise.push(`${tief.map((i) => G[i].name).join(", ")} liegt unter dem Kanalanschluss. Dort ist für ${MEDIEN[m].name} eine Hebeanlage nötig, bitte von Hand setzen.`);
+      bedarf = bedarf.filter((i) => i >= h);
+    }
+    // Vorhandene Stränge nach Namen; reine Entlüftungen zählen nicht als Anschluss
+    const gruppen = new Map();
+    for (const e of p.elemente) if (e.typ === "strang" && nr.has(e.geschoss) && (e.medium === m || (m === "sw" && e.medium === "mw"))) {
+      const k = e.strang || e.id; if (!gruppen.has(k)) gruppen.set(k, new Map()); gruppen.get(k).set(nr.get(e.geschoss), e);
+    }
+    const aktiv = (g) => [...g].filter(([, e]) => e.pfeil !== "durch_lueftung").map(([i]) => i);
+    const ohne = bedarf.filter((i) => ![...gruppen.values()].some((g) => aktiv(g).includes(i)));
+    if (!gruppen.size && ohne.length) gruppen.set(null, new Map());
+    let erste = true;
+    for (const [name, da] of gruppen) {
+      const will = new Set(aktiv(da));
+      if (erste) ohne.forEach((i) => will.add(i));
+      erste = false;
+      for (const i of [...will]) { // Pfeil zeigt in ein Geschoss, in dem es noch kein Gegenstück gibt
+        const pf = da.has(i) && PFEILE[da.get(i).pfeil];
+        if (pf && pf.oben === "leitung" && i + 1 < G.length) will.add(i + 1);
+        if (pf && pf.unten === "leitung" && i > 0) will.add(i - 1);
+      }
+      if (!will.size) continue;
+      const lo = abw ? h : Math.min(Math.max(h, 0), ...will), hi = Math.max(h, ...will), soll = [];
+      if (abw && Math.min(...will) < h && ![...will].some((i) => i >= h)) continue; // liegt ganz unter dem Kanal
+      if (lo === hi && quellen.length) continue; // Quelle im selben Geschoss, kein Strang nötig
+      for (let i = lo; i <= hi; i++) {
+        const auf = i < hi, ab = i > lo || !quellen.length;
+        const pfeil = abw ? (auf ? (ab ? "durch_ab" : "ende_von_oben") : "ab_lueftung")
+          : auf && ab ? ((i >= h) === hin ? "durch_auf" : "durch_ab")
+          : auf ? ((i === h) === hin ? "start_auf" : "ende_von_oben") : (i === h) === hin ? "start_ab" : "ende_von_unten";
+        soll.push({ i, pfeil, auf, ab });
+      }
+      const kopf = da.get(hi);
+      if (abw && (!kopf || PFEILE[kopf.pfeil].oben === "lueftung" || (PFEILE[kopf.pfeil].unten !== "leitung" && lo < hi))) for (let i = hi + 1; i < G.length; i++) soll.push({ i, pfeil: "durch_lueftung" });
+      const neu = [];
+      for (const s of soll) {
+        const e = da.get(s.i);
+        if (!e) { neu.push(s); continue; }
+        const pf = PFEILE[e.pfeil];
+        if ((s.auf && pf.oben !== "leitung") || (s.ab && pf.unten !== "leitung") || (abw && s.auf && !s.ab && pf.unten)) erg.geaendert.push({ id: e.id, pfeil: s.pfeil });
+      }
+      if (!neu.length) continue;
+      const vor = da.size ? [...da].sort((a, b) => Math.abs(a[0] - neu[0].i) - Math.abs(b[0] - neu[0].i))[0][1] : null;
+      if (vor) for (const s of neu) erg.neu.push(neuesElement("strang", { geschoss: G[s.i].id, medium: vor.medium, layer: vor.layer, p: [...vor.p], dn: vor.dn, strang: name, pfeil: s.pfeil }));
+      else reihe.push({ m, neu });
+    }
   }
-  if (!offen.length) return erg;
-  const s = hier.find((e) => e.typ === "bereich" && e.art === "schacht") || hier.find((e) => e.typ === "raum" && /schacht/i.test(e.name || ""));
-  if (!s) { erg.hinweise.push(`Für ${offen.map((m) => MEDIEN[m].name).join(", ")} fehlt ein Steigstrang. Zeichne einen Schacht ein oder setze die Stränge von Hand.`); return erg; }
+  if (!reihe.length) return erg;
+  const gids = [opt.geschoss, ...reihe.flatMap((r) => r.neu.map((s) => G[s.i].id))].filter(Boolean);
+  const schacht = (gid) => p.elemente.find((e) => e.geschoss === gid && e.typ === "bereich" && e.art === "schacht") || p.elemente.find((e) => e.geschoss === gid && e.typ === "raum" && /schacht/i.test(e.name || ""));
+  const s = gids.map(schacht).find(Boolean);
+  if (!s) {
+    erg.offen = reihe.map((r) => ({ medium: r.m, geschosse: r.neu.map((x) => G[x.i].id) }));
+    erg.hinweise.push(`Für ${reihe.map((r) => MEDIEN[r.m].name).join(", ")} fehlt ein Steigstrang. Zeichne einen Schacht ein oder setze die Stränge von Hand.`); return erg;
+  }
   const x = s.umriss.map((q) => q[0]), y = s.umriss.map((q) => q[1]), b = [Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)], i = b[0] >= b[1] ? 0 : 1;
-  const breite = (m) => (MEDIEN[m].gewerk === "abwasser" ? 0.16 : 0.08), ges = offen.reduce((a, m) => a + breite(m), 0), f = Math.min(1, (b[i] - 0.04) / ges);
-  const u = flaeche(s.umriss) ? s.umriss : null, M = u ? mitte(u) : [(Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2];
+  const breite = (m) => (MEDIEN[m].gewerk === "abwasser" ? 0.16 : 0.08), ges = reihe.reduce((a, r) => a + breite(r.m), 0), f = Math.min(1, (b[i] - 0.04) / ges);
+  const M = flaeche(s.umriss) ? mitte(s.umriss) : [(Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2];
   let l = -(ges * f) / 2;
-  for (const m of offen) {
+  for (const { m, neu } of reihe) {
     const q = [...M]; q[i] += l + (breite(m) * f) / 2; l += breite(m) * f;
     let n = 1; while (p.elemente.some((e) => e.typ === "strang" && e.strang === `${MEDIEN[m].kurz} ${n}`)) n++;
-    erg.neu.push(neuesElement("strang", { geschoss: gid, medium: m, p: [rund(q[0]), rund(q[1])], strang: `${MEDIEN[m].kurz} ${n}`, pfeil: MEDIEN[m].gewerk === "abwasser" ? "ab_lueftung" : m === "hrl" || m === "twz" ? "start_ab" : "ende_von_unten" }));
+    for (const t of neu) erg.neu.push(neuesElement("strang", { geschoss: G[t.i].id, medium: m, p: [rund(q[0]), rund(q[1])], strang: `${MEDIEN[m].kurz} ${n}`, pfeil: t.pfeil }));
   }
   if (f < 0.999) erg.hinweise.push("Der Schacht ist schmal, die Stränge stehen eng. Bitte Abstände prüfen.");
   return erg;
+}
+// Ergebnis von straengeSetzen ins Projekt übernehmen
+export function straengeAnwenden(p, erg) {
+  for (const a of erg.geaendert) { const e = p.elemente.find((x) => x.id === a.id); if (e) e.pfeil = a.pfeil; }
+  p.elemente.push(...JSON.parse(JSON.stringify(erg.neu)));
+  return p;
 }
