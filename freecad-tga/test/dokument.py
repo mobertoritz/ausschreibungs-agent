@@ -1,0 +1,53 @@
+"""Läuft in freecadcmd: Projekt → FreeCAD-Dokument → Projekt, Rückgängig, Speichern und Laden."""
+import os, sys, tempfile, time, traceback
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import FreeCAD as App
+from tga import kern
+from tga.dokument import Sitzung
+
+fehler = 0
+
+
+def pruefe(was, ok):
+    global fehler
+    fehler += not ok
+    print(("ok      " if ok else "FEHLER  ") + was, flush=True)
+
+
+try:
+    p = kern.ruf("beispiel", "beispielProjekt")
+    p["elemente"][0]["auto"] = {"von": "test"}
+    t = time.time()
+    s = Sitzung.neu(p)
+    print(f"        {len(s.projekt['elemente'])} Elemente angelegt in {time.time() - t:.2f} s")
+    sortiert = lambda q: sorted(q["elemente"], key=lambda e: e["id"])
+    pruefe("Elemente kommen unverändert zurück, auch Zusatzfelder", sortiert(s.lesen()) == sortiert(kern.pruefen(p)[0]))
+    ohne = [o.Label for o in s.nachId.values() if o.Typ in ("wand", "leitung", "strang", "gegenstand", "raum", "oeffnung") and o.Shape.isNull()]
+    pruefe("alle Bauteile haben einen 3D-Körper " + str(ohne), not ohne)
+    n = len(s.projekt["elemente"])
+    ids = s.kern_aendern("Maßketten", "bearbeiten", "autoMasse", "eg")
+    pruefe("Kern-Funktion ändert das Dokument", len(ids) > 0 and all(i in s.nachId for i in ids))
+    s.doc.undo(); s.rueckgaengig()
+    pruefe("ein Schritt Rückgängig stellt alles her", len(s.projekt["elemente"]) == n and sortiert(s.projekt) == sortiert(kern.pruefen(p)[0]))
+    s.doc.redo(); s.rueckgaengig()
+    pruefe("Wiederholen", all(i in s.nachId for i in ids))
+    l = next(e for e in s.projekt["elemente"] if e["typ"] == "leitung")
+    o = s.nachId[l["id"]]
+    o.Nennweite = 125; s.nachziehen()
+    e = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])
+    pruefe("Nennweite im Eigenschaften-Fenster ändert die Daten und gilt als fest", e["dn"] == 125 and e["dnFest"] and "125" in o.Label)
+    x = e["punkte"][0][0]
+    o.Placement = App.Placement(App.Vector(500, 0, 0), App.Rotation()); s.nachziehen()
+    e = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])
+    pruefe("Verschieben in FreeCAD landet in den Daten", abs(e["punkte"][0][0] - x - 0.5) < 1e-6 and o.Placement.isIdentity())
+    w = next(e for e in s.projekt["elemente"] if e["typ"] == "oeffnung")["wand"]
+    s.doc.removeObject(s.nachId[w].Name); s.lesen()
+    pruefe("mit der Wand verschwinden ihre Fenster und Türen", not any(e.get("wand") == w for e in s.projekt["elemente"]))
+    datei = os.path.join(tempfile.mkdtemp(), "haus.FCStd")
+    vorher = sortiert(s.projekt); s.doc.saveAs(datei); App.closeDocument(s.doc.Name); Sitzung.offen.clear()
+    t = time.time(); d = App.openDocument(datei); s = Sitzung.von(d)
+    pruefe(f"Speichern und Laden ({time.time() - t:.2f} s)", sortiert(s.projekt) == vorher)
+except Exception:
+    traceback.print_exc(); fehler += 1
+print("FERTIG" if not fehler else f"{fehler} FEHLER", flush=True)
+os._exit(1 if fehler else 0)
