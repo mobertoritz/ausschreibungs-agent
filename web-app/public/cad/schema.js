@@ -50,6 +50,7 @@ export function oeffnen(cad) {
     const vorher = schema && klon(schema);
     try { fn(schema); } catch (e) { schema = vorher; melden(e.message); return false; }
     zurueck.push(vorher); if (zurueck.length > 100) zurueck.shift(); vor.length = 0;
+    q(".sc-meldung")?.classList.remove("an");
     if (schema) S.aufraeumen(schema);
     ablegen(titel); neu();
     return true;

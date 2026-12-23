@@ -91,7 +91,7 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
         const X = x + dir * M.platz / 2, yS = ctx.grund ? yG(t.geschoss) + symbolY : ctx.yS;
         symbol(t, X, yS);
         einlauf(X, yS, y, dir, t.id + ":a");
-        const mitte = ctx.grund ? yG(t.geschoss) + symbolY - 6.5 : yS - 6.5;
+        const mitte = ctx.grund ? yG(t.geschoss) + symbolY - 6.5 : yS - (t.leitung.einbau || []).length * 1.8 - 6.5;
         dn(X - 0.8, mitte, t.id + ":a", { dreh: 90 });
         einbau(t.leitung, X, ctx.grund ? yG(t.geschoss) - 5 : yS - 2, t.id + ":a", true);
         stoss.push({ i, t, x: X - dir * M.schraeg, key: hatStrecke(teile, i) ? t.id + ":s" : t.id + ":a", st: erstes ? null : t.strecke });
