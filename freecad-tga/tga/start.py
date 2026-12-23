@@ -39,6 +39,11 @@ def _spaeter(doc):
     QTimer.singleShot(0, los)
 
 
+def _tafel():
+    from . import tafel
+    tafel.verbinden()
+
+
 class Dokumente:
     def slotUndoDocument(self, doc): self._wenn(doc)
     def slotRedoDocument(self, doc): self._wenn(doc)
@@ -51,12 +56,15 @@ class Dokumente:
     def slotFinishRestoreDocument(self, doc):
         QTimer.singleShot(0, lambda: doc.Name in App.listDocuments() and aktuell() and ansicht.ansicht_wechseln(aktuell(), False))
 
-    def slotDeletedDocument(self, doc): Sitzung.offen.pop(doc.Name, None)
+    def slotDeletedDocument(self, doc):
+        Sitzung.offen.pop(doc.Name, None)
+        QTimer.singleShot(0, _tafel)
 
     def slotActivateDocument(self, doc):
         s = Sitzung.offen.get(doc.Name)
         if s:
             bruecke._hoerer(s)
+        QTimer.singleShot(0, _tafel)
 
     @staticmethod
     def _wenn(doc):
@@ -102,5 +110,7 @@ def anmelden():
 def neues_projekt(projekt=None, name="TGA-Projekt"):
     anmelden()
     s = bereit(Sitzung.neu(projekt, name))
+    from . import tafel
+    tafel.verbinden()
     ansicht.ansicht_wechseln(s, False)
     return s
