@@ -188,7 +188,9 @@ function fussboden(p, W, E) {
     l.push({ id: r.id, name: r.name || "Raum", vorlauf: zahl(h.vorlauf), flaeche: zahl(h.flaeche) ?? Math.round(flaeche(r.umriss) * W.fbh.belegt * 10) / 10, heizlast: zahl(r.heizlast), temperatur: raumTemperatur(r), bad: istBad(r), belag: zahl(h.belag), abstand: zahl(h.abstand), daemmung: zahl(h.daemmung), temp_unten: zahl(h.temp_unten), anbindung: anb });
   }
   const erg = l.map((r) => fbhRechnen([r], { werte: W, vorlauf: r.vorlauf ?? E.fbh_vorlauf, rohr: E.fbh_rohr || undefined }).raeume[0]);
-  if (raeume.length && !p.elemente.some((e) => e.art === "fbh_verteiler")) meldungen.push(meldung("warnung", `Es ist kein Verteiler gesetzt. Für die Anbindung sind ${kz(W.fbh.anbindung, 0)} m je Weg angenommen.`));
+  const mitV = p.elemente.some((e) => e.art === "fbh_verteiler");
+  if (mitV) for (const r of raeume) if (!zuVerteiler.has(r.id)) meldungen.push(meldung("warnung", `${r.name || "Raum"}: In diesem Geschoss fehlt ein Verteiler. Der Raum fehlt deshalb im Heizungsnetz, für die Anbindung sind ${kz(W.fbh.anbindung, 0)} m je Weg angenommen.`, { el: r.id }));
+  if (raeume.length && !mitV) meldungen.push(meldung("warnung", `Es ist kein Verteiler gesetzt. Für die Anbindung sind ${kz(W.fbh.anbindung, 0)} m je Weg angenommen.`));
   if (!raeume.length) meldungen.push(meldung("info", "Noch kein Raum mit Fußbodenheizung. Am Raum die Heizfläche „Fußbodenheizung“ wählen."));
   return { raeume: erg, zuVerteiler, meldungen: [...meldungen, ...erg.flatMap((r) => r.meldungen).map((m) => ({ ...m, el: m.raum }))], kreise: erg.reduce((s, r) => s + (r.kreise || 0), 0), rohr_m: erg.reduce((s, r) => s + (r.rohr_m || 0), 0), lh: erg.reduce((s, r) => s + (r.lh || 0), 0) };
 }
@@ -291,7 +293,27 @@ export function eintragen(p, e, nur = ["abwasser", "trinkwasser", "heizung", "fb
   for (const g of nur) {
     if (g === "fbh") { for (const r of e.fbh.raeume) { const el = p.elemente.find((x) => x.id === r.id); if (!el) continue; if (!r.lh) { delete el.heizflaeche.berechnet; continue; }
       el.heizflaeche.berechnet = { abstand: r.abstand, kreise: r.kreise, rohr_m: Math.round(r.rohr_m), lmin_kreis: Math.round(r.lmin_kreis * 10) / 10, vorlauf: r.vorlauf, ruecklauf: Math.round(r.ruecklauf * 10) / 10, rest: Math.round(r.rest), text: `FBH ${kz(r.abstand / 10, 0)} cm, ${r.kreise} HK` }; zahlTeile++; } continue; }
-    for (const [n, erg] of e[g].netze) { zahlTeile += Object.keys(erg).length; abschnitteSetzen(p, n, erg); }
+    for (const [n, erg] of e[g].netze) {
+      zahlTeile += Object.keys(erg).length; abschnitteSetzen(p, n, erg);
+      // Strangsymbol am anderen Ende (oft das unterste): gleiche Dimension wie die Leitung, die dort ankommt
+      const eigene = new Set(n.kanten.filter((k) => k.strang && erg[k.id]).map((k) => k.el)), kn = new Map(n.knoten.map((k) => [k.id, k]));
+      for (const k of n.kanten) if (k.strang && erg[k.id]) for (const id of [k.von, k.nach]) for (const a of kn.get(id).an) {
+        const el = p.elemente.find((x) => x.id === a.el);
+        if (el && el.typ === "strang" && el.strang === k.strang && !eigene.has(el.id)) { el.dnBerechnet = erg[k.id].dn; el.berechnet = erg[k.id]; }
+      }
+    }
   }
   return zahlTeile;
+}
+
+// Räume eines Heizlast-Projekts den gezeichneten Räumen zuordnen: gleiche Kennung, sonst Name und Geschoss, sonst eindeutiger Name.
+// liste = [{ id, name, geschoss, heizlast, temperatur }] → { zu: [{ raum, quelle }], offen: [Raum], uebrig: [Quelle] }
+export function raeumeZuordnen(p, liste) {
+  const nrm = (t) => String(t || "").toLowerCase().replace(/[^a-zäöüß0-9]/g, ""), raeume = p.elemente.filter((e) => e.typ === "raum"), frei = new Set(liste), zu = [];
+  const gn = (r) => { const g = geschoss(p, r.geschoss) || {}; return [nrm(g.name), nrm(g.kurz)]; };
+  const passt = [(r, q) => q.id === r.id, (r, q) => nrm(q.name) === nrm(r.name) && nrm(r.name) && gn(r).includes(nrm(q.geschoss)),
+    (r, q) => nrm(r.name) && nrm(q.name) === nrm(r.name) && raeume.filter((x) => nrm(x.name) === nrm(r.name)).length === 1 && liste.filter((x) => nrm(x.name) === nrm(r.name)).length === 1];
+  const offen = new Set(raeume);
+  for (const f of passt) for (const r of [...offen]) { const q = [...frei].find((x) => f(r, x)); if (q) { zu.push({ raum: r, quelle: q }); frei.delete(q); offen.delete(r); } }
+  return { zu, offen: [...offen], uebrig: [...frei] };
 }

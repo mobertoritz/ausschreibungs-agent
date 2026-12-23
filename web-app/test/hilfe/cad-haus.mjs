@@ -29,12 +29,12 @@ export function musterhaus() {
   }
   l("twk_sb", "eg", "twk", [a(sb, "twk"), [a(sb, "twk")[0], 6.9]]);
   // Heizung: Wärmeerzeuger, Verteiler im EG, Heizkörper in Küche und Schlafen
-  const we = g("we", "eg", "waermeerzeuger", 9.2, 7), vt = g("vt", "eg", "fbh_verteiler", 5.5, 4.8, { drehung: 180 }), h1 = g("hk_ku", "eg", "heizkoerper", 7, 4.8, { drehung: 180, breite: 1.4 }), h2 = g("hk_sc", "og", "heizkoerper", 3, 4.8, { drehung: 180, breite: 1.6 });
+  const we = g("we", "eg", "waermeerzeuger", 9.2, 7), vt = g("vt", "eg", "fbh_verteiler", 5.5, 4.8, { drehung: 180 }), h1 = g("hk_ku", "eg", "heizkoerper", 7, 4.8, { drehung: 180, breite: 1.4 }), h2 = g("hk_sc", "og", "heizkoerper", 3, 4.8, { drehung: 180, breite: 1.6 }), vo = g("vo", "og", "fbh_verteiler", 5.5, 4.8, { drehung: 180 });
   for (const [m, y, x] of [["hvl", 6.2, 0.2], ["hrl", 6.0, 0.4]]) {
     const q = a(we, m); l(m + "_haupt", "eg", m, [q, [q[0], y], [x, y]]);
     for (const e of [vt, h1]) { const b = a(e, m); l(m + "_" + e.id, "eg", m, [b, [b[0], y]]); }
     const k = m === "hvl" ? "VL 1" : "RL 1"; st(m + "_u", "eg", m, k, x, y, "start_auf"); st(m + "_o", "og", m, k, x, y, "ende_von_unten");
-    const b = a(h2, m); l(m + "_og", "og", m, [[x, y], [b[0], y], b]);
+    const b = a(h2, m), c = a(vo, m); l(m + "_og", "og", m, [[x, y], [c[0], y], c]); l(m + "_sc", "og", m, [b, [b[0], y]]);
   }
   return p;
 }

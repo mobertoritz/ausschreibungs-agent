@@ -89,3 +89,32 @@ Das Modul exportiert `oeffnen(cad)`:
 | `cad.zeigen(ids)` | Elemente wählen und ins Bild holen |
 | `cad.meldung(text)`, `cad.dialog(html, binden)` | kurze Meldung, Fenster |
 | `cad.speichern()` | sofort speichern (Promise) |
+
+## Rechenkern (`public/cad/rechnen/`)
+
+Läuft ohne Oberfläche und ohne Browser. Abwasser, Trinkwasser, Heizung und Fußbodenheizung kennen die Zeichnung nicht, sie bekommen ein einfaches Leitungsnetz. Nur `netz-cad.js` hängt am Datenmodell oben; bei einer anderen CAD-Grundlage wird allein diese Datei ausgetauscht.
+
+| Datei | Inhalt |
+|---|---|
+| `werte.js` | alle Startwerte mit Quellen. Eigene Werte-Datei: `werteMischen()`, `werteFehler()` |
+| `abwasser.js` | `abwasserRechnen(teile, { k, werte })`, Baum zum Kanal |
+| `trinkwasser.js` | `trinkwasserRechnen({ kalt, warm }, …)`: Spitzendurchfluss, Dimension, Druck bis zu jeder Entnahmestelle |
+| `heizung.js` | `heizungRechnen({ vorlauf, ruecklauf }, …)`: Dimension, Pumpe, Abgleich |
+| `fussboden.js` | `fbhRaum(raum, …)`: Verlegeabstand, Heizkreise, Durchfluss, fehlende Leistung |
+| `netz-cad.js` | `berechne(projekt, { werte, hf })` und `eintragen(projekt, ergebnis)` |
+| `hydraulik.js`, `netz.js` | Rohrreibung, teilgefüllte Rohre, Leitungsnetz als Baum mit Fehlermeldungen |
+
+**Noch nicht mit der Norm geprüft.** Die Werte stammen aus freien Fachquellen (Liste `QUELLEN` in `werte.js`). Normwerte kommen nie ins Repo, sondern in eine private Werte-Datei, die über die Startwerte gelegt wird. Erst was dort unter `_geprueft` steht, gilt als geprüft.
+
+Nachgerechnet in `test/cad-rechnen.test.mjs`:
+
+- Abwasser: drei Beispiele aus SBZ Monteur 9/2008, Abflussvermögen nach Geberit
+- Trinkwasser: Beispiele von KSB und SHK Profi, Druckverlust von Hand
+- Heizung: Druckverlusttabelle von Geberit, Beispiel aus SBZ Monteur
+- Fußbodenheizung: eigene Gegenrechnung mit einem zweiten Verfahren (Abweichung unter 0,5 %) sowie Tabellen von Uponor und TECE. Dort ist die gerechnete Wärmeabgabe meist kleiner, um bis zu 10 %.
+
+Annahmen, die auffallen können:
+
+- Trinkwasser: Bei mehreren Nutzungseinheiten zählt die Formel alle Entnahmestellen (sichere Seite). SHK Profi rechnet mit der kleineren Summe (`summe_je_einheit_begrenzt`).
+- Der Versorgungsdruck ist mit 4,0 bar angenommen, Zähler, Filter und Speicher sind pauschal angesetzt.
+- Nicht enthalten: Zirkulation, Regenwasser, Druckleitungen von Hebeanlagen, Ringnetze.
