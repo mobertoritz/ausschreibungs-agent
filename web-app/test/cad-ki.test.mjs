@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { planBildLesen, antwortPruefen, cadKiApi, CAD_KI_SCHEMA } from "../src/cad-ki.js";
 import { bildGroesse, passtInsBild, kiInPlan, massstabMitKi } from "../public/cad/einlesen/ki.js";
 import { erkennen, planAusBild, pruefliste } from "../public/cad/einlesen/ablauf.js";
-import { haus, zeichnen, bild } from "./hilfe/cad-haus.mjs";
+import { haus, zeichnen, bild } from "./hilfe/einlesen-haus.mjs";
 
 const B = 1300, H = 1220, eingabe = { bild: "QUJD", typ: "image/png", breite: B, hoehe: H };
 const attrappe = (antworten, merker = { n: 0 }) => ({ beta: { messages: { stream: (p) => { merker.p = p; const a = antworten[Math.min(merker.n++, antworten.length - 1)]; return { finalMessage: async () => { if (a instanceof Error) throw a; return a; } }; } } } });

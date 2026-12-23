@@ -1,7 +1,7 @@
-// Grundriss einlesen: DWG, PDF und Scan → Gebäude → Heizlast und 3D. Alle Pläne sind erfunden (test/hilfe/cad-haus.mjs).
+// Grundriss einlesen: DWG, PDF und Scan → Gebäude → Heizlast und 3D. Alle Pläne sind erfunden (test/hilfe/einlesen-haus.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { haus, zeichnen, dwg, pdf, bild } from "./hilfe/cad-haus.mjs";
+import { haus, zeichnen, dwg, pdf, bild } from "./hilfe/einlesen-haus.mjs";
 import { planOeffnen, planAusBild, erkennen, pruefliste, fuerZeichenflaeche, hintergrund, dateiArt, ausrichtung, skalieren } from "../public/cad/einlesen/ablauf.js";
 import { planZuDwg, dxfZuDwg, dwgLesen } from "../public/cad/dwg.js";
 import { ausschnitt } from "../public/cad/einlesen/plan.js";

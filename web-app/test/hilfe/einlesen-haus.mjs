@@ -1,7 +1,7 @@
 // ERFUNDENES Beispielhaus (kein Kundenplan) mit bekannter Lösung, gezeichnet wie ein üblicher
 // Architektenplan: Wandlinien an Türen und einmündenden Wänden unterbrochen, Türbögen, Fenster,
 // Möbel, Treppe, Maßketten, Raumstempel. Daraus entstehen DWG, Vektor-PDF und „Scan“.
-//   node test/hilfe/cad-haus.mjs   schreibt die Beispiele nach public/cad/beispiel/ (Scan: nur mit Playwright)
+//   node test/hilfe/einlesen-haus.mjs   schreibt die Beispiele nach public/cad/beispiel/ (Scan: nur mit Playwright)
 const AW = 0.365, IW = 0.115, TW = 0.24;
 // Wände als Rechtecke [x1, y1, x2, y2]; Öffnungen je Wand: [von, breite, hoehe, art, bruestung]
 export function haus(geschoss = "EG") {
