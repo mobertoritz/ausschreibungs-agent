@@ -49,7 +49,8 @@ def _aufruf(name, *texte):
 
 
 def _t(x):
-    return json.dumps(x, ensure_ascii=False)
+    # Reines ASCII: Texte mit Zeichen wie Σ oder √ nimmt Qt hier nicht an
+    return json.dumps(x)
 
 
 def ruf(modul, name, *argumente):

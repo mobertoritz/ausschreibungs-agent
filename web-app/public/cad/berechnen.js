@@ -39,19 +39,27 @@ const CSS = `
 .cr-t ol { margin: 0 0 8px; padding-left: 34px; font-size: 13px; color: var(--text2); } .cr-t .cr-link { margin: 0 0 10px 18px; font-size: 13px; }
 .cr-raum { border: 1px solid var(--rand); border-radius: 10px; padding: 10px; margin-bottom: 8px; } .cr-raum > b { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .cr-raum p { margin: 6px 0 0; font-size: 13px; }
 .cr-tab { width: 100%; border-collapse: collapse; } .cr-tab th { text-align: left; font-size: 12px; color: var(--text2); font-weight: 500; padding: 4px 4px 4px 0; } .cr-tab td { padding: 3px 4px 3px 0; } .cr-tab td:not(:first-child) { width: 76px; }
-.cr.seite { position: static; width: 100%; height: 100vh; border: 0; box-shadow: none; }`;
+.cr.seite { left: 0; width: auto; border: 0; box-shadow: none; } .cr.seite .cr-zu { display: none; } body:has(.cr.seite) #meldung { bottom: 78px; }`;
 
 export async function oeffnen(cad) {
   if (Z.el) schliessen();
   Z.cad = cad;
   if (!document.getElementById("cr-css")) { const s = document.createElement("style"); s.id = "cr-css"; s.textContent = CSS; document.head.append(s); }
   Z.el = document.createElement("section"); Z.el.className = "cr"; Z.el.setAttribute("aria-label", "Berechnen"); if (cad.seite) { Z.el.classList.add("seite"); await cad.seite('<div id="cr-platz"></div>', (h) => (h && h.querySelector ? h : document).querySelector("#cr-platz").replaceWith(Z.el)); } else document.body.append(Z.el);
-  Z.taste = (e) => { if (e.key === "Escape" && !document.querySelector(".dialog-hg")) schliessen(); }; document.addEventListener("keydown", Z.taste);
-  Z.el.addEventListener("pointerenter", () => { if (Z.el && standVon() !== Z.stand && !["INPUT", "SELECT"].includes((document.activeElement || {}).tagName)) rechnen(); }); // Zeichnung wurde geändert
+  Z.taste = (e) => { if (e.key === "Escape" && !document.querySelector(".dialog-hg")) schliessen(); }; if (!cad.seite) document.addEventListener("keydown", Z.taste);
+  if (cad.bei) cad.bei("projekt", () => { if (standVon() !== Z.stand) neuWennRuhig(); });
+  Z.el.addEventListener("pointerenter", () => { if (standVon() !== Z.stand) neuWennRuhig(); }); // Zeichnung wurde geändert
   if (!Z.hf) { try { Z.hf = await import("/heizlast-kern/heizflaechen.js"); } catch { Z.hf = null; } }
   Z.eigene = eigeneLesen();
   rechnen();
+  if (cad.holen && cad.verbunden) try { // eigene Rechenwerte aus dem Auftragsmanager
+    const w = ((await cad.holen("/alles")).einstellungen || {}).cad_werte; if (!w) return;
+    appEinst().cad_werte = w; Z.eigene = eigeneLesen();
+    if (Z.eigene) neuWennRuhig(); else sag("Deine Rechenwerte im Auftragsmanager sind fehlerhaft. Es gelten die Startwerte.");
+  } catch { sag("Deine eigenen Rechenwerte wurden nicht geladen. Es gelten die Startwerte."); }
 }
+// Nicht neu zeichnen, während jemand tippt; das Verlassen des Feldes rechnet ohnehin
+const neuWennRuhig = () => { if (Z.el && !["INPUT", "SELECT"].includes((document.activeElement || {}).tagName)) rechnen(); };
 export function schliessen() { document.removeEventListener("keydown", Z.taste); if (Z.el) Z.el.remove(); Z.el = null; }
 
 // Eigene Rechenwerte liegen in den App-Einstellungen (Datenbank), nicht im Repository
@@ -68,7 +76,7 @@ function rechnen() {
   zeichnen();
 }
 // aendern läuft in FreeCAD über den kleinen Server und kann daher scheitern
-const aendern = async (titel, fn) => { try { await Z.cad.aendern(titel, fn); return true; } catch (e) { console.error(e); sag("Nicht gespeichert: " + e.message); return false; } finally { rechnen(); } };
+const aendern = async (titel, fn) => { try { return { wert: await Z.cad.aendern(titel, fn) }; } catch (e) { console.error(e); sag("Nicht gespeichert: " + e.message); return null; } finally { rechnen(); } };
 const elem = (p, id) => p.elemente.find((e) => e.id === id);
 const setze = (feld, wert) => aendern("Rechenvorgabe", (p) => { p.einstellungen = p.einstellungen || {}; p.einstellungen.berechnung = { ...(p.einstellungen.berechnung || {}), [feld]: wert }; });
 const lies = (i) => { const t = i.value.trim().replace(",", "."); if (t === "") return null; const n = Number(t); return Number.isFinite(n) && n >= 0 ? n : undefined; };
@@ -122,7 +130,7 @@ function raumliste() {
     const h = r.heizflaeche || {}, f = Z.erg.fbh.raeume.find((x) => x.id === r.id), hk = Z.erg.heizung.koerper.filter((k) => k.raum === r.name && raumBei(p, elem(p, k.el).geschoss, elem(p, k.el).p) === r), g = geschoss(p, r.geschoss) || {}, at = (n) => `data-raum="${esc(r.id)}|${n}"`;
     let t = "";
     if (f && f.lh) t += `<p>${f.ok ? "✓" : "⚠"} <b>Abstand ${kz(f.abstand / 10, 0)} cm, ${f.kreise} ${f.kreise === 1 ? "Heizkreis" : "Heizkreise"} zu ${kz(f.laenge_kreis, 0)} m</b><br>${kz(f.q_ist, 0)} W/m² bei ${kz(f.vorlauf, 0)}/${kz(f.ruecklauf, 0)} °C, je Kreis ${kz(f.lmin_kreis, 1)} l/min und ${kz(f.dp, 0)} mbar, Boden im Mittel ${kz(f.oberflaeche, 1)} °C${f.rest > 0.5 ? `<br>Es fehlen ${kz(f.rest, 0)} W` : ""}</p><details class="cr-t" data-t="fbh|${esc(r.id)}" ${Z.auf.has("fbh|" + r.id) ? "open" : ""}><summary><span class="n m">Rechenweg</span></summary><ol>${f.rechenweg.map((w) => `<li>${esc(w)}</li>`).join("")}</ol></details>`;
-    for (const k of hk) t += `<p>${k.ok === false ? "⚠" : k.ok ? "✓" : "•"} Heizkörper: ${kz(k.phi, 0)} W gebraucht${k.kann != null ? `, schafft ${kz(k.kann, 0)} W bei ${kz(Z.erg.heizung.vorlauf, 0)}/${kz(Z.erg.heizung.vorlauf - Z.erg.heizung.spreizung, 0)} °C` : ", Leistung nicht geprüft (Typ fehlt)"}${k.vorschlag ? `. Vorschlag: ${esc(k.vorschlag)}` : ""}</p>`;
+    for (const k of hk) t += `<p>${k.ok === false ? "⚠" : k.ok ? "✓" : "•"} Heizkörper: ${kz(k.phi, 0)} W gebraucht${k.kann != null ? `, schafft ${kz(k.kann, 0)} W bei ${kz(Z.erg.heizung.vorlauf, 0)}/${kz(Z.erg.heizung.vorlauf - Z.erg.heizung.spreizung, 0)} °C` : ", Leistung nicht geprüft (Typ fehlt)"}${k.vorschlag ? `. Vorschlag: ${esc(k.vorschlag)}` : ""}${k.hand && zahl(r.heizlast) != null ? `<br>Die ${kz(k.phi, 0)} W sind am Heizkörper fest eingetragen. <button class="cr-link" data-frei="${esc(k.el)}">Heizlast des Raums verwenden</button>` : ""}</p>`;
     if (h.art === "heizkoerper" && !hk.length) t += `<p>⚠ Noch kein Heizkörper in diesem Raum gesetzt.</p>`;
     return `<div class="cr-raum"><b><span>${esc(r.name || "Raum")} <span class="meta">${esc(g.kurz || "")} · ${kz(flaeche(r.umriss), 1)} m²</span></span><button class="cr-link" data-zeig="${esc(r.id)}">Zeigen</button></b><div class="cr-gitter">
       ${feld("Heizlast in W", at("heizlast"), r.heizlast)}${feld("Raumtemperatur in °C", at("temperatur"), r.temperatur, raumTemperatur(r))}
@@ -165,11 +173,14 @@ function binden() {
     const v = auswahl ? (f === "art" ? i.value : i.value === "" ? null : Number(i.value)) : pruefe(i, 0, f === "temperatur" ? 40 : 100000); if (v === undefined) return;
     aendern("Raum für Heizung", (p) => { const r = elem(p, id); if (f === "heizlast" || f === "temperatur") r[f] = v; else r.heizflaeche = { ...(r.heizflaeche || {}), [f]: v }; });
   });
+  q("[data-frei]", (b) => b.onclick = () => aendern("Heizkörper nach Heizlast des Raums", (p) => { const e = elem(p, b.dataset.frei); e.werte = { ...e.werte, leistung: null }; }));
   const hl = Z.el.querySelector("[data-heizlast]"); if (hl) hl.onclick = heizlastDialog;
   Z.el.querySelector("[data-eintragen]").onclick = async () => {
     rechnen(); if (!Z.erg) return;
-    let n = 0; const tab = Z.tab, fehler = Z.erg[tab].meldungen.filter((m) => m.stufe === "fehler").length;
-    const erg = Z.erg; if (!(await aendern(GEWERK[tab] + " berechnet", (p) => { n = eintragen(p, erg, [tab]); }))) return;
+    const tab = Z.tab;
+    // Rechnet auf dem Projekt, das gerade geändert wird: In FreeCAD kann inzwischen weitergezeichnet worden sein
+    const a = await aendern(GEWERK[tab] + " berechnet", (p) => eintragen(p, berechne(p, { werte: Z.W, hf: Z.hf }), [tab])); if (!a || !Z.erg) return;
+    const n = a.wert, fehler = Z.erg[tab].meldungen.filter((m) => m.stufe === "fehler").length;
     sag(`${n} ${tab === "fbh" ? (n === 1 ? "Raum" : "Räume") : n === 1 ? "Teilstrecke" : "Teilstrecken"} eingetragen${fehler ? `, ${fehler} ${fehler === 1 ? "Fehler ist" : "Fehler sind"} noch offen` : ""}.`);
   };
 }
@@ -209,7 +220,9 @@ function werteDialog() {
     <p class="meta">${Z.eigene ? "Eigene Werte-Datei ist aktiv." : "Es gelten die Startwerte."} In der Datei unter „_geprueft“ eintragen, was geprüft ist, zum Beispiel ["abwasser", "fbh"].</p><p id="cr-wf" role="alert" style="color:var(--rot)"></p>
     <div class="knoepfe" style="flex-wrap:wrap"><button class="btn" id="cr-ab">Werte-Datei herunterladen</button><button class="btn" id="cr-auf">Werte-Datei laden</button>${Z.eigene ? `<button class="btn" id="cr-weg">Zurück zu den Startwerten</button>` : ""}<button class="btn" id="zu">Schließen</button><input type="file" id="cr-datei" accept=".json,application/json" hidden></div>`, (hg) => {
     const $ = (s) => hg.querySelector(s), zu = $("#zu"); if (zu) zu.onclick = () => hg.remove();
-    $("#cr-ab").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ _geprueft: [], ...werteMischen(Z.eigene) }, null, 2)], { type: "application/json" })); a.download = "tga-cad-rechenwerte.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+    $("#cr-ab").onclick = async () => {
+      if (Z.cad.datei) { try { await Z.cad.datei("tga-cad-rechenwerte.json", JSON.stringify({ _geprueft: [], ...werteMischen(Z.eigene) }, null, 2)); } catch (e) { $("#cr-wf").textContent = "Nicht gespeichert: " + e.message; } return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ _geprueft: [], ...werteMischen(Z.eigene) }, null, 2)], { type: "application/json" })); a.download = "tga-cad-rechenwerte.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
     $("#cr-auf").onclick = () => $("#cr-datei").click();
     const speichern = async (w) => { const t = w ? JSON.stringify(w) : ""; await holen("/einstellungen", "PUT", { cad_werte: t }); appEinst().cad_werte = t; Z.eigene = w; hg.remove(); rechnen(); };
     $("#cr-datei").onchange = async (ev) => {

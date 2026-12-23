@@ -265,7 +265,7 @@ function heizung(p, W, E, F, hf) {
       const phi = y.hand > 0 ? y.hand : rest * (y.norm || y.br * 1000) / (ges || 1), name = fuerAnzeige(y.e) + (r ? ` (${r.name})` : "");
       last.set(y.e.id, { phi, name });
       const kann = hf && y.norm ? hf.leistungBei(y.norm, 1.3, vl, vl - sp, ti) : null;
-      const z = { el: y.e.id, name, raum: r ? r.name : "", phi, norm: y.norm, kann, ok: kann == null ? null : kann >= phi * 0.995 };
+      const z = { el: y.e.id, name, raum: r ? r.name : "", phi, hand: y.hand > 0, norm: y.norm, kann, ok: kann == null ? null : kann >= phi * 0.995 };
       if (z.ok === false) {
         const v = hf.tauschVorschlag(phi * y.norm / (kann || 1e-9), { typ: y.w.typ, hoehe: (zahl(y.w.hoehe) || 0.6) * 1000, laenge: y.br * 1000 });
         z.vorschlag = v.text; meldungen.push(meldung("warnung", `${name} schafft bei ${kz(vl, 0)}/${kz(vl - sp, 0)} °C nur ${kz(kann, 0)} W, gebraucht werden ${kz(phi, 0)} W.${kann > 0 ? ` Passen würde ${v.text}.` : ""}`, { el: y.e.id }));

@@ -86,3 +86,8 @@ test("Musterhaus mit Dachablauf: Fläche nötig, dann Mischwasser im Kanal", () 
   assert.ok(Math.abs(an(a, "ro").regen - 4.02) < 1e-9); assert.equal(an(a, "ro").dn, 100); assert.equal(an(a, "r2").dn, 100);
   assert.ok(Math.abs(a.regen.not - 3.18) < 1e-9);
 });
+test("Fest eingetragene Leistung am Heizkörper gilt vor der Raumheizlast und wird gekennzeichnet", () => {
+  const p = musterhaus(), hk = p.elemente.find((e) => e.art === "heizkoerper"), k = () => berechne(p, { hf }).heizung.koerper.find((x) => x.el === hk.id);
+  assert.equal(k().hand, false); const raum = k().phi; hk.werte = { ...hk.werte, leistung: 432 };
+  assert.equal(k().phi, 432); assert.equal(k().hand, true); hk.werte.leistung = null; assert.equal(k().phi, raum);
+});

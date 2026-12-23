@@ -10,6 +10,7 @@ import mimetypes
 import os
 import posixpath
 import secrets
+import signal
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -52,6 +53,8 @@ class Server:
         self.zaehler = 0
         self.ereignisse = []       # [(nr, fenster oder "", {…})]
         self.lebt = {}             # Fenster → Zeit der letzten Nachfrage
+        if hasattr(signal, "SIGPIPE"):  # Linux, Mac: Sonst beendet ein geschlossenes oder neu geladenes Fenster ganz FreeCAD
+            signal.signal(signal.SIGPIPE, signal.SIG_IGN)
         self.http = ThreadingHTTPServer(("127.0.0.1", 0), self._behandler())
         self.http.daemon_threads = True
         self.port = self.http.server_address[1]
