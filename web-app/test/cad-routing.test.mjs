@@ -38,7 +38,7 @@ test("frei: alle drei Gewerke ergeben verbundene Netze", () => {
   const sw = e.neu.filter((l) => l.medium === "sw");
   assert.ok(sw.some((l) => l.dn >= 90) && sw.some((l) => l.dn <= 50));
   assert.ok(sw.every((l) => l.gefaelle === 1));
-  assert.ok(e.hinweise.some((h) => /Badewanne \(Bad\).*mehr als 4 m/.test(h.text)));
+  const weit = e.hinweise.filter((h) => /mehr als 4 m/.test(h.text)); assert.equal(weit.length, 1, "eine Meldung statt einer je Gegenstand"); assert.match(weit[0].text, /Badewanne \(Bad\) [\d,]+ m/); assert.ok(weit[0].els.includes("g_wanne"));
 });
 
 test("Bereiche: Leitungen bleiben im Bereich, nur der Stich zum Anschluss liegt außerhalb", () => {

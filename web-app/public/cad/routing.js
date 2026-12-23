@@ -548,12 +548,17 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg }) {
   const probe = { ...p, elemente: [...p.elemente, ...erg.neu] }, pn = netz(probe, { medien: abw ? ["sw", "mw", "rw", "lu"] : [medium] });
   const weite = entfernungen(pn, ziele), fehltIds = new Set(best.fehlt);
   let angeschlossen = 0;
+  const weit = [];
   alle.forEach((g, i) => { if (fehltIds.has(i)) return; for (const x of g.x) {
     const d = x.a.id ? weite(x) : 0;
     if (d == null) { melde(x, `${M.name}: ${wer(x)} ist trotz gezeichneter Leitung nicht verbunden. Bitte von Hand prüfen.`); continue; }
     angeschlossen++;
-    if (abw && medium !== "lu" && R.laengeMax && d > R.laengeMax + 0.005) erg.hinweise.push({ medium, el: x.el.id, text: `${wer(x)}: ${komma(d)} m bis zum Ziel, mehr als ${komma(R.laengeMax)} m. Belüftung oder größere Leitung prüfen. Bei ${komma(R.gefaelle)} % Gefälle braucht die Leitung ${komma(d * R.gefaelle)} cm Höhe.` });
+    if (abw && medium !== "lu" && R.laengeMax && d > R.laengeMax + 0.005) weit.push({ x, d });
   } });
+  if (weit.length) {
+    weit.sort((a, b) => b.d - a.d);
+    erg.hinweise.push({ medium, el: weit[0].x.el.id, els: weit.map((w) => w.x.el.id), text: `${weit.map((w) => `${wer(w.x)} ${komma(w.d)} m`).join(", ")} bis zum Ziel, mehr als ${komma(R.laengeMax)} m. Belüftung oder größere Leitung prüfen. Bei ${komma(R.gefaelle)} % Gefälle braucht die längste Leitung ${komma(weit[0].d * R.gefaelle)} cm Höhe.` });
+  }
   erg.bilanz[medium] = { angeschlossen, schon, laenge: rund(laenge, 2), boegen, neu: stuecke.length };
 }
 const komma = (x) => String(rund(x, 1)).replace(".", ",");

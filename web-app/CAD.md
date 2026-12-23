@@ -95,7 +95,7 @@ Die KI darf den Verlauf vorschlagen, gezeichnet und geprüft wird immer mit fest
 
 ```js
 const erg = verlegen(projekt, { geschoss, modus: "frei" | "bereiche", medien?, nur?, regeln? });   // ändert nichts
-// erg = { neu, entfernt, fehler: [{ medium, el, els, text }], hinweise: [{ medium, el, text }], bilanz: { sw: { angeschlossen, laenge, boegen } } }
+// erg = { neu, entfernt, fehler: [{ medium, el, els, text }], hinweise: [{ medium, el, els?, text }], bilanz: { sw: { angeschlossen, laenge, boegen } } }
 cad.aendern("Leitungen verlegt", (p) => anwenden(p, erg));                                       // ein Schritt Rückgängig
 const mitKi = await verlegenMitKi(projekt, { geschoss, modus, hinweis }, (text) => cad.holen("/cad/routing-ki", "POST", { text }));
 cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { geschoss }).neu));
