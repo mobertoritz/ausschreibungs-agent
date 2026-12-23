@@ -94,3 +94,10 @@ test("DXF und PDF: beide Geschosse, Layer und Umlaute kommen an", () => {
   assert.match(d, /SECTION/); assert.match(d, /EOF\s*$/);
   assert.match(f, /^%PDF-/); assert.equal((f.match(/\/Type\s*\/Page\b/g) || []).length, 2);
 });
+
+test("Raum zu einem Gegenstand: auch wenn er genau auf der Raumkante steht", () => {
+  const p = M.neuesProjekt("x"), g = p.geschosse[0].id;
+  p.elemente.push(M.neuesElement("raum", { geschoss: g, name: "Bad", umriss: [[0, 0], [3, 0], [3, 2], [0, 2]] }));
+  for (const pt of [[1, 0], [1, 2], [0, 1], [3, 1], [1, 2.01], [1, 1]]) assert.equal(M.raumBei(p, g, pt)?.name, "Bad", String(pt));
+  assert.equal(M.raumBei(p, g, [1, 2.2]), null);
+});

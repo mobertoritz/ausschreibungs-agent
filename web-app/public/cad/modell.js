@@ -167,7 +167,11 @@ export function imUmriss(umriss, [x, y]) {
   }
   return d;
 }
-export const raumBei = (p, gid, pt) => p.elemente.find((e) => e.typ === "raum" && e.geschoss === gid && imUmriss(e.umriss, pt)) || null;
+// Raum an einem Punkt. Gegenstände stehen genau auf der Raumkante, deshalb zählt der Rand (2 cm) mit.
+export function raumBei(p, gid, pt) {
+  const l = p.elemente.filter((e) => e.typ === "raum" && e.geschoss === gid);
+  return l.find((e) => imUmriss(e.umriss, pt)) || l.find((e) => e.umriss.some((q, i) => lot(q, e.umriss[(i + 1) % e.umriss.length], pt).d <= 0.02)) || null;
+}
 // Fußpunkt auf Strecke a–b: { p, t (0..1), d }
 export function lot(a, b, p) {
   const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
