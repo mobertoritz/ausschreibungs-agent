@@ -1,5 +1,5 @@
 // =====================================================================
-//  TGA-CAD – Abwasser bemessen (Schmutzwasser, Hauptlüftung)
+//  TGA-CAD – Abwasser bemessen (Schmutz-, Regen- und Mischwasser)
 //
 //  Läuft ohne Browser und ohne Zeichnung. Eingabe ist ein Baum, der zum
 //  Kanal zeigt:
@@ -7,24 +7,25 @@
 //      nach,              // id des Teils flussabwärts, null = am Kanal
 //      art?,              // "einzelanschluss" | "sammelanschluss" | "fallstrang" | "grundleitung"; fehlt sie, wird sie erkannt
 //      senkrecht?,        // true hilft beim Erkennen von Fallleitungen
-//      gegenstaende?: [{ name, du, dn, wc?, kueche? }],   // direkt am Teil angeschlossen
-//      du?, wc?, kuechen?, dn_min?,                       // oder schon zusammengefasst
+//      gegenstaende?: [{ name, du, dn, wc?, kueche?, regen? (l/s) }],   // direkt am Teil angeschlossen
+//      du?, wc?, kuechen?, dn_min?, regen?,                     // oder schon zusammengefasst
 //      laenge?, boegen?, hoehe?, gefaelle? (cm/m = %), belueftet?, aussen?, dnFest?, name? }]
 //    opt: { k: 0.5, werte }
 //  Ausgabe: { teile: { [id]: { dn, art, durchfluss, summeDu, geschwindigkeit, auslastung, text, rechenweg: [Text], warnung } }, meldungen }
 //
 //  Grundlage: Qww = K · √ΣDU, mindestens der größte einzelne Anschlusswert.
-//  Liegende Leitungen werden mit Prandtl-Colebrook gerechnet. Regenwasser,
+//  Liegende Leitungen werden mit Prandtl-Colebrook gerechnet. Regen kommt
+//  zum Schmutzwasser dazu (Mischwasser). Regenfallleitungen nach Wyly-Eaton.
 //  Pumpendruckleitungen und Nebenlüftungen gehören nicht dazu.
 // =====================================================================
 import { WERTE_STANDARD } from "./werte.js";
-import { teilgefuellt } from "./hydraulik.js";
+import { teilgefuellt, regenFall } from "./hydraulik.js";
 import { komma as kz, meldung, zahl } from "./netz.js";
 
 export const ABWASSER_ARTEN = { einzelanschluss: "Einzelanschluss", sammelanschluss: "Sammelanschluss", fallstrang: "Fallleitung", grundleitung: "Sammel- oder Grundleitung" };
 
 export function abwasserRechnen(teile, opt = {}) {
-  const W = (opt.werte || WERTE_STANDARD).abwasser, K = zahl(opt.k) || W.k.wohnen, meldungen = [], aus = {};
+  const W = (opt.werte || WERTE_STANDARD).abwasser, RW = (opt.werte || WERTE_STANDARD).regen, K = zahl(opt.k) || W.k.wohnen, meldungen = [], aus = {};
   const dns = [...W.dn_auswahl].sort((a, b) => a - b), naechste = (dn) => dns.find((d) => d >= dn) ?? null;
   const kIdx = K <= 0.5 ? 0 : K <= 0.7 ? 1 : 2;
   const t = new Map();
@@ -49,22 +50,24 @@ export function abwasserRechnen(teile, opt = {}) {
     const g = x.gegenstaende || [];
     // Summen: eigene Gegenstände und alles, was von oben kommt
     x.sDu = g.reduce((s, y) => s + (zahl(y.du) || 0), 0) + (zahl(x.du) || 0) + o.reduce((s, y) => s + y.sDu, 0);
+    x.sRegen = g.reduce((s, y) => s + (zahl(y.regen) || 0), 0) + (zahl(x.regen) || 0) + o.reduce((s, y) => s + y.sRegen, 0);
     x.duMax = Math.max(0, ...g.map((y) => zahl(y.du) || 0), zahl(x.du_max) || (x.wc ? 2 : 0), ...o.map((y) => y.duMax));
     x.wcs = g.filter((y) => y.wc).length + (Number(x.wc) || 0) + o.reduce((s, y) => s + y.wcs, 0);
     x.kue = g.filter((y) => y.kueche).length + (Number(x.kuechen) || 0) + o.reduce((s, y) => s + y.kue, 0);
     x.anzahl = g.length + (g.length ? 0 : zahl(x.anzahl) ?? (x.du ? 2 : 0)) + o.reduce((s, y) => s + y.anzahl, 0);
     const mitFall = o.some((y) => y.art === "fallstrang" || y.unterFall);
     x.unterFall = mitFall;
-    if (!ABWASSER_ARTEN[x.art]) x.art = x.senkrecht ? "fallstrang" : mitFall ? "grundleitung" : x.anzahl <= 1 ? "einzelanschluss" : "sammelanschluss";
+    if (!ABWASSER_ARTEN[x.art]) x.art = x.senkrecht ? "fallstrang" : mitFall || x.sRegen > 0 ? "grundleitung" : x.anzahl <= 1 ? "einzelanschluss" : "sammelanschluss";
     // Längster liegender Weg bis hierher (für die Grenzen der unbelüfteten Anschlussleitung)
     const anschl = o.filter((y) => /anschluss/.test(y.art));
     x.weg = (zahl(x.laenge) || 0) + Math.max(0, ...anschl.map((y) => y.weg));
     x.bogen = (zahl(x.boegen) || 0) + (x.art === "einzelanschluss" ? Math.max(0, ...anschl.map((y) => y.bogen)) : 0);
 
-    const wurzel = K * Math.sqrt(x.sDu), q = Math.max(wurzel, x.duMax);
-    weg.push(`ΣDU = ${kz(x.sDu, 1)} l/s`);
+    const wurzel = K * Math.sqrt(x.sDu), qww = Math.max(wurzel, x.duMax), q = qww + x.sRegen, regen = x.sRegen > 0, misch = regen && x.sDu > 0;
+    if (x.sDu > 0) weg.push(`ΣDU = ${kz(x.sDu, 1)} l/s`);
     if (x.sDu > 0) weg.push(`Qww = K · √ΣDU = ${kz(K, 1)} · √${kz(x.sDu, 1)} = ${kz(wurzel)} l/s` + (x.duMax > wurzel ? `, größter Einzelwert ${kz(x.duMax, 1)} l/s ist maßgebend` : ""));
-    else warn.push("Hier ist kein Abwasser angeschlossen.");
+    else if (!regen) warn.push("Hier ist kein Abwasser angeschlossen.");
+    if (regen) weg.push(misch ? `Dazu Regenwasser ${kz(x.sRegen)} l/s, zusammen ${kz(q)} l/s Mischwasser` : `Regenwasser ${kz(x.sRegen)} l/s`);
 
     // Mindestmaß aus Anschluss, WC und den Leitungen davor
     const wcMin = x.wcs ? Math.max(80, ...g.filter((y) => y.wc).map((y) => zahl(y.dn) || 80), ...(x.duMax >= 2.5 ? [100] : [])) : 0;
@@ -76,7 +79,7 @@ export function abwasserRechnen(teile, opt = {}) {
     const hoch = (passt) => dns.filter((d) => d >= (min || 0)).find(passt) ?? null;
     const liegend = () => {
       const L = W.liegend, gef = zahl(x.gefaelle) ?? L.gefaelle;
-      const fuell = zahl(x.fuellung) ?? L.fuellung, leistung = (d) => teilgefuellt(W.di[d], gef, fuell, L.kb);
+      const fuell = zahl(x.fuellung) ?? (regen ? RW.fuellung : L.fuellung), leistung = (d) => teilgefuellt(W.di[d], gef, fuell, L.kb);
       dn = hoch((d) => W.di[d] && leistung(d).q >= q);
       if (dn == null) { warn.push(`Auch DN ${dns[dns.length - 1]} reicht bei ${kz(gef, 1)} cm/m Gefälle nicht. Mehr Gefälle oder aufteilen.`); dn = dns[dns.length - 1]; }
       const l = leistung(dn); qMax = l.q; v = l.v;
@@ -115,6 +118,13 @@ export function abwasserRechnen(teile, opt = {}) {
         if (!x.belueftet) warn.push("Belüftung nötig: zu viele Gegenstände für einen unbelüfteten Sammelanschluss.");
         liegend();
       }
+    } else if (x.art === "fallstrang" && regen) {
+      if (misch) warn.push("Regenwasser und Schmutzwasser brauchen getrennte Fallleitungen. Erst in der Grundleitung zusammenführen.");
+      const kann = (d) => regenFall(W.di[d], RW.fall_fuellung, RW.fall_kb);
+      dn = hoch((d) => W.di[d] && kann(d) >= q);
+      if (dn == null) { warn.push("Der Abfluss ist für eine Fallleitung zu groß. Bitte auf mehrere Stränge verteilen."); dn = dns[dns.length - 1]; }
+      qMax = kann(dn);
+      weg.push(`Regenfallleitung DN ${dn} (innen ${kz(W.di[dn], 0)} mm) nimmt bei Füllungsgrad ${kz(RW.fall_fuellung)} ${kz(qMax, 1)} l/s auf`);
     } else if (x.art === "fallstrang") {
       const i = (x.innenradius ?? W.fall_innenradius) ? 1 : 0;
       const kuecheZuViel = (d) => d <= 70 && x.kue > W.fall_70_kuechen;
@@ -132,7 +142,7 @@ export function abwasserRechnen(teile, opt = {}) {
       dn = fest;
     }
     x.dn = dn;
-    aus[id] = { dn, dn_noetig: noetig, art: x.art, durchfluss: q, summeDu: x.sDu, geschwindigkeit: v, q_max: qMax, auslastung: qMax ? q / qMax : null, wc: x.wcs,
+    aus[id] = { dn, dn_noetig: noetig, art: x.art, durchfluss: q, summeDu: x.sDu, regen: x.sRegen, geschwindigkeit: v, q_max: qMax, auslastung: qMax ? q / qMax : null, wc: x.wcs,
       text: `DN ${dn}`, rechenweg: weg, warnung: warn.join(" ") };
     for (const w of warn) meldungen.push(meldung("warnung", w, { teil: id, name: x.name || ABWASSER_ARTEN[x.art] }));
   }

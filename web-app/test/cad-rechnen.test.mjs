@@ -153,3 +153,33 @@ test("Rechenwerte: eigene Datei überschreibt gezielt, Tippfehler fallen auf", (
   assert.deepEqual(werteFehler({ _geprueft: ["abwasser"], abwasser: { fall: { 100: [4, 5.2], 125: [5.8, 7.6] } }, fbh: { kh_tabelle: { 150: [5.5, 4.4, 3.6, 3.1] } }, gegenstaende: { trog: { name: "Trog", du: 1 } } }), []);
   assert.match(werteFehler({ abwassr: {} })[0], /unbekannt/); assert.match(werteFehler({ trinkwasser: { v_max: "zwei" } })[0], /falsche Form/); assert.match(werteFehler([])[0], /keine Rechenwerte/);
 });
+
+// --- Zirkulation und Regenwasser ---------------------------------------------------
+import { zirkulationRechnen, teilen } from "../public/cad/rechnen/zirkulation.js";
+import { regenFall } from "../public/cad/rechnen/hydraulik.js";
+test("Zirkulation: Mengen wie im Beispiel aus SBZ 15/2002 (1278 W → 551 l/h) und Aufteilung am Abzweig", () => {
+  // Kellerleitung 78 m · 11 W/m und Strang 60 m · 7 W/m = 1278 W
+  const r = zirkulationRechnen({ warm: { wurzel: "s", knoten: [{ id: "s" }, { id: "x" }, { id: "e" }], strecken: [{ id: "k", a: "s", b: "x", laenge: 78, di: 26 }, { id: "v", a: "x", b: "e", laenge: 60, senkrecht: true, di: 20 }] },
+    zirkulation: { wurzel: "zs", knoten: [{ id: "zs" }, { id: "ze" }], strecken: [{ id: "z", a: "zs", b: "ze", laenge: 100 }] }, verbindungen: [{ warm: "e", zirkulation: "ze" }] });
+  nah(r.verlust, 1278, 0.01); nah(r.lh, 551, 0.5); nah(r.strecken.z.durchfluss, 551, 0.5);
+  // 551 l/h = 0,153 l/s: 16 mm hat 0,76 m/s, 20 mm 0,49 m/s
+  assert.equal(r.strecken.z.rohr, "26x3,0"); nah(r.strecken.z.geschwindigkeit, 0.487, 1);
+  const [a, d] = teilen(503, [183, 320]); nah(a, 183, 0.1); nah(a + d, 503, 0.01);
+});
+test("Zirkulation: zwei Stränge teilen sich nach Wärmeverlust, der kürzere wird gedrosselt", () => {
+  const r = zirkulationRechnen({ warm: { wurzel: "s", knoten: ["s", "x", "a", "b"].map((id) => ({ id })), strecken: [{ id: "k", a: "s", b: "x", laenge: 10, di: 20 }, { id: "wa", a: "x", b: "a", laenge: 10, di: 16 }, { id: "wb", a: "x", b: "b", laenge: 30, di: 16 }] },
+    zirkulation: { wurzel: "zs", knoten: ["zs", "zx", "za", "zb"].map((id) => ({ id })), strecken: [{ id: "z", a: "zs", b: "zx", laenge: 10 }, { id: "z1", a: "zx", b: "za", laenge: 10 }, { id: "z2", a: "zx", b: "zb", laenge: 30 }] },
+    verbindungen: [{ warm: "a", zirkulation: "za" }, { warm: "b", zirkulation: "zb" }] });
+  nah(r.lh, 550 / 2.326, 0.01); nah(r.strecken.z2.durchfluss / r.strecken.z1.durchfluss, 3, 0.01); nah(r.strecken.z.durchfluss, r.lh, 0.01);
+  assert.ok(r.anschluesse[0].drosseln > 0); assert.equal(r.anschluesse[1].drosseln, 0); assert.deepEqual(r.meldungen, []);
+  assert.match(zirkulationRechnen({ warm: {}, zirkulation: {} }).meldungen[0].text, /nicht mit der Warmwasserleitung verbunden/);
+});
+test("Regenwasser: Fall- und liegende Leitungen wie in den Sita-Tabellen", () => {
+  for (const [di, q] of [[100, 10.7], [120, 17.4], [150, 31.6]]) nah(regenFall(di), q, 1);
+  for (const [di, j, q] of [[96, 1, 4.2], [113, 1, 6.5], [146, 1, 12.8], [96, 2, 5.9], [146, 0.5, 9.0]]) nah(teilgefuellt(di, j, 0.7).q, q, 2);
+});
+test("Regenwasser und Mischwasser: Dach 200 m², 300 l/(s·ha) → 6,0 l/s", () => {
+  const r = abwasserRechnen([{ id: "rf", nach: "g", senkrecht: true, gegenstaende: [{ regen: 6, dn: 100 }] }, { id: "sf", nach: "g", senkrecht: true, gegenstaende: [G.wc, G.waschtisch] }, { id: "g", nach: null, gefaelle: 1 }]).teile;
+  assert.equal(r.rf.dn, 100); nah(r.g.durchfluss, 8, 0.1); assert.equal(r.g.dn, 150); assert.match(r.g.rechenweg.join(), /zusammen 8,00 l\/s Mischwasser/);
+  assert.match(abwasserRechnen([{ id: "a", nach: null, art: "fallstrang", du: 2, regen: 3 }]).teile.a.warnung, /getrennte Fallleitungen/);
+});

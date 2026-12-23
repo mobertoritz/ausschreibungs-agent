@@ -92,13 +92,14 @@ Das Modul exportiert `oeffnen(cad)`:
 
 ## Rechenkern (`public/cad/rechnen/`)
 
-Läuft ohne Oberfläche und ohne Browser. Abwasser, Trinkwasser, Heizung und Fußbodenheizung kennen die Zeichnung nicht, sie bekommen ein einfaches Leitungsnetz. Nur `netz-cad.js` hängt am Datenmodell oben; bei einer anderen CAD-Grundlage wird allein diese Datei ausgetauscht.
+Läuft ohne Oberfläche und ohne Browser. Abwasser, Regenwasser, Trinkwasser, Zirkulation, Heizung und Fußbodenheizung kennen die Zeichnung nicht, sie bekommen ein einfaches Leitungsnetz. Nur `netz-cad.js` hängt am Datenmodell oben; bei einer anderen CAD-Grundlage wird allein diese Datei ausgetauscht.
 
 | Datei | Inhalt |
 |---|---|
 | `werte.js` | alle Startwerte mit Quellen. Eigene Werte-Datei: `werteMischen()`, `werteFehler()` |
-| `abwasser.js` | `abwasserRechnen(teile, { k, werte })`, Baum zum Kanal |
+| `abwasser.js` | `abwasserRechnen(teile, { k, werte })`, Baum zum Kanal: Schmutz-, Regen- und Mischwasser |
 | `trinkwasser.js` | `trinkwasserRechnen({ kalt, warm }, …)`: Spitzendurchfluss, Dimension, Druck bis zu jeder Entnahmestelle |
+| `zirkulation.js` | `zirkulationRechnen({ warm, zirkulation, verbindungen }, …)`: Wärmeverlust, Wassermenge je Ast, Dimension, Pumpe, Drosselung |
 | `heizung.js` | `heizungRechnen({ vorlauf, ruecklauf }, …)`: Dimension, Pumpe, Abgleich |
 | `fussboden.js` | `fbhRaum(raum, …)`: Verlegeabstand, Heizkreise, Durchfluss, fehlende Leistung |
 | `netz-cad.js` | `berechne(projekt, { werte, hf })` und `eintragen(projekt, ergebnis)` |
@@ -110,6 +111,8 @@ Nachgerechnet in `test/cad-rechnen.test.mjs`:
 
 - Abwasser: drei Beispiele aus SBZ Monteur 9/2008, Abflussvermögen nach Geberit
 - Trinkwasser: Beispiele von KSB und SHK Profi, Druckverlust von Hand
+- Zirkulation: Gesamtmenge und Aufteilung am Abzweig nach dem Beispiel aus SBZ 15/2002. Rohrwahl, Pumpendruck und Drosselung haben noch keinen fremden Vergleichswert.
+- Regenwasser: Abflussvermögen von Fall- und liegenden Leitungen nach Tabellen von Sita
 - Heizung: Druckverlusttabelle von Geberit, Beispiel aus SBZ Monteur
 - Fußbodenheizung: eigene Gegenrechnung mit einem zweiten Verfahren (Abweichung unter 0,5 %) sowie Tabellen von Uponor und TECE. Dort ist die gerechnete Wärmeabgabe meist kleiner, um bis zu 10 %.
 
@@ -117,4 +120,7 @@ Annahmen, die auffallen können:
 
 - Trinkwasser: Bei mehreren Nutzungseinheiten zählt die Formel alle Entnahmestellen (sichere Seite). SHK Profi rechnet mit der kleineren Summe (`summe_je_einheit_begrenzt`).
 - Der Versorgungsdruck ist mit 4,0 bar angenommen, Zähler, Filter und Speicher sind pauschal angesetzt.
-- Nicht enthalten: Zirkulation, Regenwasser, Druckleitungen von Hebeanlagen, Ringnetze.
+- Regenspende 300 l/(s·ha) ist nur ein Platzhalter. Der örtliche Wert (KOSTRA-DWD) kommt in `einstellungen.berechnung.regen_r`, der für den Notüberlauf in `regen_r_not`.
+- Dach- und Hofabläufe brauchen `werte.flaeche` (m², Grundfläche), wahlweise `werte.c` (Abflussbeiwert) und `werte.r`. Ohne Fläche gibt es eine Fehlermeldung.
+- Die Zirkulation muss auf der Warmwasserleitung enden (höchstens 2 cm daneben) und am Warmwasserspeicher beginnen.
+- Nicht enthalten: Druckleitungen von Hebeanlagen, Ringnetze, Rückhaltung und Überflutungsnachweis.

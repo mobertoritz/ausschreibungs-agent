@@ -22,6 +22,11 @@ export const QUELLEN = {
   uponor: { name: "Uponor, Technische Information Classic", url: "https://brandportal.uponor.com/m/21a508e88e79fbdf/original/TI-Classic-UFH-C-DE-1144019-v2.pdf" },
   tece: { name: "TECE, Technische Information TECEfloor", url: "https://www.tece.com/sites/default/files/media-documents/main/2026-05/TI_TECEfloor_2024-2_DE_1.pdf" },
   handel: { name: "Handelsübliche Rohrmaße (Annahme, Herstellerdatenblatt geht vor)", url: "" },
+  sbz_zirkulation: { name: "SBZ 15/2002, Zirkulationsleitungen berechnen (Erich Diehl)", url: "https://www.sbz-online.de/sites/default/files/ulmer/de-sbz/document/file_150670.pdf" },
+  sbz_zirk_kurz: { name: "SBZ Monteur 9/2006, Zirkulation", url: "https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_163776.pdf" },
+  sbz_regen: { name: "SBZ Monteur, Dachentwässerung", url: "https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_358314.pdf" },
+  sita: { name: "Sita, Abflussvermögen von Regenleitungen", url: "https://www.sita-bauelemente.de/fileadmin/webdaten/pdfs/Abflussmengen/Abflussvermögen_Vergleich_DIN-Rohr_SitaPipe_Edelstahl_10.2021.pdf" },
+  frankenthal: { name: "Stadt Frankenthal, Abflussbeiwerte", url: "https://www.frankenthal.de/ewf/de/abwasser/grundstuecksentwaesserung/informationen-fuer-den-bauherrn/abflussbeiwerte-nach-din1986-100-2016-12.pdf?cid=3n5" },
   annahme: { name: "Annahme, bitte prüfen", url: "" },
 };
 
@@ -43,6 +48,20 @@ export const WERTE_STANDARD = {
     fall_innenradius: false,
     fall_70_kuechen: 4,
     liegend: { fuellung: 0.5, gefaelle: 1, gefaelle_min: 0.5, v_min: 0.5, v_max: 2.5, kb: 1.0 },
+  },
+  regen: {
+    r: 300,                     // l/(s·ha), Berechnungsregen. Annahme (Hamburg 258, München 335): örtlichen Wert (KOSTRA-DWD) eintragen
+    r_not: null,                // l/(s·ha), Jahrhundertregen für den Notüberlauf, örtlicher Wert
+    c: { dach: 1, kiesdach: 0.8, gruendach: 0.5, gruendach_dick: 0.2, asphalt: 1, pflaster: 0.9, pflaster_fugen: 0.7, kies: 0.7, rasen: 0.2 },
+    fall_fuellung: 0.33, fall_kb: 0.25, // Regenfallleitung: Füllungsgrad, Rauheit in mm
+    fuellung: 0.7,              // liegende Regen- und Mischwasserleitungen
+  },
+  zirkulation: {
+    verlust_keller: 11, verlust_schacht: 7, // W/m, gedämmte Warmwasserleitung
+    abkuehlung: 2,              // K vom Speicher bis zum Anschluss der Zirkulation
+    v_max: 0.5, v_fern: 0.3,    // m/s, Sammelleitung und einzelner Ast
+    di_min: 10, zuschlag: 0.3,  // mm; Einzelwiderstände
+    dp_rueckfluss: 30,          // mbar, Rückflussverhinderer
   },
   trinkwasser: {
     // V̇_S = a · (ΣV̇_R)^b − c
@@ -119,6 +138,8 @@ export const WERTE_STANDARD = {
     waschmaschine12: { name: "Waschmaschine (bis 12 kg)", du: 1.5, dn: 56, kalt: 0.15, warm: 0, p: 0.5 },
     ausguss: { name: "Ausgussbecken", du: 0.8, dn: 50, kalt: 0.15, warm: 0.15, p: 1 },
     bodenablauf: { name: "Bodenablauf", du: 0.8, dn: 50, kalt: 0, warm: 0, p: 0 }, // DN 70: 1,5 l/s, DN 100: 2,0 l/s
+    dachablauf: { name: "Dachablauf", c: 1, dn: 100 },
+    hofablauf: { name: "Hofablauf", c: 1, dn: 100 },
     aussenzapfstelle: { name: "Außenzapfstelle", du: 0, dn: 0, kalt: 0.3, warm: 0, p: 0.5, dauer: true },
   },
 };
@@ -129,6 +150,8 @@ export const HERKUNFT = [
   { block: "abwasser.liegend", titel: "Abwasser: liegende Leitungen (gerechnet nach Prandtl-Colebrook)", quellen: ["geberit_abwasser", "sbz_gefaelle"] },
   { block: "trinkwasser.spitze", titel: "Trinkwasser: Formel für den Spitzendurchfluss", quellen: ["ksb", "kemper"] },
   { block: "trinkwasser", titel: "Trinkwasser: Geschwindigkeit, Zähler, Einzelwiderstände, Nutzungseinheit", quellen: ["shkprofi", "ksb"] },
+  { block: "regen", titel: "Regenwasser: Abflussbeiwerte, Füllungsgrad, Notüberlauf; die Regenspende ist eine Annahme", quellen: ["sbz_regen", "frankenthal", "sita", "annahme"] },
+  { block: "zirkulation", titel: "Zirkulation: Wärmeverlust, Abkühlung, Geschwindigkeit", quellen: ["sbz_zirkulation", "sbz_zirk_kurz"] },
   { block: "gegenstaende", titel: "Gegenstände: Abfluss und Litermenge", quellen: ["sbz_abwasser", "jade", "ksb"] },
   { block: "heizung", titel: "Heizung: Geschwindigkeiten; Druckgefälle 100 Pa/m und Zuschlag sind Faustwerte", quellen: ["geberit_heizung", "annahme"] },
   { block: "fbh", titel: "Fußbodenheizung: Grenzen und Aufbau; Wärmeabgabe wird aus der Wärmeleitung im Estrich gerechnet", quellen: ["tece", "uponor", "annahme"] },
@@ -154,6 +177,7 @@ export function werteFehler(eigene) {
       if (pfad === "" && k === "_geprueft") { if (!Array.isArray(v)) f.push("_geprueft muss eine Liste sein."); continue; }
       if (k.startsWith("_")) continue;
       const p = pfad ? pfad + "." + k : k, s = soll && soll[k];
+      if (s === null) { if (v !== null && typeof v !== "number") f.push(`„${p}“ muss eine Zahl sein.`); continue; }
       if (p === "fbh.kh_tabelle") { if (!istObjekt(v) || Object.values(v).some((z) => !Array.isArray(z) || z.length !== 4 || !z.every((y) => y > 0))) f.push("„fbh.kh_tabelle“ braucht je Abstand vier Zahlen größer 0."); continue; }
       const frei = ["gegenstaende", "rohre"].includes(pfad); // hier dürfen neue Einträge dazukommen
       if (s === undefined) {

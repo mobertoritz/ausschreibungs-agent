@@ -49,3 +49,6 @@ export function teilgefuellt(diMm, gefaelleCmM, fuellung, kbMm = 1.0, nue = 1.31
   const v = -2 * Math.log10(2.51 * nue / (dh * w) + (kbMm / 1000) / (3.71 * dh)) * w;
   return { v, q: v * a * 1000 };
 }
+
+// Regenfallleitung, Ringströmung (Wyly-Eaton): größter Abfluss in l/s bei Füllungsgrad f
+export const regenFall = (diMm, f = 0.33, kbMm = 0.25) => 2.5e-4 * kbMm ** -0.167 * diMm ** 2.667 * f ** 1.667;

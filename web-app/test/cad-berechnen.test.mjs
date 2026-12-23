@@ -63,3 +63,25 @@ test("Räume aus dem Heizlast-Projekt zuordnen: Name und Geschoss, sonst eindeut
   const p = musterhaus(), z = raeumeZuordnen(p, [{ id: "1", name: "Bad", geschoss: "OG", heizlast: 600 }, { id: "2", name: "wohnen", geschoss: "", heizlast: 1000 }, { id: "3", name: "Kind", geschoss: "OG" }]);
   assert.deepEqual(z.zu.map((x) => x.raum.id).sort(), ["r_ba", "r_wo"]); assert.equal(z.uebrig.length, 1); assert.equal(z.offen.length, 3);
 });
+test("Musterhaus mit Zirkulation: Umlauf gefunden, Stichleitung zählt für die 3 Liter nur ab dem Anschluss", () => {
+  const p = musterhaus(), vor = berechne(p, { hf }).trinkwasser.stellen.find((s) => s.el === "du" && s.art === "warm").liter, rein = (typ, id, geschoss, f) => p.elemente.push(neuesElement(typ, { id, geschoss, ...f }));
+  // Rücklauf vom Ende der Verteilung im Bad (x = 9,6; y = 0,5) zum Speicher
+  rein("leitung", "z_og", "og", { medium: "twz", punkte: [[9.6, 0.5], [9.4, 0.5], [9.4, 4]] }); rein("strang", "z_o", "og", { medium: "twz", strang: "Zirk 1", p: [9.4, 4], pfeil: "start_ab" }); rein("strang", "z_u", "eg", { medium: "twz", strang: "Zirk 1", p: [9.4, 4], pfeil: "ende_von_oben" });
+  rein("leitung", "z_eg", "eg", { medium: "twz", punkte: [[9.4, 4], [9.4, 6.5], [7.6, 6.5], [7.6, 7.2]] });
+  const t = berechne(p, { hf }).trinkwasser;
+  assert.deepEqual(t.meldungen.filter((m) => m.stufe !== "info"), []);
+  assert.ok(t.zirkulation.pumpe.lh > 20 && t.zirkulation.pumpe.lh < 120, String(t.zirkulation.pumpe.lh)); assert.equal(an(t, "z_eg").di, 12);
+  const nach = t.stellen.find((s) => s.el === "du" && s.art === "warm").liter; assert.ok(nach < vor / 3, `${nach} statt ${vor}`);
+  eintragen(p, { trinkwasser: t }, ["trinkwasser"]); assert.equal(dnBei(el(p, "z_og"), 1), 12);
+  el(p, "z_og").punkte[0] = [9.45, 0.7]; assert.match(texte(berechne(p, { hf }).trinkwasser), /Zirkulation ist nicht mit der Warmwasserleitung verbunden/);
+});
+test("Musterhaus mit Dachablauf: Fläche nötig, dann Mischwasser im Kanal", () => {
+  const p = musterhaus(), rein = (typ, id, geschoss, f) => p.elemente.push(neuesElement(typ, { id, geschoss, ...f }));
+  rein("gegenstand", "da", "og", { art: "dachablauf", p: [5, -2] }); rein("strang", "ro", "og", { medium: "rw", strang: "RW 1", p: [5, -3], pfeil: "start_ab" }); rein("strang", "ru", "eg", { medium: "rw", strang: "RW 1", p: [5, -3], pfeil: "ende_von_oben" });
+  rein("leitung", "r1", "og", { medium: "rw", punkte: [[5, -2], [5, -3]] }); rein("leitung", "r2", "eg", { medium: "rw", punkte: [[5, -3], [5, -4], [6.5, -4]] });
+  assert.match(texte(berechne(p).abwasser), /Dachablauf: Bitte die angeschlossene Fläche/);
+  el(p, "da").werte.flaeche = 120; p.einstellungen.berechnung = { regen_r: 335, regen_r_not: 600 };
+  const a = berechne(p).abwasser; assert.deepEqual(a.meldungen, []);
+  assert.ok(Math.abs(an(a, "ro").regen - 4.02) < 1e-9); assert.equal(an(a, "ro").dn, 100); assert.equal(an(a, "r2").dn, 100);
+  assert.ok(Math.abs(a.regen.not - 3.18) < 1e-9);
+});

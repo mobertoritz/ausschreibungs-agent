@@ -5,7 +5,7 @@
 //    knoten:   { id, name?, einheit?, vr?, dauer?, p?, gruppe?, z?, speicher? }
 //              vr l/s, p Mindestfließdruck in bar, z Höhe in m, einheit = Nutzungseinheit (Bad, Küche …),
 //              speicher: Kennung des Erwärmers, an dem ein Warmwassernetz hängt
-//    strecken: { id, a, b, laenge, fest? { dn, name, di }, zeta_dp? (Pa zusätzlich, z. B. Filter) }
+//    strecken: { id, a, b, laenge, fest? { dn, name, di }, zeta_dp? (Pa zusätzlich, z. B. Filter), umlauf? (m, die durch Zirkulation warm bleiben) }
 //  Rechenweg:
 //    1. Summendurchfluss je Teilstrecke, Spitzendurchfluss V̇_S = a·(ΣV̇_R)^b − c.
 //       Eine Nutzungseinheit bringt höchstens ihre zwei größten Entnahmestellen.
@@ -93,7 +93,7 @@ export function trinkwasserRechnen(netz, opt = {}) {
         const hoehe = (zVon(t, k.id) - z0) * dichte(10) * G / 1e5, noetig = zahl(k.p) ?? 1;
         const rest = druck - fest - geraet - hoehe - dpRohr / 1e5;
         l.push({ knoten: k.id, name: k.name, art: t.art, laenge: w.reduce((x, y) => x + y.s.laenge, 0), dp_rohr: dpRohr / 1e5, hoehe, geraet, druck: rest, noetig, reserve: rest - noetig, weg: [...w, ...vorWeg],
-          liter: w.reduce((x, y) => x + Math.PI * (di(y.s) / 2000) ** 2 * y.s.laenge * 1000, 0) });
+          liter: w.reduce((x, y) => x + Math.PI * (di(y.s) / 2000) ** 2 * Math.max(0, y.s.laenge - (y.s.umlauf || 0)) * 1000, 0) });
       }
     }
     return l;
@@ -128,7 +128,7 @@ export function trinkwasserRechnen(netz, opt = {}) {
       if (x.v > W.v_max + 1e-9) warn.push(`${name} ist festgelegt, aber zu klein: ${kz(x.v)} m/s statt höchstens ${kz(W.v_max, 1)} m/s.`);
     }
     for (const z of warn) meldungen.push(meldung("warnung", z, { strecke: id }));
-    strecken[id] = { dn: f ? f.dn : r[0], rohr: name, durchfluss: s.q, summe: m.summe, geschwindigkeit: x.v, r: x.r, druck: verlust(s, t.temp) / 100, text: `${name}`, rechenweg: w, warnung: warn.join(" ") };
+    strecken[id] = { dn: f ? f.dn : r[0], rohr: name, di: di(s), durchfluss: s.q, summe: m.summe, geschwindigkeit: x.v, r: x.r, druck: verlust(s, t.temp) / 100, text: `${name}`, rechenweg: w, warnung: warn.join(" ") };
   }
   for (const s of st) {
     if (s.art === "warm" && s.liter > W.liter_warm_max) meldungen.push(meldung("warnung", `${s.name || "Entnahmestelle"}: ${kz(s.liter, 1)} l Wasser in der Warmwasserleitung, über ${W.liter_warm_max} l ist eine Zirkulation nötig.`, { knoten: s.knoten }));
