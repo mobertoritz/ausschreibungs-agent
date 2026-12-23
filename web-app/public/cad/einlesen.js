@@ -5,8 +5,8 @@
 //  Von cad benutzt: seite(html, binden), projekt, geschossUebernehmen, hintergrundSetzen, datei, meldung.
 // =====================================================================
 import { planOeffnen, planAusBild, erkennen, pruefliste, fuerZeichenflaeche, hintergrund, ausrichtung, skalieren, scanDpi, DATEIARTEN } from "./einlesen/ablauf.js";
-import { raeumeErgaenzen, wandRichtung, wandUmriss, innenpunkt, nutzungAusName, beheiztAusName, STANDARD, de } from "./einlesen/erkennen.js";
-import { MASSSTAEBE } from "./einlesen/plan.js";
+import { FREI, raeumeErgaenzen, wandRichtung, wandUmriss, innenpunkt, nutzungAusName, beheiztAusName, STANDARD, de } from "./einlesen/erkennen.js";
+import { MASSSTAEBE, ausschnitt } from "./einlesen/plan.js";
 import { bildGroesse, kiInPlan } from "./einlesen/ki.js";
 import { erfassungAusGebaeude } from "./einlesen/heizlast.js";
 import { gebaeudeIfc } from "./einlesen/ifc.js";
@@ -71,16 +71,31 @@ export function oeffnen(cad) {
     await warten();
     try {
       const bytes = new Uint8Array(await datei.arrayBuffer());
-      let plan = await planOeffnen(bytes.slice(), datei.name, { seite }), original = null;
+      let plan = await planOeffnen(bytes.slice(), datei.name, { seite }), original = null; S.dpi = null;
       if (plan.bildNoetig) {
-        const alt = plan, dpi = plan.doc ? scanDpi(plan) : null;
+        const alt = plan, dpi = plan.doc ? scanDpi(plan) : null; S.dpi = dpi;
         original = plan.doc ? await seiteMalen(plan.doc, seite, dpi / 72) : await bildLaden(datei);
         plan = { ...planAusBild(original.getContext("2d").getImageData(0, 0, original.width, original.height), { dpi }), seiten: alt.seiten };
       } else if (plan.doc) original = plan.doc;
-      Object.assign(S, { plan, original, datei, seite, name: datei.name, sel: null, ok: new Set(), rueck: [], vor: [], hand: false, layer: null, ki: null, kiFrage: false, faktor: null, punkte: [], fertig: null, werkzeug: "waehlen" });
+      Object.assign(S, { plan, voll: plan, original, datei, seite, name: datei.name, sel: null, ok: new Set(), rueck: [], vor: [], hand: false, layer: null, ki: null, kiFrage: false, faktor: null, punkte: [], fertig: null, werkzeug: "waehlen" });
       const g = geschossAusText([datei.name, ...plan.texte.map((t) => t.text)].join(" ")); if (g) { const da = geschosse().find((x) => x.kurz === g.kurz || x.name === g.name); S.geschoss = da ? { name: da.name, kurz: da.kurz, z: da.z, hoehe: null, ziel: da.id } : { ...g, hoehe: null }; }
       neuErkennen(); pruefen();
     } catch (e) { console.warn(e); start(e && e.constructor === Error ? e.message : "Diese Datei konnte nicht gelesen werden. Bitte neu exportieren und noch einmal versuchen."); }
+  }
+  // Mehrere Geschosse auf einem Blatt: Rahmen wählen (k in Planeinheiten) oder wieder das ganze Blatt
+  function schneiden(k) {
+    const neu = k ? ausschnitt(S.voll, k) : S.voll;
+    if (k && neu.linien.length < 20) return cad.meldung("In diesem Rahmen ist kein Grundriss.");
+    Object.assign(S, { plan: neu, werkzeug: "waehlen", punkte: [], fertig: null, rot: null, rahmenFrage: null });
+    const g = k && geschossAusText(neu.texte.map((t) => t.text).join(" ")); S.geschoss = g ? { ...g, hoehe: null } : S.geschoss.ziel ? { ...vorschlagGeschoss(cad) } : S.geschoss;
+    const da = geschosse().find((x) => x.kurz === S.geschoss.kurz); if (da && g) S.geschoss = { name: da.name, kurz: da.kurz, z: da.z, hoehe: null, ziel: da.id };
+    neuErkennen(); sicht = null; leiste(); rand(); malen();
+  }
+  async function drehen() {
+    const o = S.original, c = document.createElement("canvas"); c.width = o.height; c.height = o.width;
+    const x = c.getContext("2d"); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(o, 0, 0);
+    const plan = { ...planAusBild(x.getImageData(0, 0, c.width, c.height), { dpi: S.dpi }), seiten: S.voll.seiten };
+    Object.assign(S, { plan, voll: plan, original: c, ki: null, punkte: [], fertig: null, werkzeug: "waehlen" }); neuErkennen(); sicht = null; leiste(); rand(); malen();
   }
   function neuErkennen() {
     const s = erkennen(S.plan, { faktor: S.faktor, wandLayer: S.layer });
@@ -93,7 +108,7 @@ export function oeffnen(cad) {
   function pruefen() {
     aufraeumen();
     cad.seite(`${STIL}<div class="ge"><div class="ge-bild"><canvas tabindex="0" aria-label="Eingelesener Grundriss"></canvas><div class="ge-leiste" role="toolbar">
-      ${[["waehlen", "Auswählen"], ["wand", "Wand"], ["fenster", "Fenster"], ["tuer", "Tür"], ["messen", "Maß prüfen"]].map(([k, n]) => `<button data-w="${k}">${n}</button>`).join("")}
+      ${[["waehlen", "Auswählen"], ["wand", "Wand"], ["fenster", "Fenster"], ["tuer", "Tür"], ["messen", "Maß prüfen"], ["ausschnitt", "Ausschnitt"]].map(([k, n]) => `<button data-w="${k}">${n}</button>`).join("")}
       <button data-rueck title="Rückgängig (Strg+Z)">↶</button><button data-vor title="Wiederholen (Strg+Y)">↷</button><button data-alles title="Alles zeigen">⤢</button></div><div class="ge-tipp" role="status"></div></div><div class="ge-rand"></div></div>`, (w) => {
       el = w; cv = w.querySelector("canvas"); ctx = cv.getContext("2d"); sicht = null;
       for (const b of w.querySelectorAll("[data-w]")) b.onclick = () => werkzeug(b.dataset.w);
@@ -104,16 +119,16 @@ export function oeffnen(cad) {
     });
   }
   function werkzeug(k) {
-    if (!S.geb && k !== "messen" && k !== "waehlen") return;
+    if (!S.geb && !["messen", "waehlen", "ausschnitt"].includes(k)) return;
     S.werkzeug = k; S.punkte = []; if (k !== "waehlen") S.sel = null;
     leiste(); rand(); malen();
   }
   function leiste() {
-    for (const b of el.querySelectorAll("[data-w]")) { b.classList.toggle("an", b.dataset.w === S.werkzeug); b.setAttribute("aria-pressed", b.dataset.w === S.werkzeug); b.disabled = !S.geb && !["messen", "waehlen"].includes(b.dataset.w); }
+    for (const b of el.querySelectorAll("[data-w]")) { b.classList.toggle("an", b.dataset.w === S.werkzeug); b.setAttribute("aria-pressed", b.dataset.w === S.werkzeug); b.disabled = !S.geb && !["messen", "waehlen", "ausschnitt"].includes(b.dataset.w); }
     el.querySelector("[data-rueck]").disabled = !S.rueck.length; el.querySelector("[data-vor]").disabled = !S.vor.length;
     el.querySelector(".ge-tipp").textContent = S.werkzeug === "messen" ? (S.punkte.length === 0 ? "Klick den Anfang einer Strecke an, deren Länge du kennst, zum Beispiel eine Außenwand." : S.punkte.length === 1 ? "Jetzt das Ende anklicken." : "Trag rechts die richtige Länge ein.")
       : S.werkzeug === "wand" ? (S.punkte.length ? "Ende der Wand anklicken. Esc bricht ab." : "Anfang der Wand anklicken. Die Enden rasten an vorhandenen Wänden ein.")
-        : S.werkzeug === "fenster" ? "Wand anklicken, in die das Fenster gehört." : S.werkzeug === "tuer" ? "Wand anklicken, in die die Tür gehört." : "";
+        : S.werkzeug === "fenster" ? "Wand anklicken, in die das Fenster gehört." : S.werkzeug === "tuer" ? "Wand anklicken, in die die Tür gehört." : S.werkzeug === "ausschnitt" ? "Mit gedrückter Maustaste einen Rahmen um das Geschoss ziehen." + (S.hand ? " Deine Korrekturen beginnen dann neu." : "") : "";
   }
   // Jede Korrektur: Stand merken, ändern, Räume neu bestimmen
   function aendern(fn, raeume = true) {
@@ -124,6 +139,7 @@ export function oeffnen(cad) {
   function zurueck(vor = false) { const von = vor ? S.vor : S.rueck, nach = vor ? S.rueck : S.vor; if (!von.length) return; nach.push(klon(S.geb)); S.geb = von.pop(); if (S.sel && !finde(S.sel)) S.sel = null; S.fertig = null; leiste(); rand(); malen(); }
   const finde = (s) => s && S.geb && (S.geb[{ wand: "waende", oeffnung: "oeffnungen", raum: "raeume" }[s.art]] || []).find((x) => x.id === s.id);
   const offen = () => pruefliste({ massstab: S.stand.massstab, gebaeude: S.geb }).filter((x) => !S.ok.has(schluessel(x)));
+  const allein = (x) => { const w = x.art === "wand" && x.text === FREI && finde(x); return !!w && abstand(w.a, w.b) < 1.6; }; // lange Stücke können Außenwände eines noch offenen Raums sein
   const schluessel = (x) => [x.art, x.id || "", x.text].join("|");
 
   function rand() {
@@ -132,6 +148,9 @@ export function oeffnen(cad) {
     const inhalt = g && g.waende.length, dwg = S.plan.quelle === "dwg";
     r.innerHTML = `<div class="reihe" style="justify-content:space-between"><h2 style="overflow-wrap:anywhere">${h(S.name)}</h2><button data-neu>Andere Datei</button></div>
       ${S.plan.seiten > 1 ? `<label>Seite <select data-seite>${Array.from({ length: S.plan.seiten }, (_, i) => `<option${i + 1 === S.seite ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>` : ""}
+      ${(S.plan.fehlt || []).length ? `<div class="stand warn">Diese Datei verweist auf „${h(S.plan.fehlt.slice(0, 3).join("“, „"))}“, der Inhalt steckt aber nicht darin. Fehlt der Grundriss, öffne stattdessen diese Datei.</div>` : ""}
+      ${scan ? `<div class="reihe"><button data-drehen>Bild um 90° drehen</button></div>` : ""}
+      ${S.plan.ausschnitt ? `<div class="reihe"><span class="leise">Nur ein Ausschnitt</span><button data-ganz>Ganzes Blatt</button></div>` : ""}
       ${(S.plan.hinweise || []).map((t) => `<p class="leise">${h(t)}</p>`).join("")}
       <section><h3>Maßstab</h3><div class="stand ${ms.sicher ? "gut" : ms.faktor ? "warn" : "schlecht"}">${h(ms.faktor ? ms.text : S.stand.fehler)}</div>
         ${S.werkzeug === "messen" && S.punkte.length === 2 ? `<form data-mass class="reihe" style="margin-top:8px;flex-wrap:nowrap"><label style="flex:1">Richtige Länge in Metern<input name="m" inputmode="decimal" autocomplete="off" value="${ms.faktor ? de(abstand(...S.punkte) * ms.faktor, 3) : ""}"></label><button class="haupt" style="align-self:end">Setzen</button></form>`
@@ -140,7 +159,7 @@ export function oeffnen(cad) {
       ${g ? `<section><h3>Erkannt</h3><p>${[[g.raeume.length, "Raum", "Räume"], [g.waende.length, "Wand", "Wände"], [n("fenster"), "Fenster", "Fenster"], [n("tuer"), "Tür", "Türen"]].map(([z, a, b]) => `${z} ${z === 1 ? a : b}`).join(", ")}</p></section>` : ""}
       ${auswahl()}
       ${kiTeil(scan)}
-      ${g ? `<section><h3>${l.length ? `Bitte prüfen (${l.length})` : "Geprüft"}</h3>${l.length ? `<ul>${l.map((x, i) => `<li><button data-zeig="${i}">${h(x.text)}</button>${x.stufe === "fehler" ? "" : `<button class="ok" data-ok="${i}" title="Stimmt so, Hinweis ausblenden">Passt</button>`}</li>`).join("")}</ul>` : `<div class="stand gut">Keine offenen Stellen.</div>`}</section>` : ""}
+      ${g ? `<section><h3>${l.length ? `Bitte prüfen (${l.length})` : "Geprüft"}</h3>${l.length ? `<ul>${l.some(allein) && l.filter(allein).length > 3 ? `<li><button data-ersteswand>${l.filter(allein).length} kurze Wandstücke ohne Raum, meist Treppe oder Möbel</button><button class="ok" data-stuecke title="Alle auf einmal löschen, lässt sich rückgängig machen">Löschen</button></li>` : ""}${l.map((x, i) => l.filter(allein).length > 3 && allein(x) ? "" : `<li><button data-zeig="${i}">${h(x.text)}</button>${x.stufe === "fehler" ? "" : `<button class="ok" data-ok="${i}" title="Stimmt so, Hinweis ausblenden">Passt</button>`}</li>`).join("")}</ul>` : `<div class="stand gut">Keine offenen Stellen.</div>`}</section>` : ""}
       ${S.plan.layer.length > 1 ? `<details ${S.layerOffen ? "open" : ""} data-ebenen><summary>Ebenen mit Wänden wählen</summary><p class="leise">Nur nötig, wenn zu viel oder zu wenig als Wand erkannt wurde.</p><div class="ebenen">${S.plan.layer.map((x, i) => `<label class="haken"><input type="checkbox" data-ebene="${i}"${S.layer && S.layer.includes(x.name) ? " checked" : ""}>${h(x.name || "ohne Ebene")} <span class="leise">${x.anzahl}</span></label>`).join("")}</div>${S.hand ? `<p class="leise">Beim Umstellen gehen deine Korrekturen verloren.</p>` : ""}</details>` : ""}
       ${inhalt ? `<section><h3>Geschoss</h3><div style="display:grid;gap:8px">${zielwahl()}<div class="paar"><label>Name<input data-g="name" value="${h(S.geschoss.name)}"></label><label>Kürzel<input data-g="kurz" value="${h(S.geschoss.kurz)}" maxlength="6"></label></div>
         <div class="paar"><label>Fußboden bei (m)<input data-g="z" inputmode="decimal" value="${de(S.geschoss.z)}"></label><label>Raumhöhe (m)<input data-g="hoehe" inputmode="decimal" placeholder="${de(planHoehe())}" value="${S.geschoss.hoehe ? de(S.geschoss.hoehe) : ""}"></label></div></div></section>
@@ -175,9 +194,12 @@ export function oeffnen(cad) {
     auf("[data-nenner]", "onchange", (x) => massstab(x.value ? Number(x.value) * S.plan.papier : null)); auf("[data-einheit]", "onchange", (x) => massstab(x.value ? Number(x.value) : null));
     auf("[data-mass]", "onsubmit", (x, e) => { e.preventDefault(); const m = zahl(x.m.value), d = abstand(...S.punkte); if (!(m > 0.05 && m < 500) || !(d > 0)) { x.m.setCustomValidity("Bitte eine Länge in Metern eintragen, zum Beispiel 11,24"); x.m.reportValidity(); x.m.oninput = () => x.m.setCustomValidity(""); return; } S.werkzeug = "waehlen"; massstab(m / d); });
     auf("[data-zeig]", "onclick", (x) => { const e = l[x.dataset.zeig]; if (e.art === "massstab") return werkzeug("messen"); S.sel = e.id ? { art: e.art, id: e.id } : null; S.werkzeug = "waehlen"; if (e.x != null) hinzoomen(e); leiste(); rand(); malen(); });
+    auf("[data-ersteswand]", "onclick", () => { const e = l.find(allein); S.sel = { art: "wand", id: e.id }; S.werkzeug = "waehlen"; hinzoomen(e); leiste(); rand(); malen(); });
+    auf("[data-stuecke]", "onclick", () => { const weg = new Set(l.filter(allein).map((x) => x.id)); S.sel = null; aendern((g) => { g.waende = g.waende.filter((w) => !weg.has(w.id)); g.oeffnungen = g.oeffnungen.filter((o) => !weg.has(o.wand)); }); });
     auf("[data-ok]", "onclick", (x) => { S.ok.add(schluessel(l[x.dataset.ok])); rand(); malen(); });
     auf("[data-ebenen]", "ontoggle", (x) => { S.layerOffen = x.open; }); auf("[data-mehr]", "ontoggle", (x) => { S.mehrOffen = x.open; });
     auf("[data-ebene]", "onchange", () => { const n = [...r.querySelectorAll("[data-ebene]:checked")].map((x) => S.plan.layer[x.dataset.ebene].name); S.layer = n.length ? n : null; neuErkennen(); leiste(); rand(); malen(); });
+    auf("[data-drehen]", "onclick", () => { if (S.hand && !S.drehFrage) { S.drehFrage = true; cad.meldung("Deine Korrekturen gehen beim Drehen verloren. Zum Drehen noch einmal klicken."); return; } S.drehFrage = false; drehen(); }); auf("[data-ganz]", "onclick", () => schneiden(null));
     auf("[data-g]", "onchange", (x) => { const k = x.dataset.g; if (k === "z" || k === "hoehe") { const z = zahl(x.value); S.geschoss[k] = k === "z" ? z ?? 0 : z > 1.5 && z < 15 ? z : null; } else S.geschoss[k] = x.value.trim() || S.geschoss[k]; S.fertig = null; rand(); });
     auf("[data-ziel]", "onchange", (x) => { const g = geschosse().find((y) => y.id === x.value); S.geschoss = g ? { name: g.name, kurz: g.kurz, z: g.z, hoehe: g.hoehe, ziel: g.id } : { ...vorschlagGeschoss(cad) }; rand(); });
     auf("[data-nord]", "onchange", (x) => { S.nord = x.value; });
@@ -246,6 +268,7 @@ export function oeffnen(cad) {
         ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.fillRect(x - br / 2, y - 18, br, 36); ctx.fillStyle = r.name_fehlt ? "#b45309" : "#0f172a"; ctx.fillText(t[0], x, y - 8); ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = "#475569"; ctx.fillText(t[1], x, y + 9);
       }
     }
+    if (ziehen && ziehen.bis) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "rgba(37,99,235,.08)"; ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2; const k = [ziehen.x, ziehen.y, ziehen.bis[0] - ziehen.x, ziehen.bis[1] - ziehen.y]; ctx.fillRect(...k); ctx.strokeRect(...k); }
     // laufendes Werkzeug
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const pk = S.punkte.map((q) => zuBild(S.werkzeug === "messen" ? ausPlan(q) : q));
     if (pk.length) { const e = pk[1] || (maus && zuBild(maus)); ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2; if (e) { ctx.beginPath(); ctx.moveTo(...pk[0]); ctx.lineTo(...e); ctx.stroke(); const l = S.werkzeug === "wand" && maus && abstand(S.punkte[0], maus); if (l) { ctx.fillStyle = "#dc2626"; ctx.font = "600 13px system-ui"; ctx.fillText(de(l) + " m", (pk[0][0] + e[0]) / 2, (pk[0][1] + e[1]) / 2 - 12); } } }
@@ -286,7 +309,7 @@ export function oeffnen(cad) {
     cv.onwheel = (e) => { e.preventDefault(); const [x, y] = lage(e), p = ausBild(x, y), z = sicht.z * Math.exp(-e.deltaY * 0.0015); sicht = { z, x: p[0] - x / z, y: p[1] + y / z }; malen(); };
     cv.oncontextmenu = (e) => e.preventDefault();
     cv.onpointerdown = (e) => {
-      cv.setPointerCapture(e.pointerId); cv.focus(); const [x, y] = lage(e), p = ausBild(x, y); ziehen = { x, y, sx: sicht.x, sy: sicht.y, art: "sicht" };
+      cv.setPointerCapture(e.pointerId); cv.focus(); const [x, y] = lage(e), p = ausBild(x, y); ziehen = { x, y, sx: sicht.x, sy: sicht.y, art: S.werkzeug === "ausschnitt" && !e.button ? "rahmen" : "sicht", p };
       if (e.button || S.werkzeug !== "waehlen" || !S.geb) return;
       const s = finde(S.sel);
       if (s && S.sel.art === "wand") for (const k of ["a", "b"]) if (abstand(s[k], p) < 10 / sicht.z) ziehen = { ...ziehen, art: "ende", k, fest: s[k === "a" ? "b" : "a"], vorher: klon(S.geb) };
@@ -296,7 +319,8 @@ export function oeffnen(cad) {
       const [x, y] = lage(e);
       if (ziehen && (Math.hypot(x - ziehen.x, y - ziehen.y) > 4 || ziehen.weit)) {
         ziehen.weit = true;
-        if (ziehen.art === "sicht") { sicht.x = ziehen.sx - (x - ziehen.x) / sicht.z; sicht.y = ziehen.sy + (y - ziehen.y) / sicht.z; }
+        if (ziehen.art === "rahmen") ziehen.bis = [x, y];
+        else if (ziehen.art === "sicht") { sicht.x = ziehen.sx - (x - ziehen.x) / sicht.z; sicht.y = ziehen.sy + (y - ziehen.y) / sicht.z; }
         else { const o = finde(S.sel), p = ausBild(x, y); if (ziehen.art === "ende") o[ziehen.k] = [...fangen(p, e.shiftKey)].map((v) => runden(v)); else { const w = S.geb.waende.find((q) => q.id === o.wand), [c, s] = wandRichtung(w), l = abstand(w.a, w.b); o.abstand = runden(Math.max(o.breite / 2, Math.min(l - o.breite / 2, ziehen.von + (p[0] - ziehen.p[0]) * c + (p[1] - ziehen.p[1]) * s))); } }
         return malen();
       }
@@ -306,6 +330,7 @@ export function oeffnen(cad) {
     };
     cv.onpointerup = (e) => {
       const z = ziehen; ziehen = null; if (!z) return;
+      if (z.weit && z.art === "rahmen") { const q = zuPlan(z.p), t = zuPlan(ausBild(...lage(e))); return schneiden({ x1: Math.min(q[0], t[0]), y1: Math.min(q[1], t[1]), x2: Math.max(q[0], t[0]), y2: Math.max(q[1], t[1]) }); }
       if (z.weit) { if (z.art !== "sicht") { const neu = S.geb; S.geb = z.vorher; aendern(() => { S.geb = neu; const o = finde(S.sel); o.hand = true; o.unsicher = null; if (z.art === "ende") oeffnungenHalten(o, z); }); } return; }
       if (e.button) return;
       const [x, y] = lage(e); klick(ausBild(x, y), e.shiftKey);
@@ -343,16 +368,16 @@ export function oeffnen(cad) {
   // ---------- KI ----------
   async function kiLesen() {
     if (S.hand && !S.kiFrage) { S.kiFrage = true; return rand(); }
-    const plan = S.plan; S.kiFrage = false; S.kiFehler = null; S.ki = "laeuft"; rand();
+    const plan = S.voll; S.kiFrage = false; S.kiFehler = null; S.ki = "laeuft"; rand();
     try {
       const quelle = plan.raster ? grauBild(plan.raster) : null, g = quelle ? bildGroesse(quelle.width, quelle.height) : bildGroesse(plan.breite * 4, plan.hoehe * 4);
       const ziel = document.createElement("canvas"); ziel.width = g.breite; ziel.height = g.hoehe; const x = ziel.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, g.breite, g.hoehe); x.imageSmoothingQuality = "high";
       x.drawImage(quelle || (await seiteMalen(S.original, S.seite, g.breite / plan.breite)), 0, 0, g.breite, g.hoehe);
       const ki = await api("/cad-ki/lesen", "POST", { bild: ziel.toDataURL("image/jpeg", 0.88).split(",")[1], typ: "image/jpeg", ...g });
-      if (S.plan !== plan) return; // inzwischen wurde eine andere Datei geöffnet
-      const je = plan.breite / g.breite; S.plan = kiInPlan(plan, ki, (px, py) => [px * je, plan.hoehe - (py * plan.hoehe) / g.hoehe], je);
+      if (S.voll !== plan) return; // inzwischen wurde eine andere Datei geöffnet
+      const je = plan.breite / g.breite; S.voll = kiInPlan(plan, ki, (px, py) => [px * je, plan.hoehe - (py * plan.hoehe) / g.hoehe], je); S.plan = S.plan.ausschnitt ? ausschnitt(S.voll, S.plan.ausschnitt) : S.voll;
       neuErkennen(); S.ki = `Claude hat ${ki.raeume.length} Räume und ${ki.oeffnungen.length} Öffnungen gelesen${ki.kosten != null ? ` (etwa ${Math.max(1, Math.round(ki.kosten * 100))} US-Cent)` : ""}.${ki.hinweise.length ? " Hinweise: " + ki.hinweise.slice(0, 3).join(" ") : ""}`;
-    } catch (e) { if (S.plan !== plan) return; S.ki = null; S.kiFehler = e.message; }
+    } catch (e) { if (S.voll !== plan) return; S.ki = null; S.kiFehler = e.message; }
     if (cv && cv.isConnected) { leiste(); rand(); malen(); }
   }
 

@@ -14,14 +14,30 @@ export const MASSSTAEBE = [20, 25, 50, 75, 100, 125, 150, 200, 250, 500];
 
 export function planGrenzen(plan) { return grenzen([...plan.linien.flatMap((l) => [l.a, l.b]), ...plan.boegen.map((b) => b.m)]); }
 
+// Nur einen Teil des Blatts nehmen (mehrere Geschosse, Schnitte und Ansichten auf einem Plan). k = { x1, y1, x2, y2 }
+export function ausschnitt(plan, k) {
+  const da = (x, y) => x >= k.x1 && x <= k.x2 && y >= k.y1 && y <= k.y2, halb = (l) => da((l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2);
+  const neu = { ...plan, ausschnitt: k, linien: plan.linien.filter(halb), boegen: plan.boegen.filter((b) => da(...b.m)), texte: plan.texte.filter((t) => da(t.x, t.y) || /1\s*:\s*\d{2,3}\b/.test(t.text)), masse: (plan.masse || []).filter(halb),
+    flaechen: plan.flaechen.filter((f) => f.poly.some((p) => da(...p))) };
+  if (plan.varianten) neu.varianten = plan.varianten.map((v) => v.filter(halb));
+  if (plan.ki) neu.ki = { ...plan.ki, oeffnungen: plan.ki.oeffnungen.filter((o) => da(...o.p)), waende: plan.ki.waende.filter(halb) };
+  const r = plan.raster;
+  if (r) {
+    const x = Math.max(0, Math.floor(k.x1)), y = Math.max(0, Math.floor(r.h - k.y2)), b = Math.min(r.b, Math.ceil(k.x2)) - x, h = Math.min(r.h, Math.ceil(r.h - k.y1)) - y, grau = new Uint8Array(b * h);
+    for (let j = 0; j < h; j++) grau.set(r.grau.subarray((y + j) * r.b + x, (y + j) * r.b + x + b), j * b);
+    neu.raster = { ...r, grau, b, h, x0: x, y0: r.h - y - h };
+  }
+  return neu;
+}
+
 // in Meter umrechnen; ursprung = Punkt der Quelle, der zu [0, 0] wird
 export function inMeter(plan, f, ursprung = [0, 0]) {
   const p = (q) => [(q[0] - ursprung[0]) * f, (q[1] - ursprung[1]) * f];
   return { ...plan, faktor: f, ursprung,
-    linien: plan.linien.map((l) => ({ ...l, a: p(l.a), b: p(l.b) })), boegen: plan.boegen.map((b) => ({ ...b, m: p(b.m), r: b.r * f })),
+    linien: plan.linien.map((l) => ({ ...l, a: p(l.a), b: p(l.b) })), varianten: undefined, boegen: plan.boegen.map((b) => ({ ...b, m: p(b.m), r: b.r * f })),
     texte: plan.texte.map((t) => { const [x, y] = p([t.x, t.y]); return { ...t, x, y, h: t.h * f }; }),
     flaechen: plan.flaechen.map((x) => ({ ...x, poly: x.poly.map(p) })), masse: (plan.masse || []).map((m) => ({ ...m, a: p(m.a), b: p(m.b) })),
-    raster: plan.raster ? { ...plan.raster, je: plan.raster.je * f, x0: (0 - ursprung[0]) * f, y0: (0 - ursprung[1]) * f } : undefined,
+    raster: plan.raster ? { ...plan.raster, je: plan.raster.je * f, x0: ((plan.raster.x0 || 0) - ursprung[0]) * f, y0: ((plan.raster.y0 || 0) - ursprung[1]) * f } : undefined,
     unschaerfe: plan.unschaerfe ? plan.unschaerfe * f : undefined };
 }
 

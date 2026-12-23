@@ -108,7 +108,7 @@ export async function pdfSeiteLesen(doc, nr) {
       case OPS.fillStroke: case OPS.eoFillStroke: case OPS.closeFillStroke: case OPS.closeEOFillStroke: malen(true, true); break;
       case OPS.endPath: pfad = []; akt = null; break;
       case OPS.paintImageXObject: case OPS.paintInlineImageXObject: case OPS.paintImageMaskXObject: case OPS.paintJpegXObject: {
-        const e = [Math.hypot(z.m[0], z.m[1]), Math.hypot(z.m[2], z.m[3])]; if (e[0] * e[1] > 0.12 * v.width * v.height) plan.bilder++; break;
+        const e = [Math.hypot(z.m[0], z.m[1]), Math.hypot(z.m[2], z.m[3])]; if (e[0] * e[1] > 0.12 * v.width * v.height) { plan.bilder++; const breit = typeof a[1] === "number" ? a[1] : a[0] && a[0].width; if (breit) plan.bildDpi = Math.max(plan.bildDpi || 0, Math.round((breit / e[0]) * 72)); } break;
       }
     }
   }

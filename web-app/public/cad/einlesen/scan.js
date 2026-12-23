@@ -3,7 +3,6 @@
 //  Eingabe: { data (RGBA), width, height } wie aus canvas.getImageData. Einheit danach: Bildpunkt, y nach oben.
 //  Gefunden werden waagerechte und senkrechte Kanten; schräge Wände ergänzt man von Hand.
 // =====================================================================
-import { median } from "./geometrie.js";
 
 function graustufen(bild) {
   const { data, width: b, height: h } = bild, g = new Uint8Array(b * h);
@@ -106,20 +105,42 @@ function striche(o, u, duenn) {
   for (const x of us) { let teile = [[x.u1, x.u2]]; for (const [a, b] of x.belegt) teile = teile.flatMap(([p, q]) => (b <= p || a >= q ? [[p, q]] : [[p, a], [b, q]].filter(([c, d]) => d - c > 8))); for (const [a, b] of teile) aus.push({ v: x.v, u1: a, u2: b, t: 0, kante: true }); }
   return aus;
 }
+// Rauschen alter Kopien: kleine schwarze Flecken, die an nichts hängen, zu Papier machen
+function flecken(g, b, h, t, klein) {
+  const aus = g.slice(), da = new Uint8Array(b * h), stapel = new Int32Array(b * h);
+  for (let k = 0; k < g.length; k++) {
+    if (da[k] || g[k] >= t) continue;
+    let n = 0, m = 0, x1 = b, x2 = 0, y1 = h, y2 = 0; stapel[n++] = k; da[k] = 1;
+    while (m < n) {
+      const q = stapel[m++], x = q % b, y = (q - x) / b; if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= b || Y >= h) continue; const l = Y * b + X; if (!da[l] && g[l] < t) { da[l] = 1; stapel[n++] = l; } }
+    }
+    if (x2 - x1 < klein && y2 - y1 < klein) for (let i = 0; i < n; i++) aus[stapel[i]] = 255;
+  }
+  return aus;
+}
+// Bis zu welcher Dicke ist etwas ein Strich? Häufigste Strichstärke, nach Länge gewichtet
+function strichstaerke(o, u) {
+  const z = new Float64Array(20), us = [...u].sort((a, b) => a.v - b.v);
+  for (const k of o) for (const x of us) { if (x.v <= k.v) continue; if (x.v - k.v > 16) break; const l = Math.min(k.u2, x.u2) - Math.max(k.u1, x.u1); if (l > 6) { z[Math.round(x.v - k.v)] += l; break; } }
+  let best = 2, w = -1; for (let i = 1; i < 18; i++) { const v = z[i - 1] / 2 + z[i] + z[i + 1] / 2; if (v > w) { w = v; best = i; } }
+  let dick = best; for (let i = best + 1; i <= Math.min(15, best * 3); i++) if (z[i] > 0.15 * z[best]) dick = i; // Wandumrisse sind oft kräftiger als der Rest
+  return Math.max(best * 1.6 + 2, dick * 1.3 + 1);
+}
 export function scanLesen(bild) {
   const { width: b, height: h } = bild;
   if (b < 300 || h < 300) throw new Error("Das Bild ist zu klein. Bitte mit mindestens 200 dpi scannen oder näher fotografieren.");
   let g = ausgleichen(graustufen(bild), b, h);
   const t0 = otsu(g), w = schieflage(g, b, h, t0);
   if (Math.abs(w) > 0.0006) g = drehen(g, b, h, w);
-  const t = otsu(g), an = (x, y) => g[y * b + x] < t;
-  // Strichstärke schätzen
-  const st = []; for (let y = 5; y < h; y += Math.max(3, Math.round(h / 300))) { let l = 0; for (let x = 0; x < b; x++) { if (an(x, y)) l++; else { if (l && l < 40) st.push(l); l = 0; } } }
-  const strich = Math.max(1, median(st) || 2), dick = st.sort((a, z) => a - z)[Math.floor(st.length * 0.8)] || 2, duenn = Math.max(4, Math.min(12, strich * 3 + 2, dick * 1.4 + 1)), min = Math.max(14, Math.round(Math.max(b, h) / 170));
-  const waag = striche(kanten((i, j) => an(i, j), b, h, true, min), kanten((i, j) => an(i, j), b, h, false, min), duenn);
-  const senk = striche(kanten((i, j) => an(j, i), h, b, true, min), kanten((i, j) => an(j, i), h, b, false, min), duenn);
-  const linien = [...waag.map((s) => ({ a: [s.u1, h - s.v], b: [s.u2, h - s.v] })), ...senk.map((s) => ({ a: [s.v, h - s.u2], b: [s.v, h - s.u1] }))].map((l) => ({ ...l, layer: "" }));
-  const plan = { quelle: "scan", linien, boegen: [], texte: [], flaechen: [], masse: [], layer: [], hinweise: [], breite: b, hoehe: h, schieflage: w, unschaerfe: 2.2,
+  const t = otsu(g), rein = flecken(g, b, h, t, Math.max(4, Math.round(Math.max(b, h) / 330))), an = (x, y) => rein[y * b + x] < t;
+  const min = Math.max(14, Math.round(Math.max(b, h) / 170)), quer = (i, j) => an(i, j), hoch = (i, j) => an(j, i);
+  const wo = kanten(quer, b, h, true, min), wu = kanten(quer, b, h, false, min), so = kanten(hoch, h, b, true, min), su = kanten(hoch, h, b, false, min);
+  const duenn = Math.max(4, Math.min(15, Math.max(strichstaerke(wo, wu), strichstaerke(so, su))));
+  const alsLinien = (d) => [...striche(wo, wu, d).map((s) => ({ a: [s.u1, h - s.v], b: [s.u2, h - s.v] })), ...striche(so, su, d).map((s) => ({ a: [s.v, h - s.u2], b: [s.v, h - s.u1] }))].map((l) => ({ ...l, layer: "" }));
+  // Wo Strich aufhört und dünne Wand anfängt, ist je Plan anders: ablauf.js nimmt die Fassung mit dem stimmigsten Grundriss
+  const varianten = [...new Set([duenn, 5.5, 9, 12].map((x) => Math.round(x)))].map(alsLinien), linien = varianten[0];
+  const plan = { quelle: "scan", linien, varianten, boegen: [], texte: [], flaechen: [], masse: [], layer: [], hinweise: [], breite: b, hoehe: h, schieflage: w, unschaerfe: 2.2,
     raster: { b, h, grau: g, schwelle: t, je: 1, x0: 0, y0: 0 } };
   if (Math.abs(w) > 0.003) plan.hinweise.push(`Der Scan lag um ${((Math.abs(w) * 180) / Math.PI).toFixed(1).replace(".", ",")}° schief und wurde gerade gerichtet.`);
   return plan;

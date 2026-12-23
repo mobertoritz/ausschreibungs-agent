@@ -39,13 +39,30 @@ export async function planOeffnen(bytes, name = "", { seite = 1 } = {}) {
 // bild: { data, width, height } (RGBA). dpi nur bei PDF-Seiten: dann gilt ein gedruckter Maßstab „1:100“ direkt
 export function planAusBild(bild, { dpi = null } = {}) { const p = scanLesen(bild); if (dpi) p.papier = 0.0254 / dpi; return p; }
 
+// Scans: mehrere Deutungen rechnen (Strichstärke, Wände hohl oder gefüllt) und die mit dem stimmigsten Grundriss nehmen
+export function guete(geb) {
+  let z = 0; for (const r of geb.raeume) z += r.flaeche >= 2.5 ? 1 + Math.min(r.flaeche, 25) / 25 : r.flaeche >= 1 ? 0.3 : -0.2;
+  return z - 0.06 * geb.waende.filter((w) => w.unsicher).length - 0.04 * geb.oeffnungen.filter((o) => o.unsicher).length - 0.02 * geb.waende.length;
+}
+function besteVariante(plan, f, ursprung, opt) {
+  let best = null;
+  for (const linien of plan.varianten) {
+    const m = inMeter({ ...plan, linien }, f, ursprung);
+    for (const gefuellt of [undefined, true, false]) {
+      const geb = gebaeudeErkennen(m, { ...opt, gefuellt }), q = guete(geb);
+      if (!best || q > best.q + 0.001) best = { q, m, geb };
+    }
+  }
+  return best;
+}
+
 // opt.faktor = vom Nutzer festgelegter Maßstab (Meter je Einheit) geht immer vor
 export function erkennen(plan, opt = {}) {
   let ms = opt.faktor ? { faktor: opt.faktor, sicher: true, text: "Maßstab von Hand festgelegt" } : plan.ki ? massstabMitKi(plan) : massstabFinden(plan);
   if (!ms.faktor) return { massstab: ms, plan, m: null, gebaeude: null, fehler: "Der Maßstab ist nicht zu erkennen. Bitte zwei Punkte mit bekanntem Abstand anklicken und das Maß eintragen, zum Beispiel eine Außenwand." };
   const lauf = (f) => {
-    const g = planGrenzen(plan), m = inMeter(plan, f, [g.x1, g.y1]);
-    let geb = gebaeudeErkennen(m, opt), ki = null;
+    const g = planGrenzen(plan), { m, geb: erst } = plan.varianten ? besteVariante(plan, f, [g.x1, g.y1], opt) : (() => { const m = inMeter(plan, f, [g.x1, g.y1]); return { m, geb: gebaeudeErkennen(m, opt) }; })();
+    let geb = erst, ki = null;
     if (plan.ki && geb.waende.length) { ki = kiInGebaeude(geb, plan, f, [g.x1, g.y1]); geb = raeumeErgaenzen(geb, m, opt); }
     return { m, geb, ki, probe: flaechenProbe(geb.raeume) };
   };
@@ -64,6 +81,7 @@ export function pruefliste(stand) {
   const g = stand.gebaeude, l = [];
   if (!stand.massstab.sicher) l.push({ stufe: "fehler", art: "massstab", text: stand.massstab.text });
   if (!g) return l;
+  if (g.teile > 1) l.push({ art: "hinweis", stufe: "warnung", text: `Auf dem Blatt sind ${g.teile} getrennte Zeichnungen. Mit „Ausschnitt“ ein Geschoss auswählen, dann das nächste.` });
   for (const w of g.warnungen) l.push({ ...w, art: "hinweis" });
   const mitte = (w) => ({ x: (w.a[0] + w.b[0]) / 2, y: (w.a[1] + w.b[1]) / 2 });
   for (const w of g.waende) if (w.unsicher) l.push({ stufe: "warnung", art: "wand", id: w.id, text: w.unsicher, ...mitte(w) });
@@ -110,4 +128,5 @@ export function hintergrund(m0, versatz = null) {
   return { layer, linien, texte: m.texte.map((t) => ({ x: runden(t.x), y: runden(t.y), h: runden(t.h), text: t.text, winkel: t.winkel || 0 })) };
 }
 // Auflösung, mit der eine gescannte PDF-Seite (Größe in Punkt) in ein Bild umgerechnet wird
-export const scanDpi = (plan) => Math.min(250, Math.round((4500 * 72) / Math.max(plan.breite, plan.hoehe)));
+// Möglichst die echte Auflösung des Scans: Umrechnen macht Striche unscharf
+export const scanDpi = (plan) => Math.min(plan.bildDpi >= 140 && plan.bildDpi <= 310 ? plan.bildDpi : 250, Math.round((4500 * 72) / Math.max(plan.breite, plan.hoehe)));

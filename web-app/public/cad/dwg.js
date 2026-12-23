@@ -52,7 +52,7 @@ const hex = (rgb) => "#" + rgb.map((z) => Math.max(0, Math.min(255, z | 0)).toSt
 const MAX = 400000;
 
 function dokumentZuPlan(doc, A) {
-  const plan = { quelle: "dwg", linien: [], boegen: [], texte: [], flaechen: [], masse: [], layer: [], hinweise: [], fremd: 0 };
+  const plan = { quelle: "dwg", linien: [], boegen: [], texte: [], flaechen: [], masse: [], layer: [], hinweise: [], fremd: 0, fehlt: [] };
   const layer = new Map();
   for (const l of doc.layers || []) layer.set(l.name, { name: l.name, aus: l.isOn === false || !!(Number(l.layerFlags) & 1), farbe: farbe(l.color), staerke: staerke(l.lineWeight), linie: (l.lineType && l.lineType.name) || "", anzahl: 0 });
   function farbe(c) { try { return c && !c.isByLayer && !c.isByBlock ? hex(c.getRgb()) : null; } catch (e) { return null; } }
@@ -116,9 +116,11 @@ function dokumentZuPlan(doc, A) {
             break;
           }
           case "TEXT": case "ATTRIB": text(e, m, eig, e.value, ausrichtung(e)); break;
-          case "MTEXT": text(e, m, eig, e.plainText || e.value, e.insertPoint, true); break;
+          case "MTEXT": text(e, m, eig, e.plainText ?? e.value, e.insertPoint, true); break;
           case "INSERT": {
             if (!e.block || tiefe > 8) break;
+            const verweis = e.block.blockEntity && e.block.blockEntity.xRefPath; // externe Referenz: steckt nicht in dieser Datei
+            if (verweis && ![...(e.block.entities || [])].length) { const n = String(verweis).split(/[\\/]/).pop(); if (!plan.fehlt.includes(n)) plan.fehlt.push(n); break; }
             const bp = (e.block.blockEntity && e.block.blockEntity.basePoint) || { x: 0, y: 0 }, c = Math.cos(e.rotation || 0), s = Math.sin(e.rotation || 0);
             for (let i = 0; i < Math.max(1, e.columnCount || 1); i++) for (let j = 0; j < Math.max(1, e.rowCount || 1); j++) {
               const vx = i * (e.columnSpacing || 0), vy = j * (e.rowSpacing || 0);
