@@ -31,7 +31,7 @@ export function beispielProjekt() {
   Lt("og", "sw", [[9.065, 7.2], [8.665, 7.6], [6.9, 7.6]], { dn: 50, gefaelle: 1 });
   // Küche und Technik im Erdgeschoss
   G("eg", "spuele", 5.4, 7.82, 180); G("eg", "ausguss", 0.18, 6.4, 270); G("eg", "waschmaschine", 0.18, 5.6, 270);
-  G("eg", "kanal", 6.9, 9.6); G("eg", "hausanschluss", 1.2, 7.82, 180); G("eg", "speicher", 2.6, 7.82, 180); G("eg", "waermeerzeuger", 3.55, 7.82, 180);
+  G("eg", "kanal", 6.9, 9.6); G("eg", "hausanschluss", 1.2, 7.82, 180); G("eg", "speicher", 2.6, 7.82, 180, { werte: { leistung: 12000 } }); G("eg", "waermeerzeuger", 3.55, 7.82, 180);
   Lt("eg", "sw", [[5.61, 7.82], [5.61, 7.6], [6.9, 7.6]], { dn: 50, gefaelle: 1 });
   Lt("eg", "sw", [[0.18, 6.4], [0.5, 6.4], [1.7, 7.6], [5.61, 7.6]], { dn: 70, gefaelle: 1 });
   Lt("eg", "sw", [[0.18, 5.6], [0.5, 5.6], [0.5, 6.4]], { dn: 50, gefaelle: 1 });
@@ -54,7 +54,7 @@ export function beispielProjekt() {
   S("eg", "hrl", "HRL 1", [3.4, 6.5], "start_auf", 20); S("og", "hrl", "HRL 1", [3.4, 6.5], "ende_von_unten", 20);
   for (const g of ["eg", "og"]) {
     const oben = g === "eg" ? 7.82 : 6.5, H = (x, y, breite, leistung) => G(g, "heizkoerper", x, y, 0, { breite, werte: { leistung } });
-    H(2.0, 0.18, 1.8, g === "eg" ? 1800 : 1500); H(8.0, 0.18, 1.4, g === "eg" ? 1500 : 1300); H(5.6, 5.0575, 1.0, 1000);
+    H(2.0, 0.18, 1.8, g === "eg" ? 1450 : 1250); H(8.0, 0.18, 1.4, g === "eg" ? 1100 : 950); H(5.6, 5.0575, 1.0, g === "eg" ? 750 : 600);
     Lt(g, "hvl", [[3.7, oben], [3.7, 0.9], [2.81, 0.9], [2.81, 0.22]], { dn: 20 }); Lt(g, "hrl", [[3.4, oben], [3.4, 0.7], [2.9, 0.7], [2.9, 0.22]], { dn: 20 });
     Lt(g, "hvl", [[3.7, 0.9], [8.63, 0.9], [8.63, 0.22]]); Lt(g, "hrl", [[3.4, 0.7], [8.7, 0.7], [8.7, 0.22]]);
     Lt(g, "hvl", [[3.7, 5.7], [6.05, 5.7], [6.05, 5.0975]]); Lt(g, "hrl", [[3.4, 5.5], [6.1, 5.5], [6.1, 5.0975]]);

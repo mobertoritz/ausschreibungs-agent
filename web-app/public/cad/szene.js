@@ -5,6 +5,7 @@
 //       | { e, l, t: Text, x, y, h (m), w (Grad), anker: "l"|"m"|"r", farbe?, maske? }
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { breite } from "./schrift.js";
 import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, insWelt, leitungLaenge, lot, mitte, punktZ } from "./modell.js";
 
 const RAD = Math.PI / 180;
@@ -170,7 +171,9 @@ function teile(p, e, x) {
   } else if (e.typ === "text") {
     const h = e.hoehe * mm, zeilen = textInhalt(p, e, x.nachId).split("\n"), w = e.drehung || 0, o = [-Math.sin(w * RAD), Math.cos(w * RAD)], b = x.nachId.get(e.bezug);
     const farbe = e.farbe || (b && (b.typ === "leitung" || b.typ === "strang") ? x.farbe[b.layer] : null);
-    if (e.ziel) { T({ p: [e.ziel, e.p], farbe }); T({ p: bogen(e.ziel[0], e.ziel[1], 0.5 * mm, 0, 360).slice(0, -1), zu: true, fuell: farbe || "layer", farbe }); }
+    if (e.ziel) { // Hinweislinie bis an den Rand des Textes
+      const br = Math.max(...zeilen.map((t) => breite(t, h / 0.72))) / 2 + h * 0.2, ho = zeilen.length * h * 0.72, c = Math.cos(w * RAD), s = Math.sin(w * RAD), d = [e.ziel[0] - e.p[0], e.ziel[1] - e.p[1]], u = d[0] * c + d[1] * s, v = d[1] * c - d[0] * s, f = Math.min(1, br / (Math.abs(u) || 1e-9), ho / (Math.abs(v) || 1e-9));
+      T({ p: [e.ziel, [e.p[0] + d[0] * f, e.p[1] + d[1] * f]], farbe }); T({ p: bogen(e.ziel[0], e.ziel[1], 0.5 * mm, 0, 360).slice(0, -1), zu: true, fuell: farbe || "layer", farbe }); }
     zeilen.forEach((t, i) => { const v = ((zeilen.length - 1) / 2 - i) * h * 1.45; T({ t, x: e.p[0] + o[0] * v, y: e.p[1] + o[1] * v, h, w, anker: "m", farbe, maske: true }); });
     if (e.rahmen) { const br = Math.max(...zeilen.map((t) => t.length)) * h * 0.31 + h * 0.6, ho = (zeilen.length * 1.45 * h) / 2 + h * 0.25, c = Math.cos(w * RAD), s = Math.sin(w * RAD); T({ p: [[-br, -ho], [br, -ho], [br, ho], [-br, ho]].map(([a, d]) => [e.p[0] + a * c - d * s, e.p[1] + a * s + d * c]), zu: true, farbe }); }
   }
