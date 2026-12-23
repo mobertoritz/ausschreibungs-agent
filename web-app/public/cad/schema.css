@@ -1,5 +1,6 @@
 /* TGA-CAD – Fenster „Schema Abwasser“ (Farben aus style.css) */
 .schemafenster { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: var(--hell); color: var(--text); padding-top: env(safe-area-inset-top); }
+.tga-fenster .schemafenster { z-index: 50; } /* Meldungen von FreeCAD liegen darüber */
 .schemafenster button { border: 1px solid var(--rand); background: var(--weiss); color: var(--text); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 14px; line-height: 1.3; }
 .schemafenster button:hover:not(:disabled) { border-color: var(--akzent-rand); background: var(--akzent-hell); }
 .schemafenster button:disabled { opacity: .4; cursor: default; }

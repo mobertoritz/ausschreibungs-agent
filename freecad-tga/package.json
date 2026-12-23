@@ -1,0 +1,8 @@
+{
+  "name": "tga-cad-freecad",
+  "private": true,
+  "type": "module",
+  "description": "TGA-CAD: Erweiterung für FreeCAD (Entwässerung, Trinkwasser, Heizung)",
+  "scripts": { "bauen": "node bauen.mjs", "test": "node bauen.mjs && node test/laufen.mjs" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

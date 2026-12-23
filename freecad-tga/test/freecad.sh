@@ -1,0 +1,28 @@
+#!/bin/bash
+# Startet FreeCAD im Container (ohne Bildschirm) mit der TGA-Erweiterung.
+#   test/freecad.sh pruefen            → Prüfungen ohne Oberfläche (test/dokument.py)
+#   test/freecad.sh fenster <id> …     → Beispielhaus öffnen, Fenster <id> im Browser bedienbar machen.
+#                                        Die Adresse steht danach in /tmp/tga-adressen.txt, z. B. für Playwright:
+#                                        page.goto(adresse). Läuft, bis der Prozess beendet wird.
+#   test/freecad.sh skript <datei.py>  → eigenes Python-Skript in FreeCAD mit Oberfläche
+set -e
+hier="$(cd "$(dirname "$0")/.." && pwd)"
+fc="${FREECAD_ORDNER:-$HOME/.cache/tga-freecad}"
+if [ ! -x "$fc/squashfs-root/AppRun" ]; then
+  echo "FreeCAD 26.3 wird geladen (rund 1 GB) …"
+  mkdir -p "$fc"; cd "$fc"
+  curl -fsSL -o fc.AppImage https://github.com/FreeCAD/FreeCAD/releases/download/26.3/FreeCAD_26.3-Linux-x86_64.AppImage
+  chmod +x fc.AppImage; ./fc.AppImage --appimage-extract >/dev/null; rm fc.AppImage
+fi
+[ -d "$hier/node_modules" ] || (cd "$hier" && npm ci --silent)
+(cd "$hier" && node bauen.mjs)
+export LC_ALL=C.UTF-8 TGA_KEIN_BROWSER=1 TGA_ORDNER="$hier"
+# eigenes Benutzerprofil, darin ist die Erweiterung verlinkt
+export FREECAD_USER_HOME="${TGA_PROFIL:-/tmp/tga-profil}"; mkdir -p "$FREECAD_USER_HOME/Mod"; ln -sfn "$hier" "$FREECAD_USER_HOME/Mod/TGA"
+lauf() { xvfb-run -a -s "-screen 0 ${TGA_GROESSE:-1600x950}x24" "$fc/squashfs-root/AppRun" freecad "$@"; }
+case "$1" in
+  pruefen) "$fc/squashfs-root/AppRun" freecadcmd "$hier/test/dokument.py" 2>&1 | grep -v "locale\|^for more\|UTF-8" ;;
+  fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
+  skript) shift; lauf "$@" ;;
+  *) sed -n 2,8p "$0" ;;
+esac

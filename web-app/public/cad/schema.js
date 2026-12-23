@@ -38,9 +38,13 @@ export function oeffnen(cad) {
   let schema = S.schemaLesen((cad.projekt.einstellungen || {}).schemaAbwasser), erg = { teile: {}, meldungen: [] }, bild = null;
   let auswahl = null, werkzeug = null, amGrund = false, zoom = 0, vonHand = false, px = 0, py = 0, meldungZeit = 0;
   const zurueck = [], vor = [];
+  // In FreeCAD ist das Schema ein eigenes Programmfenster mit eigenem Schließkreuz und bleibt neben der Zeichnung offen
+  const eigenes = !!cad.schliessen, zuKnopf = eigenes ? "" : `<button class="sc-ikon" data-tu="schliessen" title="Schließen" aria-label="Schließen">${ic("zu")}</button>`;
+  let abmelden = null;
   const q = (s) => W.querySelector(s);
 
-  function schliessen() { window.removeEventListener("keydown", taste, true); window.removeEventListener("resize", groesse); W.remove(); }
+  function schliessen() { window.removeEventListener("keydown", taste, true); window.removeEventListener("resize", groesse); if (abmelden) abmelden(); W.remove(); }
+  function imPlanZeigen(els) { if (eigenes) melden("In der Zeichnung markiert."); else schliessen(); cad.zeigen(els); }
   function melden(t) { const m = q(".sc-meldung"); if (!m) return; m.textContent = t; m.classList.add("an"); clearTimeout(meldungZeit); meldungZeit = setTimeout(() => m.classList.remove("an"), 4200); }
 
   // --- Ändern, Rückgängig, Speichern ---
@@ -64,6 +68,18 @@ export function oeffnen(cad) {
     ablegen("Schema: Schritt zurück oder vor");
     if (!schema || warLeer) rahmen(); else neu();
   }
+  // In der Zeichnung hat sich etwas geändert: Hinweis „veraltet“ sofort zeigen, nach Rückgängig in FreeCAD den dortigen Stand übernehmen
+  const sortiert = (x) => JSON.stringify(x ?? null, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+  function vonAussen() {
+    const neuer = S.schemaLesen((cad.projekt.einstellungen || {}).schemaAbwasser);
+    if (sortiert(neuer) !== sortiert(schema && S.schemaLesen(klon(schema)))) {
+      zurueck.length = vor.length = 0; // die alten Schritte gehören zu einem anderen Stand oder Projekt
+      schema = neuer; auswahl = null; rahmen();
+      return melden("Der Stand aus FreeCAD wurde geladen.");
+    }
+    if (q(".sc-start")) return start();
+    banner(); if (!vonHand) einpassen(); if (!q(".sc-seite").contains(document.activeElement)) seite();
+  }
   const veraltet = () => schema && schema.quelle === "grundriss" && schema.stempel !== S.planStempel(cad.projekt);
 
   // =====================================================================
@@ -74,12 +90,12 @@ export function oeffnen(cad) {
     const p = cad.projekt, probe = S.schemaAusProjekt(p), g = probe.schema ? S.gegenstaende(probe.schema.teile).length : 0, st = probe.schema ? S.straenge(probe.schema).length : 0;
     const lose = probe.hinweise.filter((h) => h.stufe === "fehler").map((h) => h.text);
     const mehrere = p.geschosse.length > 1;
-    W.innerHTML = `<header class="sc-kopf"><h2>Schema Abwasser</h2><span class="sc-weit"></span>${schema ? `<button data-tu="abbrechen">Abbrechen</button>` : ""}<button class="sc-ikon" data-tu="schliessen" title="Schließen" aria-label="Schließen">${ic("zu")}</button></header>
+    W.innerHTML = `<header class="sc-kopf"><h2>Schema Abwasser</h2><span class="sc-weit"></span>${schema ? `<button data-tu="abbrechen">Abbrechen</button>` : ""}${zuKnopf}</header>
       <div class="sc-start"><div class="sc-wege">
         <section><h3>Aus dem Grundriss</h3>
           ${probe.schema ? `<p>${g} ${g === 1 ? "Gegenstand" : "Gegenstände"} und ${st} ${st === 1 ? "Fallstrang" : "Fallstränge"} in ${p.geschosse.length} ${p.geschosse.length === 1 ? "Geschoss" : "Geschossen"} gefunden.</p>${lose.length ? `<ul class="sc-warn">${lose.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
           <button class="sc-haupt" data-tu="ausPlan">Schema erzeugen</button>`
-          : `<p>Im Grundriss sind noch keine Gegenstände mit Abwasserleitungen verbunden.</p>${lose.length ? `<ul class="sc-warn">${lose.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}<p>Setze dort Gegenstände, zeichne die Leitungen bis zum Kanalanschluss und öffne das Schema dann noch einmal.</p>`}</section>
+          : `<p>Im Grundriss sind noch keine Gegenstände mit Abwasserleitungen verbunden.</p>${lose.length ? `<ul class="sc-warn">${lose.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}<p>Setze dort Gegenstände, zeichne die Leitungen bis zum Kanalanschluss${eigenes ? ". Dieses Fenster merkt die Änderung von selbst." : " und öffne das Schema dann noch einmal."}</p>`}</section>
         <section><h3>Direkt zeichnen</h3><p>Fallstränge, Gegenstände und Kanalanschluss selbst setzen. Die Leitungen und Dimensionen entstehen von allein.</p>
           ${mehrere ? `<p>Die ${p.geschosse.length} Geschosse kommen aus dem Projekt.</p>` : `<div class="sc-reihe"><label>Obergeschosse<input id="scOg" type="number" inputmode="numeric" min="0" max="20" value="2"></label><label class="sc-haken"><input id="scKg" type="checkbox"> Mit Keller</label></div>`}
           <button class="${probe.schema ? "" : "sc-haupt"}" data-tu="frei">Leeres Schema anlegen</button></section>
@@ -114,7 +130,7 @@ export function oeffnen(cad) {
         <span class="sc-weit"></span>
         <button data-tu="neustart" class="sc-nurpc">Neu erzeugen</button><button data-tu="dxf">DXF</button><button data-tu="pdf">PDF</button>
         <button class="sc-ikon sc-nurhandy" data-tu="blatt" title="Einstellungen und Hinweise" aria-label="Einstellungen und Hinweise">${ic("einst")}<i class="sc-punkt" hidden></i></button>
-        <button class="sc-ikon" data-tu="schliessen" title="Schließen" aria-label="Schließen">${ic("zu")}</button></header>
+        ${zuKnopf}</header>
       <div class="sc-mitte">
         <nav class="sc-palette" aria-label="Setzen">
           <button data-werkzeug="" title="Auswählen und ziehen (Esc)">${ic("zeiger")}<span>Auswahl</span></button>
@@ -387,7 +403,7 @@ export function oeffnen(cad) {
       const b = schemaZeichnen(schema, erg, { untertitel: cad.projekt.name });
       const name = (cad.projekt.name || "Projekt").replace(/[^\wäöüÄÖÜß-]+/g, "_") + "_Schema_Abwasser." + art;
       const inhalt = art === "dxf" ? m.schemaDxf(b, cad.projekt.layer) : m.schemaPdf(b, cad.projekt.layer, cad.projekt, schema.titel);
-      if (cad.datei) { await cad.datei(name, inhalt); return melden(name + " gespeichert."); }
+      if (cad.datei) { await cad.datei(name, inhalt); return; } // fragt nach dem Ort und meldet ihn
       const datei = new Blob([inhalt], { type: art === "dxf" ? "application/dxf" : "application/pdf" }), a = document.createElement("a"); a.href = URL.createObjectURL(datei); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       melden(name + " gespeichert.");
     } catch (e) { melden("Die Ausgabe hat nicht geklappt: " + e.message); } finally { k.disabled = false; }
@@ -406,7 +422,7 @@ export function oeffnen(cad) {
     },
     imPlan: () => {
       const f = S.stueckVon(schema, auswahl.includes(":") ? auswahl : auswahl + ":a"), els = (schema.kanal && auswahl === schema.kanal.id ? [schema.kanal.el] : f.teil.typ === "strang" && f.art === "f" ? f.teil.els : !auswahl.includes(":") ? [f.teil.el] : f.stueck.els).filter(Boolean);
-      schliessen(); cad.zeigen(els);
+      imPlanZeigen(els);
     },
   };
   W.addEventListener("click", (e) => {
@@ -417,7 +433,7 @@ export function oeffnen(cad) {
     else if (b.dataset.hinweis) {
       const h = hinweise()[Number(b.dataset.hinweis)];
       if (h.ids && h.ids.length) { const i = String(h.ids[0]), t = S.finden(schema, i.split(":")[0]); waehlen(t && t.teil.typ === "strang" && !i.includes(":") ? i + ":f" : i.endsWith(":a") && t && t.teil.typ === "gegenstand" ? t.teil.id : i); }
-      else if (h.els && h.els.length) { schliessen(); cad.zeigen(h.els); }
+      else if (h.els && h.els.length) imPlanZeigen(h.els);
       else if (h.art === "kanal") werkzeugWaehlen("kanal");
     }
   });
@@ -434,6 +450,7 @@ export function oeffnen(cad) {
     else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); if (schema && q(".sc-blatt")) loeschenAuswahl(); }
   }
   window.addEventListener("keydown", taste, true); window.addEventListener("resize", groesse);
+  if (cad.bei) abmelden = cad.bei("projekt", vonAussen);
   rahmen();
   return { schliessen };
 }

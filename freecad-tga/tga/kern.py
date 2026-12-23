@@ -1,0 +1,93 @@
+"""Ruft die JavaScript-Kerne (Datenmodell, Katalog, Planbild, Ausgabe) direkt aus Python auf.
+
+Beispiel:  kern.ruf("modell", "neuesElement", "leitung", {"medium": "sw", "punkte": [[0, 0], [2, 0]]})
+           projekt, ergebnis = kern.aendern(projekt, "bearbeiten", "autoMasse", "eg")
+"""
+import json
+import os
+
+from PySide6.QtCore import QCoreApplication, QLoggingCategory
+from PySide6.QtQml import QJSEngine
+
+from . import ORDNER
+
+_maschine = None
+_app = None
+
+
+class KernFehler(Exception):
+    pass
+
+
+def _tga():
+    global _maschine, _app
+    if _maschine is None:
+        if QCoreApplication.instance() is None:
+            _app = QCoreApplication([])
+        datei = os.path.join(ORDNER, "kern", "kern.js")
+        if not os.path.exists(datei):
+            raise KernFehler("kern/kern.js fehlt. Bitte im Ordner freecad-tga einmal „npm ci && node bauen.mjs“ ausführen.")
+        QLoggingCategory.setFilterRules("qt.qml.usedbeforedeclared=false")
+        m = QJSEngine()
+        with open(datei, encoding="utf-8") as f:
+            r = m.evaluate(f.read(), datei)
+        if r.isError():
+            raise KernFehler("Rechenkern lädt nicht: " + r.toString())
+        _maschine = m
+    return _maschine.globalObject().property("TGA")
+
+
+def _aufruf(name, *texte):
+    r = _tga().property(name).call(list(texte))
+    if r.isError():
+        raise KernFehler(r.toString())
+    a = json.loads(r.toString())
+    if "fehler" in a:
+        raise KernFehler(a["fehler"])
+    ok = a["ok"]
+    return bytes(ok["bytes"]) if isinstance(ok, dict) and list(ok) == ["bytes"] else ok
+
+
+def _t(x):
+    return json.dumps(x, ensure_ascii=False)
+
+
+def ruf(modul, name, *argumente):
+    return _aufruf("ruf", modul, name, _t(list(argumente)))
+
+
+def aendern(projekt, modul, name, *argumente):
+    a = _aufruf("aendern", _t(projekt), modul, name, _t(list(argumente)))
+    return a["projekt"], a.get("ergebnis")
+
+
+def pruefen(projekt):
+    a = _aufruf("pruefen", _t(projekt))
+    return a["projekt"], a["probleme"]
+
+
+def plan(projekt):
+    return _aufruf("plan", _t(projekt))
+
+
+def anschluesse(projekt, geschoss):
+    return _aufruf("anschluesse", _t(projekt), geschoss)
+
+
+def erweiterungen():
+    return _aufruf("erweiterungen")
+
+
+_fest = {}
+
+
+def katalog():
+    return _fest.setdefault("katalog", None) or _fest.update(katalog=ruf("katalog", "KATALOG")) or _fest["katalog"]
+
+
+def medien():
+    return _fest.setdefault("medien", None) or _fest.update(medien=ruf("modell", "MEDIEN")) or _fest["medien"]
+
+
+def pfeile():
+    return _fest.setdefault("pfeile", None) or _fest.update(pfeile=ruf("modell", "PFEILE")) or _fest["pfeile"]
