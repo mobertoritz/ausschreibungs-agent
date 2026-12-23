@@ -17,15 +17,22 @@ class TGA(Gui.Workbench):
         x = befehle.erweiterungen()
         self.appendToolbar("TGA Projekt", t("Neu", "Beispiel", "Verbinden"))
         self.appendToolbar("TGA Ansicht", t("Plan", "DreiD", "Tiefer", "Hoeher"))
-        self.appendToolbar("TGA Beschriftung", t("Beschriften", "Massketten"))
+        self.appendToolbar("TGA Bearbeiten", t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe"))
+        self.appendToolbar("TGA Beschriftung", t("Beschriften", "Massketten", "MassWand"))
         if x:
             self.appendToolbar("TGA Berechnung", x)
         self.appendToolbar("TGA Ausgabe", t("DXF", "PDF"))
-        self.appendMenu("TGA", t("Neu", "Beispiel", "Verbinden") + ["Separator"] + t("Plan", "DreiD", "Tiefer", "Hoeher") + ["Separator"] + t("Beschriften", "Massketten") + ["Separator"] + x + ["Separator"] + t("DXF", "PDF"))
+        self.appendMenu("TGA", t("Neu", "Beispiel", "Verbinden") + ["Separator"] + t("Plan", "DreiD", "Tiefer", "Hoeher") + ["Separator"] + t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe") + ["Separator"] + t("Beschriften", "Massketten", "MassWand") + ["Separator"] + x + ["Separator"] + t("DXF", "PDF"))
 
     def Activated(self):
-        from tga import start
+        from tga import start, tafel
         start.aktuell()
+        tafel.zeigen()
+
+    def Deactivated(self):
+        from tga import tafel, werkzeuge
+        werkzeuge.beenden()
+        tafel.zeigen(False)
 
     def GetClassName(self):
         return "Gui::PythonWorkbench"

@@ -159,7 +159,7 @@ export function strangText(p, e) {
 // --- Automatisch beschriften --------------------------------------------------------
 // Jede Leitung (längste gerade Strecke), jeder Strang, die noch keine Beschriftung haben. Weicht vorhandenen Texten aus.
 export function autoBeschriften(p, gid, opt = {}) {
-  const mm = p.massstab / 1000, h = opt.hoehe || 2.5, hat = new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug));
+  const nur = opt.ids ? new Set(opt.ids) : null, mm = p.massstab / 1000, h = opt.hoehe || 2.5, hat = new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug));
   const sicht = new Set(p.layer.filter((l) => l.sichtbar).map((l) => l.id)), kasten = [], neu = [];
   const box = (x, y, w, len, hh) => { const c = Math.abs(Math.cos((w * Math.PI) / 180)), s = Math.abs(Math.sin((w * Math.PI) / 180)); const bx = (len * c + hh * s) / 2, by = (len * s + hh * c) / 2; return [x - bx, y - by, x + bx, y + by]; };
   for (const t of szene(p, gid)) if (t.t) kasten.push(box(t.x, t.y, t.w, t.t.length * t.h * 0.6, t.h * 1.2));
@@ -174,7 +174,7 @@ export function autoBeschriften(p, gid, opt = {}) {
     p.elemente.push(neuesElement("text", { geschoss: gid, bezug: e.id, vorlage, hoehe: h, p: P(best.p), drehung: best.w })); kasten.push(best.b); neu.push(p.elemente[p.elemente.length - 1].id);
   };
   for (const e of [...p.elemente]) {
-    if (e.geschoss !== gid || !sicht.has(e.layer) || hat.has(e.id) || (opt.ids && !opt.ids.has(e.id))) continue;
+    if (e.geschoss !== gid || !sicht.has(e.layer) || hat.has(e.id) || (nur && !nur.has(e.id))) continue;
     if (e.typ === "leitung") {
       const st = e.punkte.slice(1).map((b, i) => ({ a: e.punkte[i], b, l: abstand(e.punkte[i], b) })).sort((x, y) => y.l - x.l);
       if (!st.length || st[0].l < (opt.min ?? 0.6)) continue;

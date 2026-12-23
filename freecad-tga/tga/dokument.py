@@ -271,6 +271,7 @@ class Sitzung:
         warten, self._warten = self._warten, {}
         neu, titel = json.loads(_wert(self.projekt)), "Eigenschaft ändern"
         nach = {e["id"]: e for e in neu["elemente"]}
+        lagen = {}
         self.beschaeftigt += 1
         try:
             for name, felder in warten.items():
@@ -287,12 +288,17 @@ class Sitzung:
                         if feld == "dn":
                             e["dnFest"] = True
                 if "Placement" in felder and not o.Placement.isIdentity():
-                    form.versetzen(e, o.Placement)
-                    e.pop("abschnitte", None)
+                    l, titel = o.Placement, "Verschieben"
+                    if l.Rotation.Angle < 1e-9 and abs(l.Base.z) < 1e-6:
+                        lagen.setdefault((round(l.Base.x / M, 5), round(l.Base.y / M, 5)), []).append(e["id"])
+                    else:
+                        form.versetzen(e, l)
+                        e.pop("abschnitte", None)
                     o.Placement = App.Placement()
-                    titel = "Verschieben"
         finally:
             self.beschaeftigt -= 1
+        for (dx, dy), ids in lagen.items():  # angeschlossene Leitungen kommen mit
+            neu, _ = kern.aendern(neu, "bearbeiten", "verschieben", ids, dx, dy)
         self.aendern(titel, neu)
 
     # --- intern -------------------------------------------------------------------------
@@ -398,15 +404,16 @@ class Sitzung:
         for e in nach.values():
             if e["typ"] == "oeffnung":
                 oeffn.setdefault(e["wand"], []).append(e)
+        lot = kern.senkrechte(self.projekt)
         geschosse = {g["id"]: g for g in self.projekt["geschosse"]}
         self.beschaeftigt += 1
         try:
             for i, e in nach.items():
                 o = self.nachId[i]
                 g = geschosse[e["geschoss"]]
-                stand = form.stand(e, g, neu.get(i, []), oeffn.get(i, []), nach.get(e.get("wand")))
+                stand = form.stand(e, g, neu.get(i, []), oeffn.get(i, []), nach.get(e.get("wand")), lot.get(i, []))
                 if o.FormStand != stand:
-                    o.Shape = form.form(e, g, neu.get(i, []), oeffn.get(i, []), nach.get(e.get("wand")))
+                    o.Shape = form.form(e, g, neu.get(i, []), oeffn.get(i, []), nach.get(e.get("wand")), lot.get(i, []))
                     o.FormStand = stand
                 o.purgeTouched()
         finally:

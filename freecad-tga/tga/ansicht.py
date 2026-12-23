@@ -129,6 +129,8 @@ class ElementAnsicht:
         self.linien.touch()
 
     def doubleClicked(self, vobj):
+        from . import werkzeuge
+        werkzeuge.starten("griffe", {"id": json.loads(vobj.Object.Daten)["id"]})
         return True
 
     def onDelete(self, vobj, _):

@@ -40,3 +40,20 @@ export const anschluesse = (projekt, gid) => mitFehler(() => {
   const p = JSON.parse(projekt);
   return p.elemente.filter((e) => e.geschoss === gid).flatMap((e) => modell.anschluesse(e, p.massstab).map((a) => ({ ...a, el: e.id })));
 });
+// Senkrechte Stücke für die 3D-Ansicht: Leitungsende und Anschluss (oder Hauptleitung) liegen im Grundriss
+// übereinander, aber auf verschiedener Höhe. { Leitung-Id: [[x, y, z0, z1]] }, z über ±0
+export const senkrechte = (projekt) => mitFehler(() => {
+  const p = JSON.parse(projekt), aus = {}, T = modell.TOLERANZ * 1.5;
+  for (const g of p.geschosse) {
+    const hier = p.elemente.filter((e) => e.geschoss === g.id), an = hier.flatMap((e) => (e.typ === "gegenstand" ? modell.anschluesse(e, p.massstab) : [])), rohre = hier.filter((e) => e.typ === "leitung");
+    for (const e of rohre) for (const q of [e.punkte[0], e.punkte[e.punkte.length - 1]]) {
+      const z = modell.punktZ(e, q), ziele = an.filter((a) => modell.passt(a.medium, e.medium) && modell.abstand(a.p, q) <= T).map((a) => a.p[2] || 0);
+      for (const r of rohre) if (r !== e && modell.passt(r.medium, e.medium)) for (let i = 1; i < r.punkte.length; i++) {
+        const l = modell.lot(r.punkte[i - 1], r.punkte[i], q); if (l.d > T) continue;
+        ziele.push(modell.punktZ(r, r.punkte[i - 1]) + (modell.punktZ(r, r.punkte[i]) - modell.punktZ(r, r.punkte[i - 1])) * l.t); break;
+      }
+      for (const ziel of ziele) if (Math.abs(ziel - z) > 0.002) (aus[e.id] || (aus[e.id] = [])).push([q[0], q[1], modell.rund(g.z + Math.min(z, ziel)), modell.rund(g.z + Math.max(z, ziel))]);
+    }
+  }
+  return aus;
+});
