@@ -36,14 +36,19 @@ export async function oeffnen(cad) {
   try { Z.ki = localStorage.getItem("cad-verlegen-ki") !== "aus"; } catch { /* Speicher gesperrt */ }
   await cad.seite(`<style>${CSS}</style><div class="cv"></div>`, (el) => {
     Z.el = (el && el.querySelector ? el : document).querySelector(".cv");
-    // Geschoss oder Auswahl in der Zeichnung geändert: beim Zurückkommen neu anzeigen
-    Z.el.addEventListener("pointerenter", () => { if (!Z.laeuft && stand() !== Z.stand && !Z.el.contains(document.activeElement)) zeichnen(); });
     zeichnen();
+  });
+  // In FreeCAD gezeichnet, gewählt oder Geschoss gewechselt: neu anzeigen, aber nicht mitten in einer Eingabe
+  for (const was of ["projekt", "auswahl", "geschoss"]) cad.bei(was, () => {
+    if (was === "geschoss") { Z.erg = Z.ergPlatz = Z.raeume = null; }
+    // Wurde das Verlegen in FreeCAD rückgängig gemacht, passt das alte Ergebnis nicht mehr
+    if (was === "projekt" && !Z.laeuft && Z.erg && Z.erg.neu.length && !Z.cad.projekt.elemente.some((e) => e.id === Z.erg.neu[0].id)) { Z.erg = null; Z.stand = ""; }
+    if (!Z.laeuft && stand() !== Z.stand) zeichnen();
   });
 }
 const auswahl = () => [...(Z.cad.auswahl || [])].filter((id) => { const e = Z.cad.projekt.elemente.find((x) => x.id === id); return e && (e.typ === "gegenstand" || e.typ === "strang") && e.geschoss === Z.cad.geschoss; });
 const hier = (typ) => Z.cad.projekt.elemente.filter((e) => e.typ === typ && e.geschoss === Z.cad.geschoss);
-const stand = () => [Z.cad.geschoss, auswahl().join(), Z.cad.projekt.elemente.length, hier("bereich").length].join("|");
+const stand = () => [Z.cad.geschoss, auswahl().join(), Z.cad.projekt.elemente.length, hier("bereich").length, hier("leitung").filter(vonHandGeaendert).length].join("|");
 const regeln = () => regelnAus((Z.cad.projekt.einstellungen || {}).routing);
 const medienVon = (g) => REIHENFOLGE.filter((m) => m !== "mw" && MEDIEN[m].gewerk === g);
 const bedarf = (g) => medienVon(g).filter((m) => anschlussListe(Z.cad.projekt, Z.cad.geschoss, m).enden.length);
@@ -52,6 +57,7 @@ const farbe = (m) => (Z.cad.projekt.layer.find((l) => l.id === m) || {}).farbe |
 function zeichnen() {
   if (!Z.el) return;
   Z.stand = stand();
+  const w = Z.el.querySelector("[data-hinweis]"), marke = w && w === document.activeElement ? w.selectionStart : null, oben = document.scrollingElement.scrollTop;
   const g = geschossVon(Z.cad.projekt, Z.cad.geschoss) || {};
   Z.el.innerHTML = `<h2>Leitungen verlegen</h2><p class="leise">${esc(g.name || "Kein Geschoss gewählt")}</p>
     <div class="tabs" role="tablist">${[["verlegen", "Verlegen"], ["platzieren", "Gegenstände setzen"], ["regeln", "Einstellungen"]].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${Z.tab === k}">${t}</button>`).join("")}</div>
@@ -59,6 +65,8 @@ function zeichnen() {
   auf("[data-tab]", "click", (b) => { Z.tab = b.dataset.tab; zeichnen(); });
   auf("[data-zeig]", "click", (b) => Z.cad.zeigen(b.dataset.zeig.split(",")));
   ({ verlegen: bindeVerlegen, platzieren: bindePlatzieren, regeln: bindeRegeln })[Z.tab]();
+  if (marke != null) { const n = Z.el.querySelector("[data-hinweis]"); if (n) { n.focus(); n.setSelectionRange(marke, marke); } }
+  document.scrollingElement.scrollTop = oben;
 }
 const auf = (s, ev, fn) => Z.el.querySelectorAll(s).forEach((x) => x.addEventListener(ev, () => fn(x)));
 // Läuft etwas, sind die Knöpfe gesperrt; ein Fehler landet als Meldung im Fenster statt im Nichts
@@ -110,13 +118,7 @@ function ergebnis(e) {
     ${ki.length ? `<ul>${ki.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${k.kosten != null ? `<p class="leise">Kosten der Anfrage: etwa ${komma(k.kosten * 100)} US-Cent</p>` : ""}` : ""}
     ${e.hinweise.length ? `<h3>Bitte prüfen</h3><ul>${e.hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f)}</li>`).join("")}</ul>` : ""}`;
 }
-async function frage(text) {
-  let r, d;
-  try { r = await fetch("/api/cad/routing-ki", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }); } catch { throw new Error("Keine Verbindung zum Auftragsmanager."); }
-  try { d = await r.json(); } catch { d = null; }
-  if (!r.ok || !d) throw new Error((d && d.fehler) || `Der Auftragsmanager hat nicht richtig geantwortet (${r.status}).`);
-  return d;
-}
+const frage = (text) => Z.cad.holen("/cad/routing-ki", "POST", { text });
 function bindeVerlegen() {
   auf("[data-gewerk]", "change", (x) => { Z.gewerke[x.checked ? "add" : "delete"](x.dataset.gewerk); zeichnen(); });
   auf("[name=cv-modus]", "change", (x) => { Z.modus = x.value; zeichnen(); });

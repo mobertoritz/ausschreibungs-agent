@@ -14,7 +14,7 @@ export const ERWEITERUNGEN = [];
 
 
 // --- Leitungen automatisch führen ---
-ERWEITERUNGEN.push({ id: "verlegen", name: "Leitungen verlegen", titel: "Leitungen automatisch verlegen und Gegenstände setzen", datei: "/cad/verlegen.js" });
+ERWEITERUNGEN.push({ id: "routing", name: "Leitungen verlegen", titel: "Leitungen automatisch verlegen und Gegenstände setzen", datei: "/cad/verlegen.js", groesse: [520, 900] });
 
 
 // --- Schema erzeugen ---
