@@ -1,0 +1,10 @@
+/* Rahmen der TGA-Fenster. Farben und Knöpfe kommen aus der /style.css des Auftragsmanagers. */
+body.tga-fenster { margin: 0; padding: 0; min-height: 100vh; }
+#seite { padding: 16px 18px 28px; outline: none; }
+.tga-leer { color: var(--grau, #667085); padding: 32px 0; text-align: center; }
+#verbindung { position: sticky; top: 0; z-index: 90; padding: 10px 18px; background: #b42318; color: #fff; font-weight: 600; }
+#verbindung[hidden] { display: none; }
+#meldung { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: min(92vw, 560px); padding: 11px 16px; border-radius: 10px; background: #1f2937; color: #fff; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 120; }
+#meldung.an { opacity: 1; }
+.tga-fenster .dialog-hg { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: grid; place-items: center; padding: 18px; z-index: 100; overflow: auto; }
+.tga-fenster .dialog-hg > .dialog { background: var(--karte, #fff); border-radius: 14px; padding: 20px 22px; max-width: 680px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; box-sizing: border-box; }

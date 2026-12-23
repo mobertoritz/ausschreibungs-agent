@@ -43,7 +43,7 @@ const STIL = `<style>
 
 export function oeffnen(cad) {
   const S = { plan: null, stand: null, geb: null, name: "", bytes: null, seite: 1, bild: null, sel: null, werkzeug: "waehlen", ok: new Set(), rueck: [], vor: [], hand: false, layer: null, ki: null, kiFrage: false, geschoss: { ...vorschlagGeschoss(cad) }, nord: "", punkte: [], fertig: null };
-  const api = cad.api || (async (pfad, m = "GET", body) => { const r = await fetch("/api" + pfad, { method: m, headers: body ? { "content-type": "application/json" } : {}, body: body && JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.fehler || "Der Auftragsmanager antwortet nicht."); return d; });
+  const api = cad.holen || (async (pfad, m = "GET", body) => { const r = await fetch("/api" + pfad, { method: m, headers: body ? { "content-type": "application/json" } : {}, body: body && JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.fehler || "Der Auftragsmanager antwortet nicht."); return d; });
   let el = null, aufraeumen = () => {};
   api("/cad-ki").then((k) => { S.kiBereit = !!k.bereit; if (el && S.plan) rand(); }).catch(() => { S.kiBereit = null; });
   start();

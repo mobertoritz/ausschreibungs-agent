@@ -213,7 +213,7 @@ Andere Mail-Anhänge (Word, Excel, HEIC-Fotos, DWG) werden für die Ablage im Dr
 - Der Leser (`public/ifc/ifc-lesen.js`) und die 3D-Ansicht (`ifc-ansicht.js`) hängen nicht an der App und lassen sich in andere Programme übernehmen. Keine fremde Bibliothek.
 
 ## Grundriss einlesen (CAD)
-Das Fenster öffnet sich über den Knopf „Grundriss einlesen“ im TGA-CAD, nicht im Menü des Auftragsmanagers.
+Das Fenster öffnet sich über den Knopf „Grundriss einlesen“ im TGA-CAD (Erweiterung für FreeCAD), nicht im Menü des Auftragsmanagers.
 
 1. Plan als DWG, DXF, PDF oder Scan öffnen. Daraus entsteht das Gebäude mit Wänden, Fenstern, Türen und Räumen.
 2. Maßstab und die Liste „Bitte prüfen“ ansehen. Falsches anklicken, ändern, löschen oder neu zeichnen.

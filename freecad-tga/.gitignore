@@ -1,0 +1,5 @@
+node_modules/
+kern/kern.js
+dist/
+__pycache__/
+cad-bausteine/

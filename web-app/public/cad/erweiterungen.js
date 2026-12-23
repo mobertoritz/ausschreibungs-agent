@@ -8,7 +8,7 @@
 export const ERWEITERUNGEN = [];
 
 // --- Grundriss einlesen ---
-ERWEITERUNGEN.push({ id: "einlesen", name: "Grundriss einlesen", titel: "DWG, PDF oder Scan öffnen und daraus das Gebäude erzeugen", datei: "/cad/einlesen.js" });
+ERWEITERUNGEN.push({ id: "einlesen", name: "Grundriss einlesen", titel: "DWG, PDF oder Scan öffnen und daraus das Gebäude erzeugen", datei: "/cad/einlesen.js", groesse: [1280, 860] });
 
 
 // --- Berechnen ---
