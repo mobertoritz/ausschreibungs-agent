@@ -9,6 +9,7 @@ Alles, was der Inhaber liest (PR-Texte, Commit-Nachrichten, Oberflächen, README
 - `web-app/`: Auftragsmanager (Cloudflare Worker, Build `node bauen.mjs`). Eigene Hinweise in `web-app/CLAUDE.md`.
 - `website-bimundcad/`, `website-heizlast/`: Live-Websites. Ein Merge nach `main` lädt sie per SFTP sofort zu Strato hoch.
 - `android-app/`, `desktop-app/`: Handy-App und .exe (Builds über Actions).
+- `freecad-tga/`: TGA-CAD als Erweiterung für FreeCAD (läuft am PC). Gemeinsame Rechenteile in `web-app/public/cad/`, Aufbau in `web-app/CAD.md`.
 - `scripts/website/`, `inhalte/fachartikel/`: Bau-Skripte und Fachartikel.
 
 ## Prüfen

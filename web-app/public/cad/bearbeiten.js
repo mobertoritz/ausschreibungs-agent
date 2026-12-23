@@ -3,7 +3,7 @@
 //  Alle Funktionen ändern das übergebene Projekt direkt.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, TOLERANZ, abstand, anschluesse, flaeche, geschosseSortiert, geschoss, lot, neueId, neuesElement, passt, pfeilVorschlag, rund, strangVerlauf } from "./modell.js";
+import { MEDIEN, TOLERANZ, abstand, anschluesse, flaeche, geschosseSortiert, geschoss, insWelt, lot, neueId, neuesElement, passt, pfeilVorschlag, rund, strangVerlauf } from "./modell.js";
 import { grenzen, leseWinkel, oeffnungLage, szene, textInhalt, wandUmriss } from "./szene.js";
 
 const P = (q) => [rund(q[0]), rund(q[1]), ...(q.length > 2 ? [q[2]] : [])];
@@ -61,29 +61,50 @@ export function transformieren(p, ids, fn, opt = {}) {
   const rohre = bewegt.filter((e) => e.typ === "leitung").map((e) => ({ ...e, punkte: e.punkte.map((q) => [...q]) }));
   const haengt = (e, q) => halt.some((h) => h.g === e.geschoss && passt(h.m, e.medium) && nahe(h.p, q))
     || rohre.some((r) => r.geschoss === e.geschoss && passt(r.medium, e.medium) && r.punkte.some((_, i) => i && lot(r.punkte[i - 1], r.punkte[i], q).d <= TOLERANZ * 1.5));
+  const vorher = opt.loesen ? [] : p.elemente.filter((e) => e.typ === "leitung").map((e) => ({ e, alt: e.punkte.map((q) => [...q]) }));
   if (!opt.loesen) for (const e of p.elemente) {
     if (set.has(e.id)) continue;
     if (e.typ === "leitung") {
       const n = e.punkte.length, enden = [[0, 1, 2], [n - 1, n - 2, n - 3]].filter(([i]) => haengt(e, e.punkte[i]));
       if (enden.length === 2 && n === 2) { e.punkte = e.punkte.map((q) => P([...fn(q), ...q.slice(2)])); delete e.abschnitte; continue; }
-      for (const [i, j, k] of enden) {
-        const q = e.punkte[i], z = fn(q), nb = e.punkte[j];
-        // Nachbarpunkt quer mitnehmen, damit die Leitung gerade bleibt
-        if (n > 2 && k >= 0 && k < n && !(enden.length === 2 && n === 3)) {
-          const l = abstand(q, nb) || 1, u = [(nb[0] - q[0]) / l, (nb[1] - q[1]) / l], d = [z[0] - q[0], z[1] - q[1]], w = d[0] * u[0] + d[1] * u[1], quer = [d[0] - u[0] * w, d[1] - u[1] * w];
-          const r = e.punkte[k], v = [r[0] - nb[0], r[1] - nb[1]], vl = Math.hypot(...v) || 1, sin = Math.abs(u[0] * v[1] - u[1] * v[0]) / vl;
-          if (sin > 0.3 && Math.hypot(...quer) > 1e-6) { // entlang der nächsten Strecke schieben
-            const nq = [-u[1], u[0]], t = (quer[0] * nq[0] + quer[1] * nq[1]) / ((v[0] * nq[0] + v[1] * nq[1]) / vl);
-            e.punkte[j] = P([nb[0] + (v[0] / vl) * t, nb[1] + (v[1] / vl) * t, ...nb.slice(2)]);
-          }
-        }
-        e.punkte[i] = P([...z, ...q.slice(2)]); delete e.abschnitte;
-      }
+      for (const [i] of enden) endeSetzen(e, i, fn(e.punkte[i]), enden.length === 2 && n === 3);
     } else if (e.typ === "gegenstand" && (KATALOG[e.art] || {}).inLeitung && rohre.some((r) => r.geschoss === e.geschoss && r.punkte.some((_, i) => i && lot(r.punkte[i - 1], r.punkte[i], e.p).d <= TOLERANZ))) anwenden(e, fn, opt.dreh, false);
     else if (e.typ === "text" && set.has(e.bezug)) anwenden(e, fn, 0, false);
   }
+  abzweigeNachziehen(vorher, set);
   for (const e of bewegt) { anwenden(e, fn, opt.dreh, opt.spiegel); delete e.abschnitte; }
   return p;
+}
+// Setzt ein Leitungsende um und nimmt den Nachbarpunkt quer mit, damit die Leitung gerade bleibt
+function endeSetzen(e, i, z, nurEnde = false) {
+  const n = e.punkte.length, vor = i ? -1 : 1, j = i + vor, k = j + vor, q = e.punkte[i], nb = e.punkte[j];
+  if (n > 2 && !nurEnde) {
+    const l = abstand(q, nb) || 1, u = [(nb[0] - q[0]) / l, (nb[1] - q[1]) / l], d = [z[0] - q[0], z[1] - q[1]], w = d[0] * u[0] + d[1] * u[1], quer = [d[0] - u[0] * w, d[1] - u[1] * w];
+    const r = e.punkte[k], v = [r[0] - nb[0], r[1] - nb[1]], vl = Math.hypot(...v) || 1, sin = Math.abs(u[0] * v[1] - u[1] * v[0]) / vl;
+    if (sin > 0.3 && Math.hypot(...quer) > 1e-6) { // entlang der nächsten Strecke schieben
+      const nq = [-u[1], u[0]], t = (quer[0] * nq[0] + quer[1] * nq[1]) / ((v[0] * nq[0] + v[1] * nq[1]) / vl);
+      e.punkte[j] = P([nb[0] + (v[0] / vl) * t, nb[1] + (v[1] / vl) * t, ...nb.slice(2)]);
+    }
+  }
+  e.punkte[i] = P([...z, ...q.slice(2)]); delete e.abschnitte;
+}
+// Hat sich eine Leitung mitgezogen verformt, bleiben ihre Abzweige daran hängen (auch über mehrere Leitungen hinweg)
+function abzweigeNachziehen(vorher, fest) {
+  const anders = ({ e, alt }) => e.punkte.some((q, i) => !nahe(q, alt[i])), reihe = vorher.filter((x) => !fest.has(x.e.id) && anders(x)), fertig = new Set(reihe);
+  while (reihe.length) {
+    const h = reihe.shift(), neu = h.e.punkte;
+    for (const x of vorher) {
+      if (x === h || fertig.has(x) || fest.has(x.e.id) || x.e.geschoss !== h.e.geschoss || !passt(x.e.medium, h.e.medium)) continue;
+      for (const i of [0, x.alt.length - 1]) {
+        const q = x.alt[i], ecke = h.alt.findIndex((a) => nahe(a, q));
+        let ziel = ecke >= 0 ? neu[ecke] : null;
+        if (!ziel) for (let s = 1; s < h.alt.length && !ziel; s++) if (lot(h.alt[s - 1], h.alt[s], q).d <= TOLERANZ * 1.5) {
+          const l = lot(neu[s - 1], neu[s], q); ziel = [neu[s - 1][0] + (neu[s][0] - neu[s - 1][0]) * l.t, neu[s - 1][1] + (neu[s][1] - neu[s - 1][1]) * l.t];
+        }
+        if (ziel && !nahe(ziel, q)) { endeSetzen(x.e, i, ziel.slice(0, 2)); if (!fertig.has(x)) { fertig.add(x); reihe.push(x); } }
+      }
+    }
+  }
 }
 export const verschieben = (p, ids, dx, dy, opt) => transformieren(p, ids, (q) => [q[0] + dx, q[1] + dy], opt);
 export function drehen(p, ids, grad, um) {
@@ -159,10 +180,14 @@ export function strangText(p, e) {
 // --- Automatisch beschriften --------------------------------------------------------
 // Jede Leitung (längste gerade Strecke), jeder Strang, die noch keine Beschriftung haben. Weicht vorhandenen Texten aus.
 export function autoBeschriften(p, gid, opt = {}) {
-  const mm = p.massstab / 1000, h = opt.hoehe || 2.5, hat = new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug));
+  const nur = opt.ids ? new Set(opt.ids) : null, mm = p.massstab / 1000, h = opt.hoehe || 2.5, hat = new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug));
   const sicht = new Set(p.layer.filter((l) => l.sichtbar).map((l) => l.id)), kasten = [], neu = [];
   const box = (x, y, w, len, hh) => { const c = Math.abs(Math.cos((w * Math.PI) / 180)), s = Math.abs(Math.sin((w * Math.PI) / 180)); const bx = (len * c + hh * s) / 2, by = (len * s + hh * c) / 2; return [x - bx, y - by, x + bx, y + by]; };
   for (const t of szene(p, gid)) if (t.t) kasten.push(box(t.x, t.y, t.w, t.t.length * t.h * 0.6, t.h * 1.2));
+  for (const e of p.elemente) if (e.geschoss === gid && e.typ === "gegenstand") { // nicht über Gegenstände schreiben
+    const k = KATALOG[e.art] || {}, b = e.breite || k.breite || 0.3, t = e.tiefe || k.tiefe || 0.3, q = [[-b / 2, 0], [b / 2, 0], [b / 2, t], [-b / 2, t]].map((x) => insWelt(e, x)), x = q.map((r) => r[0]), y = q.map((r) => r[1]);
+    kasten.push([Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]);
+  }
   const strecken = p.elemente.filter((e) => e.geschoss === gid && (e.typ === "leitung" || e.typ === "wand")).flatMap((e) => (e.typ === "wand" ? [] : e.punkte.slice(1).map((q, i) => [e.punkte[i], q])));
   const stoert = (b, eigen) => kasten.filter((k) => k[0] < b[2] && k[2] > b[0] && k[1] < b[3] && k[3] > b[1]).length * 3
     + strecken.filter((s) => s !== eigen && schneidetBox(s[0], s[1], b)).length;
@@ -174,7 +199,7 @@ export function autoBeschriften(p, gid, opt = {}) {
     p.elemente.push(neuesElement("text", { geschoss: gid, bezug: e.id, vorlage, hoehe: h, p: P(best.p), drehung: best.w })); kasten.push(best.b); neu.push(p.elemente[p.elemente.length - 1].id);
   };
   for (const e of [...p.elemente]) {
-    if (e.geschoss !== gid || !sicht.has(e.layer) || hat.has(e.id) || (opt.ids && !opt.ids.has(e.id))) continue;
+    if (e.geschoss !== gid || !sicht.has(e.layer) || hat.has(e.id) || (nur && !nur.has(e.id))) continue;
     if (e.typ === "leitung") {
       const st = e.punkte.slice(1).map((b, i) => ({ a: e.punkte[i], b, l: abstand(e.punkte[i], b) })).sort((x, y) => y.l - x.l);
       if (!st.length || st[0].l < (opt.min ?? 0.6)) continue;

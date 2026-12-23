@@ -1,6 +1,8 @@
 #!/bin/bash
 # Startet FreeCAD im Container (ohne Bildschirm) mit der TGA-Erweiterung.
 #   test/freecad.sh pruefen            → Prüfungen ohne Oberfläche (test/dokument.py)
+#   test/freecad.sh zeichnen           → Werkzeuge mit Maus und Tasten bedienen (Bilder in /tmp/tga-bilder/)
+#   test/freecad.sh durchlauf          → Beispielhaus von Anlegen bis Ausgabe, leere Zustände und Fehler
 #   test/freecad.sh fenster <id> …     → Beispielhaus öffnen, Fenster <id> im Browser bedienbar machen.
 #                                        Die Adresse steht danach in /tmp/tga-adressen.txt, z. B. für Playwright:
 #                                        page.goto(adresse). Läuft, bis der Prozess beendet wird.
@@ -22,7 +24,9 @@ export FREECAD_USER_HOME="${TGA_PROFIL:-/tmp/tga-profil}"; mkdir -p "$FREECAD_US
 lauf() { xvfb-run -a -s "-screen 0 ${TGA_GROESSE:-1600x950}x24" "$fc/squashfs-root/AppRun" freecad "$@"; }
 case "$1" in
   pruefen) "$fc/squashfs-root/AppRun" freecadcmd "$hier/test/dokument.py" 2>&1 | grep -v "locale\|^for more\|UTF-8" ;;
+  zeichnen) rm -f /tmp/tga-zeichnen.txt; lauf "$hier/test/zeichnen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-zeichnen.txt ;;
+  durchlauf) rm -f /tmp/tga-durchlauf.txt; lauf "$hier/test/durchlauf.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-durchlauf.txt ;;
   fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
   skript) shift; lauf "$@" ;;
-  *) sed -n 2,8p "$0" ;;
+  *) sed -n 2,10p "$0" ;;
 esac

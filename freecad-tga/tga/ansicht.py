@@ -129,6 +129,8 @@ class ElementAnsicht:
         self.linien.touch()
 
     def doubleClicked(self, vobj):
+        from . import werkzeuge
+        werkzeuge.starten("griffe", {"id": json.loads(vobj.Object.Daten)["id"]})
         return True
 
     def onDelete(self, vobj, _):
@@ -285,6 +287,8 @@ def ansicht_wechseln(s, dreid):
     v.setCameraType("Perspective" if dreid else "Orthographic")
     v.viewIsometric() if dreid else v.viewTop()
     v.fitAll()
+    if not dreid and not any(s.planbild.get(e["id"]) for e in s.projekt["elemente"] if e["geschoss"] == s.geschoss) and not s.projekt.get("hintergrund"):
+        k = v.getCameraNode(); k.position.setValue(6 * M, 4 * M, k.position.getValue()[2]); k.height = 12 * M  # leeres Blatt in Hausgröße
     for f in list(wechsel):
         f(s)
 

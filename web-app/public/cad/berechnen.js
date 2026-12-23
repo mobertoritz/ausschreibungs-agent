@@ -116,11 +116,13 @@ function teilstrecken(x) {
   }
   return zeilen.length ? `<h3>Teilstrecken (${zeilen.length})</h3>${zeilen.join("")}` : "";
 }
-const vorgabe = (e, f) => (KATALOG[e.art] || {}).werte?.[f] ?? (Z.W.gegenstaende[e.art] || {})[f] ?? (f === "flaeche" && ["dachablauf", "hofablauf"].includes(e.art) ? 0 : null);
+const vorgabe = (e, f) => (KATALOG[e.art] || {}).werte?.[f] ?? (Z.W.gegenstaende[e.art] || {})[f] ?? ((LEER[f] || []).includes(e.art) ? 0 : null);
+// Felder ohne Vorgabewert: leer anzeigen, bis jemand etwas einträgt
+const LEER = { flaeche: ["dachablauf", "hofablauf"], leistung: ["speicher", "heizkoerper", "badheizkoerper"] };
 function gegenstaende(felder, titel = "Werte je Gegenstand", hinweis = "Leeres Feld = Vorgabewert. Eigene Werte gelten nur für diesen Gegenstand.") {
   const p = Z.cad.projekt, l = p.elemente.filter((e) => e.typ === "gegenstand" && felder.some(([f]) => (e.werte || {})[f] > 0 || vorgabe(e, f) != null));
   if (!l.length) return "";
-  return `<h3>${titel}</h3><table class="cr-tab"><tr><th>Gegenstand</th>${felder.map(([, t]) => `<th>${t}</th>`).join("")}</tr>${l.map((e) => { const r = raumBei(p, e.geschoss, e.p); return `<tr><td>${esc(e.name || (KATALOG[e.art] || {}).name || "Gegenstand")}${r ? ` <span class="meta">${esc(r.name)}</span>` : ""}</td>${felder.map(([f, t]) => `<td>${vorgabe(e, f) == null && !(e.werte || {})[f] ? "" : `<input data-wert="${esc(e.id)}|${f}" inputmode="decimal" aria-label="${esc((KATALOG[e.art] || {}).name + " " + t)}" value="${esc(f === "flaeche" ? (e.werte || {}).flaeche || "" : kz(wertVon(e, f, Z.W)))}">`}</td>`).join("")}</tr>`; }).join("")}</table><p class="meta">${hinweis}</p>`;
+  return `<h3>${titel}</h3><table class="cr-tab"><tr><th>Gegenstand</th>${felder.map(([, t]) => `<th>${t}</th>`).join("")}</tr>${l.map((e) => { const r = raumBei(p, e.geschoss, e.p); return `<tr><td>${esc(e.name || (KATALOG[e.art] || {}).name || "Gegenstand")}${r ? ` <span class="meta">${esc(r.name)}</span>` : ""}</td>${felder.map(([f, t]) => `<td>${vorgabe(e, f) == null && !(e.werte || {})[f] ? "" : `<input data-wert="${esc(e.id)}|${f}" inputmode="decimal" aria-label="${esc((KATALOG[e.art] || {}).name + " " + t)}" value="${esc(LEER[f] ? (e.werte || {})[f] || "" : kz(wertVon(e, f, Z.W)))}">`}</td>`).join("")}</tr>`; }).join("")}</table><p class="meta">${hinweis}</p>`;
 }
 const HF_WAHL = [["", "noch offen"], ["fbh", "Fußbodenheizung"], ["heizkoerper", "Heizkörper"]];
 function raumliste() {
@@ -147,7 +149,7 @@ function inhalt(x) {
     ${zp ? summe([["Zirkulationspumpe", `${kz(zp.lh, 0)} l/h, ${kz(zp.meter, 1)} m`, kz(zp.mbar, 0) + " mbar"], ["Wärmeverlust im Umlauf", kz(x.zirkulation.verlust, 0) + " W"]]) : ""}${teilstrecken(x)}${gegenstaende([["vr_k", "Kalt l/s"], ["vr_w", "Warm l/s"]])}`;
   if (Z.tab === "heizung") return `<div class="cr-gitter">${feld("Vorlauf in °C", 'data-e="vorlauf"', E.vorlauf, W.heizung.vorlauf)}${feld("Spreizung in K", 'data-e="spreizung"', E.spreizung, W.heizung.spreizung)}${wahl("Rohr", 'data-e="rohr_hz"', rohrWahl(false), E.rohr_hz || W.heizung.rohr)}</div>
     ${meldungenOben(x)}${x.pumpen.length ? summe(x.pumpen.map((q) => ["Pumpe ab " + q.ab, `${kz(q.lh, 0)} l/h, ${kz(q.meter, 1)} m`, `${kz(q.mbar, 0)} mbar, ungünstigste Heizfläche: ${q.kritisch}`])) : ""}
-    ${x.abnehmer.length ? `<h3>Abgleich</h3><table class="cr-tab"><tr><th>Heizfläche</th><th>l/h</th><th>Ventil mbar</th><th>kv m³/h</th></tr>${x.abnehmer.map((a) => `<tr><td>${esc(a.name)}</td><td>${kz(a.lh, 0)}</td><td>${kz(a.dp_ventil, 0)}</td><td>${kz(a.kv, 3)}</td></tr>`).join("")}</table>` : ""}${teilstrecken(x)}${raumliste()}`;
+    ${x.abnehmer.length ? `<h3>Abgleich</h3><table class="cr-tab"><tr><th>Heizfläche</th><th>l/h</th><th>Ventil mbar</th><th>kv m³/h</th></tr>${x.abnehmer.map((a) => `<tr><td>${esc(a.name)}</td><td>${kz(a.lh, 0)}</td><td>${kz(a.dp_ventil, 0)}</td><td>${kz(a.kv, 3)}</td></tr>`).join("")}</table>` : ""}${teilstrecken(x)}${gegenstaende([["leistung", "Leistung W"]], "Leistung je Gerät", "Speicher: Ladeleistung. Heizkörper: Leeres Feld = Heizlast des Raums, sonst gilt der eingetragene Wert.")}${raumliste()}`;
   return `<div class="cr-gitter">${feld("Vorlauf in °C", 'data-e="fbh_vorlauf"', E.fbh_vorlauf, W.fbh.vorlauf)}${wahl("Rohr", 'data-e="fbh_rohr"', rohrWahl(true), E.fbh_rohr || W.fbh.rohr)}</div>${meldungenOben(x)}
     ${x.kreise ? summe([["Heizkreise", String(x.kreise)], ["Rohr", kz(x.rohr_m, 0) + " m"], ["Wasser", kz(x.lh, 0) + " l/h"]]) : ""}${raumliste()}
     <p class="meta">Die Wärmeabgabe wird aus der Wärmeleitung im Estrich gerechnet und liegt 0 bis 10 % unter den Tabellen von Uponor und TECE.</p>`;
@@ -165,7 +167,7 @@ function binden() {
   const GRENZE = { vorlauf: [20, 90], spreizung: [1, 40], fbh_vorlauf: [20, 60], versorgungsdruck: [0.5, 16], regen_r: [50, 1500], regen_r_not: [50, 2000] };
   q("[data-e]", (i) => i.onchange = () => { const f = i.dataset.e; if (i.tagName === "SELECT") return setze(f, i.value); const v = pruefe(i, ...GRENZE[f]); if (v !== undefined) setze(f, v); });
   q("[data-wert]", (i) => i.onchange = () => {
-    const [id, f] = i.dataset.wert.split("|"), v = pruefe(i, 0, f === "flaeche" ? 100000 : f === "c" ? 1 : 50); if (v === undefined) return;
+    const [id, f] = i.dataset.wert.split("|"), v = pruefe(i, 0, LEER[f] ? 100000 : f === "c" ? 1 : 50); if (v === undefined) return;
     aendern("Wert am Gegenstand", (p) => { const e = elem(p, id), kat = (KATALOG[e.art] || {}).werte || {}; e.werte = { ...e.werte, [f]: v ?? kat[f] ?? null }; });
   });
   q("[data-raum]", (i) => i.onchange = () => {

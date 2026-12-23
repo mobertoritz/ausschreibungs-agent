@@ -5,7 +5,7 @@ import { berechne, eintragen, wertVon, raeumeZuordnen } from "../public/cad/rech
 import { WERTE_STANDARD, werteMischen } from "../public/cad/rechnen/werte.js";
 import { netz, dnBei, neuesElement } from "../public/cad/modell.js";
 import * as hf from "../src/heizlast/heizflaechen.js";
-import { musterhaus } from "./hilfe/cad-haus.mjs";
+import { musterhaus } from "./hilfe/cad-musterhaus.mjs";
 
 const el = (p, id) => p.elemente.find((e) => e.id === id);
 const an = (erg, id, nr = 0) => { const l = erg.netze.flatMap(([n, e]) => n.kanten.filter((k) => k.el === id).map((k) => e[k.id])); return l[nr]; };

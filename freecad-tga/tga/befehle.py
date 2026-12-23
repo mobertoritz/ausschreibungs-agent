@@ -6,7 +6,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6.QtWidgets import QInputDialog, QFileDialog, QMessageBox, QLineEdit
 
-from . import ansicht, bruecke, kern, start, verbindung
+from . import ansicht, bruecke, kern, start, tafel, verbindung, werkzeuge
 
 _liste = {}
 
@@ -88,22 +88,23 @@ def _hintergruende(s, art):
     return aus
 
 
-@befehl("DXF", "DXF für AutoCAD", "Alle Geschosse als DXF mit Layern, Farben und Linienstärken", "dxf")
-def _dxf(s):
-    ziel = _speicherort(s, ".dxf", "DXF")
-    if ziel:
-        with open(ziel, "w", encoding="utf-8", newline="") as f:
-            f.write(kern.ruf("ausgabe", "dxfProjekt", s.projekt, {"plaene": _hintergruende(s, "vektor")}))
-        bruecke._meldung("Gespeichert: " + ziel)
-
-
-@befehl("PDF", "PDF-Plan", "Alle Geschosse als maßstäblicher Plan mit Plankopf und Legende", "pdf")
-def _pdf(s):
-    ziel = _speicherort(s, ".pdf", "PDF")
-    if ziel:
+def _ausgeben(s, endung, art, inhalt):
+    ziel = _speicherort(s, endung, art)
+    if not ziel:
+        return
+    daten = inhalt()
+    try:
         with open(ziel, "wb") as f:
-            f.write(kern.ruf("ausgabe", "pdfProjekt", s.projekt, {"plaene": _hintergruende(s, "vektor")}))
-        bruecke._meldung("Gespeichert: " + ziel)
+            f.write(daten)
+    except OSError:
+        raise ValueError(f"„{os.path.basename(ziel)}“ konnte nicht gespeichert werden. Ist die Datei noch in einem anderen Programm offen, oder fehlt der Ordner?")
+    bruecke._meldung("Gespeichert: " + ziel)
+
+
+befehl("DXF", "DXF für AutoCAD", "Alle Geschosse als DXF mit Layern, Farben und Linienstärken", "dxf", fn=lambda s: _ausgeben(
+    s, ".dxf", "DXF", lambda: kern.ruf("ausgabe", "dxfProjekt", s.projekt, {"plaene": _hintergruende(s, "vektor")}).encode("utf-8")))
+befehl("PDF", "PDF-Plan", "Alle Geschosse als maßstäblicher Plan mit Plankopf und Legende", "pdf", fn=lambda s: _ausgeben(
+    s, ".pdf", "PDF", lambda: kern.ruf("ausgabe", "pdfProjekt", s.projekt, {"plaene": _hintergruende(s, "vektor")})))
 
 
 @befehl("Beschriften", "Automatisch beschriften", "Alle Leitungen und Stränge dieses Geschosses beschriften", "beschriften")
@@ -116,6 +117,47 @@ def _beschriften(s):
 def _massketten(s):
     n = s.kern_aendern("Maßketten", "bearbeiten", "autoMasse", s.geschoss, ["unten", "links"])
     bruecke._meldung(f"{len(n)} Maßketten gesetzt." if n else "In diesem Geschoss gibt es noch keine Wände.")
+
+
+def _ids(s):
+    ids = bruecke.auswahl(s)
+    if not ids:
+        raise ValueError("Bitte zuerst etwas im Plan anklicken. Mehrere mit gedrückter Strg-Taste.")
+    return ids
+
+
+befehl("Verschieben", "Verschieben", "Auswahl verschieben, angeschlossene Leitungen kommen mit", "verschieben", fn=lambda s: werkzeuge.starten("verschieben", {"ids": _ids(s)}))
+befehl("Kopieren", "Kopieren", "Auswahl kopieren und absetzen", "kopieren", fn=lambda s: werkzeuge.starten("verschieben", {"ids": _ids(s), "kopieren": True}))
+
+
+@befehl("Drehen", "Um 90° drehen", "Auswahl gegen den Uhrzeigersinn drehen", "drehen")
+def _drehen(s):
+    ids = _ids(s)
+    s.kern_aendern("Drehen", "bearbeiten", "drehen", ids, 90)
+
+
+@befehl("Spiegeln", "Spiegeln", "Auswahl links und rechts tauschen", "spiegeln")
+def _spiegeln(s):
+    ids = _ids(s)
+    s.kern_aendern("Spiegeln", "bearbeiten", "spiegeln", ids)
+
+
+@befehl("Griffe", "Punkte ziehen", "Punkte des gewählten Elements mit der Maus ziehen (auch per Doppelklick)", "griffe")
+def _griffe(s):
+    werkzeuge.starten("griffe", {"id": _ids(s)[0]})
+
+
+@befehl("MassWand", "Maß zur Wand", "Abstände der gewählten Gegenstände und Stränge zu den nächsten Wänden bemaßen", "masswand")
+def _mass_wand(s):
+    ids = _ids(s)
+    n = s.kern_aendern("Maß zur Wand", "bearbeiten", "masseZuWand", ids, next(e["geschoss"] for e in s.projekt["elemente"] if e["id"] == ids[0]))
+    if not n:
+        raise ValueError("Dafür bitte Gegenstände oder Steigstränge wählen, die in einem Raum mit Wänden stehen.")
+
+
+@befehl("Tafel", "Zeichentafel", "Tafel mit Leitungen, Gegenständen, Layern und Geschossen ein- oder ausblenden", "tafel", braucht=False)
+def _tafel_():
+    tafel.zeigen(not (tafel._tafel and tafel._tafel.isVisible()))
 
 
 @befehl("Verbinden", "Auftragsmanager", "Mit dem Auftragsmanager verbinden (Räume, Heizlasten, eigene Rechenwerte)", "verbinden", braucht=False)

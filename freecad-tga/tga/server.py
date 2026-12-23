@@ -46,6 +46,8 @@ class ApiFehler(Exception):
 
 class Server:
     def __init__(self, bruecke):
+        if hasattr(signal, "SIGPIPE"):  # Linux: ein geschlossenes Fenster darf FreeCAD nicht beenden
+            signal.signal(signal.SIGPIPE, signal.SIG_IGN)
         self.b = bruecke            # Objekt mit den Funktionen api_… (bruecke.py)
         self.schluessel = secrets.token_urlsafe(24)
         self.bote = _Bote()
@@ -53,8 +55,6 @@ class Server:
         self.zaehler = 0
         self.ereignisse = []       # [(nr, fenster oder "", {…})]
         self.lebt = {}             # Fenster → Zeit der letzten Nachfrage
-        if hasattr(signal, "SIGPIPE"):  # Linux, Mac: Sonst beendet ein geschlossenes oder neu geladenes Fenster ganz FreeCAD
-            signal.signal(signal.SIGPIPE, signal.SIG_IGN)
         self.http = ThreadingHTTPServer(("127.0.0.1", 0), self._behandler())
         self.http.daemon_threads = True
         self.port = self.http.server_address[1]
