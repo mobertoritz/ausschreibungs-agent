@@ -160,7 +160,8 @@ export function strangUebernehmen(p, id, ziele) {
     const da = p.elemente.find((x) => x.typ === "strang" && x.strang === e.strang && x.geschoss === z.geschoss);
     if (da) { da.pfeil = z.pfeil; continue; }
     const k = neuesElement("strang", { geschoss: z.geschoss, medium: e.medium, layer: e.layer, strang: e.strang, p: [e.p[0], e.p[1]], dn: e.dn, pfeil: z.pfeil });
-    p.elemente.push(k, strangText(p, k)); neu.push(k.id);
+    p.elemente.push(k); neu.push(k.id);
+    autoBeschriften(p, k.geschoss, { ids: [k.id] });
   }
   return neu;
 }
@@ -172,10 +173,6 @@ export function strangVorschlaege(p, e) {
   pf = e.pfeil;
   for (let k = i - 1; k >= 0; k--) { pf = pfeilVorschlag(pf, "unten"); const da = strangVerlauf(p, e.strang).find((x) => x.geschoss === l[k].id); aus.unshift({ geschoss: l[k].id, pfeil: da ? da.pfeil : pf, da: !!da }); }
   return aus;
-}
-export function strangText(p, e) {
-  const mm = p.massstab / 1000;
-  return neuesElement("text", { geschoss: e.geschoss, bezug: e.id, vorlage: "{strang}  DN {dn}", p: P([e.p[0] + 11 * mm, e.p[1] - 3.2 * mm]), hoehe: 2.5 });
 }
 
 // --- Automatisch beschriften --------------------------------------------------------

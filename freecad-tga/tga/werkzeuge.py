@@ -512,7 +512,7 @@ class Strang(Werkzeug):
             e["strang"], e["pfeil"], ziele = r
         def rein(q):
             q["elemente"].append(e)
-            q["elemente"].append(kern.ruf("bearbeiten", "strangText", q, e))
+            q["elemente"] = kern.aendern(q, "bearbeiten", "autoBeschriften", e["geschoss"], {"ids": [e["id"]]})[0]["elemente"]
             if ziele:
                 q["elemente"] = kern.aendern(q, "bearbeiten", "strangUebernehmen", e["id"], ziele)[0]["elemente"]
         self.s.aendern("Steigstrang setzen", rein)

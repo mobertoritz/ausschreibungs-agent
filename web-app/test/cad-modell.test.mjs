@@ -101,3 +101,17 @@ test("Raum zu einem Gegenstand: auch wenn er genau auf der Raumkante steht", () 
   for (const pt of [[1, 0], [1, 2], [0, 1], [3, 1], [1, 2.01], [1, 1]]) assert.equal(M.raumBei(p, g, pt)?.name, "Bad", String(pt));
   assert.equal(M.raumBei(p, g, [1, 2.2]), null);
 });
+
+test("Steigstränge dicht nebeneinander: Beschriftungen liegen nicht übereinander, auch im zweiten Geschoss", () => {
+  const p = beispielProjekt(); p.elemente = [];
+  ["sw", "twk", "tww", "hvl", "hrl"].forEach((medium, i) => {
+    const e = M.neuesElement("strang", { geschoss: "eg", medium, strang: medium.toUpperCase() + " 1", p: [4 + i * 0.12, 5], dn: 20, pfeil: "start_auf" });
+    p.elemente.push(e); B.autoBeschriften(p, "eg", { ids: [e.id] });
+    B.strangUebernehmen(p, e.id, [{ geschoss: "og", pfeil: "ende_von_unten" }]);
+  });
+  for (const g of ["eg", "og"]) {
+    const k = szene(p, g).filter((t) => t.t).map((t) => [t.x, t.y, breite(t.t, t.h / 0.72) / 2, t.h / 2]);
+    assert.equal(k.length, 5);
+    for (const a of k) for (const b of k) if (a !== b) assert.ok(Math.abs(a[0] - b[0]) >= a[2] + b[2] - 0.01 || Math.abs(a[1] - b[1]) >= a[3] + b[3] - 0.01, g);
+  }
+});

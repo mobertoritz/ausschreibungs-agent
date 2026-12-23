@@ -24,6 +24,8 @@ if (process.argv.includes("--paket")) {
   cpSync(join(web, "public/style.css"), join(ziel, "web/public/style.css")); cpSync(join(web, "src/pdf.js"), join(ziel, "web/src/pdf.js"));
   mkdirSync(join(ziel, "web/src/heizlast"), { recursive: true });
   cpSync(join(web, "src/heizlast/heizflaechen.js"), join(ziel, "web/src/heizlast/heizflaechen.js"));
-  execFileSync("zip", ["-qr", "TGA.zip", "TGA"], { cwd: join(hier, "dist") });
+  // Windows bringt kein „zip“ mit, sein „tar“ kann aber ZIP schreiben
+  const [befehl, werte] = process.platform === "win32" ? ["tar", ["-a", "-c", "-f", "TGA.zip", "TGA"]] : ["zip", ["-qr", "TGA.zip", "TGA"]];
+  execFileSync(befehl, werte, { cwd: join(hier, "dist") });
   console.log("dist/TGA.zip fertig");
 }
