@@ -1,0 +1,208 @@
+// TGA-CAD: automatisches Verlegen, Platzieren und der KI-Vorschlag (mit nachgestellten Antworten, ohne echten Aufruf)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { netz, neuesElement, pruefen, imUmriss, leitungLaenge } from "../public/cad/modell.js";
+import { verlegen, verlegenMitPlan, anwenden, regelnAus, standardRegeln, medienMitBedarf, vonHandGeaendert, istAuto, schraegen } from "../public/cad/routing.js";
+import { anfrageBauen, antwortPruefen, verlegenMitKi } from "../public/cad/routing-ki.js";
+import { platzieren, straengeSetzen, ausstattungFuer } from "../public/cad/platzieren.js";
+import { beispielProjekt } from "../public/cad/beispiel-routing.js";
+import { routingKi, ROUTING_SCHEMA } from "../src/cad/routing-ki.js";
+
+const G = { geschoss: "eg" }, LEITUNG = ["sw", "tww", "twk", "hvl", "hrl"];
+const klon = (x) => JSON.parse(JSON.stringify(x));
+const bereich = (art, x1, y1, x2, y2, medien = []) => neuesElement("bereich", { geschoss: "eg", art, medien, umriss: [[x1, y1], [x2, y1], [x2, y2], [x1, y2]] });
+const regeln = (gewerk, r) => { const s = standardRegeln(); for (const g of gewerk ? [gewerk] : Object.keys(s)) Object.assign(s[g], r); return s; };
+// Jedes Medium: genau ein zusammenhängendes Netz mit allen Anschlüssen, keine losen Enden
+function verbunden(p, medien = LEITUNG) {
+  for (const m of medien) {
+    const n = netz(p, { medien: [m] });
+    assert.equal(n.offen.length, 0, m + ": lose Enden");
+    assert.equal(n.netze.length, 1, m + ": ein Netz");
+    assert.equal(n.knoten.filter((k) => k.art === "anschluss" && !k.grad).length, 0, m + ": Anschluss ohne Leitung");
+  }
+}
+const strecken = (e) => e.punkte.slice(1).map((q, i) => [e.punkte[i], q]);
+// Liegt eine Leitung (alle 2 cm geprüft) in einer Fläche?
+const liegtIn = (l, umriss) => l.some((e) => strecken(e).some(([a, b]) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02); for (let i = 0; i <= n; i++) if (imUmriss(umriss, [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n])) return true; return false; }));
+
+test("frei: alle drei Gewerke ergeben verbundene Netze", () => {
+  const p = beispielProjekt(), e = verlegen(p, G);
+  assert.deepEqual(e.fehler, []);
+  assert.deepEqual(Object.keys(e.bilanz), LEITUNG);
+  assert.equal(p.elemente.filter((x) => x.typ === "leitung").length, 0, "verlegen ändert das Projekt nicht");
+  anwenden(p, e); verbunden(p);
+  assert.deepEqual(pruefen(p).probleme, []);
+  // Keine Leitung in den Außenwänden: alles innerhalb der Innenkanten
+  assert.ok(e.neu.every((l) => l.punkte.every((q) => q[0] > -0.01 && q[0] < 9.01 && q[1] > -0.01 && q[1] < 7.01)));
+  // Abwasser: ab dem WC mindestens die Dimension des WC, davor kleiner
+  const sw = e.neu.filter((l) => l.medium === "sw");
+  assert.ok(sw.some((l) => l.dn >= 90) && sw.some((l) => l.dn <= 50));
+  assert.ok(sw.every((l) => l.gefaelle === 1));
+  assert.ok(e.hinweise.some((h) => /Badewanne \(Bad\).*mehr als 4 m/.test(h.text)));
+});
+
+test("Bereiche: Leitungen bleiben im Bereich, nur der Stich zum Anschluss liegt außerhalb", () => {
+  const p = beispielProjekt(), B = [bereich("trasse", 0, 6, 8.9, 7), bereich("trasse", 3.12, 4.12, 5.6, 7), bereich("trasse", 0, 4.12, 1.2, 7), bereich("trasse", 4.8, 4.12, 9, 5.3)];
+  p.elemente.push(...B);
+  const e = verlegen(p, { ...G, modus: "bereiche" });
+  assert.deepEqual(e.fehler, []);
+  const alle = p.elemente.filter((x) => x.typ === "gegenstand" || x.typ === "strang");
+  for (const l of e.neu) for (const [a, b] of strecken(l)) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; assert.ok(B.some((x) => imUmriss(x.umriss, m)) || alle.some((x) => Math.hypot(x.p[0] - m[0], x.p[1] - m[1]) < 1.7), "außerhalb: " + m); }
+  anwenden(p, e); verbunden(p);
+  // ohne Bereich eine klare Ansage statt Leitungen
+  const ohne = verlegen(beispielProjekt(), { ...G, modus: "bereiche" });
+  assert.equal(ohne.neu.length, 0); assert.match(ohne.fehler[0].text, /noch kein Bereich/);
+});
+
+test("kein Weg gefunden: Gegenstand, Grund und Abhilfe stehen in der Meldung", () => {
+  const p = beispielProjekt(); p.elemente.push(bereich("sperre", 5.4, 5.2, 8.8, 7.0));
+  const e = verlegen(p, { ...G, medien: ["sw"] });
+  assert.ok(e.fehler.length >= 1); assert.match(e.fehler[0].text, /Für Küchenspüle \(Küche\) und Geschirrspüler \(Küche\) wurde kein Weg gefunden.*Sperrfläche/); assert.equal(e.fehler.length, 1); assert.equal(e.fehler[0].els.length, 2); assert.equal(e.fehler[0].el, "g_spuele");
+  assert.ok(e.bilanz.sw.angeschlossen >= 5, "der Rest wird trotzdem verlegt");
+  // Sperre nur für Heizung stört das Abwasser nicht
+  const q = beispielProjekt(); q.elemente.push(bereich("sperre", 5.4, 5.2, 8.8, 7.0, ["hvl", "hrl"]));
+  assert.deepEqual(verlegen(q, { ...G, medien: ["sw"] }).fehler, []);
+  // Bereich reicht nicht
+  const r = beispielProjekt(); r.elemente.push(bereich("trasse", 3.12, 4.12, 4.7, 7));
+  assert.match(verlegen(r, { ...G, modus: "bereiche", medien: ["sw"] }).fehler[0].text, /Bereiche reichen nicht/);
+  // Ziel draußen: Außenwand tabu, nach Umschalten geht es
+  const s = beispielProjekt(); s.elemente = s.elemente.filter((x) => x.id !== "s_sw"); s.elemente.push(neuesElement("gegenstand", { geschoss: "eg", art: "kanal", p: [10.5, 5] }));
+  assert.match(verlegen(s, { ...G, medien: ["sw"] }).fehler[0].text, /Außenwand/);
+  assert.deepEqual(verlegen(s, { ...G, medien: ["sw"], regeln: regeln("abwasser", { aussenwand: true }) }).fehler, []);
+  // Kein Ziel auf dem Geschoss
+  const t = beispielProjekt(); t.elemente = t.elemente.filter((x) => x.typ !== "strang");
+  assert.match(verlegen(t, { ...G, medien: ["tww"] }).fehler[0].text, /fehlt ein Strang, Speicher/);
+});
+
+test("geänderte Regeln wirken sichtbar", () => {
+  const p = beispielProjekt(), a = verlegen(p, { ...G, medien: ["sw"] }), sig = (e) => e.neu.map((l) => JSON.stringify(l.punkte)).join();
+  const schraeg = (e) => e.neu.flatMap(strecken).filter(([u, v]) => Math.abs(u[0] - v[0]) > 0.001 && Math.abs(u[1] - v[1]) > 0.001).length;
+  assert.ok(schraeg(a) > 3);
+  assert.equal(schraeg(verlegen(p, { ...G, medien: ["sw"], regeln: regeln("abwasser", { winkel: 90 }) })), 0);
+  const laenge = (e) => e.neu.reduce((s, l) => s + leitungLaenge(l), 0);
+  const kurz = verlegen(p, { ...G, medien: ["twk"], regeln: regeln("trinkwasser", { wandnah: 0, bogen: 0, durchbruch: 0 }) }), wand = verlegen(p, { ...G, medien: ["twk"], regeln: regeln("trinkwasser", { wandnah: 3, durchbruch: 10 }) });
+  assert.ok(laenge(kurz) < laenge(wand), "kurzer Weg ist kürzer als der Weg an der Wand"); assert.notEqual(sig(kurz), sig(wand));
+  // Einzelleitungen: keine Abzweige, jede beginnt am Strang
+  const einzel = verlegen(p, { ...G, medien: ["tww"], regeln: regeln("trinkwasser", { verlegeart: "einzel" }) });
+  assert.deepEqual(einzel.fehler, []); assert.equal(einzel.neu.length, 3); assert.ok(einzel.neu.every((l) => Math.hypot(l.punkte[0][0] - 4.36, l.punkte[0][1] - 4.32) < 0.005));
+  const q = klon(p); anwenden(q, einzel); assert.equal(netz(q, { medien: ["tww"] }).knoten.filter((k) => k.grad > 1 && k.art !== "strang").length, 0);
+  // Reihe: jeder Anschluss höchstens zwei Leitungen, kein T-Stück
+  const reihe = verlegen(p, { ...G, medien: ["tww"], regeln: regeln("trinkwasser", { verlegeart: "reihe" }) }), r = klon(p); anwenden(r, reihe); verbunden(r, ["tww"]);
+  assert.equal(netz(r, { medien: ["tww"] }).knoten.filter((k) => k.grad > 2).length, 0);
+  // Raum meiden: der Weg zum Heizkörper neben der Trennwand wechselt die Seite
+  const s = beispielProjekt(), wohnen = s.elemente.find((e) => e.typ === "raum" && e.name === "Wohnen").umriss, R = { durchbruch: 0.5, bogen: 0 };
+  s.elemente = s.elemente.filter((e) => e.typ !== "gegenstand"); s.elemente.push(neuesElement("gegenstand", { geschoss: "eg", art: "heizkoerper", p: [4.2, 0], drehung: 0 }));
+  const drin = (r) => verlegen(s, { ...G, medien: ["hvl"], regeln: regeln("heizung", r) }).neu.flatMap(strecken).filter(([a, b]) => imUmriss(wohnen, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])).reduce((l, [a, b]) => l + Math.hypot(a[0] - b[0], a[1] - b[1]), 0);
+  assert.ok(drin(R) > 2); assert.ok(drin({ ...R, meiden: "Wohnen" }) < 0.3);
+  // Unsinn in gespeicherten Regeln fällt auf die Vorgabe zurück
+  const x = regelnAus({ abwasser: { bogen: "viel", winkel: 33, abstand: 99, tueren: "nie" }, quatsch: 1 }).abwasser;
+  assert.equal(x.bogen, 1); assert.equal(x.winkel, 45); assert.equal(x.abstand, 0.5); assert.equal(x.tueren, "nie");
+});
+
+test("neu verlegen ersetzt automatische Leitungen, von Hand geänderte bleiben", () => {
+  const p = beispielProjekt(); anwenden(p, verlegen(p, G));
+  const n = p.elemente.length, zwei = verlegen(p, G); assert.equal(zwei.entfernt.length, p.elemente.filter(istAuto).length); anwenden(p, zwei); assert.equal(p.elemente.length, n); verbunden(p);
+  // von Hand verschoben: ein Stück der Warmwasserleitung bekommt einen Knick
+  const l = p.elemente.find((e) => e.medium === "tww" && e.typ === "leitung" && e.punkte.length > 2), a = l.punkte[0], b = l.punkte[1];
+  l.punkte.splice(1, 0, [(a[0] + b[0]) / 2 + 0.05, (a[1] + b[1]) / 2 + 0.05]); assert.ok(vonHandGeaendert(l));
+  const vorher = JSON.stringify(l.punkte), drei = verlegen(p, G); assert.ok(!drei.entfernt.includes(l.id)); assert.ok(drei.hinweise.some((h) => /von Hand geänderte/.test(h.text)));
+  anwenden(p, drei); assert.equal(JSON.stringify(p.elemente.find((e) => e.id === l.id).punkte), vorher); verbunden(p);
+  assert.ok(verlegen(p, { ...G, alles: true }).entfernt.includes(l.id));
+  // alles schon verbunden und nur für gewählte Gegenstände: nichts doppelt
+  assert.equal(verlegen(p, { ...G, nur: ["g_waschtisch"] }).neu.length, 0);
+});
+
+test("gewählte Gegenstände: neuer Anschluss an das vorhandene Netz", () => {
+  const p = beispielProjekt(); anwenden(p, verlegen(p, G));
+  p.elemente.push(neuesElement("gegenstand", { id: "neu", geschoss: "eg", art: "waschmaschine", p: [1.2, 7], drehung: 180 }));
+  const e = verlegen(p, { ...G, nur: ["neu"] }); assert.deepEqual(e.fehler, []); assert.equal(e.entfernt.length, 0); assert.deepEqual(Object.keys(e.bilanz).sort(), ["hrl", "hvl", "sw", "twk", "tww"].filter((m) => e.bilanz[m]).sort());
+  anwenden(p, e); verbunden(p);
+});
+
+test("45°-Abzweige: gemeinsame Ecken und kurze Stücke bleiben verbunden", () => {
+  const frei = () => true, auf = (z, q) => z.some((a, i) => i && (() => { const b = z[i - 1], l = Math.hypot(a[0] - b[0], a[1] - b[1]), t = ((q[0] - b[0]) * (a[0] - b[0]) + (q[1] - b[1]) * (a[1] - b[1])) / (l * l); return t > -1e-6 && t < 1 + 1e-6 && Math.abs((q[0] - b[0]) * (a[1] - b[1]) - (q[1] - b[1]) * (a[0] - b[0])) / l < 1e-6; })());
+  const f = [[[0, 0], [2, 0], [2, 3]], [[4, 0], [2, 0]], [[2, -1], [2, 0]], [[3, 1], [2, 1]], [[2.05, 2], [2, 2]], [[5, 1], [5, 1.4], [3, 1.4], [3, 1]]];
+  const r = schraegen(f, 0.15, [], frei);
+  for (let i = 1; i < r.length; i++) assert.ok(r.some((z, j) => j !== i && auf(z, r[i][r[i].length - 1])), "Zug " + i + " hängt in der Luft");
+  assert.deepEqual(r[0].slice(0, 3), [[0, 0], [1.85, 0], [2, 0.15]]);
+});
+
+test("Zufallsprobe: gedrehte Gebäude, zufällige Regeln, alles Gemeldete stimmt mit dem Netz überein", () => {
+  let z = 7; const r = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 12; i++) {
+    const p = beispielProjekt(), w = r() * Math.PI, d = (q) => [q[0] * Math.cos(w) - q[1] * Math.sin(w), q[0] * Math.sin(w) + q[1] * Math.cos(w)];
+    for (const e of p.elemente) { if (e.typ === "gegenstand") { if (r() < 0.3) e.p = [e.p[0] + (r() - 0.5) * 0.06, e.p[1] + (r() - 0.5) * 0.06]; } for (const k of ["a", "b", "p"]) if (e[k]) e[k] = d(e[k]); if (e.umriss) e.umriss = e.umriss.map(d); if (e.drehung != null) e.drehung += (w * 180) / Math.PI; }
+    const R = standardRegeln(); for (const g of Object.values(R)) { g.wandnah = [0, 1, 3][(r() * 3) | 0]; g.winkel = r() < 0.6 ? 45 : 90; g.schraege = 0.05 + r() * 0.4; g.bogen = r() * 2; g.wandabstand = r() * 0.2; g.verlegeart = r() < 0.8 ? "baum" : "reihe"; }
+    const e = verlegen(p, { ...G, regeln: R }); assert.deepEqual(e.fehler, [], "Lauf " + i); anwenden(p, e); verbunden(p);
+  }
+});
+
+test("Platzieren: Ausstattung nach Raumname, ohne Überdeckung, Heizkörper unter dem Fenster", () => {
+  const p = beispielProjekt(); p.elemente = p.elemente.filter((e) => e.typ !== "gegenstand");
+  const e = platzieren(p, G), in_ = (name) => e.neu.filter((g) => imUmriss(p.elemente.find((x) => x.typ === "raum" && x.name === name).umriss, [g.p[0] - 0.05 * Math.sin((g.drehung * Math.PI) / 180), g.p[1] + 0.05 * Math.cos((g.drehung * Math.PI) / 180)])).map((g) => g.art).sort();
+  assert.deepEqual(in_("Bad"), ["badheizkoerper", "wanne", "waschtisch", "wc"]); assert.deepEqual(in_("WC"), ["handwaschbecken", "wc"]);
+  assert.deepEqual(in_("Küche"), ["geschirrspueler", "heizkoerper", "spuele"]); assert.deepEqual(in_("Wohnen"), ["heizkoerper"]); assert.deepEqual(in_("Flur"), []);
+  const hk = e.neu.find((g) => g.art === "heizkoerper" && g.p[1] < 0.1 && g.p[0] > 5); assert.ok(Math.abs(hk.p[0] - 6.82) < 0.06, "Mitte Fenster");
+  p.elemente.push(...e.neu); assert.equal(platzieren(p, G).neu.length, 0, "zweites Mal setzt nichts doppelt");
+  const v = verlegen(p, G); assert.deepEqual(v.fehler, []); anwenden(p, v); verbunden(p);
+  // Fußbodenheizung: kein Heizkörper. Winziger Raum: Meldung statt Unsinn
+  const q = beispielProjekt(); q.elemente = q.elemente.filter((x) => x.typ !== "gegenstand"); const w = q.elemente.find((x) => x.name === "Wohnen"); w.heizflaeche = { art: "fbh" }; assert.equal(platzieren(q, { ...G, raeume: [w.id] }).neu.length, 0);
+  const k = q.elemente.find((x) => x.name === "WC"); k.umriss = [[3.12, 4.12], [3.9, 4.12], [3.9, 4.8], [3.12, 4.8]]; assert.match(platzieren(q, { ...G, raeume: [k.id] }).hinweise[0], /WC: kein freier Platz/);
+  assert.equal(ausstattungFuer({ name: "Gäste-WC" }).id, "wc"); assert.equal(ausstattungFuer({ name: "Raum 3", nutzung: "bad" }).id, "bad"); assert.equal(ausstattungFuer({ name: "Abstellraum" }), null);
+});
+
+test("Stränge: im Schacht aufreihen und aus dem Nachbargeschoss übernehmen", () => {
+  const p = beispielProjekt(); p.elemente = p.elemente.filter((e) => e.typ !== "strang");
+  const e = straengeSetzen(p, { ...G, medien: LEITUNG }); assert.equal(e.neu.length, 5); const s = p.elemente.find((x) => x.id === "schacht"); assert.ok(e.neu.every((x) => imUmriss(s.umriss, x.p)));
+  p.elemente.push(...e.neu); p.geschosse.push({ id: "og", name: "OG", kurz: "OG", z: 2.75, hoehe: 2.75 });
+  const o = straengeSetzen(p, { geschoss: "og", medien: ["sw", "twk"] }); assert.deepEqual(o.neu.map((x) => x.strang), ["SW 1", "TWK 1"]); assert.deepEqual(o.neu[0].p, e.neu[0].p); assert.equal(o.neu[0].pfeil, "durch_lueftung");
+  p.elemente = p.elemente.filter((x) => x.typ === "raum"); assert.match(straengeSetzen(p, { ...G, medien: ["sw"] }).hinweise[0], /fehlt ein Steigstrang/);
+});
+
+// --- KI: Antworten sind nachgestellt, der echte Aufruf ist damit NICHT geprüft --------------------------
+const punkte = (l) => l.map(([x, y]) => ({ x, y }));
+test("KI: guter Vorschlag lenkt den Weg, das Ergebnis bleibt verbunden", async () => {
+  const p = beispielProjekt(); let text;
+  const gut = { medien: [{ medium: "hvl", verlegeart: "wie_regel", reihenfolge: [], wege: [punkte([[426, 432], [426, 350], [20, 350], [20, 416]])], grund: "Mittig durch den Flur." }], hinweise: ["Heizkörper in der Küche prüfen."] };
+  const e = await verlegenMitKi(p, { ...G, hinweis: "Heizung mittig im Flur" }, async (t) => { text = t; return { antwort: gut, kosten: 0.02 }; });
+  assert.match(text, /WUNSCH DES PLANERS\nHeizung mittig im Flur/); assert.ok(text.length < 4000, "kurz: " + text.length); assert.ok(!/Beispiel Leitungen|Bauherr/.test(text), "kein Projektname");
+  assert.deepEqual(e.ki.benutzt, ["hvl"]); assert.equal(e.ki.gruende.hvl, "Mittig durch den Flur."); assert.equal(e.ki.kosten, 0.02); assert.deepEqual(e.fehler, []);
+  assert.ok(e.neu.filter((l) => l.medium === "hvl").flatMap((l) => l.punkte).some((q) => q[1] > 3.4 && q[1] < 3.6), "läuft in der Flurmitte");
+  anwenden(p, e); verbunden(p);
+  // Reihe mit Reihenfolge
+  const q = beispielProjekt(), a = anfrageBauen(q, G), k = (id) => [...a.ids].find((x) => x[1] === id)[0];
+  const r = await verlegenMitKi(q, G, async () => ({ antwort: { medien: [{ medium: "twk", verlegeart: "reihe", reihenfolge: [k("g_wc2"), k("g_handwaschbecken")], wege: [], grund: "" }], hinweise: [] } }));
+  assert.deepEqual(r.ki.benutzt, ["twk"]); anwenden(q, r); verbunden(q, ["twk"]);
+});
+
+test("KI: kaputte, unsinnige und fehlende Antworten fallen auf die festen Regeln zurück", async () => {
+  const K = { ...G, medien: ["sw", "tww"] }, p = beispielProjekt(), basis = verlegen(p, K), sig = (e) => e.neu.map((l) => l.medium + JSON.stringify(l.punkte)).join();
+  for (const antwort of [null, "Text", {}, { medien: "nein" }, { medien: [null, 5, { medium: "gas", wege: [] }], hinweise: 3 }, { medien: [{ medium: "sw", verlegeart: "quer", reihenfolge: ["G99"], wege: [punkte([[1e9, 0], [5, NaN]]), "x", [{ x: 1 }]] }], hinweise: [] }, { medien: [], hinweise: [] }]) {
+    const e = await verlegenMitKi(p, K, async () => ({ antwort })); assert.equal(sig(e), sig(basis), JSON.stringify(antwort)); assert.deepEqual(e.ki.benutzt, []);
+  }
+  const f = await verlegenMitKi(p, K, async () => { throw new Error("Noch kein Claude-Schlüssel hinterlegt."); }); assert.equal(sig(f), sig(basis)); assert.match(f.ki.fehler, /Schlüssel/);
+  assert.ok(!(await verlegenMitKi(p, K, async () => ({ antwort: { medien: [], hinweise: [] } }))).ki.fehler, "„Vorschlag ist gut“ ist kein Fehler");
+  // Zickzack quer durchs Haus: wird für dieses Medium verworfen
+  const wirr = { medien: [{ medium: "tww", verlegeart: "wie_regel", reihenfolge: [], wege: [punkte([[436, 432], [436, 20], [20, 20], [20, 260], [430, 260], [430, 20], [880, 20], [880, 690], [20, 690], [20, 558]])], grund: "?" }], hinweise: [] };
+  const w = await verlegenMitKi(p, K, async () => ({ antwort: wirr })); assert.deepEqual(w.fehler, []); const n = (e) => e.bilanz.tww.laenge; assert.ok(n(w) <= 2 * n(basis) + 0.5); const q = klon(p); anwenden(q, w); verbunden(q, K.medien);
+  // Verbotene Fläche bleibt verboten, auch wenn die KI hindurch will
+  const s = beispielProjekt(), zu = bereich("sperre", 1, 2.9, 3.8, 3.9); s.elemente.push(zu);
+  const v = await verlegenMitKi(s, { ...G, medien: ["hvl"] }, async () => ({ antwort: { medien: [{ medium: "hvl", verlegeart: "wie_regel", reihenfolge: [], wege: [punkte([[426, 432], [426, 350], [20, 350]])], grund: "" }], hinweise: [] } })); assert.deepEqual(v.fehler, []); assert.ok(!liegtIn(v.neu, zu.umriss));
+  // Nichts zu verlegen: kein Aufruf, keine Kosten
+  let gefragt = 0; const leer = beispielProjekt(); leer.elemente = leer.elemente.filter((x) => x.typ !== "gegenstand"); await verlegenMitKi(leer, K, async () => { gefragt++; }); assert.equal(gefragt, 0);
+});
+
+test("KI-Server: Anfrage, Kosten und Fehlermeldungen", async () => {
+  let an; const c = (antwort) => ({ beta: { messages: { stream: (x) => { an = x; return { finalMessage: async () => { if (antwort instanceof Error) throw antwort; return antwort; } }; } } } });
+  const ok = { stop_reason: "end_turn", model: "claude-opus-5-6", usage: { input_tokens: 2000, output_tokens: 1000 }, content: [{ type: "thinking", thinking: "" }, { type: "text", text: '{"medien":[],"hinweise":[]}' }] };
+  const r = await routingKi({}, { text: "RÄUME" }, c(ok)); assert.deepEqual(r.antwort, { medien: [], hinweise: [] }); assert.ok(Math.abs(r.kosten - 0.028) < 1e-9);
+  assert.equal(an.output_config.format.schema, ROUTING_SCHEMA); assert.equal(an.messages[0].content, "RÄUME");
+  await assert.rejects(routingKi({}, { text: "x" }), /Noch kein Claude-Schlüssel/); await assert.rejects(routingKi({}, {}, c(ok)), /kein Grundriss/);
+  for (const s of ["refusal", "max_tokens", "schema_enforcement_failed"]) await assert.rejects(routingKi({}, { text: "x" }, c({ ...ok, stop_reason: s })), (e) => e.status === 502 && /KI-Vorschlag|Vorschlag/.test(e.message));
+  await assert.rejects(routingKi({}, { text: "x" }, c({ ...ok, content: [{ type: "text", text: "{kaputt" }] })), /nicht lesbar/); await assert.rejects(routingKi({}, { text: "x" }, c(new Error("weg"))), /keinen Vorschlag machen: weg/);
+  assert.deepEqual(antwortPruefen(undefined, { medien: [], ids: new Map(), rahmen: [0, 0, 1, 1] }).plan, {});
+});
+
+test("Rechenzeit: ein Geschoss mit allen Medien bleibt flüssig", () => {
+  const t = performance.now(), p = beispielProjekt(); assert.deepEqual(medienMitBedarf(p, "eg"), LEITUNG); verlegen(p, G); assert.ok(performance.now() - t < 5000);
+});

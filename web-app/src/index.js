@@ -16,6 +16,7 @@ import { VORGANG_SCHEMA, vorgaengeApi } from "./vorgaenge.js";
 import { AGENT_SCHEMA, AGENT_SPALTEN, agentApi, agentSchritt, planEingegangen } from "./agent.js";
 import { DRIVE_SCHEMA, scriptAngemeldet, driveScriptApi, driveAppApi } from "./drive.js";
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
+import { routingKi } from "./cad/routing-ki.js";
 import { fehlerStatus } from "./fehler.js";
 import { ABLAUF_SPALTEN, ablaufApi, ablaufCron, ablaufMorgen } from "./ablauf.js";
 import { KUNDENLINK_SCHEMA, kundenApi, kundenSeite, linkFuer, einstellungen as kundenlinkEinst, appUrlMerken } from "./kundenlink.js";
@@ -219,6 +220,8 @@ async function api(request, env, url) {
     const d = await driveAppApi(env, pfad, m);
     if (d) return json(d);
   }
+
+  if (pfad === "/cad/routing-ki" && m === "POST") return json(await routingKi(env, body || {})); // KI-Vorschlag für Leitungswege
 
   if (pfad.startsWith("/heizlast")) {
     const h = await heizlastApi(env, pfad, m, body || {});
