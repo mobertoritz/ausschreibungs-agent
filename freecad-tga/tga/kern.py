@@ -49,7 +49,7 @@ def _aufruf(name, *texte):
 
 
 def _t(x):
-    return json.dumps(x, ensure_ascii=False)
+    return json.dumps(x)  # nur ASCII: PySide wandelt Zeichen wie Σ sonst nicht nach Qt um
 
 
 def ruf(modul, name, *argumente):
@@ -72,6 +72,10 @@ def plan(projekt):
 
 def anschluesse(projekt, geschoss):
     return _aufruf("anschluesse", _t(projekt), geschoss)
+
+
+def senkrechte(projekt):
+    return _aufruf("senkrechte", _t(projekt))
 
 
 def erweiterungen():

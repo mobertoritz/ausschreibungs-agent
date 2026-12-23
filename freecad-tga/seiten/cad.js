@@ -45,7 +45,11 @@ const cad = {
         for (let versuch = 0; ; versuch++) {
           if (nachholen) { q = klon(stand.projekt); wert = fn(q); }
           try { const a = await ruf("/tga/aendern", { titel, projekt: q, nr: stand.nr, doc: stand.doc }); stand = { ...stand, ...a }; break; }
-          catch (e) { if (e.status !== 409 || versuch > 2) throw e; stand = { ...stand, ...(await ruf("/tga/stand")) }; nachholen = true; }
+          catch (e) { if (e.status !== 409 || versuch > 2) throw e;
+            const frisch = await ruf("/tga/stand");
+            if (frisch.doc !== stand.doc) throw new Error("In FreeCAD ist inzwischen ein anderes Projekt offen. Die Änderung wurde nicht übernommen.");
+            stand = { ...stand, ...frisch }; nachholen = true;
+          }
         }
         return wert;
       } catch (e) { nachholen = true; await ruf("/tga/stand").then((x) => { stand = { ...stand, ...x }; }, () => {}); throw e; }
