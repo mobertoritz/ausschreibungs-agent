@@ -40,7 +40,7 @@ export async function oeffnen(cad) {
   });
   // In FreeCAD gezeichnet, gewählt oder Geschoss gewechselt: neu anzeigen, aber nicht mitten in einer Eingabe
   for (const was of ["projekt", "auswahl", "geschoss"]) cad.bei(was, () => {
-    if (was === "geschoss") { Z.erg = Z.ergPlatz = Z.raeume = null; }
+    if (was === "geschoss") { Z.erg = Z.ergPlatz = Z.raeume = null; Z.stand = ""; } // immer neu zeichnen: „auswahl“ kam schon mit dem neuen Geschoss
     // Wurde das Verlegen in FreeCAD rückgängig gemacht, passt das alte Ergebnis nicht mehr
     if (was === "projekt" && !Z.laeuft && Z.erg && Z.erg.neu.length && !Z.cad.projekt.elemente.some((e) => e.id === Z.erg.neu[0].id)) { Z.erg = null; Z.stand = ""; }
     if (!Z.laeuft && stand() !== Z.stand) zeichnen();
