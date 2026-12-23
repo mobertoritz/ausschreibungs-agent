@@ -80,6 +80,29 @@ abschnitteSetzen(projekt, n, { t0: { dn: 20, durchfluss: 0.42, geschwindigkeit: 
 
 Damit steht das Ergebnis je Teilstrecke in `leitung.abschnitte = [{ von, bis, dn, … }]` (Meter ab Leitungsanfang) bzw. am Strang in `dnBerechnet`/`berechnet`. `dnBei(leitung, s)` liefert die gültige Dimension, `dnFest` hat Vorrang. Wird die Leitung danach geändert, verwirft die Zeichenfläche die alten Abschnitte.
 
+## Grundriss einlesen
+
+Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenstern, Türen und Räumen. Bedienung in `public/cad/einlesen.js`, gerechnet wird in `public/cad/einlesen/`:
+
+| Datei | Aufgabe |
+|---|---|
+| `ablauf.js` | der Weg als Ganzes: `planOeffnen` → `erkennen` → `pruefliste` → `fuerZeichenflaeche`/`hintergrund` |
+| `pdf.js`, `scan.js`, `plan.js` | Linien und Texte aus PDF und Bild holen, Maßstab finden und an Maßzahlen prüfen |
+| `erkennen.js` | Wände (parallele Linien), Öffnungen, Räume. Feste Regeln, keine KI |
+| `ki.js`, `../../src/cad-ki.js` | nur auf Knopfdruck: Claude liest Texte und Öffnungen aus einem Scan. Der Server prüft die Antwort streng |
+| `heizlast.js` | macht aus den Geschossen die Eingabe für den Reiter Heizlast. Der Rechenkern bleibt unverändert |
+| `ifc.js`, `../dwg.js` | als IFC, DWG oder DXF speichern |
+
+- Was unsicher ist, trägt `unsicher: "Grund"` und steht im Fenster unter „Bitte prüfen“.
+- Mehrere Zeichnungen auf einem Blatt: „Ausschnitt“ nimmt nur den aufgezogenen Rahmen (`ausschnitt` in `plan.js`), „Ganzes Blatt“ geht zurück. Quer liegende Scans dreht „Bild um 90° drehen“.
+- Scans werden mit mehreren Strichbreiten gelesen, `guete` wählt das beste Ergebnis. Gelesen wird möglichst in der Auflösung des Scans (`scanDpi`).
+- Verweist eine DWG auf eine andere Datei, die fehlt, steht deren Name in `plan.fehlt` und im Fenster.
+- Raumname, Fläche und Höhe kommen nicht in den Hintergrund, FreeCAD schreibt sie am erkannten Raum.
+- Ein weiteres Geschoss wird von selbst über das vorhandene geschoben (`ausrichtung`).
+- `node cad-bausteine.mjs [ordner]` legt acad-ts (MIT) und pdf.js (Apache-2.0) samt Lizenzen ab. Das Fenster lädt sie von `/cad-bausteine/`.
+- `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/einlesen-haus.mjs`.
+- Grenzen: Alte, möblierte Scans werden nur teilweise erkannt. Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.
+
 ## Erweiterungen (eigenes Fenster in FreeCAD)
 
 Eintragen in `public/cad/erweiterungen.js` unter der eigenen Überschrift, mehr ist nicht nötig. FreeCAD macht daraus einen Knopf und öffnet das Fenster als Seite.
@@ -107,27 +130,3 @@ Symbol: `freecad-tga/bilder/x_<id>.svg` (sonst ein allgemeines). Das Modul expor
 | `cad.speichern()` | FreeCAD-Datei speichern |
 
 Ausgeliefert werden `/cad/`, `/style.css`, `/heizlast-kern/heizflaechen.js`, `/cad-kern/pdf.js`, `/cad-bausteine/`. Nichts aus dem Internet laden.
-
-
-## Grundriss einlesen
-
-Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenstern, Türen und Räumen. Bedienung in `public/cad/einlesen.js`, gerechnet wird in `public/cad/einlesen/`:
-
-| Datei | Aufgabe |
-|---|---|
-| `ablauf.js` | der Weg als Ganzes: `planOeffnen` → `erkennen` → `pruefliste` → `fuerZeichenflaeche`/`hintergrund` |
-| `pdf.js`, `scan.js`, `plan.js` | Linien und Texte aus PDF und Bild holen, Maßstab finden und an Maßzahlen prüfen |
-| `erkennen.js` | Wände (parallele Linien), Öffnungen, Räume. Feste Regeln, keine KI |
-| `ki.js`, `../../src/cad-ki.js` | nur auf Knopfdruck: Claude liest Texte und Öffnungen aus einem Scan. Der Server prüft die Antwort streng |
-| `heizlast.js` | macht aus den Geschossen die Eingabe für den Reiter Heizlast. Der Rechenkern bleibt unverändert |
-| `ifc.js`, `../dwg.js` | als IFC, DWG oder DXF speichern |
-
-- Was unsicher ist, trägt `unsicher: "Grund"` und steht im Fenster unter „Bitte prüfen“.
-- Mehrere Zeichnungen auf einem Blatt: „Ausschnitt“ nimmt nur den aufgezogenen Rahmen (`ausschnitt` in `plan.js`), „Ganzes Blatt“ geht zurück. Quer liegende Scans dreht „Bild um 90° drehen“.
-- Scans werden mit mehreren Strichbreiten gelesen, `guete` wählt das beste Ergebnis. Gelesen wird möglichst in der Auflösung des Scans (`scanDpi`).
-- Verweist eine DWG auf eine andere Datei, die fehlt, steht deren Name in `plan.fehlt` und im Fenster.
-- Raumname, Fläche und Höhe kommen nicht in den Hintergrund, FreeCAD schreibt sie am erkannten Raum.
-- Ein weiteres Geschoss wird von selbst über das vorhandene geschoben (`ausrichtung`).
-- `node cad-bausteine.mjs [ordner]` legt acad-ts (MIT) und pdf.js (Apache-2.0) samt Lizenzen ab. Das Fenster lädt sie von `/cad-bausteine/`.
-- `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/einlesen-haus.mjs`.
-- Grenzen: Alte, möblierte Scans werden nur teilweise erkannt. Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.
