@@ -1,0 +1,238 @@
+// =====================================================================
+//  TGA-CAD – Fenster „Berechnen“
+//  Rechnet das gezeichnete Netz live, zeigt Dimensionen mit Rechenweg und
+//  trägt sie auf Knopfdruck in die Zeichnung ein. Gerechnet wird in
+//  ./rechnen/, hier steht nur die Oberfläche.
+//  Aufruf aus der Werkzeugleiste: oeffnen(cad), cad siehe CAD.md. Nur für den PC.
+//  Mit cad.seite (FreeCAD) füllt es das Fenster, sonst liegt es rechts neben der Zeichnung.
+// =====================================================================
+import { KATALOG } from "./katalog.js";
+import { raumBei, geschoss, flaeche } from "./modell.js";
+import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, raeumeZuordnen } from "./rechnen/netz-cad.js";
+import { WERTE_STANDARD, QUELLEN, HERKUNFT, werteMischen, werteFehler, istGeprueft } from "./rechnen/werte.js";
+import { komma as kz, zahl } from "./rechnen/netz.js";
+
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const GEWERK = { abwasser: "Abwasser", trinkwasser: "Trinkwasser", heizung: "Heizung", fbh: "Fußboden" };
+const NUTZUNG = { wohnen: "Wohnhaus", buero: "Büro", hotel: "Hotel", schule: "Schule", krankenhaus: "Krankenhaus", oeffentlich: "Öffentlich, häufige Nutzung" };
+const BELAG = [["", "Standard"], ["0.01", "Fliesen, Naturstein"], ["0.05", "Laminat, Parkett dünn"], ["0.1", "Parkett, Teppich dünn"], ["0.15", "Teppich, Dielen (Höchstwert)"]];
+const Z = { cad: null, el: null, tab: "abwasser", hf: null, eigene: null, erg: null, stand: "", auf: new Set() };
+
+const CSS = `
+.cr { position: fixed; right: 0; top: 0; bottom: 0; width: 520px; z-index: 55; background: var(--weiss); border-left: 1px solid var(--rand); box-shadow: var(--schatten-gross); display: flex; flex-direction: column; font-size: 14px; }
+.cr-kopf { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; } .cr-kopf h2 { margin: 0; font-size: 17px; flex: 1; }
+.cr-zu { border: 0; background: none; font-size: 20px; width: 40px; height: 40px; border-radius: 8px; cursor: pointer; color: var(--text2); } .cr-zu:hover { background: var(--flaeche2); }
+.cr-norm { margin: 0 16px 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--gelb); color: var(--gelb); font-size: 12.5px; }
+.cr-norm button, .cr-link { border: 0; background: none; padding: 0; color: var(--akzent); cursor: pointer; text-decoration: underline; font: inherit; }
+.cr-tabs { display: flex; border-bottom: 1px solid var(--rand); padding: 0 8px; } .cr-tabs button { flex: 1; border: 0; background: none; padding: 10px 4px; cursor: pointer; color: var(--text2); border-bottom: 2px solid transparent; white-space: nowrap; }
+.cr-tabs button[aria-selected=true] { color: var(--akzent); border-color: var(--akzent); font-weight: 600; } .cr-tabs i { font-style: normal; background: var(--rot); color: #fff; border-radius: 9px; font-size: 11px; padding: 1px 6px; margin-left: 4px; }
+.cr-inhalt { flex: 1; overflow: auto; padding: 12px 16px 20px; } .cr-inhalt h3 { font-size: 14px; margin: 18px 0 6px; }
+.cr-fuss { padding: 10px 16px 10px; border-top: 1px solid var(--rand); display: flex; gap: 8px; align-items: center; } .cr-fuss .btn { min-height: 42px; }
+.cr-gitter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; gap: 8px; } .cr-gitter label { font-size: 12.5px; color: var(--text2); display: block; }
+.cr input, .cr select { width: 100%; min-height: 36px; border: 1px solid var(--rand); border-radius: 8px; padding: 5px 8px; color: var(--text); }
+.cr-m { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; } .cr-m li { border-radius: 8px; padding: 7px 10px; border: 1px solid var(--rand); font-size: 13px; }
+.cr-m .fehler { background: var(--rot-hell); border-color: var(--rot-rand); } .cr-m .warnung { border-color: var(--gelb); } .cr-m .info { color: var(--text2); }
+.cr-summe { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 12px 0 4px; } .cr-summe div { background: var(--hell); border-radius: 10px; padding: 8px 10px; } .cr-summe b { display: block; font-size: 16px; } .cr-summe span { font-size: 12px; color: var(--text2); }
+.cr-t { border-bottom: 1px solid var(--linie); } .cr-t summary { display: flex; gap: 8px; padding: 8px 0; cursor: pointer; align-items: baseline; list-style: none; } .cr-t summary::-webkit-details-marker { display: none; }
+.cr-t summary::before { content: "›"; color: var(--text2); transition: transform .15s; } .cr-t[open] summary::before { transform: rotate(90deg); }
+.cr-t .n { flex: 1; min-width: 0; } .cr-t .d { font-weight: 650; white-space: nowrap; } .cr-t .w { color: var(--gelb); } .cr-t .m { color: var(--text2); font-size: 12.5px; display: block; }
+.cr-t ol { margin: 0 0 8px; padding-left: 34px; font-size: 13px; color: var(--text2); } .cr-t .cr-link { margin: 0 0 10px 18px; font-size: 13px; }
+.cr-raum { border: 1px solid var(--rand); border-radius: 10px; padding: 10px; margin-bottom: 8px; } .cr-raum > b { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .cr-raum p { margin: 6px 0 0; font-size: 13px; }
+.cr-tab { width: 100%; border-collapse: collapse; } .cr-tab th { text-align: left; font-size: 12px; color: var(--text2); font-weight: 500; padding: 4px 4px 4px 0; } .cr-tab td { padding: 3px 4px 3px 0; } .cr-tab td:not(:first-child) { width: 76px; }
+.cr.seite { left: 0; width: auto; border: 0; box-shadow: none; } .cr.seite .cr-zu { display: none; } body:has(.cr.seite) #meldung { bottom: 78px; }`;
+
+export async function oeffnen(cad) {
+  if (Z.el) schliessen();
+  Z.cad = cad;
+  if (!document.getElementById("cr-css")) { const s = document.createElement("style"); s.id = "cr-css"; s.textContent = CSS; document.head.append(s); }
+  Z.el = document.createElement("section"); Z.el.className = "cr"; Z.el.setAttribute("aria-label", "Berechnen"); if (cad.seite) { Z.el.classList.add("seite"); await cad.seite('<div id="cr-platz"></div>', (h) => (h && h.querySelector ? h : document).querySelector("#cr-platz").replaceWith(Z.el)); } else document.body.append(Z.el);
+  Z.taste = (e) => { if (e.key === "Escape" && !document.querySelector(".dialog-hg")) schliessen(); }; if (!cad.seite) document.addEventListener("keydown", Z.taste);
+  if (cad.bei) cad.bei("projekt", () => { if (standVon() !== Z.stand) neuWennRuhig(); });
+  Z.el.addEventListener("pointerenter", () => { if (standVon() !== Z.stand) neuWennRuhig(); }); // Zeichnung wurde geändert
+  if (!Z.hf) { try { Z.hf = await import("/heizlast-kern/heizflaechen.js"); } catch { Z.hf = null; } }
+  Z.eigene = eigeneLesen();
+  rechnen();
+  if (cad.holen && cad.verbunden) try { // eigene Rechenwerte aus dem Auftragsmanager
+    const w = ((await cad.holen("/alles")).einstellungen || {}).cad_werte; if (!w) return;
+    appEinst().cad_werte = w; Z.eigene = eigeneLesen();
+    if (Z.eigene) neuWennRuhig(); else sag("Deine Rechenwerte im Auftragsmanager sind fehlerhaft. Es gelten die Startwerte.");
+  } catch { sag("Deine eigenen Rechenwerte wurden nicht geladen. Es gelten die Startwerte."); }
+}
+// Nicht neu zeichnen, während jemand tippt; das Verlassen des Feldes rechnet ohnehin
+const neuWennRuhig = () => { if (Z.el && !["INPUT", "SELECT"].includes((document.activeElement || {}).tagName)) rechnen(); };
+export function schliessen() { document.removeEventListener("keydown", Z.taste); if (Z.el) Z.el.remove(); Z.el = null; }
+
+// Eigene Rechenwerte liegen in den App-Einstellungen (Datenbank), nicht im Repository
+const appEinst = () => { try { return S.einst || (S.einst = {}); } catch { return Z.einst || (Z.einst = {}); } }; // S = Speicher der App (app.js)
+function eigeneLesen() { try { const w = JSON.parse(appEinst().cad_werte || "null"); return w && !werteFehler(w).length ? w : null; } catch { return null; } }
+const standVon = () => JSON.stringify([Z.cad.projekt.elemente, Z.cad.projekt.geschosse, Z.cad.projekt.einstellungen]);
+const sag = (t) => Z.cad.meldung(t);
+
+function rechnen() {
+  const W = werteMischen(Z.eigene);
+  Z.W = W; Z.stand = standVon();
+  try { Z.erg = berechne(Z.cad.projekt, { werte: W, hf: Z.hf }); Z.fehler = ""; }
+  catch (e) { console.error(e); Z.erg = null; Z.fehler = "Die Berechnung ist abgebrochen: " + e.message; }
+  zeichnen();
+}
+// aendern läuft in FreeCAD über den kleinen Server und kann daher scheitern
+const aendern = async (titel, fn) => { try { return { wert: await Z.cad.aendern(titel, fn) }; } catch (e) { console.error(e); sag("Nicht gespeichert: " + e.message); return null; } finally { rechnen(); } };
+const elem = (p, id) => p.elemente.find((e) => e.id === id);
+const setze = (feld, wert) => aendern("Rechenvorgabe", (p) => { p.einstellungen = p.einstellungen || {}; p.einstellungen.berechnung = { ...(p.einstellungen.berechnung || {}), [feld]: wert }; });
+const lies = (i) => { const t = i.value.trim().replace(",", "."); if (t === "") return null; const n = Number(t); return Number.isFinite(n) && n >= 0 ? n : undefined; };
+const feld = (text, attr, wert, platz = "") => `<label>${esc(text)}<input ${attr} inputmode="decimal" value="${esc(wert == null ? "" : String(wert).replace(".", ","))}" placeholder="${esc(String(platz).replace(".", ","))}"></label>`;
+const wahl = (text, attr, liste, wert) => `<label>${esc(text)}<select ${attr}>${liste.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(wert ?? "") ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+const rohrWahl = (fbh) => Object.entries(Z.W.rohre).filter(([k]) => k.startsWith("fbh") === fbh).map(([k, r]) => [k, r.name]);
+
+function zeichnen() {
+  if (!Z.el) return;
+  const e = Z.erg, x = e && e[Z.tab], rolle = Z.el.querySelector(".cr-inhalt"), oben = rolle && Z.gezeigt === Z.tab ? rolle.scrollTop : 0;
+  const block = { abwasser: "abwasser", trinkwasser: "trinkwasser", heizung: "heizung", fbh: "fbh" }[Z.tab], ok = istGeprueft(Z.eigene, block);
+  Z.gezeigt = Z.tab;
+  Z.el.innerHTML = `<div class="cr-kopf"><h2>Berechnen</h2><button class="cr-zu" title="Schließen" aria-label="Schließen">✕</button></div>
+    <div class="cr-norm">${ok ? "Mit deinen geprüften Rechenwerten gerechnet." : "Noch nicht mit der Norm geprüft. Die Werte stammen aus frei zugänglichen Fachquellen."} <button data-werte>Rechenwerte und Quellen</button></div>
+    <div class="cr-tabs" role="tablist">${Object.entries(GEWERK).map(([k, t]) => { const n = e ? e[k].meldungen.filter((m) => m.stufe === "fehler").length : 0; return `<button role="tab" data-tab="${k}" aria-selected="${k === Z.tab}">${t}${n ? `<i title="${n} Fehler">${n}</i>` : ""}</button>`; }).join("")}</div>
+    <div class="cr-inhalt">${x ? inhalt(x) : `<ul class="cr-m"><li class="fehler">${esc(Z.fehler)}</li></ul>`}</div>
+    <div class="cr-fuss"><button class="btn haupt" data-eintragen ${x && anzahl(x) ? "" : "disabled"}>${Z.tab === "fbh" ? "Berechnen und am Raum eintragen" : "Berechnen und Dimensionen eintragen"}</button></div>`;
+  Z.el.querySelector(".cr-inhalt").scrollTop = oben;
+  binden();
+}
+const anzahl = (x) => (Z.tab === "fbh" ? x.raeume.filter((r) => r.lh).length : x.netze.reduce((s, [, g]) => s + Object.keys(g).length, 0));
+const meldungen = (l) => (l.length ? `<ul class="cr-m">${[...l].sort((a, b) => "fwi".indexOf(a.stufe[0]) - "fwi".indexOf(b.stufe[0])).map((m) => `<li class="${m.stufe}">${m.name ? `<b>${esc(m.name)}:</b> ` : ""}${esc(m.text)}${m.el ? ` <button class="cr-link" data-zeig="${esc(m.el)}">Zeigen</button>` : ""}</li>`).join("")}</ul>` : "");
+const summe = (l) => `<div class="cr-summe">${l.map(([t, w, u]) => `<div><span>${esc(t)}</span><b>${esc(w)}</b>${u ? `<span>${esc(u)}</span>` : ""}</div>`).join("")}</div>`;
+
+const ART = { einzelanschluss: "Einzelanschluss", sammelanschluss: "Sammelanschluss", fallstrang: "Fallleitung", grundleitung: "Sammel-/Grundleitung", lueftung: "Entlüftung" };
+function teilstrecken(x) {
+  const p = Z.cad.projekt, zeilen = [];
+  for (const [n, erg] of x.netze) for (const k of n.kanten) {
+    const r = erg[k.id]; if (!r) continue;
+    const e = elem(p, k.el), kn = n.knoten.find((q) => q.id === k.von), kn2 = n.knoten.find((q) => q.id === k.nach);
+    const ziel = [kn, kn2].flatMap((q) => q.an).map((a) => elem(p, a.el)).find((y) => y && y.typ === "gegenstand"), g = geschoss(p, e.geschoss) || {};
+    const medium = { twk: "Kalt", tww: "Warm", twz: "Zirkulation", rw: "Regenwasser", hvl: "Vorlauf", hrl: "Rücklauf" }[k.medium] || (r.regen > 0 && r.summeDu > 0 ? "Mischwasser" : ART[r.art]) || "";
+    const menge = r.durchfluss == null ? "" : Z.tab === "heizung" || k.medium === "twz" ? `${kz(r.durchfluss, 0)} l/h` : `${kz(r.durchfluss)} l/s`;
+    const s = e.id + "|" + (k.s0 ?? "s") + "|" + k.medium;
+    zeilen.push(`<details class="cr-t" data-t="${esc(s)}" ${Z.auf.has(s) ? "open" : ""}><summary><span class="n">${esc([medium, k.strang ? "Strang " + k.strang : ziel ? "zu " + (ziel.name || (KATALOG[ziel.art] || {}).name) : ""].filter(Boolean).join(" · "))}<span class="m">${esc(g.kurz || "")} · ${kz(k.laenge, 1)} m${menge ? " · " + menge : ""}${r.geschwindigkeit ? ` · ${kz(r.geschwindigkeit)} m/s` : ""}</span></span><span class="d ${r.warnung ? "w" : ""}">${r.warnung ? "⚠ " : ""}${esc(r.text)}</span></summary>
+      <ol>${r.rechenweg.map((w) => `<li>${esc(w)}</li>`).join("")}${r.warnung ? `<li><b>${esc(r.warnung)}</b></li>` : ""}</ol><button class="cr-link" data-zeig="${esc(e.id)}">In der Zeichnung zeigen</button></details>`);
+  }
+  return zeilen.length ? `<h3>Teilstrecken (${zeilen.length})</h3>${zeilen.join("")}` : "";
+}
+const vorgabe = (e, f) => (KATALOG[e.art] || {}).werte?.[f] ?? (Z.W.gegenstaende[e.art] || {})[f] ?? ((LEER[f] || []).includes(e.art) ? 0 : null);
+// Felder ohne Vorgabewert: leer anzeigen, bis jemand etwas einträgt
+const LEER = { flaeche: ["dachablauf", "hofablauf"], leistung: ["speicher", "heizkoerper", "badheizkoerper"] };
+function gegenstaende(felder, titel = "Werte je Gegenstand", hinweis = "Leeres Feld = Vorgabewert. Eigene Werte gelten nur für diesen Gegenstand.") {
+  const p = Z.cad.projekt, l = p.elemente.filter((e) => e.typ === "gegenstand" && felder.some(([f]) => (e.werte || {})[f] > 0 || vorgabe(e, f) != null));
+  if (!l.length) return "";
+  return `<h3>${titel}</h3><table class="cr-tab"><tr><th>Gegenstand</th>${felder.map(([, t]) => `<th>${t}</th>`).join("")}</tr>${l.map((e) => { const r = raumBei(p, e.geschoss, e.p); return `<tr><td>${esc(e.name || (KATALOG[e.art] || {}).name || "Gegenstand")}${r ? ` <span class="meta">${esc(r.name)}</span>` : ""}</td>${felder.map(([f, t]) => `<td>${vorgabe(e, f) == null && !(e.werte || {})[f] ? "" : `<input data-wert="${esc(e.id)}|${f}" inputmode="decimal" aria-label="${esc((KATALOG[e.art] || {}).name + " " + t)}" value="${esc(LEER[f] ? (e.werte || {})[f] || "" : kz(wertVon(e, f, Z.W)))}">`}</td>`).join("")}</tr>`; }).join("")}</table><p class="meta">${hinweis}</p>`;
+}
+const HF_WAHL = [["", "noch offen"], ["fbh", "Fußbodenheizung"], ["heizkoerper", "Heizkörper"]];
+function raumliste() {
+  const p = Z.cad.projekt, l = p.elemente.filter((e) => e.typ === "raum");
+  if (!l.length) return `<h3>Räume</h3><p class="meta">Noch keine Räume. Sie entstehen beim Einlesen des Grundrisses oder mit dem Werkzeug „Raum“.</p>`;
+  return `<h3>Räume</h3><p style="margin:0 0 8px"><button class="btn klein" data-heizlast>Heizlast aus Projekt übernehmen</button></p>${l.map((r) => {
+    const h = r.heizflaeche || {}, f = Z.erg.fbh.raeume.find((x) => x.id === r.id), hk = Z.erg.heizung.koerper.filter((k) => k.raum === r.name && raumBei(p, elem(p, k.el).geschoss, elem(p, k.el).p) === r), g = geschoss(p, r.geschoss) || {}, at = (n) => `data-raum="${esc(r.id)}|${n}"`;
+    let t = "";
+    if (f && f.lh) t += `<p>${f.ok ? "✓" : "⚠"} <b>Abstand ${kz(f.abstand / 10, 0)} cm, ${f.kreise} ${f.kreise === 1 ? "Heizkreis" : "Heizkreise"} zu ${kz(f.laenge_kreis, 0)} m</b><br>${kz(f.q_ist, 0)} W/m² bei ${kz(f.vorlauf, 0)}/${kz(f.ruecklauf, 0)} °C, je Kreis ${kz(f.lmin_kreis, 1)} l/min und ${kz(f.dp, 0)} mbar, Boden im Mittel ${kz(f.oberflaeche, 1)} °C${f.rest > 0.5 ? `<br>Es fehlen ${kz(f.rest, 0)} W` : ""}</p><details class="cr-t" data-t="fbh|${esc(r.id)}" ${Z.auf.has("fbh|" + r.id) ? "open" : ""}><summary><span class="n m">Rechenweg</span></summary><ol>${f.rechenweg.map((w) => `<li>${esc(w)}</li>`).join("")}</ol></details>`;
+    for (const k of hk) t += `<p>${k.ok === false ? "⚠" : k.ok ? "✓" : "•"} Heizkörper: ${kz(k.phi, 0)} W gebraucht${k.kann != null ? `, schafft ${kz(k.kann, 0)} W bei ${kz(Z.erg.heizung.vorlauf, 0)}/${kz(Z.erg.heizung.vorlauf - Z.erg.heizung.spreizung, 0)} °C` : ", Leistung nicht geprüft (Typ fehlt)"}${k.vorschlag ? `. Vorschlag: ${esc(k.vorschlag)}` : ""}${k.hand && zahl(r.heizlast) != null ? `<br>Die ${kz(k.phi, 0)} W sind am Heizkörper fest eingetragen. <button class="cr-link" data-frei="${esc(k.el)}">Heizlast des Raums verwenden</button>` : ""}</p>`;
+    if (h.art === "heizkoerper" && !hk.length) t += `<p>⚠ Noch kein Heizkörper in diesem Raum gesetzt.</p>`;
+    return `<div class="cr-raum"><b><span>${esc(r.name || "Raum")} <span class="meta">${esc(g.kurz || "")} · ${kz(flaeche(r.umriss), 1)} m²</span></span><button class="cr-link" data-zeig="${esc(r.id)}">Zeigen</button></b><div class="cr-gitter">
+      ${feld("Heizlast in W", at("heizlast"), r.heizlast)}${feld("Raumtemperatur in °C", at("temperatur"), r.temperatur, raumTemperatur(r))}
+      ${wahl("Heizfläche", at("art"), HF_WAHL, h.art)}${h.art === "fbh" ? wahl("Bodenbelag", at("belag"), BELAG.some(([v]) => v === String(h.belag ?? "")) ? BELAG : [...BELAG, [String(h.belag), kz(h.belag) + " m²K/W"]], h.belag) : ""}
+      ${h.art === "fbh" ? feld("Verlegbare Fläche in m²", at("flaeche"), h.flaeche, Math.round(flaeche(r.umriss) * Z.W.fbh.belegt * 10) / 10) + wahl("Verlegeabstand", at("abstand"), [["", "automatisch"], ...[...new Set([...Z.W.fbh.abstaende, ...(h.abstand ? [Number(h.abstand)] : [])])].map((a) => [a, a / 10 + " cm"])], h.abstand) : ""}</div>${t}</div>`; }).join("")}`;
+}
+
+function inhalt(x) {
+  const E = einstellung(Z.cad.projekt), W = Z.W, nutz = (n) => wahl("Nutzung", 'data-e="nutzung"', Object.entries(NUTZUNG).filter(([k]) => n[k] != null || k === "wohnen"), n[E.nutzung] != null ? E.nutzung : "wohnen");
+  const regen = Z.cad.projekt.elemente.some((e) => e.typ === "gegenstand" && ["dachablauf", "hofablauf"].includes(e.art)), zp = x.zirkulation && x.zirkulation.pumpe;
+  if (Z.tab === "abwasser") return `<div class="cr-gitter">${nutz(W.abwasser.k)}${regen ? feld("Regenspende in l/(s·ha)", 'data-e="regen_r"', E.regen_r, W.regen.r) + feld("Jahrhundertregen in l/(s·ha), für den Notüberlauf", 'data-e="regen_r_not"', E.regen_r_not, W.regen.r_not) : ""}</div>${meldungenOben(x)}${x.regen ? summe([["Regenfläche", kz(x.regen.flaeche, 0) + " m²"], ["Regenwasser", kz(x.regen.q, 1) + " l/s"], ...(x.regen.not != null ? [["Notüberlauf Dach", kz(x.regen.not, 1) + " l/s"]] : [])]) : ""}${teilstrecken(x)}${regen ? gegenstaende([["flaeche", "Fläche m²"], ["c", "Beiwert"]], "Regenflächen", "Beiwert = Anteil des Regens, der abläuft: Dach und Asphalt 1,0 · Kiesdach 0,8 · Pflaster 0,7 bis 0,9 · Gründach 0,2 bis 0,5.") : ""}${gegenstaende([["du", "Abfluss l/s"]])}`;
+  if (Z.tab === "trinkwasser") return `<div class="cr-gitter">${nutz(W.trinkwasser.spitze)}${feld("Mindestdruck am Hausanschluss in bar", 'data-e="versorgungsdruck"', E.versorgungsdruck, W.trinkwasser.versorgungsdruck)}${wahl("Rohr", 'data-e="rohr_tw"', rohrWahl(false), E.rohr_tw || W.trinkwasser.rohr)}</div>
+    ${meldungenOben(x)}${x.kritisch ? summe([["Ungünstigste Stelle", x.kritisch.name || "–", x.kritisch.art === "warm" ? "Warmwasser" : "Kaltwasser"], ["Druck dort", kz(x.kritisch.druck, 1) + " bar", `nötig ${kz(x.kritisch.noetig, 1)} bar`], ["Weg", `${kz(x.kritisch.hoehe, 1)} bar Höhe`, `${kz(x.kritisch.dp_rohr, 1)} bar Rohre, ${kz(x.dp_fest + x.kritisch.geraet, 1)} bar Geräte`]]) : ""}${x.kritisch && E.versorgungsdruck == null ? `<p class="meta">Der Versorgungsdruck von ${kz(x.versorgungsdruck, 1)} bar ist angenommen. Bitte beim Wasserversorger erfragen.</p>` : ""}
+    ${zp ? summe([["Zirkulationspumpe", `${kz(zp.lh, 0)} l/h, ${kz(zp.meter, 1)} m`, kz(zp.mbar, 0) + " mbar"], ["Wärmeverlust im Umlauf", kz(x.zirkulation.verlust, 0) + " W"]]) : ""}${teilstrecken(x)}${gegenstaende([["vr_k", "Kalt l/s"], ["vr_w", "Warm l/s"]])}`;
+  if (Z.tab === "heizung") return `<div class="cr-gitter">${feld("Vorlauf in °C", 'data-e="vorlauf"', E.vorlauf, W.heizung.vorlauf)}${feld("Spreizung in K", 'data-e="spreizung"', E.spreizung, W.heizung.spreizung)}${wahl("Rohr", 'data-e="rohr_hz"', rohrWahl(false), E.rohr_hz || W.heizung.rohr)}</div>
+    ${meldungenOben(x)}${x.pumpen.length ? summe(x.pumpen.map((q) => ["Pumpe ab " + q.ab, `${kz(q.lh, 0)} l/h, ${kz(q.meter, 1)} m`, `${kz(q.mbar, 0)} mbar, ungünstigste Heizfläche: ${q.kritisch}`])) : ""}
+    ${x.abnehmer.length ? `<h3>Abgleich</h3><table class="cr-tab"><tr><th>Heizfläche</th><th>l/h</th><th>Ventil mbar</th><th>kv m³/h</th></tr>${x.abnehmer.map((a) => `<tr><td>${esc(a.name)}</td><td>${kz(a.lh, 0)}</td><td>${kz(a.dp_ventil, 0)}</td><td>${kz(a.kv, 3)}</td></tr>`).join("")}</table>` : ""}${teilstrecken(x)}${gegenstaende([["leistung", "Leistung W"]], "Leistung je Gerät", "Speicher: Ladeleistung. Heizkörper: Leeres Feld = Heizlast des Raums, sonst gilt der eingetragene Wert.")}${raumliste()}`;
+  return `<div class="cr-gitter">${feld("Vorlauf in °C", 'data-e="fbh_vorlauf"', E.fbh_vorlauf, W.fbh.vorlauf)}${wahl("Rohr", 'data-e="fbh_rohr"', rohrWahl(true), E.fbh_rohr || W.fbh.rohr)}</div>${meldungenOben(x)}
+    ${x.kreise ? summe([["Heizkreise", String(x.kreise)], ["Rohr", kz(x.rohr_m, 0) + " m"], ["Wasser", kz(x.lh, 0) + " l/h"]]) : ""}${raumliste()}
+    <p class="meta">Die Wärmeabgabe wird aus der Wärmeleitung im Estrich gerechnet und liegt 0 bis 10 % unter den Tabellen von Uponor und TECE.</p>`;
+}
+const meldungenOben = (x) => `<div style="margin-top:12px">${meldungen(x.meldungen)}</div>`;
+
+function binden() {
+  const q = (s, f) => Z.el.querySelectorAll(s).forEach(f);
+  Z.el.querySelector(".cr-zu").onclick = schliessen;
+  Z.el.querySelector("[data-werte]").onclick = werteDialog;
+  q("[data-tab]", (b) => b.onclick = () => { Z.tab = b.dataset.tab; zeichnen(); });
+  q("[data-zeig]", (b) => b.onclick = (ev) => { ev.preventDefault(); Z.cad.zeigen([b.dataset.zeig]); });
+  q("details[data-t]", (d) => d.ontoggle = () => { d.open ? Z.auf.add(d.dataset.t) : Z.auf.delete(d.dataset.t); });
+  const pruefe = (i, min = 0, max = Infinity) => { const v = lies(i); if (v === undefined || (v != null && (v < min || v > max))) { sag(max < Infinity ? `Bitte eine Zahl von ${min} bis ${max} eintragen.` : "Bitte eine Zahl eintragen, zum Beispiel 0,15."); rechnen(); return undefined; } return v; };
+  const GRENZE = { vorlauf: [20, 90], spreizung: [1, 40], fbh_vorlauf: [20, 60], versorgungsdruck: [0.5, 16], regen_r: [50, 1500], regen_r_not: [50, 2000] };
+  q("[data-e]", (i) => i.onchange = () => { const f = i.dataset.e; if (i.tagName === "SELECT") return setze(f, i.value); const v = pruefe(i, ...GRENZE[f]); if (v !== undefined) setze(f, v); });
+  q("[data-wert]", (i) => i.onchange = () => {
+    const [id, f] = i.dataset.wert.split("|"), v = pruefe(i, 0, LEER[f] ? 100000 : f === "c" ? 1 : 50); if (v === undefined) return;
+    aendern("Wert am Gegenstand", (p) => { const e = elem(p, id), kat = (KATALOG[e.art] || {}).werte || {}; e.werte = { ...e.werte, [f]: v ?? kat[f] ?? null }; });
+  });
+  q("[data-raum]", (i) => i.onchange = () => {
+    const [id, f] = i.dataset.raum.split("|"), auswahl = i.tagName === "SELECT";
+    const v = auswahl ? (f === "art" ? i.value : i.value === "" ? null : Number(i.value)) : pruefe(i, 0, f === "temperatur" ? 40 : 100000); if (v === undefined) return;
+    aendern("Raum für Heizung", (p) => { const r = elem(p, id); if (f === "heizlast" || f === "temperatur") r[f] = v; else r.heizflaeche = { ...(r.heizflaeche || {}), [f]: v }; });
+  });
+  q("[data-frei]", (b) => b.onclick = () => aendern("Heizkörper nach Heizlast des Raums", (p) => { const e = elem(p, b.dataset.frei); e.werte = { ...e.werte, leistung: null }; }));
+  const hl = Z.el.querySelector("[data-heizlast]"); if (hl) hl.onclick = heizlastDialog;
+  Z.el.querySelector("[data-eintragen]").onclick = async () => {
+    rechnen(); if (!Z.erg) return;
+    const tab = Z.tab;
+    // Rechnet auf dem Projekt, das gerade geändert wird: In FreeCAD kann inzwischen weitergezeichnet worden sein
+    const a = await aendern(GEWERK[tab] + " berechnet", (p) => eintragen(p, berechne(p, { werte: Z.W, hf: Z.hf }), [tab])); if (!a || !Z.erg) return;
+    const n = a.wert, fehler = Z.erg[tab].meldungen.filter((m) => m.stufe === "fehler").length;
+    sag(`${n} ${tab === "fbh" ? (n === 1 ? "Raum" : "Räume") : n === 1 ? "Teilstrecke" : "Teilstrecken"} eingetragen${fehler ? `, ${fehler} ${fehler === 1 ? "Fehler ist" : "Fehler sind"} noch offen` : ""}.`);
+  };
+}
+
+// --- Heizlast übernehmen ----------------------------------------------------------
+// In FreeCAD fragt die Erweiterung den Auftragsmanager (cad.holen), im Browser geht es direkt
+const holen = async (pfad, methode = "GET", daten) => {
+  if (Z.cad.holen) return Z.cad.holen(pfad, methode, daten);
+  const r = await fetch("/api" + pfad, { method: methode, credentials: "same-origin", headers: daten ? { "content-type": "application/json" } : {}, body: daten ? JSON.stringify(daten) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.fehler || "Fehler " + r.status); return j;
+};
+async function heizlastDialog() {
+  let liste; try { liste = (await holen("/heizlast")).projekte || []; } catch (e) { return sag("Heizlast-Projekte nicht geladen: " + e.message); }
+  if (!liste.length) return sag("Es gibt noch kein Heizlast-Projekt. Die Werte lassen sich auch von Hand eintragen.");
+  Z.cad.dialog(`<h2>Heizlast übernehmen</h2><p class="meta">Räume werden über ihren Namen und das Geschoss zugeordnet.</p><label>Heizlast-Projekt<select id="cr-hl" style="width:100%;min-height:42px">${liste.map((x) => `<option value="${esc(x.id)}">${esc([x.name, x.kunde].filter(Boolean).join(" · "))}</option>`).join("")}</select></label><div id="cr-vor" style="margin:12px 0"></div><div class="knoepfe"><button class="btn haupt" id="cr-ok" disabled>Übernehmen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
+    const w = hg.querySelector("#cr-hl"), vor = hg.querySelector("#cr-vor"), ok = hg.querySelector("#cr-ok"); let z = null, nr = 0;
+    const zu = hg.querySelector("#zu"); if (zu) zu.onclick = () => hg.remove();
+    const laden = async () => {
+      const mein = ++nr; ok.disabled = true; vor.textContent = "Lade …";
+      try {
+        const h = await holen("/heizlast/" + encodeURIComponent(w.value)); if (mein !== nr) return;
+        const r = ((h.ergebnis || {}).raeume || []).map((x) => ({ id: x.id, name: x.name, geschoss: x.geschoss, heizlast: Math.round(x.phi_auslegung ?? x.phi_HL ?? 0), temperatur: x.theta_int }));
+        if (!r.length) { vor.textContent = "Dieses Projekt ist noch nicht gerechnet. Bitte zuerst im Reiter Heizlast rechnen."; return; }
+        z = raeumeZuordnen(Z.cad.projekt, r); ok.disabled = !z.zu.length;
+        vor.innerHTML = (z.zu.length ? `<table class="cr-tab">${z.zu.map((x) => `<tr><td>${esc(x.raum.name)}</td><td style="width:auto">${kz(x.quelle.heizlast, 0)} W bei ${kz(x.quelle.temperatur, 0)} °C</td></tr>`).join("")}</table>` : "<p>Kein Raum passt zusammen. Bitte die Räume in beiden Projekten gleich benennen.</p>") + (z.offen.length && z.zu.length ? `<p class="meta">Ohne Zuordnung bleiben: ${esc(z.offen.map((x) => x.name).join(", "))}</p>` : "");
+      } catch (e) { if (mein === nr) vor.textContent = "Nicht geladen: " + e.message; }
+    };
+    w.onchange = laden; laden();
+    ok.onclick = async () => { if (!(await aendern("Heizlast übernommen", (p) => { for (const x of z.zu) { const r = elem(p, x.raum.id); r.heizlast = x.quelle.heizlast; if (x.quelle.temperatur != null) r.temperatur = x.quelle.temperatur; } }))) return; hg.remove(); sag(`Heizlast für ${z.zu.length} ${z.zu.length === 1 ? "Raum" : "Räume"} übernommen.`); };
+  });
+}
+
+// --- Rechenwerte -------------------------------------------------------------------
+function werteDialog() {
+  Z.cad.dialog(`<h2>Rechenwerte und Quellen</h2><p>Die Startwerte sind <b>noch nicht mit der Norm geprüft</b>. Sobald du die Normen hast, kannst du hier eine eigene Werte-Datei laden. Sie bleibt in deiner App und kommt nicht ins öffentliche Repository.</p>
+    <ul class="cr-m">${HERKUNFT.map((h) => `<li>${istGeprueft(Z.eigene, h.block) ? "✓ geprüft: " : ""}<b>${esc(h.titel)}</b><br><span class="meta">${h.quellen.map((k) => QUELLEN[k].url ? `<a href="${esc(QUELLEN[k].url)}" target="_blank" rel="noopener">${esc(QUELLEN[k].name)}</a>` : esc(QUELLEN[k].name)).join(" · ")}</span></li>`).join("")}</ul>
+    <p class="meta">${Z.eigene ? "Eigene Werte-Datei ist aktiv." : "Es gelten die Startwerte."} In der Datei unter „_geprueft“ eintragen, was geprüft ist, zum Beispiel ["abwasser", "fbh"].</p><p id="cr-wf" role="alert" style="color:var(--rot)"></p>
+    <div class="knoepfe" style="flex-wrap:wrap"><button class="btn" id="cr-ab">Werte-Datei herunterladen</button><button class="btn" id="cr-auf">Werte-Datei laden</button>${Z.eigene ? `<button class="btn" id="cr-weg">Zurück zu den Startwerten</button>` : ""}<button class="btn" id="zu">Schließen</button><input type="file" id="cr-datei" accept=".json,application/json" hidden></div>`, (hg) => {
+    const $ = (s) => hg.querySelector(s), zu = $("#zu"); if (zu) zu.onclick = () => hg.remove();
+    $("#cr-ab").onclick = async () => {
+      if (Z.cad.datei) { try { await Z.cad.datei("tga-cad-rechenwerte.json", JSON.stringify({ _geprueft: [], ...werteMischen(Z.eigene) }, null, 2)); } catch (e) { $("#cr-wf").textContent = "Nicht gespeichert: " + e.message; } return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ _geprueft: [], ...werteMischen(Z.eigene) }, null, 2)], { type: "application/json" })); a.download = "tga-cad-rechenwerte.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+    $("#cr-auf").onclick = () => $("#cr-datei").click();
+    const speichern = async (w) => { const t = w ? JSON.stringify(w) : ""; await holen("/einstellungen", "PUT", { cad_werte: t }); appEinst().cad_werte = t; Z.eigene = w; hg.remove(); rechnen(); };
+    $("#cr-datei").onchange = async (ev) => {
+      const d = ev.target.files[0]; ev.target.value = ""; if (!d) return;
+      let w; try { w = JSON.parse(await d.text()); } catch { $("#cr-wf").textContent = "Die Datei ist keine gültige Werte-Datei (JSON)."; return; }
+      const f = werteFehler(w); if (f.length) { $("#cr-wf").textContent = "Nicht geladen: " + f.slice(0, 5).join(" "); return; }
+      try { await speichern(w); sag("Eigene Rechenwerte geladen."); } catch (e) { $("#cr-wf").textContent = "Nicht gespeichert: " + e.message; }
+    };
+    const weg = $("#cr-weg"); if (weg) weg.onclick = async () => { try { await speichern(null); sag("Es gelten wieder die Startwerte."); } catch (e) { $("#cr-wf").textContent = "Nicht gespeichert: " + e.message; } };
+  });
+}
