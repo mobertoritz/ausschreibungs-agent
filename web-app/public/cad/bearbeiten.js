@@ -1,0 +1,261 @@
+// =====================================================================
+//  TGA-CAD – Bearbeiten: reine Rechenfunktionen auf dem Projekt (ohne Oberfläche, testbar)
+//  Alle Funktionen ändern das übergebene Projekt direkt.
+// =====================================================================
+import { KATALOG } from "./katalog.js";
+import { MEDIEN, TOLERANZ, abstand, anschluesse, flaeche, geschosseSortiert, geschoss, lot, neueId, neuesElement, passt, pfeilVorschlag, rund, strangVerlauf } from "./modell.js";
+import { grenzen, leseWinkel, oeffnungLage, szene, textInhalt, wandUmriss } from "./szene.js";
+
+const P = (q) => [rund(q[0]), rund(q[1]), ...(q.length > 2 ? [q[2]] : [])];
+const nahe = (a, b) => abstand(a, b) <= TOLERANZ * 1.5;
+
+// --- Leitungsweg mit Knick -------------------------------------------------------
+// Weg von a nach b nur in 45°-Schritten. variante 0: erst gerade, dann 45° · 1: erst 45°, dann gerade · 2/3: rechtwinklig
+export function knick(a, b, variante = 0) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], ax = Math.abs(dx), ay = Math.abs(dy), e = 0.003;
+  if (ax < e || ay < e || Math.abs(ax - ay) < e) return [a, b];
+  if (variante === 2) return [a, [b[0], a[1]], b];
+  if (variante === 3) return [a, [a[0], b[1]], b];
+  const d = Math.min(ax, ay), sx = Math.sign(dx), sy = Math.sign(dy);
+  const m = variante === 1 ? [a[0] + sx * d, a[1] + sy * d] : [b[0] - sx * d, b[1] - sy * d];
+  return [a, m, b];
+}
+// Überflüssige Punkte (doppelt oder auf gerader Linie) entfernen
+export function bereinigen(punkte) {
+  const l = punkte.filter((q, i) => !i || abstand(q, punkte[i - 1]) > 0.001 || (q[2] ?? null) !== (punkte[i - 1][2] ?? null));
+  return l.filter((q, i) => {
+    if (!i || i === l.length - 1 || q.length > 2) return true;
+    const a = l[i - 1], b = l[i + 1], k = (q[0] - a[0]) * (b[1] - q[1]) - (q[1] - a[1]) * (b[0] - q[0]), s = (q[0] - a[0]) * (b[0] - q[0]) + (q[1] - a[1]) * (b[1] - q[1]);
+    return Math.abs(k) > 1e-6 || s < 0;
+  }).map(P);
+}
+// Parallele im Abstand d (links positiv), Ecken auf Gehrung
+export function versetzt(pk, d) {
+  if (!d) return pk.map((q) => [...q]);
+  const r = []; for (let i = 1; i < pk.length; i++) { const l = abstand(pk[i], pk[i - 1]) || 1; r.push([(pk[i][0] - pk[i - 1][0]) / l, (pk[i][1] - pk[i - 1][1]) / l]); }
+  return pk.map((q, i) => {
+    const a = r[Math.max(0, i - 1)], b = r[Math.min(r.length - 1, i)], na = [-a[1], a[0]], nb = [-b[1], b[0]], m = [na[0] + nb[0], na[1] + nb[1]], l2 = (m[0] * m[0] + m[1] * m[1]) / 2;
+    const f = l2 < 0.1 ? 0 : d / l2;
+    return P(f ? [q[0] + m[0] * f, q[1] + m[1] * f] : [q[0] + nb[0] * d, q[1] + nb[1] * d]);
+  });
+}
+
+// --- Verschieben, Drehen, Spiegeln: angeschlossene Leitungen kommen mit --------------------------
+const PUNKTFELDER = { wand: ["a", "b"], gegenstand: ["p"], strang: ["p"], text: ["p", "ziel"], mass: ["lage"], raum: ["textLage"] };
+const LISTENFELDER = { leitung: "punkte", linie: "punkte", mass: "punkte", raum: "umriss", bereich: "umriss" };
+function anwenden(e, fn, dreh, spiegel) {
+  for (const f of PUNKTFELDER[e.typ] || []) if (e[f]) e[f] = P(fn(e[f]));
+  const l = LISTENFELDER[e.typ]; if (l) e[l] = e[l].map((q) => P([...fn(q), ...q.slice(2)]));
+  if (spiegel && (e.typ === "gegenstand")) { e.spiegel = !e.spiegel; e.drehung = (((-(e.drehung || 0)) % 360) + 360) % 360; }
+  if (dreh && (e.typ === "gegenstand" || e.typ === "text")) e.drehung = ((((e.drehung || 0) + dreh) % 360) + 360) % 360;
+  if (dreh && e.typ === "text") e.drehung = leseWinkel(e.drehung);
+  if (dreh && e.typ === "mass") e.winkel = ((e.winkel || 0) + dreh) % 180;
+}
+// opt: { dreh: Grad, spiegel: true, loesen: true (Anschlüsse nicht mitnehmen) }
+export function transformieren(p, ids, fn, opt = {}) {
+  const set = new Set(ids), M = p.massstab;
+  // Steigstränge stehen senkrecht: gleicher Strang wandert in allen Geschossen mit
+  if (!opt.loesen) for (const e of p.elemente) if (set.has(e.id) && e.typ === "strang" && e.strang) for (const s of strangVerlauf(p, e.strang)) if (s.medium === e.medium && nahe(s.p, e.p)) set.add(s.id);
+  const bewegt = p.elemente.filter((e) => set.has(e.id)), halt = []; // Punkte, an denen andere Leitungen hängen können
+  for (const e of bewegt) for (const a of anschluesse(e, M)) halt.push({ g: e.geschoss, m: a.medium, p: a.p });
+  const rohre = bewegt.filter((e) => e.typ === "leitung").map((e) => ({ ...e, punkte: e.punkte.map((q) => [...q]) }));
+  const haengt = (e, q) => halt.some((h) => h.g === e.geschoss && passt(h.m, e.medium) && nahe(h.p, q))
+    || rohre.some((r) => r.geschoss === e.geschoss && passt(r.medium, e.medium) && r.punkte.some((_, i) => i && lot(r.punkte[i - 1], r.punkte[i], q).d <= TOLERANZ * 1.5));
+  if (!opt.loesen) for (const e of p.elemente) {
+    if (set.has(e.id)) continue;
+    if (e.typ === "leitung") {
+      const n = e.punkte.length, enden = [[0, 1, 2], [n - 1, n - 2, n - 3]].filter(([i]) => haengt(e, e.punkte[i]));
+      if (enden.length === 2 && n === 2) { e.punkte = e.punkte.map((q) => P([...fn(q), ...q.slice(2)])); delete e.abschnitte; continue; }
+      for (const [i, j, k] of enden) {
+        const q = e.punkte[i], z = fn(q), nb = e.punkte[j];
+        // Nachbarpunkt quer mitnehmen, damit die Leitung gerade bleibt
+        if (n > 2 && k >= 0 && k < n && !(enden.length === 2 && n === 3)) {
+          const l = abstand(q, nb) || 1, u = [(nb[0] - q[0]) / l, (nb[1] - q[1]) / l], d = [z[0] - q[0], z[1] - q[1]], w = d[0] * u[0] + d[1] * u[1], quer = [d[0] - u[0] * w, d[1] - u[1] * w];
+          const r = e.punkte[k], v = [r[0] - nb[0], r[1] - nb[1]], vl = Math.hypot(...v) || 1, sin = Math.abs(u[0] * v[1] - u[1] * v[0]) / vl;
+          if (sin > 0.3 && Math.hypot(...quer) > 1e-6) { // entlang der nächsten Strecke schieben
+            const nq = [-u[1], u[0]], t = (quer[0] * nq[0] + quer[1] * nq[1]) / ((v[0] * nq[0] + v[1] * nq[1]) / vl);
+            e.punkte[j] = P([nb[0] + (v[0] / vl) * t, nb[1] + (v[1] / vl) * t, ...nb.slice(2)]);
+          }
+        }
+        e.punkte[i] = P([...z, ...q.slice(2)]); delete e.abschnitte;
+      }
+    } else if (e.typ === "gegenstand" && (KATALOG[e.art] || {}).inLeitung && rohre.some((r) => r.geschoss === e.geschoss && r.punkte.some((_, i) => i && lot(r.punkte[i - 1], r.punkte[i], e.p).d <= TOLERANZ))) anwenden(e, fn, opt.dreh, false);
+    else if (e.typ === "text" && set.has(e.bezug)) anwenden(e, fn, 0, false);
+  }
+  for (const e of bewegt) { anwenden(e, fn, opt.dreh, opt.spiegel); delete e.abschnitte; }
+  return p;
+}
+export const verschieben = (p, ids, dx, dy, opt) => transformieren(p, ids, (q) => [q[0] + dx, q[1] + dy], opt);
+export function drehen(p, ids, grad, um) {
+  const c = um || schwerpunkt(p, ids), w = (grad * Math.PI) / 180, C = Math.cos(w), S = Math.sin(w);
+  return transformieren(p, ids, (q) => { const x = q[0] - c[0], y = q[1] - c[1]; return [c[0] + x * C - y * S, c[1] + x * S + y * C]; }, { dreh: grad });
+}
+export function spiegeln(p, ids) { const c = schwerpunkt(p, ids); return transformieren(p, ids, (q) => [2 * c[0] - q[0], q[1]], { spiegel: true }); }
+export function schwerpunkt(p, ids) {
+  const l = p.elemente.filter((e) => ids.has ? ids.has(e.id) : ids.includes(e.id));
+  if (l.length === 1 && l[0].p) return l[0].p;
+  const q = l.flatMap((e) => (e.p ? [e.p] : e.punkte || e.umriss || (e.a ? [e.a, e.b] : [])));
+  if (!q.length) return [0, 0];
+  const x = q.map((a) => a[0]), y = q.map((a) => a[1]);
+  return [rund((Math.min(...x) + Math.max(...x)) / 2), rund((Math.min(...y) + Math.max(...y)) / 2)];
+}
+// Einen einzelnen Punkt (Griff) versetzen
+export function punktSetzen(p, id, feld, i, q) {
+  const e = p.elemente.find((x) => x.id === id); if (!e) return p;
+  if (i == null) e[feld] = P(q); else e[feld][i] = P([q[0], q[1], ...e[feld][i].slice(2)]);
+  if (e.typ === "leitung") { e.punkte = e.punkte.length > 2 ? bereinigen(e.punkte) : e.punkte; delete e.abschnitte; }
+  return p;
+}
+export function loeschen(p, ids) {
+  const set = new Set(ids), weg = new Set();
+  for (const e of p.elemente) if (set.has(e.id) || (e.bezug && set.has(e.bezug)) || (e.wand && set.has(e.wand))) weg.add(e.id);
+  p.elemente = p.elemente.filter((e) => !weg.has(e.id));
+  return weg.size;
+}
+// Kopie der Auswahl (auch in ein anderes Geschoss). Liefert die neuen Ids. Stränge bekommen eine neue Nummer, außer beim Geschosswechsel.
+export function kopieren(p, elemente, dx = 0, dy = 0, gid = null) {
+  const karte = new Map(), neu = [], nummern = new Map();
+  for (const e of elemente) {
+    const k = JSON.parse(JSON.stringify(e)); k.id = neueId(); karte.set(e.id, k.id); delete k.abschnitte; delete k.dnBerechnet; delete k.berechnet;
+    if (gid) k.geschoss = gid;
+    if (k.typ === "strang" && (!gid || gid === e.geschoss)) { if (!nummern.has(e.strang)) nummern.set(e.strang, naechsterStrang(p, e.medium, [...nummern.values()])); k.strang = nummern.get(e.strang); }
+    anwenden(k, (q) => [q[0] + dx, q[1] + dy]); neu.push(k);
+  }
+  for (const k of neu) { if (k.bezug) { if (karte.has(k.bezug)) k.bezug = karte.get(k.bezug); else if (gid) { k.text = textInhalt(p, k); k.vorlage = ""; k.bezug = null; } } if (k.wand) { if (!karte.has(k.wand)) k.weg = true; else k.wand = karte.get(k.wand); } }
+  const ok = neu.filter((k) => !k.weg); p.elemente.push(...ok);
+  return ok.map((k) => k.id);
+}
+
+// --- Steigstränge ------------------------------------------------------------------
+export function naechsterStrang(p, medium, mehr = []) {
+  const kurz = medium === "lu" ? "LÜ" : MEDIEN[medium].kurz, da = new Set([...p.elemente.filter((e) => e.typ === "strang").map((e) => e.strang), ...mehr]);
+  for (let i = 1; ; i++) if (!da.has(kurz + " " + i)) return kurz + " " + i;
+}
+// Strang in weitere Geschosse übernehmen: ziele = [{ geschoss, pfeil }]
+export function strangUebernehmen(p, id, ziele) {
+  const e = p.elemente.find((x) => x.id === id), neu = [];
+  for (const z of ziele) {
+    const da = p.elemente.find((x) => x.typ === "strang" && x.strang === e.strang && x.geschoss === z.geschoss);
+    if (da) { da.pfeil = z.pfeil; continue; }
+    const k = neuesElement("strang", { geschoss: z.geschoss, medium: e.medium, layer: e.layer, strang: e.strang, p: [e.p[0], e.p[1]], dn: e.dn, pfeil: z.pfeil });
+    p.elemente.push(k, strangText(p, k)); neu.push(k.id);
+  }
+  return neu;
+}
+// Vorschlag je Geschoss: zwischen den Enden „geht durch“, oben und unten passend
+export function strangVorschlaege(p, e) {
+  const l = geschosseSortiert(p), i = l.findIndex((g) => g.id === e.geschoss), aus = [];
+  let pf = e.pfeil;
+  for (let k = i + 1; k < l.length; k++) { pf = pfeilVorschlag(pf, "oben"); const da = strangVerlauf(p, e.strang).find((x) => x.geschoss === l[k].id); aus.push({ geschoss: l[k].id, pfeil: da ? da.pfeil : pf, da: !!da }); }
+  pf = e.pfeil;
+  for (let k = i - 1; k >= 0; k--) { pf = pfeilVorschlag(pf, "unten"); const da = strangVerlauf(p, e.strang).find((x) => x.geschoss === l[k].id); aus.unshift({ geschoss: l[k].id, pfeil: da ? da.pfeil : pf, da: !!da }); }
+  return aus;
+}
+export function strangText(p, e) {
+  const mm = p.massstab / 1000;
+  return neuesElement("text", { geschoss: e.geschoss, bezug: e.id, vorlage: "{strang}  DN {dn}", p: P([e.p[0] + 11 * mm, e.p[1] - 3.2 * mm]), hoehe: 2.5 });
+}
+
+// --- Automatisch beschriften --------------------------------------------------------
+// Jede Leitung (längste gerade Strecke), jeder Strang, die noch keine Beschriftung haben. Weicht vorhandenen Texten aus.
+export function autoBeschriften(p, gid, opt = {}) {
+  const mm = p.massstab / 1000, h = opt.hoehe || 2.5, hat = new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug));
+  const sicht = new Set(p.layer.filter((l) => l.sichtbar).map((l) => l.id)), kasten = [], neu = [];
+  const box = (x, y, w, len, hh) => { const c = Math.abs(Math.cos((w * Math.PI) / 180)), s = Math.abs(Math.sin((w * Math.PI) / 180)); const bx = (len * c + hh * s) / 2, by = (len * s + hh * c) / 2; return [x - bx, y - by, x + bx, y + by]; };
+  for (const t of szene(p, gid)) if (t.t) kasten.push(box(t.x, t.y, t.w, t.t.length * t.h * 0.6, t.h * 1.2));
+  const strecken = p.elemente.filter((e) => e.geschoss === gid && (e.typ === "leitung" || e.typ === "wand")).flatMap((e) => (e.typ === "wand" ? [] : e.punkte.slice(1).map((q, i) => [e.punkte[i], q])));
+  const stoert = (b, eigen) => kasten.filter((k) => k[0] < b[2] && k[2] > b[0] && k[1] < b[3] && k[3] > b[1]).length * 3
+    + strecken.filter((s) => s !== eigen && schneidetBox(s[0], s[1], b)).length;
+  const rein = (e, vorlage, stellen) => {
+    const probe = neuesElement("text", { geschoss: gid, bezug: e.id, vorlage, hoehe: h, p: [0, 0] });
+    let best = null;
+    for (const s of stellen) { probe.p = s.p; const len = Math.max(...textInhalt(p, probe).split("\n").map((t) => t.length)) * h * mm * 0.56, b = box(s.p[0], s.p[1], s.w, len, h * mm * 1.2), n = stoert(b) + (s.malus || 0) + (s.l && len > s.l ? 1.5 : 0); if (!best || n < best.n) best = { ...s, b, n }; if (!n) break; }
+    if (!best) return;
+    p.elemente.push(neuesElement("text", { geschoss: gid, bezug: e.id, vorlage, hoehe: h, p: P(best.p), drehung: best.w })); kasten.push(best.b); neu.push(p.elemente[p.elemente.length - 1].id);
+  };
+  for (const e of [...p.elemente]) {
+    if (e.geschoss !== gid || !sicht.has(e.layer) || hat.has(e.id) || (opt.ids && !opt.ids.has(e.id))) continue;
+    if (e.typ === "leitung") {
+      const st = e.punkte.slice(1).map((b, i) => ({ a: e.punkte[i], b, l: abstand(e.punkte[i], b) })).sort((x, y) => y.l - x.l);
+      if (!st.length || st[0].l < (opt.min ?? 0.6)) continue;
+      const stellen = st.slice(0, 3).flatMap((s, r) => [0.5, 0.3, 0.7, 0.15, 0.85].flatMap((f, fi) => [1, -1].map((v, vi) => {
+        const w = leseWinkel((Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]) * 180) / Math.PI), n = [-Math.sin((w * Math.PI) / 180), Math.cos((w * Math.PI) / 180)], d = v * h * mm * 0.95;
+        return { p: [s.a[0] + (s.b[0] - s.a[0]) * f + n[0] * d, s.a[1] + (s.b[1] - s.a[1]) * f + n[1] * d], w: rund(w, 1), l: s.l, malus: r * 0.6 + fi * 0.1 + vi * 0.05 }; })));
+      rein(e, e.gefaelle && MEDIEN[e.medium].gewerk === "abwasser" && e.medium !== "lu" ? "{kurz} DN {dn}  {gefaelle}" : "{kurz} DN {dn}", stellen);
+    } else if (e.typ === "strang") rein(e, "{strang}  DN {dn}", [[11, -3.2], [-11, 3.2], [11, 0.5], [-12, -8], [12, 9.5]].map(([x, y], i) => ({ p: [e.p[0] + x * mm, e.p[1] + y * mm], w: 0, malus: i * 0.1 })));
+  }
+  return neu;
+}
+function schneidetBox(a, b, k) {
+  let t0 = 0, t1 = 1; const d = [b[0] - a[0], b[1] - a[1]];
+  for (const [q, r] of [[-d[0], a[0] - k[0]], [d[0], k[2] - a[0]], [-d[1], a[1] - k[1]], [d[1], k[3] - a[1]]]) { if (Math.abs(q) < 1e-12) { if (r < 0) return false; } else { const t = r / q; if (q < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t); if (t0 > t1) return false; } }
+  return true;
+}
+
+// --- Automatische Maßketten ------------------------------------------------------------
+// Außenmaße: je Seite eine Kette mit Öffnungen/Wandecken und davor das Gesamtmaß
+export function autoMasse(p, gid, seiten = ["unten", "links"]) {
+  const mm = p.massstab / 1000, waende = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid);
+  if (!waende.length) return [];
+  const ecken = waende.flatMap((w) => wandUmriss(w, waende)), xs = ecken.map((q) => q[0]), ys = ecken.map((q) => q[1]);
+  const B = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], neu = [];
+  p.elemente = p.elemente.filter((e) => !(e.typ === "mass" && e.geschoss === gid && e.auto && seiten.includes(e.auto)));
+  for (const s of seiten) {
+    const quer = s === "unten" || s === "oben" ? 1 : 0, laengs = 1 - quer, kante = { unten: B[1], oben: B[3], links: B[0], rechts: B[2] }[s], raus = s === "unten" || s === "links" ? -1 : 1;
+    const pk = [];
+    for (const w of waende) {
+      const u = wandUmriss(w, waende), k = u.map((q) => q[quer]), nah = raus < 0 ? Math.min(...k) - kante : kante - Math.max(...k);
+      if (nah > 0.05) continue; // nur Wände an dieser Außenseite
+      const parallel = Math.abs(w.a[quer] - w.b[quer]) < 0.05;
+      if (!parallel) { for (const q of u) if (Math.abs(q[quer] - kante) < 0.05) pk.push([q[0], q[1]]); continue; } // Querwand: beide Kanten
+      const m = u.map((q) => q[laengs]); pk.push(quer ? [Math.min(...m), kante] : [kante, Math.min(...m)], quer ? [Math.max(...m), kante] : [kante, Math.max(...m)]);
+      for (const o of p.elemente) if (o.typ === "oeffnung" && o.wand === w.id) { const g = oeffnungLage(o, w); for (const x of [g.s0, g.s1]) { const q = g.auf(x, 0); pk.push(quer ? [q[0], kante] : [kante, q[1]]); } }
+    }
+    const l = pk.map(P).sort((a, b) => a[laengs] - b[laengs]).filter((q, i, a) => !i || q[laengs] - a[i - 1][laengs] > 0.005);
+    if (l.length < 2) continue;
+    const lage = (n) => { const v = kante + raus * n * mm; return quer ? [l[0][0], v] : [v, l[0][1]]; }, winkel = quer ? 0 : 90;
+    if (l.length > 2) neu.push(neuesElement("mass", { geschoss: gid, auto: s, winkel, punkte: l, lage: P(lage(12)) }));
+    neu.push(neuesElement("mass", { geschoss: gid, auto: s, winkel, punkte: [l[0], l[l.length - 1]], lage: P(lage(l.length > 2 ? 20 : 12)) }));
+  }
+  p.elemente.push(...neu);
+  return neu.map((e) => e.id);
+}
+// Lage der gewählten Gegenstände/Stränge zu den nächsten Wänden, waagerecht und senkrecht
+export function masseZuWand(p, ids, gid) {
+  const mm = p.massstab / 1000, set = new Set(ids), waende = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid);
+  const el = p.elemente.filter((e) => set.has(e.id) && e.p && (e.typ === "gegenstand" || e.typ === "strang") && e.geschoss === gid);
+  if (!el.length) return [];
+  const c = schwerpunkt(p, el.map((e) => e.id)), neu = [];
+  for (const a of [0, 1]) {
+    const q = 1 - a, werte = [...new Set(el.map((e) => rund(e.p[a], 3)))].sort((x, y) => x - y);
+    let li = -Infinity, re = Infinity;
+    for (const w of waende) { const u = wandUmriss(w, waende); for (let i = 0; i < 4; i++) { const s = u[i], t = u[(i + 1) % 4]; if (Math.min(s[q], t[q]) > c[q] || Math.max(s[q], t[q]) < c[q] || Math.abs(s[q] - t[q]) < 1e-6) continue; const v = s[a] + ((t[a] - s[a]) * (c[q] - s[q])) / (t[q] - s[q]); if (v <= werte[0] + 0.001 && v > li) li = v; if (v >= werte[werte.length - 1] - 0.001 && v < re) re = v; } }
+    const l = [...(Number.isFinite(li) ? [li] : []), ...werte, ...(Number.isFinite(re) ? [re] : [])].filter((v, i, x) => !i || v - x[i - 1] > 0.01);
+    if (l.length < 2) continue;
+    const grenze = Math.max(...el.map((e) => e.p[q])) + 14 * mm, basis = (v) => { const e = el.find((y) => Math.abs(y.p[a] - v) < 0.002); return e ? e.p[q] : c[q]; };
+    neu.push(neuesElement("mass", { geschoss: gid, winkel: a ? 90 : 0, punkte: l.map((v) => P(a ? [basis(v), v] : [v, basis(v)])), lage: P(a ? [grenze, l[0]] : [l[0], grenze]) }));
+  }
+  p.elemente.push(...neu);
+  return neu.map((e) => e.id);
+}
+
+// --- Geschosse ----------------------------------------------------------------------
+export function geschossNeu(p, felder, kopieVon) {
+  const g = { id: neueId("g"), name: "Geschoss", kurz: "G", z: 0, hoehe: 2.75, ...felder }; p.geschosse.push(g);
+  if (kopieVon) kopieren(p, p.elemente.filter((e) => e.geschoss === kopieVon && ["wand", "oeffnung", "raum"].includes(e.typ)), 0, 0, g.id);
+  return g.id;
+}
+export function geschossLoeschen(p, id) { if (p.geschosse.length < 2) return false; p.geschosse = p.geschosse.filter((g) => g.id !== id); p.elemente = p.elemente.filter((e) => e.geschoss !== id); p.hintergrund = p.hintergrund.filter((h) => h.geschoss !== id); return true; }
+export const inhaltGrenzen = (p, gid) => grenzen(szene(p, gid, { alleLayer: true }), p.hintergrund.filter((h) => h.geschoss === gid && h.sichtbar !== false));
+
+// Stückliste: Leitungsmeter je Medium und DN, Gegenstände je Art (alle Geschosse)
+export function mengen(p) {
+  const l = new Map(), g = new Map();
+  for (const e of p.elemente) {
+    if (e.typ === "leitung") { let s = 0; for (let i = 1; i < e.punkte.length; i++) s += Math.hypot(abstand(e.punkte[i], e.punkte[i - 1]), (e.punkte[i][2] ?? 0) - (e.punkte[i - 1][2] ?? 0)); const teil = !e.dnFest && e.abschnitte && e.abschnitte.length ? e.abschnitte.map((a) => [a.dn || e.dn, a.bis - a.von]) : [[e.dn, s]]; for (const [dn, m] of teil) { const k = e.medium + "|" + dn; l.set(k, (l.get(k) || 0) + m); } }
+    if (e.typ === "gegenstand") { const n = (KATALOG[e.art] || {}).name || e.name || e.art; g.set(n, (g.get(n) || 0) + 1); }
+  }
+  for (const key of new Set(p.elemente.filter((e) => e.typ === "strang" && e.strang).map((e) => e.strang))) { const v = strangVerlauf(p, key); for (let i = 1; i < v.length; i++) { const k = v[i].medium + "|" + v[i].dn; l.set(k, (l.get(k) || 0) + Math.abs(geschoss(p, v[i].geschoss).z - geschoss(p, v[i - 1].geschoss).z)); } }
+  return { leitungen: [...l].map(([k, m]) => ({ medium: k.split("|")[0], dn: +k.split("|")[1], meter: rund(m, 2) })).sort((a, b) => a.medium.localeCompare(b.medium) || a.dn - b.dn), gegenstaende: [...g].map(([name, anzahl]) => ({ name, anzahl })).sort((a, b) => a.name.localeCompare(b.name, "de")),
+    flaeche: rund(p.elemente.filter((e) => e.typ === "raum").reduce((s, e) => s + flaeche(e.umriss), 0), 2) };
+}
