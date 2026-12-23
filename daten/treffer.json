@@ -1,6 +1,1177 @@
 {
- "stand": "2026-12-22T05:37:13.474Z",
+ "stand": "2026-12-23T05:37:53.314Z",
  "treffer": [
+  {
+   "id": "entwaesserung|oev:4b890c46-949e-4e3f-ac25-0ef232f491c4",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "Ersatzneubau Wiehltalbrücke BW 5010 724 zwischen AS Wiehl-Bielstein und AS Gummersbach - Verkehrsanlage Lph 1 + 2 und Ingenieurbauwerk/Tragwerksplanung Lph 1 - 3",
+   "auftraggeber": "Die Autobahn GmbH des Bundes - NL Rheinland",
+   "ort": "47805 Krefeld",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 18,
+   "top": true,
+   "frist": "",
+   "gewinner": "BiGe Leonhardt, Andrä und Partner Beratende Ingenieure VBI AG + proVIA Ingenieurbüro für Verkehrsanlagen GmbH; Leonhardt, Andrä und Partner Beratende Ingenieure VBI AG; proVIA Ingenieurbüro für Verkehrsanlagen GmbH",
+   "gewinnerLand": "DEU;DEU;DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/4b890c46-949e-4e3f-ac25-0ef232f491c4",
+   "gruende": [
+    "entwässerungsplanung",
+    "entwässerungsplan",
+    "entwässerung",
+    "Großprojekt (neubau)",
+    "NRW (krefeld)",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000",
+    "71327000",
+    "71322300",
+    "71322500",
+    "71332000"
+   ],
+   "beschreibung": "A 4 Ersatzneubau Wiehltalbrücke BW 5010 724 - Verkehrsanlage Lph 1 + 2 und Ingenieurbauwerk/Tragwerksplanung Lph 1 - 3 Ersatzneubau Wiehltalbrücke BW 5010 724 zwischen AS Wiehl-Bielstein und AS Gummersbach - Verkehrsanlage Lph 1 + 2 und Ingenieurbauwerk/Tragwerksplanung Lph 1 - 3 Ersatzneubau Wiehltalbrücke BW 5010 724 zwischen AS Wiehl-Bielstein und AS Gummersbach - Verkehrsanlage Lph 1 + 2 und Ingenieurbauwerk/Tragwerksplanung Lph 1 - 3 Beschreibung der Planungsaufgabe: Die Bundesautobahn A4 gehört zu den wichtigsten Autobahnen Deutschlands und verläuft als überregionale Ost-West-Achse von der niederländischen bis zur polnischen Grenze (Unterbrechung Krombach-Kirchheim). Sie stellt eine wichtige Verbindung des Sieger- und Sauerlandes mit der Metropolregion Köln und der Rheinschiene dar. Die A 4 verläuft durch das deutsche Mittelgebirge (Bergisches Land) und weist eine sehr angepasste Streckenführung auf mit erheblichen Steigungs- und Gefällestrecken. Bei Bielstein (Stadt Wiehl, Oberbergischer Kreis, Nordrhein-Westfalen) befindet sich die Wiehltalbrücke an einem vierstreifigen Streckenabschnitt der A 4. Die Wiehltalbrücke (BW 5010 724) wurde 1970 im Zuge des Ausbaus der A 4 errichtet und überspannt den Fluss Wiehl. Im Jahr 2004 kam es zu einem erheblichen Brandunfall, so dass ein Teil des Überbaus erneuert werden musste. Der Überbau wurde als Stahldeckbrücke aus Vollwandträgern konstruiert und trägt eine Länge von 705 m. Beide Richtungsfahrbahnen liegen auf einem einteiligen",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Ersatzneubau Wiehltalbrücke BW 5010 724 zwischen AS Wiehl-Bielstein und AS Gummersbach - Verkehrsanlage Lph 1 + 2 und Ingenieurbauwerk/Tragwerksplanung Lph 1 - 3",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Ersatzneubau Wiehltalbrücke BW 5010 724 zwischen AS Wiehl-Bielstein und AS Gummersbach - Verkehrsanlage Lph 1 + 2 und Ingenieurbauwerk/Tragwerksplanung Lph 1 - 3“ (Die Autobahn GmbH des Bundes - NL Rheinland).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/4b890c46-949e-4e3f-ac25-0ef232f491c4\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:896201-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "BvA_HLS_KJF der Diözese Regensburg e.V._Ersatzneubau HPZ Rottal-Inn in Eggenfelden",
+   "auftraggeber": "Katholische Jugendfürsorge der Diözese Regensburg e. V.",
+   "ort": "Regensburg",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 14,
+   "top": true,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Peter Schöftenhuber",
+   "gewinnerOrt": "Eggenfelden",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/896201-2026",
+   "gruende": [
+    "hls",
+    "anlagengruppe 1",
+    "anlagengruppen 1",
+    "Großprojekt (neubau)",
+    "CPV 71321300"
+   ],
+   "cpv": [
+    "71000000",
+    "71300000",
+    "71321300",
+    "71321400",
+    "71321200",
+    "71330000",
+    "71320000",
+    "71000000",
+    "71300000",
+    "71321300"
+   ],
+   "beschreibung": "Das 1983 erbaute Gebäude der KJF in Eggenfelden beherbergt das Heilpädagogische Zentrum Rottal-Inn mit den Einrichtungen der St. Ruppert Schule für Schüler mit geistiger Behinderung (Unterricht und Sportnutzung), einer heilpädagogischen Tagesstätte, einer schulvorbereitenden Einrichtung und einem integrativen Kindergarten. Das ursprüngliche Vorhaben, das bestehende Gebäude zu sanieren, wurde aufgrund einer Wirtschaftlichkeitsbetrachtung fallen gelassen, dass besten entschloss man sich zu einem kompletten (Ersatz) Neubau. Das bestehende Gebäude muss komplett abgebrochen und anschließend der Baugrund für den Neubau hergerichtet werden. Der Anschluss an die öffentliche Erschließung ist zu erneuern und die neuen Gegebenheiten anzupassen. Es gibt eine bestehende Infrastruktur, welche für den Ersatzneubau herangezogen werden kann. In Auftrag gegeben werden die Grundleistungen der Leistungsphasen 1 (ohne Lph. 4) - 9 der Fachplanungsleistungen des Leistungsbildes Technische Ausrüstung - HLS, Anlagengruppen 1, 2, 3 ,7 (Schwimmbad) und 8 gemäß §§ 53, 55 Abs. 1 i.V.m. Anl. 15 HOAI 2021, bei der Anlgr. 1 kommt die Leistungsphase 4 hinzu. Als zusätzliche Leistungen werden optional die Fachplanungsleistungen der Technischen Ausrüstung Anlagengruppe 1, 2 und 3, sofern sie für eine schulspezifische Nutzung der Containerlösung erforderlich sind, beauftragt (als Pauschale).",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: BvA_HLS_KJF der Diözese Regensburg e.V._Ersatzneubau HPZ Rottal-Inn in Eggenfelden",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BvA_HLS_KJF der Diözese Regensburg e.V._Ersatzneubau HPZ Rottal-Inn in Eggenfelden“ (Katholische Jugendfürsorge der Diözese Regensburg e. V.).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/896201-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:897835-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Stadt Eichstätt Neubau der Feuerwache",
+   "auftraggeber": "Stadt Eichstätt",
+   "ort": "Eichstätt",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 10,
+   "top": true,
+   "frist": "",
+   "gewinner": "kPlan AG",
+   "gewinnerOrt": "Abendsberg",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/897835-2026",
+   "gruende": [
+    "wärmeversorgung",
+    "wärmeerzeugung",
+    "kg 420",
+    "Großprojekt (neubau)",
+    "minus: wartung, bauleistung, reinigung, fahrzeug",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71300000",
+    "71240000",
+    "71320000",
+    "71300000",
+    "71321000",
+    "71240000",
+    "71320000"
+   ],
+   "beschreibung": "Die Große Kreisstadt Eichstätt plant am Standort „Freiwasser“ den Neubau eines Feuerwehrhauses für die Freiwillige Feuerwehr Eichstätt. Im Zuge der Maßnahme sind Fachplanungsleistungen der Technischen Ausrüstung für die Anlagengruppen: • KG 410 Abwasser-, Wasser- und Gasanlagen • KG 420 Wärmeversorgungsanlagen • KG 430 Raumlufttechnische Anlagen • KG 470 Nutzungsspezifische Anlagen zu vergeben. Die Maßnahme umfasst ein Feuerwehrhaus mit Fahrzeughalle, Waschhalle, Werkstätten, Atemschutzwerkstatt, Umkleiden, Sanitärbereichen, Schulungs- und Verwaltungsräumen sowie den zugehörigen Technik- und Außenanlagenbereichen. Die geplante BGF beträgt ca. 2.170 m². Besondere Anforderungen bestehen an die nutzungsspezifischen Anlagen der Feuerwehrtechnik, insbesondere im Bereich der Atemschutzwerkstatt (KG 470) mit zugehörigen Druckluft-, Prüf-, Reinigungs-, Hygiene- und Lagerbereichen. Weiterhin sind die Schwarz-Weiß-Trennung, Wasch- und Dekontaminationsbereiche, Schlauchpflege sowie die Sicherstellung der Betriebsfähigkeit als kritische Infrastruktur planerisch zu berücksichtigen. Der technische Ausbau soll grundsätzlich wirtschaftlich und robust erfolgen. Vorgesehen ist ein energieeffizienter und wartungsarmer Gebäudebetrieb mit möglichst einfachem technischen Standard („Low-Tech“), soweit dies mit den feuerwehrtechnischen Anforderungen vereinbar ist. Angestrebt werden kompakte technische Systeme, möglichst geringe Betriebs- und Wartungskosten sowie eine hohe Betriebssicherheit. Die Fra",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Stadt Eichstätt Neubau der Feuerwache",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Stadt Eichstätt Neubau der Feuerwache“ (Stadt Eichstätt).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/897835-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:49b50586-9632-4c78-a8c2-b122ece1b527",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "Planungsleistungen für Komplexsanierung von 2 Mehrfamilienhäusern -Ricarda Huch Str. 10-16 in Schwerin- Technische Ausrüstung für die WGS",
+   "auftraggeber": "WGS - Wohnungsgesellschaft Schwerin mbH",
+   "ort": "19053 Schwerin",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 10,
+   "top": true,
+   "frist": "",
+   "gewinner": "TPN Technisches Projektmanagement Nord",
+   "gewinnerStrasse": "Hagenower Straße 73, Haus 2",
+   "gewinnerOrt": "19061 Schwerin",
+   "gewinnerTel": "03853993680",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/49b50586-9632-4c78-a8c2-b122ece1b527",
+   "gruende": [
+    "abwasser",
+    "Großprojekt (mehrfamilienhäuser)",
+    "Wunsch-Auftraggeber (wohnungsgesellschaft)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71000000",
+    "71240000",
+    "71300000",
+    "71314000",
+    "71315000",
+    "71318000",
+    "71321000"
+   ],
+   "beschreibung": "Planungsleistungen für Komplexsanierung von 2 Mehrfamilienhäusern -Ricarda Huch Str. 10-16 in Schwerin- Technische Ausrüstung für die WGS Planungsleistungen für Komplexsanierung von 2 Mehrfamilienhäusern -Ricarda Huch Str. 10-16 in Schwerin- Technische Ausrüstung für die WGS Für die geplante Baumaßnahme wird ein Auftragnehmer für das Leistungsbild Technische Ausrüstung gemäß HOAI gesucht. Der Leistungsumfang umfasst die Fachplanung der nachfolgend benannten Anlagengruppen: · Anlagengruppe 1: Abwasser-, Wasser- und Gasanlagen; · Anlagengruppe 2: Wärmeversorgungsanlagen; · Anlagengruppe 3: Lufttechnische Anlagen; · Anlagengruppe 4: Starkstromanlagen; · gegebenenfalls Anlagengruppe 5: Fernmelde- und informationstechnische Anlagen.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Planungsleistungen für Komplexsanierung von 2 Mehrfamilienhäusern -Ricarda Huch Str. 10-16 in Schwerin- Technische Ausrüstung für die WGS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planungsleistungen für Komplexsanierung von 2 Mehrfamilienhäusern -Ricarda Huch Str. 10-16 in Schwerin- Technische Ausrüstung für die WGS“ (WGS - Wohnungsgesellschaft Schwerin mbH).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/49b50586-9632-4c78-a8c2-b122ece1b527\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|oev:6c734ae0-6203-44d1-824d-03a8619265d8",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-23",
+   "titel": "Gebietsweise Fortschreibung der HWGK - GF 16404 Glatt",
+   "auftraggeber": "Land Baden-Württemberg, vertreten durch den Landesbetrieb Gewässer beim Regierungspräsidium Stuttgart",
+   "ort": "70565 Stuttgart",
+   "art": "Zuschlag",
+   "kategorie": "CAD / Bestandsdokumentation",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Aquantec GmbH",
+   "gewinnerStrasse": "Pfinztalstr. 90",
+   "gewinnerOrt": "76227 Karlsruhe",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/6c734ae0-6203-44d1-824d-03a8619265d8",
+   "gruende": [
+    "laserscan",
+    "Wunsch-Auftraggeber (landesbetrieb)",
+    "CPV 71356400"
+   ],
+   "cpv": [
+    "71300000",
+    "71313000",
+    "71356400"
+   ],
+   "beschreibung": "In Baden-Württemberg bestehen flächendeckend HWGK für rund 11.300 Flusskilometer, welche Zug um Zug, fortgeschrieben werden sollen. Die HWGK erfüllen die Anforderungen der EG-HWRM-RL sowie die sehr hohen Anforderungen des §65 Wassergesetz BW. Sie entfalten direkte rechtliche Wirkung, weshalb die Qualitätsanforderung entsprechend hoch ist. An ca. 72 km langen Gewässern im Einzugsgebiet der Glatt sollen die bestehenden HWGK fortgeschrieben werden. Hierzu sind hydraulische Berechnungen (2-dimensional, instationär), jeweils in der festgelegten Vorgehensweise, durchzuführen Alle hydraulisch relevanten Strukturen im und am Gewässer und auf den Vorländern (z.B. Bauwerke, Ausleitungen, Gräbern) sind zu berücksichtigen. Die Ergebnisse sind in den HWGK-Datenstandard zu überführen und im vorgegebenen Datenformat abzugeben. Die hydrologischen Grundlagen werden zur Verfügung gestellt. /// Die Ergebnisse der HWGK-Ersterstellung sind frei zugänglich und unter https://www.hochwasser.baden-wuerttemberg.de/ abrufbar. Gebietsweise Fortschreibung der HWGK - GF 16404 Glatt Ziel: Fortschreibung der Hochwassergefahrenkarten im Einzugsgebiet der Glatt, die in den Neckar mündet. Zu berechnende Gewässer: 71,6 km. Zusätzlich zu berücksichtigende Gewässer: 9,9 km. Gebietsgröße Gesamteinzugsgebiet Hydraulik: 247 km2. Stützstellen im HydTERRAIN (geschätzt): 184 Mio. Stück. Größe für Rasterverarbeitung (geschätzt): 46 km2. /// Das Vorgehen wird im durch landeseinheitliche Festlegungen für das Projekt HWGK ",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Gebietsweise Fortschreibung der HWGK - GF 16404 Glatt",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Gebietsweise Fortschreibung der HWGK - GF 16404 Glatt“ (Land Baden-Württemberg, vertreten durch den Landesbetrieb Gewässer beim Regierungspräsidium Stuttgart).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/6c734ae0-6203-44d1-824d-03a8619265d8\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|ted:895048-2026",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-23",
+   "titel": "Ersatzneubau der B 288 Krefeld-Uerdinger Rheinbrücke, Realisierungswettbewerb",
+   "auftraggeber": "DEGES Deutsche Einheit Fernstraßenplanungs- und -bau GmbH",
+   "ort": "Berlin",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "WTM Engineers GmbH",
+   "gewinnerOrt": "Hamburg",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/895048-2026",
+   "gruende": [
+    "bim",
+    "NRW (krefeld)",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71300000",
+    "71311220",
+    "71320000",
+    "71300000",
+    "71311220",
+    "71320000"
+   ],
+   "beschreibung": "Ersatzneubau der B 288 Krefeld-Uerdinger Rheinbrücke Realisierungswettbewerb für Objektplanung für Ingenieurbauwerke nach § 43 HOAI Leistungsphase 2 in Verbindung mit Anlage 12 Nummer 12.1 HOAI, Fachplanung Tragwerksplanung nach § 51 HOAI Leistungsphase 2 in Verbindung mit Anlage 14 Nummer 14.1 HOAI, Objektplanung für Verkehrsanlagen nach § 47 HOAI Leistungsphase 2 in Verbindung mit Anlage 13 Nummer 13.1 HOAI Besondere Leistungen (architektonische Beratung, Visualisierung) Objektplanung für Ingenieurbauwerke nach § 43 HOAI Leistungsphasen 3, 5 (optional) und 6 in Verbindung mit Anlage 12 Nummer 12.1 HOAI, Fachplanung Tragwerksplanung nach § 51 HOAI Leistungsphasen 3 und optional: 4, 5 und 6 in Verbindung mit Anlage 14 Nummer 14.1 HOAI, Objektplanung für Verkehrsanlagen nach § 47 HOAI Leistungsphasen 3, 4, 5 und 6 in Verbindung mit Anlage 13 Nummer 13.1 HOAI Besondere Leistungen (Planung nach der BIM-Methodik und architektonische Beratung)",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Ersatzneubau der B 288 Krefeld-Uerdinger Rheinbrücke, Realisierungswettbewerb",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Ersatzneubau der B 288 Krefeld-Uerdinger Rheinbrücke, Realisierungswettbewerb“ (DEGES Deutsche Einheit Fernstraßenplanungs- und -bau GmbH).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/895048-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:896427-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Neubau OGGS Gewerbeschulestraße 109, in Wuppertal Heizungsarbeiten",
+   "auftraggeber": "Stadt Wuppertal",
+   "ort": "Wuppertal",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Hans Eckhoff GmbH",
+   "gewinnerOrt": "Gevelsberg",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/896427-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331100"
+   ],
+   "cpv": [
+    "45331100",
+    "45232141",
+    "45331100",
+    "45232141"
+   ],
+   "beschreibung": "Die Beheizung des Gebäudes erfolgt über zwei Luft-Wasser Wärmepumpen in Verbindung mit einem Spitzenlast Gas-Brennwert Gerät. Die Aufstellung der Wärmepumpen erfolgt im kleinen Innenhof. Die Inneneinheiten, sowie das Gas-Brennwert Gerät werden in der Technikzentrale in der Tiefgarage aufgestellt. Die Wärmeverteilung des Gebäudes erfolgt über eine Fußbodenheizung. Das UG bleibt unbeheizt. Die Technikräume im UG erhalten Frostwächter. Luft-Wasser Wärmepumpen: 2 St Gas-Brennwert-Gerät: 1 St Pufferspeicher 960l: 1 St Rohrleitung DN15 - 65: ca. 1.150m Fläche Fußbodenheizung: ca. 2.102m² Fußbodenheizungsrohr PE-X 16x1,8: ca. 12.417m",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau OGGS Gewerbeschulestraße 109, in Wuppertal Heizungsarbeiten",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau OGGS Gewerbeschulestraße 109, in Wuppertal Heizungsarbeiten“ (Stadt Wuppertal).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/896427-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:895453-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Heizungsarbeiten",
+   "auftraggeber": "Staatliches Bauamt Aschaffenburg",
+   "ort": "Aschaffenburg",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "RUF Gebäudetechnik GmbH",
+   "gewinnerOrt": "Kleinheubach",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/895453-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331100"
+   ],
+   "cpv": [
+    "45331100",
+    "45331100"
+   ],
+   "beschreibung": "Neubau Finanzamt Obernburg mit Bearbeitungsstelle Nürnberg Nord",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Heizungsarbeiten",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Heizungsarbeiten“ (Staatliches Bauamt Aschaffenburg).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/895453-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:896621-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Sanierung Grundschule Waldschule, 1. Bauabschnitt; Heizungstechnik",
+   "auftraggeber": "Stadt Salzgitter",
+   "ort": "Salzgitter",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Heitefuß & Schollmeyer Techn. Kundendienste GmbH",
+   "gewinnerOrt": "Magdeburg",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/896621-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331000"
+   ],
+   "cpv": [
+    "45331000",
+    "45331000"
+   ],
+   "beschreibung": "Heizungsinstallation",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung Grundschule Waldschule, 1. Bauabschnitt; Heizungstechnik",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung Grundschule Waldschule, 1. Bauabschnitt; Heizungstechnik“ (Stadt Salzgitter).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/896621-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:897905-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "AES-SH -Heiztechnik - Deckenstrahlungsheizung_EX-Post",
+   "auftraggeber": "Kreisausschuss Main-Taunus-Kreis, Hochbau- und Liegenschaftsamt",
+   "ort": "Hofheim am Taunus",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Braun GmbH",
+   "gewinnerOrt": "Stockstadt",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/897905-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331100"
+   ],
+   "cpv": [
+    "45331100",
+    "45331000",
+    "45331100",
+    "45310000",
+    "45331100",
+    "45331000",
+    "45331100",
+    "45310000"
+   ],
+   "beschreibung": "Sanierung der Sporthalle der Albert-Einstein-Schule, 65824 Schwalbach am Taunus; Hauptgewerk: Heiztechnik - Deckenstrahlungsheizung",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: AES-SH -Heiztechnik - Deckenstrahlungsheizung_EX-Post",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „AES-SH -Heiztechnik - Deckenstrahlungsheizung_EX-Post“ (Kreisausschuss Main-Taunus-Kreis, Hochbau- und Liegenschaftsamt).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/897905-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:899322-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Neubau Hort Zusmarshausen, Heizungsanlage",
+   "auftraggeber": "Markt Zusmarshausen",
+   "ort": "Zusmarshausen",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Christ Gebäudetechnik GmbH & Co. KG",
+   "gewinnerOrt": "Zusmarshausen",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/899322-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331000"
+   ],
+   "cpv": [
+    "45331000",
+    "45331000"
+   ],
+   "beschreibung": "DIN 18380 Heizungsanlage",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau Hort Zusmarshausen, Heizungsanlage",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Hort Zusmarshausen, Heizungsanlage“ (Markt Zusmarshausen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/899322-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:98dcceee-2dcf-4895-8df4-36ee96c337d2",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "Planungsleistung Neubau eines 4-zügigen Gymnasiums mit Drei-Feld-Sporthalle - Küchenplanung",
+   "auftraggeber": "Landkreis Havelland - Der Landrat -",
+   "ort": "14712 Rathenow",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Hagaplan GmbH & Co. KG",
+   "gewinnerStrasse": "Eiffestraße 78",
+   "gewinnerOrt": "20537 Hamburg",
+   "gewinnerTel": "+491627364969",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/98dcceee-2dcf-4895-8df4-36ee96c337d2",
+   "gruende": [
+    "abwasser",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71000000",
+    "71200000",
+    "71240000",
+    "71300000",
+    "71320000"
+   ],
+   "beschreibung": "Der Landkreis Havelland beabsichtigt die Errichtung eines 4-zügigen Gymnasiums mit 3-Feldsporthalle mit der Option auf eine 6- Zügigkeit. Das Grundstück befindet sich in der Gemeinde Wustermark des Landkreises Havelland. Das Grundstück ist medial (Elektroenergie, Trinkwasser, Abwasser) erschlossen Die ausgeschriebene Leistung ist Teil der Gesamtmaßnahme - Planungsleistung Neubau eines 4-zügigen Gymnasiums mit Drei-Feld-Sporthalle. Die Planungsleistungen für die Objektplanung, Leistungsbild Gebäude & Innenräume, die technische Ausrüstung, die Tragwerksplanung und die Außenanlagen wurden bereits als EU-weite Vergabeverfahren (DI-ZVSt-BW-01/2025-EU und DI-ZVSt-BW-03/2025-EU) ausgeschrieben. Planungsleistung Neubau eines 4-zügigen Gymnasiums mit Drei-Feld-Sporthalle - Küchenplanung Die ausgeschriebene Leistung umfasst nun die Planung folgender Küchen: - eine Ausgabeküche im Erdgeschoss - eine Lehrküche im Erdgeschoss Der Umfang und die Zusammensetzung der ausgeschriebenen Leistung ergeben sich aus Dok. 2.01 Leistungsverzeichnis und den 4.01 Anlagen Leistungsverzeichnis",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Planungsleistung Neubau eines 4-zügigen Gymnasiums mit Drei-Feld-Sporthalle - Küchenplanung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planungsleistung Neubau eines 4-zügigen Gymnasiums mit Drei-Feld-Sporthalle - Küchenplanung“ (Landkreis Havelland - Der Landrat -).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/98dcceee-2dcf-4895-8df4-36ee96c337d2\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|job:13635-1d8bb5a0_JB5328554-S",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "Projektingenieur Siedlungswasserwirtschaft (m/w/d)",
+   "auftraggeber": "Weber-Ingenieure GmbH",
+   "ort": "42389 Wuppertal",
+   "art": "Stellenanzeige",
+   "kategorie": "Kanal / Siedlungswasserwirtschaft (Planung)",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/13635-1d8bb5a0_JB5328554-S",
+   "gruende": [
+    "siedlungswasserwirtschaft",
+    "NRW (wuppertal)",
+    "Stellensuche „Siedlungswasserwirtschaft“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "entwaesserung|job:13635-27820766_JB5328551-S",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "Projektingenieur (m/w/d) Modellierung in der Siedlungswasserwirtschaft",
+   "auftraggeber": "Weber-Ingenieure GmbH",
+   "ort": "42389 Wuppertal",
+   "art": "Stellenanzeige",
+   "kategorie": "Kanal / Siedlungswasserwirtschaft (Planung)",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/13635-27820766_JB5328551-S",
+   "gruende": [
+    "siedlungswasserwirtschaft",
+    "NRW (wuppertal)",
+    "Stellensuche „Siedlungswasserwirtschaft“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "entwaesserung|job:20189-5bm337k7vt-S",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "Ingenieur:in (m/w/d) Siedlungswasserwirtschaft, Schwerpunkt Gr...",
+   "auftraggeber": "Emscher Wassertechnik GmbH",
+   "ort": "45128 Essen, Ruhr",
+   "art": "Stellenanzeige",
+   "kategorie": "Kanal / Siedlungswasserwirtschaft (Planung)",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/20189-5bm337k7vt-S",
+   "gruende": [
+    "siedlungswasserwirtschaft",
+    "NRW (essen)",
+    "Stellensuche „Siedlungswasserwirtschaft“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "bim|ted:895688-2026",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-23",
+   "titel": "ON_2025_110 kv_20 kV Umspannwerk Fulda Ost",
+   "auftraggeber": "OsthessenNetz GmbH",
+   "ort": "Fulda",
+   "art": "Zuschlag",
+   "kategorie": "Generalunternehmer mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "SPIE SAG GmbH",
+   "gewinnerOrt": "Weinheim",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/895688-2026",
+   "gruende": [
+    "schlüsselfertig"
+   ],
+   "cpv": [
+    "31310000",
+    "31321200",
+    "31682300",
+    "45231000",
+    "31214300",
+    "31214000",
+    "45232221",
+    "31310000",
+    "31321200",
+    "31682300"
+   ],
+   "beschreibung": "Schlüsselfertige Projektierung, Lieferung, Montage und Inbetriebnahme für den Neubau des 110 kV- / 20 kV-Umspannwerk Fulda Ost",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: ON_2025_110 kv_20 kV Umspannwerk Fulda Ost",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „ON_2025_110 kv_20 kV Umspannwerk Fulda Ost“ (OsthessenNetz GmbH).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/895688-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:b13323d0-e861-4de5-8d0f-5b13ea5eb972",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Planungsleistungen für Komplexsanierung von 2 Mehrfamilienhäusern -Ricarda Huch Str. 10-16 in Schwerin- Tragwerksplanung und Bauphysik für die WGS",
+   "auftraggeber": "WGS - Wohnungsgesellschaft Schwerin mbH",
+   "ort": "19053 Schwerin",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurgesellschaft Dr. Apitz mbH",
+   "gewinnerStrasse": "Platz der Freiheit 2-3",
+   "gewinnerOrt": "19053 Schwerin",
+   "gewinnerTel": "+49 385760420",
+   "gewinnerWeb": "http://www.dr-apitz.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/b13323d0-e861-4de5-8d0f-5b13ea5eb972",
+   "gruende": [
+    "bauphysik",
+    "Großprojekt (mehrfamilienhäuser)",
+    "Wunsch-Auftraggeber (wohnungsgesellschaft)",
+    "minus: los \\d+",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71000000",
+    "71240000",
+    "71300000",
+    "71314310",
+    "71327000"
+   ],
+   "beschreibung": "Planungsleistungen für Komplexsanierung von 2 Mehrfamilienhäusern -Ricarda Huch Str. 10-16 in Schwerin- Tragwerksplanung und Bauphysik für die WGS Planungsleistungen für Komplexsanierung von 2 Mehrfamilienhäusern -Ricarda Huch Str. 10-16 in Schwerin- Tragwerksplanung und Bauphysik für die WGS Für die geplante Baumaßnahme wird ein Tragwerksplaner gesucht, der die statische Planung von Beginn an begleitet. Der Leistungsumfang umfasst die Erarbeitung einer Vorbemessung, die Entwicklung eines wirtschaftlichen und genehmigungsfähigen Tragwerkskonzepts, die Erstellung der prüffähigen Statik sowie die fachliche Unterstützung im Genehmigungsverfahren. Ziel ist eine abgestimmte, umsetzbare und vollständige statische Grundlage für die weitere Entwurfs-, Genehmigungs- und Ausführungsplanung. Los 1 - Tragwerksplanung Los 2 - Bauphysik",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Planungsleistungen für Komplexsanierung von 2 Mehrfamilienhäusern -Ricarda Huch Str. 10-16 in Schwerin- Tragwerksplanung und Bauphysik für die WGS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planungsleistungen für Komplexsanierung von 2 Mehrfamilienhäusern -Ricarda Huch Str. 10-16 in Schwerin- Tragwerksplanung und Bauphysik für die WGS“ (WGS - Wohnungsgesellschaft Schwerin mbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/b13323d0-e861-4de5-8d0f-5b13ea5eb972\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:894780-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Ingenieurleistungen nach Teil 4 Abschnitt 2 HOAI",
+   "auftraggeber": "Vermögen und Bau Baden-Württemberg, Amt Ravensburg",
+   "ort": "Ravensburg",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbür Ulmer GmbH",
+   "gewinnerOrt": "Bad Schussenried",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/894780-2026",
+   "gruende": [
+    "hls",
+    "kg 420"
+   ],
+   "cpv": [
+    "71300000",
+    "71300000"
+   ],
+   "beschreibung": "88214 Ravensburg, Minneggstr. 1, RV,VBBW AmtRV,Minnegg.1,(N),Ersatzneubau, Ingenieurleistungen nach Teil 4 Abschnitt 2 HOAI. Beabsichtigt ist die stufenweise Beauftragung von Fachplanungsleistungen für Technische Ausrüstung (HLS & MSR) nach Teil 4 Abschnitt 2 HOAI. In Verbindung mit diesem Verfahren sollen die Grundleistungen der Leistungsphasen 2, 3, 5, 6, 7 und 8, sowie besondere Leistungen der Leistungsphase 3 vergeben werden. Ravensburg, Minneggstr. 1, Erweiterung Verwaltungsgebäude VBBW Amt Ravensburg als Ersatzneubau. Das Amt Ravensburg wird konsolidiert. Dazu wird hangseitig ein Erweiterungsbau geplant. Die technische Versorgung des Neubaus erfolgt weitgehend über das Bestandsgebäude. Fachplanung HLS & MSR für einen Erweiterungsbau. Für die Bauaufgabe ist eine Kostenvorgabe in Höhe von ca. 460.000€ brutto (KG 410, KG 420, KG 430, KG 480) vorgesehen. Die Baudurchführung ist zwischen Oktober 2027 und Oktober 2028 vorgesehen.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Ingenieurleistungen nach Teil 4 Abschnitt 2 HOAI",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Ingenieurleistungen nach Teil 4 Abschnitt 2 HOAI“ (Vermögen und Bau Baden-Württemberg, Amt Ravensburg).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/894780-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:897655-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Energetische Sanierung Einfachsporthalle Engelbert-Kaempfer-Gymnasium Fachplanung TGA",
+   "auftraggeber": "BRANDI Rechtanwälte Partnerschaft mbB für die Alte Hansestadt Lemgo",
+   "ort": "Bielefeld",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Oliver Schmitz; Ingenieurbüro Marcus Kloberdanz",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/897655-2026",
+   "gruende": [
+    "energetische sanierung",
+    "Großprojekt (gymnasium)",
+    "NRW (bielefeld)"
+   ],
+   "cpv": [
+    "71300000",
+    "71300000",
+    "71300000"
+   ],
+   "beschreibung": "Fachplanung Technische Ausrüstung",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Energetische Sanierung Einfachsporthalle Engelbert-Kaempfer-Gymnasium Fachplanung TGA",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Energetische Sanierung Einfachsporthalle Engelbert-Kaempfer-Gymnasium Fachplanung TGA“ (BRANDI Rechtanwälte Partnerschaft mbB für die Alte Hansestadt Lemgo).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/897655-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:897983-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Planung Technische Ausrüstung - Anlagengruppe 1-8_VergBekannt",
+   "auftraggeber": "Mellowpark e.V.",
+   "ort": "Berlin",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "BLS Energieplan GmbH",
+   "gewinnerOrt": "Berlin",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/897983-2026",
+   "gruende": [
+    "anlagengruppe 1",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71300000",
+    "71315100",
+    "71318000",
+    "71320000",
+    "71312000",
+    "71300000",
+    "71321400",
+    "71321300",
+    "71321200",
+    "71323100"
+   ],
+   "beschreibung": "Im Rahmen dieses Vergabeverfahrens ist der Mellowpark e.V., An der Wuhlheide 250, 12459 Berlin Auftraggeber. Dieser ist im vorliegenden Projekt aufgrund von öffentlichen Zuwendungen öffentlicher Auftraggeber im Sinne des § 99 Nr. 4 GWB.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Planung Technische Ausrüstung - Anlagengruppe 1-8_VergBekannt",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planung Technische Ausrüstung - Anlagengruppe 1-8_VergBekannt“ (Mellowpark e.V.).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/897983-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:898924-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Türkenfeld EFRE - Technische Ausrüstung Anlagengruppen 1, 2, 8",
+   "auftraggeber": "Gemeinde Türkenfeld",
+   "ort": "Türkenfeld",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro M.Vogt GmbH",
+   "gewinnerOrt": "Freising",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/898924-2026",
+   "gruende": [
+    "anlagengruppe 1",
+    "anlagengruppen 1"
+   ],
+   "cpv": [
+    "71300000",
+    "71300000"
+   ],
+   "beschreibung": "Technische Ausrüstung Anlagengruppe 1, 2, 8 gem. §53ff HOAI 2021, Leistungsphasen 3, 5-9 bei stufenweiser Beauftragung",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Türkenfeld EFRE - Technische Ausrüstung Anlagengruppen 1, 2, 8",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Türkenfeld EFRE - Technische Ausrüstung Anlagengruppen 1, 2, 8“ (Gemeinde Türkenfeld).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/898924-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:895326-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Neubau Hauptamtl. Feuer- und Rettungswache Lüdenscheid - VE 401 - Sanitärtechnik",
+   "auftraggeber": "Stadt Lüdenscheid",
+   "ort": "Lüdenscheid",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "MK Haustechnik GmbH",
+   "gewinnerOrt": "Sundern",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/895326-2026",
+   "gruende": [
+    "CPV 45331000"
+   ],
+   "cpv": [
+    "45331000",
+    "45332400",
+    "45332200",
+    "45331000",
+    "45332400",
+    "45332200"
+   ],
+   "beschreibung": "Im Rahmen des Neubaus einer Feuerwache sind die Sanitärinstallationsarbeiten auszuführen. Der Leistungsumfang umfasst insbesondere die Herstellung der Trinkwasser-, Schmutz- und Abwasseranlagen einschließlich der erforderlichen Rohrleitungsinstallationen, stellenweise Dämmarbeiten, Sanitärobjekte, Armaturen und Anschlussarbeiten. Weiterhin beinhaltet der Leistungsumfang die erforderlichen Prüfungen, Dokumentationen, Inbetriebnahmen sowie sämtliche Nebenarbeiten für eine vollständige und betriebsbereite Ausführung. Die Ausführung erfolgt gemäß den Planungsunterlagen, den technischen Vorgaben sowie unter Beachtung der einschlägigen Normen, technischen Regelwerken und gesetzlichen Vorschriften.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau Hauptamtl. Feuer- und Rettungswache Lüdenscheid - VE 401 - Sanitärtechnik",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Hauptamtl. Feuer- und Rettungswache Lüdenscheid - VE 401 - Sanitärtechnik“ (Stadt Lüdenscheid).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/895326-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:897320-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Sanitär Bestand",
+   "auftraggeber": "Stadt Kitzingen",
+   "ort": "Kitzingen",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Koch Haustechnik GmbH",
+   "gewinnerOrt": "Bad Kissingen",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/897320-2026",
+   "gruende": [
+    "CPV 45331100"
+   ],
+   "cpv": [
+    "45330000",
+    "45332400",
+    "45331100",
+    "45332200",
+    "45330000",
+    "45332400",
+    "45331100",
+    "45332200"
+   ],
+   "beschreibung": "Ausgeschrieben werden:•ca. 160 m schallgedämmtes Kunststoffabflussrohr•ca. 30 m Edelstahlrohr für Kondensatleitung•3 St. Aufsätze / Bodenabläufe•ca. 320 m Edelstahlrohr DN15 – DN 40•ca. 10 St. Armaturen•1 St. Physikalische Wasserbehandlung•1 St. Rückspülfilter automatisch DN 40•1 St. Hygienespülung•40 St. Einrichtungsgegenstände einschl. Installationselementeund Ausstattungen für Einrichtungen•13 St. Durchlauferhitzer•Brandschutzabschottungen•Bohrungen in Wänden / Decken•Umbau Wasserhausanschluss•Nebenarbeiten•Demontagearbeiten•Wartungsvertrag",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanitär Bestand",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanitär Bestand“ (Stadt Kitzingen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/897320-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:898944-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Sanierung Baulich-Technische Infrastruktur: Wärmeversorungsanalge",
+   "auftraggeber": "Max-Planck-Gesellschaft Abt.III",
+   "ort": "München",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Otto Hermann GmbH",
+   "gewinnerOrt": "Neubiberg",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/898944-2026",
+   "gruende": [
+    "CPV 45331100"
+   ],
+   "cpv": [
+    "45331100",
+    "45331100"
+   ],
+   "beschreibung": "Die Generalverwaltung des Max Planck Institutes in München soll im laufenden Betrieb umfänglich saniert werden. Inhalt der gemäß Leistungsverzeichnis aufgeführten Leistungen ist die Erbringung von Leistungen der Wärmeversorgungsanlagen. Dazu zählen die komplette Erneuerung der Heizungszentrale der Generalverwaltung exklusive der Fernwärmeübergabestation. Diese bleibt wie im Bestand bestehen. Der Rest wird vollständig erneuert. Innerhalb der Zentrale soll dann an den Bestand angeschlossen werden. Die Ausführung kann erst im 3.Bauabschnitt beginnen, da sonst die Auswirkungen auf den Nutzer zu groß wären. Da das Gebäude während der gesamten Arbeiten in Nutzung bleibt, sind alle Tätigkeiten daher mit höchster Sorgfalt sowie unter größtmöglichem Schutz des bestehenden Gebäudes und der vorhandenen Anlagen auszuführen. Um dies umzusetzen läuft das Bauvorhaben in mehreren Bauabschnitten ab. Achtung: Diese Ausschreibung beinhaltet Wartungsleistungen. Ausführungsfristen: Mit der Ausführung ist zu beginnen innerhalb von 12 Werktagen nach Zugang der Aufforderung durch den AG (§5Abs. 2 Satz 2 VOB/B). Die Aufforderung wird Ihnen vorauss. bis zum 29.01.2026 zugehen. Die Leistung ist zu vollenden (abnahmereif fertig zu stellen) innerhalb von 1251 Werktagen nach vorstehend angegebener Frist für den Ausführungsbeginn (5 Arbeitstagen/ Woche) sh. hierzu auch Anlage 1 der Besonderen Vertragsbedingungen VHB-214.. Hinweis betr. Bieterfragen aufgrund besonderer äußerer Ereignisse (z.B. Sars-COV-2 od",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung Baulich-Technische Infrastruktur: Wärmeversorungsanalge",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung Baulich-Technische Infrastruktur: Wärmeversorungsanalge“ (Max-Planck-Gesellschaft Abt.III).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/898944-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:d091f014-fa18-4bc5-b7ac-b0cf9df74d99",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "Sanierung Mehrzweckhalle und Feuerwehr Krumbach",
+   "auftraggeber": "Gemeinde Biebertal",
+   "ort": "35444 Biebertal",
+   "art": "Zuschlag",
+   "kategorie": "Bauantrag / Freianlagen",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Architekt Alhäuser",
+   "gewinnerStrasse": "Mittelstraße 2",
+   "gewinnerOrt": "57578 Elkenroth",
+   "gewinnerTel": "+49 2747913286",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/d091f014-fa18-4bc5-b7ac-b0cf9df74d99",
+   "gruende": [
+    "genehmigungsplanung",
+    "Großprojekt (feuerwehr)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71242000",
+    "71221000",
+    "71245000",
+    "71240000"
+   ],
+   "beschreibung": "Objektplanung nach §34 HOAI 2021 Leistungsphase 3+4 Sanierung Mehrzweckhalle und Feuerwehr Krumbach Die Gemeinde Biebertal beabsichtigt die Sanierung einer Mehrzweckhalle und Feuerwehr im Ortsteil Krumbach . Für das Vorhaben liegt bereits eine Entwurfsplanung eines externen Planungsbüros vor, niedergelegt in der Kostenschätzung vom 07.09.2026 (Anlage A9 zur AzA) und die Entwurfsplanung vom 28.10.2026 (Anlage A15 zur AzA). Diese wurden mit den gemeindlichen Gremien abgestimmt und dienen als verbindliche Grundlage für die weiteren Planungsleistungen. Lediglich geringe planerische Anpassungen sind im weiteren Verlauf noch möglich. Gegenstand der Ausschreibung ist die Beauftragung eines Objektplaners zur Erbringung der Grundleistungen des Leistungsbildes Objektplanung nach § 34 HOAI i.V.m. Anlage 10 Nr. 10.1 der HOAI 2021 der Leistungsphasen 3 und 4 mithin Entwurfsplanung und Genehmigungsplanung gemäß Leistungsbeschreibung (Bestandteil der Anlage 2: Ausschreibungsunterlagen). Hinzu kommen besondere Leistungen des Leistungsbildes Objektplanung nach § 34 HOAI i.V.m. Anlage 10 Nr. 10.1 der HOAI 2021 der Leistungsphasen 3 und 4 in Form von Berechnungen zur Wirtschaftlichkeit /Folgekostenberechnung. Ziel dieser Beauftragung ist der Erhalt einer Baugenehmigung bis Juni 2027.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Sanierung Mehrzweckhalle und Feuerwehr Krumbach",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung Mehrzweckhalle und Feuerwehr Krumbach“ (Gemeinde Biebertal).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/d091f014-fa18-4bc5-b7ac-b0cf9df74d99\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:ea756acf-7558-4b2b-8c2f-168cb99e95e5",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "A565, Ersatzneubau 1. Teilbauwerk der Vorlandbrücke linksrheinisch der Rheinbrücke Bonn-Nord",
+   "auftraggeber": "Die Autobahn GmbH des Bundes - NL Rheinland",
+   "ort": "47805 Krefeld",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "BiGe Amand Bau NRW GmbH & Co. KG + Mostostal Kielce S.A.; Amand Bau NRW GmbH & Co. KG; Mostostal Kielce S.A.",
+   "gewinnerLand": "DEU;DEU;POL",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/ea756acf-7558-4b2b-8c2f-168cb99e95e5",
+   "gruende": [
+    "entwässerungsplanung",
+    "entwässerungsplan",
+    "entwässerung",
+    "Großprojekt (neubau)",
+    "NRW (bonn)",
+    "minus: bauleistung",
+    "minus: CPV 45000000"
+   ],
+   "cpv": [
+    "45000000",
+    "45233124"
+   ],
+   "beschreibung": "A565, Ersatzneubau 1. Teilbauwerk der Vorlandbrücke linksrheinisch der Rheinbrücke Bonn-Nord A565, Ersatzneubau 1. Teilbauwerk der Vorlandbrücke linksrheinisch der Rheinbrücke Bonn-Nord Die Beschaffung beinhaltet im Rahmen einer funktionalen Ausschreibung Planungs- und Bauleistungen. Zum Leistungsumfang gehören neben anderen Leistungen insbesondere: Planungsleistungen • Entwurfsplanung/Bauwerksentwurf • Ausführungsplanung, Verkehrsanlage und Ingenieurbau • BIM-Planung • Tragwerksplanung • Entwässerungsplanung- Ristwag Anlage • Bauablaufplanung, • Umweltplanung, landschaftspflegerische Begleitplanung Ingenieurbau / Verkehrsanlage • Herstellung der Gründungen • Herstellung der Unterbauten • Herstellung der Überbauten • Herstellung einer RiStWaG-Entwässerungsanlage • Anschluss an die heutige Strombrücke bzw. den BAB-Bestand",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: A565, Ersatzneubau 1. Teilbauwerk der Vorlandbrücke linksrheinisch der Rheinbrücke Bonn-Nord",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „A565, Ersatzneubau 1. Teilbauwerk der Vorlandbrücke linksrheinisch der Rheinbrücke Bonn-Nord“ (Die Autobahn GmbH des Bundes - NL Rheinland).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/ea756acf-7558-4b2b-8c2f-168cb99e95e5\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:90104277-28cc-4749-9064-ade58c93177e",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "Neubau „Zukunftszentrum für Deutsche Einheit und Europäische Transformation“ in Halle (Saale) - Objektplanung Freianlagen - VgV 84-25",
+   "auftraggeber": "Amt für Immobilien- und Baumanagement Halle (Saale) - AIB Halle (Saale)",
+   "ort": "06130 Halle (Saale)",
+   "art": "Zuschlag",
+   "kategorie": "Bauantrag / Freianlagen",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "ST raum a. - Gesellschaft von Landschaftsarchitekten mbH",
+   "gewinnerStrasse": "Waldemarstr.33A",
+   "gewinnerOrt": "10999 Berlin",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/90104277-28cc-4749-9064-ade58c93177e",
+   "gruende": [
+    "freianlagenplanung",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71200000",
+    "71240000"
+   ],
+   "beschreibung": "Planungsleistungen für die Freianlagenplanung Neubau „Zukunftszentrum für Deutsche Einheit und Europäische Transformation“ in Halle (Saale) - Objektplanung Freianlagen - VgV 84-25 Planungsleistungen für die Freianlagenplanung nach §39 HOAI in den Leistungsstufen 1 (Lph 2-4 HOAI), 2 (Lph 5), 3 (Lph 6+7) und 4 (Lph 8), wobei zunächst Leistungsstufe 1 beauftragt werden soll. Die Leistungsstufen 2-4 sollen stufenweise beauftragt werden. Die Planungs- und Objektüberwachungsleistungen beinhalten Grundleistungen und Besondere Leistungen.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Neubau „Zukunftszentrum für Deutsche Einheit und Europäische Transformation“ in Halle (Saale) - Objektplanung Freianlagen - VgV 84-25",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau „Zukunftszentrum für Deutsche Einheit und Europäische Transformation“ in Halle (Saale) - Objektplanung Freianlagen - VgV 84-25“ (Amt für Immobilien- und Baumanagement Halle (Saale) - AIB Halle (Saale)).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/90104277-28cc-4749-9064-ade58c93177e\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|ted:894489-2026",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-23",
+   "titel": "A4, Wiehltalbrücke, Bodengutachten, BIM",
+   "auftraggeber": "Die Autobahn GmbH des Bundes - NL Rheinland",
+   "ort": "Krefeld",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Dr. Spang Ingenieurgesellschaft für Bauwesen, Geologie und Umwelttechnik mbH",
+   "gewinnerOrt": "Witten",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/894489-2026",
+   "gruende": [
+    "bim",
+    "NRW (krefeld)"
+   ],
+   "cpv": [
+    "71332000",
+    "71332000"
+   ],
+   "beschreibung": "A4, Wiehltalbrücke, Erstellung Bodengutachten, incl. Vorbereitung, Ausschreibung und Überwachung der dazu notwendigen Arbeiten, zwischen AS Bielstein und AS Gummersbach",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: A4, Wiehltalbrücke, Bodengutachten, BIM",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „A4, Wiehltalbrücke, Bodengutachten, BIM“ (Die Autobahn GmbH des Bundes - NL Rheinland).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/894489-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:147297a4-b8f2-41fc-8df5-c292a249e680",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Fachplanung Gebäude und Innenräume",
+   "auftraggeber": "Medizinisches Zentrum für Gesundheit Bad Lippspringe GmbH",
+   "ort": "33175 Bad Lippspringe",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Dennis Schlepper",
+   "gewinnerStrasse": "Freiligrathstraße 24",
+   "gewinnerOrt": "32756 Detmold",
+   "gewinnerTel": "052319626093",
+   "gewinnerWeb": "https://schlepperarchitektur.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/147297a4-b8f2-41fc-8df5-c292a249e680",
+   "gruende": [
+    "energetische sanierung",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000"
+   ],
+   "beschreibung": "Das Medizinische Zentrum für Gesundheit Bad Lippspringe GmbH (MZG Westfalen) plant die energetische Sanierung sowie weitere bauliche Maßnahmen der Einrichtung Martinusquelle mit Thermalschwimmbad und Sporthalle. Wesentliche Teile des Vorhabens zur energetischen Sanierung befinden sich bereits im Zuge von geförderten Maßnahmen (EFRE) in der Planung. Weitere Baumaßnahmen sollen nun folgen. Dies betrifft Umbauten in verschiedenen Bauteilen (z.B. Umbau Therapiebereiche, Büros, Sanierung Dachflächen) sowie die Umgestaltung des Haupteinganges. Die Einrichtung Martinusquelle wird während der gesamten Umbauphase voll in Betrieb sein, und alle Patienten werden weiterhin vor Ort sein. Die Sanierung erfolgt abschnittsweise. Die Gebäudeteile, die von der Sanierung betroffen sind, werden im Rahmen der Projektrealisierung leer gezogen und können dann in einem Zug saniert werden. Gegenstand der hier angefragten Leistungen sind Planungsleistungen Architektur (Gebäude und Innenräume, Grundleistungen der HOAI, Leistungsphasen 4-8, §33 ff. HOAI i.V.m. Anlage 10). Teile der Maßnahmen befinden sich bereits in unterschiedlichen Planungsphasen. Daher sind nicht alle Leistungsphasen Bestandteil der angefragten Leistungen. Folgende Leistungsphasen sind Gegenstand des zu vergebenden Auftrages: - Umbau/Neubau Haupteingang: Leistungsphasen 4 bis 8, - Weitere Umbaubereiche: Leistungsphase 8. Die bereits laufenden Maßnahmen sind teilweise gefördert (EFRE). Es ist auf die strikte Trennung geförderter und n",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Fachplanung Gebäude und Innenräume",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Fachplanung Gebäude und Innenräume“ (Medizinisches Zentrum für Gesundheit Bad Lippspringe GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/147297a4-b8f2-41fc-8df5-c292a249e680\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:897492-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-23",
+   "titel": "Kantine Regierungsviertel Erfurt, Energetische Sanierung der Kantine, Fachplanungen Elektro-, FM-/IT-Anlagen sowie Gebäudeautomation",
+   "auftraggeber": "Thüringer Landesamt für Bau und Verkehr",
+   "ort": "Erfurt",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro HIRSCH GmbH",
+   "gewinnerOrt": "Erfurt",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/897492-2026",
+   "gruende": [
+    "energetische sanierung",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71321000",
+    "71321000"
+   ],
+   "beschreibung": "Für die Baumaßnahme Kantine Regierungsviertel Erfurt, Werner-Seelenbinder-Straße 6 in 99096 Erfurt wird die Dienstleistung für die Fachplanung TGA, Elektro-, FM-/IT-Anlagen sowie Gebäudeautomation mit den Leistungen: Vorentwurfsplanung und Entwurfsplanung (Leistungsphasen 2 und 3 HOAI). Optional werden folgende Leistungen ausgeschrieben: Ausführungsplanung, Vorbereitung der Vergabe, Mitwirkung bei der Vergabe und Objektüberwachung. Aufgabe: Kern des Projekts ist die energetische Sanierung des Bauteils Kantine- Regierungsviertel Erfurt. In der Baumaßnahme ist die Anpassung der Steuerung der Heizungs- und Lüftungsanlagen sowie die Erneuerung der Küchen- und Speiseraumbeleuchtung geplant und im Projekt mit umzusetzen. KG 440 / 450: In der Beleuchtungsanlage im Innen- und Außenbereich sind überwiegend Leuchtstoffröhren unterschiedlichen Typs verbaut. Alle Räume werden manuell gesteuert und sind nicht mit Präsenzmeldern oder tageslichtabhängige Steuerung ausgestattet. Die Umrüstung der Beleuchtungsanlage auf LED-Technik ist durchzuführen. -- KG 480: Die Lüftungsanlagen im Bestand haben ein Alter von 20 Jahren und wurden alle ohne Wärmerückgewinnung und ohne drehzahlgeregelten Ventilatoren gebaut. Die komplette Steuerung der Lüftungsanlage ist auf eine Hausinterne GLT aufgeschaltet und wird von einem externen Dienstleister betreut. Die Anlagen werden zentral überwacht und optimiert. Die zu erweiternde GLT der Firma Siemens, wurde im Jahr 2025 im gesamten Regierungsviertel erneuert ",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Kantine Regierungsviertel Erfurt, Energetische Sanierung der Kantine, Fachplanungen Elektro-, FM-/IT-Anlagen sowie Gebäudeautomation",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Kantine Regierungsviertel Erfurt, Energetische Sanierung der Kantine, Fachplanungen Elektro-, FM-/IT-Anlagen sowie Gebäudeautomation“ (Thüringer Landesamt für Bau und Verkehr).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/897492-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:0e53257c-460b-4ba5-ad60-cdf628c74792",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "26-0253 Klimaresiliente Neugestaltung der Bahnhofspassage - Objektplanung Freianlagen gem. § 39 HOAI",
+   "auftraggeber": "Stadt Wolfsburg",
+   "ort": "38440 Wolfsburg",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Levin Monsigny Landschaftsarchitekten",
+   "gewinnerStrasse": "Brunnenstraße, 181",
+   "gewinnerOrt": "10119 Berlin",
+   "gewinnerTel": "+493044053184",
+   "gewinnerWeb": "http://levin-monsigny.com",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/0e53257c-460b-4ba5-ad60-cdf628c74792",
+   "gruende": [
+    "regenwasser",
+    "entwässerung"
+   ],
+   "cpv": [
+    "71000000",
+    "71420000"
+   ],
+   "beschreibung": "Im Kontext der städtebaulichen Neugestaltung des Nordkopfquartiers in der Wolfsburger Stadtmitte ist der Bereich der Bahnhofspassage, als wichtige Verbindungsachse zwischen Innenstadt und Hauptbahnhof planerisch neu zu interpretieren. Der Planbereich hat eine Größe von rd. 9.800 m², ein Kartenausschnitt ist als Anhang beigefügt. Es ist aus freiraumplanerischer Sicht notwendig, die wichtige fußläufige und autofreie Wegeachse so zu ertüchtigen, dass sie den Anforderungen an eine sichere, belebte und attraktive Bewegungs- und Aufenthaltszone erfüllt und anschließende Straßen- und Platzsituationen funktional anbindet. Die Entwurfsaufgabe umfasst die Entwicklung eines integrierten Konzeptes, das klimatische Anpassungsstrategien, Regenwassermanagement mit dem Focus auf Schwammstadtprinzipen, urbane Nutzungsanforderungen sowie gestalterische Qualität gleichermaßen berücksichtigt. Auch Aspekte der Denkmalpflege sind vornehmlich im Bereich des Sara-Frenkel-Platzes einzubeziehen. Planungsziel ist es, ein innovatives, gestalterisch hochwertiges und zugleich umsetzbares Konzept für eine klimaresiliente, multifunktionale und identitätsstiftende Fußgängerzone zu entwickeln. Gegenstand des zu vergebenen Auftrages ist die Planung der öffentlichen Freianlagen (§39 HOAI) einschließlich Wegebau und Entwässerungsanlagen zur Umsetzung des Schwammstadtprinzips. 26-0253 Klimaresiliente Neugestaltung der Bahnhofspassage - Objektplanung Freianlagen gem. § 39 HOAI -",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: 26-0253 Klimaresiliente Neugestaltung der Bahnhofspassage - Objektplanung Freianlagen gem. § 39 HOAI",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „26-0253 Klimaresiliente Neugestaltung der Bahnhofspassage - Objektplanung Freianlagen gem. § 39 HOAI“ (Stadt Wolfsburg).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/0e53257c-460b-4ba5-ad60-cdf628c74792\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:ad2eb93d-37c5-4854-8153-3913365d1241",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-23",
+   "titel": "Fachplanung HLS",
+   "auftraggeber": "Medizinisches Zentrum für Gesundheit Bad Lippspringe GmbH",
+   "ort": "33175 Bad Lippspringe",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Potthoff GmbH",
+   "gewinnerStrasse": "Neuenhausplatz 76",
+   "gewinnerOrt": "40699 Erkrath",
+   "gewinnerTel": "0211900010",
+   "gewinnerWeb": "https://potthoff-ingenieure.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/ad2eb93d-37c5-4854-8153-3913365d1241",
+   "gruende": [
+    "abwasser",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000"
+   ],
+   "beschreibung": "Das Medizinische Zentrum für Gesundheit Bad Lippspringe GmbH (MZG Westfalen) plant die energetische Sanierung sowie weitere bauliche Maßnahmen der Einrichtung Martinusquelle mit Thermalschwimmbad und Sporthalle. Wesentliche Teile des Vorhabens zur energetischen Sanierung befinden sich bereits im Zuge von geförderten Maßnahmen (EFRE) in der Planung. Weitere Baumaßnahmen sollen nun folgen. Dies betrifft Umbauten in verschiedenen Bauteilen (z.B. Umbau Therapiebereiche, Büros, Sanierung Dachflächen) sowie die Umgestaltung des Haupteinganges. Die Einrichtung Martinusquelle wird während der gesamten Umbauphase voll in Betrieb sein, und alle Patienten werden weiterhin vor Ort sein. Die Sanierung erfolgt abschnittsweise. Die Gebäudeteile, die von der Sanierung betroffen sind, werden im Rahmen der Projektrealisierung leer gezogen und können dann in einem Zug saniert werden. Gegenstand der hier angefragten Leistungen sind Planungsleistungen für Heizung, Lüftung, Sanitär (Grundleistungen der HOAI, Leistungsphasen 1-8, §53 ff. HOAI i.V.m. Anlage 15): - Abwasser-, Wasser- und Gasanlagen, - Wärmeversorgungsanlagen, - Lufttechnische Anlagen, - Gebäudeautomation. Teile der Maßnahmen befinden sich bereits in unterschiedlichen Planungsphasen. Daher sind nicht alle Leistungsphasen Bestandteil der angefragten Leistungen. Folgende Leistungsphasen sind Gegenstand des zu vergebenden Auftrages: - Umbau/Neubau Haupteingang: Leistungsphasen 1 bis 8, - Weitere Umbaubereiche: Leistungsphasen 4 bis 8. Di",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Fachplanung HLS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Fachplanung HLS“ (Medizinisches Zentrum für Gesundheit Bad Lippspringe GmbH).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/ad2eb93d-37c5-4854-8153-3913365d1241\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
   {
    "id": "entwaesserung|ted:844343-2026",
    "bereich": "bim",
