@@ -71,6 +71,7 @@ jobs:
     # App im Android-Emulator starten, durch alle Reiter klicken, Bildschirmfotos machen
     needs: android
     runs-on: ubuntu-latest
+    timeout-minutes: 45   # hängt etwas, nicht stundenlang weiterlaufen
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -102,12 +103,13 @@ jobs:
           fi
           if [ ! -f web-app/wrangler.jsonc ]; then echo "Keine Web-App gefunden, Server-Test entfällt"; exit 0; fi
           cd web-app
+          npm ci
           node bauen.mjs || true
           echo "APP_PASSWORT=test123" > .dev.vars
           nohup npx --yes wrangler@4 dev --port 8787 --ip 0.0.0.0 > ../wrangler.log 2>&1 &
-          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8787/ && break; sleep 2; done
-          T=$(curl -s -X POST http://127.0.0.1:8787/api/login -H 'content-type: application/json' -d '{"passwort":"test123"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
-          curl -s -X POST http://127.0.0.1:8787/api/treffer/holen -H "Authorization: Bearer $T" -H 'content-type: application/json' -d '{}'; echo
+          for i in $(seq 1 60); do curl -s -m 10 -o /dev/null http://127.0.0.1:8787/ && break; sleep 2; done
+          T=$(curl -s -m 60 -X POST http://127.0.0.1:8787/api/login -H 'content-type: application/json' -d '{"passwort":"test123"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+          curl -s -m 180 -X POST http://127.0.0.1:8787/api/treffer/holen -H "Authorization: Bearer $T" -H 'content-type: application/json' -d '{}'; echo
           echo "SERVER_TEST=1" >> "$GITHUB_ENV"
       - name: Emulator starten und App durchklicken
         uses: reactivecircus/android-emulator-runner@v2
