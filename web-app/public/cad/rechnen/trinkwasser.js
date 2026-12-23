@@ -1,7 +1,7 @@
 // =====================================================================
 //  TGA-CAD – Trinkwasser bemessen (kalt und warm)
 //
-//  netz = { kalt: { knoten, strecken, wurzel }, warm?: [{ knoten, strecken, wurzel, speicher }] }
+//  netz = { kalt: { knoten, strecken, wurzel }, warm?: [{ knoten, strecken, wurzel, speicher, dp_geraet? (bar) }] }
 //    knoten:   { id, name?, einheit?, vr?, dauer?, p?, gruppe?, z?, speicher? }
 //              vr l/s, p Mindestfließdruck in bar, z Höhe in m, einheit = Nutzungseinheit (Bad, Küche …),
 //              speicher: Kennung des Erwärmers, an dem ein Warmwassernetz hängt
@@ -85,7 +85,7 @@ export function trinkwasserRechnen(netz, opt = {}) {
       if (t.art === "warm" && kalt) {
         const sp = [...kalt.b.knoten.values()].find((k) => k.speicher === t.netz.speicher && kalt.b.besucht.has(k.id));
         if (sp) { vorWeg = weg(kalt.b, sp.id).map((s) => ({ s, temp: kalt.temp })); vorher = vorWeg.reduce((x, y) => x + verlust(y.s, y.temp), 0); }
-        geraet = W.dp_erwaermer;
+        geraet = zahl(t.netz.dp_geraet) ?? W.dp_erwaermer;
       }
       for (const k of t.b.knoten.values()) {
         if (!(zahl(k.vr) > 0) || !t.b.besucht.has(k.id)) continue;

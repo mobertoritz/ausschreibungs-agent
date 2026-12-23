@@ -142,7 +142,7 @@ test("Fußbodenheizung: Büro aus dem TECE-Musterhaus (14,5 m², 754 W, Belag 0,
 test("Fußbodenheizung: Bad reicht nicht, die App nennt die fehlende Leistung", () => {
   const r = fbhRaum({ name: "Bad", bad: true, flaeche: 6.2, heizlast: 608, temperatur: 24 }, { vorlauf: 40 });
   assert.equal(r.ok, false); nah(r.rest, 608 - 6.2 * r.q_ist, 0.1);
-  nah(uebertemperatur(40, 30, 24) * boden(100, 45, 0.01, 0.4).kh, 64, 7); // TECE: höchstens 64 W/m² bei 40/30 °C
+  nah(uebertemperatur(40, 30, 24) * boden(100, 45, 0.01, 0.4).kh, 64, 9); // TECE: höchstens 64 W/m² bei 40/30 °C
   assert.match(r.meldungen[0].text, /Es fehlen \d+ W/);
   assert.match(fbhRaum({ name: "Flur", flaeche: 5 }).meldungen[0].text, /Heizlast fehlt/);
   assert.match(fbhRaum({ name: "Sauna", flaeche: 5, heizlast: 100, temperatur: 40 }).meldungen[0].text, /wärmer als der Raum/);

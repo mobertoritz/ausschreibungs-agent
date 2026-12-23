@@ -56,7 +56,7 @@ export const WERTE_STANDARD = {
     v_max: 2.0,                 // m/s; mehr nur bei kurzer Entnahme und strömungsgünstigen Armaturen
     einzel_anteil: 0.5,         // Anteil der Einzelwiderstände am Gesamtverlust (40 bis 60 %)
     versorgungsdruck: 4.0,      // bar, Mindestdruck am Hausanschluss: beim Versorger erfragen
-    dp_zaehler: 0.65, dp_filter: 0.2, dp_erwaermer: 0.2, // bar
+    dp_zaehler: 0.65, dp_filter: 0.2, dp_erwaermer: 0.2, dp_durchlauferhitzer: 0.8, // bar
     temp_kalt: 10, temp_warm: 60,
     liter_warm_max: 3,          // Wasserinhalt bis zur Zapfstelle ohne Zirkulation
     rohr: "verbund",
@@ -84,6 +84,7 @@ export const WERTE_STANDARD = {
     temp_unten: 20,
     kreis_max: 100,             // m einschließlich Anbindung
     dp_max: 200,                // mbar je Heizkreis
+    belegt: 0.9,                // Anteil der Raumfläche mit Rohr (Annahme: ohne Einbauten und Randstreifen)
     anbindung: 5,               // m einfacher Weg, wenn nicht gezeichnet
     rohr: "fbh16",
     kh_tabelle: {},             // eigene K_H-Werte, z. B. { "150": [K_H bei Belag 0, 0.05, 0.10, 0.15] }; leer = gerechnet
