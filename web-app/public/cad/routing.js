@@ -29,7 +29,7 @@ export const REGELN = [
   { id: "abstand", name: "Abstand zwischen Leitungen", art: "zahl", einheit: "cm", min: 2, max: 50, schritt: 1, faktor: 100, standard: je(0.15, 0.08, 0.08), hilfe: "Von Mitte zu Mitte, auch zu anderen Gewerken." },
   { id: "bogen", name: "Bögen vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 5, schritt: 0.1, standard: je(1, 0.4, 0.3), hilfe: "So viel Umweg ist ein eingesparter Bogen wert." },
   { id: "durchbruch", name: "Wanddurchbrüche vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 20, schritt: 0.5, standard: je(2, 1.5, 2), hilfe: "So viel Umweg ist ein eingesparter Durchbruch wert." },
-  { id: "aussenwand", name: "Durch Außenwände führen", art: "janein", standard: je(false, false, false), hilfe: "Aus: Außenwände sind tabu. Einschalten zum Beispiel für die Grundleitung zum Kanal oder die Wärmepumpe draußen." },
+  { id: "aussenwand", name: "Durch Außenwände führen", art: "janein", standard: je(false, false, false), hilfe: "Aus: Außenwände sind tabu. Nur zum Kanalanschluss draußen geht es trotzdem einmal gerade hindurch. Einschalten zum Beispiel für die Wärmepumpe draußen." },
   { id: "tueren", name: "Durch Türöffnungen", art: "wahl", wahl: [["gern", "gern, spart den Durchbruch"], ["wand", "wie eine Wand behandeln"], ["nie", "nie"]], standard: je("wand", "gern", "gern"), hilfe: "Leitungen im Fußbodenaufbau dürfen meist durch die Tür, Leitungen in der Vorwand nicht." },
   { id: "kreuzung", name: "Kreuzungen vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 10, schritt: 0.1, standard: je(0.5, 0.4, 0.4), hilfe: "So viel Umweg ist eine eingesparte Kreuzung mit einer anderen Leitung wert." },
   { id: "verlegeart", name: "Anschlussart", art: "wahl", wahl: [["baum", "mit Abzweigen (T-Stücke)"], ["reihe", "Reihe, von Gegenstand zu Gegenstand"], ["einzel", "jeder Gegenstand einzeln zum Strang"]], standard: je("baum", "baum", "baum"), hilfe: "Reihe durchströmt alle Anschlüsse, Einzelleitungen sparen verdeckte Verbinder." },
@@ -137,7 +137,13 @@ function umgebung(p, gid) {
     } else if (e.typ === "raum") raeume.push({ name: `${e.name || ""} ${e.nutzung || ""}`.toLowerCase(), umriss: e.umriss.map(hin) });
     else if (e.typ === "bereich") bereiche.push({ art: e.art, medien: e.medien || [], umriss: e.umriss.map(hin) });
   }
-  return { hin, her, waende, raeume, bereiche };
+  // Draußen = in mindestens einer der vier Richtungen steht keine Außenwand mehr
+  const aussen = waende.filter((x) => x.aussen).map((x) => [x.a, plus(x.a, x.u, x.l)]);
+  const draussen = (q) => aussen.length > 0 && [0, 1].some((i) => [-1, 1].some((v) => !aussen.some(([a, b]) => {
+    const j = 1 - i, d = b[j] - a[j], t = (q[j] - a[j]) / d;
+    return Math.abs(d) > 1e-6 && t >= -1e-6 && t <= 1 + 1e-6 && (a[i] + (b[i] - a[i]) * t - q[i]) * v > 0;
+  })));
+  return { hin, her, waende, raeume, bereiche, draussen };
 }
 
 // --- Halde für die Wegsuche ---------------------------------------------------------------------
@@ -215,10 +221,12 @@ class Raster {
     if (drin) {
       const nah = o.punkte.some((x) => abstand(x, q) < Math.min(0.12, drin.dicke * 0.6)); // Gegenstand sitzt etwas in der Wand
       if (tuer && R.tueren === "nie") return Infinity;
+      if (drin.aussen && o.kanalDraussen) return 1 + 12 / drin.dicke; // teuer, damit alles drinnen zusammenläuft und nur einmal hinausgeht
       if (drin.aussen && !R.aussenwand && !o.mitAussen) { if (!nah) return Infinity; f = 6; }
       else if (tuer && R.tueren === "gern" && !drin.aussen) f = 1;
       else f = nah ? 2 : 1 + ((drin.aussen ? 2 : 1) * R.durchbruch) / drin.dicke;
-    } else {
+    } else if (o.kanalDraussen && u.draussen(q)) return 1; // draußen zählt nur der kurze Weg, Bereiche gelten im Haus
+    else {
       f = 1 + R.wandnah * Math.min(1, Math.max(0, wand - R.wandabstand) / 0.5);
       if (wand < R.wandabstand - 0.005) f += 3;
     }
@@ -234,11 +242,19 @@ class Raster {
     }
     return f;
   }
+  // Läuft eine Strecke in einer Wand entlang? Wände werden nur gekreuzt. Ausnahme: kurz am eigenen Anschluss, der in der Wand sitzt.
+  laengsInWand(q, achse) {
+    return this.u.waende.some((w) => {
+      if (Math.abs(w.u[achse]) < 0.8) return false;
+      const dx = q[0] - w.a[0], dy = q[1] - w.a[1], t = dx * w.u[0] + dy * w.u[1];
+      return t > -w.v && t < w.l + w.v && Math.abs(dy * w.u[0] - dx * w.u[1]) < w.h - 1e-3 && !w.tueren.some((x) => t > x[0] && t < x[1]);
+    }) && !this.o.punkte.some((x) => abstand(x, q) < 0.3);
+  }
   kante(k, achse) {
     const F = achse ? this.ky : this.kx;
     if (F[k] >= 0) return F[k];
     const a = this.punkt(k), b = this.punkt(achse ? k + this.nx : k + 1), l = achse ? b[1] - a[1] : b[0] - a[0], n = Math.max(1, Math.ceil(l / 0.06));
-    let s = 0;
+    let s = this.laengsInWand([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], achse) ? Infinity : 0;
     for (let i = 0; i < n && s < Infinity; i++) { const t = (i + 0.5) / n; s += (this.kostenAn([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) * l) / n; }
     if (s < Infinity) {
       const { fremd, partner } = this.o, D = this.R.abstand, q = 1 - achse; // q = Achse quer zur Kante
@@ -456,6 +472,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg }) {
   const ecken = [...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].flatMap((e) => e.punkte.map(hin));
   const o0 = { medium, modus, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
     meiden: String(R.meiden || "").toLowerCase().split(",").map((s) => s.trim()).filter((s) => s.length > 1), wege: (plan.wege || []).map((l) => l.map(hin)).filter((l) => l.length > 1) };
+  o0.kanalDraussen = abw && ziele.some((x) => x.el.typ === "gegenstand" && u.draussen(hin(x.p)));
   const vorbereiten = (o) => {
     const r = new Raster(u, R, o), nehme = (q) => { const k = r.knoten(q); r.eigen.add(k); return k; };
     const auf = (l) => l.flatMap(strecken).flatMap((s) => r.aufStrecke(s.a, s.b));
@@ -514,7 +531,8 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg }) {
   // Schrägen, Dimension je Abschnitt, zurück in den Grundriss
   let pfade = best.pfade;
   if (R.winkel === 45 && verlegeart === "baum") {
-    const r = best.r, frei = (a, b) => { const n = Math.max(2, Math.ceil(abstand(a, b) / 0.03)); for (let i = 1; i < n; i++) if (r.kostenAn([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]) === Infinity) return false; return true; };
+    const inAussenwand = (q) => u.waende.some((w) => { const dx = q[0] - w.a[0], dy = q[1] - w.a[1], t = dx * w.u[0] + dy * w.u[1]; return w.aussen && t > -w.v && t < w.l + w.v && Math.abs(dy * w.u[0] - dx * w.u[1]) < w.h - 1e-3; });
+    const r = best.r, frei = (a, b) => { const n = Math.max(2, Math.ceil(abstand(a, b) / 0.03)); for (let i = 1; i < n; i++) { const q = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]; if (r.kostenAn(q) === Infinity || inAussenwand(q)) return false; } return true; };
     pfade = schraegen(pfade, R.schraege, [...gp, ...zp], frei);
   }
   const quellen = alle.flatMap((g) => [...g.x.map((x) => ({ p: hin(x.p), dn: x.dn || M.dn })), ...g.leitungen.flatMap((e) => e.punkte.map((q) => ({ p: hin(q), dn: e.dn || M.dn })))]);
@@ -546,12 +564,13 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg }) {
   }
   // Gegenprobe mit dem Netz des Datenmodells: Ist jeder Gegenstand wirklich angeschlossen?
   const probe = { ...p, elemente: [...p.elemente, ...erg.neu] }, pn = netz(probe, { medien: abw ? ["sw", "mw", "rw", "lu"] : [medium] });
-  const weite = entfernungen(pn, ziele), fehltIds = new Set(best.fehlt);
+  // Länge bis zum Fallstrang oder Kanal, je nachdem, was zuerst kommt
+  const weite = entfernungen(pn, abw ? [...ziele, ...enden.filter((x) => x.el.typ === "strang")] : ziele), amZiel = abw ? entfernungen(pn, ziele) : weite, fehltIds = new Set(best.fehlt);
   let angeschlossen = 0;
   const weit = [];
   alle.forEach((g, i) => { if (fehltIds.has(i)) return; for (const x of g.x) {
     const d = x.a.id ? weite(x) : 0;
-    if (d == null) { melde(x, `${M.name}: ${wer(x)} ist trotz gezeichneter Leitung nicht verbunden. Bitte von Hand prüfen.`); continue; }
+    if (d == null || (x.a.id && amZiel(x) == null)) { melde(x, `${M.name}: ${wer(x)} ist trotz gezeichneter Leitung nicht verbunden. Bitte von Hand prüfen.`); continue; }
     angeschlossen++;
     if (abw && medium !== "lu" && R.laengeMax && d > R.laengeMax + 0.005) weit.push({ x, d });
   } });

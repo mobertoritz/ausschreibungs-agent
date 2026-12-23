@@ -7,7 +7,7 @@
 import { MEDIEN, GEWERKE, geschoss as geschossVon } from "./modell.js";
 import { REGELN, REIHENFOLGE, regelnAus, standardRegeln, verlegen, anwenden, anschlussListe, istAuto, vonHandGeaendert } from "./routing.js";
 import { verlegenMitKi } from "./routing-ki.js";
-import { platzieren, straengeSetzen, ausstattungFuer } from "./platzieren.js";
+import { platzieren, straengeSetzen, straengeAnwenden, ausstattungFuer } from "./platzieren.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const komma = (x, n = 1) => (Math.round(x * 10 ** n) / 10 ** n).toString().replace(".", ",");
@@ -146,11 +146,15 @@ function bindeVerlegen() {
 function seitePlatzieren() {
   const r = hier("raum"), moeglich = r.filter(ausstattungFuer), e = Z.ergPlatz;
   if (!Z.raeume) Z.raeume = new Set(r.map((x) => x.id));
-  const fehlt = TG.flatMap(bedarf).filter((m) => m !== "lu" && m !== "twz" && !anschlussListe(Z.cad.projekt, Z.cad.geschoss, m).ziele.length);
+  const plan = straengeSetzen(Z.cad.projekt, { geschoss: Z.cad.geschoss }), je = new Map(), G = Z.cad.projekt.geschosse;
+  const merke = (m, gid) => je.set(m, new Set([...(je.get(m) || []), gid]));
+  plan.neu.forEach((x) => merke(x.medium, x.geschoss)); plan.offen.forEach((x) => x.geschosse.forEach((g) => merke(x.medium, g)));
+  for (const a of plan.geaendert) { const x = Z.cad.projekt.elemente.find((q) => q.id === a.id); merke(x.medium, x.geschoss); }
+  const fehlt = [...je].map(([m, g]) => MEDIEN[m].name + (G.length > 1 ? ` (${G.filter((x) => g.has(x.id)).map((x) => x.kurz || x.name).join(", ")})` : ""));
   return `<p class="leise">Das Programm wählt die Gegenstände nach dem Raumnamen und stellt sie an die Wände. Was schon steht, bleibt.</p>
     ${r.length ? r.map((x) => { const a = ausstattungFuer(x); return `<label class="z"><input type="checkbox" data-raum="${esc(x.id)}" ${a && Z.raeume.has(x.id) ? "checked" : ""} ${a ? "" : "disabled"}><span>${esc(x.name || "Raum ohne Namen")}</span><span class="leise" style="flex:none">${a ? esc(a.name) : "keine Ausstattung hinterlegt"}</span></label>`; }).join("") : `<ul><li class="warn">Auf diesem Geschoss gibt es noch keine Räume. Lies zuerst einen Grundriss ein.</li></ul>`}
     <div class="reihe"><button class="haupt" data-setzen ${moeglich.some((x) => Z.raeume.has(x.id)) && !Z.laeuft ? "" : "disabled"}>${knopfText("Gegenstände setzen")}</button></div>
-    <h3>Steigstränge</h3><p class="leise">${fehlt.length ? `Es fehlt ein Ziel für: ${fehlt.map((m) => MEDIEN[m].name).join(", ")}. Die Stränge kommen in den Schacht oder an die Stelle aus dem Nachbargeschoss.` : "Kein Steigstrang fehlt."}</p>
+    <h3>Steigstränge</h3><p class="leise">${fehlt.length ? esc(`Es fehlt noch ein durchgehender Strang für: ${fehlt.join(", ")}. Die Stränge kommen in den Schacht oder an die Stelle aus dem Nachbargeschoss, gleich in allen nötigen Geschossen.`) : "Kein Steigstrang fehlt."}</p>
     ${fehlt.length ? `<div class="reihe"><button data-straenge ${sperre()}>Fehlende Steigstränge setzen</button>${hier("bereich").some((b) => b.art === "schacht") ? "" : `<button data-schacht ${sperre()}>Schacht zeichnen</button>`}</div>` : ""}
     ${absturz()}<div aria-live="polite">${e ? `<h3>Ergebnis</h3><p>${e.text}</p>${e.hinweise.length ? `<ul>${e.hinweise.map((h) => `<li class="warn">${esc(h)}</li>`).join("")}</ul>` : ""}<button data-tab="verlegen">Weiter zum Verlegen</button>` : ""}</div>`;
 }
@@ -163,9 +167,9 @@ function bindePlatzieren() {
     Z.ergPlatz = { hinweise: e.hinweise, text: e.neu.length ? `${e.neu.length} Gegenstände gesetzt.` : "Nichts Neues gesetzt, die Räume sind schon ausgestattet oder zu klein." };
   }));
   auf("[data-straenge]", "click", () => laeuft("Setze Stränge …", async () => {
-    const medien = TG.flatMap(bedarf).filter((m) => m !== "lu" && m !== "twz" && !anschlussListe(Z.cad.projekt, Z.cad.geschoss, m).ziele.length), e = straengeSetzen(Z.cad.projekt, { geschoss: Z.cad.geschoss, medien });
-    if (e.neu.length) await Z.cad.aendern("Steigstränge gesetzt", (p) => { p.elemente.push(...structuredClone(e.neu)); });
-    Z.ergPlatz = { hinweise: e.hinweise, text: e.neu.length ? `${e.neu.length} ${e.neu.length === 1 ? "Steigstrang" : "Steigstränge"} gesetzt. Prüfe die Pfeilrichtung, sie ist nur ein Vorschlag.` : "Kein Steigstrang gesetzt." };
+    const e = straengeSetzen(Z.cad.projekt, { geschoss: Z.cad.geschoss }), n = e.neu.length, a = e.geaendert.length, g = new Set(e.neu.map((x) => x.geschoss)).size;
+    if (n || a) await Z.cad.aendern("Steigstränge gesetzt", (p) => { straengeAnwenden(p, e); });
+    Z.ergPlatz = { hinweise: e.hinweise, text: n || a ? `${n ? `${n} ${n === 1 ? "Steigstrang" : "Steigstränge"} gesetzt${g > 1 ? ` in ${g} Geschossen` : ""}. ` : ""}${a ? `Bei ${a === 1 ? "einem vorhandenen Strang" : a + " vorhandenen Strängen"} den Pfeil angepasst. ` : ""}Prüfe die Pfeilrichtung, sie ist nur ein Vorschlag. Verlege danach jedes Geschoss neu.` : "Kein Steigstrang gesetzt." };
   }));
 }
 

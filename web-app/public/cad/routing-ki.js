@@ -33,7 +33,7 @@ export function anfrageBauen(p, opt) {
   } }
   for (const l of zeilen.values()) z.push(l.join(" "));
   z.push("REGELN");
-  for (const g of [...new Set(medien.map((m) => MEDIEN[m].gewerk))]) z.push(`${g}: Anschlussart ${R[g].verlegeart}, Wandabstand ${cm(R[g].wandabstand)}, Außenwand ${R[g].aussenwand ? "erlaubt" : "tabu"}, Türen ${R[g].tueren}${R[g].meiden ? ", meiden: " + R[g].meiden : ""}`);
+  for (const g of [...new Set(medien.map((m) => MEDIEN[m].gewerk))]) z.push(`${g}: Anschlussart ${R[g].verlegeart}, Wandabstand ${cm(R[g].wandabstand)}, Außenwand ${R[g].aussenwand ? "erlaubt" : g === "abwasser" ? "tabu, außer gerade hinaus zum Kanal" : "tabu"}, Türen ${R[g].tueren}${R[g].meiden ? ", meiden: " + R[g].meiden : ""}`);
   const basis = opt.basis || verlegen(p, { ...opt, plan: undefined });
   z.push("VORSCHLAG DES PROGRAMMS (Linienzüge, | trennt)");
   for (const m of medien) z.push(`${m}: ${basis.neu.filter((e) => e.medium === m).map((e) => zug(e.punkte)).join(" | ") || "kein Weg gefunden"}`);
