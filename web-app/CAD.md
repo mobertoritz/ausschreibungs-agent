@@ -102,6 +102,33 @@ Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenste
 - `node cad-bausteine.mjs [ordner]` legt acad-ts (MIT) und pdf.js (Apache-2.0) samt Lizenzen ab. Das Fenster lädt sie von `/cad-bausteine/`.
 - `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/einlesen-haus.mjs`.
 - Grenzen: Alte, möblierte Scans werden nur teilweise erkannt. Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.
+## Leitungen automatisch verlegen
+
+Die KI darf den Verlauf vorschlagen, gezeichnet und geprüft wird immer mit festem Code. Alles hier läuft ohne Oberfläche und braucht nur ein Projekt im Format von `modell.js`.
+
+| Datei | Aufgabe |
+|---|---|
+| `public/cad/routing.js` | Wegsuche, Regeln (`REGELN`), Netz prüfen, Meldungen |
+| `public/cad/routing-ki.js` | Kurztext für die KI bauen, Antwort prüfen, Rückfall auf die festen Regeln |
+| `src/cad/routing-ki.js` | Claude-Aufruf (`POST /api/cad/routing-ki`, Secret `ANTHROPIC_API_KEY`), ein Aufruf je Klick |
+| `public/cad/platzieren.js` | Gegenstände nach Raumname setzen, Steigstränge im Schacht aufreihen |
+| `public/cad/verlegen.js` | Fenster: Verlegen, Gegenstände setzen, Einstellungen |
+| `public/cad/beispiel-routing.js` | Beispielgrundriss mit Bad, WC und Küche |
+
+```js
+const erg = verlegen(projekt, { geschoss, modus: "frei" | "bereiche", medien?, nur?, regeln? });   // ändert nichts
+// erg = { neu, entfernt, fehler: [{ medium, el, els, text }], hinweise: [{ medium, el, els?, text }], bilanz: { sw: { angeschlossen, laenge, boegen } } }
+cad.aendern("Leitungen verlegt", (p) => anwenden(p, erg));                                       // ein Schritt Rückgängig
+const mitKi = await verlegenMitKi(projekt, { geschoss, modus, hinweis }, (text) => cad.holen("/cad/routing-ki", "POST", { text }));
+cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { geschoss }).neu));
+```
+
+- **Frei oder in Bereichen:** Bei `bereiche` laufen Leitungen nur in `bereich`-Elementen mit `art: "trasse"` (und im Schacht), dazu kommt der kurze Stich zum Anschluss. Sperrflächen (`sperre`) gelten immer. `medien` am Bereich begrenzt ihn auf einzelne Medien.
+- **Regeln:** `projekt.einstellungen.routing = { abwasser: { … }, trinkwasser: { … }, heizung: { … } }`, fehlende Werte kommen aus `REGELN`. Neue Regel: ein Eintrag in `REGELN`, dann in `kostenAn()` (Preis je Meter an einer Stelle) oder `kante()` (Preis je Strecke) auswerten. Das Einstellungsfenster baut sich aus `REGELN` auf.
+- **Von Hand ändern:** Automatische Leitungen tragen `auto: { lauf, spur }`. Weicht die Leitung von `spur` ab, gilt sie als von Hand geändert und bleibt beim nächsten Verlegen stehen (außer mit `alles: true`).
+- **Ziele:** Steigstränge, Kanalanschluss und Quellen (Hausanschluss, Speicher, Wärmeerzeuger). Steht eine Quelle im Geschoss, werden die Stränge von dort versorgt.
+- **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt oder die Länge mehr als verdoppelt, wird verworfen. Der echte Aufruf ist noch nicht getestet (Schlüssel fehlt), geprüft ist er mit nachgestellten Antworten.
+- **Grenzen:** nur 2D und nur ein Geschoss je Lauf; keine Prüfung von Deckenbalken oder Statik; Zahlen in den Regeln sind Erfahrungswerte und nicht mit der Norm abgeglichen.
 
 ## Erweiterungen (eigenes Fenster in FreeCAD)
 

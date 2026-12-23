@@ -16,6 +16,7 @@ ERWEITERUNGEN.push({ id: "berechnen", name: "Berechnen", titel: "Rohre, Heizung 
 
 
 // --- Leitungen automatisch führen ---
+ERWEITERUNGEN.push({ id: "routing", name: "Leitungen verlegen", titel: "Leitungen automatisch verlegen und Gegenstände setzen", datei: "/cad/verlegen.js", groesse: [520, 900] });
 
 
 // --- Schema erzeugen ---

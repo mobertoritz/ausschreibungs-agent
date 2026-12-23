@@ -1,0 +1,200 @@
+// =====================================================================
+//  TGA-CAD – Fenster „Leitungen verlegen“ (Verlegen, Gegenstände, Einstellungen)
+//  Hier steht nur die Bedienung. Gerechnet wird in routing.js, routing-ki.js und platzieren.js.
+//  Aufruf: oeffnen(cad), Schnittstelle siehe CAD.md („Erweiterungen“). Gebraucht werden cad.projekt, geschoss,
+//  auswahl, aendern, zeigen, meldung, werkzeug("bereich", { art, medien }) und seite(html, binden).
+// =====================================================================
+import { MEDIEN, GEWERKE, geschoss as geschossVon } from "./modell.js";
+import { REGELN, REIHENFOLGE, regelnAus, standardRegeln, verlegen, anwenden, anschlussListe, istAuto, vonHandGeaendert } from "./routing.js";
+import { verlegenMitKi } from "./routing-ki.js";
+import { platzieren, straengeSetzen, ausstattungFuer } from "./platzieren.js";
+
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const komma = (x, n = 1) => (Math.round(x * 10 ** n) / 10 ** n).toString().replace(".", ",");
+const TG = ["abwasser", "trinkwasser", "heizung"], ARTNAME = { trasse: "Leitungsbereich", sperre: "Sperrfläche", schacht: "Schacht" };
+const Z = { cad: null, el: null, tab: "verlegen", gewerke: new Set(TG), modus: "frei", ki: true, hinweis: "", nurAuswahl: false, alles: false, tabGewerk: "abwasser", raeume: null, laeuft: "", erg: null, ergPlatz: null };
+
+const CSS = `.cv{font-size:14px;line-height:1.45;color:var(--text,#0f172a);padding:12px 14px 20px;max-width:560px}
+.cv h2{font-size:17px;margin:0 0 2px}.cv h3{font-size:14px;margin:18px 0 6px}.cv p{margin:4px 0}.cv .leise{color:var(--text2,#56657c);font-size:13px}
+.cv button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--rand,#cbd5e1);background:var(--weiss,#fff);border-radius:8px;padding:6px 11px;min-height:34px}
+.cv button:hover:not(:disabled){border-color:var(--akzent,#2563eb)}.cv button:disabled{opacity:.5;cursor:default}
+.cv button:focus-visible,.cv input:focus-visible,.cv select:focus-visible,.cv textarea:focus-visible{outline:2px solid var(--akzent,#2563eb);outline-offset:1px}
+.cv button.haupt{background:var(--akzent,#2563eb);border-color:var(--akzent,#2563eb);color:#fff;font-weight:600;min-height:40px;padding:8px 16px}
+.cv button.link{border:0;background:none;padding:0;min-height:0;color:var(--akzent,#2563eb);text-decoration:underline}
+.cv .tabs{display:flex;gap:2px;border-bottom:1px solid var(--rand,#cbd5e1);margin:8px 0 12px}.cv .tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 10px;color:var(--text2,#56657c)}
+.cv .tabs [aria-selected=true]{color:var(--akzent,#2563eb);border-color:var(--akzent,#2563eb);font-weight:600}
+.cv label.z{display:flex;gap:8px;align-items:baseline;padding:4px 0;cursor:pointer}.cv label.z span{flex:1}.cv .reihe{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.cv input[type=number],.cv input[type=text],.cv select,.cv textarea{font:inherit;color:inherit;background:var(--weiss,#fff);border:1px solid var(--rand,#cbd5e1);border-radius:8px;padding:5px 8px;min-height:34px;width:100%;box-sizing:border-box}
+.cv ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}.cv li{border:1px solid var(--rand,#cbd5e1);border-radius:8px;padding:7px 10px}.cv li.fehler{background:var(--rot-hell,#fef2f2);border-color:var(--rot-rand,#f7caca)}.cv li.warn{border-color:var(--gelb,#b45309)}
+.cv table{width:100%;border-collapse:collapse}.cv td,.cv th{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--rand,#e2e7ef);font-weight:400}.cv th{color:var(--text2,#56657c);font-size:13px}.cv td.r,.cv th.r{text-align:right}
+.cv .punkt{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}.cv .regel{padding:9px 0;border-bottom:1px solid var(--rand,#e2e7ef)}.cv .regel>div{display:grid;grid-template-columns:1fr 245px;gap:12px;align-items:center}.cv .regel small{display:block;color:var(--text2,#56657c);margin-top:3px}
+.cv .einheit{display:flex;gap:6px;align-items:center}.cv .einheit span{white-space:nowrap;color:var(--text2,#56657c)}.cv .geaendert label{font-weight:650}
+@media(max-width:430px){.cv .regel>div{grid-template-columns:1fr;gap:4px}}`;
+
+export async function oeffnen(cad) {
+  Z.cad = cad; Z.erg = Z.ergPlatz = null; Z.raeume = null; Z.laeuft = "";
+  try { Z.ki = localStorage.getItem("cad-verlegen-ki") !== "aus"; } catch { /* Speicher gesperrt */ }
+  await cad.seite(`<style>${CSS}</style><div class="cv"></div>`, (el) => {
+    Z.el = (el && el.querySelector ? el : document).querySelector(".cv");
+    zeichnen();
+  });
+  // In FreeCAD gezeichnet, gewählt oder Geschoss gewechselt: neu anzeigen, aber nicht mitten in einer Eingabe
+  for (const was of ["projekt", "auswahl", "geschoss"]) cad.bei(was, () => {
+    if (was === "geschoss") { Z.erg = Z.ergPlatz = Z.raeume = null; }
+    // Wurde das Verlegen in FreeCAD rückgängig gemacht, passt das alte Ergebnis nicht mehr
+    if (was === "projekt" && !Z.laeuft && Z.erg && Z.erg.neu.length && !Z.cad.projekt.elemente.some((e) => e.id === Z.erg.neu[0].id)) { Z.erg = null; Z.stand = ""; }
+    if (!Z.laeuft && stand() !== Z.stand) zeichnen();
+  });
+}
+const auswahl = () => [...(Z.cad.auswahl || [])].filter((id) => { const e = Z.cad.projekt.elemente.find((x) => x.id === id); return e && (e.typ === "gegenstand" || e.typ === "strang") && e.geschoss === Z.cad.geschoss; });
+const hier = (typ) => Z.cad.projekt.elemente.filter((e) => e.typ === typ && e.geschoss === Z.cad.geschoss);
+const stand = () => [Z.cad.geschoss, auswahl().join(), Z.cad.projekt.elemente.length, hier("bereich").length, hier("leitung").filter(vonHandGeaendert).length].join("|");
+const regeln = () => regelnAus((Z.cad.projekt.einstellungen || {}).routing);
+const medienVon = (g) => REIHENFOLGE.filter((m) => m !== "mw" && MEDIEN[m].gewerk === g);
+const bedarf = (g) => medienVon(g).filter((m) => anschlussListe(Z.cad.projekt, Z.cad.geschoss, m).enden.length);
+const farbe = (m) => (Z.cad.projekt.layer.find((l) => l.id === m) || {}).farbe || "#888";
+
+function zeichnen() {
+  if (!Z.el) return;
+  Z.stand = stand();
+  const w = Z.el.querySelector("[data-hinweis]"), marke = w && w === document.activeElement ? w.selectionStart : null, oben = document.scrollingElement.scrollTop;
+  const g = geschossVon(Z.cad.projekt, Z.cad.geschoss) || {};
+  Z.el.innerHTML = `<h2>Leitungen verlegen</h2><p class="leise">${esc(g.name || "Kein Geschoss gewählt")}</p>
+    <div class="tabs" role="tablist">${[["verlegen", "Verlegen"], ["platzieren", "Gegenstände setzen"], ["regeln", "Einstellungen"]].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${Z.tab === k}">${t}</button>`).join("")}</div>
+    ${Z.tab === "verlegen" ? seiteVerlegen() : Z.tab === "platzieren" ? seitePlatzieren() : seiteRegeln()}`;
+  auf("[data-tab]", "click", (b) => { Z.tab = b.dataset.tab; zeichnen(); });
+  auf("[data-zeig]", "click", (b) => Z.cad.zeigen(b.dataset.zeig.split(",")));
+  ({ verlegen: bindeVerlegen, platzieren: bindePlatzieren, regeln: bindeRegeln })[Z.tab]();
+  if (marke != null) { const n = Z.el.querySelector("[data-hinweis]"); if (n) { n.focus(); n.setSelectionRange(marke, marke); } }
+  document.scrollingElement.scrollTop = oben;
+}
+const auf = (s, ev, fn) => Z.el.querySelectorAll(s).forEach((x) => x.addEventListener(ev, () => fn(x)));
+// Läuft etwas, sind die Knöpfe gesperrt; ein Fehler landet als Meldung im Fenster statt im Nichts
+async function laeuft(text, fn) {
+  if (Z.laeuft) return;
+  Z.laeuft = text; zeichnen();
+  await new Promise((r) => setTimeout(r, 30)); // erst anzeigen, dann rechnen
+  try { await fn(); } catch (e) { console.error(e); Z.absturz = "Das hat nicht geklappt: " + ((e && e.message) || e); }
+  Z.laeuft = ""; zeichnen(); Z.absturz = "";
+}
+const knopfText = (t) => (Z.laeuft ? esc(Z.laeuft) : t), sperre = () => (Z.laeuft ? "disabled" : "");
+const absturz = () => (Z.absturz ? `<ul role="alert"><li class="fehler">${esc(Z.absturz)}</li></ul>` : "");
+
+// --- Verlegen -----------------------------------------------------------------------------------
+function seiteVerlegen() {
+  const b = hier("bereich"), w = auswahl(), hand = hier("leitung").filter(vonHandGeaendert).length, auto = hier("leitung").filter(istAuto).length;
+  const zahl = Object.fromEntries(TG.map((g) => [g, new Set(bedarf(g).flatMap((m) => anschlussListe(Z.cad.projekt, Z.cad.geschoss, m).enden.map((x) => x.el.id))).size]));
+  const leer = !TG.some((g) => zahl[g]), trassen = b.filter((x) => x.art === "trasse").length;
+  if (!w.length) Z.nurAuswahl = false;
+  return `${leer ? `<ul><li class="warn">Auf diesem Geschoss gibt es noch nichts anzuschließen. Setze zuerst Gegenstände. <button class="link" data-tab="platzieren">Gegenstände setzen</button></li></ul>` : ""}
+    <h3>Was</h3>${TG.map((g) => `<label class="z"><input type="checkbox" data-gewerk="${g}" ${Z.gewerke.has(g) && zahl[g] ? "checked" : ""} ${zahl[g] ? "" : "disabled"}><span>${GEWERKE[g]}</span><span class="leise" style="flex:none">${zahl[g] ? zahl[g] + (zahl[g] === 1 ? " Anschluss" : " Anschlüsse") : "nichts anzuschließen"}</span></label>`).join("")}
+    ${w.length ? `<label class="z"><input type="checkbox" data-nur ${Z.nurAuswahl ? "checked" : ""}><span>Nur die ${w.length === 1 ? "gewählte Stelle" : w.length + " gewählten Stellen"} neu anschließen, alles andere bleibt</span></label>` : ""}
+    <h3>Wo</h3>
+    <label class="z"><input type="radio" name="cv-modus" value="frei" ${Z.modus === "frei" ? "checked" : ""}><span>Frei, das Programm sucht den Weg</span></label>
+    <label class="z"><input type="radio" name="cv-modus" value="bereiche" ${Z.modus === "bereiche" ? "checked" : ""}><span>Nur in den Bereichen, die ich einzeichne</span></label>
+    ${Z.modus === "bereiche" && !trassen ? `<p class="leise">Noch kein Leitungsbereich gezeichnet.</p>` : ""}
+    <div class="reihe"><button data-bereich="trasse" ${sperre()}>Leitungsbereich zeichnen</button><button data-bereich="sperre" ${sperre()}>Sperrfläche zeichnen</button><button data-bereich="schacht" ${sperre()}>Schacht zeichnen</button></div>
+    ${b.length ? `<ul>${b.map((x, i) => `<li>${ARTNAME[x.art]} ${b.slice(0, i + 1).filter((y) => y.art === x.art).length}${x.medien && x.medien.length ? " (" + x.medien.map((m) => MEDIEN[m].kurz).join(", ") + ")" : ""} · <button class="link" data-zeig="${esc(x.id)}">zeigen</button> · <button class="link" data-weg="${esc(x.id)}" ${sperre()}>löschen</button></li>`).join("")}</ul>` : ""}
+    <h3>Wie</h3>
+    <label class="z"><input type="checkbox" data-ki ${Z.ki ? "checked" : ""}><span>KI mitdenken lassen<br><span class="leise">Eine Anfrage je Klick, kostet Tokens. Gezeichnet und geprüft wird immer mit festen Regeln.</span></span></label>
+    ${Z.ki ? `<label class="leise">Was soll die KI beachten? (freiwillig)<textarea data-hinweis rows="2" maxlength="1000" placeholder="z. B. Heizung mittig im Flur führen">${esc(Z.hinweis)}</textarea></label>` : ""}
+    ${hand ? `<label class="z"><input type="checkbox" data-alles ${Z.alles ? "checked" : ""}><span>Auch ${hand === 1 ? "die eine von Hand geänderte Leitung" : "die " + hand + " von Hand geänderten Leitungen"} ersetzen</span></label>` : ""}
+    <div class="reihe"><button class="haupt" data-los ${leer || !gewaehlt().length || Z.laeuft ? "disabled" : ""}>${knopfText(auto ? "Neu verlegen" : "Leitungen verlegen")}</button>${auto ? `<button data-loeschen ${sperre()}>Automatische Leitungen löschen</button>` : ""}</div>
+    ${absturz()}<div aria-live="polite">${Z.erg ? ergebnis(Z.erg) : ""}</div>`;
+}
+const gewaehlt = () => TG.filter((g) => Z.gewerke.has(g)).flatMap(bedarf);
+function ergebnis(e) {
+  const m = Object.keys(e.bilanz), zeig = (f) => { const ids = f.els || (f.el ? [f.el] : []); return ids.length ? ` <button class="link" data-zeig="${esc(ids.join())}">In der Zeichnung zeigen</button>` : ""; }, k = e.ki;
+  const ki = [];
+  if (k) {
+    if (k.fehler) ki.push(`Ohne KI verlegt: ${k.fehler}`);
+    else if (k.benutzt.length) ki.push(`Die KI hat ${k.benutzt.map((x) => MEDIEN[x].name).join(", ")} geplant.`, ...Object.entries(k.gruende).map(([x, t]) => `${MEDIEN[x].name}: ${t}`));
+    else if (k.gefragt) ki.push(k.verworfen ? "Der Vorschlag der KI war schlechter als der Weg nach den Regeln und wurde nicht übernommen." : "Die KI hatte am Weg nach den Regeln nichts zu ändern.");
+    ki.push(...k.hinweise.map((h) => "Hinweis der KI: " + h));
+  }
+  return `<h3>Ergebnis</h3>${e.fehler.length ? `<ul role="alert">${e.fehler.map((f) => `<li class="fehler">${esc(f.text)}${zeig(f)}</li>`).join("")}</ul>` : ""}
+    ${m.length ? `<table><tr><th>Leitung</th><th class="r">angeschlossen</th><th class="r">Länge</th><th class="r">Bögen</th></tr>${m.map((x) => { const b = e.bilanz[x]; return `<tr><td><span class="punkt" style="background:${esc(farbe(x))}"></span>${MEDIEN[x].name}</td><td class="r">${b.angeschlossen}${b.schon ? ` (${b.schon} schon vorher)` : ""}</td><td class="r">${komma(b.laenge)} m</td><td class="r">${b.boegen}</td></tr>`; }).join("")}</table>` : e.fehler.length ? "" : `<p>Es war nichts neu anzuschließen.</p>`}
+    ${e.neu.length ? `<p class="leise">Passt etwas nicht, zieh die Leitung in der Zeichnung um. Sie bleibt dann beim nächsten Verlegen stehen.</p>` : ""}
+    ${ki.length ? `<ul>${ki.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${k.kosten != null ? `<p class="leise">Kosten der Anfrage: etwa ${komma(k.kosten * 100)} US-Cent</p>` : ""}` : ""}
+    ${e.hinweise.length ? `<h3>Bitte prüfen</h3><ul>${e.hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f)}</li>`).join("")}</ul>` : ""}`;
+}
+const frage = (text) => Z.cad.holen("/cad/routing-ki", "POST", { text });
+function bindeVerlegen() {
+  auf("[data-gewerk]", "change", (x) => { Z.gewerke[x.checked ? "add" : "delete"](x.dataset.gewerk); zeichnen(); });
+  auf("[name=cv-modus]", "change", (x) => { Z.modus = x.value; zeichnen(); });
+  auf("[data-nur]", "change", (x) => { Z.nurAuswahl = x.checked; }); auf("[data-alles]", "change", (x) => { Z.alles = x.checked; });
+  auf("[data-ki]", "change", (x) => { Z.ki = x.checked; try { localStorage.setItem("cad-verlegen-ki", Z.ki ? "an" : "aus"); } catch { /* egal */ } zeichnen(); });
+  auf("[data-hinweis]", "input", (x) => { Z.hinweis = x.value; });
+  auf("[data-bereich]", "click", (x) => laeuft("In der Zeichnung einzeichnen …", async () => { if (await Z.cad.werkzeug("bereich", { art: x.dataset.bereich, medien: [] }) && x.dataset.bereich === "trasse") Z.modus = "bereiche"; }));
+  auf("[data-weg]", "click", (x) => laeuft("Lösche …", () => Z.cad.aendern("Bereich gelöscht", (p) => { p.elemente = p.elemente.filter((e) => e.id !== x.dataset.weg); })));
+  auf("[data-loeschen]", "click", () => laeuft("Lösche …", async () => {
+    const gid = Z.cad.geschoss, n = hier("leitung").filter((e) => istAuto(e) && !vonHandGeaendert(e)).length;
+    await Z.cad.aendern("Automatische Leitungen gelöscht", (p) => { p.elemente = p.elemente.filter((e) => e.geschoss !== gid || !istAuto(e) || vonHandGeaendert(e)); });
+    Z.erg = null; Z.cad.meldung(`${n} automatische Leitungen gelöscht. Rückgängig holt sie zurück.`);
+  }));
+  auf("[data-los]", "click", () => laeuft(Z.ki ? "KI plant, das dauert etwas …" : "Suche Wege …", async () => {
+    const opt = { geschoss: Z.cad.geschoss, modus: Z.modus, medien: gewaehlt(), alles: Z.alles, hinweis: Z.hinweis, ...(Z.nurAuswahl ? { nur: auswahl() } : {}) };
+    let gefragt = false;
+    const e = Z.ki ? await verlegenMitKi(Z.cad.projekt, opt, (t) => { gefragt = true; return frage(t); }) : verlegen(Z.cad.projekt, opt);
+    if (e.ki) e.ki.gefragt = gefragt;
+    if (e.neu.length || e.entfernt.length) await Z.cad.aendern("Leitungen verlegt", (p) => { anwenden(p, e); });
+    Z.erg = e; Z.alles = false;
+  }));
+}
+
+// --- Gegenstände setzen ----------------------------------------------------------------------------
+function seitePlatzieren() {
+  const r = hier("raum"), moeglich = r.filter(ausstattungFuer), e = Z.ergPlatz;
+  if (!Z.raeume) Z.raeume = new Set(r.map((x) => x.id));
+  const fehlt = TG.flatMap(bedarf).filter((m) => m !== "lu" && m !== "twz" && !anschlussListe(Z.cad.projekt, Z.cad.geschoss, m).ziele.length);
+  return `<p class="leise">Das Programm wählt die Gegenstände nach dem Raumnamen und stellt sie an die Wände. Was schon steht, bleibt.</p>
+    ${r.length ? r.map((x) => { const a = ausstattungFuer(x); return `<label class="z"><input type="checkbox" data-raum="${esc(x.id)}" ${a && Z.raeume.has(x.id) ? "checked" : ""} ${a ? "" : "disabled"}><span>${esc(x.name || "Raum ohne Namen")}</span><span class="leise" style="flex:none">${a ? esc(a.name) : "keine Ausstattung hinterlegt"}</span></label>`; }).join("") : `<ul><li class="warn">Auf diesem Geschoss gibt es noch keine Räume. Lies zuerst einen Grundriss ein.</li></ul>`}
+    <div class="reihe"><button class="haupt" data-setzen ${moeglich.some((x) => Z.raeume.has(x.id)) && !Z.laeuft ? "" : "disabled"}>${knopfText("Gegenstände setzen")}</button></div>
+    <h3>Steigstränge</h3><p class="leise">${fehlt.length ? `Es fehlt ein Ziel für: ${fehlt.map((m) => MEDIEN[m].name).join(", ")}. Die Stränge kommen in den Schacht oder an die Stelle aus dem Nachbargeschoss.` : "Kein Steigstrang fehlt."}</p>
+    ${fehlt.length ? `<div class="reihe"><button data-straenge ${sperre()}>Fehlende Steigstränge setzen</button>${hier("bereich").some((b) => b.art === "schacht") ? "" : `<button data-schacht ${sperre()}>Schacht zeichnen</button>`}</div>` : ""}
+    ${absturz()}<div aria-live="polite">${e ? `<h3>Ergebnis</h3><p>${e.text}</p>${e.hinweise.length ? `<ul>${e.hinweise.map((h) => `<li class="warn">${esc(h)}</li>`).join("")}</ul>` : ""}<button data-tab="verlegen">Weiter zum Verlegen</button>` : ""}</div>`;
+}
+function bindePlatzieren() {
+  auf("[data-raum]", "change", (x) => { Z.raeume[x.checked ? "add" : "delete"](x.dataset.raum); zeichnen(); });
+  auf("[data-schacht]", "click", () => laeuft("In der Zeichnung einzeichnen …", () => Z.cad.werkzeug("bereich", { art: "schacht", medien: [] })));
+  auf("[data-setzen]", "click", () => laeuft("Setze Gegenstände …", async () => {
+    const e = platzieren(Z.cad.projekt, { geschoss: Z.cad.geschoss, raeume: hier("raum").filter((x) => Z.raeume.has(x.id) && ausstattungFuer(x)).map((x) => x.id) });
+    if (e.neu.length) { await Z.cad.aendern("Gegenstände gesetzt", (p) => { p.elemente.push(...structuredClone(e.neu)); }); }
+    Z.ergPlatz = { hinweise: e.hinweise, text: e.neu.length ? `${e.neu.length} Gegenstände gesetzt.` : "Nichts Neues gesetzt, die Räume sind schon ausgestattet oder zu klein." };
+  }));
+  auf("[data-straenge]", "click", () => laeuft("Setze Stränge …", async () => {
+    const medien = TG.flatMap(bedarf).filter((m) => m !== "lu" && m !== "twz" && !anschlussListe(Z.cad.projekt, Z.cad.geschoss, m).ziele.length), e = straengeSetzen(Z.cad.projekt, { geschoss: Z.cad.geschoss, medien });
+    if (e.neu.length) await Z.cad.aendern("Steigstränge gesetzt", (p) => { p.elemente.push(...structuredClone(e.neu)); });
+    Z.ergPlatz = { hinweise: e.hinweise, text: e.neu.length ? `${e.neu.length} ${e.neu.length === 1 ? "Steigstrang" : "Steigstränge"} gesetzt. Prüfe die Pfeilrichtung, sie ist nur ein Vorschlag.` : "Kein Steigstrang gesetzt." };
+  }));
+}
+
+// --- Einstellungen (baut sich aus REGELN auf) -------------------------------------------------------------
+function seiteRegeln() {
+  const R = regeln()[Z.tabGewerk], S = standardRegeln()[Z.tabGewerk], l = REGELN.filter((r) => !r.gewerke || r.gewerke.includes(Z.tabGewerk));
+  const anders = l.some((r) => R[r.id] !== S[r.id]);
+  const feld = (r) => {
+    const v = R[r.id], id = "cv-" + r.id;
+    if (r.art === "zahl") return `<div class="einheit"><input type="number" id="${id}" data-regel="${r.id}" min="${r.min}" max="${r.max}" step="${r.schritt}" value="${Math.round(v * (r.faktor || 1) * 100) / 100}"><span>${r.einheit}</span></div>`;
+    if (r.art === "janein") return `<div><input type="checkbox" id="${id}" data-regel="${r.id}" ${v ? "checked" : ""}></div>`;
+    if (r.art === "wahl") return `<select id="${id}" data-regel="${r.id}">${r.wahl.map(([w, t], i) => `<option value="${i}" ${w === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+    return `<input type="text" id="${id}" data-regel="${r.id}" maxlength="300" value="${esc(v)}" placeholder="${esc(r.platzhalter || "")}">`;
+  };
+  return `<p class="leise">Gilt für dieses Projekt und wirkt beim nächsten Verlegen. Geänderte Regeln sind fett.</p>
+    <div class="tabs" role="tablist">${TG.map((g) => `<button role="tab" data-rg="${g}" aria-selected="${g === Z.tabGewerk}">${GEWERKE[g]}</button>`).join("")}</div>
+    ${absturz()}${l.map((r) => `<div class="regel ${R[r.id] !== S[r.id] ? "geaendert" : ""}"><div><label for="cv-${r.id}">${esc(r.name)}</label>${feld(r)}</div><small>${esc(r.hilfe)}</small></div>`).join("")}
+    <div class="reihe"><button class="haupt" data-tab="verlegen">Zum Verlegen</button><button data-vorgabe ${anders ? "" : "disabled"}>Vorgaben für ${GEWERKE[Z.tabGewerk]} wiederherstellen</button></div>`;
+}
+function bindeRegeln() {
+  const speichern = (titel, fn) => Promise.resolve(Z.cad.aendern(titel, (p) => { p.einstellungen = p.einstellungen || {}; const r = (p.einstellungen.routing = p.einstellungen.routing || {}); fn(r); })).catch((e) => { console.error(e); Z.absturz = "Die Einstellung wurde nicht gespeichert: " + e.message; }).then(() => {
+    const f = document.activeElement && document.activeElement.id; zeichnen(); Z.absturz = ""; const x = f && document.getElementById(f); if (x) x.focus();
+  });
+  auf("[data-rg]", "click", (b) => { Z.tabGewerk = b.dataset.rg; zeichnen(); });
+  auf("[data-vorgabe]", "click", () => speichern("Routing-Vorgaben wiederhergestellt", (r) => { delete r[Z.tabGewerk]; }));
+  auf("[data-regel]", "change", (x) => {
+    const r = REGELN.find((q) => q.id === x.dataset.regel), g = Z.tabGewerk; let v;
+    if (r.art === "zahl") { if (x.value === "" || !Number.isFinite(x.valueAsNumber)) return zeichnen(); v = Math.min(r.max, Math.max(r.min, x.valueAsNumber)) / (r.faktor || 1); }
+    else v = r.art === "janein" ? x.checked : r.art === "wahl" ? r.wahl[+x.value][0] : x.value.trim();
+    speichern("Routing-Einstellung", (s) => { s[g] = { ...(s[g] || {}), [r.id]: v }; });
+  });
+}
