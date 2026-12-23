@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
+  <name>TGA</name>
+  <description>Entwässerung, Trinkwasser und Heizung zeichnen, berechnen und ausgeben</description>
+  <version>0.1.0</version>
+  <date>2026-12-23</date>
+  <maintainer email="noreply@bimundcad.de">BIM und CAD</maintainer>
+  <license>Alle Rechte vorbehalten</license>
+  <content>
+    <workbench>
+      <classname>TGA</classname>
+      <subdirectory>./</subdirectory>
+      <freecadmin>26.3.0</freecadmin>
+    </workbench>
+  </content>
+</package>

@@ -1,23 +1,34 @@
 # TGA-CAD: Aufbau und Datenmodell
 
-Kleines 2D-CAD für Entwässerung, Trinkwasser und Heizung im Auftragsmanager. Die Daten sind so abgelegt, dass Gebäude und Leitungen später auch in 3D gezeigt werden können.
+CAD für Entwässerung, Trinkwasser und Heizung. Grundlage ist **FreeCAD 26.3**. Unsere Teile stecken in einer Erweiterung (Ordner `freecad-tga/`), FreeCAD selbst bleibt unverändert und kann jederzeit aktualisiert werden.
 
-## Warum so gebaut (Kurzfassung der Recherche, 23.12.2026)
+## Warum FreeCAD (Vergleich vom 23.12.2026)
 
-| Weg | Dafür | Dagegen |
+| Programm | Dafür | Dagegen |
 |---|---|---|
-| **Eigene Zeichenfläche im Browser (gewählt)** | passt in die App ohne Bau-Schritt, läuft auf PC und Handy, TGA-Logik (Netz, Stränge, Anschlüsse) steht im Mittelpunkt | Grundfunktionen selbst bauen |
-| mlightcad/cad-viewer (MIT) | liest DXF/DWG, viele CAD-Befehle | eigene Vue-Oberfläche, kennt keine Netze oder Gegenstände, der freie DWG-Leser LibreDWG steht unter GPL |
-| FreeCAD (LGPL) auf einem Server | stark in 3D und IFC | braucht einen eigenen Server, keine flüssige 2D-Zeichnung im Browser |
-| Chili3D (AGPL), JSketcher | 3D im Browser | Lizenz bzw. Ausrichtung auf Volumenkörper |
+| **FreeCAD 26.3 (gewählt)** | Layer, Bemaßung, Geschosse, Wände, DXF/PDF/IFC vorhanden; eigene Zeichenwerkzeuge und Fenster möglich; 200 Rohrstränge in rund 2,5 s | Oberfläche unruhig, deshalb eigener Arbeitsbereich „TGA“ |
+| SolidCraft 0.70 | sehr viele Mitwirkende, moderne Oberfläche | für Maschinenteile: keine Layer oder Geschosse gefunden, keine eigenen Mauswerkzeuge; 98 Rohrstränge in rund 13 s, 2 von 100 mit Fehler |
+| mlightcad/cad-viewer, Open CAD Studio | gutes 2D | fast nur ein Entwickler bzw. Lizenz GPL |
 
-Von LINEAR für AutoCAD übernommen: Gegenstände aus einem Fenster setzen, Leitung bekommt Layer/Farbe/Dimension aus dem Medium, automatische Beschriftung, Berechnung trägt Dimensionen in die Zeichnung ein, Schema aus dem Netz.
+## Aufteilung
 
-## Dateien
+- `web-app/public/cad/*.js`: Datenmodell und Rechenkerne, reines JavaScript, läuft im Browser, in Tests und in FreeCAD.
+- `freecad-tga/tga/dokument.py`: Projekt ↔ FreeCAD-Dokument. Jedes Element ist ein FreeCAD-Objekt, sein Feld `Daten` (JSON) ist maßgebend. Dadurch gelten Speichern und Rückgängig von FreeCAD.
+- `freecad-tga/tga/ansicht.py`, `form.py`: Planbild (aus `szene.js`) und 3D-Körper.
+- `freecad-tga/tga/kern.py`: ruft die JavaScript-Kerne aus Python auf: `kern.ruf("modell", "netz", projekt)`.
+- `freecad-tga/tga/server.py`, `bruecke.py`: kleiner Server nur auf 127.0.0.1, liefert die Fenster aus und nimmt ihre Änderungen an.
+- `freecad-tga/seiten/`: Rahmen der Fenster und das Objekt `cad`.
 
-- `public/cad/modell.js`: Datenmodell, Prüfung, Netz (`netz()`), Übernahme eines eingelesenen Geschosses. Läuft auch im Worker und in Tests.
-- `public/cad/katalog.js`: Gegenstände mit Symbol, Anschlusspunkten und Vorgabewerten.
-- `public/cad/erweiterungen.js`: Knöpfe weiterer Bereiche (Einlesen, Berechnen, Routing, Schema).
+## Starten und prüfen (Container ohne Bildschirm)
+
+```sh
+freecad-tga/test/freecad.sh pruefen                 # Projekt ↔ Dokument, Rückgängig, Speichern, Laden
+freecad-tga/test/freecad.sh fenster berechnen &     # Beispielhaus in FreeCAD, Adresse steht in /tmp/tga-adressen.txt
+freecad-tga/test/freecad.sh skript mein.py          # eigenes Skript in FreeCAD mit Oberfläche
+node freecad-tga/bauen.mjs --paket                  # dist/TGA.zip für den PC
+```
+
+Beim ersten Mal wird FreeCAD geladen (rund 1 GB). Die Adresse aus der Datei mit Playwright öffnen, dort läuft das Fenster gegen das echte FreeCAD. Bild der Zeichnung: Datei `/tmp/tga-foto` anlegen, kurz darauf liegt `/tmp/tga-foto.png` da. Mit `cad.datei` Gespeichertes landet dabei in `/tmp/tga-ausgabe/`.
 
 ## Grundregeln
 
@@ -69,23 +80,30 @@ abschnitteSetzen(projekt, n, { t0: { dn: 20, durchfluss: 0.42, geschwindigkeit: 
 
 Damit steht das Ergebnis je Teilstrecke in `leitung.abschnitte = [{ von, bis, dn, … }]` (Meter ab Leitungsanfang) bzw. am Strang in `dnBerechnet`/`berechnet`. `dnBei(leitung, s)` liefert die gültige Dimension, `dnFest` hat Vorrang. Wird die Leitung danach geändert, verwirft die Zeichenfläche die alten Abschnitte.
 
-## Erweiterungen
+## Erweiterungen (eigenes Fenster in FreeCAD)
 
-Knopf eintragen in `public/cad/erweiterungen.js` unter der eigenen Überschrift:
+Eintragen in `public/cad/erweiterungen.js` unter der eigenen Überschrift, mehr ist nicht nötig. FreeCAD macht daraus einen Knopf und öffnet das Fenster als Seite.
 
 ```js
-ERWEITERUNGEN.push({ id: "berechnen", name: "Berechnen", titel: "Netz berechnen", datei: "/cad/berechnen.js" });
+ERWEITERUNGEN.push({ id: "berechnen", name: "Berechnen", titel: "Netz berechnen", datei: "/cad/berechnen.js", groesse: [560, 860] });
 ```
 
-Das Modul exportiert `oeffnen(cad)`:
+Symbol: `freecad-tga/bilder/x_<id>.svg` (sonst ein allgemeines). Das Modul exportiert `oeffnen(cad)`:
 
 | | |
 |---|---|
-| `cad.projekt` | das Projekt (nur lesen, Änderungen über `aendern`) |
-| `cad.geschoss`, `cad.auswahl` | Id des sichtbaren Geschosses, Menge (Set) gewählter Element-Ids |
-| `cad.aendern(titel, (projekt) => { … })` | ändern mit einem Schritt Rückgängig, zeichnet neu und speichert |
-| `cad.geschossUebernehmen(g, { geschoss? })` | eingelesenes Geschoss einfügen (Format siehe `modell.js`), Rückgängig inklusive |
-| `cad.hintergrundSetzen({ art, name, geschoss, p, breite, hoehe }, inhalt)` | Hintergrund speichern und anzeigen; `inhalt` = Blob (Bild) oder Objekt (Vektor); liefert ein Promise |
-| `cad.zeigen(ids)` | Elemente wählen und ins Bild holen |
-| `cad.meldung(text)`, `cad.dialog(html, binden)` | kurze Meldung, Fenster |
-| `cad.speichern()` | sofort speichern (Promise) |
+| `cad.projekt`, `cad.geschoss`, `cad.auswahl` | sofort lesbar: Projekt, Id des sichtbaren Geschosses, Menge (Set) gewählter Element-Ids |
+| `cad.aendern(titel, (projekt) => { … })` | wirkt im Fenster sofort, in FreeCAD als ein Schritt Rückgängig. Promise mit dem Rückgabewert der Funktion. Wurde inzwischen gezeichnet, läuft die Funktion auf dem neuen Stand noch einmal, sie darf also nichts außerhalb des Projekts ändern |
+| `cad.seite(html, binden)` | Inhalt des Fensters, `binden(element)` |
+| `cad.dialog(html, binden)` | Fenster darüber, `binden(hintergrund)`, `hintergrund.remove()` schließt, Knopf mit `id="zu"` auch |
+| `cad.meldung(text)` | kurze Meldung |
+| `cad.zeigen(ids)`, `cad.geschossWaehlen(id)` | in der Zeichnung wählen und ins Bild holen, Geschoss wechseln |
+| `await cad.werkzeug("bereich", { art, medien })` | lässt in FreeCAD zeichnen, liefert die neue Id oder `null` |
+| `await cad.geschossUebernehmen(g, { geschoss? })` | eingelesenes Geschoss einfügen, liefert dessen Id |
+| `await cad.hintergrundSetzen({ art, name, geschoss, p, breite, hoehe }, inhalt)` | Grundriss hinterlegen (Blob oder Objekt), wird in die FreeCAD-Datei eingebettet; lesen mit `cad.hintergrundLaden(id)` |
+| `await cad.datei(name, inhalt)` | fragt nach dem Speicherort (Text, Blob oder Bytes), liefert den Pfad oder `null` |
+| `await cad.holen(pfad, methode, daten)` | Auftragsmanager, z. B. `/heizlast`. Auch `fetch("/api/…")` geht, dann mit Kopf `X-TGA` |
+| `cad.bei("projekt" \| "auswahl" \| "geschoss", fn)` | läuft bei Änderungen in FreeCAD |
+| `cad.speichern()` | FreeCAD-Datei speichern |
+
+Ausgeliefert werden `/cad/`, `/style.css`, `/heizlast-kern/heizflaechen.js`, `/cad-kern/pdf.js`, `/cad-bausteine/`. Nichts aus dem Internet laden.
