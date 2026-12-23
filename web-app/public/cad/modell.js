@@ -1,0 +1,364 @@
+// =====================================================================
+//  TGA-CAD – Datenmodell (Grundlage für Zeichnen, Einlesen, Berechnen, Routing, Schema)
+//  Läuft unverändert im Browser, im Worker und in den Tests. Keine Abhängigkeiten.
+//  Ausführliche Beschreibung mit Beispielen: public/../CAD.md
+//
+//  Regeln, auf die sich alle Teile verlassen:
+//   - Längen in Metern, x nach rechts, y nach oben, Winkel in Grad gegen den Uhrzeigersinn.
+//   - Punkte sind [x, y] oder [x, y, z]. z zählt ab Oberkante Fertigfußboden des Geschosses;
+//     die Höhe im Gebäude ist geschoss.z + z (Funktion hoeheAbs). Fehlt z, gilt element.z, sonst 0.
+//   - Alles Gezeichnete steht flach in projekt.elemente und kennt sein Geschoss und seinen Layer.
+//   - Verbunden ist, was sich berührt (Toleranz 1 cm) und zum Medium passt. Es gibt keine
+//     gespeicherten Verweise, die veralten können. Das Netz liefert die Funktion netz().
+//   - Papiermaße (Schrift, Strichstärke, Symbole) in mm auf dem ausgedruckten Plan.
+// =====================================================================
+import { KATALOG } from "./katalog.js";
+
+export const FORMAT = "tga-cad";
+export const VERSION = 1;
+export const TOLERANZ = 0.01; // m: näher zusammen = verbunden
+
+// --- Medien ------------------------------------------------------------------
+// gruppe: was miteinander verbunden sein darf (Entlüftung hängt am Abwasser)
+export const MEDIEN = {
+  sw: { name: "Schmutzwasser", kurz: "SW", gewerk: "abwasser", gruppe: "abwasser", dn: 100, gefaelle: 1 },
+  rw: { name: "Regenwasser", kurz: "RW", gewerk: "abwasser", gruppe: "regen", dn: 100, gefaelle: 1 },
+  mw: { name: "Mischwasser", kurz: "MW", gewerk: "abwasser", gruppe: "abwasser", dn: 150, gefaelle: 1 },
+  lu: { name: "Entlüftung", kurz: "LÜ", gewerk: "abwasser", gruppe: "abwasser", dn: 100 },
+  twk: { name: "Trinkwasser kalt", kurz: "TWK", gewerk: "trinkwasser", gruppe: "twk", dn: 15 },
+  tww: { name: "Trinkwasser warm", kurz: "TWW", gewerk: "trinkwasser", gruppe: "tww", dn: 15 },
+  twz: { name: "Zirkulation", kurz: "TWZ", gewerk: "trinkwasser", gruppe: "twz", dn: 12 },
+  hvl: { name: "Heizung Vorlauf", kurz: "HVL", gewerk: "heizung", gruppe: "hvl", dn: 15 },
+  hrl: { name: "Heizung Rücklauf", kurz: "HRL", gewerk: "heizung", gruppe: "hrl", dn: 15 },
+};
+export const GEWERKE = { abwasser: "Entwässerung", trinkwasser: "Trinkwasser", heizung: "Heizung", bau: "Gebäude", allgemein: "Allgemein" };
+export const DN_REIHE = { abwasser: [40, 50, 56, 70, 90, 100, 125, 150, 200], trinkwasser: [10, 12, 15, 20, 25, 32, 40, 50], heizung: [10, 12, 15, 20, 25, 32, 40, 50, 65, 80] };
+// Mischwasser nimmt auch Regenwasser auf
+export function passt(m1, m2) {
+  if (m1 === m2) return true;
+  const a = MEDIEN[m1], b = MEDIEN[m2];
+  if (!a || !b) return false;
+  return a.gruppe === b.gruppe || (m1 === "mw" && m2 === "rw") || (m1 === "rw" && m2 === "mw");
+}
+
+// --- Steigstränge ------------------------------------------------------------
+// oben/unten: was der Strang über bzw. unter diesem Geschoss macht ("" = nichts, "leitung", "lueftung").
+// fluss: Pfeilrichtung im Symbol ("auf" | "ab" | null)
+export const PFEILE = {
+  start_auf: { name: "Beginnt hier, geht nach oben", oben: "leitung", unten: "", fluss: "auf" },
+  start_ab: { name: "Beginnt hier, geht nach unten", oben: "", unten: "leitung", fluss: "ab" },
+  ende_von_unten: { name: "Kommt von unten, endet hier", oben: "", unten: "leitung", fluss: "auf" },
+  ende_von_oben: { name: "Kommt von oben, endet hier", oben: "leitung", unten: "", fluss: "ab" },
+  durch_auf: { name: "Geht durch, von unten nach oben", oben: "leitung", unten: "leitung", fluss: "auf" },
+  durch_ab: { name: "Geht durch, von oben nach unten", oben: "leitung", unten: "leitung", fluss: "ab" },
+  ab_lueftung: { name: "Geht nach unten, Entlüftung nach oben", oben: "lueftung", unten: "leitung", fluss: "ab" },
+  ende_lueftung: { name: "Endet hier in der Grundleitung, Entlüftung nach oben", oben: "lueftung", unten: "", fluss: "ab" },
+  durch_lueftung: { name: "Nur Entlüftung, geht nach oben durch", oben: "lueftung", unten: "lueftung", fluss: "auf" },
+};
+
+// --- Layer -------------------------------------------------------------------
+// staerke in mm auf dem Papier, linie: voll | strich | strichpunkt | punkt, aci = AutoCAD-Farbnummer für DXF
+const L = (id, name, farbe, aci, staerke, linie, gewerk, mehr) => ({ id, name, farbe, aci, staerke, linie, gewerk, sichtbar: true, gesperrt: false, drucken: true, ...mehr });
+export const STANDARD_LAYER = [
+  L("plan", "0_Grundriss_Hinterlegung", "#8a94a3", 8, 0.13, "voll", "bau"),
+  L("wand", "BAU_Waende", "#4b5563", 252, 0.35, "voll", "bau"),
+  L("oeffnung", "BAU_Fenster_Tueren", "#6b7280", 9, 0.18, "voll", "bau"),
+  L("raum", "BAU_Raeume", "#6b7280", 9, 0.13, "voll", "bau"),
+  L("sw", "ABW_Schmutzwasser", "#8b4a12", 34, 0.5, "voll", "abwasser"),
+  L("rw", "ABW_Regenwasser", "#0b7fc7", 150, 0.5, "voll", "abwasser"),
+  L("mw", "ABW_Mischwasser", "#7a3ea8", 200, 0.5, "voll", "abwasser"),
+  L("lu", "ABW_Entlueftung", "#8b4a12", 34, 0.35, "strich", "abwasser"),
+  L("twk", "TW_Kalt", "#15803d", 94, 0.35, "voll", "trinkwasser"),
+  L("tww", "TW_Warm", "#dc2626", 1, 0.35, "strich", "trinkwasser"),
+  L("twz", "TW_Zirkulation", "#c026d3", 6, 0.35, "strichpunkt", "trinkwasser"),
+  L("hvl", "HZ_Vorlauf", "#be123c", 240, 0.35, "voll", "heizung"),
+  L("hrl", "HZ_Ruecklauf", "#1d4ed8", 5, 0.35, "strich", "heizung"),
+  L("sanitaer", "SAN_Gegenstaende", "#111827", 7, 0.25, "voll", "abwasser"),
+  L("tw_geraete", "TW_Armaturen", "#111827", 7, 0.25, "voll", "trinkwasser"),
+  L("hz_geraete", "HZ_Heizflaechen_Geraete", "#111827", 7, 0.25, "voll", "heizung"),
+  L("text", "TXT_Beschriftung", "#111827", 7, 0.18, "voll", "allgemein"),
+  L("mass", "MASS_Bemassung", "#374151", 8, 0.13, "voll", "allgemein"),
+  L("bereich", "HILF_Leitungsbereiche", "#d97706", 30, 0.18, "strich", "allgemein", { drucken: false }),
+  L("hilfe", "HILF_Linien", "#6b7280", 9, 0.18, "strichpunkt", "allgemein"),
+];
+
+// --- Element-Typen -------------------------------------------------------------
+export const TYPEN = {
+  wand: "Wand", oeffnung: "Fenster/Tür", raum: "Raum", gegenstand: "Gegenstand", leitung: "Leitung", strang: "Steigstrang",
+  text: "Beschriftung", mass: "Maßkette", linie: "Linie", bereich: "Leitungsbereich",
+};
+export const BEREICH_ARTEN = { trasse: "Leitungen hier führen", sperre: "Keine Leitungen", schacht: "Schacht" };
+
+// --- Anlegen -------------------------------------------------------------------
+let zaehler = 0;
+export const neueId = (vor = "e") => vor + Date.now().toString(36) + (zaehler++).toString(36) + Math.random().toString(36).slice(2, 6);
+const klon = (x) => JSON.parse(JSON.stringify(x));
+export const rund = (x, n = 4) => { const f = 10 ** n; return Math.round((Number(x) || 0) * f) / f; };
+
+export function neuesProjekt(name = "Neues Projekt", mehr = {}) {
+  return {
+    format: FORMAT, version: VERSION, name, massstab: 50,
+    plankopf: { bauvorhaben: name, bauherr: "", plan: "", nummer: "", datum: "" },
+    geschosse: [{ id: "eg", name: "Erdgeschoss", kurz: "EG", z: 0, hoehe: 2.75 }],
+    layer: klon(STANDARD_LAYER), hintergrund: [], elemente: [], einstellungen: {}, ...mehr,
+  };
+}
+export function neuesElement(typ, felder = {}) {
+  const std = {
+    wand: { layer: "wand", dicke: 0.24, art: "aussen" }, oeffnung: { layer: "oeffnung", art: "fenster", breite: 1, hoehe: 1.3, bruestung: 0.9 },
+    raum: { layer: "raum", name: "Raum", nr: "", nutzung: "", temperatur: null, heizlast: null, heizflaeche: { art: "", vorlauf: null, ruecklauf: null } },
+    gegenstand: { drehung: 0, spiegel: false, werte: {} }, leitung: { z: 0 }, strang: { pfeil: "durch_ab" },
+    text: { layer: "text", hoehe: 2.5, drehung: 0, vorlage: "" }, mass: { layer: "mass", winkel: 0, hoehe: 2.5 },
+    linie: { layer: "hilfe", geschlossen: false }, bereich: { layer: "bereich", art: "trasse", medien: [] },
+  }[typ];
+  if (!std) throw new Error("Unbekannter Elementtyp: " + typ);
+  const e = { id: neueId(), typ, geschoss: "", ...klon(std), ...felder };
+  if ((typ === "leitung" || typ === "strang") && !e.layer) e.layer = e.medium;
+  if ((typ === "leitung" || typ === "strang") && !e.dn) e.dn = (MEDIEN[e.medium] || {}).dn || 0;
+  if (typ === "gegenstand") {
+    const k = KATALOG[e.art];
+    if (!e.layer) e.layer = k ? k.layer : "sanitaer";
+    // Normwerte (l/s, W) vorbelegen; an jedem Gegenstand einzeln änderbar
+    e.werte = { ...((k && k.werte) || {}), ...e.werte };
+  }
+  return e;
+}
+
+// --- Nachschlagen ------------------------------------------------------------
+export const geschoss = (p, id) => p.geschosse.find((g) => g.id === id);
+export const layerVon = (p, id) => p.layer.find((l) => l.id === id);
+export const geschosseSortiert = (p) => [...p.geschosse].sort((a, b) => a.z - b.z);
+export const punktZ = (e, pt) => (pt && pt.length > 2 && pt[2] != null ? pt[2] : e.z || 0);
+export const hoeheAbs = (p, e, pt) => ((geschoss(p, e.geschoss) || {}).z || 0) + punktZ(e, pt);
+export const abstand = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+// Punkt aus dem Koordinatensystem eines Gegenstands (Ursprung = Mitte Wandseite, y zeigt in den Raum) in den Grundriss
+export function insWelt(e, q) {
+  const w = ((e.drehung || 0) * Math.PI) / 180, c = Math.cos(w), s = Math.sin(w), x = e.spiegel ? -q[0] : q[0], y = q[1];
+  const r = [rund(e.p[0] + x * c - y * s), rund(e.p[1] + x * s + y * c)];
+  if (q.length > 2 && q[2] != null) r.push(q[2]);
+  return r;
+}
+// Anschlüsse eines Gegenstands im Grundriss: [{ id, medium, dn, p:[x,y,z], richtung:Grad }]
+// richtung: dorthin verlässt die Leitung den Gegenstand (für Routing)
+export function anschluesse(e, massstab = 50) {
+  if (e.typ === "strang") return [{ id: "strang", medium: e.medium, dn: e.dn, p: [e.p[0], e.p[1]], richtung: null }];
+  if (e.typ !== "gegenstand") return [];
+  const k = KATALOG[e.art];
+  const f = k && k.papier ? massstab / 1000 : 1;
+  const fx = !f || f !== 1 || !e.breite || !k || !k.breite ? f : e.breite / k.breite;
+  return ((e.anschluesse || (k && k.anschluesse)) || []).map((a) => ({ id: a.id, medium: a.medium, dn: a.dn,
+    p: insWelt(e, [a.p[0] * fx, a.p[1] * f, a.p[2]]),
+    richtung: a.richtung == null ? null : ((((e.spiegel ? 180 - a.richtung : a.richtung) + (e.drehung || 0)) % 360) + 360) % 360 }));
+}
+export const leitungLaenge = (e) => { let s = 0; for (let i = 1; i < e.punkte.length; i++) s += Math.hypot(abstand(e.punkte[i], e.punkte[i - 1]), punktZ(e, e.punkte[i]) - punktZ(e, e.punkte[i - 1])); return s; };
+export function flaeche(umriss) { let a = 0; for (let i = 0; i < umriss.length; i++) { const [x1, y1] = umriss[i], [x2, y2] = umriss[(i + 1) % umriss.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2; }
+export function mitte(umriss) {
+  let a = 0, x = 0, y = 0;
+  for (let i = 0; i < umriss.length; i++) { const p = umriss[i], q = umriss[(i + 1) % umriss.length], f = p[0] * q[1] - q[0] * p[1]; a += f; x += (p[0] + q[0]) * f; y += (p[1] + q[1]) * f; }
+  if (Math.abs(a) < 1e-9) return [umriss.reduce((s, p) => s + p[0], 0) / umriss.length, umriss.reduce((s, p) => s + p[1], 0) / umriss.length];
+  return [x / (3 * a), y / (3 * a)];
+}
+export function imUmriss(umriss, [x, y]) {
+  let d = false;
+  for (let i = 0, j = umriss.length - 1; i < umriss.length; j = i++) {
+    const [xi, yi] = umriss[i], [xj, yj] = umriss[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) d = !d;
+  }
+  return d;
+}
+export const raumBei = (p, gid, pt) => p.elemente.find((e) => e.typ === "raum" && e.geschoss === gid && imUmriss(e.umriss, pt)) || null;
+// Fußpunkt auf Strecke a–b: { p, t (0..1), d }
+export function lot(a, b, p) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0, q = [a[0] + t * dx, a[1] + t * dy];
+  return { p: q, t, d: abstand(q, p) };
+}
+// Strang durch alle Geschosse: Elemente mit gleichem Schlüssel `strang`, von unten nach oben
+export const strangVerlauf = (p, key) => p.elemente.filter((e) => e.typ === "strang" && e.strang === key)
+  .sort((a, b) => (geschoss(p, a.geschoss) || {}).z - (geschoss(p, b.geschoss) || {}).z);
+// Welche Pfeilart passt im Geschoss darüber/darunter dazu?
+export function pfeilVorschlag(pfeil, wohin) {
+  const a = PFEILE[pfeil];
+  if (wohin === "oben") { if (a.oben === "lueftung") return "durch_lueftung"; return a.fluss === "auf" ? "ende_von_unten" : "start_ab"; }
+  if (a.unten === "lueftung") return "ab_lueftung";
+  return a.fluss === "auf" ? "start_auf" : "ende_von_oben";
+}
+
+// Dimension einer Leitung an der Stelle s (Meter ab Anfang): berechnete Teilstrecke vor eingetragenem Wert.
+// leitung.abschnitte = [{ von, bis, dn, … }] schreibt die Berechnung (netz() liefert dieselben Stationen).
+export function dnBei(e, s = 0) {
+  const a = !e.dnFest && (e.abschnitte || []).find((x) => s >= x.von - 1e-6 && s <= x.bis + 1e-6);
+  return (a && a.dn) || e.dn;
+}
+
+// --- Netz ----------------------------------------------------------------------
+// Baut aus den Berührungen das verbundene Netz über alle Geschosse.
+//   knoten: { id, p:[x,y,zAbs], geschoss, art:"anschluss"|"strang"|"abzweig"|"verbindung"|"ende", grad, an:[{ el, anschluss }] }
+//   kanten: { id, el, medium, dn, von, nach, laenge, s0, s1, strang? }   (Teilstrecke; Fließ-/Zeichenrichtung von → nach)
+//     s0/s1 = Stationen auf der Leitung, dort trägt die Berechnung ihr Ergebnis ein (abschnitteSetzen)
+//   netze:  [{ medien, knoten:[ids], kanten:[ids] }]   zusammenhängende Teile
+//   offen:  Leitungsenden, die nirgends anschließen
+// opt.medien = nur diese Medien, opt.armaturen: Gegenstände in der Leitung (Ventile) teilen sie, Standard ja
+export function netz(p, opt = {}) {
+  const will = opt.medien ? new Set(opt.medien) : null, M = p.massstab;
+  const knoten = [], kanten = [], offen = [], raster = new Map();
+  const r = (v) => Math.round(v / TOLERANZ);
+  const finde = (gid, medium, pt) => {
+    const [x, y] = [r(pt[0]), r(pt[1])];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
+      for (const k of raster.get(gid + "|" + (x + i) + "|" + (y + j)) || []) if (passt(k.medium, medium) && abstand(k.p, pt) <= TOLERANZ) return k;
+    return null;
+  };
+  const neu = (gid, medium, pt, z, art) => {
+    const k = { id: "k" + knoten.length, p: [rund(pt[0]), rund(pt[1]), rund(z)], geschoss: gid, medium, art, grad: 0, an: [] };
+    knoten.push(k);
+    const s = gid + "|" + r(pt[0]) + "|" + r(pt[1]);
+    if (!raster.has(s)) raster.set(s, []);
+    raster.get(s).push(k);
+    return k;
+  };
+  // 1) Anschlüsse von Gegenständen und Strängen
+  for (const e of p.elemente) {
+    if (e.typ !== "gegenstand" && e.typ !== "strang") continue;
+    for (const a of anschluesse(e, M)) {
+      if (will && !will.has(a.medium)) continue;
+      const k = finde(e.geschoss, a.medium, a.p) || neu(e.geschoss, a.medium, a.p, hoeheAbs(p, e, a.p), e.typ === "strang" ? "strang" : "anschluss");
+      if (e.typ === "strang") k.art = "strang";
+      k.an.push({ el: e.id, anschluss: a.id });
+    }
+  }
+  // 2) Leitungsenden
+  const lt = p.elemente.filter((e) => e.typ === "leitung" && e.punkte.length > 1 && (!will || will.has(e.medium)));
+  for (const e of lt) for (const pt of [e.punkte[0], e.punkte[e.punkte.length - 1]])
+    if (!finde(e.geschoss, e.medium, pt)) neu(e.geschoss, e.medium, pt, hoeheAbs(p, e, pt), "ende");
+  // 3) Leitungen an allen Knoten teilen, die auf ihnen liegen
+  const jeG = new Map();
+  for (const k of knoten) { if (!jeG.has(k.geschoss)) jeG.set(k.geschoss, []); jeG.get(k.geschoss).push(k); }
+  for (const e of lt) {
+    const auf = []; let s = 0;
+    for (let i = 1; i < e.punkte.length; i++) {
+      const a = e.punkte[i - 1], b = e.punkte[i], l = Math.hypot(abstand(a, b), punktZ(e, b) - punktZ(e, a));
+      for (const k of jeG.get(e.geschoss) || []) {
+        if (!passt(k.medium, e.medium)) continue;
+        const q = lot(a, b, k.p);
+        if (q.d <= TOLERANZ && !auf.some((x) => x.k === k)) auf.push({ k, s: s + q.t * l });
+      }
+      s += l;
+    }
+    auf.sort((x, y) => x.s - y.s);
+    for (let i = 1; i < auf.length; i++) {
+      const u = auf[i - 1], v = auf[i], mitteS = (u.s + v.s) / 2;
+      kanten.push({ id: "t" + kanten.length, el: e.id, medium: e.medium, dn: dnBei(e, mitteS), von: u.k.id, nach: v.k.id, laenge: rund(v.s - u.s), s0: rund(u.s), s1: rund(v.s) });
+      u.k.grad++; v.k.grad++;
+    }
+  }
+  // 4) Stränge zwischen den Geschossen
+  const keys = new Set(p.elemente.filter((e) => e.typ === "strang" && e.strang && (!will || will.has(e.medium))).map((e) => e.strang));
+  const kVon = (e) => knoten.find((k) => k.an.some((a) => a.el === e.id));
+  for (const key of keys) {
+    const l = strangVerlauf(p, key);
+    for (let i = 1; i < l.length; i++) {
+      const u = l[i - 1], o = l[i], ku = kVon(u), ko = kVon(o), pu = PFEILE[u.pfeil], po = PFEILE[o.pfeil];
+      if (!ku || !ko || ku === ko || !pu || !po || !pu.oben || !po.unten) continue;
+      const luft = pu.oben === "lueftung" || po.unten === "lueftung", ab = pu.fluss === "ab" && !luft;
+      kanten.push({ id: "t" + kanten.length, el: ab ? o.id : u.id, strang: key, medium: luft ? "lu" : u.medium, dn: (ab ? o : u).dnBerechnet || (ab ? o : u).dn, von: (ab ? ko : ku).id, nach: (ab ? ku : ko).id, laenge: rund(Math.abs(ko.p[2] - ku.p[2])) });
+      ku.grad++; ko.grad++;
+    }
+  }
+  for (const k of knoten) {
+    if (k.art === "ende") { if (k.grad > 2) k.art = "abzweig"; else if (k.grad === 2) k.art = "verbindung"; else offen.push(k.id); }
+  }
+  // 5) zusammenhängende Teile
+  const eltern = new Map(knoten.map((k) => [k.id, k.id]));
+  const wurzel = (i) => { while (eltern.get(i) !== i) { eltern.set(i, eltern.get(eltern.get(i))); i = eltern.get(i); } return i; };
+  for (const k of kanten) eltern.set(wurzel(k.von), wurzel(k.nach));
+  const teile = new Map();
+  for (const k of kanten) { const w = wurzel(k.von); if (!teile.has(w)) teile.set(w, { medien: new Set(), knoten: new Set(), kanten: [] }); const t = teile.get(w); t.medien.add(k.medium); t.knoten.add(k.von).add(k.nach); t.kanten.push(k.id); }
+  return { knoten, kanten, offen, netze: [...teile.values()].map((t) => ({ medien: [...t.medien], knoten: [...t.knoten], kanten: t.kanten })) };
+}
+// Rechenergebnisse zurückschreiben: ergebnis = { [kantenId]: { dn, … } } zu genau diesem netz()-Ergebnis.
+// Von Hand festgelegte Dimensionen (element.dnFest) bleiben gültig, das Ergebnis steht trotzdem daneben.
+export function abschnitteSetzen(p, n, ergebnis) {
+  const nachId = new Map(p.elemente.map((e) => [e.id, e])), neu = new Map();
+  for (const k of n.kanten) {
+    const x = ergebnis[k.id], e = nachId.get(k.el);
+    if (!x || !e) continue;
+    if (e.typ === "strang") { e.dnBerechnet = x.dn; e.berechnet = x; continue; }
+    if (!neu.has(e)) neu.set(e, []);
+    neu.get(e).push({ ...x, von: k.s0, bis: k.s1 });
+  }
+  for (const [e, l] of neu) e.abschnitte = l.sort((a, b) => a.von - b.von);
+  return p;
+}
+
+// --- Prüfen und Reparieren (beim Laden, Speichern und nach dem Einlesen) ------------------------
+const istP = (q) => Array.isArray(q) && q.length >= 2 && q.length <= 3 && Number.isFinite(q[0]) && Number.isFinite(q[1]) && (q[2] == null || Number.isFinite(q[2]));
+const PFLICHT = {
+  wand: (e) => istP(e.a) && istP(e.b) && e.dicke > 0, oeffnung: (e) => !!e.wand && Number.isFinite(e.abstand) && e.breite > 0,
+  raum: (e) => Array.isArray(e.umriss) && e.umriss.length > 2 && e.umriss.every(istP), gegenstand: (e) => istP(e.p) && !!(KATALOG[e.art] || e.symbol),
+  leitung: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP) && !!MEDIEN[e.medium], strang: (e) => istP(e.p) && !!MEDIEN[e.medium] && !!PFEILE[e.pfeil],
+  text: (e) => istP(e.p), mass: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP) && istP(e.lage),
+  linie: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP), bereich: (e) => Array.isArray(e.umriss) && e.umriss.length > 2 && e.umriss.every(istP),
+};
+// Liefert { projekt, probleme:[Text] }. Wirft nur, wenn es gar kein CAD-Projekt ist.
+export function pruefen(roh) {
+  if (!roh || typeof roh !== "object" || roh.format !== FORMAT) throw new Error("Das ist kein TGA-CAD-Projekt.");
+  if (roh.version > VERSION) throw new Error("Dieses Projekt stammt aus einer neueren Version. Bitte die App neu laden.");
+  const p = klon(roh), probleme = [];
+  p.name = String(p.name || "Projekt").slice(0, 200);
+  p.massstab = p.massstab > 0 ? p.massstab : 50;
+  p.plankopf = p.plankopf || {}; p.einstellungen = p.einstellungen || {};
+  p.geschosse = (Array.isArray(p.geschosse) ? p.geschosse : []).filter((g) => g && g.id && Number.isFinite(g.z));
+  if (!p.geschosse.length) p.geschosse = neuesProjekt().geschosse;
+  for (const g of p.geschosse) if (!(g.hoehe > 0)) g.hoehe = 2.75;
+  p.layer = (Array.isArray(p.layer) ? p.layer : []).filter((l) => l && l.id);
+  for (const l of STANDARD_LAYER) if (!layerVon(p, l.id)) p.layer.push(klon(l));
+  p.hintergrund = (Array.isArray(p.hintergrund) ? p.hintergrund : []).filter((h) => h && h.id && geschoss(p, h.geschoss));
+  const ids = new Set(); let kaputt = 0, doppelt = 0;
+  p.elemente = (Array.isArray(p.elemente) ? p.elemente : []).filter((e) => {
+    const ok = e && PFLICHT[e.typ] && geschoss(p, e.geschoss) && PFLICHT[e.typ](e);
+    if (!ok) { kaputt++; return false; }
+    if (!e.id || ids.has(e.id)) { e.id = neueId(); doppelt++; }
+    ids.add(e.id);
+    if (!layerVon(p, e.layer)) e.layer = layerVon(p, e.medium) ? e.medium : "hilfe";
+    return true;
+  });
+  const ohne = p.elemente.length;
+  p.elemente = p.elemente.filter((e) => e.typ !== "oeffnung" || ids.has(e.wand));
+  kaputt += ohne - p.elemente.length;
+  if (kaputt) probleme.push(`${kaputt} unvollständige${kaputt === 1 ? "s Element wurde" : " Elemente wurden"} weggelassen.`);
+  if (doppelt) probleme.push(`${doppelt} doppelte Kennungen wurden neu vergeben.`);
+  return { projekt: p, probleme };
+}
+// Kurzfassung für die Projektliste
+export const kurz = (p) => ({ geschosse: p.geschosse.length, elemente: p.elemente.length, leitungen: p.elemente.filter((e) => e.typ === "leitung").length,
+  gegenstaende: p.elemente.filter((e) => e.typ === "gegenstand").length, meter: Math.round(p.elemente.reduce((s, e) => s + (e.typ === "leitung" ? leitungLaenge(e) : 0), 0) * 10) / 10 });
+
+// --- Eingelesenes Geschoss übernehmen (Grundriss-Leser → Projekt) --------------------------------
+// g = { name, kurz?, z, hoehe, waende:[{ id?, a, b, dicke, hoehe?, art, unsicher? }], oeffnungen:[{ id?, wand, art, abstand, breite, hoehe, bruestung }],
+//       raeume:[{ id?, name, nr?, nutzung?, umriss, hoehe?, beheizt?, temperatur?, unsicher? }] }
+// opt.geschoss = vorhandenes Geschoss füllen (dessen Wände, Öffnungen und Räume werden ersetzt, Leitungen und Gegenstände bleiben).
+// Ändert p direkt, liefert die Id des Geschosses.
+export function geschossUebernehmen(p, g, opt = {}) {
+  let ziel = opt.geschoss && geschoss(p, opt.geschoss);
+  if (ziel) {
+    p.elemente = p.elemente.filter((e) => e.geschoss !== ziel.id || !["wand", "oeffnung", "raum"].includes(e.typ));
+    for (const k of ["name", "kurz", "z", "hoehe"]) if (g[k] != null && g[k] !== "") ziel[k] = g[k];
+  } else {
+    ziel = { id: neueId("g"), name: g.name || "Geschoss", kurz: g.kurz || String(g.name || "G").slice(0, 3).toUpperCase(), z: Number(g.z) || 0, hoehe: g.hoehe > 0 ? g.hoehe : 2.75 };
+    p.geschosse.push(ziel);
+  }
+  const ids = new Set(p.elemente.map((e) => e.id)), neu = new Map();
+  const rein = (typ, x) => {
+    const e = neuesElement(typ, { ...x, geschoss: ziel.id });
+    if (!x.id || ids.has(x.id)) e.id = neueId();
+    ids.add(e.id); if (x.id) neu.set(x.id, e.id);
+    p.elemente.push(e);
+    return e;
+  };
+  for (const w of g.waende || []) rein("wand", w);
+  for (const o of g.oeffnungen || []) if (neu.has(o.wand)) rein("oeffnung", { ...o, wand: neu.get(o.wand) });
+  for (const r of g.raeume || []) rein("raum", r);
+  return ziel.id;
+}
