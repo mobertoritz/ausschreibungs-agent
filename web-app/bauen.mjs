@@ -13,7 +13,9 @@ for (const d of ["rechnen.js", "parameter.js", "heizflaechen.js"])
   fs.copyFileSync(new URL("./src/heizlast/" + d, import.meta.url), new URL("./public/heizlast-kern/" + d, import.meta.url));
 console.log("heizlast-kern: Rechenkern kopiert");
 
-console.log("cad-bausteine:", cadBausteineKopieren(), "Dateien kopiert");
+// Fehlen sie, soll trotzdem der Rest der App online gehen
+try { console.log("cad-bausteine:", cadBausteineKopieren(), "Dateien kopiert"); }
+catch (e) { console.warn("cad-bausteine: nicht kopiert,", e.message); }
 
 const ZIEL = new URL("./public/plz.json", import.meta.url);
 try {
