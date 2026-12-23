@@ -870,8 +870,8 @@ section.eng{padding:56px 0 60px}
  .wrap>.spez.gross{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:40px}
  .wrap>.spez.gross>div{grid-template-columns:minmax(0,1fr);gap:4px}
  .spez.gross dd{font-size:1.15rem}
- /* Leistungen zu zweit nebeneinander */
- .index{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:56px}
+ /* Leistungen in zwei Spalten: links 1 bis 3, rechts 4 bis 6 */
+ .index{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:56px}
  .index a{grid-template-columns:30px minmax(0,1fr) 196px;grid-template-rows:auto 1fr;gap:10px 16px;padding:24px 0;height:100%;align-items:start}
  .index li{border-bottom:1px solid var(--strich)}
  .index a:before{inset:0 -20px}
@@ -910,7 +910,7 @@ section.eng{padding:56px 0 60px}
  .index h3{font-size:1.4rem}
  .index .ix-text{grid-column:2;grid-row:1}
  .index a>p{grid-column:2;grid-row:2;font-size:.92rem;line-height:1.45}
- .index .ix-bild{grid-column:3;grid-row:1/3;height:auto;margin:4px 0 0;align-self:start}
+ .index .ix-bild{grid-column:3;grid-row:1/3;height:auto;margin:36px 0 0;align-self:start}
  .index .ix-bild svg{width:100%;height:auto}
  .index .ix-bild text{display:none}
  .index .ix-pfeil{display:none}

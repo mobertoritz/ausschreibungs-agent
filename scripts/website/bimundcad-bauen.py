@@ -7,9 +7,9 @@ ZIEL = sys.argv[1]
 TEL_ANZ, TEL = "01525 2190276", "+4915252190276"
 MAIL = "info@bimundcad.de"
 STAND = "12/2026"
-# Jede Leistung hat ihre eigene Seite. Im Menü stehen alle unter „Leistungen“.
-LEISTUNGEN = [("tga-planung","TGA-Planung"),("bim-datenarbeit","BIM-Datenarbeit"),("bim-bauteile","BIM-Bauteile"),
- ("revit-plugins","Revit-Plugins"),("entwaesserungsgesuche","Entwässerungsgesuche"),("lueftungskonzept","Lüftungskonzept")]
+# Reihenfolge überall gleich: erst Planung (1 bis 3, auf der Startseite links), dann BIM (4 bis 6, rechts). Jede Leistung hat ihre eigene Seite. Im Menü stehen alle unter „Leistungen“.
+LEISTUNGEN = [("tga-planung","TGA-Planung"),("entwaesserungsgesuche","Entwässerungsgesuche"),("lueftungskonzept","Lüftungskonzept"),
+ ("bim-datenarbeit","BIM-Datenarbeit"),("bim-bauteile","BIM-Bauteile"),("revit-plugins","Revit-Plugins")]
 # Bis 12/2026 lagen drei Leistungen kurz als Reiter hinter einem #. Browser, die sich diese Weiterleitung gemerkt haben,
 # schickt ein Einzeiler auf die eigene Seite. Das ?s=1 umgeht den gemerkten Umweg, sonst liefen sie im Kreis.
 FRUEHERE_REITER = {"bim-datenarbeit.html": ["bim-bauteile","revit-plugins"], "entwaesserungsgesuche.html": ["lueftungskonzept"]}
@@ -35,11 +35,11 @@ FIRMA = {"@context": "https://schema.org", "@type": "ProfessionalService", "@id"
  "knowsAbout": ["TGA-Planung", "Heizlastberechnung DIN EN 12831", "BIM", "IFC", "Revit", "Revit-Familien", "Revit API", "Grundstücksentwässerung DIN 1986-100", "Entwässerungsgesuch", "Lüftungskonzept DIN 1946-6"],
  "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Leistungen", "itemListElement": [
    {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "TGA-Planung LPH 1–9", "url": "https://bimundcad.de/tga-planung.html"}},
+   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Entwässerungsgesuche", "url": "https://bimundcad.de/entwaesserungsgesuche.html"}},
+   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Lüftungskonzept nach DIN 1946-6", "url": "https://bimundcad.de/lueftungskonzept.html"}},
    {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "BIM-Datenarbeit", "url": "https://bimundcad.de/bim-datenarbeit.html"}},
    {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "BIM-Bauteile und Revit-Familien", "url": "https://bimundcad.de/bim-bauteile.html"}},
-   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Revit-Plugins und Automatisierung", "url": "https://bimundcad.de/revit-plugins.html"}},
-   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Entwässerungsgesuche", "url": "https://bimundcad.de/entwaesserungsgesuche.html"}},
-   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Lüftungskonzept nach DIN 1946-6", "url": "https://bimundcad.de/lueftungskonzept.html"}}]}}
+   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Revit-Plugins und Automatisierung", "url": "https://bimundcad.de/revit-plugins.html"}}]}}
 
 # ---------- Strichzeichnungen für den Leistungs-Index ----------
 def z(tag, attrs, extra=""):
@@ -351,11 +351,11 @@ seite("index.html", "TGA-Planung, BIM-Daten, Entwässerung | BIM und CAD",
 <section id="leistungen"><div class="wrap">{blattkopf("01","Leistungen","Sechs Leistungen, einzeln oder zusammen beauftragt","","6 Positionen")}
 <ul class="index">
 {ix("01","tga-planung.html","TGA-Planung","Heizung, Lüftung, Sanitär und Entwässerung. Als Fachplaner für Ihr Projekt oder als Subplaner Ihres Büros.",["LPH 1–9","Heizlast","Rohrnetz","Strangschemata","LV"],SKIZZE_TGA)}
-{ix("02","bim-datenarbeit.html","BIM-Datenarbeit","Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung nach den Vorgaben Ihres Auftraggebers.",["RVT","IFC","Merkmallisten","OKS","Prüfprotokoll"],SKIZZE_BIM)}
-{ix("03","bim-bauteile.html","BIM-Bauteile","Revit-Familien und BIM-Objekte, parametrisch und mit allen Merkmalen. Für Bürobibliothek, Projekt oder Hersteller.",["RFA","Typenkatalog","Parameter","Anschlüsse","IFC"],SKIZZE_BAUTEIL)}
-{ix("04","revit-plugins.html","Revit-Plugins","Werkzeuge für Revit, die wiederkehrende Arbeit übernehmen. Nach Ihrem Ablauf gebaut.",["Revit API","C#","Dynamo","Excel","Prüfroutinen"],SKIZZE_PLUGIN)}
-{ix("05","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Festpreis ab 750&nbsp;€, prüffähig in 5 Werktagen.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
-{ix("06","lueftungskonzept.html","Lüftungskonzept","Nachweis Feuchteschutz und lüftungstechnische Maßnahme für Neubau und Sanierung. Festpreis ab 390&nbsp;€.",["DIN 1946-6","Feuchteschutz","Volumenströme","Neubau und Sanierung"],SKIZZE_LUEFT)}
+{ix("02","entwaesserungsgesuche.html","Entwässerungsgesuche","Bemessung, Pläne und Überflutungsnachweis. Festpreis ab 750&nbsp;€, prüffähig in 5 Werktagen.",["DIN 1986-100","Versickerung","Rückhaltung","Formulare der Kommune"],SKIZZE_ENTW)}
+{ix("03","lueftungskonzept.html","Lüftungskonzept","Nachweis Feuchteschutz und lüftungstechnische Maßnahme für Neubau und Sanierung. Festpreis ab 390&nbsp;€.",["DIN 1946-6","Feuchteschutz","Volumenströme","Neubau und Sanierung"],SKIZZE_LUEFT)}
+{ix("04","bim-datenarbeit.html","BIM-Datenarbeit","Attribute, Positionsnummern, Ortskennzeichnung und Modellprüfung nach den Vorgaben Ihres Auftraggebers.",["RVT","IFC","Merkmallisten","OKS","Prüfprotokoll"],SKIZZE_BIM)}
+{ix("05","bim-bauteile.html","BIM-Bauteile","Revit-Familien und BIM-Objekte, parametrisch und mit allen Merkmalen. Für Bürobibliothek, Projekt oder Hersteller.",["RFA","Typenkatalog","Parameter","Anschlüsse","IFC"],SKIZZE_BAUTEIL)}
+{ix("06","revit-plugins.html","Revit-Plugins","Werkzeuge für Revit, die wiederkehrende Arbeit übernehmen. Nach Ihrem Ablauf gebaut.",["Revit API","C#","Dynamo","Excel","Prüfroutinen"],SKIZZE_PLUGIN)}
 </ul></div></section>
 <section><div class="wrap">{blattkopf("02","Person","Moritz Eisbach","","51,14° N · 7,22° O")}
 <div class="person"><div><div class="signatur"><div><b>Technischer Systemplaner HKLS</b><span>BIM und CAD · Hasenpfad 63 · 42929 Wermelskirchen</span></div></div></div>
@@ -598,11 +598,11 @@ TEIL["entwaesserungsgesuche"] = (held("Entwässerungsgesuche", "Entwässerungsge
 ANFRAGEBOGEN = '''<form class="bogen" id="bogen" novalidate>
 <fieldset class="b-zeile"><legend>Leistung</legend><div class="b-wahl">
 <label><input type="radio" name="leistung" value="tga" checked><span>TGA-Planung</span></label>
+<label><input type="radio" name="leistung" value="entw"><span>Entwässerungsgesuch</span></label>
+<label><input type="radio" name="leistung" value="lueft"><span>Lüftungskonzept</span></label>
 <label><input type="radio" name="leistung" value="bim"><span>BIM-Datenarbeit</span></label>
 <label><input type="radio" name="leistung" value="bauteile"><span>BIM-Bauteile</span></label>
 <label><input type="radio" name="leistung" value="plugin"><span>Revit-Plugin</span></label>
-<label><input type="radio" name="leistung" value="entw"><span>Entwässerungsgesuch</span></label>
-<label><input type="radio" name="leistung" value="lueft"><span>Lüftungskonzept</span></label>
 <label><input type="radio" name="leistung" value="sonst"><span>Berechnung / Zeichnung</span></label>
 </div></fieldset>
 <div class="b-zeile b-felder">
@@ -632,7 +632,7 @@ seite("kontakt.html", "Kontakt | BIM und CAD",
  f'''<section><div class="wrap">{blattkopf("01","Kontaktwege","Telefon und E-Mail")}
 {spez([("E-Mail",f'<a href="mailto:{MAIL}?subject=Projektanfrage">{MAIL}</a><small>Pläne und Modelle als Anhang oder Download-Link.</small>'),("Telefon",f'<a href="tel:{TEL}">{TEL_ANZ}</a><small>Wenn ich nicht rangehe, rufe ich zurück.</small>'),("Post","Hasenpfad 63, 42929 Wermelskirchen")], gross=True)}</div></section>
 <section class="grau"><div class="wrap">{blattkopf("02","Für ein schnelles Angebot","Was ich von Ihnen brauche.")}
-{spez([("TGA-Planung","Pläne, gewünschte Leistungsphasen, Terminrahmen."),("BIM-Datenarbeit","Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl."),("BIM-Bauteile","Datenblatt oder Maßzeichnung, Merkmalliste, Revit-Version."),("Revit-Plugins","Welcher Schritt, wie oft, wie lange heute. Gern als Bildschirmvideo."),("Entwässerung","Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin."),("Lüftungskonzept","Grundrisse mit Raumnutzung, Schnitt, Ort, Neubau oder Sanierung (was wird getauscht).")])}
+{spez([("TGA-Planung","Pläne, gewünschte Leistungsphasen, Terminrahmen."),("Entwässerung","Grundrisse, Schnitte, Lageplan, Ort des Grundstücks, Wunschtermin."),("Lüftungskonzept","Grundrisse mit Raumnutzung, Schnitt, Ort, Neubau oder Sanierung (was wird getauscht)."),("BIM-Datenarbeit","Modell oder Ausschnitt, AIA oder Merkmalliste, ungefähre Bauteilanzahl."),("BIM-Bauteile","Datenblatt oder Maßzeichnung, Merkmalliste, Revit-Version."),("Revit-Plugins","Welcher Schritt, wie oft, wie lange heute. Gern als Bildschirmvideo.")])}
 </div></section>
 <section class="nur-js" id="anfragebogen"><div class="wrap">{blattkopf("03","Anfragebogen","Anfrage zusammenstellen","Ausfüllen, was Sie wissen. Daraus entsteht eine fertige E-Mail in Ihrem Mailprogramm. Diese Seite speichert und sendet nichts.")}
 {ANFRAGEBOGEN}
