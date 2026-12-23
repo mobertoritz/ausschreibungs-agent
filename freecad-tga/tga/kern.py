@@ -74,6 +74,10 @@ def anschluesse(projekt, geschoss):
     return _aufruf("anschluesse", _t(projekt), geschoss)
 
 
+def senkrechte(projekt):
+    return _aufruf("senkrechte", _t(projekt))
+
+
 def erweiterungen():
     return _aufruf("erweiterungen")
 

@@ -17,11 +17,11 @@ KOERPER = {"wc": (0, 0.42), "waschtisch": (0.7, 0.86), "doppelwaschtisch": (0.7,
            "fbh_verteiler": (0.3, 0.9), "waermepumpe": (0.1, 1.2), "waermeerzeuger": (0.5, 1.6)}
 
 
-def stand(e, g, teile, oeffnungen, wand):
+def stand(e, g, teile, oeffnungen, wand, senkrecht=()):
     """Kennung der Eingaben. Gleich = Form muss nicht neu gebaut werden."""
     kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "dnBerechnet", "dnFest")}
     umriss = teile[0].get("p") if teile and e["typ"] in ("wand", "gegenstand", "raum") else None
-    return hashlib.md5(json.dumps([kern_, g["z"], g["hoehe"], umriss, oeffnungen, wand], sort_keys=True).encode()).hexdigest()
+    return hashlib.md5(json.dumps([kern_, g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht], sort_keys=True).encode()).hexdigest()
 
 
 def _flaeche(punkte, z):
@@ -66,15 +66,15 @@ def _in_wand(o, w, z0, tiefer=0.02):
     return [ecke(s0, d), ecke(s1, d), ecke(s1, -d), ecke(s0, -d)]
 
 
-def form(e, g, teile, oeffnungen, wand):
+def form(e, g, teile, oeffnungen, wand, senkrecht=()):
     try:
-        return _form(e, g, teile, oeffnungen, wand)
+        return _form(e, g, teile, oeffnungen, wand, senkrecht)
     except Exception as x:  # eine missratene Form darf nie das ganze Projekt aufhalten
         App.Console.PrintWarning(f"TGA: 3D-Körper für {e['typ']} {e['id']} nicht möglich ({x})\n")
         return Part.Shape()
 
 
-def _form(e, g, teile, oeffnungen, wand):
+def _form(e, g, teile, oeffnungen, wand, senkrecht=()):
     t, gz = e["typ"], g["z"]
     if t == "wand":
         h = e.get("hoehe") or g["hoehe"]
@@ -97,6 +97,8 @@ def _form(e, g, teile, oeffnungen, wand):
             k += _rohr([a, b], dn_bei(e, s + l / 2) / 2)
             s += l
         k += [Part.makeSphere(dn_bei(e, 0) / 2, q) for q in p[1:-1]]
+        for x, y, z0, z1 in senkrecht:
+            k.append(Part.makeCylinder((e.get("dn") or 15) / 2, (z1 - z0) * M, V(x * M, y * M, z0 * M)))
         return Part.makeCompound(k)
     if t == "strang":
         f = kern.pfeile()[e["pfeil"]]
