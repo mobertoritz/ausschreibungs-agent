@@ -1,3 +1,4 @@
+import { ANSCHREIBEN } from "../../web-app/src/anschreiben.js";
 // =====================================================================
 //  FACHGEBIET HEIZLAST – Stichwörter und Vorlagen.
 //  Gemeinsame Regeln (NRW, Auftraggeber, Abzüge, Absender): gemeinsam.js
@@ -114,20 +115,8 @@ export default {
   // Anfrage-Entwürfe (Knopf in der Mail). Du sendest selbst.
   // Platzhalter: {titel} {auftraggeber} {gewinner} {link} {frist}
   vorlagen: {
-    Zuschlag: {
-      betreff: "Heizlastberechnung nach DIN EN 12831 für: {titel}",
-      text: `Sehr geehrte Damen und Herren,
-
-herzlichen Glückwunsch zum Zuschlag für „{titel}“ ({auftraggeber}).
-
-Ich erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.
-
-Falls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.
-
-Bekanntmachung: {link}
-
-Mit freundlichen Grüßen`,
-    },
+    // Initiativ und allgemein, ohne Glückwunsch und ohne Bezug auf das Bauvorhaben (Texte: web-app/src/anschreiben.js)
+    Zuschlag: ANSCHREIBEN.heizlast,
     Vorinformation: {
       betreff: "Interesse an: {titel}",
       text: `Sehr geehrte Damen und Herren,

@@ -8,6 +8,8 @@
 
 import { kiNachholen, kiNotenBisher } from "./ki-treffer.js";
 import { buerosUebernehmen } from "./shk-osm.js";
+import { sigWerte, firmaLaden } from "./firma.js";
+import { trefferAnschreiben } from "./anschreiben.js";
 import { trefferAufdecken, mailsBehalten } from "./treffer-geheim.js";
 import { SHK_SCHEMA, shkApi } from "./shk.js";
 import { connect } from "cloudflare:sockets";
@@ -362,13 +364,15 @@ async function alles(env) {
     env.DB.prepare("SELECT * FROM bueros"),
     env.DB.prepare("SELECT * FROM einstellungen"),
   ]);
+  const firma = await firmaLaden(env);
   const treffer = t.results.map((r) => ({
-    ...JSON.parse(r.daten), id: r.id, eigen: !!r.eigen, status: r.status || "Neu", notiz: r.notiz || "",
+    ...trefferAnschreiben(JSON.parse(r.daten), firma), id: r.id, eigen: !!r.eigen, status: r.status || "Neu", notiz: r.notiz || "",
     grund: r.grund || "", wiedervorlage: r.wiedervorlage || "", gelesen: !!r.gelesen,
     auftragswert: r.auftragswert || "", verlauf: JSON.parse(r.verlauf || "[]"),
   }));
   const bueros = b.results.map((r) => ({ ...r, herkunft: JSON.parse(r.herkunft || "[]"), verlauf: JSON.parse(r.verlauf || "[]") }));
   const einstellungen = Object.fromEntries(e.results.map((r) => [r.schluessel, r.wert]));
+  Object.assign(einstellungen, await sigWerte(env)); // leere Absenderfelder aus dem Impressum
   if (einstellungen.gkal_url) { // private Kalender-Adressen nicht ans Gerät geben, nur die Anzahl
     einstellungen.gkal_anzahl = String(einstellungen.gkal_url.split(/\s+/).filter(Boolean).length);
     einstellungen.gkal_url = "(hinterlegt)";
@@ -380,7 +384,7 @@ async function alles(env) {
 async function bearbeite(env, id, body) {
   const felder = Object.fromEntries(Object.entries(body || {}).filter(([k]) => BEARB_FELDER.includes(k)));
   const alt = await env.DB.prepare("SELECT verlauf FROM bearbeitung WHERE id=?").bind(id).first();
-  if (!alt) await env.DB.prepare("INSERT INTO bearbeitung (id) VALUES (?)").bind(id).run();
+  if (!alt) await env.DB.prepare("INSERT OR IGNORE INTO bearbeitung (id) VALUES (?)").bind(id).run();
   if (body && body.verlauf_eintrag) {
     const v = JSON.parse((alt && alt.verlauf) || "[]");
     v.push([zeitDE(), String(body.verlauf_eintrag).slice(0, 300)]);

@@ -23,7 +23,7 @@ Sie läuft kostenlos auf **Cloudflare** (Workers + D1-Datenbank). Geschützt ist
 ### 3. Öffnen
 Oben im Worker steht die Adresse, etwa `https://auftragsmanager.DEINNAME.workers.dev`. Öffnen, Passwort eingeben, dann oben auf **⟳** tippen: Die Treffer werden geladen.
 
-Danach im Menü **⋮ → Einstellungen** deine PLZ und Absenderdaten eintragen.
+Danach im Menü **⋮ → Einstellungen** deine PLZ und Absenderdaten eintragen. Solange Name, Anschrift oder Telefon leer sind, nimmt die App die Angaben aus dem Impressum von bimundcad.de. Sie stehen unter jeder Mail und jedem Brief.
 
 ### 4. Aufs Handy
 Die Adresse am Handy in **Chrome** öffnen, anmelden, dann Menü **⋮ → App installieren** (oder „Zum Startbildschirm hinzufügen“). Fertig, das Symbol liegt auf dem Startbildschirm.

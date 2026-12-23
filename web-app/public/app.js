@@ -27,15 +27,15 @@ const AUSTRAGEN = "Sie möchten keine weiteren Schreiben von mir? Eine kurze Nac
 const BRIEF_VORLAGEN = {
   "Entwässerung": {
     betreff: "Entwässerungsanträge als Zuarbeit – schnell, prüffähig, zum Festpreis",
-    text: "Sehr geehrte Damen und Herren,\n\n{bezug}ich bin technischer Zeichner und Systemplaner und erstelle für Planungsbüros Entwässerungsgesuche nach DIN 1986-100 und DIN EN 12056: Lagepläne und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung der Leitungen, Überflutungs- und Rückhaltenachweis sowie die Formulare der jeweiligen Stadt.\n\nSie geben mir Ihre Pläne (DWG, PDF oder IFC), ich liefere die fertigen Unterlagen zur Unterschrift durch Ihren Bauvorlageberechtigten. Prüffähig in der Regel in 5 Werktagen, zum Festpreis ab 750 € für ein Einfamilienhaus (Kleinunternehmer, ohne Umsatzsteuer). Umfang, Unterlagen und Ablauf: bimundcad.de/entwaesserungsgesuche.html\n\nDas lohnt sich für Sie, wenn Entwässerungsanträge bei Ihnen Zeit binden, die im Entwurf fehlt, oder wenn Spitzen abgefangen werden müssen.\n\nEin Beispielplan liegt bei. Wenn es passt, melden Sie sich gern per Mail an {mail} oder unter {telefon}. Ich schicke Ihnen dann ein Angebot für Ihr nächstes Projekt.",
+    text: "Sehr geehrte Damen und Herren,\n\n{bezug}ich bin technischer Zeichner und Systemplaner und erstelle für Planungsbüros Entwässerungsgesuche nach DIN 1986-100 und DIN EN 12056: Lagepläne und Grundrisse der Grundstücksentwässerung, Schnitte, Bemessung der Leitungen, Überflutungs- und Rückhaltenachweis sowie die Formulare der jeweiligen Stadt.\n\nSie geben mir Ihre Pläne (DWG, PDF oder IFC), ich liefere die fertigen Unterlagen zur Unterschrift durch Ihren Bauvorlageberechtigten. Prüffähig in der Regel in 5 Werktagen, zum Festpreis ab 750 € für ein Einfamilienhaus (Kleinunternehmer, ohne Umsatzsteuer). Umfang, Unterlagen und Ablauf: bimundcad.de/entwaesserungsgesuche.html\n\nDas lohnt sich für Sie, wenn Entwässerungsanträge bei Ihnen Zeit binden, die im Entwurf fehlt, oder wenn Spitzen abgefangen werden müssen.\n\nEin Beispielplan liegt bei. Haben Sie grundsätzlich Interesse an einer solchen Zuarbeit? Dann melden Sie sich gern per Mail an {mail} oder unter {telefon}.",
   },
   "Heizlast": {
     betreff: "Raumweise Heizlast nach DIN EN 12831 als externe Zuarbeit",
-    text: "Sehr geehrte Damen und Herren,\n\n{bezug}ich bin technischer Zeichner und Systemplaner und rechne für TGA-Büros die raumweise Heizlast nach DIN EN 12831-1 aus Grundrissen, Schnitten und Bauteilaufbauten. Auf Wunsch kommen Heizflächenauslegung, hydraulischer Abgleich und das Zeichnen von TGA-Plänen in CAD oder im BIM-Modell dazu.\n\nSie bekommen eine nachvollziehbare Berechnung mit allen Randbedingungen als PDF, damit Ihr Projektleiter sie prüfen und übernehmen kann.\n\nGerade in den Leistungsphasen 3 und 5 entlastet das Ihr Team, ohne dass Sie jemanden einstellen müssen. Abrechnung pro Projekt oder nach Stunden.\n\nEin anonymisiertes Beispiel liegt bei. Wenn es passt, erreichen Sie mich unter {mail} oder {telefon}.",
+    text: "Sehr geehrte Damen und Herren,\n\n{bezug}ich bin technischer Zeichner und Systemplaner und rechne für TGA-Büros die raumweise Heizlast nach DIN EN 12831-1 aus Grundrissen, Schnitten und Bauteilaufbauten. Auf Wunsch kommen Heizflächenauslegung, hydraulischer Abgleich und das Zeichnen von TGA-Plänen in CAD oder im BIM-Modell dazu.\n\nSie bekommen eine nachvollziehbare Berechnung mit allen Randbedingungen als PDF, damit Ihr Projektleiter sie prüfen und übernehmen kann.\n\nGerade in den Leistungsphasen 3 und 5 entlastet das Ihr Team, ohne dass Sie jemanden einstellen müssen. Abrechnung pro Projekt oder nach Stunden.\n\nEin anonymisiertes Beispiel liegt bei. Haben Sie grundsätzlich Interesse an einer solchen Zuarbeit? Dann erreichen Sie mich unter {mail} oder {telefon}.",
   },
   "BIM": {
     betreff: "Attribute, Positionsnummern und Ortskennzeichnung im BIM-Modell – als Zuarbeit",
-    text: "Sehr geehrte Damen und Herren,\n\n{bezug}bei öffentlichen Auftraggebern wie dem BLB NRW stecken in BIM-Projekten viele Stunden Datenpflege: Attribute nach AIA befüllen und prüfen, Positionsnummern vergeben, Ortskennzeichnung (OKS) einpflegen, Listen ein- und auslesen.\n\nGenau diese Arbeit übernehme ich als technischer Zeichner und Systemplaner. Zuletzt habe ich für ein BLB-NRW-Projekt Leuchten mit Positionsnummern und Ortskennzeichnung im Modell versehen. Ich liefere geprüfte Modelle mit Prüfprotokoll zurück.\n\nSie sparen damit teure Architekten- und Ingenieurstunden für Routinearbeit und halten die AIA-Termine.\n\nWenn es passt, melden Sie sich unter {mail} oder {telefon}. Ich zeige Ihnen gern in 15 Minuten am Bildschirm, wie das bei Ihnen aussehen könnte.",
+    text: "Sehr geehrte Damen und Herren,\n\n{bezug}bei öffentlichen Auftraggebern wie dem BLB NRW stecken in BIM-Projekten viele Stunden Datenpflege: Attribute nach AIA befüllen und prüfen, Positionsnummern vergeben, Ortskennzeichnung (OKS) einpflegen, Listen ein- und auslesen.\n\nGenau diese Arbeit übernehme ich als technischer Zeichner und Systemplaner. Zuletzt habe ich für ein BLB-NRW-Projekt Leuchten mit Positionsnummern und Ortskennzeichnung im Modell versehen. Ich liefere geprüfte Modelle mit Prüfprotokoll zurück.\n\nSie sparen damit teure Architekten- und Ingenieurstunden für Routinearbeit und halten die AIA-Termine.\n\nHaben Sie grundsätzlich Interesse an einer solchen Zuarbeit? Dann melden Sie sich unter {mail} oder {telefon}. Ich zeige Ihnen gern in 15 Minuten am Bildschirm, wie das bei Ihnen aussehen könnte.",
   },
 };
 
@@ -710,10 +710,7 @@ function detail() {
   if ($("#zumbuero")) $("#zumbuero").onclick = () => zeigeBuero(bueroId(d.gewinner.split(";")[0]));
   if ($("#entwurf")) $("#entwurf").onclick = () => {
     if (d.art === "Zuschlag" && d.gewinner && !confirm("Werbe-Mails an Firmen ohne vorherige Einwilligung sind unzulässig. Für den Erstkontakt ist ein Brief der sichere Weg (Knopf „Gewinner-Büro“).\n\nTrotzdem den Mail-Entwurf öffnen (z. B. weil ihr euch schon kennt)?")) return;
-    let text = e.text;
-    if (S.einst.sig_name) text = text.replace("DEIN NAME", S.einst.sig_name);
-    if (S.einst.sig_tel) text = text.replace("DEINE TELEFONNUMMER", S.einst.sig_tel);
-    mailto(e.an, e.betreff, text);
+    mailto(e.an, e.betreff, e.text); // Absender setzt der Server ein (src/anschreiben.js)
     if (["Neu", "Interessant"].includes(d.status) && confirm("Wenn du die Mail abgeschickt hast: Status auf „Angefragt“ und Wiedervorlage in 1 Woche?")) {
       ändern({ status: "Angefragt", wiedervorlage: iso(plusTage(7)) }, `Status: ${d.status} → Angefragt`).then(detail);
     }
@@ -726,7 +723,7 @@ function detail() {
     const a = absender();
     const ein = d.ki && d.ki.einstieg ? d.ki.einstieg + "\n\n" : "";
     mailto(d.mail || "", `Ihre Stellenanzeige „${d.titel}“ – Unterstützung als freier Mitarbeiter`,
-      `Guten Tag,\n\n${ein}ich habe Ihre Anzeige „${d.titel}“ gelesen. Falls Sie die Arbeit nicht nur mit einer Festanstellung abdecken wollen: Ich unterstütze Planungsbüros als freier technischer Zeichner und Systemplaner, projektweise und kurzfristig.\n\nMeine Schwerpunkte: BIM-Datenarbeit (Attribute nach AIA, Positionsnummern, Ortskennzeichnung), Entwässerungsgesuche nach DIN 1986-100 und raumweise Heizlast nach DIN EN 12831.\n\nGern schicke ich Ihnen Referenzen und ein Angebot für ein konkretes Projekt.\n\nViele Grüße\n${a.name}\n${a.telefon}`);
+      `Guten Tag,\n\n${ein}ich habe Ihre Anzeige „${d.titel}“ gelesen. Falls Sie die Arbeit nicht nur mit einer Festanstellung abdecken wollen: Ich unterstütze Planungsbüros als freier technischer Zeichner und Systemplaner, projektweise und kurzfristig.\n\nMeine Schwerpunkte: BIM-Datenarbeit (Attribute nach AIA, Positionsnummern, Ortskennzeichnung), Entwässerungsgesuche nach DIN 1986-100 und raumweise Heizlast nach DIN EN 12831.\n\nGern schicke ich Ihnen Referenzen und ein Angebot für ein konkretes Projekt.\n\n${mailGruss(a)}`);
     if (["Neu", "Interessant"].includes(d.status) && confirm("Wenn du die Mail abgeschickt hast: Status auf „Angefragt“ und Wiedervorlage in 1 Woche?")) {
       ändern({ status: "Angefragt", wiedervorlage: iso(plusTage(7)) }, `Status: ${d.status} → Angefragt (Antwort auf Stellenanzeige)`).then(detail);
     }
@@ -893,7 +890,7 @@ function bDetail() {
   $("#bmail").onclick = () => {
     if (!BUERO_AKTIV.has(b.status) && !confirm("Dieses Büro hat noch nicht geantwortet. Werbe-Mails ohne Einwilligung sind unzulässig, für den Erstkontakt bitte einen Brief nehmen.\n\nTrotzdem eine Mail öffnen (z. B. weil ihr schon in Kontakt seid)?")) return;
     const a = absender();
-    mailto(b.mail, "Re: Ihre Nachricht – Zusammenarbeit", `Guten Tag${b.ansprechpartner ? " " + b.ansprechpartner : ""},\n\ndanke für Ihre Rückmeldung. Damit ich Ihnen ein Angebot machen kann, schicken Sie mir bitte:\n- die Pläne (DWG, PDF oder IFC),\n- Stadt/Netzbetreiber (Entwässerung) bzw. Gebäudeart und Standort (Heizlast),\n- Ihren Wunschtermin.\n\nSie bekommen das Angebot innerhalb von 24 Stunden.\n\nViele Grüße\n${a.name}\n${a.telefon}`);
+    mailto(b.mail, "Re: Ihre Nachricht – Zusammenarbeit", `Guten Tag${b.ansprechpartner ? " " + b.ansprechpartner : ""},\n\ndanke für Ihre Rückmeldung. Damit ich Ihnen ein Angebot machen kann, schicken Sie mir bitte:\n- die Pläne (DWG, PDF oder IFC),\n- Stadt/Netzbetreiber (Entwässerung) bzw. Gebäudeart und Standort (Heizlast),\n- Ihren Wunschtermin.\n\nSie bekommen das Angebot innerhalb von 24 Stunden.\n\n${mailGruss(a)}`);
   };
   if ($("#bweb")) $("#bweb").onclick = () => oeffnen(/^https?:/.test(b.web) ? b.web : "https://" + b.web);
   $("#btodo").onclick = () => window.todoZu && todoZu("Nachfassen: " + b.name, "b:" + b.id);
@@ -915,6 +912,11 @@ function absender() {
   const e = S.einst;
   return { name: e.sig_name || "[Dein Name]", firma: e.sig_firma || "", strasse: e.sig_strasse || "", ort: e.sig_ort || "",
     telefon: e.sig_tel || "[Telefon]", mail: e.sig_mail || "[E-Mail]", web: e.sig_web || "" };
+}
+// Gruß unter Mails: Name, Anschrift, Telefon (aus „Firma und Absender“). Leere Angaben fallen weg.
+function mailGruss(a) {
+  const da = (x) => x && !/^\[.*\]$/.test(x);
+  return ["Viele Grüße", a.name, a.firma, [a.strasse, a.ort].filter(Boolean).join(", "), da(a.telefon) ? "Tel. " + a.telefon : "", da(a.mail) ? a.mail : "", a.web].filter(Boolean).join("\n");
 }
 function vorlagen() {
   let eigene = {};

@@ -64,7 +64,7 @@ function bAnrufMail(b, a, ansprechpartner) {
   const firma = a.firma || "BIM und CAD";
   const angebot = l ? l[1] : "Ich unterstütze Planungsbüros als Zuarbeit bei Entwässerungsgesuchen, Heizlastberechnungen nach DIN EN 12831-1 und der Datenarbeit in BIM-Modellen, termintreu und in Ihrem CAD- oder BIM-Standard.";
   const unterlagen = l ? l[2] : "- die Pläne oder das Modell (DWG, PDF, IFC oder Revit),\n- eine kurze Beschreibung, was Sie brauchen,\n- Ihren Wunschtermin.";
-  const text = `${ap ? "Guten Tag " + ap : "Guten Tag"},\n\nvielen Dank für das nette Telefonat heute. Wie besprochen schicke ich Ihnen kurz, was ich mache.\n\n${angebot}\n\nWenn bei Ihnen ein Projekt ansteht, bei dem ich helfen kann, schicken Sie mir einfach:\n${unterlagen}\n\nSie bekommen dann innerhalb von 24 Stunden ein Angebot. Mehr dazu auf ${a.web || "bimundcad.de"}.\n\nViele Grüße\n${a.name}\n${firma}\n${[a.telefon, a.mail].filter(Boolean).join(" · ")}`;
+  const text = `${ap ? "Guten Tag " + ap : "Guten Tag"},\n\nvielen Dank für das nette Telefonat heute. Wie besprochen schicke ich Ihnen kurz, was ich mache.\n\n${angebot}\n\nWenn bei Ihnen ein Projekt ansteht, bei dem ich helfen kann, schicken Sie mir einfach:\n${unterlagen}\n\nSie bekommen dann innerhalb von 24 Stunden ein Angebot. Mehr dazu auf ${a.web || "bimundcad.de"}.\n\n${mailGruss({ ...a, firma })}`;
   return { betreff: `Unser Telefonat – ${l ? l[0] : "Unterstützung für Ihr Büro"} von ${firma}`, text };
 }
 

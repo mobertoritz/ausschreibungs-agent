@@ -44,7 +44,8 @@ data class Brief(
 fun AppModel.briefFuer(b: Buero, leistung: String): Brief {
     val a = absender()
     val (betreffRoh, textRoh) = vorlage(leistung)
-    var bezug = b.bezug.trim()
+    // Früher gespeicherte Anlass-Sätze („Sie haben den Zuschlag für …“) nicht mehr drucken
+    var bezug = b.bezug.trim().let { if (it.startsWith("Sie haben den Zuschlag für")) "" else it }
     if (bezug.isNotEmpty() && !bezug.endsWith(".") && !bezug.endsWith("!")) bezug += "."
     val werte = mapOf(
         "name" to a.name, "firma" to b.name, "strasse" to a.strasse, "ort" to b.ortName,

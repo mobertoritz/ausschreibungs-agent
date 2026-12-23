@@ -5,7 +5,8 @@
 //  beleg_absender (Angebot/Rechnung) und die Signatur der Anfragen-Regeln.
 //  Lesen: firma → sonst die alten Felder (nichts geht verloren).
 //  Speichern: firma + Spiegelung in die alten Felder, damit alle bisherigen Stellen dasselbe zeigen.
-//  Echte Daten stehen nur in der Datenbank, nie im Repo.
+//  Leere Felder für Name, Anschrift und Telefon füllt FIRMA_STANDARD (Impressum). Alles andere (IBAN, Steuernummer …)
+//  steht nur in der Datenbank, nie im Repo.
 // =====================================================================
 
 export const FIRMA_FELDER = ["name", "firma", "strasse", "ort", "tel", "mail", "web", "steuernummer", "iban", "bic", "bank",
@@ -13,6 +14,9 @@ export const FIRMA_FELDER = ["name", "firma", "strasse", "ort", "tel", "mail", "
 // Alte Schlüssel für Briefe und Signatur-Platzhalter {sig_name} …
 const SIG = { name: "sig_name", firma: "sig_firma", strasse: "sig_strasse", ort: "sig_ort", tel: "sig_tel", mail: "sig_mail", web: "sig_web" };
 const BELEG = ["name", "strasse", "ort", "tel", "steuernummer", "iban", "bic", "bank"];
+
+// Gilt, solange ein Feld in der App leer ist. Nur Angaben, die ohnehin öffentlich im Impressum von bimundcad.de stehen.
+export const FIRMA_STANDARD = { name: "Moritz Eisbach", strasse: "Hasenpfad 63", ort: "42929 Wermelskirchen", tel: "01525 2190276" };
 
 const js = (t, d) => { try { const v = t ? JSON.parse(t) : d; return v && typeof v === "object" ? v : d; } catch (e) { return d; } };
 const nichtLeer = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v != null && String(v).trim() !== ""));
@@ -22,10 +26,16 @@ export async function firmaLaden(env) {
       ('firma','beleg_absender','bewertung_link','sig_name','sig_firma','sig_strasse','sig_ort','sig_tel','sig_mail','sig_web')`).all()).results;
   const e = Object.fromEntries(r.map((x) => [x.schluessel, x.wert]));
   const ausSig = Object.fromEntries(Object.entries(SIG).map(([k, s]) => [k, e[s] || ""]));
-  const f = { ...Object.fromEntries(FIRMA_FELDER.map((k) => [k, ""])), ...nichtLeer(ausSig), ...nichtLeer(js(e.beleg_absender, {})),
+  const f = { ...Object.fromEntries(FIRMA_FELDER.map((k) => [k, ""])), ...FIRMA_STANDARD, ...nichtLeer(ausSig), ...nichtLeer(js(e.beleg_absender, {})),
     ...(e.bewertung_link ? { bewertung_link: e.bewertung_link } : {}), ...nichtLeer(js(e.firma, {})) };
   for (const k of Object.keys(f)) if (!FIRMA_FELDER.includes(k)) delete f[k];
   return f;
+}
+
+// Dieselben Angaben unter den alten Schlüsseln (sig_name, sig_tel …) für Signaturen, Oberfläche und Handy-App
+export async function sigWerte(env) {
+  const f = await firmaLaden(env);
+  return Object.fromEntries(Object.entries(SIG).map(([k, s]) => [s, f[k]]));
 }
 
 // Teilweise speichern: nur übergebene Felder ändern

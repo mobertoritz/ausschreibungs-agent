@@ -57,8 +57,7 @@ object K {
                 "ein Einfamilienhaus.\n\n" +
                 "Das lohnt sich für Sie, wenn Entwässerungsanträge bei Ihnen Zeit binden, die im Entwurf fehlt, oder wenn " +
                 "Spitzen abgefangen werden müssen.\n\n" +
-                "Ein Beispielplan liegt bei. Wenn es passt, melden Sie sich gern per Mail an {mail} oder unter {telefon}. " +
-                "Ich schicke Ihnen dann ein Angebot für Ihr nächstes Projekt."
+                "Ein Beispielplan liegt bei. Haben Sie grundsätzlich Interesse an einer solchen Zuarbeit? Dann melden Sie sich gern per Mail an {mail} oder unter {telefon}."
         ),
         "Heizlast" to Pair(
             "Raumweise Heizlast nach DIN EN 12831 als externe Zuarbeit",
@@ -70,7 +69,7 @@ object K {
                 "sie prüfen und übernehmen kann.\n\n" +
                 "Gerade in den Leistungsphasen 3 und 5 entlastet das Ihr Team, ohne dass Sie jemanden einstellen müssen. " +
                 "Abrechnung pro Projekt oder nach Stunden.\n\n" +
-                "Ein anonymisiertes Beispiel liegt bei. Wenn es passt, erreichen Sie mich unter {mail} oder {telefon}."
+                "Ein anonymisiertes Beispiel liegt bei. Haben Sie grundsätzlich Interesse an einer solchen Zuarbeit? Dann erreichen Sie mich unter {mail} oder {telefon}."
         ),
         "BIM" to Pair(
             "Attribute, Positionsnummern und Ortskennzeichnung im BIM-Modell – als Zuarbeit",
@@ -82,7 +81,7 @@ object K {
                 "BLB-NRW-Projekt Leuchten mit Positionsnummern und Ortskennzeichnung im Modell versehen. Ich liefere " +
                 "geprüfte Modelle mit Prüfprotokoll zurück.\n\n" +
                 "Sie sparen damit teure Architekten- und Ingenieurstunden für Routinearbeit und halten die AIA-Termine.\n\n" +
-                "Wenn es passt, melden Sie sich unter {mail} oder {telefon}. Ich zeige Ihnen gern in 15 Minuten am " +
+                "Haben Sie grundsätzlich Interesse an einer solchen Zuarbeit? Dann melden Sie sich unter {mail} oder {telefon}. Ich zeige Ihnen gern in 15 Minuten am " +
                 "Bildschirm, wie das bei Ihnen aussehen könnte."
         ),
     )
@@ -90,7 +89,7 @@ object K {
     const val ANTWORT_TEXT =
         "Guten Tag,\n\ndanke für Ihre Rückmeldung. Damit ich Ihnen ein Angebot machen kann, schicken Sie mir bitte:\n" +
             "- die Pläne (DWG, PDF oder IFC),\n- Stadt/Netzbetreiber (Entwässerung) bzw. Gebäudeart und Standort (Heizlast),\n" +
-            "- Ihren Wunschtermin.\n\nSie bekommen das Angebot innerhalb von 24 Stunden.\n\nViele Grüße\n{name}\n{telefon}"
+            "- Ihren Wunschtermin.\n\nSie bekommen das Angebot innerhalb von 24 Stunden.\n\nViele Grüße\n{name}\n{strasse}, {ort}\nTel. {telefon}"
 }
 
 // ---------- kleine JSON-Helfer (org.json liefert bei null sonst den Text "null") ----------
