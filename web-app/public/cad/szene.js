@@ -37,17 +37,19 @@ export function zeichenFormen(zeichen) {
 export function gegenstandFormen(e) { const k = KATALOG[e.art]; return zeichenFormen(e.symbol || (k && k.zeichen)); }
 const masstabX = (e, k) => (k && k.streckbar && e.breite > 0 ? e.breite / k.breite : 1);
 
-// Wand als Viereck, an Ecken bis zur Außenkante der Nachbarwand verlängert
+// Wand als Viereck, an Ecken bis zur Außenkante der Nachbarwand verlängert, am Stoß auf eine durchgehende Wand bis zu deren Kante gekürzt
 export function wandUmriss(e, waende) {
   const l = abstand(e.a, e.b) || 1, u = [(e.b[0] - e.a[0]) / l, (e.b[1] - e.a[1]) / l], n = [-u[1] * e.dicke / 2, u[0] * e.dicke / 2];
   const plus = (pt) => {
-    let v = 0;
+    let v = 0, stoss = 0;
     for (const w of waende) {
-      if (w === e || w.geschoss !== e.geschoss || (abstand(w.a, pt) > 0.02 && abstand(w.b, pt) > 0.02)) continue;
+      if (w === e || w.geschoss !== e.geschoss) continue;
+      const ecke = abstand(w.a, pt) <= 0.02 || abstand(w.b, pt) <= 0.02;
+      if (!ecke && lot(w.a, w.b, pt).d > 0.02) continue;
       const wl = abstand(w.a, w.b) || 1, quer = Math.abs(((w.b[0] - w.a[0]) * u[1] - (w.b[1] - w.a[1]) * u[0]) / wl);
-      if (quer > 0.3) v = Math.max(v, w.dicke / 2);
+      if (quer > 0.3) { if (ecke) v = Math.max(v, w.dicke / 2); else stoss = Math.max(stoss, w.dicke / 2 / quer); }
     }
-    return v;
+    return v || -Math.min(stoss, l / 3);
   };
   const va = plus(e.a), vb = plus(e.b), a = [e.a[0] - u[0] * va, e.a[1] - u[1] * va], b = [e.b[0] + u[0] * vb, e.b[1] + u[1] * vb];
   return [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]];
