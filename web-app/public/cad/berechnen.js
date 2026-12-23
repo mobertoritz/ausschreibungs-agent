@@ -8,7 +8,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { raumBei, geschoss, flaeche } from "./modell.js";
-import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, raeumeZuordnen } from "./rechnen/netz-cad.js";
+import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, raeumeZuordnen, heizlastLesen } from "./rechnen/netz-cad.js";
 import { WERTE_STANDARD, QUELLEN, HERKUNFT, werteMischen, werteFehler, istGeprueft } from "./rechnen/werte.js";
 import { komma as kz, zahl } from "./rechnen/netz.js";
 
@@ -204,10 +204,12 @@ async function heizlastDialog() {
       const mein = ++nr; ok.disabled = true; vor.textContent = "Lade …";
       try {
         const h = await holen("/heizlast/" + encodeURIComponent(w.value)); if (mein !== nr) return;
-        const r = ((h.ergebnis || {}).raeume || []).map((x) => ({ id: x.id, name: x.name, geschoss: x.geschoss, heizlast: Math.round(x.phi_auslegung ?? x.phi_HL ?? 0), temperatur: x.theta_int }));
+        const { raeume: r, luecken } = heizlastLesen(h.ergebnis);
         if (!r.length) { vor.textContent = "Dieses Projekt ist noch nicht gerechnet. Bitte zuerst im Reiter Heizlast rechnen."; return; }
-        z = raeumeZuordnen(Z.cad.projekt, r); ok.disabled = !z.zu.length;
-        vor.innerHTML = (z.zu.length ? `<table class="cr-tab">${z.zu.map((x) => `<tr><td>${esc(x.raum.name)}</td><td style="width:auto">${kz(x.quelle.heizlast, 0)} W bei ${kz(x.quelle.temperatur, 0)} °C</td></tr>`).join("")}</table>` : "<p>Kein Raum passt zusammen. Bitte die Räume in beiden Projekten gleich benennen.</p>") + (z.offen.length && z.zu.length ? `<p class="meta">Ohne Zuordnung bleiben: ${esc(z.offen.map((x) => x.name).join(", "))}</p>` : "");
+        const alle = raeumeZuordnen(Z.cad.projekt, r); z = { ...alle, zu: alle.zu.filter((x) => !x.quelle.gesperrt) }; ok.disabled = !z.zu.length;
+        vor.innerHTML = (luecken.length ? `<ul class="cr-m"><li class="fehler"><b>Die Heizlast ist unvollständig${z.zu.length ? "" : ", deshalb wird nichts übernommen"}.</b> Die Werte wären viel zu klein.<br>${luecken.map(esc).join("<br>")}<br>Bitte im Auftragsmanager unter „Heizlast“ ergänzen und neu rechnen.</li></ul>` : "")
+          + (alle.zu.length ? `<table class="cr-tab">${alle.zu.map((x) => `<tr><td>${esc(x.raum.name)}</td><td style="width:auto">${x.quelle.gesperrt ? "unvollständig, wird nicht übernommen" : `${kz(x.quelle.heizlast, 0)} W bei ${kz(x.quelle.temperatur, 0)} °C`}</td></tr>`).join("")}</table>` : "<p>Kein Raum passt zusammen. Bitte die Räume in beiden Projekten gleich benennen.</p>")
+          + (z.offen.length && alle.zu.length ? `<p class="meta">Ohne Zuordnung bleiben: ${esc(z.offen.map((x) => x.name).join(", "))}</p>` : "");
       } catch (e) { if (mein === nr) vor.textContent = "Nicht geladen: " + e.message; }
     };
     w.onchange = laden; laden();

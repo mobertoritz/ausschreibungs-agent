@@ -1,7 +1,7 @@
 // TGA-CAD: gezeichnetes Musterhaus durchrechnen (Zeichnung → Netz → Dimensionen → zurück in die Zeichnung)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { berechne, eintragen, wertVon, raeumeZuordnen } from "../public/cad/rechnen/netz-cad.js";
+import { berechne, eintragen, wertVon, raeumeZuordnen, heizlastLesen } from "../public/cad/rechnen/netz-cad.js";
 import { WERTE_STANDARD, werteMischen } from "../public/cad/rechnen/werte.js";
 import { netz, dnBei, neuesElement } from "../public/cad/modell.js";
 import * as hf from "../src/heizlast/heizflaechen.js";
@@ -90,4 +90,17 @@ test("Fest eingetragene Leistung am Heizkörper gilt vor der Raumheizlast und wi
   const p = musterhaus(), hk = p.elemente.find((e) => e.art === "heizkoerper"), k = () => berechne(p, { hf }).heizung.koerper.find((x) => x.el === hk.id);
   assert.equal(k().hand, false); const raum = k().phi; hk.werte = { ...hk.werte, leistung: 432 };
   assert.equal(k().phi, 432); assert.equal(k().hand, true); hk.werte.leistung = null; assert.equal(k().phi, raum);
+});
+
+test("Heizlast übernehmen: unvollständig gerechnete Räume sind gesperrt, Lücken werden benannt", async () => {
+  const { berechne: heizlast } = await import("../src/heizlast/rechnen.js");
+  const wand = (u) => [{ typ: "aussenwand", bezeichnung: "Außenwand", laenge: 4, hoehe: 2.5, u, gegen: "aussen" }];
+  const haus = (te, u) => ({ gebaeude: { theta_e: te }, raeume: [{ id: "a", name: "Wohnen", geschoss: "EG", flaeche: 19, hoehe: 2.5, theta_int: 20, bauteile: wand(u) }, { id: "b", name: "Küche", geschoss: "EG", flaeche: 10, hoehe: 2.5, theta_int: 20, bauteile: wand(0.3) }] });
+  const lies = (te, u) => { const r = heizlastLesen(heizlast(haus(te, u))); return [r.raeume.map((x) => x.gesperrt), r.luecken]; };
+  assert.deepEqual(lies(-10, 0.3), [[false, false], []]);
+  assert.deepEqual(lies(-10, null), [[true, false], ["U-Werte fehlen für Außenwand"]]);
+  assert.deepEqual(lies(null, null), [[true, true], ["Außentemperatur fehlt", "U-Werte fehlen für Außenwand"]]);
+  const leer = haus(-10, 0.3); leer.raeume[1].bauteile = []; const l = heizlastLesen(heizlast(leer));
+  assert.deepEqual([l.raeume.map((x) => x.gesperrt), l.luecken], [[false, true], ["Küche: Wände, Fenster und Decken fehlen"]]);
+  assert.deepEqual(heizlastLesen(null), { raeume: [], luecken: [] });
 });

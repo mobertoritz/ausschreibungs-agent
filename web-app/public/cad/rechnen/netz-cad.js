@@ -366,3 +366,21 @@ export function raeumeZuordnen(p, liste) {
   for (const f of passt) for (const r of [...offen]) { const q = [...frei].find((x) => f(r, x)); if (q) { zu.push({ raum: r, quelle: q }); frei.delete(q); offen.delete(r); } }
   return { zu, offen: [...offen], uebrig: [...frei] };
 }
+
+// Ergebnis eines Heizlast-Projekts lesen. Mit Lücken (fehlender U-Wert, Außentemperatur …) rechnet die Heizlast trotzdem weiter
+// und liefert viel zu kleine Werte. Solche Räume bekommen gesperrt: true und dürfen nicht übernommen werden.
+// → { raeume: [{ id, name, geschoss, heizlast, temperatur, gesperrt }], luecken: [Text] }
+export function heizlastLesen(ergebnis) {
+  const e = ergebnis || {}, fehler = (e.hinweise || []).filter((h) => h.stufe === "fehler");
+  // Ganz ohne Wände, Fenster und Decken meldet die Heizlast nichts, rechnet aber nur die Lüftung
+  for (const r of e.raeume || []) if (r.posten && !r.posten.length && !fehler.some((h) => h.rid === r.id)) fehler.push({ rid: r.id, raum: r.name, text: "Wände, Fenster und Decken fehlen" });
+  const alle = fehler.some((h) => !h.rid), rid = new Set(fehler.map((h) => h.rid));
+  const raeume = (e.raeume || []).map((x) => ({ id: x.id, name: x.name, geschoss: x.geschoss, heizlast: Math.round(x.phi_auslegung ?? x.phi_HL ?? 0), temperatur: x.theta_int, gesperrt: alle || rid.has(x.id) }));
+  const kurz = (l, n) => { const u = [...new Set(l)]; return u.slice(0, n).join(", ") + (u.length > n ? ` und ${u.length - n} weitere` : ""); };
+  const u = fehler.filter((h) => h.fehlt === "u").map((h) => h.text.replace(/: U-Wert fehlt\.?$/, "")), luecken = [];
+  if (fehler.some((h) => h.fehlt === "theta_e")) luecken.push("Außentemperatur fehlt");
+  if (u.length) luecken.push(`U-Werte fehlen für ${kurz(u, 6)}`);
+  const rest = [...new Set(fehler.filter((h) => h.fehlt !== "u" && h.fehlt !== "theta_e").map((h) => (h.raum ? h.raum + ": " : "") + h.text.replace(/\.$/, "")))];
+  luecken.push(...rest.slice(0, 5)); if (rest.length > 5) luecken.push(`${rest.length - 5} weitere Angaben fehlen oder stimmen nicht`);
+  return { raeume, luecken };
+}
