@@ -123,6 +123,8 @@ export function abwasserAusNetz(p, W = WERTE_STANDARD) {
 function abwasser(p, W, E) {
   const { teile, meldungen, A, regen } = abwasserAusNetz(p, W);
   const r = abwasserRechnen(teile, { werte: W, k: W.abwasser.k[E.nutzung] ?? W.abwasser.k.wohnen }), erg = { ...r.teile };
+  // Fehlt nur die Fläche am Ablauf, steht das schon in der Meldung am Ablauf
+  if (meldungen.some((m) => /angeschlossene Fläche/.test(m.text))) r.meldungen = r.meldungen.filter((m) => !(/kein Abwasser angeschlossen/.test(m.text) && (A.kante.get(m.teil ?? m.strecke) || {}).medium === "rw"));
   // Entlüftung über Dach: so groß wie die Fallleitung; mehrere Stränge zusammen: halbe Summe der Querschnitte
   const fl = (dn) => (W.abwasser.di[dn] || dn) ** 2, lu = A.n.kanten.filter((k) => k.medium === "lu"), offen = new Set(lu);
   for (const start of lu) {

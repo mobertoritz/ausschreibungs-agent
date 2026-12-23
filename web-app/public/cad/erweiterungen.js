@@ -11,6 +11,7 @@ export const ERWEITERUNGEN = [];
 
 
 // --- Berechnen ---
+ERWEITERUNGEN.push({ id: "berechnen", name: "Berechnen", titel: "Rohre, Heizung und Fußbodenheizung berechnen und Dimensionen eintragen", datei: "./berechnen.js" });
 
 
 // --- Leitungen automatisch führen ---

@@ -80,6 +80,7 @@ test("Musterhaus mit Dachablauf: Fläche nötig, dann Mischwasser im Kanal", () 
   rein("gegenstand", "da", "og", { art: "dachablauf", p: [5, -2] }); rein("strang", "ro", "og", { medium: "rw", strang: "RW 1", p: [5, -3], pfeil: "start_ab" }); rein("strang", "ru", "eg", { medium: "rw", strang: "RW 1", p: [5, -3], pfeil: "ende_von_oben" });
   rein("leitung", "r1", "og", { medium: "rw", punkte: [[5, -2], [5, -3]] }); rein("leitung", "r2", "eg", { medium: "rw", punkte: [[5, -3], [5, -4], [6.5, -4]] });
   assert.match(texte(berechne(p).abwasser), /Dachablauf: Bitte die angeschlossene Fläche/);
+  assert.doesNotMatch(texte(berechne(p).abwasser), /kein Abwasser angeschlossen/);
   el(p, "da").werte.flaeche = 120; p.einstellungen.berechnung = { regen_r: 335, regen_r_not: 600 };
   const a = berechne(p).abwasser; assert.deepEqual(a.meldungen, []);
   assert.ok(Math.abs(an(a, "ro").regen - 4.02) < 1e-9); assert.equal(an(a, "ro").dn, 100); assert.equal(an(a, "r2").dn, 100);
