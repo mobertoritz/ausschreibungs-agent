@@ -10,9 +10,6 @@ fs.mkdirSync(new URL("./public/heizlast-kern/", import.meta.url), { recursive: t
 for (const d of ["rechnen.js", "parameter.js", "heizflaechen.js"])
   fs.copyFileSync(new URL("./src/heizlast/" + d, import.meta.url), new URL("./public/heizlast-kern/" + d, import.meta.url));
 console.log("heizlast-kern: Rechenkern kopiert");
-// PDF-Schrift (Zeichensatz, Buchstabenbreiten) für das Schema im TGA-CAD
-fs.mkdirSync(new URL("./public/cad-kern/", import.meta.url), { recursive: true });
-fs.copyFileSync(new URL("./src/pdf.js", import.meta.url), new URL("./public/cad-kern/pdf.js", import.meta.url));
 
 const ZIEL = new URL("./public/plz.json", import.meta.url);
 try {

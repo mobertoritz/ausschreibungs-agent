@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as S from "../public/cad/schema-modell.js";
 import { schemaZeichnen, bildSvg, zielBei } from "../public/cad/schema-bild.js";
-import { schemaDxf, schemaDxfText, schemaPdf, blattWahl } from "../public/cad/schema-ausgabe.js";
-import * as schrift from "../src/pdf.js";
+import { schemaDxf, schemaPdf } from "../public/cad/schema-ausgabe.js";
 import { neuesProjekt, neuesElement } from "../public/cad/modell.js";
+import { abwasserAusNetz } from "../public/cad/rechnen/netz-cad.js";
+import { abwasserRechnen } from "../public/cad/rechnen/abwasser.js";
 import { beispielhaus } from "./hilfe/cad-beispiel.mjs";
 
 const arten = (kette) => S.gegenstaende(kette).map((g) => g.art).sort();
@@ -55,7 +56,7 @@ test("Fehlender Kanal, lose Gegenstände und leere Zeichnung werden verständlic
   const q = beispielhaus(), wc = neuesElement("gegenstand", { geschoss: "kg", art: "wc", p: [20, 6] }); q.elemente.push(wc, neuesElement("leitung", { geschoss: "kg", medium: "sw", punkte: [[20, 6], [20, 3]] }));
   const z = S.schemaAusProjekt(q).schema;
   assert.equal(z.teile.at(-1).ende, "offen");
-  assert.match(S.schemaPruefen(z)[0].text, /nicht mit dem Kanal verbunden/);
+  assert.match(S.schemaPruefen(z)[0].text, /nicht an einen Kanal oder eine Einleitung/);
   assert.equal(S.rechenTeile(z).filter((x) => x.nach === null).length, 2);
 });
 
@@ -129,13 +130,41 @@ test("Planstempel ändert sich nur mit dem Abwasser", () => {
 
 test("Ausgabe: DXF mit Layern und Umlauten, PDF als ein Blatt, beide mit dem Hinweis zur Norm", () => {
   const p = beispielhaus(), { schema } = S.schemaAusProjekt(p), b = schemaZeichnen(schema, S.schemaRechnen(schema), { untertitel: "Müllerstraße (Hof)" });
-  const t = schemaDxfText(b, p.layer), z = t.split("\r\n");
+  const t = schemaDxf(b, p.layer), z = t.split("\r\n");
   assert.equal(z.filter((x) => x === "SECTION").length, z.filter((x) => x === "ENDSEC").length);
   assert.doesNotMatch(t, /NaN|undefined/);
-  for (const x of ["ABW_Schmutzwasser", "ABW_Entlueftung", "SW 1", "noch nicht mit der Norm geprüft"]) assert.ok(t.includes(x), x);
-  assert.ok(schemaDxf(b, p.layer).includes(0xfc)); // ü als ein Byte
-  const pdf = Buffer.from(schemaPdf(b, p.layer, p, schrift)).toString("latin1");
-  assert.match(pdf, /^%PDF-1\.4/); assert.match(pdf, /noch nicht mit der Norm gepr\\374ft/); assert.doesNotMatch(pdf, /NaN|undefined/);
-  assert.equal(pdf.slice(Number(pdf.match(/startxref\n(\d+)/)[1]), Number(pdf.match(/startxref\n(\d+)/)[1]) + 4), "xref");
-  assert.equal(blattWahl(180, 120).name, "A4"); assert.equal(blattWahl(380, 200).name, "A3");
+  for (const x of ["ABW_Schmutzwasser", "ABW_Entlueftung", "SW 1", "noch nicht mit der Norm gepr\\U+00FCft"]) assert.ok(t.includes(x), x);
+  const pdf = Buffer.from(schemaPdf(b, p.layer, p)).toString("latin1");
+  assert.match(pdf, /^%PDF-1/); assert.match(pdf, /noch nicht mit der Norm gepr\\374ft/); assert.doesNotMatch(pdf, /NaN|undefined/);
+  assert.equal(pdf.match(/\/Type \/Page /g).length, 1);
+});
+
+test("Regenwasser: getrennt oder als Mischwasser, Fläche fehlt, Stränge bleiben getrennt", () => {
+  const { s, a, og } = frei(); S.kanalSetzen(s, "r");
+  const rw = S.strangSetzen(s, 0, { medium: "rw" }), da = S.gegenstandSetzen(s, { strang: rw.id, geschoss: og, seite: "r" }, "dachablauf");
+  assert.equal(rw.name, "RW 1"); assert.equal(s.teile.at(-1).ende, "regen");
+  assert.match(S.schemaPruefen(s)[0].text, /Fläche in m² fehlt: Dachablauf/);
+  da.werte.flaeche = 100; assert.match(S.schemaPruefen(s)[0].text, /nur angenommen/); s.regen_r = 300; assert.deepEqual(S.schemaPruefen(s), []);
+  let r = S.schemaRechnen(s).teile; const sw = r[a.id + ":s"];
+  assert.ok(Math.abs(r[rw.id + ":f"].regen - 3) < 1e-9); assert.equal(sw.regen, 0); // 100 m² bei 300 l/(s·ha)
+  assert.throws(() => S.gegenstandSetzen(s, { strang: rw.id, geschoss: og, seite: "r" }, "wc"), /getrennte Fallstränge/);
+  assert.throws(() => S.verschieben(s, da.id, { strang: a.id, geschoss: og, seite: "l" }), /getrennte/);
+  S.mischSetzen(s, true); assert.equal(s.teile.some((t) => t.ende), false);
+  r = S.schemaRechnen(s).teile; assert.ok(Math.abs(r[s.teile.at(-1).id + ":s"].regen - 3) < 1e-9);
+  const svg = bildSvg(schemaZeichnen(s, S.schemaRechnen(s)), neuesProjekt().layer); assert.match(svg, /#0b7fc7/); assert.match(svg, /#7a3ea8/);
+  S.mischSetzen(s, false); assert.equal(s.teile.at(-1).ende, "regen"); assert.equal(S.schemaLesen(s).teile.at(-1).ende, "regen");
+  S.entfernen(s, rw.id); assert.equal(s.teile.length, 1);
+});
+
+test("Regenwasser aus dem Grundriss: eigene Einleitung, gleiche Rechnung wie „Berechnen“", () => {
+  const p = beispielhaus(), neu = (typ, g, f) => p.elemente.push(neuesElement(typ, { geschoss: g, ...f }));
+  const pf = { og2: "start_ab", og1: "durch_ab", eg: "durch_ab", kg: "ende_von_oben" };
+  for (const g of p.geschosse) neu("strang", g.id, { medium: "rw", p: [2, 9], strang: "RW 1", pfeil: pf[g.id] });
+  neu("gegenstand", "og2", { art: "dachablauf", p: [4, 9], werte: { flaeche: 80 } }); neu("leitung", "og2", { medium: "rw", punkte: [[4, 9], [2, 9]] });
+  neu("gegenstand", "kg", { art: "kanal_rw", p: [2, 12] }); neu("leitung", "kg", { medium: "rw", punkte: [[2, 9], [2, 12]] });
+  const { schema, hinweise } = S.schemaAusProjekt(p), z = schema.teile.at(-1);
+  assert.deepEqual(hinweise, []); assert.equal(z.ende, "regen"); assert.equal(S.gegenstaende(schema.teile).length, 17);
+  const rw = strang(schema, "RW 1"), dnSchema = S.schemaRechnen(schema).teile[rw.id + ":f"], netzErg = abwasserRechnen(abwasserAusNetz(p).teile).teile;
+  const imNetz = Object.values(netzErg).filter((x) => x.art === "fallstrang" && x.regen > 0);
+  assert.ok(imNetz.length); for (const x of imNetz) { assert.equal(x.dn, dnSchema.dn); assert.ok(Math.abs(x.regen - dnSchema.regen) < 1e-9); }
 });

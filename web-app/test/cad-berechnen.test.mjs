@@ -1,0 +1,87 @@
+// TGA-CAD: gezeichnetes Musterhaus durchrechnen (Zeichnung → Netz → Dimensionen → zurück in die Zeichnung)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { berechne, eintragen, wertVon, raeumeZuordnen } from "../public/cad/rechnen/netz-cad.js";
+import { WERTE_STANDARD, werteMischen } from "../public/cad/rechnen/werte.js";
+import { netz, dnBei, neuesElement } from "../public/cad/modell.js";
+import * as hf from "../src/heizlast/heizflaechen.js";
+import { musterhaus } from "./hilfe/cad-haus.mjs";
+
+const el = (p, id) => p.elemente.find((e) => e.id === id);
+const an = (erg, id, nr = 0) => { const l = erg.netze.flatMap(([n, e]) => n.kanten.filter((k) => k.el === id).map((k) => e[k.id])); return l[nr]; };
+const texte = (x) => x.meldungen.map((m) => m.text).join("|");
+
+test("Musterhaus: jede Teilstrecke bekommt Dimension und Rechenweg, ohne Fehler", () => {
+  const r = berechne(musterhaus(), { hf });
+  for (const g of ["abwasser", "trinkwasser", "heizung"]) {
+    assert.deepEqual(r[g].meldungen.filter((m) => m.stufe === "fehler"), [], g);
+    for (const [n, e] of r[g].netze) for (const k of n.kanten) if (k.medium !== "mw") { assert.ok(e[k.id] && e[k.id].dn > 0, `${g} ${k.el}`); assert.ok(e[k.id].rechenweg.length, k.el); }
+  }
+  // Bad: WC, Waschtisch, Dusche = 3,1 l/s; mit Küche 3,9 l/s
+  assert.equal(an(r.abwasser, "sw_o").art, "fallstrang"); assert.ok(Math.abs(an(r.abwasser, "sw_o").summeDu - 3.1) < 1e-9);
+  assert.equal(an(r.abwasser, "sw_wc").dn, 90); assert.ok(Math.abs(Math.max(...["sw_grund"].flatMap((i) => [an(r.abwasser, i, 0).summeDu, an(r.abwasser, i, 1).summeDu])) - 3.9) < 1e-9);
+  // Hausanschluss: kalt 0,42 + warm über den Speicher 0,29 l/s
+  assert.ok(Math.abs(an(r.trinkwasser, "twk_eg", 0).summe - 0.71) < 1e-9); assert.ok(r.trinkwasser.kritisch.reserve > 0);
+});
+test("Musterhaus: Heizung nimmt die Raumheizlast, Vorlauf und Rücklauf passen zusammen", () => {
+  const r = berechne(musterhaus(), { hf }), k = r.heizung.koerper.find((x) => x.el === "hk_ku");
+  assert.equal(k.phi, 700); assert.equal(k.ok, true); assert.equal(r.heizung.abnehmer.length, 4);
+  assert.ok(Math.abs(an(r.heizung, "hvl_hk_ku").durchfluss - 700 / 11.63) < 0.01);
+  assert.equal(an(r.heizung, "hvl_haupt").rohr, an(r.heizung, "hrl_haupt").rohr);
+  const wo = r.fbh.raeume.find((x) => x.name === "Wohnen"); assert.ok(wo.ok); assert.ok(Math.abs(wo.leistung - 1100) < 1);
+});
+test("Eintragen: Dimensionen stehen in der Zeichnung, von Hand festgelegte bleiben", () => {
+  const p = musterhaus(); el(p, "sw_wt").dnFest = true; el(p, "sw_wt").dn = 50;
+  const r = berechne(p, { hf }), n = eintragen(p, r);
+  assert.ok(n > 40); assert.equal(dnBei(el(p, "sw_wt"), 0.05), 50); assert.equal(dnBei(el(p, "sw_wc"), 0.05), 90);
+  assert.equal(el(p, "sw_o").dnBerechnet, 90); assert.equal(el(p, "sw_u").dnBerechnet, 90);
+  assert.equal(el(p, "r_wo").heizflaeche.berechnet.kreise, 2); assert.equal(netz(p, { medien: ["sw"] }).kanten.find((k) => k.el === "sw_wc").dn, 90);
+  assert.doesNotThrow(() => JSON.stringify(p));
+});
+test("Eingabefehler: verständlich und mit Verweis auf das Element", () => {
+  const p = musterhaus(); p.elemente = p.elemente.filter((e) => !["sw_wc", "twk_wt", "ha", "hvl_hk_ku"].includes(e.id));
+  el(p, "r_sc").heizlast = null; el(p, "r_wo").heizlast = null;
+  const r = berechne(p, { hf });
+  assert.match(texte(r.abwasser), /WC ist nicht an eine Abwasserleitung angeschlossen/); assert.equal(r.abwasser.meldungen.find((m) => /WC/.test(m.text)).el, "wc");
+  assert.match(texte(r.trinkwasser), /Waschtisch hat keinen Anschluss an Kaltwasser/); assert.match(texte(r.trinkwasser), /Hausanschluss/);
+  assert.match(texte(r.heizung), /Heizkörper \(Küche\) hat keinen Vorlauf/); assert.match(texte(r.heizung), /Heizkörper \(Schlafen\): Die Heizlast des Raums fehlt/);
+  assert.match(texte(r.fbh), /Wohnen: Heizlast fehlt/);
+  assert.equal(r.heizung.meldungen.filter((m) => /Schlafen/.test(m.text)).length, 1);
+});
+test("Litermenge am Gegenstand: Hand vor Werte-Datei vor Katalog", () => {
+  const wt = neuesElement("gegenstand", { art: "waschtisch", p: [0, 0] });
+  assert.equal(wertVon(wt, "vr_k", WERTE_STANDARD), 0.07);
+  assert.equal(wertVon(wt, "vr_k", werteMischen({ gegenstaende: { waschtisch: { kalt: 0.1 } } })), 0.1);
+  wt.werte.vr_k = 0.2; assert.equal(wertVon(wt, "vr_k", werteMischen({ gegenstaende: { waschtisch: { kalt: 0.1 } } })), 0.2);
+});
+test("Leeres Projekt und zu kleiner Heizkörper", () => {
+  const leer = musterhaus(); leer.elemente = []; const r = berechne(leer);
+  for (const g of ["abwasser", "trinkwasser", "heizung", "fbh"]) { assert.equal(r[g].meldungen.length, 1, g); assert.equal(r[g].meldungen[0].stufe, "info"); }
+  const p = musterhaus(); el(p, "hk_ku").breite = 0.5; assert.match(texte(berechne(p, { hf }).heizung), /Küche\) schafft bei 55\/45 °C nur \d+ W, gebraucht werden 700 W. Passen würde Typ/);
+});
+test("Räume aus dem Heizlast-Projekt zuordnen: Name und Geschoss, sonst eindeutiger Name", () => {
+  const p = musterhaus(), z = raeumeZuordnen(p, [{ id: "1", name: "Bad", geschoss: "OG", heizlast: 600 }, { id: "2", name: "wohnen", geschoss: "", heizlast: 1000 }, { id: "3", name: "Kind", geschoss: "OG" }]);
+  assert.deepEqual(z.zu.map((x) => x.raum.id).sort(), ["r_ba", "r_wo"]); assert.equal(z.uebrig.length, 1); assert.equal(z.offen.length, 3);
+});
+test("Musterhaus mit Zirkulation: Umlauf gefunden, Stichleitung zählt für die 3 Liter nur ab dem Anschluss", () => {
+  const p = musterhaus(), vor = berechne(p, { hf }).trinkwasser.stellen.find((s) => s.el === "du" && s.art === "warm").liter, rein = (typ, id, geschoss, f) => p.elemente.push(neuesElement(typ, { id, geschoss, ...f }));
+  // Rücklauf vom Ende der Verteilung im Bad (x = 9,6; y = 0,5) zum Speicher
+  rein("leitung", "z_og", "og", { medium: "twz", punkte: [[9.6, 0.5], [9.4, 0.5], [9.4, 4]] }); rein("strang", "z_o", "og", { medium: "twz", strang: "Zirk 1", p: [9.4, 4], pfeil: "start_ab" }); rein("strang", "z_u", "eg", { medium: "twz", strang: "Zirk 1", p: [9.4, 4], pfeil: "ende_von_oben" });
+  rein("leitung", "z_eg", "eg", { medium: "twz", punkte: [[9.4, 4], [9.4, 6.5], [7.6, 6.5], [7.6, 7.2]] });
+  const t = berechne(p, { hf }).trinkwasser;
+  assert.deepEqual(t.meldungen.filter((m) => m.stufe !== "info"), []);
+  assert.ok(t.zirkulation.pumpe.lh > 20 && t.zirkulation.pumpe.lh < 120, String(t.zirkulation.pumpe.lh)); assert.equal(an(t, "z_eg").di, 12);
+  const nach = t.stellen.find((s) => s.el === "du" && s.art === "warm").liter; assert.ok(nach < vor / 3, `${nach} statt ${vor}`);
+  eintragen(p, { trinkwasser: t }, ["trinkwasser"]); assert.equal(dnBei(el(p, "z_og"), 1), 12);
+  el(p, "z_og").punkte[0] = [9.45, 0.7]; assert.match(texte(berechne(p, { hf }).trinkwasser), /Zirkulation ist nicht mit der Warmwasserleitung verbunden/);
+});
+test("Musterhaus mit Dachablauf: Fläche nötig, dann Mischwasser im Kanal", () => {
+  const p = musterhaus(), rein = (typ, id, geschoss, f) => p.elemente.push(neuesElement(typ, { id, geschoss, ...f }));
+  rein("gegenstand", "da", "og", { art: "dachablauf", p: [5, -2] }); rein("strang", "ro", "og", { medium: "rw", strang: "RW 1", p: [5, -3], pfeil: "start_ab" }); rein("strang", "ru", "eg", { medium: "rw", strang: "RW 1", p: [5, -3], pfeil: "ende_von_oben" });
+  rein("leitung", "r1", "og", { medium: "rw", punkte: [[5, -2], [5, -3]] }); rein("leitung", "r2", "eg", { medium: "rw", punkte: [[5, -3], [5, -4], [6.5, -4]] });
+  assert.match(texte(berechne(p).abwasser), /Dachablauf: Bitte die angeschlossene Fläche/);
+  el(p, "da").werte.flaeche = 120; p.einstellungen.berechnung = { regen_r: 335, regen_r_not: 600 };
+  const a = berechne(p).abwasser; assert.deepEqual(a.meldungen, []);
+  assert.ok(Math.abs(an(a, "ro").regen - 4.02) < 1e-9); assert.equal(an(a, "ro").dn, 100); assert.equal(an(a, "r2").dn, 100);
+  assert.ok(Math.abs(a.regen.not - 3.18) < 1e-9);
+});

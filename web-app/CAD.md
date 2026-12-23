@@ -98,10 +98,46 @@ Entsteht aus dem Grundriss (`schemaAusProjekt(projekt)`, nutzt `netz()`) oder di
 |---|---|
 | `public/cad/schema-modell.js` | Daten, Ableitung aus dem Grundriss, Bearbeiten, Prüfen (Kanal fehlt, Rückstau, Entlüftung), Übergabe an die Rechnung |
 | `public/cad/schema-bild.js` | ordnet alles an und liefert Linien, Kreise und Texte in mm; daraus SVG |
-| `public/cad/schema-ausgabe.js` | dieselben Zeichenteile als DXF (R12, mm) und PDF (A4 bis A0) |
+| `public/cad/schema-ausgabe.js` | dieselben Zeichenteile an `ausgabe.js`: DXF (mm) und PDF mit Plankopf |
 | `public/cad/schema.js`, `schema.css` | Fenster `oeffnen(cad)`; braucht nur `cad.projekt`, `cad.aendern`, `cad.zeigen` |
 
 - Das Schema ist ein Baum zum Kanal hin. Eine Kette ist eine liegende Leitung: Teil 0 liegt am weitesten weg, das letzte mündet zuerst. Teile: `gegenstand`, `zweig` (Abzweig mit eigener Kette), `strang` (mit `anschluesse` je Geschoss und Seite).
 - Dimensionen kommen nur aus `rechnen/abwasser.js` und werden nie gespeichert, außer `dnFest` (von Hand festgelegt).
 - `stempel` merkt sich den Stand des Grundrisses. Weicht er ab, bietet das Fenster „Schema neu erzeugen“ an.
-- Regenwasser, Nebenlüftungen und Druckleitungen hinter Hebeanlagen werden nicht bemessen.
+- Regenwasser: Regenstränge haben `medium: "rw"`. Getrennt fließen sie in ein Teil mit `ende: "regen"`, als Mischwasser (`schema.misch`) in die Grundleitung zum Kanal. Dach- und Hofabläufe brauchen eine Fläche. `schema.regen_r` ist die Regenspende, sonst gilt der angenommene Startwert.
+- Nebenlüftungen, Notüberläufe und Druckleitungen hinter Hebeanlagen werden nicht bemessen.
+
+## Rechenkern (`public/cad/rechnen/`)
+
+Läuft ohne Oberfläche und ohne Browser. Abwasser, Regenwasser, Trinkwasser, Zirkulation, Heizung und Fußbodenheizung kennen die Zeichnung nicht, sie bekommen ein einfaches Leitungsnetz. Nur `netz-cad.js` hängt am Datenmodell oben; bei einer anderen CAD-Grundlage wird allein diese Datei ausgetauscht.
+
+| Datei | Inhalt |
+|---|---|
+| `werte.js` | alle Startwerte mit Quellen. Eigene Werte-Datei: `werteMischen()`, `werteFehler()` |
+| `abwasser.js` | `abwasserRechnen(teile, { k, werte })`, Baum zum Kanal: Schmutz-, Regen- und Mischwasser |
+| `trinkwasser.js` | `trinkwasserRechnen({ kalt, warm }, …)`: Spitzendurchfluss, Dimension, Druck bis zu jeder Entnahmestelle |
+| `zirkulation.js` | `zirkulationRechnen({ warm, zirkulation, verbindungen }, …)`: Wärmeverlust, Wassermenge je Ast, Dimension, Pumpe, Drosselung |
+| `heizung.js` | `heizungRechnen({ vorlauf, ruecklauf }, …)`: Dimension, Pumpe, Abgleich |
+| `fussboden.js` | `fbhRaum(raum, …)`: Verlegeabstand, Heizkreise, Durchfluss, fehlende Leistung |
+| `netz-cad.js` | `berechne(projekt, { werte, hf })` und `eintragen(projekt, ergebnis)` |
+| `hydraulik.js`, `netz.js` | Rohrreibung, teilgefüllte Rohre, Leitungsnetz als Baum mit Fehlermeldungen |
+
+**Noch nicht mit der Norm geprüft.** Die Werte stammen aus freien Fachquellen (Liste `QUELLEN` in `werte.js`). Normwerte kommen nie ins Repo, sondern in eine private Werte-Datei, die über die Startwerte gelegt wird. Erst was dort unter `_geprueft` steht, gilt als geprüft.
+
+Nachgerechnet in `test/cad-rechnen.test.mjs`:
+
+- Abwasser: drei Beispiele aus SBZ Monteur 9/2008, Abflussvermögen nach Geberit
+- Trinkwasser: Beispiele von KSB und SHK Profi, Druckverlust von Hand
+- Zirkulation: Gesamtmenge und Aufteilung an vier Abzweigen nach dem Beispiel aus SBZ 15/2002 (Abweichung unter 1 %). Rohrwahl, Pumpendruck und Drosselung haben noch keinen fremden Vergleichswert.
+- Regenwasser: Abflussvermögen von Fall- und liegenden Leitungen nach Tabellen von Sita
+- Heizung: Druckverlusttabelle von Geberit, Beispiel aus SBZ Monteur
+- Fußbodenheizung: eigene Gegenrechnung mit einem zweiten Verfahren (Abweichung unter 0,5 %) sowie Tabellen von Uponor und TECE. Dort ist die gerechnete Wärmeabgabe meist kleiner, um bis zu 10 %.
+
+Annahmen, die auffallen können:
+
+- Trinkwasser: Bei mehreren Nutzungseinheiten zählt die Formel alle Entnahmestellen (sichere Seite). SHK Profi rechnet mit der kleineren Summe (`summe_je_einheit_begrenzt`).
+- Der Versorgungsdruck ist mit 4,0 bar angenommen, Zähler, Filter und Speicher sind pauschal angesetzt.
+- Regenspende 300 l/(s·ha) ist nur ein Platzhalter. Der örtliche Wert (KOSTRA-DWD) kommt in `einstellungen.berechnung.regen_r`, der für den Notüberlauf in `regen_r_not`.
+- Dach- und Hofabläufe brauchen `werte.flaeche` (m², Grundfläche), wahlweise `werte.c` (Abflussbeiwert) und `werte.r`. Ohne Fläche gibt es eine Fehlermeldung.
+- Die Zirkulation muss auf der Warmwasserleitung enden (höchstens 2 cm daneben) und am Warmwasserspeicher beginnen.
+- Nicht enthalten: Druckleitungen von Hebeanlagen, Ringnetze, Rückhaltung und Überflutungsnachweis.

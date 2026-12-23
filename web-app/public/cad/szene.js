@@ -1,0 +1,200 @@
+// =====================================================================
+//  TGA-CAD – Szene: macht aus den Elementen einfache Linien und Texte in Metern.
+//  Eine Quelle für Bildschirm (ansicht.js), PDF und DXF (ausgabe.js), damit alles gleich aussieht.
+//  Teil = { e: Element-Id, l: Layer-Id, p: [[x,y]…], zu, fuell: Farbe|"papier"|null, ohneRand, linie?, farbe?, nurSchirm?, wand? }
+//       | { e, l, t: Text, x, y, h (m), w (Grad), anker: "l"|"m"|"r", farbe?, maske? }
+// =====================================================================
+import { KATALOG } from "./katalog.js";
+import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, insWelt, leitungLaenge, lot, mitte, punktZ } from "./modell.js";
+
+const RAD = Math.PI / 180;
+export const zahlDe = (x, n = 2) => (x == null || !Number.isFinite(+x) ? "" : (+x).toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n }));
+// Maßzahl in Metern, Millimeter nur wenn nötig
+export const massText = (m) => { const mm = Math.round(m * 1000); return zahlDe(mm / 1000, mm % 10 ? 3 : 2); };
+const REIHE = { bereich: 0, raum: 1, wand: 2, oeffnung: 3, linie: 4, gegenstand: 5, leitung: 6, strang: 8, mass: 9, text: 10 };
+const rang = (e) => (e.typ === "gegenstand" && (KATALOG[e.art] || {}).inLeitung ? 7 : REIHE[e.typ]);
+
+export function bogen(cx, cy, r, von, bis, ry = r) {
+  const n = Math.max(6, Math.ceil(Math.abs(bis - von) / 12)), p = [];
+  for (let i = 0; i <= n; i++) { const a = (von + ((bis - von) * i) / n) * RAD; p.push([cx + r * Math.cos(a), cy + ry * Math.sin(a)]); }
+  return p;
+}
+// Katalog-Zeichen → [{ p, zu, voll }] bzw. { t, x, y, h } im Koordinatensystem des Gegenstands
+export function zeichenFormen(zeichen) {
+  return (zeichen || []).map((z) => {
+    const a = z[0].toLowerCase(), voll = z[0] !== a;
+    if (a === "l") return { p: [[z[1], z[2]], [z[3], z[4]]], zu: false };
+    if (a === "k") return { p: bogen(z[1], z[2], z[3], 0, 360).slice(0, -1), zu: true, voll };
+    if (a === "e") return { p: bogen(z[1], z[2], z[3], 0, 360, z[4]).slice(0, -1), zu: true, voll };
+    if (a === "b") return { p: bogen(z[1], z[2], z[3], z[4], z[5]), zu: false };
+    if (a === "p") { const p = []; for (let i = 0; i < z[1].length; i += 2) p.push([z[1][i], z[1][i + 1]]); return { p, zu: !!z[2], voll }; }
+    if (a === "t") return { t: z[3], x: z[1], y: z[2], h: z[4] };
+    const [, x, y, b, h, r = 0] = z;
+    if (!r) return { p: [[x, y], [x + b, y], [x + b, y + h], [x, y + h]], zu: true, voll };
+    return { p: [...bogen(x + b - r, y + r, r, -90, 0), ...bogen(x + b - r, y + h - r, r, 0, 90), ...bogen(x + r, y + h - r, r, 90, 180), ...bogen(x + r, y + r, r, 180, 270)], zu: true, voll };
+  });
+}
+export function gegenstandFormen(e) { const k = KATALOG[e.art]; return zeichenFormen(e.symbol || (k && k.zeichen)); }
+const masstabX = (e, k) => (k && k.streckbar && e.breite > 0 ? e.breite / k.breite : 1);
+
+// Wand als Viereck, an Ecken bis zur Außenkante der Nachbarwand verlängert
+export function wandUmriss(e, waende) {
+  const l = abstand(e.a, e.b) || 1, u = [(e.b[0] - e.a[0]) / l, (e.b[1] - e.a[1]) / l], n = [-u[1] * e.dicke / 2, u[0] * e.dicke / 2];
+  const plus = (pt) => {
+    let v = 0;
+    for (const w of waende) {
+      if (w === e || w.geschoss !== e.geschoss || (abstand(w.a, pt) > 0.02 && abstand(w.b, pt) > 0.02)) continue;
+      const wl = abstand(w.a, w.b) || 1, quer = Math.abs(((w.b[0] - w.a[0]) * u[1] - (w.b[1] - w.a[1]) * u[0]) / wl);
+      if (quer > 0.3) v = Math.max(v, w.dicke / 2);
+    }
+    return v;
+  };
+  const va = plus(e.a), vb = plus(e.b), a = [e.a[0] - u[0] * va, e.a[1] - u[1] * va], b = [e.b[0] + u[0] * vb, e.b[1] + u[1] * vb];
+  return [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]];
+}
+export function oeffnungLage(o, w) {
+  const l = abstand(w.a, w.b) || 1, u = [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l], n = [-u[1], u[0]];
+  const auf = (s, q) => [w.a[0] + u[0] * s + n[0] * q, w.a[1] + u[1] * s + n[1] * q];
+  return { auf, s0: o.abstand - o.breite / 2, s1: o.abstand + o.breite / 2, d: w.dicke / 2, winkel: Math.atan2(u[1], u[0]) / RAD };
+}
+
+// --- Beschriftung mit Platzhaltern -------------------------------------------
+export const VORLAGEN = {
+  leitung: ["DN {dn}", "{kurz} DN {dn}", "{kurz} DN {dn}  {gefaelle}", "{medium}", "{kurz} DN {dn}  L = {laenge} m", "{rechnung}"],
+  strang: ["{strang}  DN {dn}", "{strang}", "{strang}  {medium}  DN {dn}", "{strang}  {pfeil}"],
+  gegenstand: ["{name}", "{name}  {leistung}", "{name}  DU {du}"],
+  raum: ["{name}\n{flaeche} m²", "{nr} {name}\n{flaeche} m²", "{name}\n{temperatur}  {heizlast}"],
+  wand: ["d = {dicke} cm"],
+};
+export function textInhalt(p, e, nachId) {
+  if (!e.vorlage) return e.text || "";
+  const b = nachId ? nachId.get(e.bezug) : p.elemente.find((x) => x.id === e.bezug);
+  if (!b) return e.text || "";
+  const k = KATALOG[b.art] || {}, w = b.werte || {}, m = MEDIEN[b.medium] || {};
+  let dn = b.dnFest ? b.dn : b.dnBerechnet || b.dn, absch = null;
+  if (b.typ === "leitung") { const s = stationBei(b, e.ziel || e.p); dn = dnBei(b, s); absch = (b.abschnitte || []).find((x) => s >= x.von - 1e-6 && s <= x.bis + 1e-6); }
+  const f = {
+    dn, kurz: m.kurz, medium: m.name, gefaelle: b.gefaelle ? zahlDe(b.gefaelle, 1).replace(/,0$/, "") + " %" : "", laenge: b.typ === "leitung" ? zahlDe(leitungLaenge(b)) : "",
+    rechnung: (absch && absch.text) || (b.berechnet && b.berechnet.text) || "DN " + dn, strang: b.strang || m.kurz, pfeil: (PFEILE[b.pfeil] || {}).name,
+    name: b.name || k.name || "", nr: b.nr, leistung: w.leistung ? Math.round(w.leistung) + " W" : "", du: w.du != null ? zahlDe(w.du, 1) : "",
+    flaeche: b.umriss ? zahlDe(flaeche(b.umriss)) : "", temperatur: b.temperatur != null ? b.temperatur + " °C" : "", heizlast: b.heizlast ? Math.round(b.heizlast) + " W" : "", dicke: b.dicke ? zahlDe(b.dicke * 100, 1).replace(/,0$/, "") : "",
+  };
+  return e.vorlage.replace(/\{(\w+)\}/g, (_, x) => f[x] ?? "").split("\n").map((z) => z.trim()).filter(Boolean).join("\n");
+}
+// Station (Meter ab Anfang) des Punktes, der auf der Leitung am nächsten an q liegt
+export function stationBei(e, q) {
+  let s = 0, best = { d: Infinity, s: 0 };
+  for (let i = 1; i < e.punkte.length; i++) {
+    const a = e.punkte[i - 1], b = e.punkte[i], l = Math.hypot(abstand(a, b), punktZ(e, b) - punktZ(e, a)), r = lot(a, b, q);
+    if (r.d < best.d) best = { d: r.d, s: s + r.t * l };
+    s += l;
+  }
+  return best.s;
+}
+
+// --- Maßkette ------------------------------------------------------------------
+export function massLage(e) {
+  const w = (e.winkel || 0) * RAD, u = [Math.cos(w), Math.sin(w)], n = [-u[1], u[0]];
+  const c = e.lage[0] * n[0] + e.lage[1] * n[1];
+  const l = e.punkte.map((q) => ({ q, s: q[0] * u[0] + q[1] * u[1] })).sort((a, b) => a.s - b.s).filter((x, i, a) => !i || x.s - a[i - 1].s > 0.001);
+  return { u, n, punkte: l.map((x) => ({ ...x, p: [u[0] * x.s + n[0] * c, u[1] * x.s + n[1] * c] })) };
+}
+// Lesbar von unten oder rechts
+export const leseWinkel = (w) => { w = ((w % 360) + 360) % 360; return w > 90.5 && w <= 270.5 ? (w + 180) % 360 : w; };
+
+const pfeilspitze = (p, r, l, b) => { const s = [-r[1], r[0]]; return [p, [p[0] - r[0] * l + s[0] * b, p[1] - r[1] * l + s[1] * b], [p[0] - r[0] * l - s[0] * b, p[1] - r[1] * l - s[1] * b]]; };
+
+function teile(p, e, x) {
+  const mm = p.massstab / 1000, aus = [], T = (o) => aus.push({ e: e.id, l: e.layer, ...o });
+  if (e.typ === "bereich") {
+    T({ p: e.umriss, zu: true, fuell: { trasse: "#f59e0b22", sperre: "#ef444426", schacht: "#6366f12b" }[e.art], farbe: e.art === "sperre" ? "#dc2626" : e.art === "schacht" ? "#4f46e5" : null });
+  } else if (e.typ === "raum") {
+    T({ p: e.umriss, zu: true, fuell: e.unsicher ? "#f59e0b18" : null, nurSchirm: x.waende.some((w) => w.geschoss === e.geschoss) });
+    if (!x.texteZu.has(e.id)) {
+      const m = e.textLage || mitte(e.umriss), zeilen = [[e.nr, e.name].filter(Boolean).join(" "), zahlDe(flaeche(e.umriss)) + " m²", [e.temperatur != null ? e.temperatur + " °C" : "", e.heizlast ? Math.round(e.heizlast) + " W" : ""].filter(Boolean).join(" · ")].filter(Boolean);
+      zeilen.forEach((t, i) => T({ t, x: m[0], y: m[1] - (i - (zeilen.length - 1) / 2) * 3.4 * mm, h: (i ? 2 : 2.5) * mm, w: 0, anker: "m" }));
+    }
+  } else if (e.typ === "wand") {
+    T({ p: wandUmriss(e, x.waende), zu: true, fuell: e.unsicher ? "#fcd9a5" : e.art === "innen" ? "#e5e7eb" : "#d1d5db", wand: true });
+  } else if (e.typ === "oeffnung") {
+    const w = x.nachId.get(e.wand); if (!w) return aus;
+    const { auf, s0, s1, d, winkel } = oeffnungLage(e, w);
+    T({ p: [auf(s0, d), auf(s1, d), auf(s1, -d), auf(s0, -d)], zu: true, fuell: "papier", ohneRand: true });
+    T({ p: [auf(s0, d), auf(s0, -d)] }); T({ p: [auf(s1, d), auf(s1, -d)] });
+    if (e.art === "tuer") {
+      const li = e.anschlag !== "rechts", seite = e.seite === "unten" ? -1 : 1, m = auf(li ? s0 : s1, seite * d), ziel = auf(li ? s0 : s1, seite * (d + e.breite));
+      T({ p: [m, ziel] });
+      const a0 = winkel + (li ? 0 : 180), a1 = winkel + 90 * seite; let dw = ((a1 - a0 + 540) % 360) - 180;
+      T({ p: bogen(m[0], m[1], e.breite, a0, a0 + dw), linie: "voll" });
+    } else { T({ p: [auf(s0, d), auf(s1, d)] }); T({ p: [auf(s0, -d), auf(s1, -d)] }); T({ p: [auf(s0, 0), auf(s1, 0)] }); }
+  } else if (e.typ === "linie") T({ p: e.punkte, zu: e.geschlossen, linie: e.linie, farbe: e.farbe });
+  else if (e.typ === "gegenstand") {
+    const k = KATALOG[e.art] || {}, f = k.papier ? mm : 1, fx = masstabX(e, k);
+    for (const s of gegenstandFormen(e)) {
+      if (s.t) { const q = insWelt(e, [s.x * f * fx, s.y * f]); T({ t: s.t, x: q[0], y: q[1], h: s.h * f, w: leseWinkel(e.drehung || 0), anker: "m" }); }
+      else T({ p: s.p.map((q) => insWelt(e, [q[0] * f * fx, q[1] * f])), zu: s.zu, fuell: s.voll ? "layer" : k.papier && s.zu ? "papier" : null });
+    }
+    for (const a of anschluesse(e, p.massstab)) T({ p: bogen(a.p[0], a.p[1], 0.7 * mm, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true });
+  } else if (e.typ === "leitung") T({ p: e.punkte, dn: e.dn });
+  else if (e.typ === "strang") {
+    const [cx, cy] = e.p, r = 1.6 * mm, P = PFEILE[e.pfeil], q = Math.SQRT1_2, auf = (d) => [cx + q * d * mm, cy + q * d * mm];
+    const zweig = (vz, art, weg) => { // vz: 1 = nach oben (rechts oben), -1 = nach unten (links unten); weg: Pfeil zeigt vom Kreis weg
+      const lage = art === "lueftung" ? "lu" : e.layer, A = auf(vz * 1.6), B = auf(vz * 7.5);
+      T({ p: [A, B], l: lage, linie: art === "lueftung" ? "strich" : "voll" });
+      const sp = weg ? B : auf(vz * 1.6 + vz * 0.4), ri = weg ? vz : -vz;
+      T({ p: pfeilspitze(sp, [q * ri, q * ri], 2.6 * mm, 0.85 * mm), zu: true, fuell: "layer", l: lage, linie: "voll" });
+    };
+    if (P.oben) zweig(1, P.oben, P.oben === "lueftung" || P.fluss === "auf");
+    if (P.unten) zweig(-1, P.unten, P.fluss === "ab");
+    T({ p: bogen(cx, cy, r, 0, 360).slice(0, -1), zu: true, fuell: "papier", linie: "voll" });
+    if (!(P.oben && P.unten) || P.oben === "lueftung") T({ p: bogen(cx, cy, r * 0.42, 0, 360).slice(0, -1), zu: true, fuell: "layer", linie: "voll" });
+  } else if (e.typ === "mass") {
+    const m = massLage(e), h = e.hoehe * mm, w = leseWinkel(e.winkel || 0), dreh = [Math.cos((w + 90) * RAD), Math.sin((w + 90) * RAD)];
+    if (m.punkte.length < 2) return aus;
+    const A = m.punkte[0].p, B = m.punkte[m.punkte.length - 1].p, u = m.u;
+    T({ p: [[A[0] - u[0] * 1.5 * mm, A[1] - u[1] * 1.5 * mm], [B[0] + u[0] * 1.5 * mm, B[1] + u[1] * 1.5 * mm]] });
+    let vorher = 0;
+    m.punkte.forEach((k, i) => {
+      const d = (k.p[0] - k.q[0]) * m.n[0] + (k.p[1] - k.q[1]) * m.n[1], vz = Math.sign(d) || 1;
+      if (Math.abs(d) > 2 * mm) T({ p: [[k.q[0] + m.n[0] * vz * mm, k.q[1] + m.n[1] * vz * mm], [k.p[0] + m.n[0] * vz * 1.5 * mm, k.p[1] + m.n[1] * vz * 1.5 * mm]] });
+      const s = [(u[0] + m.n[0]) * 1.1 * mm, (u[1] + m.n[1]) * 1.1 * mm];
+      T({ p: [[k.p[0] - s[0], k.p[1] - s[1]], [k.p[0] + s[0], k.p[1] + s[1]]], staerke: 0.35 });
+      if (!i) return;
+      const v = m.punkte[i - 1], l = k.s - v.s, t = massText(l), eng = l < t.length * h * 0.62, mi = [(k.p[0] + v.p[0]) / 2, (k.p[1] + v.p[1]) / 2];
+      vorher = eng ? (vorher === 1 ? 2 : 1) : 0; // enge Maße abwechselnd über und unter die Linie
+      const hoch = (vorher === 2 ? -0.85 : 0.85) * h;
+      T({ t, x: mi[0] + dreh[0] * hoch, y: mi[1] + dreh[1] * hoch, h, w, anker: "m" });
+    });
+  } else if (e.typ === "text") {
+    const h = e.hoehe * mm, zeilen = textInhalt(p, e, x.nachId).split("\n"), w = e.drehung || 0, o = [-Math.sin(w * RAD), Math.cos(w * RAD)], b = x.nachId.get(e.bezug);
+    const farbe = e.farbe || (b && (b.typ === "leitung" || b.typ === "strang") ? x.farbe[b.layer] : null);
+    if (e.ziel) { T({ p: [e.ziel, e.p], farbe }); T({ p: bogen(e.ziel[0], e.ziel[1], 0.5 * mm, 0, 360).slice(0, -1), zu: true, fuell: farbe || "layer", farbe }); }
+    zeilen.forEach((t, i) => { const v = ((zeilen.length - 1) / 2 - i) * h * 1.45; T({ t, x: e.p[0] + o[0] * v, y: e.p[1] + o[1] * v, h, w, anker: "m", farbe, maske: true }); });
+    if (e.rahmen) { const br = Math.max(...zeilen.map((t) => t.length)) * h * 0.31 + h * 0.6, ho = (zeilen.length * 1.45 * h) / 2 + h * 0.25, c = Math.cos(w * RAD), s = Math.sin(w * RAD); T({ p: [[-br, -ho], [br, -ho], [br, ho], [-br, ho]].map(([a, d]) => [e.p[0] + a * c - d * s, e.p[1] + a * s + d * c]), zu: true, farbe }); }
+  }
+  return aus;
+}
+
+// Alle Teile eines Geschosses in Zeichenreihenfolge. opt.alleLayer: auch ausgeblendete; opt.druck: nur Druckbares
+export function szene(p, gid, opt = {}) {
+  const x = { waende: p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid), nachId: new Map(p.elemente.map((e) => [e.id, e])),
+    texteZu: new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug)), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) };
+  const an = new Set(p.layer.filter((l) => opt.alleLayer || (l.sichtbar && (!opt.druck || l.drucken))).map((l) => l.id));
+  return p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .flatMap(([, , e]) => teile(p, e, x)).filter((t) => an.has(t.l) && !(opt.druck && t.nurSchirm));
+}
+export const einzelTeile = (p, e) => { const q = { ...p, elemente: p.elemente.some((y) => y.id === e.id) ? p.elemente : [...p.elemente, e] };
+  return teile(q, e, { waende: q.elemente.filter((w) => w.typ === "wand"), nachId: new Map(q.elemente.map((y) => [y.id, y])), texteZu: new Set(), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) }); };
+// Umgrenzung [x0, y0, x1, y1] oder null
+export function grenzen(teileListe, hinter = []) {
+  let b = [Infinity, Infinity, -Infinity, -Infinity];
+  const rein = ([x, y]) => { b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; };
+  for (const t of teileListe) if (t.p) t.p.forEach(rein); else { const h = t.t.length * t.h * 0.35, c = Math.abs(Math.cos(t.w * RAD)), s = Math.abs(Math.sin(t.w * RAD)); rein([t.x - h * c - t.h * s, t.y - h * s - t.h * c]); rein([t.x + h * c + t.h * s, t.y + h * s + t.h * c]); }
+  for (const h of hinter) for (const q of hintergrundEcken(h)) rein(q);
+  return Number.isFinite(b[0]) ? b : null;
+}
+export function hintergrundEcken(h) {
+  const w = (h.drehung || 0) * RAD, c = Math.cos(w), s = Math.sin(w);
+  return [[0, 0], [h.breite || 0, 0], [h.breite || 0, h.hoehe || 0], [0, h.hoehe || 0]].map(([x, y]) => [h.p[0] + x * c - y * s, h.p[1] + x * s + y * c]);
+}
+export const geschossName = (p, id) => (geschoss(p, id) || {}).name || "";

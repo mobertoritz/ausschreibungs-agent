@@ -1,0 +1,366 @@
+// =====================================================================
+//  TGA-CAD – Vom gezeichneten Projekt zur Berechnung und zurück
+//
+//  Nimmt netz(projekt) aus modell.js, sucht Anfang und Verbraucher, ruft die
+//  Rechenkerne auf und ordnet Ergebnisse und Meldungen den gezeichneten
+//  Elementen zu. Keine Oberfläche, läuft auch in Tests.
+//    berechne(projekt, { werte, hf })  → { abwasser, trinkwasser, heizung, fbh }
+//    eintragen(projekt, ergebnis)      → schreibt Dimensionen in die Zeichnung
+//  hf = Modul heizlast/heizflaechen.js (Leistung der Heizkörper), optional.
+// =====================================================================
+import { KATALOG } from "../katalog.js";
+import { netz, abschnitteSetzen, lot, anschluesse, raumBei, flaeche, mitte, geschoss, punktZ, abstand } from "../modell.js";
+import { WERTE_STANDARD } from "./werte.js";
+import { komma as kz, meldung, zahl, baum } from "./netz.js";
+import { abwasserRechnen } from "./abwasser.js";
+import { trinkwasserRechnen } from "./trinkwasser.js";
+import { zirkulationRechnen } from "./zirkulation.js";
+import { heizungRechnen, literProStunde } from "./heizung.js";
+import { fbhRechnen } from "./fussboden.js";
+
+export const EINSTELLUNG_STANDARD = { nutzung: "wohnen", versorgungsdruck: null, rohr_tw: "", rohr_hz: "", vorlauf: null, spreizung: null, fbh_vorlauf: null, fbh_rohr: "", regen_r: null, regen_r_not: null };
+export const einstellung = (p) => ({ ...EINSTELLUNG_STANDARD, ...((p.einstellungen || {}).berechnung || {}) });
+
+// Wert am Gegenstand: von Hand geändert > eigene Werte-Datei > Katalog
+export function wertVon(e, feld, W) {
+  const kat = (KATALOG[e.art] || {}).werte || {}, tab = W.gegenstaende[e.art] || {}, name = { vr_k: "kalt", vr_w: "warm" }[feld] || feld;
+  const eigen = e.werte && e.werte[feld];
+  if (eigen === "" || eigen == null) return zahl(tab[name]) ?? zahl(kat[feld]) ?? 0;
+  if (zahl(eigen) !== zahl(kat[feld])) return zahl(eigen) ?? 0;
+  return zahl(tab[name]) ?? zahl(eigen) ?? 0;
+}
+export const istBad = (r) => /bad|dusch/i.test(`${r.nutzung || ""} ${r.name || ""}`);
+export const raumTemperatur = (r) => zahl(r.temperatur) ?? (istBad(r) ? 24 : 20);
+const fuerAnzeige = (e) => (e ? e.name || (KATALOG[e.art] || {}).name || e.strang || "Gegenstand" : "Gegenstand");
+
+// Gemeinsames Gerüst: Netz der Medien, nach zusammenhängenden Teilen, Knoten mit ihren Gegenständen
+function aufbereiten(p, medien, nurMedien = medien) {
+  const n = netz(p, { medien }), el = new Map(p.elemente.map((e) => [e.id, e])), kn = new Map(n.knoten.map((k) => [k.id, k]));
+  const kanten = n.kanten.filter((k) => nurMedien.includes(k.medium)), kante = new Map(n.kanten.map((k) => [k.id, k]));
+  const an = (k) => k.an.map((a) => ({ ...a, e: el.get(a.el), m: (anschluesse(el.get(a.el), p.massstab).find((x) => x.id === a.anschluss) || {}).medium })).filter((a) => a.e && a.e.typ === "gegenstand");
+  // Teile neu bilden (ohne die weggelassenen Medien)
+  const teil = new Map(), teile = [], nb = new Map();
+  for (const k of kanten) for (const [a, b] of [[k.von, k.nach], [k.nach, k.von]]) { if (!nb.has(a)) nb.set(a, []); nb.get(a).push({ k, b }); }
+  for (const start of nb.keys()) {
+    if (teil.has(start)) continue;
+    const t = { knoten: [], kanten: new Set() }, st = [start]; teil.set(start, t); teile.push(t);
+    while (st.length) { const x = st.pop(); t.knoten.push(x); for (const { k, b } of nb.get(x)) { t.kanten.add(k.id); if (!teil.has(b)) { teil.set(b, t); st.push(b); } } }
+  }
+  const einzeln = n.knoten.filter((k) => !nb.has(k.id)).flatMap(an); // Gegenstände ganz ohne Leitung
+  const laenge = (k) => { // Steig- und Fallstück am Gegenstand dazu
+    let l = k.laenge; const e = el.get(k.el);
+    if (!k.strang && e && e.typ === "leitung") for (const [id, s] of [[k.von, k.s0], [k.nach, k.s1]]) if (an(kn.get(id)).length) l += Math.abs(kn.get(id).p[2] - zAuf(p, e, s));
+    return l;
+  };
+  return { n, el, kn, kante, teile, an, einzeln, laenge };
+}
+function zAuf(p, e, s) { // Höhe der Leitung an Station s
+  let l = 0; const g = (geschoss(p, e.geschoss) || {}).z || 0;
+  for (let i = 1; i < e.punkte.length; i++) {
+    const a = e.punkte[i - 1], b = e.punkte[i], za = punktZ(e, a), zb = punktZ(e, b), d = Math.hypot(abstand(a, b), zb - za);
+    if (s <= l + d + 1e-9) return g + za + (d ? (zb - za) * (s - l) / d : 0);
+    l += d;
+  }
+  return g + punktZ(e, e.punkte[e.punkte.length - 1]);
+}
+function boegen(e, k) { // Richtungswechsel zwischen s0 und s1, in 90°-Schritten
+  if (!e || e.typ !== "leitung") return 0;
+  let s = 0, w = 0;
+  for (let i = 1; i < e.punkte.length - 1; i++) {
+    const a = e.punkte[i - 1], b = e.punkte[i], c = e.punkte[i + 1]; s += Math.hypot(abstand(a, b), punktZ(e, b) - punktZ(e, a));
+    if (s <= k.s0 + 1e-6 || s >= k.s1 - 1e-6) continue;
+    let d = Math.abs(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])) * 180 / Math.PI; if (d > 180) d = 360 - d;
+    w += d;
+  }
+  return Math.ceil(w / 90 - 0.05);
+}
+// Anfang eines Teils: passender Gegenstand, sonst das einzige offene Ende (mit Hinweis)
+function anfang(A, t, istQuelle, was, meldungen) {
+  const q = t.knoten.filter((id) => A.an(A.kn.get(id)).some(istQuelle));
+  if (q.length) { if (q.length > 1) meldungen.push(meldung("warnung", `Mehrfach vorhanden: ${was}. Gerechnet wird ab dem ersten.`, { el: ersterEl(A, q[1]) })); return q[0]; }
+  const offen = t.knoten.filter((id) => A.n.offen.includes(id));
+  const erstes = [...t.kanten].map((k) => A.kante.get(k).el)[0];
+  if (offen.length === 1) { meldungen.push(meldung("warnung", `Es fehlt: ${was}. Das offene Leitungsende wurde dafür angenommen.`, { el: erstes })); return offen[0]; }
+  meldungen.push(meldung("fehler", `Es fehlt: ${was}. Bitte aus dem Katalog setzen und mit der Leitung verbinden.`, { el: erstes }));
+  return null;
+}
+const ersterEl = (A, kid) => { const k = A.kn.get(kid); return k && k.an[0] ? k.an[0].el : ([...A.kante.values()].find((x) => x.von === kid || x.nach === kid) || {}).el; };
+const zuEl = (A, l) => l.map((m) => ({ ...m, el: m.el || (m.strecke || m.teil ? (A.kante.get(m.strecke || m.teil) || {}).el : m.knoten ? ersterEl(A, m.knoten) : undefined) }));
+const festVon = (A, k, reihe) => { const e = A.el.get(k.el); if (!e || !e.dnFest) return null; const dn = e.dnFest === true ? zahl(e.dn) : zahl(e.dnFest); if (!dn) return null; const r = reihe && reihe.find((x) => x[0] === dn); return { dn, name: r ? r[1] : "DN " + dn, di: r ? r[2] : dn }; };
+
+// --- Abwasser ----------------------------------------------------------------
+/** Baum für abwasserRechnen aus der Zeichnung: { teile, meldungen, A } */
+export function abwasserAusNetz(p, W = WERTE_STANDARD) {
+  const A = aufbereiten(p, ["sw", "mw", "rw", "lu"], ["sw", "mw", "rw"]), teile = [], meldungen = [], E = einstellung(p), r = zahl(E.regen_r) ?? W.regen.r, rNot = zahl(E.regen_r_not) ?? W.regen.r_not, dach = { flaeche: 0, q: 0, not: rNot ? 0 : null, r, r_not: rNot };
+  const ziel = (a) => (["kanal", "schacht", "kanal_rw"].includes(a.e.art) || (a.e.art === "hebeanlage" && a.anschluss === "sw"));
+  const regnet = (a) => ["dachablauf", "hofablauf"].includes(a.e.art), regen = (e) => (zahl((e.werte || {}).r) || r) * wertVon(e, "c", W) * (zahl((e.werte || {}).flaeche) || 0) / 10000;
+  const sanitaer = (a) => regnet(a) || (!ziel(a) && a.m === "sw" && wertVon(a.e, "du", W) > 0);
+  for (const e of p.elemente) if (e.typ === "gegenstand" && ["dachablauf", "hofablauf"].includes(e.art)) {
+    const f = zahl((e.werte || {}).flaeche) || 0, q = regen(e);
+    if (!(f > 0)) meldungen.push(meldung("fehler", `${fuerAnzeige(e)}: Bitte die angeschlossene Fläche in m² eintragen.`, { el: e.id }));
+    else { dach.flaeche += f; dach.q += q; if (rNot && e.art === "dachablauf") dach.not += Math.max(0, rNot * f / 10000 - q); }
+  }
+  for (const a of A.einzeln) if (sanitaer(a)) meldungen.push(meldung("fehler", `${fuerAnzeige(a.e)} ist nicht an eine Abwasserleitung angeschlossen.`, { el: a.el }));
+  for (const t of A.teile) {
+    if (t.knoten.some((id) => A.an(A.kn.get(id)).some((a) => a.e.art === "hebeanlage" && a.anschluss === "druck"))) meldungen.push(meldung("warnung", "Die Druckleitung der Hebeanlage wird nicht bemessen, ihr Zulauf zum Kanal ist nicht mitgerechnet.", { el: [...t.kanten].map((k) => A.kante.get(k).el)[0] }));
+    if (!t.knoten.some((id) => A.an(A.kn.get(id)).some(sanitaer))) continue;
+    const start = anfang(A, t, ziel, "Kanalanschluss", meldungen); if (!start) continue;
+    const kn = t.knoten.map((id) => ({ id, g: A.an(A.kn.get(id)).filter(sanitaer) }));
+    const b = baum({ knoten: kn, strecken: [...t.kanten].map((id) => { const k = A.kante.get(id); return { id, a: k.von, b: k.nach, laenge: A.laenge(k) }; }) }, start, (k) => k.g.length > 0);
+    meldungen.push(...zuEl(A, b.meldungen));
+    for (const id of b.ordnung) {
+      const s = b.s.get(id), k = A.kante.get(id), e = A.el.get(k.el), g = b.knoten.get(s.unten).g;
+      if (!s.verbraucher.length) continue;
+      teile.push({ id, nach: s.eltern, senkrecht: !!k.strang, laenge: s.laenge, boegen: boegen(e, k), gefaelle: e.typ === "leitung" ? zahl(e.gefaelle) : null, belueftet: !!e.belueftet, aussen: !!e.aussen, name: k.strang ? "Strang " + k.strang : undefined,
+        hoehe: g.length && !k.strang ? Math.max(0, A.kn.get(s.unten).p[2] - Math.min(...e.punkte.map((q) => ((geschoss(p, e.geschoss) || {}).z || 0) + punktZ(e, q)))) : 0, dnFest: (festVon(A, k) || {}).dn,
+        gegenstaende: g.map((a) => { const T = W.gegenstaende[a.e.art] || {}; return { name: fuerAnzeige(a.e), du: regnet(a) ? 0 : wertVon(a.e, "du", W), regen: regnet(a) ? regen(a.e) : 0, dn: T.dn || (anschluesse(a.e, p.massstab).find((x) => x.id === a.anschluss) || {}).dn, wc: !!T.wc, kueche: !!T.kueche }; }) });
+    }
+  }
+  if (dach.flaeche && zahl(E.regen_r) == null) meldungen.push(meldung("info", `Regenspende ${kz(r, 0)} l/(s·ha) ist angenommen. Bitte den örtlichen Wert (KOSTRA-DWD) eintragen.`));
+  if (dach.flaeche && !rNot) meldungen.push(meldung("info", "Der Notüberlauf ist noch nicht gerechnet, dafür fehlt der örtliche Jahrhundertregen."));
+  return { teile, meldungen, A, regen: dach.flaeche ? dach : null };
+}
+function abwasser(p, W, E) {
+  const { teile, meldungen, A, regen } = abwasserAusNetz(p, W);
+  const r = abwasserRechnen(teile, { werte: W, k: W.abwasser.k[E.nutzung] ?? W.abwasser.k.wohnen }), erg = { ...r.teile };
+  // Entlüftung über Dach: so groß wie die Fallleitung; mehrere Stränge zusammen: halbe Summe der Querschnitte
+  const fl = (dn) => (W.abwasser.di[dn] || dn) ** 2, lu = A.n.kanten.filter((k) => k.medium === "lu"), offen = new Set(lu);
+  for (const start of lu) {
+    if (!offen.has(start)) continue;
+    const teil = [], st = [start]; offen.delete(start); const kn = new Set();
+    while (st.length) { const k = st.pop(); teil.push(k); kn.add(k.von).add(k.nach); for (const x of offen) if (kn.has(x.von) || kn.has(x.nach)) { offen.delete(x); st.push(x); } }
+    const dns = A.n.kanten.filter((k) => k.strang && k.medium !== "lu" && k.medium !== "rw" && erg[k.id] && (kn.has(k.von) || kn.has(k.nach))).map((k) => erg[k.id].dn);
+    if (!dns.length) { for (const k of A.n.kanten) if (k.medium !== "lu" && k.medium !== "rw" && erg[k.id] && (kn.has(k.von) || kn.has(k.nach))) dns.push(erg[k.id].dn); }
+    if (!dns.length) continue;
+    const max = Math.max(...dns), soll = Math.max(fl(max), dns.length > 1 ? dns.reduce((s, d) => s + fl(d), 0) / 2 : 0), dn = [...W.abwasser.dn_auswahl].sort((a, b) => a - b).find((d) => fl(d) >= soll - 1e-9) || max;
+    for (const k of teil) { const f = festVon(A, k); erg[k.id] = { dn: f ? f.dn : dn, text: `DN ${f ? f.dn : dn}`, art: "lueftung", rechenweg: [dns.length > 1 ? `Gemeinsame Entlüftung für ${dns.length} Stränge: mindestens die halbe Summe ihrer Querschnitte` : `Entlüftung so groß wie die Fallleitung: DN ${max}`], warnung: f && f.dn < dn ? `Festgelegt ist DN ${f.dn}, nötig wäre DN ${dn}.` : "" }; }
+  }
+  const alle = [...meldungen, ...zuEl(A, r.meldungen)];
+  if (!teile.length && !alle.some((m) => m.stufe === "fehler")) alle.push(meldung("info", "Noch kein Abwassernetz gezeichnet."));
+  return { n: A.n, ergebnis: erg, meldungen: alle, k: r.k, regen };
+}
+
+// Zirkulation: Rücklaufnetz und die Stellen, an denen es die Warmwasserleitung berührt
+function zirkulationsnetz(p, W, H, meldungen, R) {
+  const A = aufbereiten(p, ["twz"]); if (!A.n.kanten.length) return null;
+  const sp = (a) => a.e.art === "speicher", t = A.teile.find((x) => x.knoten.some((id) => A.an(A.kn.get(id)).some(sp)));
+  const erstes = A.n.kanten[0].el;
+  if (!t) { meldungen.push(meldung("fehler", "Die Zirkulation ist nicht an den Warmwasserspeicher angeschlossen.", { el: erstes })); return null; }
+  if (A.teile.length > 1) meldungen.push(meldung("warnung", "Ein Teil der Zirkulation hängt nicht am Warmwasserspeicher und wird nicht gerechnet.", { el: A.kante.get([...A.teile.find((x) => x !== t).kanten][0]).el }));
+  const start = t.knoten.find((id) => A.an(A.kn.get(id)).some(sp)), speicher = A.an(A.kn.get(start)).find(sp).el;
+  const wt = H.teile.find((x) => x.knoten.some((id) => H.an(H.kn.get(id)).some((a) => a.el === speicher))), wStart = wt && wt.knoten.find((id) => H.an(H.kn.get(id)).some((a) => a.el === speicher));
+  if (!wt) { meldungen.push(meldung("fehler", "Zur Zirkulation fehlt die Warmwasserleitung am Speicher.", { el: speicher })); return null; }
+  const knoten = wt.knoten.map((id) => ({ id })), strecken = [...wt.kanten].map((id) => { const k = H.kante.get(id); return { id, kante: id, a: k.von, b: k.nach, laenge: H.laenge(k), senkrecht: !!k.strang, s0: k.s0, s1: k.s1, el: k.el }; }), verbindungen = [];
+  // Freie Enden der Zirkulation auf der Warmwasserleitung suchen und diese dort teilen
+  for (const id of t.knoten) {
+    const q = A.kn.get(id); if (id === start || q.art === "strang") continue;
+    const hk = H.n.knoten.find((x) => x.geschoss === q.geschoss && wt.knoten.includes(x.id) && abstand(x.p, q.p) <= 0.02); if (hk) { verbindungen.push({ warm: hk.id, zirkulation: id }); continue; }
+    for (const s of strecken) {
+      const e = H.el.get(s.el); if (s.senkrecht || !e || e.typ !== "leitung" || e.geschoss !== q.geschoss) continue;
+      let l = 0, treffer = null;
+      for (let i = 1; i < e.punkte.length && treffer == null; i++) { const a = e.punkte[i - 1], b = e.punkte[i], d = Math.hypot(abstand(a, b), punktZ(e, b) - punktZ(e, a)), f = lot(a, b, q.p); if (f.d <= 0.02 && l + f.t * d > s.s0 && l + f.t * d < s.s1) treffer = l + f.t * d; l += d; }
+      if (treffer == null) continue;
+      const neu = "z|" + id, vorn = treffer - s.s0; knoten.push({ id: neu });
+      strecken.push({ ...s, id: s.id + "~" + id, a: neu, laenge: Math.max(0, s.laenge - vorn), s0: treffer }); s.b = neu; s.laenge = vorn; s.s1 = treffer;
+      verbindungen.push({ warm: neu, zirkulation: id }); break;
+    }
+  }
+  const N = { warm: { knoten, strecken, wurzel: wStart }, verbindungen,
+    zirkulation: { wurzel: start, knoten: t.knoten.map((id) => ({ id })), strecken: [...t.kanten].map((id) => { const k = A.kante.get(id); return { id, a: k.von, b: k.nach, laenge: A.laenge(k), senkrecht: !!k.strang, fest: festVon(A, k, R) }; }) } };
+  const umlauf = new Map(), nachId = new Map(strecken.map((s) => [s.id, s.kante]));
+  for (const x of zirkulationRechnen(N, { werte: W }).zirkuliert) { const k = nachId.get(x.id); umlauf.set(k, (umlauf.get(k) || 0) + x.laenge); }
+  return { netz: N, A, umlauf };
+}
+
+// --- Trinkwasser ---------------------------------------------------------------
+function trinkwasser(p, W, E) {
+  const K = aufbereiten(p, ["twk"]), H = aufbereiten(p, ["tww"]), meldungen = [], ek = {}, eh = {}, stellen = [], R = (W.rohre[E.rohr_tw || W.trinkwasser.rohr] || W.rohre.verbund).reihe;
+  const zapf = (feld) => (a) => (KATALOG[a.e.art] || {}).quelle == null && wertVon(a.e, feld, W) > 0;
+  const erw = (a) => ["speicher", "durchlauferhitzer"].includes(a.e.art);
+  const bauen = (A, t, feld, start) => ({ wurzel: start,
+    knoten: t.knoten.map((id) => {
+      const k = A.kn.get(id), l = A.an(k), z = l.filter(zapf(feld)), e = z[0] && z[0].e, T = (e && W.gegenstaende[e.art]) || {}, r = e && raumBei(p, e.geschoss, e.p), sp = feld === "vr_k" && l.find(erw);
+      return { id, z: k.p[2], name: e && fuerAnzeige(e) + (r ? ` (${r.name})` : ""), vr: z.reduce((s, a) => s + wertVon(a.e, feld, W), 0) || undefined, p: T.p, dauer: !!T.dauer, gruppe: T.gruppe, einheit: e ? e.werte.einheit || (r && r.id) || undefined : undefined, speicher: sp ? sp.el : undefined };
+    }),
+    strecken: [...t.kanten].map((id) => { const k = A.kante.get(id); return { id, a: k.von, b: k.nach, laenge: A.laenge(k), fest: festVon(A, k, R) }; }) });
+  for (const [A, feld, was] of [[K, "vr_k", "Kaltwasser"], [H, "vr_w", "Warmwasser"]]) for (const a of A.einzeln) if (zapf(feld)(a)) meldungen.push(meldung("fehler", `${fuerAnzeige(a.e)} hat keinen Anschluss an ${was}.`, { el: a.el }));
+  const Z = zirkulationsnetz(p, W, H, meldungen, R), warm = [];
+  for (const t of H.teile) {
+    if (!t.knoten.some((id) => H.an(H.kn.get(id)).some(zapf("vr_w")))) continue;
+    const start = anfang(H, t, erw, "Warmwasserspeicher oder Durchlauferhitzer", meldungen); if (!start) continue;
+    const g = H.an(H.kn.get(start)).find(erw);
+    const nz = bauen(H, t, "vr_w", start); for (const x of nz.strecken) x.umlauf = Z ? Z.umlauf.get(x.id) || 0 : 0;
+    warm.push({ ...nz, speicher: g ? g.el : null, dp_geraet: g && g.e.art === "durchlauferhitzer" ? W.trinkwasser.dp_durchlauferhitzer : undefined });
+  }
+  const opt = { werte: W, nutzung: E.nutzung, rohr: E.rohr_tw || undefined, versorgungsdruck: E.versorgungsdruck }; let kritisch = null, basis = null;
+  const rein = (r) => {
+    basis = r;
+    for (const [id, x] of Object.entries(r.strecken)) (id.startsWith("w|") ? eh : ek)[id.slice(2)] = x;
+    stellen.push(...r.stellen.map((s) => ({ ...s, el: ersterEl(s.art === "warm" ? H : K, s.knoten.slice(2)) })));
+    if (r.kritisch && (!kritisch || r.kritisch.reserve < kritisch.reserve)) kritisch = r.kritisch;
+    for (const m of r.meldungen) { const i = m.strecke || m.knoten || "", A = i.startsWith("w|") ? H : K, o = { ...m }; if (o.strecke) o.strecke = o.strecke.slice(2); if (o.knoten) o.knoten = o.knoten.slice(2); meldungen.push(...zuEl(A, [o])); }
+  };
+  const mark = (x, v) => ({ ...x, wurzel: v + x.wurzel, knoten: x.knoten.map((k) => ({ ...k, id: v + k.id })), strecken: x.strecken.map((s) => ({ ...s, id: v + s.id, a: v + s.a, b: v + s.b })) });
+  const benutzt = new Set();
+  for (const t of K.teile) {
+    if (!t.knoten.some((id) => K.an(K.kn.get(id)).some((a) => zapf("vr_k")(a) || erw(a)))) continue;
+    const start = anfang(K, t, (a) => a.e.art === "hausanschluss", "Hausanschluss", meldungen); if (!start) continue;
+    const kalt = bauen(K, t, "vr_k", start), w = warm.filter((x) => x.speicher && kalt.knoten.some((k) => k.speicher === x.speicher));
+    w.forEach((x) => benutzt.add(x)); rein(trinkwasserRechnen({ kalt: mark(kalt, "k|"), warm: w.map((x) => mark(x, "w|")) }, opt));
+  }
+  const rest = warm.filter((x) => !benutzt.has(x));
+  if (rest.length) { meldungen.push(meldung("warnung", "Das Warmwassernetz hängt nicht am Kaltwasser. Der Druckverlust bis zum Erwärmer fehlt in der Rechnung.", { el: rest[0].speicher || undefined })); rein(trinkwasserRechnen({ warm: rest.map((x) => mark(x, "w|")) }, opt)); }
+  let zirkulation = null; const ez = {};
+  if (Z) {
+    for (const s of Z.netz.warm.strecken) s.di = (eh[s.kante] || {}).di;
+    zirkulation = zirkulationRechnen(Z.netz, { werte: W, rohr: E.rohr_tw || undefined });
+    Object.assign(ez, zirkulation.strecken); meldungen.push(...zuEl(Z.A, zirkulation.meldungen));
+  }
+  if (!basis && !meldungen.some((m) => m.stufe === "fehler")) meldungen.push(meldung("info", "Noch kein Trinkwassernetz gezeichnet."));
+  return { netze: [[K.n, ek], [H.n, eh], ...(Z ? [[Z.A.n, ez]] : [])], zirkulation, n: K.n, ergebnis: ek, meldungen, stellen, kritisch, versorgungsdruck: basis && basis.versorgungsdruck, dp_fest: basis && basis.dp_fest, rohr: basis && basis.rohr };
+}
+
+// --- Fußbodenheizung -------------------------------------------------------------
+const verteilerVon = (p, r) => {
+  const l = p.elemente.filter((e) => e.typ === "gegenstand" && e.art === "fbh_verteiler"), hf = r.heizflaeche || {};
+  const fest = l.find((e) => e.id === hf.verteiler); if (fest) return fest;
+  const m = mitte(r.umriss); return l.filter((e) => e.geschoss === r.geschoss).sort((a, b) => abstand(a.p, m) - abstand(b.p, m))[0] || null;
+};
+function fussboden(p, W, E) {
+  const raeume = p.elemente.filter((e) => e.typ === "raum" && e.heizflaeche && e.heizflaeche.art === "fbh"), l = [], meldungen = [], zuVerteiler = new Map();
+  for (const r of raeume) {
+    const h = r.heizflaeche, v = verteilerVon(p, r), m = mitte(r.umriss);
+    const anb = zahl(h.anbindung) ?? (v ? Math.round((Math.abs(v.p[0] - m[0]) + Math.abs(v.p[1] - m[1])) * 10) / 10 : null);
+    if (v) zuVerteiler.set(r.id, v.id);
+    l.push({ id: r.id, name: r.name || "Raum", vorlauf: zahl(h.vorlauf), flaeche: zahl(h.flaeche) ?? Math.round(flaeche(r.umriss) * W.fbh.belegt * 10) / 10, heizlast: zahl(r.heizlast), temperatur: raumTemperatur(r), bad: istBad(r), belag: zahl(h.belag), abstand: zahl(h.abstand), daemmung: zahl(h.daemmung), temp_unten: zahl(h.temp_unten), anbindung: anb });
+  }
+  const erg = l.map((r) => fbhRechnen([r], { werte: W, vorlauf: r.vorlauf ?? E.fbh_vorlauf, rohr: E.fbh_rohr || undefined }).raeume[0]);
+  const mitV = p.elemente.some((e) => e.art === "fbh_verteiler");
+  if (mitV) for (const r of raeume) if (!zuVerteiler.has(r.id)) meldungen.push(meldung("warnung", `${r.name || "Raum"}: In diesem Geschoss fehlt ein Verteiler. Der Raum fehlt deshalb im Heizungsnetz, für die Anbindung sind ${kz(W.fbh.anbindung, 0)} m je Weg angenommen.`, { el: r.id }));
+  if (raeume.length && !mitV) meldungen.push(meldung("warnung", `Es ist kein Verteiler gesetzt. Für die Anbindung sind ${kz(W.fbh.anbindung, 0)} m je Weg angenommen.`));
+  if (!raeume.length) meldungen.push(meldung("info", "Noch kein Raum mit Fußbodenheizung. Am Raum die Heizfläche „Fußbodenheizung“ wählen."));
+  return { raeume: erg, zuVerteiler, meldungen: [...meldungen, ...erg.flatMap((r) => r.meldungen).map((m) => ({ ...m, el: m.raum }))], kreise: erg.reduce((s, r) => s + (r.kreise || 0), 0), rohr_m: erg.reduce((s, r) => s + (r.rohr_m || 0), 0), lh: erg.reduce((s, r) => s + (r.lh || 0), 0) };
+}
+
+// --- Heizkörper und Heizungsnetz -----------------------------------------------------
+function heizung(p, W, E, F, hf) {
+  const V = aufbereiten(p, ["hvl"]), R = aufbereiten(p, ["hrl"]), meldungen = [], netze = [], vl = zahl(E.vorlauf) ?? W.heizung.vorlauf, sp = zahl(E.spreizung) ?? W.heizung.spreizung;
+  const HK = ["heizkoerper", "badheizkoerper"], koerper = p.elemente.filter((e) => e.typ === "gegenstand" && HK.includes(e.art)), last = new Map(), pruef = [];
+  // Raumheizlast auf die Heizkörper verteilen (nach Normleistung, sonst nach Länge)
+  const jeRaum = new Map();
+  for (const e of koerper) { const r = raumBei(p, e.geschoss, e.p), k = r ? r.id : "_" + e.id; if (!jeRaum.has(k)) jeRaum.set(k, { r, l: [] }); jeRaum.get(k).l.push(e); }
+  for (const { r, l } of jeRaum.values()) {
+    const ti = r ? raumTemperatur(r) : 20, fb = r && F.raeume.find((x) => x.id === r.id);
+    let rest = r ? Math.max(0, (zahl(r.heizlast) || 0) - (fb ? fb.leistung || 0 : 0)) : 0;
+    const x = l.map((e) => {
+      const w = e.werte || {}, br = zahl(e.breite) || (KATALOG[e.art] || {}).breite || 1;
+      const norm = zahl(w.norm) || (hf && w.typ ? hf.plattenLeistung(w.typ, (zahl(w.hoehe) || 0.6) * 1000, br * 1000) : null);
+      return { e, norm, br, w, hand: zahl(w.leistung) };
+    });
+    for (const y of x) if (y.hand > 0) rest = Math.max(0, rest - y.hand);
+    const offen = x.filter((y) => !(y.hand > 0)), ges = offen.reduce((s, y) => s + (y.norm || y.br * 1000), 0);
+    for (const y of x) {
+      const phi = y.hand > 0 ? y.hand : rest * (y.norm || y.br * 1000) / (ges || 1), name = fuerAnzeige(y.e) + (r ? ` (${r.name})` : "");
+      last.set(y.e.id, { phi, name });
+      const kann = hf && y.norm ? hf.leistungBei(y.norm, 1.3, vl, vl - sp, ti) : null;
+      const z = { el: y.e.id, name, raum: r ? r.name : "", phi, norm: y.norm, kann, ok: kann == null ? null : kann >= phi * 0.995 };
+      if (z.ok === false) {
+        const v = hf.tauschVorschlag(phi * y.norm / (kann || 1e-9), { typ: y.w.typ, hoehe: (zahl(y.w.hoehe) || 0.6) * 1000, laenge: y.br * 1000 });
+        z.vorschlag = v.text; meldungen.push(meldung("warnung", `${name} schafft bei ${kz(vl, 0)}/${kz(vl - sp, 0)} °C nur ${kz(kann, 0)} W, gebraucht werden ${kz(phi, 0)} W.${kann > 0 ? ` Passen würde ${v.text}.` : ""}`, { el: y.e.id }));
+      }
+      if (!r && !(y.hand > 0)) meldungen.push(meldung("fehler", `${name} liegt in keinem Raum. Bitte in einen Raum setzen oder die Leistung am Heizkörper eintragen.`, { el: y.e.id }));
+      else if (!(phi > 0) && !(fb && fb.ok)) meldungen.push(meldung("fehler", `${name}: Die Heizlast des Raums fehlt. Bitte eintragen oder aus dem Heizlast-Projekt übernehmen.`, { el: y.e.id }));
+      pruef.push(z);
+    }
+  }
+  // Verteiler: Räume mit Fußbodenheizung
+  const verteiler = new Map();
+  for (const r of F.raeume) { const v = F.zuVerteiler.get(r.id); if (!v || !r.lh) continue; if (!verteiler.has(v)) verteiler.set(v, []); verteiler.get(v).push(r); }
+  const abnehmer = (a, seite) => {
+    const e = a.e;
+    if (HK.includes(e.art)) { const l = last.get(e.id); return { abnehmer: e.id, name: l.name, lh: literProStunde(l.phi, sp), schon: !(l.phi > 0) }; }
+    if (e.art === "fbh_verteiler") {
+      const l = verteiler.get(e.id) || [], fvl = Math.max(0, ...l.map((r) => r.vorlauf)), lhF = l.reduce((s, r) => s + r.lh, 0), rl = l.reduce((s, r) => s + r.lh * r.ruecklauf, 0) / (lhF || 1);
+      if (!l.length) { if (seite === "v") meldungen.push(meldung("fehler", "Am Verteiler hängt kein Raum mit Fußbodenheizung.", { el: e.id })); return { abnehmer: e.id, name: "Verteiler", lh: 0, schon: true }; }
+      if (seite === "v" && vl < fvl - 0.5) meldungen.push(meldung("fehler", `Das Heiznetz läuft mit ${kz(vl, 0)} °C, die Fußbodenheizung ist mit ${kz(fvl, 0)} °C ausgelegt. Bitte die Vorlauftemperatur anpassen.`, { el: e.id }));
+      const misch = vl > fvl + 0.5; // wärmeres Netz: Mischer am Verteiler mit eigener Pumpe
+      if (misch && seite === "v") meldungen.push(meldung("info", `Verteiler: Netz ${kz(vl, 0)} °C, Fußbodenheizung ${kz(fvl, 0)} °C. Gerechnet mit Mischer und eigener Pumpe am Verteiler.`, { el: e.id }));
+      return { abnehmer: e.id, name: "Verteiler Fußbodenheizung", lh: misch ? lhF * (fvl - rl) / (vl - rl) : lhF, dp: misch ? 0 : Math.max(...l.map((r) => r.dp)) };
+    }
+    if (e.art === "speicher") { const phi = zahl(e.werte.leistung) || 0; if (!phi && seite === "v") meldungen.push(meldung("fehler", "Warmwasserspeicher: Bitte die Ladeleistung in W eintragen.", { el: e.id })); return { abnehmer: e.id, name: "Warmwasserspeicher", lh: literProStunde(phi, sp), schon: !phi }; }
+    return null;
+  };
+  const puffer = new Map();
+  const quelle = (a) => (KATALOG[a.e.art] || {}).quelle === "hvl" || (a.e.art === "pufferspeicher" && /_v$/.test(a.anschluss));
+  const bauen = (A, t, start, seite) => {
+    const schon = new Set();
+    const o = { wurzel: start, knoten: t.knoten.map((id) => {
+      const l = A.an(A.kn.get(id)), pu = l.find((a) => a.e.art === "pufferspeicher" && /_e$/.test(a.anschluss)), g = l.map((a) => abnehmer(a, seite)).find(Boolean);
+      if (g && g.schon) schon.add(g.name);
+      return pu ? { id, abnehmer: pu.el, name: "Pufferspeicher", lh: puffer.get(pu.el) || 0 } : { id, ...(g || {}) };
+    }), strecken: [...t.kanten].map((id) => { const k = A.kante.get(id); return { id, a: k.von, b: k.nach, laenge: A.laenge(k), senkrecht: !!k.strang, fest: festVon(A, k, (W.rohre[E.rohr_hz || W.heizung.rohr] || W.rohre.kupfer).reihe) }; }) };
+    return { o, schon };
+  };
+  for (const e of [...koerper, ...p.elemente.filter((x) => x.art === "fbh_verteiler")]) if (V.einzeln.some((a) => a.el === e.id)) meldungen.push(meldung("fehler", `${last.has(e.id) ? last.get(e.id).name : "Verteiler Fußbodenheizung"} hat keinen Vorlauf.`, { el: e.id }));
+  const starts = V.teile.map((t) => ({ t, start: null })), ev = {}, er = {}; let kritisch = null, pumpen = [];
+  for (const s of starts) s.start = s.t.knoten.some((id) => V.an(V.kn.get(id)).some((a) => !quelle(a))) ? anfang(V, s.t, quelle, "Wärmeerzeuger", meldungen) : null;
+  // Netze hinter einem Puffer zuerst, damit der Erzeugerkreis die Menge kennt
+  const vonPuffer = (s) => s.start && V.an(V.kn.get(s.start)).find((a) => a.e.art === "pufferspeicher" && /_v$/.test(a.anschluss));
+  for (const s of starts.filter((x) => x.start).sort((a, b) => (vonPuffer(b) ? 1 : 0) - (vonPuffer(a) ? 1 : 0))) {
+    const v = bauen(V, s.t, s.start, "v"), qv = V.an(V.kn.get(s.start)).find(quelle), pv = vonPuffer(s);
+    let r = null;
+    if (qv) for (const t of R.teile) { const st = t.knoten.find((id) => R.an(R.kn.get(id)).some((a) => a.el === qv.el && (!pv || /_v$/.test(a.anschluss)))); if (st) r = { t, st }; }
+    const rn = r && bauen(R, r.t, r.st, "r"), mark = (x, m) => ({ ...x, wurzel: m + x.wurzel, knoten: x.knoten.map((k) => ({ ...k, id: m + k.id })), strecken: x.strecken.map((k) => ({ ...k, id: m + k.id, a: m + k.a, b: m + k.b })) });
+    const e = heizungRechnen({ vorlauf: mark(v.o, "v|"), ruecklauf: rn ? mark(rn.o, "r|") : undefined }, { werte: W, rohr: E.rohr_hz || undefined, vorlauf: vl, spreizung: sp });
+    for (const [id, x] of Object.entries(e.strecken)) (id[0] === "v" ? ev : er)[id.slice(2)] = x;
+    for (const m of e.meldungen) {
+      if (/hat keine Leistung/.test(m.text) && [...v.schon].some((nm) => m.text.startsWith(nm))) continue; // schon genauer gemeldet
+      const i = m.strecke || m.knoten || "", o = { ...m }; if (o.strecke) o.strecke = o.strecke.slice(2); if (o.knoten) o.knoten = o.knoten.slice(2);
+      meldungen.push(...zuEl(i[0] === "r" ? R : V, [o]));
+    }
+    if (pv && e.pumpe) puffer.set(pv.el, e.pumpe.lh);
+    if (e.pumpe) pumpen.push({ ...e.pumpe, ab: pv ? "Pufferspeicher" : qv ? fuerAnzeige(qv.e) : "Anfang", kritisch: e.kritisch.name });
+    netze.push(e); if (e.kritisch && (!kritisch || e.kritisch.dp > kritisch.dp)) kritisch = e.kritisch;
+  }
+  if (!netze.length && !koerper.length && !meldungen.some((m) => m.stufe === "fehler")) meldungen.push(meldung("info", "Noch kein Heizungsnetz gezeichnet."));
+  return { netze: [[V.n, ev], [R.n, er]], ergebnis: ev, meldungen, koerper: pruef, abnehmer: netze.flatMap((x) => x.abnehmer), pumpen, vorlauf: vl, spreizung: sp, rohr: (W.rohre[E.rohr_hz || W.heizung.rohr] || {}).name };
+}
+
+export function berechne(p, { werte = WERTE_STANDARD, hf = null } = {}) {
+  const E = einstellung(p), a = abwasser(p, werte, E), t = trinkwasser(p, werte, E), f = fussboden(p, werte, E), h = heizung(p, werte, E, f, hf);
+  a.netze = [[a.n, a.ergebnis]];
+  // Doppelte Meldungen zum selben Element nur einmal
+  for (const x of [a, t, f, h]) { const da = new Set(); x.meldungen = x.meldungen.filter((m) => { const k = m.text + "|" + (m.el || ""); return !da.has(k) && da.add(k); }); }
+  return { abwasser: a, trinkwasser: t, heizung: h, fbh: f };
+}
+
+// Ergebnis in das (unveränderte) Projekt schreiben; nur: ["abwasser", …]
+export function eintragen(p, e, nur = ["abwasser", "trinkwasser", "heizung", "fbh"]) {
+  let zahlTeile = 0;
+  for (const g of nur) {
+    if (g === "fbh") { for (const r of e.fbh.raeume) { const el = p.elemente.find((x) => x.id === r.id); if (!el) continue; if (!r.lh) { delete el.heizflaeche.berechnet; continue; }
+      el.heizflaeche.berechnet = { abstand: r.abstand, kreise: r.kreise, rohr_m: Math.round(r.rohr_m), lmin_kreis: Math.round(r.lmin_kreis * 10) / 10, vorlauf: r.vorlauf, ruecklauf: Math.round(r.ruecklauf * 10) / 10, rest: Math.round(r.rest), text: `FBH ${kz(r.abstand / 10, 0)} cm, ${r.kreise} HK` }; zahlTeile++; } continue; }
+    for (const [n, erg] of e[g].netze) {
+      zahlTeile += Object.keys(erg).length; abschnitteSetzen(p, n, erg);
+      // Strangsymbol am anderen Ende (oft das unterste): gleiche Dimension wie die Leitung, die dort ankommt
+      const eigene = new Set(n.kanten.filter((k) => k.strang && erg[k.id]).map((k) => k.el)), kn = new Map(n.knoten.map((k) => [k.id, k]));
+      for (const k of n.kanten) if (k.strang && erg[k.id]) for (const id of [k.von, k.nach]) for (const a of kn.get(id).an) {
+        const el = p.elemente.find((x) => x.id === a.el);
+        if (el && el.typ === "strang" && el.strang === k.strang && !eigene.has(el.id)) { el.dnBerechnet = erg[k.id].dn; el.berechnet = erg[k.id]; }
+      }
+    }
+  }
+  return zahlTeile;
+}
+
+// Räume eines Heizlast-Projekts den gezeichneten Räumen zuordnen: gleiche Kennung, sonst Name und Geschoss, sonst eindeutiger Name.
+// liste = [{ id, name, geschoss, heizlast, temperatur }] → { zu: [{ raum, quelle }], offen: [Raum], uebrig: [Quelle] }
+export function raeumeZuordnen(p, liste) {
+  const nrm = (t) => String(t || "").toLowerCase().replace(/[^a-zäöüß0-9]/g, ""), raeume = p.elemente.filter((e) => e.typ === "raum"), frei = new Set(liste), zu = [];
+  const gn = (r) => { const g = geschoss(p, r.geschoss) || {}; return [nrm(g.name), nrm(g.kurz)]; };
+  const passt = [(r, q) => q.id === r.id, (r, q) => nrm(q.name) === nrm(r.name) && nrm(r.name) && gn(r).includes(nrm(q.geschoss)),
+    (r, q) => nrm(r.name) && nrm(q.name) === nrm(r.name) && raeume.filter((x) => nrm(x.name) === nrm(r.name)).length === 1 && liste.filter((x) => nrm(x.name) === nrm(r.name)).length === 1];
+  const offen = new Set(raeume);
+  for (const f of passt) for (const r of [...offen]) { const q = [...frei].find((x) => f(r, x)); if (q) { zu.push({ raum: r, quelle: q }); frei.delete(q); offen.delete(r); } }
+  return { zu, offen: [...offen], uebrig: [...frei] };
+}

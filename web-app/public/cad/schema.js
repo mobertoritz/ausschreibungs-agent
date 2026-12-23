@@ -15,6 +15,8 @@ const zeig = (v) => (v == null ? "" : String(v).replace(".", ","));
 const UNGEPRUEFT = "Dimensionen: noch nicht mit der Norm geprüft.";
 const K_WERTE = [[0.5, "Wohnen, Büro (0,5)"], [0.7, "Schule, Hotel, Krankenhaus (0,7)"], [1, "Öffentliche Anlagen (1,0)"]];
 
+const C = WERTE_STANDARD.regen.c, OBERFLAECHEN = [[C.dach, "Dach oder Asphalt"], [C.pflaster, "Pflaster"], [C.kiesdach, "Kiesdach"], [C.kies, "Kies, Pflaster mit Fugen"], [C.gruendach, "Gründach"], [C.rasen, "Rasen, dickes Gründach"]].map(([c, n]) => [c, `${n} (${String(c).replace(".", ",")})`]);
+
 const IC = {
   zurueck: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', vor: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
   zu: '<path d="M6 6l12 12M18 6 6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', ganz: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
@@ -44,7 +46,8 @@ export function oeffnen(cad) {
   // --- Ändern, Rückgängig, Speichern ---
   function ablegen(titel) {
     const s = schema && klon(schema);
-    cad.aendern(titel, (p) => { p.einstellungen = p.einstellungen || {}; if (s) p.einstellungen.schemaAbwasser = s; else delete p.einstellungen.schemaAbwasser; });
+    const fertig = cad.aendern(titel, (p) => { p.einstellungen = p.einstellungen || {}; if (s) p.einstellungen.schemaAbwasser = s; else delete p.einstellungen.schemaAbwasser; });
+    Promise.resolve(fertig).catch((e) => melden("Das Schema wurde nicht gespeichert: " + e.message));
   }
   function aendern(titel, fn) {
     const vorher = schema && klon(schema);
@@ -85,7 +88,7 @@ export function oeffnen(cad) {
   function ausPlan() {
     const r = S.schemaAusProjekt(cad.projekt);
     if (!r.schema) { melden("Im Grundriss sind keine verbundenen Abwasserleitungen."); return; }
-    const alt = schema; r.schema.k = alt ? alt.k : undefined; if (alt) { r.schema.titel = alt.titel; r.schema.rueckstauebene = alt.rueckstauebene; }
+    const alt = schema; r.schema.k = alt ? alt.k : undefined; if (alt && alt.regen_r) r.schema.regen_r = r.schema.regen_r || alt.regen_r; if (alt) { r.schema.titel = alt.titel; r.schema.rueckstauebene = alt.rueckstauebene; }
     aendernNeu("Schema aus Grundriss erzeugt", r.schema);
   }
   function aendernNeu(titel, s) { zurueck.push(schema && klon(schema)); vor.length = 0; schema = s; ablegen(titel); auswahl = null; rahmen(); }
@@ -116,6 +119,7 @@ export function oeffnen(cad) {
         <nav class="sc-palette" aria-label="Setzen">
           <button data-werkzeug="" title="Auswählen und ziehen (Esc)">${ic("zeiger")}<span>Auswahl</span></button>
           <button data-werkzeug="strang"><svg viewBox="-6 -9 12 10" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".7"><path d="M0 1V-5"/><path d="M0-5V-9" stroke-dasharray="1 .7"/></g></svg><span>Fallstrang</span></button>
+          <button data-werkzeug="regenstrang"><svg viewBox="-6 -9 12 10" aria-hidden="true"><g fill="none" stroke="#0b7fc7" stroke-width=".7"><path d="M0 1V-7M-4-9L-1-7H1L4-9"/></g></svg><span>Regenstrang</span></button>
           <button data-werkzeug="kanal"><svg viewBox="-6 -9 12 10" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".7"><circle cx="2" cy="-4" r="3"/><path d="M-6-4h5"/></g></svg><span>Kanal</span></button>
           <hr>${arten.map((k) => `<button data-werkzeug="${k.art}" title="${esc(k.name)}">${symbolSvg(k.art)}<span>${esc(k.name.replace(/ \d.*$/, ""))}</span></button>`).join("")}
           <label class="sc-haken sc-grund"><input type="checkbox" data-grund${amGrund ? " checked" : ""}> Direkt an die Grundleitung</label>
@@ -148,7 +152,7 @@ export function oeffnen(cad) {
   function banner() {
     const b = q(".sc-banner"), h = [];
     if (veraltet()) h.push(`<div class="sc-hinweis">Der Grundriss wurde geändert. <button data-tu="ausPlan">Schema neu erzeugen</button></div>`);
-    if (schema.teile.length && !schema.kanal) h.push(`<div class="sc-hinweis rot">Der Kanalanschluss fehlt. <button data-tu="kanalSetzen">Kanal setzen</button></div>`);
+    if (schema.teile.some((t) => !t.ende) && !schema.kanal) h.push(`<div class="sc-hinweis rot">Der Kanalanschluss fehlt. <button data-tu="kanalSetzen">Kanal setzen</button></div>`);
     b.innerHTML = h.join("");
   }
 
@@ -195,7 +199,7 @@ export function oeffnen(cad) {
         los.bewegt = true;
         // Gegenstände und Fallstränge lassen sich ziehen, alles andere verschiebt das Blatt
         const f = !werkzeug && los.id && S.finden(schema, los.id.split(":")[0]);
-        if (f && (los.id.endsWith(":f") || (!los.id.includes(":") && f.teil.typ === "gegenstand")) && !(f.teil.typ === "strang" && f.kette !== schema.teile)) zieh = f.teil;
+        if (f && (los.id.endsWith(":f") || (!los.id.includes(":") && f.teil.typ === "gegenstand")) && !(f.teil.typ === "strang" && !oben(f.teil))) zieh = f.teil;
       }
       if (zieh) vorschau(e, zieh); else { px = los.px + e.clientX - los.x; py = los.py + e.clientY - los.y; vonHand = true; lage(); }
     });
@@ -214,14 +218,17 @@ export function oeffnen(cad) {
   }
   function zielFuer(e, was, teil) {
     const [x, y] = blattPunkt(e);
-    const grund = teil ? schema.teile.includes(teil) && y < bild.y0 + bild.band * 0.999 && !imStrangBereich(x) : amGrund;
-    return { ...zielBei(schema, bild, x, y, was, { grund }), y };
+    const grund = teil ? oben(teil) && y < bild.y0 + bild.band * 0.999 && !imStrangBereich(x) : amGrund;
+    const regen = teil ? (teil.typ === "strang" ? S.regenStrang(teil) : S.istRegen(teil.art)) : werkzeug === "regenstrang" || S.istRegen(werkzeug);
+    return { ...zielBei(schema, bild, x, y, was, { grund, regen }), y };
   }
+  // liegt das Teil direkt an einer Grundleitung?
+  const oben = (t) => schema.teile.includes(t) || schema.teile.some((z) => z.ende === "regen" && z.teile.includes(t));
   const imStrangBereich = (x) => bild.stellen.some((s) => s.anschluss && Math.abs(s.x - x) < 8);
   // Zeigt, wo das Teil landen würde
   function vorschau(e, teil) {
     const v = q(".sc-vorschau"); if (!e) { v.hidden = true; return; }
-    const was = teil ? (teil.typ === "strang" ? "strang" : "gegenstand") : werkzeug === "strang" ? "strang" : werkzeug === "kanal" ? "kanal" : "gegenstand";
+    const was = teil ? (teil.typ === "strang" ? "strang" : "gegenstand") : /strang$/.test(werkzeug) ? "strang" : werkzeug === "kanal" ? "kanal" : "gegenstand";
     const [x] = blattPunkt(e); let h = "";
     const X = (mm) => px + mm * zoom, Y = (mm) => py + (bild.hoehe - mm) * zoom;
     const kasten = (x0, x1, yu, yo, art) => `<i class="${art}" style="left:${Math.min(X(x0), X(x1))}px;top:${Y(yo)}px;width:${Math.abs(X(x1) - X(x0))}px;height:${Y(yu) - Y(yo)}px"></i>`;
@@ -240,7 +247,7 @@ export function oeffnen(cad) {
   }
   function setzen(e) {
     if (werkzeug === "kanal") { const [x] = blattPunkt(e); return kanalSetzen(x > bild.breite / 2 ? "r" : "l"); }
-    if (werkzeug === "strang") { const z = zielFuer(e, "strang"); return void aendern("Fallstrang gesetzt", (s) => { auswahl = S.strangSetzen(s, z.ziel.i).id + ":f"; }); }
+    if (/strang$/.test(werkzeug)) { const medium = werkzeug === "regenstrang" ? { medium: "rw" } : {}; const z = zielFuer(e, "strang"); return void aendern("Fallstrang gesetzt", (s) => { auswahl = S.strangSetzen(s, z.ziel.i, medium).id + ":f"; }); }
     const z = zielFuer(e, "gegenstand"); if (z.fehler) return melden(z.fehler);
     const art = werkzeug;
     aendern("Gegenstand gesetzt", (s) => { auswahl = S.gegenstandSetzen(s, z.ziel, art).id; });
@@ -257,7 +264,7 @@ export function oeffnen(cad) {
     W.classList.toggle("setzt", !!werkzeug); vorschau(null);
     if (q(".sc-leer")) q(".sc-leer").hidden = !!schema.teile.length || !!werkzeug;
     q(".sc-meldung").classList.remove("an");
-    if (werkzeug) melden({ strang: "Klicke dorthin, wo der Fallstrang stehen soll.", kanal: "Klicke links oder rechts neben das Gebäude." }[werkzeug] || (amGrund ? "Klicke in das Geschoss. Der Gegenstand hängt direkt an der Grundleitung." : "Klicke in das Geschoss, links oder rechts vom Fallstrang."));
+    if (werkzeug) melden({ strang: "Klicke dorthin, wo der Fallstrang stehen soll.", regenstrang: "Klicke dorthin, wo der Regenfallstrang stehen soll.", kanal: "Klicke links oder rechts neben das Gebäude." }[werkzeug] || (amGrund ? "Klicke in das Geschoss. Der Gegenstand hängt direkt an der Grundleitung." : "Klicke in das Geschoss, links oder rechts vom Fallstrang."));
     if (bild) { malen(); lage(); seite(); }
   }
   function waehlen(id) { auswahl = id || null; malen(); lage(); seite(); }
@@ -270,7 +277,7 @@ export function oeffnen(cad) {
   const wahl = (name, wert, n, liste) => `<label>${n}<select name="${name}">${liste.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(wert ?? "") ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
   const dnFeld = (fest, r) => wahl("dnFest", fest || "", "Dimension", [["", r ? `Berechnet (DN ${r.dn_noetig})` : "Berechnet"], ...WERTE_STANDARD.abwasser.dn_auswahl.map((d) => [d, `DN ${d} festlegen`])]);
   const einbauFeld = (st) => `<fieldset><legend>Einbauteile</legend>${Object.entries(S.EINBAU).map(([k, n]) => `<label class="sc-haken"><input type="checkbox" name="einbau" value="${k}"${(st.einbau || []).includes(k) ? " checked" : ""}> ${n}</label>`).join("")}</fieldset>`;
-  const rechnung = (r) => (r && r.summeDu ? `${r.warnung ? `<p class="sc-rot">${esc(r.warnung)}</p>` : ""}<details><summary>Rechenweg</summary><ul>${r.rechenweg.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details><p class="sc-klein">${UNGEPRUEFT}</p>` : "");
+  const rechnung = (r) => (r && (r.summeDu || r.regen) ? `${r.warnung ? `<p class="sc-rot">${esc(r.warnung)}</p>` : ""}<details><summary>Rechenweg</summary><ul>${r.rechenweg.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details><p class="sc-klein">${UNGEPRUEFT}</p>` : "");
   const loeschen = (n) => `<button class="sc-weg" data-tu="loeschen">${n} löschen</button>`;
   const zeigen = (els) => (els && els.some((i) => cad.projekt.elemente.some((e) => e.id === i)) ? `<button data-tu="imPlan">Im Grundriss zeigen</button>` : "");
 
@@ -301,13 +308,13 @@ export function oeffnen(cad) {
     const f = auswahl && S.stueckVon(schema, auswahl.includes(":") ? auswahl : auswahl + ":a");
     if (f && f.teil.typ === "strang" && f.art === "f") {
       const t = f.teil, r = erg.teile[auswahl], voll = schema.geschosse.filter((g) => t.anschluesse.some((a) => a.geschoss === g.id && !S.hatStrang(a.teile)));
-      return `<h3>Fallstrang ${esc(t.name)}</h3>${feld("name", t.name, "Name")}${wahl("lueftung", t.lueftung, "Entlüftung", Object.entries(S.LUEFTUNG))}${dnFeld(t.dnFest, r)}
+      return `<h3>Fallstrang ${esc(t.name)}</h3>${feld("name", t.name, "Name")}${S.regenStrang(t) ? "" : wahl("lueftung", t.lueftung, "Entlüftung", Object.entries(S.LUEFTUNG))}${dnFeld(t.dnFest, r)}
         ${voll.length && schema.geschosse.length > 1 ? `<fieldset><legend>Geschoss übertragen</legend>${wahl("kopieVon", voll[voll.length - 1].id, "Vorlage", voll.map((g) => [g.id, g.name]))}<div class="sc-haken-liste">${schema.geschosse.map((g) => `<label class="sc-haken"><input type="checkbox" name="kopieNach" value="${g.id}"${g.id !== voll[voll.length - 1].id && g.z >= schema.rueckstauebene - 0.01 ? " checked" : ""}> ${esc(g.kurz || g.name)}</label>`).join("")}</div><button data-tu="kopieren">Auf diese Geschosse übertragen</button></fieldset>` : ""}
         ${rechnung(r)}${zeigen(t.els)}${loeschen("Fallstrang")}`;
     }
     if (f && !auswahl.includes(":") && f.teil.typ === "gegenstand") {
       const t = f.teil, r = erg.teile[t.id + ":a"];
-      return `<h3>${esc(S.nameVon(t))}</h3>${wahl("art", t.art, "Gegenstand", S.schemaArten().map((k) => [k.art, k.name]))}${feld("name", t.name || "", "Beschriftung", 'placeholder="nur Kürzel" maxlength="24"')}${zahlFeld("du", S.duVon(t), "Anschlusswert DU (l/s)")}${dnFeld(t.leitung.dnFest, r)}${zahlFeld("laenge", t.leitung.laenge, "Länge der Leitung (m)")}
+      return `<h3>${esc(S.nameVon(t))}</h3>${wahl("art", t.art, "Gegenstand", S.schemaArten().filter((k) => S.istRegen(k.art) === S.istRegen(t.art)).map((k) => [k.art, k.name]))}${feld("name", t.name || "", "Beschriftung", 'placeholder="nur Kürzel" maxlength="24"')}${S.istRegen(t.art) ? zahlFeld("flaeche", S.flaecheVon(t) || null, "Angeschlossene Fläche (m²)") + wahl("c", S.beiwertVon(t), "Oberfläche", OBERFLAECHEN) : zahlFeld("du", S.duVon(t), "Anschlusswert DU (l/s)")}${dnFeld(t.leitung.dnFest, r)}${zahlFeld("laenge", t.leitung.laenge, "Länge der Leitung (m)")}
         <div class="sc-knoepfe"><button data-tu="links">Nach links</button><button data-tu="rechts">Nach rechts</button></div>${einbauFeld(t.leitung)}${rechnung(r)}${zeigen([t.el])}${loeschen("Gegenstand")}`;
     }
     if (f && f.stueck) {
@@ -316,17 +323,20 @@ export function oeffnen(cad) {
     }
     return `${h.length ? `<h3>Hinweise</h3><ul class="sc-hinweise">${h.map((x, i) => `<li class="${x.stufe}"><button data-hinweis="${i}">${esc(x.text)}</button></li>`).join("")}</ul>` : schema.teile.length ? `<h3>Hinweise</h3><p class="sc-gut">Keine Auffälligkeiten gefunden.</p>` : ""}
       <h3>Blatt</h3>${feld("titel", schema.titel, "Überschrift")}${wahl("k", schema.k || 0.5, "Nutzung (Abflusskennzahl)", K_WERTE)}${zahlFeld("rueckstauebene", schema.rueckstauebene, "Rückstauebene (m, bezogen auf ±0)")}
+      ${S.gegenstaende(schema.teile).some((g) => S.istRegen(g.art)) || S.straenge(schema).some(S.regenStrang) ? `${wahl("misch", schema.misch ? "ja" : "", "Regenwasser", [["", "Getrennt, eigene Einleitung"], ["ja", "Mit in den Kanal (Mischwasser)"]])}${zahlFeld("regen_r", schema.regen_r, `Regenspende l/(s·ha), sonst ${WERTE_STANDARD.regen.r} angenommen`)}` : ""}
       <h3>Geschosse</h3><ul class="sc-geschosse">${[...schema.geschosse].reverse().map((g) => `<li><button data-geschosswahl="${g.id}">${esc(g.name)}<span>${zeig(g.z)} m</span></button></li>`).join("")}</ul><div class="sc-knoepfe"><button data-tu="gOben">Oben dazu</button><button data-tu="gUnten">Unten dazu</button></div>
       <button data-tu="neustart" class="sc-nurhandy">Neu erzeugen</button><p class="sc-klein">${UNGEPRUEFT}</p>`;
   }
   function eingabe(el) {
     const n = el.name; if (!n || n === "kopieNach" || n === "kopieVon") return;
-    const zahlen = ["g_z", "du", "laenge", "gefaelle", "rueckstauebene"], w = zahlen.includes(n) ? kommaZahl(el.value) : el.value.trim();
+    const zahlen = ["g_z", "du", "flaeche", "regen_r", "laenge", "gefaelle", "rueckstauebene"], w = zahlen.includes(n) ? kommaZahl(el.value) : el.value.trim();
     const pflicht = ["g_z", "du", "rueckstauebene"];
     if (zahlen.includes(n) && (Number.isNaN(w) || (w == null && pflicht.includes(n)) || (w < 0 && !["g_z", "rueckstauebene"].includes(n)))) { el.setAttribute("aria-invalid", "true"); return melden("Bitte eine Zahl eintragen, zum Beispiel 1,5."); }
     aendern("Schema geändert", (s) => {
       if (n === "titel") s.titel = w || "Strangschema Abwasser";
       else if (n === "k") s.k = Number(w);
+      else if (n === "misch") S.mischSetzen(s, !!w);
+      else if (n === "regen_r") s.regen_r = w || undefined;
       else if (n === "rueckstauebene") s.rueckstauebene = w;
       else if (n.startsWith("g_")) {
         const g = s.geschosse.find((x) => x.id === auswahl.slice(9));
@@ -340,7 +350,9 @@ export function oeffnen(cad) {
         const f = S.stueckVon(s, auswahl.includes(":") ? auswahl : auswahl + ":a"), t = f.teil;
         if (n === "name") { if (t.typ === "strang") { if (!w) throw new Error("Der Fallstrang braucht einen Namen."); if (S.straenge(s).some((x) => x !== t && x.name === w)) throw new Error("Diesen Namen hat schon ein anderer Fallstrang."); t.name = w; } else t.name = w || undefined; }
         else if (n === "lueftung") t.lueftung = w;
-        else if (n === "art") { t.art = w; t.werte = { du: S.duVon({ art: w }) }; }
+        else if (n === "art") { t.art = w; if (!S.istRegen(w)) t.werte = { du: S.duVon({ art: w }) }; }
+        else if (n === "flaeche") t.werte = { ...t.werte, flaeche: w || undefined };
+        else if (n === "c") t.werte = { ...t.werte, c: Number(w) };
         else if (n === "du") t.werte = { ...t.werte, du: w };
         else if (n === "dnFest") f.stueck.dnFest = Number(w) || undefined;
         else if (n === "einbau") f.stueck.einbau = [...W.querySelectorAll('.sc-seite [name="einbau"]:checked')].map((x) => x.value);
@@ -371,11 +383,12 @@ export function oeffnen(cad) {
   async function ausgeben(art) {
     const k = W.querySelector(`[data-tu="${art}"]`); k.disabled = true;
     try {
-      const [m, schrift] = await Promise.all([import("./schema-ausgabe.js"), art === "pdf" ? import("/cad-kern/pdf.js") : null]);
+      const m = await import("./schema-ausgabe.js");
       const b = schemaZeichnen(schema, erg, { untertitel: cad.projekt.name });
       const name = (cad.projekt.name || "Projekt").replace(/[^\wäöüÄÖÜß-]+/g, "_") + "_Schema_Abwasser." + art;
-      const datei = art === "dxf" ? new Blob([m.schemaDxf(b, cad.projekt.layer)], { type: "application/dxf" }) : new Blob([m.schemaPdf(b, cad.projekt.layer, cad.projekt, schrift)], { type: "application/pdf" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(datei); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      const inhalt = art === "dxf" ? m.schemaDxf(b, cad.projekt.layer) : m.schemaPdf(b, cad.projekt.layer, cad.projekt, schema.titel);
+      if (cad.datei) { await cad.datei(name, inhalt); return melden(name + " gespeichert."); }
+      const datei = new Blob([inhalt], { type: art === "dxf" ? "application/dxf" : "application/pdf" }), a = document.createElement("a"); a.href = URL.createObjectURL(datei); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       melden(name + " gespeichert.");
     } catch (e) { melden("Die Ausgabe hat nicht geklappt: " + e.message); } finally { k.disabled = false; }
   }
