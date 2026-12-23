@@ -111,7 +111,7 @@ Nachgerechnet in `test/cad-rechnen.test.mjs`:
 
 - Abwasser: drei Beispiele aus SBZ Monteur 9/2008, Abflussvermögen nach Geberit
 - Trinkwasser: Beispiele von KSB und SHK Profi, Druckverlust von Hand
-- Zirkulation: Gesamtmenge und Aufteilung am Abzweig nach dem Beispiel aus SBZ 15/2002. Rohrwahl, Pumpendruck und Drosselung haben noch keinen fremden Vergleichswert.
+- Zirkulation: Gesamtmenge und Aufteilung an vier Abzweigen nach dem Beispiel aus SBZ 15/2002 (Abweichung unter 1 %). Rohrwahl, Pumpendruck und Drosselung haben noch keinen fremden Vergleichswert.
 - Regenwasser: Abflussvermögen von Fall- und liegenden Leitungen nach Tabellen von Sita
 - Heizung: Druckverlusttabelle von Geberit, Beispiel aus SBZ Monteur
 - Fußbodenheizung: eigene Gegenrechnung mit einem zweiten Verfahren (Abweichung unter 0,5 %) sowie Tabellen von Uponor und TECE. Dort ist die gerechnete Wärmeabgabe meist kleiner, um bis zu 10 %.

@@ -155,16 +155,22 @@ test("Rechenwerte: eigene Datei überschreibt gezielt, Tippfehler fallen auf", (
 });
 
 // --- Zirkulation und Regenwasser ---------------------------------------------------
-import { zirkulationRechnen, teilen } from "../public/cad/rechnen/zirkulation.js";
+import { zirkulationRechnen } from "../public/cad/rechnen/zirkulation.js";
 import { regenFall } from "../public/cad/rechnen/hydraulik.js";
-test("Zirkulation: Mengen wie im Beispiel aus SBZ 15/2002 (1278 W → 551 l/h) und Aufteilung am Abzweig", () => {
+test("Zirkulation: Mengen wie im Beispiel aus SBZ 15/2002 (1278 W → 551 l/h), Rohrwahl von Hand", () => {
   // Kellerleitung 78 m · 11 W/m und Strang 60 m · 7 W/m = 1278 W
   const r = zirkulationRechnen({ warm: { wurzel: "s", knoten: [{ id: "s" }, { id: "x" }, { id: "e" }], strecken: [{ id: "k", a: "s", b: "x", laenge: 78, di: 26 }, { id: "v", a: "x", b: "e", laenge: 60, senkrecht: true, di: 20 }] },
     zirkulation: { wurzel: "zs", knoten: [{ id: "zs" }, { id: "ze" }], strecken: [{ id: "z", a: "zs", b: "ze", laenge: 100 }] }, verbindungen: [{ warm: "e", zirkulation: "ze" }] });
   nah(r.verlust, 1278, 0.01); nah(r.lh, 551, 0.5); nah(r.strecken.z.durchfluss, 551, 0.5);
   // 551 l/h = 0,153 l/s: 16 mm hat 0,76 m/s, 20 mm 0,49 m/s
   assert.equal(r.strecken.z.rohr, "26x3,0"); nah(r.strecken.z.geschwindigkeit, 0.487, 1);
-  const [a, d] = teilen(503, [183, 320]); nah(a, 183, 0.1); nah(a + d, 503, 0.01);
+});
+test("Zirkulation: Aufteilung an vier Abzweigen wie in SBZ 15/2002", () => {
+  // Wärmeverluste je Leitung in W aus dem Beispiel, als Länge bei 11 W/m eingegeben
+  const L = [["t1", "0", "a", 99], ["s1", "a", "e1", 103], ["t2", "a", "b", 88], ["t13", "b", "e2", 360], ["t3", "b", "c", 143], ["s5", "c", "e3", 103], ["t4", "c", "d", 88], ["t5a", "d", "e4", 191], ["s6", "d", "e5", 103]];
+  const namen = [...new Set(L.flatMap((x) => [x[1], x[2]]))].map((id) => ({ id })), n = (watt) => ({ wurzel: "0", knoten: namen, strecken: L.map(([id, a, b, w]) => ({ id, a, b, laenge: watt ? w / 11 : 5, di: 20 })) });
+  const r = zirkulationRechnen({ warm: n(true), zirkulation: n(false), verbindungen: ["e1", "e2", "e3", "e4", "e5"].map((k) => ({ warm: k, zirkulation: k })) });
+  for (const [id, lh] of [["t1", 551], ["t2", 503], ["s1", 48], ["t3", 320], ["t13", 183], ["t4", 252], ["t5a", 164], ["s6", 88]]) nah(r.strecken[id].durchfluss, lh, 1);
 });
 test("Zirkulation: zwei Stränge teilen sich nach Wärmeverlust, der kürzere wird gedrosselt", () => {
   const r = zirkulationRechnen({ warm: { wurzel: "s", knoten: ["s", "x", "a", "b"].map((id) => ({ id })), strecken: [{ id: "k", a: "s", b: "x", laenge: 10, di: 20 }, { id: "wa", a: "x", b: "a", laenge: 10, di: 16 }, { id: "wb", a: "x", b: "b", laenge: 30, di: 16 }] },
