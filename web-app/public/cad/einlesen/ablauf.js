@@ -11,7 +11,7 @@ import { scanLesen } from "./scan.js";
 import { inMeter, massstabFinden, flaechenProbe, planGrenzen } from "./plan.js";
 import { gebaeudeErkennen, raeumeErgaenzen, wandUmriss, de } from "./erkennen.js";
 import { massstabMitKi, kiInGebaeude } from "./ki.js";
-import { abstand, grenzen, runden } from "./geometrie.js";
+import { abstand, grenzen, punktInPoly, runden } from "./geometrie.js";
 
 export const DATEIARTEN = ".dwg,.dxf,.pdf,.png,.jpg,.jpeg";
 export function dateiArt(bytes, name = "") {
@@ -119,13 +119,15 @@ export function fuerZeichenflaeche(stand, { name = "Erdgeschoss", kurz = "EG", z
     oeffnungen: g.oeffnungen.filter((o) => g.waende.some((w) => w.id === o.wand)).map(({ art, ...o }) => ({ ...o, art: art === "fenster" ? "fenster" : "tuer", ...(art === "durchgang" ? { durchgang: true } : {}) })),
     raeume: g.raeume.map((r) => ({ id: r.id, name: r.name, nutzung: r.nutzung, umriss: r.polygon.map(v), flaeche: r.flaeche, flaeche_plan: r.flaeche_plan ?? null, hoehe: r.hoehe || raumhoehe, beheizt: r.beheizt, unsicher: r.unsicher || null })) };
 }
+// Raumstempel (Name, m², lichte Höhe) im Raum: die schreibt FreeCAD am erkannten Raum selbst, sonst stünde alles doppelt da
+const stempel = (t, raeume) => { const r = raeume.find((x) => punktInPoly(t.x, t.y, x.polygon)); return !!r && (t.text.trim() === r.name || /^\D{0,12}\d+[.,]?\d*\s*(m²|m2|qm)$|^(LH|RH|LRH)\b/i.test(t.text.trim())); };
 // Plan als Hintergrund: { layer, linien:[[x1,y1,x2,y2,layerNr]], texte }
-export function hintergrund(m0, versatz = null) {
+export function hintergrund(m0, versatz = null, raeume = []) {
   const m = versatz ? inMeter(m0, 1, [-versatz.dx, -versatz.dy]) : m0;
   const layer = [], nr = new Map(), n = (l) => { const k = l || "Plan"; if (!nr.has(k)) { nr.set(k, layer.length); layer.push(k); } return nr.get(k); };
   const linien = m.linien.map((l) => [runden(l.a[0]), runden(l.a[1]), runden(l.b[0]), runden(l.b[1]), n(l.layer)]);
   for (const b of m.boegen) { const t = Math.max(3, Math.ceil(Math.abs(b.w2 - b.w1) / 0.2)), p = (i) => { const w = b.w1 + ((b.w2 - b.w1) * i) / t; return [runden(b.m[0] + b.r * Math.cos(w)), runden(b.m[1] + b.r * Math.sin(w))]; }; for (let i = 0; i < t; i++) linien.push([...p(i), ...p(i + 1), n(b.layer)]); }
-  return { layer, linien, texte: m.texte.map((t) => ({ x: runden(t.x), y: runden(t.y), h: runden(t.h), text: t.text, winkel: t.winkel || 0 })) };
+  return { layer, linien, texte: m0.texte.filter((t) => !stempel(t, raeume)).map((t) => ({ ...t, x: t.x + (versatz?.dx || 0), y: t.y + (versatz?.dy || 0) })).map((t) => ({ x: runden(t.x), y: runden(t.y), h: runden(t.h), text: t.text, winkel: t.winkel || 0 })) };
 }
 // Auflösung, mit der eine gescannte PDF-Seite (Größe in Punkt) in ein Bild umgerechnet wird
 // Möglichst die echte Auflösung des Scans: Umrechnen macht Striche unscharf

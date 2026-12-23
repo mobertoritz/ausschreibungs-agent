@@ -482,7 +482,7 @@ function tuerbogen(plan, g, v1, v2, u1, u2) {
 // ---------------------------------------------------------------------
 //  3. Räume: Fläche zwischen den Wänden füllen, Ränder auf die Wandflächen legen
 // ---------------------------------------------------------------------
-export const FREI = "Wand grenzt an keinen Raum";
+const FREI = "Wand grenzt an keinen Raum";
 export const wandRichtung = (w) => { const l = abstand(w.a, w.b) || 1; return [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l]; };
 export function wandUmriss(w) {
   const [c, s] = wandRichtung(w), h = w.dicke / 2;

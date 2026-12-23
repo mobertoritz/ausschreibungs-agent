@@ -123,7 +123,11 @@ Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenste
 | `ifc.js`, `../dwg.js` | als IFC, DWG oder DXF speichern |
 
 - Was unsicher ist, trägt `unsicher: "Grund"` und steht im Fenster unter „Bitte prüfen“.
+- Mehrere Zeichnungen auf einem Blatt: „Ausschnitt“ nimmt nur den aufgezogenen Rahmen (`ausschnitt` in `plan.js`), „Ganzes Blatt“ geht zurück. Quer liegende Scans dreht „Bild um 90° drehen“.
+- Scans werden mit mehreren Strichbreiten gelesen, `guete` wählt das beste Ergebnis. Gelesen wird möglichst in der Auflösung des Scans (`scanDpi`).
+- Verweist eine DWG auf eine andere Datei, die fehlt, steht deren Name in `plan.fehlt` und im Fenster.
+- Raumname, Fläche und Höhe kommen nicht in den Hintergrund, FreeCAD schreibt sie am erkannten Raum.
 - Ein weiteres Geschoss wird von selbst über das vorhandene geschoben (`ausrichtung`).
 - `node cad-bausteine.mjs [ordner]` legt acad-ts (MIT) und pdf.js (Apache-2.0) samt Lizenzen ab. Das Fenster lädt sie von `/cad-bausteine/`.
 - `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/cad-haus.mjs`.
-- Grenzen: Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.
+- Grenzen: Alte, möblierte Scans werden nur teilweise erkannt. Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.

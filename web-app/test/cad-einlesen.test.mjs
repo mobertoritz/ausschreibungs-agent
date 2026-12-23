@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { haus, zeichnen, dwg, pdf, bild } from "./hilfe/cad-haus.mjs";
 import { planOeffnen, planAusBild, erkennen, pruefliste, fuerZeichenflaeche, hintergrund, dateiArt, ausrichtung, skalieren } from "../public/cad/einlesen/ablauf.js";
 import { planZuDwg, dxfZuDwg, dwgLesen } from "../public/cad/dwg.js";
+import { ausschnitt } from "../public/cad/einlesen/plan.js";
 import { raeumeErgaenzen } from "../public/cad/einlesen/erkennen.js";
 import { erfassungAusGebaeude, lageAusName } from "../public/cad/einlesen/heizlast.js";
 import { gebaeudeIfc } from "../public/cad/einlesen/ifc.js";
@@ -146,4 +147,41 @@ test("Zweites Geschoss: liegt nach dem Ausrichten genau über dem ersten", async
 test("Maßstab nachträglich ändern: Korrekturen bleiben, Flächen passen", async () => {
   const s = erkennen(await planOeffnen(await dwg(zeichnen(haus("EG"))), "a.dwg")), g = skalieren(s.gebaeude, 2);
   assert.equal(g.waende.length, s.gebaeude.waende.length); nahe(g.waende[0].dicke, s.gebaeude.waende[0].dicke * 2, 0.001, "Dicke"); nahe(g.raeume[0].flaeche, s.gebaeude.raeume[0].flaeche * 4, 0.05, "Fläche");
+});
+// Zwei Grundrisse nebeneinander auf einem Blatt
+const zweiAufEinemBlatt = () => {
+  const a = zeichnen(haus("EG")), b = zeichnen(haus("OG")), r = (p) => [p[0] + 25, p[1]];
+  return { ...a, linien: [...a.linien, ...b.linien.map((l) => ({ ...l, a: r(l.a), b: r(l.b) }))], boegen: [...a.boegen, ...b.boegen.map((q) => ({ ...q, m: r(q.m) }))], texte: [...a.texte, ...b.texte.map((t) => ({ ...t, x: t.x + 25 }))] };
+};
+test("Zwei Geschosse auf einem Blatt: Hinweis, und der Ausschnitt liest nur eins", async () => {
+  const plan = await planOeffnen(await dwg(zweiAufEinemBlatt()), "blatt.dwg");
+  assert.match(pruefliste(erkennen(plan)).map((x) => x.text).join(" "), /2 getrennte Zeichnungen/);
+  for (const [k, g] of [[{ x1: -4000, y1: -4000, x2: 17000, y2: 20000 }, "EG"], [{ x1: 21000, y1: -4000, x2: 45000, y2: 20000 }, "OG"]]) {
+    const s = erkennen(ausschnitt(plan, k));
+    vergleiche(s.gebaeude, haus(g));
+    assert.ok(!pruefliste(s).some((x) => /getrennte/.test(x.text)));
+  }
+});
+test("Ausschnitt aus einem Scan: gleiche Räume wie auf dem ganzen Blatt", () => {
+  const p = planAusBild(bild(zeichnen(haus("EG")))), r = p.raster, t = ausschnitt(p, { x1: 20, y1: 20, x2: r.b - 20, y2: r.h - 20 });
+  assert.equal(t.raster.b, r.b - 40); assert.equal(t.raster.grau.length, t.raster.b * t.raster.h);
+  vergleiche(erkennen(t, { faktor: 1 / 79 }).gebaeude, haus("EG"), { namen: false });
+});
+test("Schlechter Scan: dickere Striche und mehr Rauschen", () => {
+  for (const [pxJeMeter, dick, rauschen] of [[59, 3, 30], [118, 6, 30]]) {
+    const g = erkennen(planAusBild(bild(zeichnen(haus("EG")), { pxJeMeter, dick, rauschen })), { faktor: 1 / pxJeMeter }).gebaeude;
+    assert.equal(g.raeume.length, 6, `${pxJeMeter} Pixel je Meter`);
+  }
+});
+test("Fehlende externe Referenz in der DWG wird genannt", async () => {
+  const A = await import("@node-projects/acad-ts"), doc = new A.CadDocument(); doc.header.version = A.ACadVersion.AC1024;
+  const l = new A.Line(); l.startPoint = new A.XYZ(0, 0, 0); l.endPoint = new A.XYZ(5000, 0, 0); doc.modelSpace.entities.add(l);
+  const b = new A.BlockRecord("ARCH"); doc.blockRecords.add(b); b.blockEntity.xRefPath = "..\\Architekt\\grundriss.dwg";
+  doc.modelSpace.entities.add(new A.Insert(b));
+  assert.deepEqual((await planOeffnen(new Uint8Array(A.DwgWriter.writeToBuffer(doc)), "tga.dwg")).fehlt, ["grundriss.dwg"]);
+});
+test("Hintergrund: Raumstempel stehen nicht doppelt im Plan", async () => {
+  const s = erkennen(await planOeffnen(await dwg(zeichnen(haus("EG"))), "eg.dwg")), alle = hintergrund(s.m).texte.map((t) => t.text), ohne = hintergrund(s.m, { dx: 1, dy: 0 }, s.gebaeude.raeume).texte;
+  assert.ok(alle.includes("Küche")); assert.ok(!ohne.some((t) => t.text === "Küche" || /m²/.test(t.text)));
+  assert.ok(ohne.length > 5 && ohne.length < alle.length);
 });

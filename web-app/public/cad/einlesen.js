@@ -5,7 +5,7 @@
 //  Von cad benutzt: seite(html, binden), projekt, geschossUebernehmen, hintergrundSetzen, datei, meldung.
 // =====================================================================
 import { planOeffnen, planAusBild, erkennen, pruefliste, fuerZeichenflaeche, hintergrund, ausrichtung, skalieren, scanDpi, DATEIARTEN } from "./einlesen/ablauf.js";
-import { FREI, raeumeErgaenzen, wandRichtung, wandUmriss, innenpunkt, nutzungAusName, beheiztAusName, STANDARD, de } from "./einlesen/erkennen.js";
+import { raeumeErgaenzen, wandRichtung, wandUmriss, innenpunkt, nutzungAusName, beheiztAusName, STANDARD, de } from "./einlesen/erkennen.js";
 import { MASSSTAEBE, ausschnitt } from "./einlesen/plan.js";
 import { bildGroesse, kiInPlan } from "./einlesen/ki.js";
 import { erfassungAusGebaeude } from "./einlesen/heizlast.js";
@@ -139,7 +139,9 @@ export function oeffnen(cad) {
   function zurueck(vor = false) { const von = vor ? S.vor : S.rueck, nach = vor ? S.rueck : S.vor; if (!von.length) return; nach.push(klon(S.geb)); S.geb = von.pop(); if (S.sel && !finde(S.sel)) S.sel = null; S.fertig = null; leiste(); rand(); malen(); }
   const finde = (s) => s && S.geb && (S.geb[{ wand: "waende", oeffnung: "oeffnungen", raum: "raeume" }[s.art]] || []).find((x) => x.id === s.id);
   const offen = () => pruefliste({ massstab: S.stand.massstab, gebaeude: S.geb }).filter((x) => !S.ok.has(schluessel(x)));
-  const allein = (x) => { const w = x.art === "wand" && x.text === FREI && finde(x); return !!w && abstand(w.a, w.b) < 1.6; }; // lange Stücke können Außenwände eines noch offenen Raums sein
+  // Gleiche Hinweise ab vier Stück in einer Zeile sammeln, die Reihenfolge bleibt
+  const kern = (x) => (x.art === "raum" ? x.text.slice(x.text.indexOf(": ") + 2) : x.text);
+  const gruppieren = (l) => { const m = new Map(); l.forEach((x, i) => { const k = `${x.art}|${kern(x)}`; m.set(k, [...(m.get(k) || []), i]); }); return [...m.values()].flatMap((k) => (k.length > 3 ? [k] : k.map((i) => [i]))); };
   const schluessel = (x) => [x.art, x.id || "", x.text].join("|");
 
   function rand() {
@@ -159,7 +161,7 @@ export function oeffnen(cad) {
       ${g ? `<section><h3>Erkannt</h3><p>${[[g.raeume.length, "Raum", "Räume"], [g.waende.length, "Wand", "Wände"], [n("fenster"), "Fenster", "Fenster"], [n("tuer"), "Tür", "Türen"]].map(([z, a, b]) => `${z} ${z === 1 ? a : b}`).join(", ")}</p></section>` : ""}
       ${auswahl()}
       ${kiTeil(scan)}
-      ${g ? `<section><h3>${l.length ? `Bitte prüfen (${l.length})` : "Geprüft"}</h3>${l.length ? `<ul>${l.some(allein) && l.filter(allein).length > 3 ? `<li><button data-ersteswand>${l.filter(allein).length} kurze Wandstücke ohne Raum, meist Treppe oder Möbel</button><button class="ok" data-stuecke title="Alle auf einmal löschen, lässt sich rückgängig machen">Löschen</button></li>` : ""}${l.map((x, i) => l.filter(allein).length > 3 && allein(x) ? "" : `<li><button data-zeig="${i}">${h(x.text)}</button>${x.stufe === "fehler" ? "" : `<button class="ok" data-ok="${i}" title="Stimmt so, Hinweis ausblenden">Passt</button>`}</li>`).join("")}</ul>` : `<div class="stand gut">Keine offenen Stellen.</div>`}</section>` : ""}
+      ${g ? `<section><h3>${l.length ? `Bitte prüfen (${l.length})` : "Geprüft"}</h3>${l.length ? `<ul>${gruppieren(l).map((k) => { const i = k[0], x = l[i], viele = k.length > 1; return `<li><button data-zeig="${k.join()}"${viele ? ' title="Jeder Klick zeigt die nächste Stelle"' : ""}>${viele ? `${k.length} × ${h(kern(x))}` : h(x.text)}</button>${x.stufe === "fehler" ? "" : `<button class="ok" data-ok="${k.join()}" title="${viele ? "Stimmen alle so, Hinweise" : "Stimmt so, Hinweis"} ausblenden">${viele ? "Alle passen" : "Passt"}</button>`}</li>`; }).join("")}</ul>` : `<div class="stand gut">Keine offenen Stellen.</div>`}</section>` : ""}
       ${S.plan.layer.length > 1 ? `<details ${S.layerOffen ? "open" : ""} data-ebenen><summary>Ebenen mit Wänden wählen</summary><p class="leise">Nur nötig, wenn zu viel oder zu wenig als Wand erkannt wurde.</p><div class="ebenen">${S.plan.layer.map((x, i) => `<label class="haken"><input type="checkbox" data-ebene="${i}"${S.layer && S.layer.includes(x.name) ? " checked" : ""}>${h(x.name || "ohne Ebene")} <span class="leise">${x.anzahl}</span></label>`).join("")}</div>${S.hand ? `<p class="leise">Beim Umstellen gehen deine Korrekturen verloren.</p>` : ""}</details>` : ""}
       ${inhalt ? `<section><h3>Geschoss</h3><div style="display:grid;gap:8px">${zielwahl()}<div class="paar"><label>Name<input data-g="name" value="${h(S.geschoss.name)}"></label><label>Kürzel<input data-g="kurz" value="${h(S.geschoss.kurz)}" maxlength="6"></label></div>
         <div class="paar"><label>Fußboden bei (m)<input data-g="z" inputmode="decimal" value="${de(S.geschoss.z)}"></label><label>Raumhöhe (m)<input data-g="hoehe" inputmode="decimal" placeholder="${de(planHoehe())}" value="${S.geschoss.hoehe ? de(S.geschoss.hoehe) : ""}"></label></div></div></section>
@@ -193,10 +195,8 @@ export function oeffnen(cad) {
     auf("[data-neu]", "onclick", () => start()); auf("[data-seite]", "onchange", (x) => lesen(S.datei, Number(x.value)));
     auf("[data-nenner]", "onchange", (x) => massstab(x.value ? Number(x.value) * S.plan.papier : null)); auf("[data-einheit]", "onchange", (x) => massstab(x.value ? Number(x.value) : null));
     auf("[data-mass]", "onsubmit", (x, e) => { e.preventDefault(); const m = zahl(x.m.value), d = abstand(...S.punkte); if (!(m > 0.05 && m < 500) || !(d > 0)) { x.m.setCustomValidity("Bitte eine Länge in Metern eintragen, zum Beispiel 11,24"); x.m.reportValidity(); x.m.oninput = () => x.m.setCustomValidity(""); return; } S.werkzeug = "waehlen"; massstab(m / d); });
-    auf("[data-zeig]", "onclick", (x) => { const e = l[x.dataset.zeig]; if (e.art === "massstab") return werkzeug("messen"); S.sel = e.id ? { art: e.art, id: e.id } : null; S.werkzeug = "waehlen"; if (e.x != null) hinzoomen(e); leiste(); rand(); malen(); });
-    auf("[data-ersteswand]", "onclick", () => { const e = l.find(allein); S.sel = { art: "wand", id: e.id }; S.werkzeug = "waehlen"; hinzoomen(e); leiste(); rand(); malen(); });
-    auf("[data-stuecke]", "onclick", () => { const weg = new Set(l.filter(allein).map((x) => x.id)); S.sel = null; aendern((g) => { g.waende = g.waende.filter((w) => !weg.has(w.id)); g.oeffnungen = g.oeffnungen.filter((o) => !weg.has(o.wand)); }); });
-    auf("[data-ok]", "onclick", (x) => { S.ok.add(schluessel(l[x.dataset.ok])); rand(); malen(); });
+    auf("[data-zeig]", "onclick", (x) => { const k = x.dataset.zeig.split(","), n = k.findIndex((i) => S.sel && l[i].id === S.sel.id), e = l[k[(n + 1) % k.length]]; if (e.art === "massstab") return werkzeug("messen"); S.sel = e.id ? { art: e.art, id: e.id } : null; S.werkzeug = "waehlen"; if (e.x != null) hinzoomen(e); leiste(); rand(); malen(); });
+    auf("[data-ok]", "onclick", (x) => { for (const i of x.dataset.ok.split(",")) S.ok.add(schluessel(l[i])); rand(); malen(); });
     auf("[data-ebenen]", "ontoggle", (x) => { S.layerOffen = x.open; }); auf("[data-mehr]", "ontoggle", (x) => { S.mehrOffen = x.open; });
     auf("[data-ebene]", "onchange", () => { const n = [...r.querySelectorAll("[data-ebene]:checked")].map((x) => S.plan.layer[x.dataset.ebene].name); S.layer = n.length ? n : null; neuErkennen(); leiste(); rand(); malen(); });
     auf("[data-drehen]", "onclick", () => { if (S.hand && !S.drehFrage) { S.drehFrage = true; cad.meldung("Deine Korrekturen gehen beim Drehen verloren. Zum Drehen noch einmal klicken."); return; } S.drehFrage = false; drehen(); }); auf("[data-ganz]", "onclick", () => schneiden(null));
@@ -396,7 +396,7 @@ export function oeffnen(cad) {
       const { g, versatz, nah } = ergebnis(), ziel = S.geschoss.ziel, id = await cad.geschossUebernehmen(g, ziel ? { geschoss: ziel } : {});
       const r = S.m.raster; if (id) S.geschoss.ziel = id; // schlägt der Hintergrund fehl, ersetzt ein zweiter Versuch dasselbe Geschoss
       if (r) await cad.hintergrundSetzen({ art: "bild", name: S.name, geschoss: id || ziel, p: [runden(r.x0 + versatz.dx), runden(r.y0 + versatz.dy)], breite: runden(r.b * r.je), hoehe: runden(r.h * r.je) }, await new Promise((ok) => S.scanBild.toBlob(ok, "image/png")));
-      else await cad.hintergrundSetzen({ art: "vektor", name: S.name, geschoss: id || ziel, p: [0, 0], breite: 0, hoehe: 0 }, hintergrund(S.m, versatz));
+      else await cad.hintergrundSetzen({ art: "vektor", name: S.name, geschoss: id || ziel, p: [0, 0], breite: 0, hoehe: 0 }, hintergrund(S.m, versatz, S.geb.raeume));
       S.fertig = `${g.name} ist im Plan, mit ${g.raeume.length} Räumen.${nah ? (versatz.sicher ? ` Es liegt passend über „${nah.name}“.` : ` Bitte die Lage zu „${nah.name}“ prüfen, die Wände passen nicht eindeutig übereinander.`) : ""}`;
       cad.meldung(`${g.name} übernommen`);
     } catch (e) { console.warn(e); S.fertig = null; S.rot = "Übernehmen hat nicht geklappt: " + e.message; }
