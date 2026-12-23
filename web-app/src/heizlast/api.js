@@ -245,6 +245,12 @@ export async function heizlastApi(env, pfad, m, body) {
     const ki = await planAuslesen(env, dateien, { baujahr: g.baujahr, hinweis: body.hinweis || "" }, bilder);
     return uebernehmen(env, p, ki.daten, { modell: ki.modell, verbrauch: ki.verbrauch, dateien: dateien.map((d) => d.name) });
   }
+  if (aktion === "cad" && m === "POST") { // Räume und Wände aus dem CAD (public/cad/einlesen/heizlast.js)
+    const e = body.erfassung;
+    if (!e || !Array.isArray(e.geschosse) || !e.geschosse.some((g) => g && Array.isArray(g.raeume) && g.raeume.length)) throw new Error("Im CAD gibt es noch keine Räume zum Übernehmen.");
+    if (e.geschosse.some((g) => !g || !g.name || !Array.isArray(g.raeume) || g.raeume.some((x) => !x || !x.name || !(x.flaeche_plan > 0)))) throw new Error("Die Daten aus dem CAD sind unvollständig. Bitte jedem Geschoss und Raum einen Namen geben.");
+    return uebernehmen(env, await projektLaden(env, id), e, { modell: "Aus dem CAD übernommen (ohne KI)", dateien: [] });
+  }
   if (aktion === "beispiel" && m === "POST") {
     const p = await projektLaden(env, id);
     const alt = p.daten.gebaeude || {};

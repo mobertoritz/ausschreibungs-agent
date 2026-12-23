@@ -267,6 +267,7 @@ function endenAnschliessen(waende) {
       if (sinus < 0.3) continue;
       if (Math.abs(s.u - w[ende]) > frei / sinus) continue;
       if (s.ux < x.u1 - dw / 2 / sinus - 0.1 || s.ux > x.u2 + dw / 2 / sinus + 0.1) continue;
+      if ((x.u2 - x.u1 < 0.8 || (x.q < 0.95 && x.u2 - x.u1 < 2)) && (ende === "u2" ? s.u < w.u2 - 0.02 : s.u > w.u1 + 0.02)) continue; // ein kurzes, schwach belegtes Stück kürzt keine Wand
       if (!best || Math.abs(s.u - w[ende]) < Math.abs(best - w[ende])) best = s.u;
     }
     if (best != null && (ende === "u1" ? best < w.u2 - 0.05 : best > w.u1 + 0.05)) w[ende] = best;
