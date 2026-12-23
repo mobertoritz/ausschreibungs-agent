@@ -86,6 +86,7 @@ export const WERTE_STANDARD = {
     dp_max: 200,                // mbar je Heizkreis
     anbindung: 5,               // m einfacher Weg, wenn nicht gezeichnet
     rohr: "fbh16",
+    kh_tabelle: {},             // eigene K_H-Werte, z. B. { "150": [K_H bei Belag 0, 0.05, 0.10, 0.15] }; leer = gerechnet
   },
   // Rohre: k in mm, reihe: [DN, Bezeichnung, Innendurchmesser mm]
   rohre: {
@@ -152,10 +153,11 @@ export function werteFehler(eigene) {
       if (pfad === "" && k === "_geprueft") { if (!Array.isArray(v)) f.push("_geprueft muss eine Liste sein."); continue; }
       if (k.startsWith("_")) continue;
       const p = pfad ? pfad + "." + k : k, s = soll && soll[k];
+      if (p === "fbh.kh_tabelle") { if (!istObjekt(v) || Object.values(v).some((z) => !Array.isArray(z) || z.length !== 4 || !z.every((y) => y > 0))) f.push("„fbh.kh_tabelle“ braucht je Abstand vier Zahlen größer 0."); continue; }
       const frei = ["gegenstaende", "rohre"].includes(pfad); // hier dürfen neue Einträge dazukommen
       if (s === undefined) {
         if (frei && istObjekt(v)) continue;
-        if (/^\d+$/.test(k) || (istObjekt(soll) && Object.values(soll).every((x) => typeof x === typeof v && Array.isArray(x) === Array.isArray(v)))) continue;
+        if (/^\d+$/.test(k) || (pfad && istObjekt(soll) && Object.values(soll).every((x) => typeof x === typeof v && Array.isArray(x) === Array.isArray(v)))) continue;
         f.push(`„${p}“ ist unbekannt.`); continue;
       }
       if (istObjekt(s)) { if (istObjekt(v)) pruefe(s, v, p); else f.push(`„${p}“ hat die falsche Form.`); }
