@@ -6,7 +6,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6.QtWidgets import QInputDialog, QFileDialog, QMessageBox, QLineEdit
 
-from . import ansicht, bruecke, dialoge, kern, start, tabelle, tafel, verbindung, werkzeuge
+from . import ansicht, bruecke, dialoge, hilfen, kern, start, tabelle, tafel, verbindung, werkzeuge
 
 _liste = {}
 
@@ -138,6 +138,29 @@ def _material(s):
     bruecke._meldung("Gespeichert: " + ziel)
 
 
+@befehl("Raumbuch", "Raumbuch", "Alle Räume mit Fläche, Temperatur, Heizlast und Ausstattung als Excel-Datei", "raumbuch")
+def _raumbuch(s):
+    b = kern.ruf("hilfen", "raumbuch", s.projekt)
+    if not b:
+        raise ValueError("Es gibt noch keine Räume. Erst einen Grundriss einlesen oder in der Zeichentafel mit „Raum“ Räume anlegen.")
+    ziel = _speicherort(s, " Raumbuch.xlsx", "Excel")
+    if ziel:
+        _schreiben(ziel, tabelle.xlsx([(n, z) for n, z in b]))
+        bruecke._meldung("Gespeichert: " + ziel)
+
+
+@befehl("IFC", "IFC für Revit und Co.", "Ganzes Haus in 3D mit Wänden, Räumen, Leitungen, Gegenständen und Durchbrüchen als IFC4", "ifc")
+def _ifc(s):
+    if not any(e["typ"] in ("wand", "raum", "leitung", "strang", "gegenstand") for e in s.projekt["elemente"]):
+        raise ValueError("Das Projekt ist noch leer. Erst einen Grundriss einlesen oder etwas zeichnen.")
+    ziel = _speicherort(s, ".ifc", "IFC")
+    if ziel:
+        r = kern.ruf("ifc", "projektIfc", s.projekt, {"firma": (s.projekt.get("plankopf") or {}).get("firma") or ("" if verbindung.BUERO else "BIM und CAD")})
+        _schreiben(ziel, r["text"].encode("utf-8"))
+        z = r["zahl"]
+        bruecke._meldung(f"Gespeichert mit {z['rohre']} Rohrstücken, {z['gegenstaende']} Gegenständen und {z['durchbrueche']} Durchbrüchen: {ziel}")
+
+
 @befehl("Uebertragen", "Geschoss übertragen", "Planung dieses Geschosses in andere Geschosse übernehmen", "uebertragen")
 def _uebertragen(s):
     if len(s.projekt["geschosse"]) < 2:
@@ -195,6 +218,17 @@ def _spiegeln(s):
 @befehl("Griffe", "Punkte ziehen", "Punkte des gewählten Elements mit der Maus ziehen (auch per Doppelklick)", "griffe")
 def _griffe(s):
     werkzeuge.starten("griffe", {"id": _ids(s)[0]})
+
+
+befehl("Teilen", "Leitung teilen", "Leitung an einer Stelle teilen, damit beide Teile eigene Nennweite, Höhe oder Material haben können", "teilen", fn=lambda s: werkzeuge.starten("teilen"))
+befehl("Umgehen", "Leitung kreuzen", "Leitung auf einem Stück höher oder tiefer legen, um eine andere zu kreuzen", "umgehen", fn=lambda s: werkzeuge.starten("umgehen"))
+
+
+@befehl("Gleiche", "Gleiche auswählen", "Alles auswählen, was der Auswahl gleicht: gleiches Medium, gleiche Nennweite, gleiche Art", "gleiche")
+def _gleiche(s):
+    n = hilfen.gleiche(s, _ids(s))
+    if n is not None:
+        bruecke._meldung(f"{n} ausgewählt.")
 
 
 @befehl("MassWand", "Maß zur Wand", "Abstände der gewählten Gegenstände und Stränge zu den nächsten Wänden bemaßen", "masswand")

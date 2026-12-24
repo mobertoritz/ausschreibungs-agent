@@ -163,3 +163,15 @@ test("Plan in 1:100: Rohrstil, Legende und Vorschau passen, die Zeichnung bleibt
   assert.ok(!/undefined|NaN|layer"/.test(seiteSvg(b)));
   assert.equal(JSON.stringify(p), vorher);
 });
+
+test("Rohrart gilt auch in Leitungspaket, Auswahl, Einfärben und IFC", async () => {
+  const { gleiche, paketZeichnen } = await import("../public/cad/hilfen.js"), { faerbung } = await import("../public/cad/faerbung.js"), { projektIfc } = await import("../public/cad/ifc-tga.js");
+  const p = beispielProjekt(), g = p.geschosse[0].id;
+  const [vl, rl] = paketZeichnen(p, { geschoss: g, punkte: [[1, 1], [4, 1]], paket: "heizung", abstand: 0.1, dn: { hvl: 20, hrl: 20 }, rohrart: { hvl: "kupfer", hrl: "" } }), e = (id) => p.elemente.find((x) => x.id === id);
+  assert.equal(e(vl).rohrart, "kupfer"); assert.equal("rohrart" in e(rl), false);
+  const treffer = gleiche(p, [vl], { merkmale: ["medium", "rohrart"] }); assert.ok(treffer.includes(vl)); assert.ok(treffer.every((id) => R.rohrartVon(p, e(id)) === "kupfer"));
+  const einfach = faerbung(p, "dn"); R.darstellungSetzen(p, { modus: "mehrstrich" });
+  assert.deepEqual(faerbung(p, "dn").teile[vl], einfach.teile[vl], "eingefärbt wird immer der Einstrich");
+  assert.equal(p.einstellungen.rohrdarstellung.modus, "mehrstrich", "Projekt bleibt unverändert");
+  const ifc = JSON.stringify(projektIfc(p)); assert.match(ifc, /Kupfer/); assert.ok(ifc.includes(String(Math.round(R.rohrAussen(p, e(vl)) * 1000))));
+});

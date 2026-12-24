@@ -11,6 +11,11 @@ import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, insWelt
 import { abzweige, rohrMass, rohrName, rohrReihe, rohrTeile, rohrartVon } from "./rohre.js";
 
 const RAD = Math.PI / 180;
+// Maße und Höhe eines Durchbruchs
+const dbCm = (x) => zahlDe(x * 100, 1).replace(/,0$/, "");
+export const hoehenText = (x) => (Math.abs(x) < 0.005 ? "±0,00" : (x > 0 ? "+" : "−") + zahlDe(Math.abs(x), 2));
+export const dbMasse = (e) => (e.form === "rund" ? `Ø ${dbCm(e.breite)} cm` : `${dbCm(e.breite)} × ${dbCm(e.hoehe)} cm`);
+export const dbLage = (e) => (e.art === "wand" ? "UK " + hoehenText(e.z - (e.form === "rund" ? e.breite : e.hoehe) / 2) : e.art === "boden" ? "Bodenplatte" : "Decke");
 export const zahlDe = (x, n = 2) => (x == null || !Number.isFinite(+x) ? "" : (+x).toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n }));
 // Maßzahl in Metern, Millimeter nur wenn nötig
 export const massText = (m, einheit = "m") => {
@@ -18,7 +23,7 @@ export const massText = (m, einheit = "m") => {
   if (einheit === "mm") return String(mm);
   if (einheit === "cm" || (einheit === "m_cm" && mm < 1000)) return zahlDe(mm / 10, mm % 10 ? 1 : 0);
   return zahlDe(mm / 1000, mm % 10 ? 3 : 2); };
-const REIHE = { bereich: 0, raum: 1, wand: 2, oeffnung: 3, linie: 4, gegenstand: 5, leitung: 6, strang: 8, mass: 9, text: 10 };
+const REIHE = { bereich: 0, raum: 1, wand: 2, oeffnung: 3, linie: 4, durchbruch: 4.5, gegenstand: 5, leitung: 6, strang: 8, mass: 9, text: 10, schnitt: 11 };
 const rang = (e) => (e.typ === "gegenstand" && (KATALOG[e.art] || {}).inLeitung ? 7 : REIHE[e.typ]);
 
 export function bogen(cx, cy, r, von, bis, ry = r) {
@@ -75,6 +80,7 @@ export const VORLAGEN = {
   gegenstand: ["{name}", "{name}  {leistung}", "{name}  DU {du}"],
   raum: ["{name}\n{flaeche} m²", "{nr} {name}\n{flaeche} m²", "{name}\n{temperatur}  {heizlast}"],
   wand: ["d = {dicke} cm"],
+  durchbruch: ["{nr}\n{masse}\n{lage}", "{nr}", "{nr}\n{masse}"],
 };
 export function textInhalt(p, e, nachId) {
   if (!e.vorlage) return e.text || "";
@@ -90,6 +96,7 @@ export function textInhalt(p, e, nachId) {
     rechnung: (absch && absch.text) || (b.berechnet && b.berechnet.text) || "DN " + dn, strang: b.strang || m.kurz, pfeil: (PFEILE[b.pfeil] || {}).name,
     name: b.name || k.name || "", nr: b.nr, leistung: w.leistung ? Math.round(w.leistung) + " W" : "", du: w.du != null ? zahlDe(w.du, 1) : "",
     flaeche: b.umriss ? zahlDe(flaeche(b.umriss)) : "", temperatur: b.temperatur != null ? b.temperatur + " °C" : "", heizlast: b.heizlast ? Math.round(b.heizlast) + " W" : "", dicke: b.dicke ? zahlDe(b.dicke * 100, 1).replace(/,0$/, "") : "",
+    ...(b.typ === "durchbruch" ? { masse: dbMasse(b), lage: dbLage(b) } : {}),
   };
   if (b.typ === "leitung" || b.typ === "strang") { f.material = b.material || rohrName(p, b); f.rohr = rohrMass(rohrartVon(p, b), dn, (absch && absch.rohr) || (!b.dnFest && b.berechnet && b.berechnet.rohr) || "").bez.replace("x", " × ") || "DN " + dn; }
   return e.vorlage.replace(/\{(\w+)\}/g, (_, x) => f[x] ?? "").split("\n").map((z) => z.trim()).filter(Boolean).join("\n");
@@ -144,6 +151,19 @@ function teile(p, e, x) {
       const a0 = winkel + (li ? 0 : 180), a1 = winkel + 90 * seite; let dw = ((a1 - a0 + 540) % 360) - 180;
       T({ p: bogen(m[0], m[1], e.breite, a0, a0 + dw), linie: "voll" });
     } else { T({ p: [auf(s0, d), auf(s1, d)] }); T({ p: [auf(s0, -d), auf(s1, -d)] }); T({ p: [auf(s0, 0), auf(s1, 0)] }); }
+  } else if (e.typ === "durchbruch") {
+    const w = (e.winkel || 0) * RAD, c = Math.cos(w), s = Math.sin(w), B = e.breite / 2, H = (e.art === "wand" ? e.tiefe : e.hoehe) / 2, q = ([x, y]) => [e.p[0] + x * c - y * s, e.p[1] + x * s + y * c], farbe = e.entfallen || e.status === "abgelehnt" ? "#9ca3af" : null;
+    const eckig = e.art === "wand" || e.form !== "rund", rand = eckig ? [[-B, -H], [B, -H], [B, H], [-B, H]].map(q) : bogen(e.p[0], e.p[1], B, 0, 360).slice(0, -1), d = eckig ? 1 : Math.SQRT1_2;
+    T({ p: rand, zu: true, fuell: "papier", farbe }); T({ p: [q([-B * d, -H * d]), q([B * d, H * d])], farbe, staerke: 0.18 });
+    if (e.art !== "wand") T({ p: [q([-B * d, H * d]), q([B * d, -H * d])], farbe, staerke: 0.18 }); // Decke: Kreuz
+  } else if (e.typ === "schnitt") {
+    const l = abstand(e.a, e.b) || 1, u = [(e.b[0] - e.a[0]) / l, (e.b[1] - e.a[1]) / l], v = e.seite < 0 ? -1 : 1, n = [-u[1] * v, u[0] * v], k = Math.min(10 * mm, l / 3);
+    T({ p: [e.a, e.b], staerke: 0.25 });
+    for (const [q, r] of [[e.a, 1], [e.b, -1]]) {
+      T({ p: [q, [q[0] + u[0] * k * r, q[1] + u[1] * k * r]], staerke: 0.7, linie: "voll" });
+      const sp = [q[0] + n[0] * 8 * mm, q[1] + n[1] * 8 * mm]; T({ p: [q, sp], staerke: 0.35, linie: "voll" }); T({ p: pfeilspitze(sp, n, 4 * mm, 1.4 * mm), zu: true, fuell: "layer", linie: "voll" });
+      T({ t: e.name || "A", x: q[0] - u[0] * r * 4 * mm + n[0] * 3 * mm, y: q[1] - u[1] * r * 4 * mm + n[1] * 3 * mm, h: 5 * mm, w: 0, anker: "m" });
+    }
   } else if (e.typ === "linie") T({ p: e.punkte, zu: e.geschlossen, linie: e.linie, farbe: e.farbe });
   else if (e.typ === "gegenstand") {
     const k = KATALOG[e.art] || {}, f = k.papier ? mm : 1, fx = masstabX(e, k);
@@ -221,7 +241,7 @@ export const einzelTeile = (p, e) => { const q = { ...p, elemente: p.elemente.so
 export function grenzen(teileListe, hinter = []) {
   let b = [Infinity, Infinity, -Infinity, -Infinity];
   const rein = ([x, y]) => { b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; };
-  for (const t of teileListe) if (t.p) t.p.forEach(rein); else { const h = t.t.length * t.h * 0.35, c = Math.abs(Math.cos(t.w * RAD)), s = Math.abs(Math.sin(t.w * RAD)); rein([t.x - h * c - t.h * s, t.y - h * s - t.h * c]); rein([t.x + h * c + t.h * s, t.y + h * s + t.h * c]); }
+  for (const t of teileListe) if (t.p) t.p.forEach(rein); else { const h = t.t.length * t.h * 0.35, c = Math.abs(Math.cos((t.w || 0) * RAD)), s = Math.abs(Math.sin((t.w || 0) * RAD)); const a = t.anker === "l" ? h : t.anker === "r" ? -h : 0, W = (t.w || 0) * RAD, x = t.x + a * Math.cos(W), y = t.y + a * Math.sin(W); rein([x - h * c - t.h * s, y - h * s - t.h * c]); rein([x + h * c + t.h * s, y + h * s + t.h * c]); }
   for (const h of hinter) for (const q of hintergrundEcken(h)) rein(q);
   return Number.isFinite(b[0]) ? b : null;
 }

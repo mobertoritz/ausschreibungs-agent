@@ -11,6 +11,7 @@ from . import kern
 M = 1000.0
 V = App.Vector
 # Höhen der Gegenstände für die 3D-Ansicht (Unterkante, Oberkante in m über Fußboden), nur zur Anschauung
+bau = {"aufbau": 0.15, "decke": 0.2}  # Fußbodenaufbau und Rohdecke des Projekts in m, setzt die Sitzung
 KOERPER = {"wc": (0, 0.42), "waschtisch": (0.7, 0.86), "doppelwaschtisch": (0.7, 0.86), "handwaschbecken": (0.72, 0.86), "dusche": (0, 0.04), "wanne": (0, 0.58), "bidet": (0, 0.42), "urinal": (0.6, 1.2),
            "spuele": (0, 0.9), "geschirrspueler": (0, 0.85), "waschmaschine": (0, 0.85), "ausguss": (0.5, 0.85), "bodenablauf": (-0.05, 0.01), "schacht": (-0.8, 0.0), "hebeanlage": (0, 0.7),
            "hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitzer": (1.2, 1.7), "aussenzapfstelle": (0.55, 0.65), "heizkoerper": (0.12, 0.72), "badheizkoerper": (0.12, 1.8),
@@ -19,10 +20,10 @@ KOERPER = {"wc": (0, 0.42), "waschtisch": (0.7, 0.86), "doppelwaschtisch": (0.7,
 
 def stand(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
     """Kennung der Eingaben. Gleich = Form muss nicht neu gebaut werden."""
-    kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "dnBerechnet", "dnFest")}
+    kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "dnBerechnet", "dnFest", "form", "tiefe", "winkel")}
     umriss = teile[0].get("p") if teile and e["typ"] in ("wand", "gegenstand", "raum") else None
     stutzen = [x["p"] for x in teile if x.get("anschluss") and not x.get("zu")] if e["typ"] == "gegenstand" else []
-    return hashlib.md5(json.dumps([kern_, *([stutzen] if stutzen else []), g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht, {k: v for k, v in (rohr or {}).items() if k != "farbe"}], sort_keys=True).encode()).hexdigest()
+    return hashlib.md5(json.dumps([kern_, *([stutzen] if stutzen else []), g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht, {k: v for k, v in (rohr or {}).items() if k != "farbe"}, *([bau["aufbau"], bau["decke"]] if e["typ"] == "durchbruch" else [])], sort_keys=True).encode()).hexdigest()
 
 
 def _flaeche(punkte, z):
@@ -114,10 +115,26 @@ def _form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
             p = [V(q[0] * M, q[1] * M, (gz + (e.get("z") or 0) + (a["p"][2] or 0)) * M) for q in x["p"]]
             k3 = Part.makeCompound([k3, *_stutzen(p, (a.get("dn") or 15) / 2), Part.makeSphere((a.get("dn") or 15) * 0.8, p[-1])])
         return k3
+    if t == "durchbruch":
+        return _durchbruch(e, g)
     if t == "linie":
         p = [V(q[0] * M, q[1] * M, gz * M) for q in e["punkte"]]
         return Part.makePolygon(p + [p[0]] if e.get("geschlossen") else p)
     return Part.Shape()
+
+
+def _durchbruch(e, g):
+    """Körper etwas dicker als das Bauteil, damit er in 3D auf beiden Seiten zu sehen ist."""
+    d, b, rund = e["tiefe"] + 0.02, e["breite"], e["form"] == "rund"
+    h = b if rund else e["hoehe"]
+    if e["art"] == "wand":  # in Wandrichtung liegend, Höhe nach oben
+        k = Part.makeCylinder(b / 2 * M, d * M, V(0, -d / 2 * M, 0), V(0, 1, 0)) if rund else Part.makeBox(b * M, d * M, h * M, V(-b / 2 * M, -d / 2 * M, -h / 2 * M))
+        z = g["z"] + e["z"]
+    else:
+        k = Part.makeCylinder(b / 2 * M, d * M) if rund else Part.makeBox(b * M, h * M, d * M, V(-b / 2 * M, -h / 2 * M, 0))
+        z = g["z"] - bau["aufbau"] - bau["decke"] - 0.01 + (g["hoehe"] if e["art"] == "decke" else 0)
+    k.Placement = App.Placement(V(e["p"][0] * M, e["p"][1] * M, z * M), App.Rotation(V(0, 0, 1), e.get("winkel") or 0))
+    return Part.makeCompound([k])  # die Lage steckt im Körper, die Placement des Objekts bleibt leer
 
 
 def versetzen(e, lage):
@@ -134,6 +151,8 @@ def versetzen(e, lage):
     grad = math.degrees(math.atan2(*reversed(tuple(lage.Rotation.multVec(V(1, 0, 0)))[:2])))
     if abs(grad) > 1e-6 and "drehung" in e:
         e["drehung"] = round((e["drehung"] + grad) % 360, 3)
+    if abs(grad) > 1e-6 and e["typ"] == "durchbruch":
+        e["winkel"] = round(((e.get("winkel") or 0) + grad) % 360, 3)
     dz = lage.Base.z / M
     if abs(dz) > 1e-6 and e["typ"] == "leitung":
         e["z"] = round((e.get("z") or 0) + dz, 4)

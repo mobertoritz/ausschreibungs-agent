@@ -35,7 +35,9 @@ export function stilFuer(p, massstab) {
   const weg = (s) => Math.min(...(s.massstaebe.length ? s.massstaebe : [1e9]).map((m) => Math.abs(Math.log(m / massstab))));
   return { stil: l.reduce((a, b) => (weg(b) < weg(a) - 1e-9 ? b : a)), passend: false };
 }
-export const stilVon = (p) => (p.stil && stile(p).find((s) => s.id === p.stil)) || stilFuer(p, p.massstab || 50).stil;
+export const stilVon = (p) => mitDurchbruch((p.stil && stile(p).find((s) => s.id === p.stil)) || stilFuer(p, p.massstab || 50).stil);
+// Durchbrüche tragen Nummer, Maße und Lage in der Schriftgröße der Stränge, dafür gibt es keine eigene Einstellung
+function mitDurchbruch(s) { return { ...s, durchbruch: { an: true, hoehe: s.strang.hoehe, vorlage: "{nr}\n{masse}\n{lage}" } }; }
 
 const zahl = (x, std, min, max) => { const v = Number(x); return Number.isFinite(v) && x !== "" && x != null ? Math.min(max, Math.max(min, v)) : std; };
 // Unvollständige oder unsinnige Angaben durch Vorgaben ersetzen

@@ -40,6 +40,14 @@ Reiter **Rohre** in der Tafel:
   und ist auf Wunsch auch in neuen Projekten da.
 - Beim Zeichnen stehen unter der Rohrart nur Nennweiten, die es gibt, mit echtem Maß.
 
+### Durchbrüche, Schnitte und Zeichenhilfen
+- **Durchbrüche** sucht alle Stellen, an denen Leitungen durch Wände und Decken gehen, nummeriert sie und schreibt sie in den Plan. In der Liste den Stand setzen (geplant, angefragt, freigegeben) und als Excel-Datei ausgeben. Ändern sich die Leitungen, „Neu abgleichen“: Nummern und Notizen bleiben, freigegebene fallen als „geändert, neu prüfen“ auf. Brandschutz prüft das Programm nicht.
+- **Schnitt**: Anfang und Ende der Linie anklicken, dann auf die Seite klicken, in die man schaut. Das Fenster zeigt Decken, Wände und Leitungen auf ihrer echten Höhe, auch als PDF oder DXF.
+- **Mehrere nebeneinander** (Tafel „Zeichnen“): Vorlauf und Rücklauf oder Kalt, Warm und Zirkulation in einem Zug zeichnen.
+- **Leitung teilen**, **Leitung kreuzen** (auf einem Stück höher oder tiefer legen) und **Gleiche auswählen**, um zum Beispiel die Nennweite für alle auf einmal zu ändern.
+- **Leitungen einfärben** (Tafel „Layer“): nach Nennweite, Fließgeschwindigkeit, Druckverlust, Gefälle, Höhe oder danach, was schon berechnet ist. Das ändert nur die Anzeige.
+- **IFC für Revit und Co.** schreibt das ganze Haus mit Leitungen, Gegenständen und Durchbrüchen. **Raumbuch** listet alle Räume mit Fläche, Temperatur, Heizlast und Ausstattung nach Excel.
+
 ### Pläne mit Maßstab und Beschriftungsstil
 Fenster „Pläne“: Maßstab wählen, Pläne für alle Geschosse anlegen, links einen Plan anklicken, rechts einstellen.
 - Dasselbe Geschoss kann es mehrmals geben, zum Beispiel in 1:50 und 1:100 („Duplizieren“, dann Maßstab ändern). Schriftgröße, Kürzel und Maßketten passen sich an, die Zeichnung bleibt gleich.

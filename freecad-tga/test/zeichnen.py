@@ -4,7 +4,7 @@ sys.path.insert(0, os.environ["TGA_ORDNER"])
 import FreeCAD as App, FreeCADGui as Gui
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
-LOG = open("/tmp/tga-zeichnen.txt", "w", buffering=1)
+LOG = open("/tmp/tga-hilfen.txt" if os.environ.get("TGA_NUR_MAUS") else "/tmp/tga-zeichnen.txt", "w", buffering=1)  # hilfen.py benutzt die Maus mit
 fehler = 0
 
 
@@ -160,4 +160,5 @@ def los():
     print("FERTIG" if not fehler else f"{fehler} FEHLER", file=LOG); LOG.flush(); os._exit(1 if fehler else 0)
 
 
-QtCore.QTimer.singleShot(1500, los)
+if not os.environ.get("TGA_NUR_MAUS"):
+    QtCore.QTimer.singleShot(1500, los)
