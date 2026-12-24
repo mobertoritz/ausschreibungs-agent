@@ -58,7 +58,7 @@ def los():
             for q in punkte: m.klick(*q)
             m.taste("Return"); m.taste("Escape")
 
-        ablauf = [k for k in katalog.values() if k.get("seite")]
+        ablauf = [k for k in katalog.values() if k.get("seite") and any(a["medium"] in ("sw", "mw", "rw") for a in k["anschluesse"])]  # ein Seitenbild haben auch Trinkwassergeräte
         sw = [k["art"] for k in ablauf if not k.get("regen")]; rw = [k["art"] for k in ablauf if k.get("regen")]
         # 1. Sammelleitungen und Abläufe
         halb = (len(sw) + 1) // 2; nicht = []
