@@ -70,6 +70,8 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(lambda: _datei(daten), 900)
     if pfad == "/tga/werkzeug":
         return srv.gui(lambda: _werkzeug(daten, srv))
+    if pfad == "/tga/vorschau":
+        return srv.gui(lambda: _vorschau(daten, srv))
     if pfad == "/tga/hintergrund":
         return srv.gui(lambda: _hintergrund(daten), 300) if methode == "POST" else srv.gui(lambda: _hintergrund_lesen(frage.get("id")))
     # alles andere geht an den Auftragsmanager (läuft hier im Nebenfaden, FreeCAD bleibt bedienbar)
@@ -161,6 +163,29 @@ def _werkzeug(d, srv):
     nr = next(_auftrag)
     werkzeuge.starten(d["name"], d.get("opt") or {}, lambda ergebnis: srv.melden("werkzeug", fenster=d.get("fenster", ""), auftrag=nr, ergebnis=ergebnis))
     return {"auftrag": nr}
+
+
+def _vorschau(d, srv):
+    """Vorschläge zum Durchschalten zeigen (opt), im Fenster umgeschaltet (i) oder beendet (ende)."""
+    if not App.GuiUp:
+        raise ApiFehler("Die Vorschau geht nur mit offener FreeCAD-Oberfläche.")
+    from . import vorschau, werkzeuge
+    if "opt" in d:
+        s = sitzung()
+        if d.get("doc") != s.doc.Name or d.get("nr") != s.nr or d.get("geschoss") != s.geschoss:
+            raise ApiFehler("Die Zeichnung wurde inzwischen geändert. Bitte noch einmal verlegen.", 409)
+        nr, fenster = next(_auftrag), d.get("fenster", "")
+        opt = {**d["opt"], "auftrag": nr, "meldung": lambda i: srv.melden("vorschau", fenster=fenster, auftrag=nr, i=i)}
+        werkzeuge.starten("vorschau", opt, lambda ergebnis: srv.melden("werkzeug", fenster=fenster, auftrag=nr, ergebnis=ergebnis))
+        return {"auftrag": nr}
+    w = werkzeuge.aktiv
+    if isinstance(w, vorschau.Vorschau) and w.opt["auftrag"] == d.get("auftrag"):
+        if "ende" in d:
+            w.i = int(d.get("i", w.i)) % len(w.opt["liste"])
+            w.ende(bool(d["ende"]))
+        else:
+            w.schalte(int(d["i"]))
+    return {}
 
 
 def _hintergrund(d):

@@ -109,6 +109,22 @@ def los():
         ruhe(400)  # direkt nach einem Klick (unter 0,1 s) verschluckt FreeCAD den nächsten Tastendruck der Maus
         m.ziehe(b[:2], (b[0], 2)); m.taste("Escape")
         pruefe("Leitungsende mit der Maus gezogen", abs(next(e for e in s.projekt["elemente"] if e["id"] == w["id"])["punkte"][-1][1] - 2) < 0.03, (w, next(e for e in s.projekt["elemente"] if e["id"] == w["id"])))
+        # Tab wechselt den Knick, statt in ein anderes Fenster zu springen
+        werkzeuge.starten("leitung", {"medium": "twk"}); m.klick(1, 1); v = werkzeuge.aktiv.variante; m.taste("Tab")
+        pruefe("Tab kommt beim Leitungswerkzeug an", werkzeuge.aktiv.variante != v, v)
+        werkzeuge.beenden()
+        # Vorschläge durchschalten: nichts landet im Projekt, alte Leitungen sind solange ausgeblendet
+        ruhe(300); from tga import vorschau
+        n, l0, aus, gezeigt = s.nr, el("leitung")[0], [], []
+        opt = lambda: {"titel": "Entwässerung", "weg": [l0["id"]], "liste": [{"name": f"V{i}", "text": f"{i} m", "teile": [{"p": [[1, 1, 0], [2 + i, 1, 0], [2 + i, 2, 0]], "raum": True, "farbe": "#8b4513"}]} for i in range(3)], "meldung": gezeigt.append}
+        werkzeuge.starten("vorschau", opt(), aus.append)
+        pruefe("alte Leitung ausgeblendet", not s.nachId[l0["id"]].ViewObject.Visibility)
+        m.taste("Tab", "Shift"); foto("vorschlaege"); m.taste("Backtab", "Shift", "Shift")
+        pruefe("Tab und Umschalt vor, Umschalt+Tab zurück", gezeigt == [0, 1, 2, 1, 2, 0], gezeigt)
+        m.taste("Tab"); m.rechts(3, 3); pruefe("Rechtsklick beendet die Vorschau nicht", werkzeuge.aktiv is not None)
+        m.taste("Return"); pruefe("Eingabetaste übernimmt, Projekt unverändert", aus == [{"i": 1}] and s.nr == n and werkzeuge.aktiv is None, (aus, s.nr, n))
+        pruefe("alte Leitung wieder da", s.nachId[l0["id"]].ViewObject.Visibility)
+        werkzeuge.starten("vorschau", opt(), aus.append); m.taste("Escape"); pruefe("Esc bricht ab", aus[-1] is None and s.nr == n, aus)
         # Bereich, Text, Maß
         aus = []; werkzeuge.starten("bereich", {"art": "trasse", "medien": ["twk"]}, aus.append); m.klick(1, 2.5); m.klick(6, 3.5); m.rechts(6, 3.5)
         pruefe("Bereich als Rechteck, Id kommt zurück", el("bereich") and aus == [el("bereich")[0]["id"]] and len(el("bereich")[0]["umriss"]) == 4, aus)

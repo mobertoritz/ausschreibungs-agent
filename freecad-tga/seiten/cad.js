@@ -74,6 +74,19 @@ const cad = {
     const erg = frueh.has(auftrag) ? frueh.get(auftrag) : await new Promise((ok) => auftraege.set(auftrag, ok));
     frueh.delete(auftrag); await laden(); return erg;
   },
+  // Mehrere Lösungen in der Zeichnung durchschalten: Tab oder Umschalt = nächste, Eingabetaste übernimmt, Esc bricht ab.
+  // liste: [{ name, text, erg }], erg wie bei verlegen(); opt: { titel, fest:[Leitungen, die schon gewählt sind], i }. Das Projekt bleibt unverändert.
+  // Liefert { fertig: Promise mit { i } oder { grund } oder null (abgebrochen), zeige(i), uebernehmen(i), abbrechen(), bei(fn) }, fn(i) läuft bei jedem Umschalten.
+  async vorschlaege(liste, opt = {}) {
+    await kette;
+    const p = cad.projekt, z0 = (p.geschosse.find((g) => g.id === cad.geschoss) || {}).z || 0;
+    const teile = (l) => l.filter((e) => e.typ === "leitung").map((e) => ({ p: e.punkte.map((q) => [q[0], q[1], z0 + (q[2] ?? e.z ?? 0)]), raum: true, farbe: (p.layer.find((x) => x.id === (e.layer || e.medium)) || {}).farbe }));
+    const daten = { titel: opt.titel || "", i: opt.i || 0, fest: teile(opt.fest || []), weg: [...new Set(liste.flatMap((v) => v.erg.entfernt || []))], liste: liste.map((v) => ({ name: v.name, text: v.text, teile: teile(v.erg.neu) })) };
+    const { auftrag } = await ruf("/tga/vorschau", { opt: daten, fenster: ICH, doc: stand.doc, nr: stand.nr, geschoss: cad.geschoss }), an = [];
+    const ab = cad.bei("vorschau", (e) => { if (e.auftrag === auftrag) an.forEach((f) => f(e.i)); }), sende = (d) => ruf("/tga/vorschau", { auftrag, ...d });
+    const fertig = (frueh.has(auftrag) ? Promise.resolve(frueh.get(auftrag)) : new Promise((ok) => auftraege.set(auftrag, ok))).then((x) => { frueh.delete(auftrag); ab(); return x; });
+    return { fertig, zeige: (i) => sende({ i }), uebernehmen: (i) => sende({ ende: true, i }), abbrechen: () => sende({ ende: false }), bei: (f) => { an.push(f); } };
+  },
   meldung(text, ms = 4500) { const m = $("#meldung"); m.textContent = text; m.classList.add("an"); clearTimeout(meldeUhr); meldeUhr = setTimeout(() => m.classList.remove("an"), ms); },
   // Fenster über der Seite. binden(hintergrund) verdrahtet die Knöpfe, hintergrund.remove() schließt.
   dialog(html, binden) {
@@ -106,6 +119,7 @@ async function lauschen() {
       $("#verbindung").hidden = true; nr = a.nr;
       for (const e of a.ereignisse) {
         if (e.art === "werkzeug") { const ok = auftraege.get(e.auftrag); auftraege.delete(e.auftrag); ok ? ok(e.ergebnis) : frueh.set(e.auftrag, e.ergebnis); }
+        if (e.art === "vorschau") melde("vorschau", e);
         if (e.art === "auswahl") { const g = cad.geschoss; cad.auswahl = new Set(stand.auswahl = e.auswahl); cad.geschoss = stand.geschoss = e.geschoss; melde("auswahl", cad.auswahl); if (g !== e.geschoss) melde("geschoss", e.geschoss); }
       }
       if (a.ereignisse.some((e) => e.art === "projekt" && (e.nr !== stand.nr || e.doc !== stand.doc))) {

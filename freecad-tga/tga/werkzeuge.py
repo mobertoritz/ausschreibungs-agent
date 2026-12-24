@@ -10,7 +10,7 @@ import traceback
 import FreeCAD as App
 import FreeCADGui as Gui
 from pivy import coin
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import QInputDialog
 
 from . import ansicht, kern, start
@@ -61,9 +61,19 @@ def _kreuz(a, b, c, d):
     return (round(a[0] + t * (b[0] - a[0]), 4), round(a[1] + t * (b[1] - a[1]), 4)) if -1e-6 <= t <= 1.000001 and -1e-6 <= u <= 1.000001 else None
 
 
+class _TabFang(QObject):
+    """Qt nimmt sich die Tab-Taste zum Wechseln zwischen Fenstern, in der Zeichnung käme sie sonst nie an."""
+    def eventFilter(self, _, ev):
+        if ev.type() == QEvent.Type.KeyPress and ev.key() in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab) and aktiv:
+            aktiv.tab(ev.key() == Qt.Key.Key_Backtab)
+            return True
+        return False
+
+
 class Werkzeug:
     name = ""
     hinweis = ""
+    dreid = False  # True = läuft auch in der 3D-Ansicht
 
     def __init__(self, s, opt, fertig):
         self.s, self.opt, self.fertig = s, opt, fertig
@@ -77,6 +87,10 @@ class Werkzeug:
     def an(self):
         self.view.getSceneGraph().addChild(self.bild)
         self.rueck = self.view.addEventCallbackPivy(coin.SoEvent.getClassTypeId(), self._ereignis)
+        g = self.view.graphicsView()
+        self.fang_tab, self.fang_an = _TabFang(), (g, g.viewport())
+        for w in self.fang_an:
+            w.installEventFilter(self.fang_tab)
         self.kandidaten()
         self.s.hoerer.append(self._geaendert)
         ansicht.wechsel.append(self._geaendert)
@@ -102,6 +116,8 @@ class Werkzeug:
     def _abmelden(self):
         """Erst nach dem Loslassen der Taste, sonst bekommt FreeCAD ein Loslassen ohne Drücken und wählt etwas aus."""
         try:
+            for w in self.fang_an:
+                w.removeEventFilter(self.fang_tab)
             self.view.removeEventCallbackPivy(coin.SoEvent.getClassTypeId(), self.rueck)
             self.view.getSceneGraph().removeChild(self.bild)
         except Exception:
@@ -187,7 +203,7 @@ class Werkzeug:
 
     # --- Vorschau
     def zeige(self, teile, farbe="#2563eb"):
-        """teile: [{p, zu?, fuell?, farbe?, b? (Linienbreite)} | {t, x, y}]"""
+        """teile: [{p, zu?, fuell?, farbe?, b? (Linienbreite), raum? (p hat eine Höhe, sie gilt in 3D)} | {t, x, y}]"""
         self.bild.removeAllChildren()
         b = coin.SoLightModel(); b.model = coin.SoLightModel.BASE_COLOR
         self.bild.addChild(b)
@@ -196,7 +212,7 @@ class Werkzeug:
             f = ansicht.rgb(t.get("farbe") or farbe)
             if "t" in t:
                 px = self.r() / FANG
-                self.bild.addChild(ansicht.ElementAnsicht._text({"t": t["t"], "x": t["x"] + 14 * px, "y": t["y"] + 14 * px, "h": 10 * px, "anker": "l"}, f, z))
+                self.bild.addChild(ansicht.ElementAnsicht._text({"t": t["t"], "x": t["x"] + 14 * px, "y": t["y"] + 14 * px, "h": t.get("h", 10) * px, "anker": "l"}, f, z))
                 continue
             p = list(t["p"]) + ([t["p"][0]] if t.get("zu") else [])
             if len(p) < 2:
@@ -205,7 +221,7 @@ class Werkzeug:
                 self.bild.addChild(ansicht.ElementAnsicht._flaeche(t["p"], f, 0.75, z))
             s, c, d, l = coin.SoSeparator(), coin.SoBaseColor(), coin.SoDrawStyle(), coin.SoLineSet()
             c.rgb.setValue(f); d.lineWidth = t.get("b") or 2; l.numVertices.setValue(len(p))
-            for n in (c, d, ansicht._koord(p, z), l):
+            for n in (c, d, ansicht._koord(p, z, t.get("raum") and getattr(self.s, "dreid", False)), l):
                 s.addChild(n)
             self.bild.addChild(s)
 
@@ -304,6 +320,7 @@ class Werkzeug:
     def bewegen(self): pass
     def setzen(self, q, art, x): pass
     def taste(self, k, z): return False
+    def tab(self, zurueck): self.taste(coin.SoKeyboardEvent.TAB, "")
     def abschluss(self): self.aus()
     def abbruch(self): self.aus()
 
@@ -783,7 +800,7 @@ def starten(name, opt=None, fertig=None):
         raise ValueError(f"Das Werkzeug „{name}“ gibt es nicht.")
     beenden()
     s = start.aktuell()
-    if getattr(s, "dreid", False):
+    if getattr(s, "dreid", False) and not ALLE[name].dreid:
         ansicht.ansicht_wechseln(s, False)
     aktiv = ALLE[name](s, dict(opt or {}), fertig)
     aktiv.an()

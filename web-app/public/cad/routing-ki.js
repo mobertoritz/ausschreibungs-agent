@@ -75,7 +75,7 @@ export async function verlegenMitKi(p, opt, frage) {
   try { r = await frage(a.text); } catch (e) { return { ...basis, ki: { ...leer, fehler: String((e && e.message) || e) } }; }
   const g = antwortPruefen(r && r.antwort, a), erg = Object.keys(g.plan).length ? verlegenMitPlan(p, { ...opt, plan: g.plan }) : { ...basis, geplant: [], verworfen: [] };
   const gruende = Object.fromEntries(Object.entries(g.gruende).filter(([m]) => erg.geplant.includes(m)));
-  const ki = { benutzt: erg.geplant, gruende, hinweise: g.hinweise, kosten: (r && r.kosten) ?? null };
+  const ki = { benutzt: erg.geplant, plan: erg.plan || {}, gruende, hinweise: g.hinweise, kosten: (r && r.kosten) ?? null };
   if (!r || !r.antwort || !Array.isArray(r.antwort.medien)) ki.fehler = "Die Antwort der KI war nicht brauchbar.";
   else if (erg.verworfen.length) ki.verworfen = erg.verworfen;
   return { ...erg, ki };

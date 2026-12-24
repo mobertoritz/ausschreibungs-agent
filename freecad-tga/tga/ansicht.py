@@ -23,9 +23,9 @@ def rgb(h):
     return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
 
 
-def _koord(punkte, z):
+def _koord(punkte, z, raum=False):
     k = coin.SoCoordinate3()
-    k.point.setValues(0, len(punkte), [(p[0] * M, p[1] * M, z) for p in punkte])
+    k.point.setValues(0, len(punkte), [(p[0] * M, p[1] * M, p[2] * M if raum else z) for p in punkte])
     return k
 
 

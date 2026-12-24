@@ -7,12 +7,13 @@
 import { MEDIEN, GEWERKE, geschoss as geschossVon } from "./modell.js";
 import { REGELN, REIHENFOLGE, regelnAus, standardRegeln, verlegen, anwenden, anschlussListe, istAuto, vonHandGeaendert } from "./routing.js";
 import { verlegenMitKi } from "./routing-ki.js";
+import { vorschlaegeLangsam, schritteVon } from "./vorschlaege.js";
 import { platzieren, straengeSetzen, straengeAnwenden, ausstattungFuer } from "./platzieren.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const komma = (x, n = 1) => (Math.round(x * 10 ** n) / 10 ** n).toString().replace(".", ",");
 const TG = ["abwasser", "trinkwasser", "heizung"], ARTNAME = { trasse: "Leitungsbereich", sperre: "Sperrfläche", schacht: "Schacht" };
-const Z = { cad: null, el: null, tab: "verlegen", gewerke: new Set(TG), modus: "frei", ki: true, hinweis: "", nurAuswahl: false, alles: false, tabGewerk: "abwasser", raeume: null, laeuft: "", erg: null, ergPlatz: null };
+const Z = { cad: null, el: null, tab: "verlegen", gewerke: new Set(TG), modus: "frei", ki: true, mehrere: true, wahl: null, hinweis: "", nurAuswahl: false, alles: false, tabGewerk: "abwasser", raeume: null, laeuft: "", erg: null, ergPlatz: null };
 
 const CSS = `.cv{font-size:14px;line-height:1.45;color:var(--text,#0f172a);padding:12px 14px 20px;max-width:560px}
 .cv h2{font-size:17px;margin:0 0 2px}.cv h3{font-size:14px;margin:18px 0 6px}.cv p{margin:4px 0}.cv .leise{color:var(--text2,#56657c);font-size:13px}
@@ -28,16 +29,19 @@ const CSS = `.cv{font-size:14px;line-height:1.45;color:var(--text,#0f172a);paddi
 .cv ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}.cv li{border:1px solid var(--rand,#cbd5e1);border-radius:8px;padding:7px 10px}.cv li.fehler{background:var(--rot-hell,#fef2f2);border-color:var(--rot-rand,#f7caca)}.cv li.warn{border-color:var(--gelb,#b45309)}
 .cv table{width:100%;border-collapse:collapse}.cv td,.cv th{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--rand,#e2e7ef);font-weight:400}.cv th{color:var(--text2,#56657c);font-size:13px}.cv td.r,.cv th.r{text-align:right}
 .cv .punkt{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}.cv .regel{padding:9px 0;border-bottom:1px solid var(--rand,#e2e7ef)}.cv .regel>div{display:grid;grid-template-columns:1fr 245px;gap:12px;align-items:center}.cv .regel small{display:block;color:var(--text2,#56657c);margin-top:3px}
+.cv .wahl{display:grid;gap:6px;margin:10px 0}.cv .wahl button{text-align:left;padding:9px 12px;display:block}.cv .wahl button b{display:block;font-weight:600}.cv .wahl [aria-pressed=true]{border-color:var(--akzent,#2563eb);box-shadow:inset 0 0 0 1px var(--akzent,#2563eb)}
+.cv .wahl small{display:block;color:var(--text2,#56657c);font-size:13px}.cv kbd{font:inherit;font-size:12px;border:1px solid var(--rand,#cbd5e1);border-bottom-width:2px;border-radius:5px;padding:0 5px}
 .cv .einheit{display:flex;gap:6px;align-items:center}.cv .einheit span{white-space:nowrap;color:var(--text2,#56657c)}.cv .geaendert label{font-weight:650}
 @media(max-width:430px){.cv .regel>div{grid-template-columns:1fr;gap:4px}}`;
 
 export async function oeffnen(cad) {
-  Z.cad = cad; Z.erg = Z.ergPlatz = null; Z.raeume = null; Z.laeuft = "";
-  try { Z.ki = localStorage.getItem("cad-verlegen-ki") !== "aus"; } catch { /* Speicher gesperrt */ }
+  Z.cad = cad; Z.erg = Z.ergPlatz = null; Z.raeume = null; Z.laeuft = ""; Z.wahl = null;
+  try { Z.ki = localStorage.getItem("cad-verlegen-ki") !== "aus"; Z.mehrere = localStorage.getItem("cad-verlegen-mehrere") !== "aus"; } catch { /* Speicher gesperrt */ }
   await cad.seite(`<style>${CSS}</style><div class="cv"></div>`, (el) => {
     Z.el = (el && el.querySelector ? el : document).querySelector(".cv");
     zeichnen();
   });
+  tasten();
   // In FreeCAD gezeichnet, gewählt oder Geschoss gewechselt: neu anzeigen, aber nicht mitten in einer Eingabe
   for (const was of ["projekt", "auswahl", "geschoss"]) cad.bei(was, () => {
     if (was === "geschoss") { Z.erg = Z.ergPlatz = Z.raeume = null; Z.stand = ""; } // immer neu zeichnen: „auswahl“ kam schon mit dem neuen Geschoss
@@ -59,6 +63,7 @@ function zeichnen() {
   Z.stand = stand();
   const w = Z.el.querySelector("[data-hinweis]"), marke = w && w === document.activeElement ? w.selectionStart : null, oben = document.scrollingElement.scrollTop;
   const g = geschossVon(Z.cad.projekt, Z.cad.geschoss) || {};
+  if (Z.wahl) { const f = document.activeElement && Z.el.contains(document.activeElement) ? document.activeElement.dataset.f : "nehmen"; Z.el.innerHTML = seiteWahl(g); bindeWahl(); const n = Z.el.querySelector(`[data-f="${f || "nehmen"}"]`); if (n) n.focus(); return; }
   Z.el.innerHTML = `<h2>Leitungen verlegen</h2><p class="leise">${esc(g.name || "Kein Geschoss gewählt")}</p>
     <div class="tabs" role="tablist">${[["verlegen", "Verlegen"], ["platzieren", "Gegenstände setzen"], ["regeln", "Einstellungen"]].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${Z.tab === k}">${t}</button>`).join("")}</div>
     ${Z.tab === "verlegen" ? seiteVerlegen() : Z.tab === "platzieren" ? seitePlatzieren() : seiteRegeln()}`;
@@ -98,9 +103,10 @@ function seiteVerlegen() {
     <h3>Wie</h3>
     <label class="z"><input type="checkbox" data-ki ${Z.ki ? "checked" : ""}><span>KI mitdenken lassen<br><span class="leise">Eine Anfrage je Klick, kostet Tokens. Gezeichnet und geprüft wird immer mit festen Regeln.</span></span></label>
     ${Z.ki ? `<label class="leise">Was soll die KI beachten? (freiwillig)<textarea data-hinweis rows="2" maxlength="1000" placeholder="z. B. Heizung mittig im Flur führen">${esc(Z.hinweis)}</textarea></label>` : ""}
+    <label class="z"><input type="checkbox" data-mehrere ${Z.mehrere ? "checked" : ""}><span>Mehrere Vorschläge zeigen<br><span class="leise">Du schaltest sie in der Zeichnung mit der Tab-Taste durch und nimmst den besten.</span></span></label>
     ${hand ? `<label class="z"><input type="checkbox" data-alles ${Z.alles ? "checked" : ""}><span>Auch ${hand === 1 ? "die eine von Hand geänderte Leitung" : "die " + hand + " von Hand geänderten Leitungen"} ersetzen</span></label>` : ""}
     <div class="reihe"><button class="haupt" data-los ${leer || !gewaehlt().length || Z.laeuft ? "disabled" : ""}>${knopfText(auto ? "Neu verlegen" : "Leitungen verlegen")}</button>${auto ? `<button data-loeschen ${sperre()}>Automatische Leitungen löschen</button>` : ""}</div>
-    ${absturz()}<div aria-live="polite">${Z.erg ? ergebnis(Z.erg) : ""}</div>`;
+    ${absturz()}${Z.abbruch ? `<ul role="status"><li class="warn">${esc(Z.abbruch)}</li></ul>` : ""}<div aria-live="polite">${Z.erg ? ergebnis(Z.erg) : ""}</div>`;
 }
 const gewaehlt = () => TG.filter((g) => Z.gewerke.has(g)).flatMap(bedarf);
 function ergebnis(e) {
@@ -109,6 +115,7 @@ function ergebnis(e) {
   if (k) {
     if (k.fehler) ki.push(`Ohne KI verlegt: ${k.fehler}`);
     else if (k.benutzt.length) ki.push(`Die KI hat ${k.benutzt.map((x) => MEDIEN[x].name).join(", ")} geplant.`, ...Object.entries(k.gruende).map(([x, t]) => `${MEDIEN[x].name}: ${t}`));
+    else if (k.nichtGewaehlt) ki.push("Den Vorschlag der KI hast du nicht genommen.");
     else if (k.gefragt) ki.push(k.verworfen ? "Der Vorschlag der KI war schlechter als der Weg nach den Regeln und wurde nicht übernommen." : "Die KI hatte am Weg nach den Regeln nichts zu ändern.");
     ki.push(...k.hinweise.map((h) => "Hinweis der KI: " + h));
   }
@@ -124,6 +131,7 @@ function bindeVerlegen() {
   auf("[name=cv-modus]", "change", (x) => { Z.modus = x.value; zeichnen(); });
   auf("[data-nur]", "change", (x) => { Z.nurAuswahl = x.checked; }); auf("[data-alles]", "change", (x) => { Z.alles = x.checked; });
   auf("[data-ki]", "change", (x) => { Z.ki = x.checked; try { localStorage.setItem("cad-verlegen-ki", Z.ki ? "an" : "aus"); } catch { /* egal */ } zeichnen(); });
+  auf("[data-mehrere]", "change", (x) => { Z.mehrere = x.checked; try { localStorage.setItem("cad-verlegen-mehrere", Z.mehrere ? "an" : "aus"); } catch { /* egal */ } });
   auf("[data-hinweis]", "input", (x) => { Z.hinweis = x.value; });
   auf("[data-bereich]", "click", (x) => laeuft("In der Zeichnung einzeichnen …", async () => { if (await Z.cad.werkzeug("bereich", { art: x.dataset.bereich, medien: [] }) && x.dataset.bereich === "trasse") Z.modus = "bereiche"; }));
   auf("[data-weg]", "click", (x) => laeuft("Lösche …", () => Z.cad.aendern("Bereich gelöscht", (p) => { p.elemente = p.elemente.filter((e) => e.id !== x.dataset.weg); })));
@@ -134,12 +142,80 @@ function bindeVerlegen() {
   }));
   auf("[data-los]", "click", () => laeuft(Z.ki ? "KI plant, das dauert etwas …" : "Suche Wege …", async () => {
     const opt = { geschoss: Z.cad.geschoss, modus: Z.modus, medien: gewaehlt(), alles: Z.alles, hinweis: Z.hinweis, ...(Z.nurAuswahl ? { nur: auswahl() } : {}) };
-    let gefragt = false;
-    const e = Z.ki ? await verlegenMitKi(Z.cad.projekt, opt, (t) => { gefragt = true; return frage(t); }) : verlegen(Z.cad.projekt, opt);
+    let gefragt = false; Z.abbruch = "";
+    const e = Z.ki ? await verlegenMitKi(Z.cad.projekt, opt, (t) => { gefragt = true; return frage(t); }) : Z.mehrere ? {} : verlegen(Z.cad.projekt, opt);
     if (e.ki) e.ki.gefragt = gefragt;
+    if (Z.mehrere) { await durchschalten(opt, e.ki); return; }
     if (e.neu.length || e.entfernt.length) await Z.cad.aendern("Leitungen verlegt", (p) => { anwenden(p, e); });
     Z.erg = e; Z.alles = false;
   }));
+}
+
+// --- Vorschläge durchschalten --------------------------------------------------------------------------
+// Ein Gewerk nach dem anderen: Vorschläge rechnen, in der Zeichnung zeigen, wählen lassen. Das nächste Gewerk weicht der Wahl schon aus.
+// Erst am Ende kommt alles in einem Schritt ins Projekt, bis dahin ändert sich nichts.
+async function durchschalten(opt, ki) {
+  const p = structuredClone(Z.cad.projekt), schritte = schritteVon(opt.medien), lauf = "r" + Date.now().toString(36), sum = { neu: [], entfernt: [], fehler: [], hinweise: [], bilanz: {} };
+  const kiMedien = []; let rest = false, geplant = false;
+  Z.erg = null;
+  for (const [nr, s] of schritte.entries()) {
+    const kopf = GEWERKE[s.gewerk];
+    const o = { ...opt, medien: s.medien, lauf, plan: ki && ki.plan }; // bei „Rest automatisch“ reicht der erste Vorschlag
+    const liste = await vorschlaegeLangsam(p, rest ? { ...o, max: 1 } : o, (n, von) => { Z.laeuft = `${kopf}: Weg ${n} von ${rest ? 1 : von} …`; const b = Z.el.querySelector("[data-los]"); if (b) b.textContent = Z.laeuft; else zeichnen(); });
+    geplant = geplant || liste.some((v) => v.ki);
+    let i = 0;
+    if (!rest && liste[0].erg.neu.length) {
+      const h = await Z.cad.vorschlaege(liste, { titel: kopf, fest: sum.neu });
+      Z.wahl = { liste, h, i: 0, kopf, nr: nr + 1, von: schritte.length, gruende: (ki && ki.gruende) || {}, medien: s.medien }; zeichnen();
+      h.bei((j) => { if (Z.wahl && Z.wahl.h === h && Z.wahl.i !== j) { Z.wahl.i = j; zeichnen(); } });
+      const x = await h.fertig; rest = !!Z.wahl.rest; Z.wahl = null;
+      if (!x || x.i == null) { Z.abbruch = (x && x.grund ? x.grund + " " : "") + "Es wurde nichts übernommen, die Zeichnung ist wie vorher." + (ki && ki.kosten ? ` Die Anfrage an die KI hat etwa ${komma(ki.kosten * 100)} US-Cent gekostet.` : ""); return; }
+      i = x.i;
+    }
+    const e = liste[i].erg;
+    if (liste[i].ki) kiMedien.push(...s.medien);
+    for (const k of ["neu", "entfernt", "fehler"]) sum[k].push(...e[k]);
+    for (const k of e.hinweise) if (!sum.hinweise.some((y) => y.text === k.text)) sum.hinweise.push(k);
+    if (e.geaendert) sum.geaendert = [...(sum.geaendert || []), ...e.geaendert];
+    Object.assign(sum.bilanz, e.bilanz); anwenden(p, e);
+  }
+  if (ki) sum.ki = { ...ki, benutzt: ki.benutzt.filter((m) => kiMedien.includes(m)), gruende: Object.fromEntries(Object.entries(ki.gruende).filter(([m]) => kiMedien.includes(m))), nichtGewaehlt: geplant && !kiMedien.length };
+  if (sum.neu.length || sum.entfernt.length) await Z.cad.aendern("Leitungen verlegt", (q) => { anwenden(q, sum); });
+  Z.erg = sum; Z.alles = false;
+}
+function seiteWahl(g) {
+  const w = Z.wahl, v = w.liste[w.i], n = w.liste.length, gruende = v.ki ? w.medien.filter((m) => w.gruende[m]).map((m) => w.gruende[m]) : [];
+  return `<h2>${w.kopf}: Vorschlag ${w.i + 1} von ${n}</h2><p class="leise">${esc(g.name || "")}${w.von > 1 ? ` · Schritt ${w.nr} von ${w.von}` : ""}</p>
+    <div class="reihe"><button data-schalte="-1" data-f="vor" ${n > 1 ? "" : "disabled"}>◀ Voriger</button><button data-schalte="1" data-f="nach" ${n > 1 ? "" : "disabled"}>Nächster ▶</button></div>
+    <div class="wahl" role="group" aria-label="Vorschläge">${w.liste.map((x, i) => `<button data-nr="${i}" data-f="nr${i}" aria-pressed="${i === w.i}"><b>${esc(x.name)}</b>${esc(x.text)}${x.vorteil ? `<small>auch ${esc(x.vorteil)}</small>` : ""}${x.erg.fehler.length ? `<small>${esc(x.erg.fehler.map((f) => f.text).join(" "))}</small>` : ""}</button>`).join("")}</div>
+    ${gruende.length ? `<p>${esc(gruende.join(" "))}</p>` : ""}${n === 1 ? `<p class="leise">Mehr wirklich verschiedene Wege gibt dieser Grundriss nicht her.</p>` : ""}
+    <div class="reihe"><button class="haupt" data-nehmen data-f="nehmen">Diesen übernehmen</button>${w.nr < w.von ? `<button data-rest data-f="rest">Diesen, den Rest automatisch</button>` : ""}<button data-abbrechen data-f="ab">Abbrechen</button></div>
+    <p class="leise">In der Zeichnung: ${n > 1 ? "<kbd>Tab</kbd> oder kurz <kbd>Umschalt</kbd> zeigt den nächsten, " : ""}<kbd>Eingabe</kbd> übernimmt, <kbd>Esc</kbd> bricht ab. ${w.von > 1 ? "Abbrechen verwirft alle Schritte. " : ""}Ins Projekt kommt alles erst am Ende, als ein Schritt zum Rückgängigmachen.</p>`;
+}
+const sende = (x) => Promise.resolve(x).catch((e) => Z.cad.meldung(e.message));
+function schalte(i) { const w = Z.wahl, n = w.liste.length; w.i = ((i % n) + n) % n; sende(w.h.zeige(w.i)); zeichnen(); }
+function bindeWahl() {
+  const w = Z.wahl;
+  auf("[data-schalte]", "click", (x) => schalte(w.i + +x.dataset.schalte));
+  auf("[data-nr]", "click", (x) => schalte(+x.dataset.nr));
+  auf("[data-nehmen]", "click", () => sende(w.h.uebernehmen(w.i)));
+  auf("[data-rest]", "click", () => { w.rest = true; sende(w.h.uebernehmen(w.i)); });
+  auf("[data-abbrechen]", "click", () => sende(w.h.abbrechen()));
+}
+// Dieselben Tasten auch hier im Fenster; Tab bleibt dem Wechsel zwischen den Knöpfen
+let tastenAn = false, umschalt = false;
+function tasten() {
+  if (tastenAn) return;
+  tastenAn = true;
+  document.addEventListener("keydown", (e) => {
+    umschalt = e.key === "Shift" && !e.repeat ? true : e.key === "Shift" && umschalt;
+    if (!Z.wahl) return;
+    const r = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (r) { e.preventDefault(); schalte(Z.wahl.i + r); } else if (e.key === "Escape") sende(Z.wahl.h.abbrechen());
+    else if (e.key === "Enter" && !(e.target.closest && e.target.closest("button"))) sende(Z.wahl.h.uebernehmen(Z.wahl.i));
+  });
+  document.addEventListener("keyup", (e) => { if (e.key === "Shift" && umschalt && Z.wahl) schalte(Z.wahl.i + 1); umschalt = false; });
+  document.addEventListener("mousedown", () => { umschalt = false; });
 }
 
 // --- Gegenstände setzen ----------------------------------------------------------------------------
