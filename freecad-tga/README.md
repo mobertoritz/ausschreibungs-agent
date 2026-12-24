@@ -30,6 +30,16 @@ Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftrag
 - **Pläne** und Beschriftung je Maßstab: siehe unten.
 - **DXF für AutoCAD** schreibt je Geschoss eine Datei. **Materialliste** schreibt Rohrmeter, Formstücke und Gegenstände je Geschoss nach Excel.
 
+### Rohre
+Reiter **Rohre** in der Tafel:
+- **Einstrich, Mehrstrich oder 3D-Rohr**: ein Klick stellt den ganzen Plan um, auch PDF, DXF und Legende.
+- **Rohrart im ganzen Projekt**: je Gewerk wählen, z. B. HT, KG, SML, Kupfer, Edelstahl oder Verbundrohr. Durchmesser, Berechnung und Materialliste richten sich danach.
+  Hatte das Projekt schon Rechenwerte, danach neu berechnen.
+- **Ausgewählte Leitungen**: einzelne Leitungen oder Steigstränge bekommen eine andere Rohrart oder einen anderen Stil. Die Rohrart steht auch im Eigenschaften-Fenster.
+- **Darstellungsstile …**: mitgelieferte Stile anpassen oder eigene anlegen (Farbe, Strich, Zeichen, Füllung, Muffen, Dämmung). Ein eigener Stil kann von selbst für bestimmte Rohrarten gelten
+  und ist auf Wunsch auch in neuen Projekten da.
+- Beim Zeichnen stehen unter der Rohrart nur Nennweiten, die es gibt, mit echtem Maß.
+
 ### Pläne mit Maßstab und Beschriftungsstil
 Fenster „Pläne“: Maßstab wählen, Pläne für alle Geschosse anlegen, links einen Plan anklicken, rechts einstellen.
 - Dasselbe Geschoss kann es mehrmals geben, zum Beispiel in 1:50 und 1:100 („Duplizieren“, dann Maßstab ändern). Schriftgröße, Kürzel und Maßketten passen sich an, die Zeichnung bleibt gleich.
@@ -58,6 +68,6 @@ Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Gesch
 
 ## Aufbau und Prüfen
 Wie Daten, Rechenteile und Fenster zusammenhängen, steht in [web-app/CAD.md](../web-app/CAD.md).
-Geprüft wird mit `test/freecad.sh pruefen`, `zeichnen` und `durchlauf` (lädt FreeCAD beim ersten Mal selbst herunter).
+Geprüft wird mit `test/freecad.sh pruefen`, `zeichnen`, `rohre` und `durchlauf` (lädt FreeCAD beim ersten Mal selbst herunter).
 
 FreeCAD steht unter der LGPL-2.1. Die Erweiterung enthält keinen Code aus FreeCAD.

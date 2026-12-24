@@ -7,7 +7,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF, QRe
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QDoubleSpinBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                QLineEdit, QListView, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
-from . import ansicht, kern, start, werkzeuge
+from . import ansicht, kern, rohrtafel, start, werkzeuge
 from .dokument import Sitzung
 
 _tafel = None
@@ -61,6 +61,7 @@ class Tafel(QDockWidget):
         self.reiter = QTabWidget(); l.addWidget(self.reiter)
         self.reiter.addTab(self._zeichnen(), "Zeichnen")
         self.reiter.addTab(self._katalog(), "Gegenstände")
+        self.rohre = rohrtafel.Rohre(); self.reiter.addTab(self.rohre, "Rohre")
         self.reiter.addTab(self._layer(), "Layer")
         self.reiter.addTab(self._geschosse(), "Geschosse")
         self.start = QWidget(); r = QHBoxLayout(self.start); r.setContentsMargins(0, 0, 0, 0)
@@ -107,7 +108,10 @@ class Tafel(QDockWidget):
                 b.clicked.connect(lambda _=0, m=m: self._leitung(m))
                 r.addWidget(b, i // 2, i % 2); self.knoepfe[("leitung", m)] = b
         f = QFormLayout(); l.addLayout(f)
+        self.f_rohr = QComboBox(); self.f_rohr.setObjectName("rohrart"); self.f_rohr.setSizeAdjustPolicy(self.f_rohr.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon); self.f_rohr.setMinimumContentsLength(14)
+        self.f_rohr.currentIndexChanged.connect(self._rohrart); f.addRow("Rohrart", self.f_rohr)
         self.f_dn = QComboBox(); self.f_dn.setEditable(True); self.f_dn.currentTextChanged.connect(self._dn); f.addRow("Nennweite DN", self.f_dn)
+        self.f_mass = QLabel(); self.f_mass.setWordWrap(True); self.f_mass.setObjectName("rohrmass"); f.addRow("", self.f_mass)
         self.f_z = self._zahl(-10, 20, 0.05, " m"); self.f_z.valueChanged.connect(lambda v: self._merke("z", v)); f.addRow("Höhe über Boden", self.f_z)
         self.f_gef = self._zahl(0, 20, 0.5, " %"); self.f_gef.valueChanged.connect(lambda v: werkzeuge.optionen.update(gefaelle=v)); f.addRow("Gefälle Abwasser", self.f_gef)
         self.f_gef.setValue(werkzeuge.optionen["gefaelle"])
@@ -139,13 +143,44 @@ class Tafel(QDockWidget):
     def _dn(self, t):
         if t.strip().isdigit() and 5 <= int(t) <= 1000 and not getattr(self, "_still", False):
             self._merke("dn", int(t))
+        self._mass()
+
+    def _rohrart(self, _=0):
+        """Andere Rohrart für neue Leitungen: es gibt nur noch deren Nennweiten"""
+        if not getattr(self, "_still", False):
+            self._merke("rohrart", self.f_rohr.currentData() or "")
+            self._weiten()
+
+    def _reihe(self):
+        s, g = Sitzung.von(), kern.medien()[werkzeuge.optionen["medium"]]["gewerk"]
+        art = self.f_rohr.currentData() or rohrtafel.vorgabe(s, g)
+        return next(r for r in kern.rohrarten(g) if r["id"] == art)
+
+    def _weiten(self):
+        r, self._still = self._reihe(), True
+        self.f_dn.clear(); self.f_dn.addItems([str(x) for x in dict.fromkeys(x["dn"] for x in r["reihe"])]); self.f_dn.setCurrentText(str(werkzeuge.dn_vorgabe(werkzeuge.optionen["medium"])))
+        self._still = False
+        self._mass()
+
+    def _mass(self):
+        """Unter der Nennweite: echtes Maß, oder dass es diese Weite nicht gibt"""
+        if getattr(self, "_still", False):
+            return
+        r, t = self._reihe(), self.f_dn.currentText().strip()
+        z = lambda x: f"{x:g}".replace(".", ",")
+        x = next((x for x in r["reihe"] if str(x["dn"]) == t), None)
+        if x:
+            self.f_mass.setText(f"außen {z(x['da'])} mm" + (f", innen {z(x['di'])} mm" if x["di"] else ""))
+        elif t.isdigit() and 5 <= int(t) <= 1000:
+            self.f_mass.setText(f"DN {t} gibt es als {r['name']} nicht. Gezeichnet wird DN {kern.ruf('rohre', 'dnPassend', r['id'], int(t))}.")
+        else:
+            self.f_mass.setText("Bitte eine Nennweite als Zahl eingeben, z. B. " + str(r["reihe"][0]["dn"]) + ".")
 
     def _medium(self, m):
         werkzeuge.optionen["medium"] = m
         self._still = True
-        reihe = kern.ruf("modell", "DN_REIHE")[kern.medien()[m]["gewerk"]]
-        self.f_dn.clear(); self.f_dn.addItems([str(x) for x in reihe]); self.f_dn.setCurrentText(str(werkzeuge.dn_vorgabe(m)))
-        self._still = False
+        rohrtafel.rohrart_fuellen(self.f_rohr, Sitzung.von(), kern.medien()[m]["gewerk"], werkzeuge.optionen["rohrart"].get(m, ""))
+        self._weiten()
         self.f_z.blockSignals(True); self.f_z.setValue(werkzeuge.z_vorgabe(m)); self.f_z.blockSignals(False)
 
     def _los(self, name, **opt):
@@ -326,6 +361,10 @@ class Tafel(QDockWidget):
                     k = QTableWidgetItem(t); f = k.font(); f.setBold(x["id"] == s.geschoss); k.setFont(f); self.t_g.setItem(i, j, k)
         finally:
             self._fuellt = False
+        self.rohre.auffrischen()
+        if s and self.rohre._stand != getattr(self, "_rohrstand", None):  # andere Vorgabe oder anderes Projekt
+            self._rohrstand = self.rohre._stand
+            self._medium(werkzeuge.optionen["medium"])
         if not s or self.start.isVisibleTo(self):
             self._vom_werkzeug(None, "")
 
@@ -405,6 +444,12 @@ def _aufgaben_andocken():
     if leer:
         leer.installEventFilter(LeereHuelle(leer))
         LeereHuelle.pruefen(leer)
+
+
+def auswahl():
+    """Im Plan wurde etwas an- oder abgewählt"""
+    if _tafel and _tafel.isVisible():
+        _tafel.rohre.auswahl()
 
 
 def verbinden():

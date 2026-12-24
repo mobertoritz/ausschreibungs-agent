@@ -9,6 +9,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { MEDIEN, geschoss, geschosseSortiert } from "./modell.js";
+import { ROHRARTEN, darstellung, rohrProbe, rohrartVon, stilVon } from "./rohre.js";
 import { gegenstandFormen, grenzen, hintergrundEcken, szene } from "./szene.js";
 import { massstabWechseln } from "./massstab.js";
 import { breite as textBreite, codes } from "./schrift.js";
@@ -18,6 +19,15 @@ const LW = [0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100
 const lw = (mm) => LW.reduce((a, b) => (Math.abs(b - mm * 100) < Math.abs(a - mm * 100) ? b : a));
 const name = (t) => String(t).normalize("NFC").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss").replace(/[^\w$ -]/g, "_").slice(0, 200) || "0";
 const uni = (t) => [...String(t)].map((c) => { const u = c.codePointAt(0); return u < 32 ? " " : u < 127 ? c : u < 65536 ? "\\U+" + u.toString(16).toUpperCase().padStart(4, "0") : "?"; }).join("");
+
+// Nächste AutoCAD-Farbnummer zu einer Farbe (10 bis 249: 24 Farbtöne in 5 Helligkeiten, kräftig und blass; 250 bis 255: Grau)
+const ACI = [];
+for (let i = 10; i < 250; i++) {
+  const h = ((Math.floor(i / 10) - 1) * 15) / 60, v = [255, 165, 127, 76, 38][Math.floor((i % 10) / 2)], s = i % 2 ? 0.5 : 1, c = v * s, x = c * (1 - Math.abs((h % 2) - 1)), m = v - c;
+  ACI.push([i, ...[[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h) % 6].map((y) => y + m)]);
+}
+[51, 91, 132, 173, 214, 255].forEach((g, i) => ACI.push([250 + i, g, g, g]));
+export function aciNah(hex) { const [r, g, b] = [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16)); return ACI.reduce((a, x) => { const d = (x[1] - r) ** 2 + (x[2] - g) ** 2 + (x[3] - b) ** 2; return d < a[1] ? [x[0], d] : a; }, [7, Infinity])[0]; }
 
 // --- DXF -------------------------------------------------------------------------
 export function dxfText({ layer, teile, massstab = 50, einheit = "m", bloecke = {} }) {
@@ -38,8 +48,8 @@ export function dxfText({ layer, teile, massstab = 50, einheit = "m", bloecke = 
       g(100, "AcDbText", 10, n(t.x), 20, n(t.y), 30, hz, 40, n(t.h), 1, uni(t.t), 50, Math.round((t.w || 0) * 100) / 100, 7, "TGA", 72, a, 11, n(t.x), 21, n(t.y), 31, hz, 100, "AcDbText", 73, 2);
       return;
     }
-    if (t.fuell === "layer" || t.wand) {
-      kopf("HATCH"); if (t.wand) g(62, 254);
+    if (t.fuell === "layer" || t.wand || t.rohr) { // rohr: Schattierung des 3D-Rohrs
+      kopf("HATCH"); if (t.wand) g(62, 254); if (t.rohr) g(62, aciNah(t.fuell));
       g(100, "AcDbHatch", 10, 0, 20, 0, 30, hz, 210, 0, 220, 0, 230, 1, 2, "SOLID", 70, 1, 71, 0, 91, 1, 92, 2, 72, 0, 73, 1, 93, t.p.length);
       for (const q of t.p) g(10, n(q[0]), 20, n(q[1])); g(97, 0, 75, 0, 76, 1, 98, 1, 10, n(t.p[0][0]), 20, n(t.p[0][1]));
       if (t.fuell === "layer") return;
@@ -157,7 +167,7 @@ export function pdfDatei({ titel = "Plan", autor = "", seiten }) {
     if (s.rahmen) aus.push("Q");
     // Papierteile (Rahmen, Plankopf) in mm ab linker unterer Ecke
     for (const t of s.papier || []) aus.push(t.t != null ? text(t.t, t.x * PT, t.y * PT, t.h, 0, t.anker || "l", t.farbe || "#111827", t.fett)
-      : `[${(LINIEN[t.linie] || []).map((x) => num(x * PT)).join(" ")}] 0 d ${num((t.staerke || 0.25) * PT)} w ${rgb(t.farbe || "#111827")} RG ${t.fuell ? rgb(t.fuell) + " rg " : ""}${t.p.map((q, k) => `${num(q[0] * PT)} ${num(q[1] * PT)} ${k ? "l" : "m"}`).join(" ")}${t.zu ? " h" : ""} ${t.fuell ? "B" : "S"}`);
+      : `[${(LINIEN[t.linie] || []).map((x) => num(x * PT)).join(" ")}] 0 d ${num((t.staerke || 0.25) * PT)} w ${rgb(t.farbe || "#111827")} RG ${t.fuell ? rgb(t.fuell) + " rg " : ""}${t.p.map((q, k) => `${num(q[0] * PT)} ${num(q[1] * PT)} ${k ? "l" : "m"}`).join(" ")}${t.zu ? " h" : ""} ${t.fuell ? (t.ohneRand ? "f" : "B") : "S"}`);
     const roh = aus.join("\n"), c = add(`<< /Length ${roh.length} >>\nstream\n${roh}\nendstream`);
     kinder.push(add(`<< /Type /Page /Parent ${baum} 0 R /MediaBox [0 0 ${num(s.breite * PT)} ${num(s.hoehe * PT)}] /Contents ${c} 0 R /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> /XObject << ${bild.map((b) => `/Im${b} ${b} 0 R`).join(" ")} >> /Properties << ${[...ocg.values()].map((o) => `/L${o.nr} ${o.id} 0 R`).join(" ")} >> >> >>`));
   }
@@ -206,7 +216,7 @@ export function planSeite({ layer, teile, massstab, format = "auto", ausrichtung
   if (legende.length) {
     const spalten = lage === "oben" ? Math.max(1, Math.floor((kx - 24) / 62)) : 3, je = Math.max(1, Math.ceil(legende.length / spalten)), lx = lage === "oben" ? 24 : kx + 3, oben = lage === "oben" ? 10 + KOPF_H - 4 : 10 + KOPF_H + je * 5.4 + 6;
     pap.push({ t: "Legende", x: lx, y: oben - 2.5, h: 2.2, fett: true });
-    legende.forEach((l, i) => { const x = lx + Math.floor(i / je) * (lage === "oben" ? 62 : 59), y = oben - 8 - (i % je) * 5.4; pap.push({ p: [[x, y + 1], [x + 14, y + 1]], staerke: l.staerke, farbe: l.farbe, linie: l.linie }, { t: l.text, x: x + 17, y, h: 1.9 }); });
+    legende.forEach((l, i) => { const x = lx + Math.floor(i / je) * (lage === "oben" ? 62 : 59), y = oben - 8 - (i % je) * 5.4; pap.push(...(l.bild ? l.bild.map((t) => ({ ...t, ...(t.p ? { p: t.p.map((q) => [x + q[0], y + 1 + q[1]]) } : { x: x + t.x, y: y + 1 + t.y - t.h / 2 }), fuell: t.fuell === "papier" ? "#ffffff" : t.fuell === "layer" ? t.farbe : t.fuell })) : [{ p: [[x, y + 1], [x + 14, y + 1]], staerke: l.staerke, farbe: l.farbe, linie: l.linie }]), { t: l.text, x: x + 17, y, h: 1.9 }); });
   }
   let rahmen = [20, 10, B - 30, HH - 20];
   if (ausschnitt) { const mm = 1000 / massstab, a = Math.max(20, (b[0] - x0) * mm), c = Math.max(10, (b[1] - y0) * mm); rahmen = [a, c, Math.min(x1, (b[2] - x0) * mm) - a, Math.min(y1, (b[3] - y0) * mm) - c]; }
@@ -250,7 +260,11 @@ export function blattInhalt(p, gid, { plaene = {}, bilder = {}, plan = "ganz" } 
   }
   teile.push(...szene(p, gid, { druck: true }));
   const med = Object.keys(MEDIEN).filter((m) => p.elemente.some((e) => (e.typ === "leitung" || e.typ === "strang") && e.medium === m && e.geschoss === gid && sicht.has(e.layer)));
-  const legende = med.map((m) => { const l = p.layer.find((x) => x.id === m); return { text: `${MEDIEN[m].kurz}  ${MEDIEN[m].name}`, farbe: l.farbe, linie: l.linie, staerke: l.staerke }; });
+  // Je Medium und Rohrart eine Zeile, gezeichnet wie im Plan
+  const legende = med.flatMap((m) => {
+    const l = p.layer.find((x) => x.id === m), da = new Map(); for (const e of p.elemente) if ((e.typ === "leitung" || e.typ === "strang") && e.medium === m && e.geschoss === gid && sicht.has(e.layer)) { const a = rohrartVon(p, e), st = stilVon(p, e), k = a + "|" + st.id; if (!da.has(k)) da.set(k, [a, st]); }
+    return [...da.values()].map(([a, st]) => ({ text: `${MEDIEN[m].kurz}  ${MEDIEN[m].name}, ${(ROHRARTEN[a] || { kurz: a }).kurz}`, farbe: l.farbe, linie: l.linie, staerke: l.staerke, bild: rohrProbe(st, a, { modus: darstellung(p).modus, farbe: l.farbe, linie: l.linie, staerke: l.staerke }) }));
+  });
   return { teile, legende, bilder: hg.filter((h) => bilder[h.id]).map((h) => ({ ...bilder[h.id], h })) };
 }
 // massstab: anderer Maßstab als in der Zeichnung, die Beschriftung wird dafür passend gesetzt (die Zeichnung bleibt, wie sie ist)

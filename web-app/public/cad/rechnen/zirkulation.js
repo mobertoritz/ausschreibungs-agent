@@ -3,7 +3,7 @@
 //
 //  netz = { warm: { knoten, strecken, wurzel }, zirkulation: { knoten, strecken, wurzel },
 //           verbindungen: [{ warm: Knoten, zirkulation: Knoten }] }
-//    strecken: { id, a, b, laenge, senkrecht?, di? (nur warm, mm), fest? }
+//    strecken: { id, a, b, laenge, senkrecht?, di? (nur warm, mm), rohr? (eigene Rohrart), fest? }
 //  Rechenweg:
 //    1. Wärmeverlust der Warmwasserleitungen bis zu den Anschlusspunkten der
 //       Zirkulation: Länge · W/m (Strang im Schacht, sonst wie Keller).
@@ -14,14 +14,14 @@
 // =====================================================================
 import { WERTE_STANDARD } from "./werte.js";
 import { rohr, dichte, G } from "./hydraulik.js";
-import { baum, weg, komma as kz, meldung, zahl } from "./netz.js";
+import { baum, weg, komma as kz, meldung, mindestens, reiheVon, zahl } from "./netz.js";
 
 // Teilt den Zufluss an einem Abzweig nach den Wärmeverlusten dahinter
 export const teilen = (zu, verluste) => { const s = verluste.reduce((a, b) => a + b, 0); return verluste.map((q) => (s > 0 ? zu * q / s : zu / verluste.length)); };
 
 export function zirkulationRechnen(netz, opt = {}) {
   const alle = opt.werte || WERTE_STANDARD, C = alle.zirkulation, R = alle.rohre[opt.rohr || alle.trinkwasser.rohr] || alle.rohre.verbund, temp = alle.trinkwasser.temp_warm;
-  const reihe = [...R.reihe].filter((r) => r[2] >= C.di_min).sort((a, b) => a[2] - b[2]), meldungen = [], strecken = {}, V = netz.verbindungen || [];
+  const rohrV = (s) => (s.rohr && alle.rohre[s.rohr]) || R, reiheV = (s) => reiheVon(rohrV(s)), meldungen = [], strecken = {}, V = netz.verbindungen || [];
   if (!V.length) return { strecken, meldungen: [meldung("fehler", "Die Zirkulation ist nicht mit der Warmwasserleitung verbunden.")], pumpe: null, anschluesse: [], verlust: 0, lh: 0, zirkuliert: [] };
   const w = baum(netz.warm, netz.warm.wurzel, (k) => V.some((v) => v.warm === k.id)), z = baum(netz.zirkulation, netz.zirkulation.wurzel, (k) => V.some((v) => v.zirkulation === k.id));
   // Lose Warmwasserenden sind hier normal (Stichleitungen zu den Zapfstellen)
@@ -46,10 +46,10 @@ export function zirkulationRechnen(netz, opt = {}) {
     const s = z.s.get(id); if (!s.verbraucher.length) continue;
     s.lh = s.verbraucher.reduce((x, k) => x + (menge.get(k) || 0), 0);
     s.grenze = s.verbraucher.length > 1 || !s.eltern ? C.v_max : C.v_fern;
-    s.i = reihe.findIndex((r) => rohr(s.lh / 3600, r[2], R.k, temp).v <= s.grenze + 1e-9);
+    const reihe = reiheV(s), k = rohrV(s).k; s.i = reihe.findIndex((r) => r[2] >= C.di_min && rohr(s.lh / 3600, r[2], k, temp).v <= s.grenze + 1e-9);
     if (s.i < 0) { s.i = reihe.length - 1; meldungen.push(meldung("fehler", `${kz(s.lh, 0)} l/h sind für die größte Dimension zu viel.`, { strecke: id })); }
-    s.i = Math.max(s.i, ...s.kinder.map((k) => z.s.get(k).i ?? 0));
-    const r = reihe[s.i], f = s.fest, di = (f && f.di) || r[2], x = rohr(s.lh / 3600, di, R.k, temp), name = f ? f.name || "DN " + f.dn : r[1], warn = f && x.v > s.grenze + 1e-9 ? `${name} ist festgelegt, aber zu klein: ${kz(x.v)} m/s statt höchstens ${kz(s.grenze, 1)} m/s.` : "";
+    for (const c of s.kinder.map((i) => z.s.get(i))) if (c.i != null) s.i = mindestens(reihe, s.i, reiheV(c), c.i);
+    const r = reihe[s.i], f = s.fest, di = (f && f.di) || r[2], x = rohr(s.lh / 3600, di, k, temp), name = f ? f.name || "DN " + f.dn : r[1], warn = f && x.v > s.grenze + 1e-9 ? `${name} ist festgelegt, aber zu klein: ${kz(x.v)} m/s statt höchstens ${kz(s.grenze, 1)} m/s.` : "";
     s.dp = x.r * s.laenge * (1 + C.zuschlag) / 100;
     if (warn) meldungen.push(meldung("warnung", warn, { strecke: id }));
     strecken[id] = { dn: f ? f.dn : r[0], rohr: name, di, durchfluss: s.lh, geschwindigkeit: x.v, r: x.r, druck: s.dp, text: name, warnung: warn,
@@ -58,7 +58,7 @@ export function zirkulationRechnen(netz, opt = {}) {
   }
   // Umläufe: Warmwasser hin, Zirkulation zurück
   for (const a of an) {
-    const hin = weg(w, a.warm).reduce((x, s) => x + (s.lh > 0 && s.di ? rohr(s.lh / 3600, s.di, R.k, temp).r * s.laenge * (1 + C.zuschlag) / 100 : 0), 0);
+    const hin = weg(w, a.warm).reduce((x, s) => x + (s.lh > 0 && s.di ? rohr(s.lh / 3600, s.di, rohrV(s).k, temp).r * s.laenge * (1 + C.zuschlag) / 100 : 0), 0);
     a.dp = hin + weg(z, a.zirkulation).reduce((x, s) => x + (s.dp || 0), 0);
   }
   const kritisch = an.reduce((a, b) => (!a || b.dp > a.dp ? b : a), null);

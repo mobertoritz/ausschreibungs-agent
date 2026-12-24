@@ -13,7 +13,8 @@ from . import ORDNER, kern
 
 M = 1000.0
 # Reihenfolge übereinander im Plan (mm Höhenversatz, von oben nicht zu sehen)
-RANG = {"hintergrund": 0, "raum": 2, "bereich": 4, "wand": 6, "oeffnung": 8, "linie": 10, "gegenstand": 12, "leitung": 14, "strang": 18, "mass": 20, "text": 22}
+RANG = {"hintergrund": 0, "raum": 2, "bereich": 4, "wand": 6, "oeffnung": 8, "linie": 10, "gegenstand": 12, "leitung": 14, "strang": 1200, "mass": 1210, "text": 1220}
+ROHRE_HOCH = 1180  # so viel Platz haben die Leitungen übereinander: was höher liegt, verdeckt, was tiefer liegt
 MUSTER = {"strich": 0xFF0F, "strichpunkt": 0xFF18, "punkt": 0x3333}
 NUR_PLAN = {"text", "mass", "bereich", "linie", "raum"}
 bild = lambda name: os.path.join(ORDNER, "bilder", name + ".svg")
@@ -59,16 +60,21 @@ class ElementAnsicht:
     def getElementPicked(self, _):
         return ""
 
-    def zeichnen(self, teile, layer, z0, papier):
+    def zeichnen(self, teile, layer, z0, papier, stufe=1.0):
         self.flaechen.removeAllChildren()
         self.linien.removeAllChildren()
         self.linien.addChild(self.marke)
         e = json.loads(self.obj.Daten)
         z = z0 * M + RANG.get(e["typ"], 0)
+        if e["typ"] == "leitung" and teile:
+            z += teile[0].get("o", 0) * stufe
+        elif e["typ"] == "gegenstand" and kern.katalog().get(e.get("art"), {}).get("inLeitung"):
+            z = z0 * M + RANG["strang"] - 4  # Ventil, Reinigungsöffnung …: liegt auf dem Rohr
+        schritt = min(0.02, stufe * 0.9 / max(1, len(teile)))
         for i, t in enumerate(teile):
             l = layer.get(t["l"]) or {}
             farbe = rgb(t.get("farbe") or l.get("farbe") or "#111827")
-            z += 0.02
+            z += schritt
             if "t" in t:
                 self.linien.addChild(self._text(t, farbe, z))
                 continue
@@ -82,9 +88,6 @@ class ElementAnsicht:
             s = coin.SoSeparator()
             c = coin.SoBaseColor(); c.rgb.setValue(farbe)
             d = coin.SoDrawStyle()
-            if e["typ"] == "leitung":  # Rohr in echter Breite, darauf die Mittellinie in der Layerfarbe
-                for q in _band(t["p"], (e.get("dn") or 15) / 2000):
-                    self.flaechen.addChild(self._flaeche(q, tuple(0.55 + 0.45 * x for x in farbe), 0, z - 0.01))
             d.lineWidth = max(1.0, (t.get("staerke") or l.get("staerke") or 0.18) * 5.5)
             if e["typ"] == "wand":  # Umriss unter die Füllungen aller Wände: Wandanschlüsse wirken verschmolzen
                 d.lineWidth = d.lineWidth.getValue() * 2
@@ -155,15 +158,6 @@ class ElementAnsicht:
 
     def loads(self, _):
         return None
-
-
-def _band(punkte, r):
-    import math
-    for a, b in zip(punkte, punkte[1:]):
-        l = math.dist(a[:2], b[:2])
-        if l > 1e-6:
-            n = (-(b[1] - a[1]) / l * r, (b[0] - a[0]) / l * r)
-            yield [(a[0] + n[0], a[1] + n[1]), (b[0] + n[0], b[1] + n[1]), (b[0] - n[0], b[1] - n[1]), (a[0] - n[0], a[1] - n[1])]
 
 
 class GruppeAnsicht:
@@ -239,18 +233,21 @@ def darstellen(s):
     if getattr(s, "_layerstand", "") != ls:
         alt, s._layerstand = {}, ls
     z = {g["id"]: g["z"] for g in s.projekt["geschosse"]}
-    neu = {}
+    neu, zahl, nach_rohr = {}, {}, kern.ruf("rohre", "darstellung", {"einstellungen": s.projekt.get("einstellungen") or {}})["farbe3d"] == "rohrart"
+    for e in s.projekt["elemente"]:
+        if e["typ"] == "leitung":
+            zahl[e["geschoss"]] = zahl.get(e["geschoss"], 0) + 1
     for e in s.projekt["elemente"]:
         i, o = e["id"], s.nachId[e["id"]]
         teile = s.planbild.get(i, [])
-        neu[i] = (o.Name, json.dumps([teile, e.get("dn"), z[e["geschoss"]]]))
+        neu[i] = (o.Name, json.dumps([teile, z[e["geschoss"]], stufe := round(min(1.0, ROHRE_HOCH / max(1, zahl.get(e["geschoss"], 1))), 2), rohrfarbe := s.rohre[i]["farbe"] if nach_rohr and i in s.rohre else ""]))
         if alt.get(i) != neu[i]:
-            o.ViewObject.Proxy.zeichnen(teile, layer, z[e["geschoss"]], (1, 1, 1))
+            o.ViewObject.Proxy.zeichnen(teile, layer, z[e["geschoss"]], (1, 1, 1), stufe)
             l = layer.get(e["layer"], {})
             t = e["typ"]
-            _setze(o.ViewObject, "ShapeColor", {"wand": (0.86, 0.87, 0.89), "gegenstand": (0.97, 0.97, 0.98), "oeffnung": (0.62, 0.78, 0.92)}.get(t) or rgb(l.get("farbe", "#666666")))
+            _setze(o.ViewObject, "ShapeColor", {"wand": (0.86, 0.87, 0.89), "gegenstand": (0.97, 0.97, 0.98), "oeffnung": (0.62, 0.78, 0.92)}.get(t) or rgb(rohrfarbe or l.get("farbe", "#666666")))
             if t in ("leitung", "strang"):  # farbige Kanten: auch dünne Rohre bleiben in 3D im ganzen Haus sichtbar
-                _setze(o.ViewObject, "LineColor", rgb(l.get("farbe", "#666666"))); _setze(o.ViewObject, "LineWidth", 2.5)
+                _setze(o.ViewObject, "LineColor", tuple(0.6 * x for x in rgb(rohrfarbe)) if rohrfarbe else rgb(l.get("farbe", "#666666"))); _setze(o.ViewObject, "LineWidth", 1.0 if rohrfarbe else 2.5)
             _setze(o.ViewObject, "Transparency", {"wand": 90, "oeffnung": 82}.get(t, 0))
     for h in s.projekt.get("hintergrund", []):
         o = s.hintergrund.get(h["id"])

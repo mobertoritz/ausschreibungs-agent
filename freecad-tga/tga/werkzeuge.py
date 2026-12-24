@@ -18,7 +18,7 @@ from . import ansicht, kern, start
 M = 1000.0
 FANG = 14  # Pixel
 aktiv = None
-optionen = {"medium": "sw", "dn": {}, "z": {}, "gefaelle": 1.0, "winkel": True, "beschriften": True, "pfeil": "durch_ab", "art": "wc"}  # merkt sich die Tafel „Zeichnen“
+optionen = {"medium": "sw", "dn": {}, "z": {}, "rohrart": {}, "gefaelle": 1.0, "winkel": True, "beschriften": True, "pfeil": "durch_ab", "art": "wc"}  # merkt sich die Tafel „Zeichnen“
 hoerer = []  # Tafel: neuer Hinweis oder anderes Werkzeug
 
 
@@ -34,6 +34,13 @@ def passt(a, b):
 
 def dn_vorgabe(medium):
     return optionen["dn"].get(medium) or kern.medien()[medium]["dn"]
+
+
+def rohr(s, medium, dn=None):
+    """Rohrart und lieferbare Nennweite für eine neue Leitung oder einen Strang"""
+    art = optionen["rohrart"].get(medium) or ""
+    gilt = art or kern.ruf("rohre", "rohrVorgabe", {"einstellungen": s.projekt.get("einstellungen") or {}}, kern.medien()[medium]["gewerk"])
+    return {"dn": kern.ruf("rohre", "dnPassend", gilt, dn or dn_vorgabe(medium)), **({"rohrart": art} if art else {})}
 
 
 def z_vorgabe(medium):
@@ -414,7 +421,7 @@ class Leitung(Werkzeug):
             return
         m = self.m()
         ab = kern.medien()[m]["gewerk"] == "abwasser" and m != "lu"
-        e = kern.ruf("modell", "neuesElement", "leitung", {"geschoss": self.s.geschoss, "medium": m, "layer": m, "dn": getattr(self, "dn", None) or dn_vorgabe(m), "z": z_vorgabe(m), "punkte": kern.ruf("bearbeiten", "bereinigen", [list(q) for q in p]), **({"gefaelle": optionen["gefaelle"]} if ab and optionen["gefaelle"] else {})})
+        e = kern.ruf("modell", "neuesElement", "leitung", {"geschoss": self.s.geschoss, "medium": m, "layer": m, **rohr(self.s, m, getattr(self, "dn", None)), "z": z_vorgabe(m), "punkte": kern.ruf("bearbeiten", "bereinigen", [list(q) for q in p]), **({"gefaelle": optionen["gefaelle"]} if ab and optionen["gefaelle"] else {})})
         if hasattr(self, "dn"):
             del self.dn
         def rein(q):
@@ -522,7 +529,7 @@ class Strang(Werkzeug):
 
     def _e(self, q):
         m = self.opt.get("medium") or optionen["medium"]
-        return {"id": "neu", "typ": "strang", "geschoss": self.s.geschoss, "layer": m, "medium": m, "dn": dn_vorgabe(m), "pfeil": self.opt.get("pfeil") or optionen["pfeil"], "p": list(q), "strang": ""}
+        return {"id": "neu", "typ": "strang", "geschoss": self.s.geschoss, "layer": m, "medium": m, **rohr(self.s, m), "pfeil": self.opt.get("pfeil") or optionen["pfeil"], "p": list(q), "strang": ""}
 
     def bewegen(self):
         if self.roh is None:

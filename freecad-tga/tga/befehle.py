@@ -133,7 +133,7 @@ def _material(s):
     zahl = lambda x, k: [*(k(v) if v else None for v in x["je"]), k(x["gesamt"])]
     _schreiben(ziel, tabelle.xlsx([
         ("Rohre", [["Leitung", "Nennweite", "Rohr", "Material", *(x + " (m)" for x in g)]] + [[x["name"], "DN " + str(x["dn"]), x["rohr"].replace("x", " × "), x["material"], *zahl(x, float)] for x in m["rohre"]]),
-        ("Formstücke", [["Leitung", "Nennweite", "Teil", *g]] + [[x["name"], "DN " + str(x["dn"]), x["art"], *zahl(x, round)] for x in m["formstuecke"]]),
+        ("Formstücke", [["Leitung", "Nennweite", "Teil", "Material", *g]] + [[x["name"], "DN " + str(x["dn"]), x["art"], x["material"], *zahl(x, round)] for x in m["formstuecke"]]),
         ("Gegenstände", [["Gegenstand", *g]] + [[x["name"], *zahl(x, round)] for x in m["gegenstaende"]])]))
     bruecke._meldung("Gespeichert: " + ziel)
 
