@@ -4,18 +4,18 @@
 import { ARTEN, REGELN, STATUS, abgleichen, einstellung, geplante, liste, tabelle, unterkante } from "./durchbrueche.js";
 import { autoBeschriften } from "./bearbeiten.js";
 import { geschosseSortiert } from "./modell.js";
-import { STIL, esc, zahlAus } from "./stil.js";
+import { STIL, esc, inRuhe, zahlAus } from "./stil.js";
 
 const Z = { geschoss: "", stand: "", beschriften: true, laeuft: false, offen: null, bericht: "" };
-let cad, el, uhr;
-const S = STIL + `<style>.db td.n{white-space:nowrap}.db tr.weg td{opacity:.6;text-decoration:line-through}.db tr.weg td:last-child,.db tr.weg td.st{text-decoration:none;opacity:1}.db tr.an td{background:var(--akzent-hell,#eff6ff)}.db select.st{min-height:30px;padding:2px 6px}</style>`;
+let cad, el, uhr, sanft;
+const S = STIL + `<style>.db td.n{white-space:nowrap}.db td:nth-child(2){min-width:220px}.db tr.weg td{opacity:.6;text-decoration:line-through}.db tr.weg td:last-child,.db tr.weg td.st{text-decoration:none;opacity:1}.db tr.an td{background:var(--akzent-hell,#eff6ff)}.db select.st{min-height:30px;padding:2px 6px}</style>`;
 const summe = (e) => [[e.neu, "neu"], [e.geaendert, "geändert"], [e.gleich, "unverändert"], [e.entfernt, "nicht mehr nötig und gelöscht"], [e.entfallen, "entfallen, waren aber schon angefragt oder freigegeben"]].filter(([l]) => l.length).map(([l, t]) => `${l.length} ${t}`).join(", ");
 
 export function oeffnen(c) {
-  cad = c; cad.bei("projekt", () => { malen(); pruefenSpaeter(); }); cad.bei("auswahl", malen); malen(); pruefenSpaeter();
+  cad = c; sanft = inRuhe(malen); cad.bei("projekt", () => { sanft(); pruefenSpaeter(); }); cad.bei("auswahl", sanft); malen(); pruefenSpaeter();
 }
 // Passen die Durchbrüche noch zu den Leitungen? Läuft kurz nach der letzten Änderung.
-function pruefenSpaeter() { clearTimeout(uhr); uhr = setTimeout(() => { if (Z.laeuft) return; try { Z.offen = geplante(cad.projekt).length ? abgleichen(cad.projekt, { probe: true }) : null; } catch (e) { console.error(e); Z.offen = null; } malen(); }, 700); }
+function pruefenSpaeter() { clearTimeout(uhr); uhr = setTimeout(() => { if (Z.laeuft) return; try { Z.offen = geplante(cad.projekt).length ? abgleichen(cad.projekt, { probe: true }) : null; } catch (e) { console.error(e); Z.offen = null; } sanft(); }, 700); }
 const mach = async (titel, fn, nachher) => { try { const x = await cad.aendern(titel, fn); if (nachher) nachher(x); } catch (e) { cad.meldung(e.message); } malen(); pruefenSpaeter(); };
 
 function suchen() {
@@ -34,6 +34,7 @@ function suchen() {
 }
 
 function malen() {
+  const zu = document.querySelector(".db details"); if (zu) Z.auf = zu.open;
   const p = cad.projekt, alle = liste(p), gs = geschosseSortiert(p), z = alle.filter((x) => (!Z.geschoss || x.e.geschoss === Z.geschoss) && (!Z.stand || (Z.stand === "entfallen" ? x.e.entfallen : x.e.status === Z.stand && !x.e.entfallen)));
   const o = Z.offen, anders = o ? o.neu.length + o.geaendert.length + o.entfernt.length : 0, E = einstellung(p), rohre = p.elemente.some((e) => e.typ === "leitung" || e.typ === "strang");
   const y = document.scrollingElement.scrollTop;
@@ -52,7 +53,6 @@ function malen() {
     $("#suchen").onclick = suchen; $("#text").onchange = (e) => { Z.beschriften = e.target.checked; };
     $("#hand").onclick = () => mass({ breite: 0.2, hoehe: 0.2, uk: 0.3, form: "eckig" }, "Durchbruch von Hand setzen", "In der Zeichnung platzieren", async (w) => { cad.meldung("Jetzt in FreeCAD die Stelle anklicken: auf einer Wand wird es ein Wanddurchbruch, sonst ein Deckendurchbruch."); const n = await cad.werkzeug("durchbruch", w).catch((e) => cad.meldung(e.message)); if (n) cad.meldung("Durchbruch gesetzt."); malen(); });
     $("#excel").onclick = () => cad.tabelle(cad.projekt.name + " Durchbrüche.xlsx", [tabelle(cad.projekt)]).catch((e) => cad.meldung(e.message));
-    s.querySelector("details").ontoggle = (e) => { Z.auf = e.target.open; };
     if ($("#g")) { $("#g").onchange = (e) => { Z.geschoss = e.target.value; malen(); }; $("#s").onchange = (e) => { Z.stand = e.target.value; malen(); };
       $("#sammel").onchange = (e) => { const v = e.target.value, ids = new Set(z.filter((x) => !x.e.entfallen).map((x) => x.id)); if (v && ids.size) mach("Stand ändern", (q) => { for (const x of geplante(q)) if (ids.has(x.id)) x.status = v; }, () => cad.meldung(`${ids.size} Durchbrüche auf „${STATUS[v]}“ gesetzt.`)); else malen(); }; }
     s.querySelectorAll(".zeig").forEach((b) => { b.onclick = (e) => cad.zeigen([id(e)]); });

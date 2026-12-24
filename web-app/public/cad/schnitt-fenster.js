@@ -5,7 +5,7 @@ import { schnittBild, schnittDxf, schnittPdf, titel } from "./schnitt.js";
 import { teileSvg } from "./bild-svg.js";
 import { geschosseSortiert, geschoss as geschossVon } from "./modell.js";
 import { zahlDe } from "./szene.js";
-import { STIL, esc, zahlAus } from "./stil.js";
+import { STIL, esc, inRuhe, zahlAus } from "./stil.js";
 
 const Z = { id: null, zoom: 0, wartet: false }, GEWERKE = { abwasser: "Entwässerung", trinkwasser: "Trinkwasser", heizung: "Heizung" };
 let cad;
@@ -19,7 +19,7 @@ const mach = async (t, fn) => { const lauf = cad.aendern(t, fn); lauf.catch((e) 
 const stelleEin = (k, v) => mach("Schnitt einstellen", (p) => { p.einstellungen = { ...p.einstellungen, schnitt: { ...opt(), [k]: v } }; });
 const dateiname = (t) => t.replace(/[\\/:*?"<>|]/g, "_");
 
-export function oeffnen(c) { cad = c; cad.bei("projekt", malen); cad.bei("auswahl", () => { const s = alle().find((x) => cad.auswahl.has(x.id)); if (s && s.id !== Z.id) { Z.id = s.id; Z.zoom = 0; malen(); } else markieren(); }); malen(); }
+export function oeffnen(c) { cad = c; const sanft = inRuhe(malen); cad.bei("projekt", sanft); cad.bei("auswahl", () => { const s = alle().find((x) => cad.auswahl.has(x.id)); if (s && s.id !== Z.id) { Z.id = s.id; Z.zoom = 0; sanft(); } else markieren(); }); malen(); }
 
 async function neu() {
   Z.wartet = true; malen(); cad.meldung("Jetzt in FreeCAD zeichnen: Anfang, Ende, dann die Seite, in die du schaust.");

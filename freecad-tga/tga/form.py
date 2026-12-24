@@ -137,7 +137,7 @@ def _durchbruch(e, g):
         k = Part.makeCylinder(b / 2 * M, d * M) if rund else Part.makeBox(b * M, h * M, d * M, V(-b / 2 * M, -h / 2 * M, 0))
         z = g["z"] - bau["aufbau"] - bau["decke"] - 0.01 + (g["hoehe"] if e["art"] == "decke" else 0)
     k.Placement = App.Placement(V(e["p"][0] * M, e["p"][1] * M, z * M), App.Rotation(V(0, 0, 1), e.get("winkel") or 0))
-    return k
+    return Part.makeCompound([k])  # die Lage steckt im Körper, die Placement des Objekts bleibt leer
 
 
 def versetzen(e, lage):

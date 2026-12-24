@@ -13,7 +13,9 @@ def los():
         from tga import bruecke, kern, start
         os.makedirs("/tmp/tga-ausgabe", exist_ok=True)
         QtWidgets.QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: (os.path.join("/tmp/tga-ausgabe", os.path.basename(a[2])), ""))
-        start.neues_projekt(kern.ruf("beispiel", "beispielProjekt"))
+        datei = os.environ.get("TGA_DATEI")  # vorhandene FCStd statt des Beispielhauses, „leer“ = neues Projekt
+        App.openDocument(datei) if datei and datei != "leer" else start.neues_projekt(None if datei else kern.ruf("beispiel", "beispielProjekt"))
+        start.aktuell()
         with open("/tmp/tga-adressen.neu", "w") as f:
             for i in os.environ["TGA_FENSTER"].split():
                 f.write(f"{i} {bruecke.fenster(i)}\n")

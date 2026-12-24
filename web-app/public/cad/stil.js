@@ -1,6 +1,12 @@
 // TGA-CAD – gemeinsames Aussehen neuer Fenster (Klasse „cw“). Farben kommen aus der /style.css des Auftragsmanagers.
 export const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const zahlAus = (t) => { const x = String(t).trim().replace(",", "."); return x === "" ? NaN : Number(x); };
+// Neu malen, was von außen kommt (Änderung in FreeCAD). Wer gerade tippt, behält seine Eingabe: dann erst nach dem Verlassen des Feldes.
+export function inRuhe(malen) {
+  let wartet = false; const tippt = () => document.activeElement && document.activeElement.matches("#seite input:not([type=checkbox]),#seite select");
+  document.addEventListener("focusout", () => { if (wartet) setTimeout(() => { if (wartet && !tippt()) { wartet = false; malen(); } }, 0); });
+  return () => { if (tippt()) wartet = true; else malen(); };
+}
 export const STIL = `<style>.cw{font-size:14px;line-height:1.45;color:var(--text,#0f172a)}.cw h2{font-size:18px;margin:0 0 2px}.cw h3{font-size:14px;margin:0 0 6px}.cw p{margin:4px 0}.cw .leise{color:var(--text2,#56657c);font-size:13px}
 .cw button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--rand,#cbd5e1);background:var(--weiss,#fff);border-radius:8px;padding:6px 12px;min-height:34px}
 .cw button:hover:not(:disabled){border-color:var(--akzent,#2563eb)}.cw button:disabled{opacity:.5;cursor:default}

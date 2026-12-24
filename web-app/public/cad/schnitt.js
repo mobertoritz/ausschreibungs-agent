@@ -147,6 +147,8 @@ export function schnittBild(p, sch, opt = {}) {
   }
   const meldungen = [];
   if (!cuts.length && !alleS.length) meldungen.push("Die Schnittlinie trifft kein Gebäude.");
+  const luecke = sort.slice(1).map((g, i) => ({ u: sort[i], g, d: g.z - sort[i].z })).find((x) => Math.abs(x.d - x.u.hoehe) > 0.02);
+  if (luecke) meldungen.push(`${luecke.u.name}: Geschosshöhe ${zahlDe(luecke.u.hoehe, 2)} m, bis zum Fußboden darüber sind es aber ${zahlDe(luecke.d, 2)} m. Bitte in FreeCAD rechts unter „Geschosse“ angleichen, sonst stimmen Decken und Höhen nicht.`);
   if (!leitungen.size) meldungen.push("Im Blickfeld liegen keine Leitungen. Mehr Blicktiefe wählen oder die Schnittlinie verschieben.");
   if (ohnePlatz) meldungen.push(ohnePlatz === 1 ? "Eine Leitung blieb ohne Beschriftung, dort ist kein Platz." : `${ohnePlatz} Leitungen blieben ohne Beschriftung, dort ist kein Platz.`);
   if (p.elemente.some((e) => e.typ === "leitung" && leitungen.has(e.id) && !e.punkte.some((q) => q[2] != null))) meldungen.push("Einige Leitungen haben noch keine echten Höhen und liegen alle auf gleicher Höhe. „Leitungen verlegen“, „In 3D“ ordnet sie.");

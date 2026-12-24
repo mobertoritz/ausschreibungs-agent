@@ -25,6 +25,14 @@ So lassen sich neue FreeCAD-Versionen einfach übernehmen.
 - **PDF-Plan** fragt Plankopf, Maßstab, Blatt und Geschosse ab. Alles in einem Plan, Sanitär und Heizung getrennt oder je Gewerk.
 - **DXF für AutoCAD** schreibt je Geschoss eine Datei. **Materialliste** schreibt Rohrmeter, Formstücke und Gegenstände je Geschoss nach Excel.
 
+### Durchbrüche, Schnitte und Zeichenhilfen
+- **Durchbrüche** sucht alle Stellen, an denen Leitungen durch Wände und Decken gehen, nummeriert sie und schreibt sie in den Plan. In der Liste den Stand setzen (geplant, angefragt, freigegeben) und als Excel-Datei ausgeben. Ändern sich die Leitungen, „Neu abgleichen“: Nummern und Notizen bleiben, freigegebene fallen als „geändert, neu prüfen“ auf. Brandschutz prüft das Programm nicht.
+- **Schnitt**: Anfang und Ende der Linie anklicken, dann auf die Seite klicken, in die man schaut. Das Fenster zeigt Decken, Wände und Leitungen auf ihrer echten Höhe, auch als PDF oder DXF.
+- **Mehrere nebeneinander** (Tafel „Zeichnen“): Vorlauf und Rücklauf oder Kalt, Warm und Zirkulation in einem Zug zeichnen.
+- **Leitung teilen**, **Leitung kreuzen** (auf einem Stück höher oder tiefer legen) und **Gleiche auswählen**, um zum Beispiel die Nennweite für alle auf einmal zu ändern.
+- **Leitungen einfärben** (Tafel „Layer“): nach Nennweite, Fließgeschwindigkeit, Druckverlust, Gefälle, Höhe oder danach, was schon berechnet ist. Das ändert nur die Anzeige.
+- **IFC für Revit und Co.** schreibt das ganze Haus mit Leitungen, Gegenständen und Durchbrüchen. **Raumbuch** listet alle Räume mit Fläche, Temperatur, Heizlast und Ausstattung nach Excel.
+
 ### Leitungen in 3D
 Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Geschoss wählen, „In 3D verlegen“ klicken.
 - „Lösungen durchschalten“ zeigt je Gewerk mehrere Wege in der Zeichnung, im Grundriss und in 3D. Umschalttaste oder Tab: nächste Lösung, Eingabe übernimmt, Esc bricht ab. Danach kommt das nächste Gewerk.

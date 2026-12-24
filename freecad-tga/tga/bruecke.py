@@ -38,7 +38,7 @@ def _hoerer(s):
 
 
 def auswahl_melden():
-    if _server and _server._wartend:
+    if _server and any(_server.ist_offen(f) for f in list(_server.lebt)):  # auch zwischen zwei Anfragen eines Fensters
         s = Sitzung.von()
         if s:
             _server.melden("auswahl", auswahl=auswahl(s), geschoss=s.geschoss)
