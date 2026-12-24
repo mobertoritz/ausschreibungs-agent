@@ -3,7 +3,7 @@
 //  Alle Funktionen ändern das übergebene Projekt direkt.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, TOLERANZ, abstand, anschluesse, geschosseSortiert, geschoss, imUmriss, insWelt, lot, neueId, neuesElement, passt, pfeilVorschlag, rund, strangVerlauf } from "./modell.js";
+import { MEDIEN, TOLERANZ, abstand, anschluesse, geschosseSortiert, geschoss, imUmriss, inWand, insWelt, lot, neueId, neuesElement, passt, pfeilVorschlag, rund, strangVerlauf } from "./modell.js";
 import { breite } from "./schrift.js";
 import { stilVon } from "./stile.js";
 import { grenzen, leseWinkel, oeffnungLage, szene, textInhalt, wandUmriss } from "./szene.js";
@@ -302,7 +302,7 @@ export function autoBeschriften(p, gid, opt = {}) {
     } else if (e.typ === "strang") {
       const k = (mm * h) / 2.5; rein(e, [[11, -3.2], [-11, 3.2], [11, 0.5], [-12, -8], [12, 9.5]].map(([x, y], i) => ({ p: [e.p[0] + x * k, e.p[1] + y * k], w: 0, malus: i * 0.1 })), [e.p]);
     } else if (e.typ === "durchbruch") {
-      const q = e.art === "wand" ? e.p : [e.p[0] + e.breite / 2, e.p[1] + e.hoehe / 2], k = (mm * h) / 2.5; rein(e, [[13, 9], [-13, 9], [13, -9], [-13, -9]].map(([x, y], i) => ({ p: [q[0] + x * k, q[1] + y * k], w: 0, ziel: q, malus: i * 0.1 })), [q]);
+      const q = inWand(e) ? e.p : [e.p[0] + e.breite / 2, e.p[1] + e.hoehe / 2], k = (mm * h) / 2.5; rein(e, [[13, 9], [-13, 9], [13, -9], [-13, -9]].map(([x, y], i) => ({ p: [q[0] + x * k, q[1] + y * k], w: 0, ziel: q, malus: i * 0.1 })), [q]);
     } else if (!(KATALOG[e.art] || {}).papier) { // Gegenstand: davor in den Raum, sonst mit Hinweislinie
       const k = KATALOG[e.art] || {}, t = e.tiefe || k.tiefe || 0.3, m = insWelt(e, [0, t / 2]), q = insWelt(e, [0, t]), l = abstand(q, m) || 1;
       rein(e, [1.8, 3.2, 5].map((d, i) => ({ p: [q[0] + ((q[0] - m[0]) / l) * d * h * mm, q[1] + ((q[1] - m[1]) / l) * d * h * mm], w: 0, malus: i * 0.1 })), [m]);

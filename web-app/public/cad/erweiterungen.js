@@ -24,7 +24,7 @@ ERWEITERUNGEN.push({ id: "schema", name: "Schema", titel: "Strangschema Abwasser
 
 
 // --- Durchbrüche ---
-ERWEITERUNGEN.push({ id: "durchbrueche", name: "Durchbrüche", titel: "Wand- und Deckendurchbrüche finden, Stand führen und als Liste ausgeben", datei: "/cad/durchbrueche-fenster.js", groesse: [980, 860] });
+ERWEITERUNGEN.push({ id: "durchbrueche", name: "Durchbrüche", titel: "Durchbrüche in Wänden und Decken und Wandschlitze finden, Stand führen und als Liste ausgeben", datei: "/cad/durchbrueche-fenster.js", groesse: [980, 860] });
 
 
 // --- Schnitt ---

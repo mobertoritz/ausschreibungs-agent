@@ -130,7 +130,7 @@ def _durchbruch(e, g):
     """Körper etwas dicker als das Bauteil, damit er in 3D auf beiden Seiten zu sehen ist."""
     d, b, rund = e["tiefe"] + 0.02, e["breite"], e["form"] == "rund"
     h = b if rund else e["hoehe"]
-    if e["art"] == "wand":  # in Wandrichtung liegend, Höhe nach oben
+    if e["art"] not in ("decke", "boden"):  # in Wandrichtung liegend, Höhe nach oben
         k = Part.makeCylinder(b / 2 * M, d * M, V(0, -d / 2 * M, 0), V(0, 1, 0)) if rund else Part.makeBox(b * M, d * M, h * M, V(-b / 2 * M, -d / 2 * M, -h / 2 * M))
         z = g["z"] + e["z"]
     else:
