@@ -7,15 +7,15 @@
 import { KATALOG } from "./katalog.js";
 import { breite } from "./schrift.js";
 import { stilVon } from "./stile.js";
-import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, insWelt, leitungLaenge, lot, mitte, punktZ, strangVerlauf } from "./modell.js";
+import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, inWand, insWelt, istSchlitz, leitungLaenge, lot, mitte, punktZ, strangVerlauf } from "./modell.js";
 import { abzweige, rohrMass, rohrName, rohrReihe, rohrTeile, rohrartVon } from "./rohre.js";
 
 const RAD = Math.PI / 180;
 // Maße und Höhe eines Durchbruchs
 const dbCm = (x) => zahlDe(x * 100, 1).replace(/,0$/, "");
 export const hoehenText = (x) => (Math.abs(x) < 0.005 ? "±0,00" : (x > 0 ? "+" : "−") + zahlDe(Math.abs(x), 2));
-export const dbMasse = (e) => (e.form === "rund" ? `Ø ${dbCm(e.breite)} cm` : `${dbCm(e.breite)} × ${dbCm(e.hoehe)} cm`);
-export const dbLage = (e) => (e.art === "wand" ? "UK " + hoehenText(e.z - (e.form === "rund" ? e.breite : e.hoehe) / 2) : e.art === "boden" ? "Bodenplatte" : "Decke");
+export const dbMasse = (e) => (istSchlitz(e) ? (e.art === "senkrecht" ? `B ${dbCm(e.breite)} × T ${dbCm(e.tiefe)} cm, H ${zahlDe(e.hoehe)} m` : `H ${dbCm(e.hoehe)} × T ${dbCm(e.tiefe)} cm, L ${zahlDe(e.breite)} m`) : e.form === "rund" ? `Ø ${dbCm(e.breite)} cm` : `${dbCm(e.breite)} × ${dbCm(e.hoehe)} cm`);
+export const dbLage = (e) => (inWand(e) ? "UK " + hoehenText(e.z - (e.form === "rund" ? e.breite : e.hoehe) / 2) : e.art === "boden" ? "Bodenplatte" : "Decke");
 export const zahlDe = (x, n = 2) => (x == null || !Number.isFinite(+x) ? "" : (+x).toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n }));
 // Maßzahl in Metern, Millimeter nur wenn nötig
 export const massText = (m, einheit = "m") => {
@@ -152,10 +152,10 @@ function teile(p, e, x) {
       T({ p: bogen(m[0], m[1], e.breite, a0, a0 + dw), linie: "voll" });
     } else { T({ p: [auf(s0, d), auf(s1, d)] }); T({ p: [auf(s0, -d), auf(s1, -d)] }); T({ p: [auf(s0, 0), auf(s1, 0)] }); }
   } else if (e.typ === "durchbruch") {
-    const w = (e.winkel || 0) * RAD, c = Math.cos(w), s = Math.sin(w), B = e.breite / 2, H = (e.art === "wand" ? e.tiefe : e.hoehe) / 2, q = ([x, y]) => [e.p[0] + x * c - y * s, e.p[1] + x * s + y * c], farbe = e.entfallen || e.status === "abgelehnt" ? "#9ca3af" : null;
-    const eckig = e.art === "wand" || e.form !== "rund", rand = eckig ? [[-B, -H], [B, -H], [B, H], [-B, H]].map(q) : bogen(e.p[0], e.p[1], B, 0, 360).slice(0, -1), d = eckig ? 1 : Math.SQRT1_2;
-    T({ p: rand, zu: true, fuell: "papier", farbe }); T({ p: [q([-B * d, -H * d]), q([B * d, H * d])], farbe, staerke: 0.18 });
-    if (e.art !== "wand") T({ p: [q([-B * d, H * d]), q([B * d, -H * d])], farbe, staerke: 0.18 }); // Decke: Kreuz
+    const w = (e.winkel || 0) * RAD, c = Math.cos(w), s = Math.sin(w), B = e.breite / 2, H = (inWand(e) ? e.tiefe : e.hoehe) / 2, q = ([x, y]) => [e.p[0] + x * c - y * s, e.p[1] + x * s + y * c], farbe = e.entfallen || e.status === "abgelehnt" ? "#9ca3af" : null;
+    const eckig = inWand(e) || e.form !== "rund", rand = eckig ? [[-B, -H], [B, -H], [B, H], [-B, H]].map(q) : bogen(e.p[0], e.p[1], B, 0, 360).slice(0, -1), d = eckig ? 1 : Math.SQRT1_2;
+    T({ p: rand, zu: true, fuell: istSchlitz(e) ? (farbe ? "#e5e7eb" : "#fed7aa") : "papier", farbe }); if (!istSchlitz(e)) T({ p: [q([-B * d, -H * d]), q([B * d, H * d])], farbe, staerke: 0.18 });
+    if (!inWand(e)) T({ p: [q([-B * d, H * d]), q([B * d, -H * d])], farbe, staerke: 0.18 }); // Decke: Kreuz
   } else if (e.typ === "schnitt") {
     const l = abstand(e.a, e.b) || 1, u = [(e.b[0] - e.a[0]) / l, (e.b[1] - e.a[1]) / l], v = e.seite < 0 ? -1 : 1, n = [-u[1] * v, u[0] * v], k = Math.min(10 * mm, l / 3);
     T({ p: [e.a, e.b], staerke: 0.25 });

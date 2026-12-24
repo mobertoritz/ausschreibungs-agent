@@ -8,7 +8,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { koerperHoehe } from "./katalog-abwasser.js";
-import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, insWelt } from "./modell.js";
+import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, inWand, insWelt } from "./modell.js";
 import { breite as textBreite } from "./schrift.js";
 import { bogen, hoehenText, oeffnungLage, wandUmriss, zahlDe } from "./szene.js";
 import { dxfText, pdfDatei, planSeite } from "./ausgabe.js";
@@ -90,9 +90,9 @@ export function schnittBild(p, sch, opt = {}) {
   }
   // Durchbrüche: im Schnitt als Loch, in der Ansicht als Rahmen mit Kreuz
   if (an.has("durchbruch")) for (const e of p.elemente) if (e.typ === "durchbruch" && !e.entfallen) {
-    const g = geschossVon(p, e.geschoss), w = (e.winkel * Math.PI) / 180, c = Math.cos(w), si = Math.sin(w), B = e.breite / 2, H = (e.form === "rund" ? e.breite : e.hoehe) / 2, t = e.art === "wand" ? e.tiefe / 2 : H, q = [[-B, -t], [B, -t], [B, t], [-B, t]].map(([x, y]) => [e.p[0] + x * c - y * si, e.p[1] + x * si + y * c]), d = q.map(D), s = q.map(S);
-    const uk = e.art === "wand" ? g.z + e.z - H : e.art === "boden" ? g.z - bau.aufbau - bau.decke : g.z + g.hoehe - bau.aufbau - bau.decke, ok = e.art === "wand" ? uk + 2 * H : uk + bau.decke, [s0, s1] = kappen(Math.min(...s), Math.max(...s));
-    if (s1 - s0 < 0.005 || Math.max(...d) < 0 || Math.min(...d) > (e.art === "wand" ? tief : 0)) continue; // Decken sind nur an der Schnittlinie zu sehen
+    const g = geschossVon(p, e.geschoss), w = (e.winkel * Math.PI) / 180, c = Math.cos(w), si = Math.sin(w), B = e.breite / 2, H = (e.form === "rund" ? e.breite : e.hoehe) / 2, t = inWand(e) ? e.tiefe / 2 : H, q = [[-B, -t], [B, -t], [B, t], [-B, t]].map(([x, y]) => [e.p[0] + x * c - y * si, e.p[1] + x * si + y * c]), d = q.map(D), s = q.map(S);
+    const uk = inWand(e) ? g.z + e.z - H : e.art === "boden" ? g.z - bau.aufbau - bau.decke : g.z + g.hoehe - bau.aufbau - bau.decke, ok = inWand(e) ? uk + 2 * H : uk + bau.decke, [s0, s1] = kappen(Math.min(...s), Math.max(...s));
+    if (s1 - s0 < 0.005 || Math.max(...d) < 0 || Math.min(...d) > (inWand(e) ? tief : 0)) continue; // Decken sind nur an der Schnittlinie zu sehen
     if (Math.min(...d) > 0 && !opt.hinterWand && verdeckt((s0 + s1) / 2, (uk + ok) / 2, Math.min(...d) - 0.02)) continue;
     rechteck("durchbruch", s0, s1, uk, ok, { fuell: "#ffffff", e: e.id }); T({ l: "durchbruch", e: e.id, p: [[X(s0), uk], [X(s1), ok]], staerke: 0.18 });
   }

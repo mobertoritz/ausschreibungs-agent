@@ -107,6 +107,8 @@ export function neuesProjekt(name = "Neues Projekt", mehr = {}) {
     layer: klon(STANDARD_LAYER), hintergrund: [], elemente: [], einstellungen: {}, ...mehr,
   };
 }
+// Durchbruch-Element, das in einer Wand sitzt: Wanddurchbruch oder Schlitz
+export const inWand = (e) => e.art !== "decke" && e.art !== "boden", istSchlitz = (e) => e.art === "senkrecht" || e.art === "waagerecht";
 export function neuesElement(typ, felder = {}) {
   const std = {
     wand: { layer: "wand", dicke: 0.24, art: "aussen" }, oeffnung: { layer: "oeffnung", art: "fenster", breite: 1, hoehe: 1.3, bruestung: 0.9 },
@@ -357,7 +359,7 @@ const PFLICHT = {
   leitung: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP) && !!MEDIEN[e.medium], strang: (e) => istP(e.p) && !!MEDIEN[e.medium] && !!PFEILE[e.pfeil],
   text: (e) => istP(e.p), mass: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP) && istP(e.lage),
   linie: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP), bereich: (e) => Array.isArray(e.umriss) && e.umriss.length > 2 && e.umriss.every(istP),
-  durchbruch: (e) => istP(e.p) && e.breite > 0 && e.hoehe > 0 && e.tiefe > 0 && ["wand", "decke", "boden"].includes(e.art) && (e.art !== "wand" || Number.isFinite(e.z)), schnitt: (e) => istP(e.a) && istP(e.b) && abstand(e.a, e.b) > 0.1 && e.tiefe > 0,
+  durchbruch: (e) => istP(e.p) && e.breite > 0 && e.hoehe > 0 && e.tiefe > 0 && ["wand", "decke", "boden", "senkrecht", "waagerecht"].includes(e.art) && (!inWand(e) || Number.isFinite(e.z)), schnitt: (e) => istP(e.a) && istP(e.b) && abstand(e.a, e.b) > 0.1 && e.tiefe > 0,
 };
 // Liefert { projekt, probleme:[Text] }. Wirft nur, wenn es gar kein CAD-Projekt ist.
 export function pruefen(roh) {

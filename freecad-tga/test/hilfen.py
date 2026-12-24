@@ -57,6 +57,12 @@ def los():
         m.hin(*mi); foto("h_durchbruch"); m.klick(*mi); m.klick(2.5, 2.5); m.rechts(3, 3); d = el("durchbruch")
         pruefe("Wand- und Deckendurchbruch gesetzt", [x["art"] for x in d] == ["wand", "decke"] and abs(d[0]["z"] - 0.5) < 1e-6 and s.nachId[d[0]["id"]].Label.startswith("WD-"), d)
         pruefe("Durchbrüche haben einen 3D-Körper", all(s.nachId[x["id"]].Shape.Volume > 0 and s.nachId[x["id"]].Placement.isIdentity() and abs(s.nachId[x["id"]].Shape.BoundBox.Center.x / 1000 - x["p"][0]) < 0.001 for x in d)); o = s.nachId[d[0]["id"]]; o.Breite = 0.45; ruhe(300); pruefe("Breite im Eigenschaften-Fenster gilt als von Hand", nach(d[0]["id"])["breite"] == 0.45 and nach(d[0]["id"])["fest"])
+        # Schlitz von Hand, daneben geklickt und zu tief
+        n = (w["b"][1] - w["a"][1], w["a"][0] - w["b"][0]); lg = (n[0] ** 2 + n[1] ** 2) ** 0.5; ms = [w["a"][i] * 0.55 + w["b"][i] * 0.45 + n[i] / lg * 0.05 for i in (0, 1)]; sl = {"schlitz": "waagerecht", "breite": 1.2, "hoehe": 0.1, "uk": 0.5, "tiefe": 0.08}
+        werkzeuge.starten("durchbruch", sl); m.klick(2.5, 2.5); pruefe("Schlitz ohne Wand wird abgelehnt", "braucht eine Wand" in t.hinweis.text() and len(el("durchbruch")) == 2, t.hinweis.text())
+        m.hin(*ms); foto("h_schlitz"); m.klick(*ms); m.rechts(3, 3); k = [x for x in el("durchbruch") if x["art"] == "waagerecht"]
+        pruefe("Schlitz liegt auf der angeklickten Seite der Wand", len(k) == 1 and abs(sum((k[0]["p"][i] - w["a"][i]) * n[i] / lg for i in (0, 1)) - (w["dicke"] / 2 - 0.04)) < 1e-3 and s.nachId[k[0]["id"]].Label.startswith("SL-") and s.nachId[k[0]["id"]].Shape.Volume > 0, k)
+        werkzeuge.starten("durchbruch", {**sl, "tiefe": 0.9}); m.klick(*ms); pruefe("zu tiefer Schlitz wird abgelehnt", "cm dick" in t.hinweis.text(), t.hinweis.text()); m.rechts(3, 3)
         # Schnitt
         Gui.SendMsgToActiveView("ViewFit"); ruhe(200); x = [q for w in el("wand") for q in (w["a"], w["b"])]; x0, x1, y0, y1 = min(q[0] for q in x), max(q[0] for q in x), min(q[1] for q in x), max(q[1] for q in x); erg = []
         werkzeuge.starten("schnitt", {}, erg.append); m.klick(x0 - 0.5, 3); m.klick(x0 - 0.45, 3); pruefe("zu kurze Schnittlinie wird abgelehnt", "30 cm" in t.hinweis.text(), t.hinweis.text())

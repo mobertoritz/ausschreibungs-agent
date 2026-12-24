@@ -4,7 +4,7 @@ import { beispielProjekt } from "../public/cad/beispiel.js";
 import { neuesElement, neuesProjekt, pruefen } from "../public/cad/modell.js";
 import { autoBeschriften } from "../public/cad/bearbeiten.js";
 import { massstabWechseln } from "../public/cad/massstab.js";
-import { abgleichen, ermitteln, geplante, liste, tabelle, vonHand } from "../public/cad/durchbrueche.js";
+import { abgleichen, schlitze, schlitzTiefe, ermitteln, geplante, liste, tabelle, vonHand } from "../public/cad/durchbrueche.js";
 
 function haus() {
   const p = neuesProjekt("Test"), g = p.geschosse[0].id;
@@ -50,11 +50,36 @@ test("Beispielhaus: Decken, Beschriftung, Excel-Liste, Speichern", () => {
   const p = beispielProjekt(); abgleichen(p); const n = geplante(p).length; assert.ok(n > 5); assert.ok(geplante(p).some((e) => e.art === "decke"));
   assert.equal(new Set(geplante(p).map((e) => e.nr)).size, n, "Nummern sind eindeutig");
   const ids = geplante(p).filter((e) => e.geschoss === "eg").map((e) => e.id); assert.equal(autoBeschriften(p, "eg", { ids }).length, ids.length);
-  const [name, zeilen] = tabelle(p); assert.equal(name, "Durchbrüche"); assert.equal(zeilen.length, n + 1); assert.ok(zeilen.every((z) => z.length === zeilen[0].length));
+  const [name, zeilen] = tabelle(p); assert.equal(name, "Durchbrüche und Schlitze"); assert.equal(zeilen.length, n + 1); assert.ok(zeilen.every((z) => z.length === zeilen[0].length));
   const q = pruefen(JSON.parse(JSON.stringify(p))); assert.deepEqual(q.projekt.elemente.filter((e) => e.typ === "durchbruch"), geplante(p));
 });
 test("leeres Projekt: keine Durchbrüche, kein Fehler", () => { const p = neuesProjekt("leer"); assert.deepEqual(abgleichen(p), { neu: [], geaendert: [], gleich: [], entfernt: [], entfallen: [] }); assert.deepEqual(liste(p), []); });
 test("Maßstab wechseln: Beschriftung der Durchbrüche wird mit angepasst und nicht doppelt", () => {
   const p = beispielProjekt(); abgleichen(p); const ids = geplante(p).filter((e) => e.geschoss === "eg").map((e) => e.id); autoBeschriften(p, "eg", { ids });
   massstabWechseln(p, 100); const t = p.elemente.filter((e) => e.typ === "text" && ids.includes(e.bezug)); assert.equal(t.length, ids.length); assert.ok(t.every((e) => e.hoehe === 1.8));
+});
+
+test("Schlitze: nur für Leitungen in der Wand, Tür und Fenster ausgenommen, Tiefe von der näheren Seite", () => {
+  const p = neuesProjekt("t"), wand = neuesElement("wand", { geschoss: "eg", a: [0, 0], b: [6, 0], dicke: 0.3 }), L = (punkte, f = {}) => neuesElement("leitung", { geschoss: "eg", medium: "twk", layer: "twk", dn: 20, dnFest: true, punkte, ...f });
+  const drin = L([[0.5, 0.08, 1], [5.5, 0.08, 1], [5.5, 0.08, 0.2]]), davor = L([[0.5, 0.2, 1], [5.5, 0.2, 1]]);
+  p.elemente.push(wand, drin, davor, neuesElement("oeffnung", { geschoss: "eg", wand: wand.id, abstand: 3, breite: 1, hoehe: 2, art: "tuer", bruestung: 0 }));
+  const s = schlitze(p); assert.deepEqual(s.map((x) => x.art).sort(), ["senkrecht", "waagerecht", "waagerecht"]); assert.ok(s.every((x) => x.els.length === 1 && x.els[0] === drin.id && x.seite === 1));
+  const w = s.filter((x) => x.art === "waagerecht").sort((a, b) => a.p[0] - b.p[0]); assert.deepEqual(w.map((x) => x.breite), [2, 2]);
+  assert.ok(w[0].tiefe > 0.1 && w[0].tiefe < 0.2, String(w[0].tiefe)); assert.ok(Math.abs(w[0].p[1] + w[0].tiefe / 2 - 0.15) < 1e-6, "Vorderkante liegt an der Wandfläche");
+  assert.equal(abgleichen(p).neu.length, 3); assert.equal(abgleichen(p).gleich.length, 3);
+  const e = geplante(p).find((x) => x.art === "senkrecht"); e.status = "frei"; assert.match(e.nr, /^SL-EG-0\d$/);
+  schlitzTiefe(e, 0.25); e.fest = true; assert.ok(Math.abs(e.p[1] + 0.125 - 0.15) < 1e-6); const z = liste(p).find((x) => x.id === e.id); assert.equal(z.rest, 0.05); assert.equal(z.knapp, true);
+  drin.punkte = drin.punkte.map((q) => [q[0], 0.3, q[2]]); const r = abgleichen(p); assert.equal(r.entfallen.length, 1); assert.equal(r.entfernt.length, 2);
+  assert.deepEqual(pruefen(JSON.parse(JSON.stringify(p))).probleme, []);
+});
+test("Schlitze: übereinander liegende Wände ergeben nur einen", () => {
+  const p = neuesProjekt("t"), W = (a, b) => neuesElement("wand", { geschoss: "eg", a, b, dicke: 0.24 }); p.elemente.push(W([0, 0], [6, 0]), W([5, 0.02], [1, 0.02]), neuesElement("leitung", { geschoss: "eg", medium: "twk", layer: "twk", dn: 20, dnFest: true, punkte: [[2, 0.05, 1], [4, 0.05, 1]] }));
+  assert.equal(schlitze(p).length, 1);
+});
+test("Schlitz von Hand: braucht eine Wand und passt in ihre Dicke", () => {
+  const p = neuesProjekt("t"); p.elemente.push(neuesElement("wand", { geschoss: "eg", a: [0, 0], b: [0, 4], dicke: 0.24 }));
+  const o = { schlitz: "waagerecht", breite: 1, hoehe: 0.1, uk: 0.5, tiefe: 0.06 };
+  assert.throws(() => vonHand(p, "eg", [2, 2], o), /braucht eine Wand/); assert.throws(() => vonHand(p, "eg", [0, 2], { ...o, tiefe: 0.3 }), /nur 24 cm dick/); assert.equal(geplante(p).length, 0);
+  vonHand(p, "eg", [0.1, 2], o); vonHand(p, "eg", [-0.1, 2], o); assert.deepEqual(geplante(p).map((e) => Math.round(e.p[0] * 100)), [9, -9]);
+  assert.equal(abgleichen(p).entfernt.length, 0); assert.match(liste(p)[0].masse, /^H 10 × T 6 cm, L 1,00 m$/);
 });

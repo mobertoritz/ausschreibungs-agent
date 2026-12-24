@@ -184,23 +184,28 @@ class Schnitt(werkzeuge.Werkzeug):
 
 
 class Durchbruch(werkzeuge.Werkzeug):
-    """opt: breite, hoehe, uk, form"""
+    """opt: breite, hoehe, uk, form, bei Schlitzen schlitz und tiefe"""
     name = "durchbruch"
     hinweis = "Stelle anklicken: auf einer Wand wird es ein Wanddurchbruch, sonst ein Deckendurchbruch. Rechtsklick beendet."
 
     def an(self):
+        if self.opt.get("schlitz"):
+            self.hinweis = "Wand anklicken, auf der Seite, auf der der Schlitz liegen soll. Rechtsklick beendet."
         super().an()
         p = self.s.projekt
         self.klein = {**p, "hintergrund": [], "elemente": [e for e in p["elemente"] if e["typ"] == "wand" and e["geschoss"] == self.s.geschoss]}
 
     def _masse(self):
-        return {k: self.opt[k] for k in ("breite", "hoehe", "uk", "form") if k in self.opt}
+        return {k: self.opt[k] for k in ("breite", "hoehe", "uk", "form", "schlitz", "tiefe") if k in self.opt}
 
     def bewegen(self):
         if self.roh is None:
             return
         q, art, _ = self.fang(self.roh, None, rohr=True)
-        p, i = kern.aendern(self.klein, "durchbrueche", "vonHand", self.s.geschoss, list(q), self._masse())
+        try:
+            p, i = kern.aendern(self.klein, "durchbrueche", "vonHand", self.s.geschoss, list(q), self._masse())
+        except kern.KernFehler:  # Schlitz ohne Wand unter der Maus
+            return self.zeige(self.marke(q, art), "#c2410c")
         teile = kern.ruf("szene", "einzelTeile", {"massstab": p["massstab"], "layer": p["layer"], "elemente": []}, next(e for e in p["elemente"] if e["id"] == i))
         self.zeige([{"p": t["p"], "zu": t.get("zu")} for t in teile if t.get("p")] + self.marke(q, art), "#c2410c")
 
@@ -210,7 +215,10 @@ class Durchbruch(werkzeuge.Werkzeug):
             r, i = kern.aendern(p, "durchbrueche", "vonHand", self.s.geschoss, list(q), self._masse())
             p["elemente"] = kern.aendern(r, "bearbeiten", "autoBeschriften", self.s.geschoss, {"ids": [i]})[0]["elemente"]
             return i
-        self.ergebnis = self.s.aendern("Durchbruch setzen", rein)
+        try:
+            self.ergebnis = self.s.aendern("Schlitz setzen" if self.opt.get("schlitz") else "Durchbruch setzen", rein)
+        except kern.KernFehler as x:
+            self.sag(str(x))
 
 
 for w in (Paket, Teilen, Umgehen, Schnitt, Durchbruch):

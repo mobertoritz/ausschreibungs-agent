@@ -4,7 +4,7 @@
 //  Rohre und Bögen mit Außendurchmesser, Steigstränge, Gegenstände, Durchbrüche (als „ProvisionForVoid“) und je Medium ein System.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, abstand, dnBei, geschosseSortiert, punktZ, strangVerlauf } from "./modell.js";
+import { MEDIEN, abstand, dnBei, geschosseSortiert, inWand, istSchlitz, punktZ, strangVerlauf } from "./modell.js";
 import { bauAus } from "./hoehen.js";
 import { rohrAussen, rohrName } from "./rohre.js";
 import { gebaeudeIfc } from "./einlesen/ifc.js";
@@ -63,7 +63,7 @@ export function projektIfc(p, opt = {}) {
       const w = Object.fromEntries(Object.entries({ Leistung_W: x.werte && x.werte.leistung, Anschlusswert_DU: x.werte && x.werte.du, Durchfluss_kalt_l_s: x.werte && x.werte.vr_k, Durchfluss_warm_l_s: x.werte && x.werte.vr_w }).filter(([, y]) => typeof y === "number")); eigenschaften(x.id, "TGA_Gegenstand", w, n);
     }
     for (const x of von(g, "durchbruch")) if (!x.entfallen) {
-      const h = x.form === "rund" ? x.breite : x.hoehe, wand = x.art === "wand", luft = 0.02, dicke = x.tiefe + 2 * luft, unten = wand ? x.z - h / 2 : (x.art === "boden" ? -bau.aufbau - bau.decke : g.hoehe - bau.aufbau - bau.decke) - luft;
+      const h = x.form === "rund" ? x.breite : x.hoehe, wand = inWand(x), luft = istSchlitz(x) ? 0 : 0.02, dicke = x.tiefe + 2 * luft, unten = wand ? x.z - h / 2 : (x.art === "boden" ? -bau.aufbau - bau.decke : g.hoehe - bau.aufbau - bau.decke) - luft;
       let o, koerper;
       if (x.form === "rund") { const w = (x.winkel * Math.PI) / 180, a = wand ? [x.p[0] + Math.sin(w) * dicke / 2, x.p[1] - Math.cos(w) * dicke / 2, x.z] : [x.p[0], x.p[1], unten], c = wand ? [x.p[0] - Math.sin(w) * dicke / 2, x.p[1] + Math.cos(w) * dicke / 2, x.z] : [x.p[0], x.p[1], unten + dicke]; o = oT; koerper = form([rohr(a, c, x.breite / 2)]); }
       else [o, koerper] = quader(x.p, x.winkel || 0, x.breite, wand ? dicke : h, unten, wand ? h : dicke);
