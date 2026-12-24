@@ -3,6 +3,7 @@
 Das Planbild kommt fertig aus web-app/public/cad/szene.js, damit Bildschirm, PDF und DXF gleich aussehen.
 """
 import json
+import math
 import os
 
 import FreeCAD as App
@@ -13,9 +14,10 @@ from . import ORDNER, kern
 
 M = 1000.0
 # Reihenfolge übereinander im Plan (mm Höhenversatz, von oben nicht zu sehen)
-RANG = {"hintergrund": 0, "raum": 2, "bereich": 4, "wand": 6, "oeffnung": 8, "linie": 10, "gegenstand": 12, "leitung": 14, "durchbruch": 1198, "strang": 1200, "schnitt": 1206, "mass": 1210, "text": 1220}
-ROHRE_HOCH = 1180  # so viel Platz haben die Leitungen übereinander: was höher liegt, verdeckt, was tiefer liegt
+RANG = {"hintergrund": 0, "raum": 10, "bereich": 20, "wand": 40, "oeffnung": 60, "linie": 80, "gegenstand": 100, "leitung": 120, "durchbruch": 1196, "strang": 1200, "schnitt": 1206, "mass": 1220, "text": 1240}
+ROHRE_HOCH = 1060  # so viel Platz haben die Leitungen übereinander: was höher liegt, verdeckt, was tiefer liegt
 MUSTER = {"strich": 0xFF0F, "strichpunkt": 0xFF18, "punkt": 0x3333}
+HELL = (0.97, 0.97, 0.97)  # Hintergrund der Zeichenfläche, für das Feld hinter Texten
 NUR_PLAN = {"text", "mass", "bereich", "linie", "raum", "schnitt"}
 bild = lambda name: os.path.join(ORDNER, "bilder", name + ".svg")
 
@@ -71,14 +73,19 @@ class ElementAnsicht:
         elif e["typ"] == "gegenstand" and kern.katalog().get(e.get("art"), {}).get("inLeitung"):
             z = z0 * M + RANG["strang"] - 4  # Ventil, Reinigungsöffnung …: liegt auf dem Rohr
         schritt = min(0.02, stufe * 0.9 / max(1, len(teile)))
+        eigen = bool(teile) and "v" in teile[0]  # Layer nach vorn oder hinten gelegt (reihenfolge.js)
+        if eigen:
+            z, schritt = z0 * M + teile[0]["v"], min(0.02, teile[0]["vs"] / len(teile))
         oben = z0 * M + RANG["strang"] - 1  # Wandscheiben und runde Anschlüsse liegen auf dem Rohr, das dort endet
         for i, t in enumerate(teile):
-            if t.get("anschluss") and not t.get("nurSchirm") and z < oben:
+            if t.get("anschluss") and not t.get("nurSchirm") and z < oben and not eigen:
                 z = oben
             l = layer.get(t["l"]) or {}
             farbe = rgb(t.get("farbe") or l.get("farbe") or "#111827")
             z += schritt
             if "t" in t:
+                if t.get("maske") and t["t"]:  # helles Feld hinter dem Text, sonst läuft das Rohr durch die Schrift
+                    self.flaechen.addChild(self._feld(t, HELL, z - schritt / 2))
                 self.linien.addChild(self._text(t, farbe, z))
                 continue
             p = t["p"] + ([t["p"][0]] if t.get("zu") else [])
@@ -103,6 +110,12 @@ class ElementAnsicht:
                 s.addChild(n)
             self.linien.addChild(s)
 
+    @classmethod
+    def _feld(cls, t, farbe, z):
+        w, b, h = math.radians(t.get("w") or 0), t.get("mb", 0) / 2 + t["h"] * 0.15, t["h"] * 0.62
+        c, s = math.cos(w), math.sin(w)
+        return cls._flaeche([(t["x"] + x * c - y * s, t["y"] + x * s + y * c) for x, y in ((-b, -h), (b, -h), (b, h), (-b, h))], farbe, 0, z)
+
     @staticmethod
     def _flaeche(p, farbe, durchsicht, z):
         s = coin.SoSeparator()
@@ -115,7 +128,6 @@ class ElementAnsicht:
 
     @staticmethod
     def _text(t, farbe, z):
-        import math
         s, h, w = coin.SoSeparator(), t["h"] * M, math.radians(t.get("w") or 0)
         c = coin.SoBaseColor(); c.rgb.setValue(farbe)
         v = coin.SoTransform()
@@ -197,7 +209,6 @@ class HintergrundAnsicht(ElementAnsicht):
         return True
 
     def zeichnen(self, h, z0, projekt):
-        import math
         self.flaechen.removeAllChildren()
         self.linien.removeAllChildren()
         z, w, f = z0 * M, math.radians(h.get("drehung") or 0), h.get("faktor") or 1

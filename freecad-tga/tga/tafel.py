@@ -244,13 +244,19 @@ class Tafel(QDockWidget):
     # --- Layer
     def _layer(self):
         w = QWidget(); l = QVBoxLayout(w)
-        self.t_layer = QTableWidget(0, 4); self.t_layer.setHorizontalHeaderLabels(["Layer", "Farbe", "mm", "Druck"]); self.t_layer.verticalHeader().hide(); self.t_layer.setObjectName("layer")
+        self.t_layer = QTableWidget(0, 4); self.t_layer.setHorizontalHeaderLabels(["Layer", "Farbe", "mm", "Druck"]); self.t_layer.verticalHeader().hide(); self.t_layer.setObjectName("layer"); self.t_layer.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows); self.t_layer.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.t_layer.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for i, b in ((1, 50), (2, 50), (3, 50)):
             self.t_layer.setColumnWidth(i, b)
         self.t_layer.itemChanged.connect(self._layer_geaendert); self.t_layer.cellClicked.connect(self._layer_farbe)
-        l.addWidget(QLabel("Haken = sichtbar. Farbe anklicken zum Ändern, Linienstärke in mm auf dem Plan.")); l.itemAt(0).widget().setWordWrap(True)
+        l.addWidget(QLabel("Oben in der Liste liegt vorn und verdeckt, was weiter unten steht. Haken = sichtbar, Farbe anklicken zum Ändern, Linienstärke in mm auf dem Plan.")); l.itemAt(0).widget().setWordWrap(True)
         l.addWidget(self.t_layer)
+        self.l_reihe = QLabel(); self.l_reihe.setWordWrap(True); self.l_reihe.setObjectName("reihe"); l.addWidget(self.l_reihe)
+        r = QGridLayout(); l.addLayout(r); self.b_reihe = {}
+        for i, (k, t, tip) in enumerate((("ganz_vor", "Ganz nach vorne", "Dieser Layer verdeckt alles andere"), ("vor", "Weiter vor", "Eine Lage nach vorn"), ("ganz_zurueck", "Ganz nach hinten", "Alles andere verdeckt diesen Layer"), ("zurueck", "Weiter hinten", "Eine Lage nach hinten"))):
+            b = QPushButton(t); b.setToolTip(tip); b.setObjectName("reihe_" + k); b.clicked.connect(lambda _=False, k=k: self._layer_schieben(k)); r.addWidget(b, i // 2, i % 2); self.b_reihe[k] = b
+        b = QPushButton("Übliche Reihenfolge für diesen Layer"); b.setObjectName("reihe_standard"); b.clicked.connect(lambda: self._layer_schieben("standard")); r.addWidget(b, 2, 0, 1, 2); self.b_reihe["standard"] = b
+        self.t_layer.itemSelectionChanged.connect(self._reihe_zeigen); self._layer_wahl = None
         l.addWidget(QLabel("<b>Leitungen einfärben nach</b>"))
         self.f_farbe = QComboBox(); self.f_farbe.setObjectName("einfaerben")
         for k, n in kern.ruf("faerbung", "NACH").items():
@@ -269,7 +275,7 @@ class Tafel(QDockWidget):
         s = Sitzung.von()
         if not s or getattr(self, "_fuellt", False):
             return
-        k = s.projekt["layer"][i.row()]["id"]
+        k = self._layer_id(i.row())
         neu = {}
         if i.column() == 0:
             neu = {"sichtbar": i.checkState() == Qt.CheckState.Checked}
@@ -282,6 +288,38 @@ class Tafel(QDockWidget):
                 return self.auffrischen()
         self._setze_layer(s, k, neu)
 
+    def _layer_id(self, zeile):
+        return self.t_layer.item(zeile, 0).data(Qt.ItemDataRole.UserRole)
+
+    def layer_waehlen(self, k):
+        """Zeile des Layers markieren, z. B. für das in der Zeichnung angeklickte Teil."""
+        for i in range(self.t_layer.rowCount()):
+            if self._layer_id(i) == k:
+                self.t_layer.selectRow(i)
+
+    def _reihe_zeigen(self):
+        s = Sitzung.von()
+        if getattr(self, "_fuellt", False):
+            return
+        z = self.t_layer.selectionModel().selectedRows()
+        k = self._layer_wahl = self._layer_id(z[0].row()) if s and z else None
+        l = next((x for x in s.projekt["layer"] if x["id"] == k), None) if k else None
+        for n, b in self.b_reihe.items():
+            b.setEnabled(bool(l) and k != "plan" and (n != "standard" or l.get("reihe") is not None))
+        if not l:
+            return self.l_reihe.setText("Layer in der Liste oder ein Teil in der Zeichnung anklicken, dann nach vorn oder hinten legen.")
+        if k == "plan":
+            return self.l_reihe.setText("Der hinterlegte Grundriss liegt immer ganz hinten.")
+        n = kern.ruf("reihenfolge", "nachbarn", s.projekt, k)
+        name, liste = lambda t: t.replace("_", " "), lambda x: ", ".join(name(t) for t in x[:3]) + (f" und {len(x) - 3} weiteren" if len(x) > 3 else "")
+        self.l_reihe.setText(f"<b>{name(l['name'])}</b> liegt " + (" und ".join(x for x in (n["ueber"] and "über " + liste(n["ueber"]), n["unter"] and "unter " + liste(n["unter"])) if x) or "auf einer Höhe mit den anderen Layern") + ".")
+
+    def _layer_schieben(self, wohin):
+        s = Sitzung.von()
+        if s and self._layer_wahl:
+            s.kern_aendern("Layer nach vorn oder hinten", "reihenfolge", "layerSchieben", self._layer_wahl, wohin)
+            self._reihe_zeigen()
+
     def _setze_layer(self, s, k, neu):
         def f(p):
             next(l for l in p["layer"] if l["id"] == k).update(neu)
@@ -290,7 +328,7 @@ class Tafel(QDockWidget):
     def _layer_farbe(self, zeile, spalte):
         s = Sitzung.von()
         if s and spalte == 1:
-            l = s.projekt["layer"][zeile]
+            l = next(x for x in s.projekt["layer"] if x["id"] == self._layer_id(zeile))
             f = QColorDialog.getColor(QColor(l["farbe"]), self, "Farbe für " + l["name"])
             if f.isValid():
                 self._setze_layer(s, l["id"], {"farbe": f.name()})
@@ -375,13 +413,14 @@ class Tafel(QDockWidget):
                 for m in sorted({*kern.ruf("stile", "MASSSTAEBE"), s.projekt["massstab"]}):
                     self.massstab.addItem(f"1:{m:g}", m)
                 self.massstab.setCurrentIndex(self.massstab.findData(s.projekt["massstab"]))
-            layer = s.projekt["layer"] if s else []
+            nach = {l["id"]: l for l in s.projekt["layer"]} if s else {}
+            layer = [nach[k] for k in kern.ruf("reihenfolge", "layerListe", s.projekt)] if s else []
             self.t_layer.setRowCount(len(layer))
             for i, l in enumerate(layer):
-                a = QTableWidgetItem(l["name"].replace("_", " ")); a.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable); a.setCheckState(Qt.CheckState.Checked if l.get("sichtbar", True) else Qt.CheckState.Unchecked)
-                b = QTableWidgetItem(farbfeld(l["farbe"], l["linie"]), ""); b.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                a = QTableWidgetItem(l["name"].replace("_", " ")); a.setData(Qt.ItemDataRole.UserRole, l["id"]); a.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsUserCheckable); a.setCheckState(Qt.CheckState.Checked if l.get("sichtbar", True) else Qt.CheckState.Unchecked)
+                b = QTableWidgetItem(farbfeld(l["farbe"], l["linie"]), ""); b.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 c = QTableWidgetItem(str(l["staerke"]).replace(".", ","))
-                d = QTableWidgetItem(); d.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable); d.setCheckState(Qt.CheckState.Checked if l.get("drucken", True) else Qt.CheckState.Unchecked)
+                d = QTableWidgetItem(); d.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsUserCheckable); d.setCheckState(Qt.CheckState.Checked if l.get("drucken", True) else Qt.CheckState.Unchecked)
                 for j, x in enumerate((a, b, c, d)):
                     self.t_layer.setItem(i, j, x)
             self.f_farbe.setCurrentIndex(max(0, self.f_farbe.findData(getattr(s, "faerben", ""))))
@@ -391,8 +430,10 @@ class Tafel(QDockWidget):
             for i, x in enumerate(g):
                 for j, t in enumerate((x["name"], f"{x['z']:.2f}".replace(".", ","), f"{x['hoehe']:.2f}".replace(".", ","))):
                     k = QTableWidgetItem(t); f = k.font(); f.setBold(x["id"] == s.geschoss); k.setFont(f); self.t_g.setItem(i, j, k)
+            self.t_layer.clearSelection(); self.layer_waehlen(self._layer_wahl)
         finally:
             self._fuellt = False
+        self._reihe_zeigen()
         self.rohre.auffrischen()
         if s and self.rohre._stand != getattr(self, "_rohrstand", None):  # andere Vorgabe oder anderes Projekt
             self._rohrstand = self.rohre._stand
@@ -482,6 +523,9 @@ def auswahl():
     """Im Plan wurde etwas an- oder abgewählt"""
     if _tafel and _tafel.isVisible():
         _tafel.rohre.auswahl()
+        g = [o for o in Gui.Selection.getSelection() if getattr(o, "TgaArt", "") == "element"]
+        if g:
+            _tafel.layer_waehlen(json.loads(g[-1].Daten).get("layer"))
 
 
 def verbinden():

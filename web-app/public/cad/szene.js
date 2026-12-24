@@ -2,12 +2,14 @@
 //  TGA-CAD – Szene: macht aus den Elementen einfache Linien und Texte in Metern.
 //  Eine Quelle für Bildschirm (ansicht.js), PDF und DXF (ausgabe.js), damit alles gleich aussieht.
 //  Teil = { e: Element-Id, l: Layer-Id, p: [[x,y]…], zu, fuell: Farbe|"papier"|null, ohneRand, linie?, farbe?, nurSchirm?, wand? }
-//       | { e, l, t: Text, x, y, h (m), w (Grad), anker: "l"|"m"|"r", farbe?, maske? }
+//       | { e, l, t: Text, x, y, h (m), w (Grad), anker: "l"|"m"|"r", farbe?, maske?, mb? (Breite des weißen Felds) }
+//  v, vs = Höhe und Schrittweite (mm) für FreeCAD, nur bei Layern mit eigener Reihenfolge (reihenfolge.js)
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { breite } from "./schrift.js";
 import { stilVon } from "./stile.js";
 import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, inWand, insWelt, istSchlitz, leitungLaenge, lot, mitte, punktZ, strangVerlauf } from "./modell.js";
+import { REIHE, hoehe, rangVon, stufenVon } from "./reihenfolge.js";
 import { abzweige, rohrMass, rohrName, rohrReihe, rohrTeile, rohrartVon } from "./rohre.js";
 
 const RAD = Math.PI / 180;
@@ -23,8 +25,6 @@ export const massText = (m, einheit = "m") => {
   if (einheit === "mm") return String(mm);
   if (einheit === "cm" || (einheit === "m_cm" && mm < 1000)) return zahlDe(mm / 10, mm % 10 ? 1 : 0);
   return zahlDe(mm / 1000, mm % 10 ? 3 : 2); };
-const REIHE = { bereich: 0, raum: 1, wand: 2, oeffnung: 3, linie: 4, durchbruch: 4.5, gegenstand: 5, leitung: 6, strang: 8, mass: 9, text: 10, schnitt: 11 };
-const rang = (e) => (e.typ === "gegenstand" && (KATALOG[e.art] || {}).inLeitung ? 7 : REIHE[e.typ]);
 
 export function bogen(cx, cy, r, von, bis, ry = r) {
   const n = Math.max(6, Math.ceil(Math.abs(bis - von) / 12)), p = [];
@@ -125,7 +125,7 @@ export const leseWinkel = (w) => { w = ((w % 360) + 360) % 360; return w > 90.5 
 const pfeilspitze = (p, r, l, b) => { const s = [-r[1], r[0]]; return [p, [p[0] - r[0] * l + s[0] * b, p[1] - r[1] * l + s[1] * b], [p[0] - r[0] * l - s[0] * b, p[1] - r[1] * l - s[1] * b]]; };
 
 function teile(p, e, x) {
-  const mm = p.massstab / 1000, st = x.stil, aus = [], T = (o) => aus.push({ e: e.id, l: e.layer, ...o });
+  const mm = p.massstab / 1000, st = x.stil, aus = [], T = (o) => aus.push({ e: e.id, l: e.layer, ...o, ...(o.maske ? { mb: breite(o.t, o.h / 0.72) } : {}) });
   if (e.typ === "bereich") {
     T({ p: e.umriss, zu: true, fuell: { trasse: "#f59e0b22", sperre: "#ef444426", schacht: "#6366f12b" }[e.art], farbe: e.art === "sperre" ? "#dc2626" : e.art === "schacht" ? "#4f46e5" : null });
   } else if (e.typ === "raum") {
@@ -166,10 +166,12 @@ function teile(p, e, x) {
     }
   } else if (e.typ === "linie") T({ p: e.punkte, zu: e.geschlossen, linie: e.linie, farbe: e.farbe });
   else if (e.typ === "gegenstand") {
-    const k = KATALOG[e.art] || {}, f = k.papier ? mm : 1, fx = masstabX(e, k);
+    const k = KATALOG[e.art] || {}, f = k.papier ? mm : 1, fx = masstabX(e, k), welt = (s) => s.p.map((q) => insWelt(e, [(s.m ? q[0] + s.m[0] * (fx - 1) : q[0] * fx) * f, q[1] * f]));
+    // liegt der Gegenstand vor Leitungen, verdeckt er sie
+    if (x.deckend && x.deckend(e)) for (const s of gegenstandFormen(e)) if (s.zu) T({ p: welt(s), zu: true, fuell: "papier", ohneRand: true });
     for (const s of gegenstandFormen(e)) {
       if (s.t) { const q = insWelt(e, [s.x * f * fx, s.y * f]); T({ t: s.t, x: q[0], y: q[1], h: s.h * f, w: leseWinkel(e.drehung || 0), anker: "m" }); }
-      else T({ p: s.p.map((q) => insWelt(e, [(s.m ? q[0] + s.m[0] * (fx - 1) : q[0] * fx) * f, q[1] * f])), zu: s.zu, fuell: s.voll ? "layer" : (k.papier || k.inLeitung) && s.zu ? "papier" : null });
+      else T({ p: welt(s), zu: s.zu, fuell: s.voll ? "layer" : (k.papier || k.inLeitung) && s.zu ? "papier" : null });
     }
     const an = anschluesse(e, p.massstab), punkt = Math.min(0.7 * mm, ...an.flatMap((a, i) => an.slice(i + 1).map((b) => Math.max(0.012, abstand(a.p, b.p) * 0.35)))); // Punkte berühren sich nie
     // Anschluss mit Abstand zum Gerät: kurzes Stück und runder Anschluss gehören zum Zeichen und werden mitgedruckt
@@ -235,12 +237,25 @@ export function szene(p, gid, opt = {}) {
   // Rohre mit Breite verdecken sich: höhere liegen oben, Abzweige unter ihrer Hauptleitung
   x.zweig = abzweige(p, gid); const reihe = rohrReihe(p, gid, x.zweig), stelle = (e, i) => (e.typ === "leitung" ? reihe.get(e.id) : i);
   const an = new Set(p.layer.filter((l) => opt.alleLayer || (l.sichtbar && (!opt.druck || l.drucken))).map((l) => l.id));
-  const alle = p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), stelle(e, i), e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
-    .flatMap(([, i, e]) => { const t = teile(p, e, x); if (e.typ === "leitung") for (const y of t) y.o = i; return t; }).filter((t) => an.has(t.l) && !(opt.druck && t.nurSchirm));
+  const stufe = stufenVon(p), hier = p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)), hinten = Math.min(...hier.map((e) => (e.typ === "leitung" ? stufe(e) : Infinity)));
+  x.deckend = (e) => stufe.fest.size > 0 && stufe(e) > hinten && rangVon(e) === REIHE.gegenstand;
+  const folge = hier.map((e, i) => [stufe(e), rangVon(e), stelle(e, i), e]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  const lage = stufe.fest.size ? lagen(folge, stufe.fest) : null;
+  const alle = folge.flatMap(([, , i, e]) => { const t = teile(p, e, x); if (e.typ === "leitung") for (const y of t) y.o = i; if (lage && lage.has(e.id)) for (const y of t) Object.assign(y, lage.get(e.id)); return t; }).filter((t) => an.has(t.l) && !(opt.druck && t.nurSchirm));
   // Wandscheiben und runde Anschlüsse liegen auf den Leitungen, sonst verdeckt sie das Rohr, das dort endet
-  const obenauf = (t) => t.anschluss && !t.nurSchirm; if (!alle.some(obenauf)) return alle;
-  const i = alle.findIndex((t) => { const e = x.nachId.get(t.e); return e && REIHE[e.typ] >= REIHE.strang; }), rest = (l) => l.filter((t) => !obenauf(t)), cut = i < 0 ? alle.length : i;
+  const obenauf = (t) => t.anschluss && !t.nurSchirm && !stufe.fest.has(t.l); if (!alle.some(obenauf)) return alle;
+  const i = alle.findIndex((t) => { const e = x.nachId.get(t.e); return e && stufe(e) >= REIHE.strang; }), rest = (l) => l.filter((t) => !obenauf(t)), cut = i < 0 ? alle.length : i;
   return [...rest(alle.slice(0, cut)), ...alle.filter(obenauf), ...rest(alle.slice(cut))];
+}
+// Höhe je Element für Layer mit eigener Reihenfolge: gleichmäßig verteilt bis zur nächsten benutzten Lage
+function lagen(folge, fest) {
+  const aus = new Map(), stufen = [...new Set(folge.map((f) => f[0]))];
+  stufen.forEach((s, n) => {
+    const l = folge.filter((f) => f[0] === s && fest.has(f[3].layer)); if (!l.length) return;
+    const h = hoehe(s), platz = Math.min(15, (n + 1 < stufen.length ? hoehe(stufen[n + 1]) - h : 99) * 0.8) / l.length;
+    l.forEach((f, i) => aus.set(f[3].id, { v: Math.round((h + i * platz) * 1000) / 1000, vs: Math.round(platz * 900) / 1000 }));
+  });
+  return aus;
 }
 export const einzelTeile = (p, e) => { const q = { ...p, elemente: p.elemente.some((y) => y.id === e.id) ? p.elemente : [...p.elemente, e] };
   return teile(q, e, { stil: stilVon(p), waende: q.elemente.filter((w) => w.typ === "wand"), nachId: new Map(q.elemente.map((y) => [y.id, y])), texteZu: new Set(), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) }); };

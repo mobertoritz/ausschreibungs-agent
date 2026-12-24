@@ -141,6 +141,15 @@ def los():
         n = len(s.projekt["elemente"]); Gui.Selection.clearSelection(); Gui.Selection.addSelection(s.nachId[l[0]["id"]]); Gui.runCommand("Std_Delete"); ruhe(300)
         pruefe("Löschen nimmt die Beschriftung mit", len(s.projekt["elemente"]) == n - 2, len(s.projekt["elemente"]) - n)
         Gui.runCommand("Std_Undo"); ruhe(300); pruefe("Rückgängig holt beides zurück", len(s.projekt["elemente"]) == n, len(s.projekt["elemente"]) - n)
+        # Layer nach vorn und hinten: Abwasser unter einen Warmwasserspeicher legen
+        s1 = s.projekt; sp = kern.ruf("modell", "neuesElement", "gegenstand", {"id": "sp", "geschoss": "eg", "art": "speicher", "p": [4.2, 1.4]}); ab = kern.ruf("modell", "neuesElement", "leitung", {"id": "ab", "geschoss": "eg", "medium": "sw", "dn": 100, "punkte": [[3, 1.7], [6, 1.7]]})
+        s.aendern("Speicher", lambda p: p["elemente"].extend([sp, ab])); ta = tafel._tafel; ta.reiter.setCurrentIndex(3); ruhe(300); foto("reihe_vorher")
+        oben = lambda i: max(q[2] for n in range(s.nachId[i].ViewObject.Proxy.linien.getNumChildren()) for k in [s.nachId[i].ViewObject.Proxy.linien.getChild(n)] if hasattr(k, "getNumChildren") for j in range(k.getNumChildren()) if hasattr(k.getChild(j), "point") for q in k.getChild(j).point.getValues())
+        Gui.Selection.clearSelection(); Gui.Selection.addSelection(s.nachId["ab"]); ruhe(300); pruefe("angeklicktes Teil wählt seinen Layer", ta._layer_wahl == "sw" and "ABW Schmutzwasser" in ta.l_reihe.text(), ta.l_reihe.text()); pruefe("ohne Einstellung liegt die Leitung oben", oben("ab") > oben("sp"))
+        ta.b_reihe["zurueck"].click(); ta.b_reihe["zurueck"].click(); ruhe(300); Gui.Selection.clearSelection(); ruhe(200); foto("reihe_nachher")
+        pruefe("Abwasser liegt unter dem Speicher", oben("ab") < oben("sp") and "unter" in ta.l_reihe.text(), (oben("ab"), oben("sp"), ta.l_reihe.text())); ta.layer_waehlen("twk"); ta.b_reihe["ganz_vor"].click(); pruefe("ganz nach vorne: steht oben in der Liste", ta._layer_id(0) == "twk" and ta._layer_wahl == "twk")
+        ta.b_reihe["standard"].click(); ta.layer_waehlen("sw"); ta.b_reihe["standard"].click(); pruefe("übliche Reihenfolge ist zurück", oben("ab") > oben("sp") and not any("reihe" in l for l in s.projekt["layer"]) and not ta.b_reihe["standard"].isEnabled())
+        ta.layer_waehlen("plan"); pruefe("hinterlegter Grundriss lässt sich nicht nach vorn legen", not ta.b_reihe["vor"].isEnabled() and "ganz hinten" in ta.l_reihe.text()); s.aendern("Speicher weg", lambda p: p.update(elemente=[e for e in p["elemente"] if e["id"] not in ("sp", "ab")])); ruhe(300)
         tafel._tafel.reiter.setCurrentIndex(1); foto("gegenstaende"); tafel._tafel.reiter.setCurrentIndex(3); foto("layer"); tafel._tafel.reiter.setCurrentIndex(4); foto("geschosse")
         ansicht.ansicht_wechseln(s, True); foto("dreid")
     except Exception:
