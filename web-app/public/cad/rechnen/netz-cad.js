@@ -77,7 +77,9 @@ function boegen(e, k) { // Richtungswechsel zwischen s0 und s1, in 90°-Schritte
 }
 // Anfang eines Teils: passender Gegenstand, sonst das einzige offene Ende (mit Hinweis)
 function anfang(A, t, istQuelle, was, meldungen) {
-  const q = t.knoten.filter((id) => A.an(A.kn.get(id)).some(istQuelle));
+  let q = t.knoten.filter((id) => A.an(A.kn.get(id)).some(istQuelle));
+  // Schächte liegen meist mitten im Netz: Sie zählen nur, wenn kein richtiges Ziel da ist
+  const echte = q.filter((id) => A.an(A.kn.get(id)).some((a) => istQuelle(a) && !(KATALOG[a.e.art] || {}).schacht)); if (echte.length) q = echte;
   if (q.length) { if (q.length > 1) meldungen.push(meldung("warnung", `Mehrfach vorhanden: ${was}. Gerechnet wird ab dem ersten.`, { el: ersterEl(A, q[1]) })); return q[0]; }
   const offen = t.knoten.filter((id) => A.n.offen.includes(id));
   const erstes = [...t.kanten].map((k) => A.kante.get(k).el)[0];
@@ -93,20 +95,27 @@ const festVon = (A, k, reihe) => { const e = A.el.get(k.el); if (!e || !e.dnFest
 const artVon = (p, A, k, W) => rohrartVon(p, A.el.get(k.el), W), reiheZu = (p, A, k, W) => (W.rohre[artVon(p, A, k, W)] || {}).reihe;
 
 // --- Abwasser ----------------------------------------------------------------
+// Abwasserleitung, auf der ein Einbauteil sitzt
+function leitungBei(p, e) {
+  let best = null;
+  for (const l of p.elemente) if (l.typ === "leitung" && l.geschoss === e.geschoss && ["sw", "mw", "rw"].includes(l.medium)) for (let i = 1; i < l.punkte.length; i++) { const d = lot(l.punkte[i - 1], l.punkte[i], e.p).d; if (d < 0.1 && (!best || d < best.d)) best = { d, l }; }
+  return best && best.l;
+}
 /** Baum für abwasserRechnen aus der Zeichnung: { teile, meldungen, A } */
 export function abwasserAusNetz(p, W = WERTE_STANDARD) {
   const A = aufbereiten(p, ["sw", "mw", "rw", "lu"], ["sw", "mw", "rw"]), teile = [], meldungen = [], E = einstellung(p), r = zahl(E.regen_r) ?? W.regen.r, rNot = zahl(E.regen_r_not) ?? W.regen.r_not, dach = { flaeche: 0, q: 0, not: rNot ? 0 : null, r, r_not: rNot };
-  const ziel = (a) => (["kanal", "schacht", "kanal_rw"].includes(a.e.art) || (a.e.art === "hebeanlage" && a.anschluss === "sw"));
-  const regnet = (a) => ["dachablauf", "hofablauf"].includes(a.e.art), regen = (e) => (zahl((e.werte || {}).r) || r) * wertVon(e, "c", W) * (zahl((e.werte || {}).flaeche) || 0) / 10000;
+  const kat = (e) => KATALOG[e.art] || {}, luftig = new Set(p.elemente.filter((e) => e.typ === "gegenstand" && kat(e).belueftet).map((e) => (leitungBei(p, e) || {}).id));
+  const ziel = (a) => !!(kat(a.e).ende || kat(a.e).schacht || (kat(a.e).pumpe && a.anschluss === "sw"));
+  const regnet = (a) => !!kat(a.e).regen, regen = (e) => (zahl((e.werte || {}).r) || r) * wertVon(e, "c", W) * (zahl((e.werte || {}).flaeche) || 0) / 10000;
   const sanitaer = (a) => regnet(a) || (!ziel(a) && a.m === "sw" && wertVon(a.e, "du", W) > 0);
-  for (const e of p.elemente) if (e.typ === "gegenstand" && ["dachablauf", "hofablauf"].includes(e.art)) {
+  for (const e of p.elemente) if (e.typ === "gegenstand" && kat(e).regen) {
     const f = zahl((e.werte || {}).flaeche) || 0, q = regen(e);
     if (!(f > 0)) meldungen.push(meldung("fehler", `${fuerAnzeige(e)}: Bitte die angeschlossene Fläche in m² eintragen.`, { el: e.id }));
-    else { dach.flaeche += f; dach.q += q; if (rNot && e.art === "dachablauf") dach.not += Math.max(0, rNot * f / 10000 - q); }
+    else { dach.flaeche += f; dach.q += q; if (rNot && kat(e).dach) dach.not += Math.max(0, rNot * f / 10000 - q); }
   }
   for (const a of A.einzeln) if (sanitaer(a)) meldungen.push(meldung("fehler", `${fuerAnzeige(a.e)} ist nicht an eine Abwasserleitung angeschlossen.`, { el: a.el }));
   for (const t of A.teile) {
-    if (t.knoten.some((id) => A.an(A.kn.get(id)).some((a) => a.e.art === "hebeanlage" && a.anschluss === "druck"))) meldungen.push(meldung("warnung", "Die Druckleitung der Hebeanlage wird nicht bemessen, ihr Zulauf zum Kanal ist nicht mitgerechnet.", { el: [...t.kanten].map((k) => A.kante.get(k).el)[0] }));
+    if (t.knoten.some((id) => A.an(A.kn.get(id)).some((a) => kat(a.e).pumpe && a.anschluss === "druck"))) meldungen.push(meldung("warnung", "Die Druckleitung hinter der Pumpe wird nicht bemessen, ihr Zulauf zum Kanal ist nicht mitgerechnet.", { el: [...t.kanten].map((k) => A.kante.get(k).el)[0] }));
     if (!t.knoten.some((id) => A.an(A.kn.get(id)).some(sanitaer))) continue;
     const start = anfang(A, t, ziel, "Kanalanschluss", meldungen); if (!start) continue;
     const kn = t.knoten.map((id) => ({ id, g: A.an(A.kn.get(id)).filter(sanitaer) }));
@@ -115,11 +124,13 @@ export function abwasserAusNetz(p, W = WERTE_STANDARD) {
     for (const id of b.ordnung) {
       const s = b.s.get(id), k = A.kante.get(id), e = A.el.get(k.el), g = b.knoten.get(s.unten).g;
       if (!s.verbraucher.length) continue;
-      teile.push({ id, rohr: artVon(p, A, k, W), nach: s.eltern, senkrecht: !!k.strang, laenge: s.laenge, boegen: boegen(e, k), gefaelle: e.typ === "leitung" ? zahl(e.gefaelle) : null, belueftet: !!e.belueftet, aussen: !!e.aussen, name: k.strang ? "Strang " + k.strang : undefined,
+      teile.push({ id, rohr: artVon(p, A, k, W), nach: s.eltern, senkrecht: !!k.strang, laenge: s.laenge, boegen: boegen(e, k), gefaelle: e.typ === "leitung" ? zahl(e.gefaelle) : null, belueftet: !!e.belueftet || luftig.has(e.id), aussen: !!e.aussen, name: k.strang ? "Strang " + k.strang : undefined,
         hoehe: g.length && !k.strang ? Math.max(0, A.kn.get(s.unten).p[2] - Math.min(...e.punkte.map((q) => ((geschoss(p, e.geschoss) || {}).z || 0) + punktZ(e, q)))) : 0, dnFest: (festVon(A, k) || {}).dn,
         gegenstaende: g.map((a) => { const T = W.gegenstaende[a.e.art] || {}; return { name: fuerAnzeige(a.e), du: regnet(a) ? 0 : wertVon(a.e, "du", W), regen: regnet(a) ? regen(a.e) : 0, dn: T.dn || (anschluesse(a.e, p.massstab).find((x) => x.id === a.anschluss) || {}).dn, wc: !!T.wc, kueche: !!T.kueche }; }) });
     }
   }
+  const ang = [...new Set(p.elemente.filter((e) => e.typ === "gegenstand" && (W.gegenstaende[e.art] || {}).annahme && zahl((e.werte || {}).du) === zahl(kat(e).werte.du)).map((e) => `${kat(e).name} (${W.gegenstaende[e.art].annahme})`))];
+  if (ang.length) meldungen.push(meldung("info", `Anschlusswert angenommen, in den Tabellen gibt es keinen eigenen: ${ang.join(", ")}.`));
   if (dach.flaeche && zahl(E.regen_r) == null) meldungen.push(meldung("info", `Regenspende ${kz(r, 0)} l/(s·ha) ist angenommen. Bitte den örtlichen Wert (KOSTRA-DWD) eintragen.`));
   if (dach.flaeche && !rNot) meldungen.push(meldung("info", "Der Notüberlauf ist noch nicht gerechnet, dafür fehlt der örtliche Jahrhundertregen."));
   return { teile, meldungen, A, regen: dach.flaeche ? dach : null };

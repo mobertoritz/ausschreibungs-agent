@@ -66,6 +66,8 @@ export function abwasserRechnen(teile, opt = {}) {
     // Längster liegender Weg bis hierher (für die Grenzen der unbelüfteten Anschlussleitung)
     const anschl = o.filter((y) => /anschluss/.test(y.art));
     x.weg = (zahl(x.laenge) || 0) + Math.max(0, ...anschl.map((y) => y.weg));
+    // Ein Belüftungsventil am Anfang des längsten Wegs belüftet auch die Stücke danach
+    if (/anschluss/.test(x.art) && anschl.length && anschl.reduce((a, b) => (b.weg > a.weg ? b : a)).belueftet) x.belueftet = true;
     x.bogen = (zahl(x.boegen) || 0) + (x.art === "einzelanschluss" ? Math.max(0, ...anschl.map((y) => y.bogen)) : 0);
 
     const wurzel = K * Math.sqrt(x.sDu), qww = Math.max(wurzel, x.duMax), q = qww + x.sRegen, regen = x.sRegen > 0, misch = regen && x.sDu > 0;

@@ -2,15 +2,14 @@
 //  TGA-CAD – Fenster „Schnitt“: Schnittlinien verwalten, Schnitt ansehen, als PDF oder DXF ausgeben. Gezeichnet wird in schnitt.js.
 // =====================================================================
 import { schnittBild, schnittDxf, schnittPdf, titel } from "./schnitt.js";
-import { teileSvg } from "./bild-svg.js";
+import { BILD, bildflaeche, teileSvg } from "./bild-svg.js";
 import { geschosseSortiert, geschoss as geschossVon } from "./modell.js";
 import { zahlDe } from "./szene.js";
 import { STIL, esc, inRuhe, zahlAus } from "./stil.js";
 
 const Z = { id: null, zoom: 0, wartet: false }, GEWERKE = { abwasser: "Entwässerung", trinkwasser: "Trinkwasser", heizung: "Heizung" };
 let cad;
-const S = STIL + `<style>.sn .bild{border:1px solid var(--rand,#cbd5e1);border-radius:10px;background:#fff;overflow:auto;height:calc(100vh - 262px);min-height:300px;cursor:grab;position:relative}.sn .bild.zieht{cursor:grabbing}.sn .bild svg{display:block;margin:auto}.sn svg [data-e]{cursor:pointer}.sn svg .an{stroke:#f59e0b!important;stroke-width:1!important}.sn svg text.an{fill:#b45309!important;stroke:none!important}
-.sn .tabs{display:flex;gap:6px;flex-wrap:wrap}.sn .tabs [aria-pressed=true]{border-color:var(--akzent,#2563eb);box-shadow:inset 0 0 0 1px var(--akzent,#2563eb);font-weight:600}</style>`;
+const S = STIL + BILD + `<style>.sn .tabs{display:flex;gap:6px;flex-wrap:wrap}.sn .tabs [aria-pressed=true]{border-color:var(--akzent,#2563eb);box-shadow:inset 0 0 0 1px var(--akzent,#2563eb);font-weight:600}</style>`;
 const alle = () => { const r = geschosseSortiert(cad.projekt).map((g) => g.id); return cad.projekt.elemente.filter((e) => e.typ === "schnitt").sort((a, b) => a.name.localeCompare(b.name, "de") || r.indexOf(a.geschoss) - r.indexOf(b.geschoss)); };
 const opt = () => ({ hinterWand: false, beschriften: true, gewerke: Object.keys(GEWERKE), massstab: cad.projekt.massstab, ...(cad.projekt.einstellungen || {}).schnitt });
 const wahl = () => { const l = alle(); return l.find((s) => s.id === Z.id) || l.find((s) => cad.auswahl.has(s.id)) || l[0] || null; };
@@ -50,14 +49,7 @@ function malen() {
     $("#hinten").onchange = (e) => stelleEin("hinterWand", e.target.checked); $("#text").onchange = (e) => stelleEin("beschriften", e.target.checked); $("#ms").onchange = (e) => { Z.zoom = 0; stelleEin("massstab", +e.target.value); };
     const aus = async (name, fn) => { try { await cad.datei(dateiname(name), fn()); } catch (e) { cad.meldung(e.message); } };
     $("#pdf").onclick = () => aus(`${p.name} ${titel(s)}.pdf`, () => schnittPdf(p, [s], fuerBild(o))); if ($("#pdfalle")) $("#pdfalle").onclick = () => aus(`${p.name} Schnitte.pdf`, () => schnittPdf(p, l, fuerBild(o))); $("#dxf").onclick = () => aus(`${p.name} ${titel(s)}.dxf`, () => schnittDxf(p, s, fuerBild(o)));
-    const bild = $(".bild"); if (!bild) return; const svg = bild.querySelector("svg"), passt = () => Math.max(0.2, Math.min((bild.clientWidth - 18) / v.breite, (bild.clientHeight - 18) / v.hoehe));
-    const zoom = (f, mx = bild.clientWidth / 2, my = bild.clientHeight / 2) => { const vor = Z.zoom || passt(), neuZ = f ? Math.min(40, Math.max(0.5, vor * f)) : 0, z = neuZ || passt(), rx = (bild.scrollLeft + mx) / vor, ry = (bild.scrollTop + my) / vor; Z.zoom = neuZ; svg.setAttribute("width", v.breite * z); svg.setAttribute("height", v.hoehe * z); if (f) { bild.scrollLeft = rx * z - mx; bild.scrollTop = ry * z - my; } };
-    zoom(Z.zoom ? 1 : 0, 0, 0); if (Z.zoom && rolle) [bild.scrollLeft, bild.scrollTop] = rolle;
-    $("#plus").onclick = () => zoom(1.4); $("#minus").onclick = () => zoom(1 / 1.4); $("#passt").onclick = () => zoom(0);
-    bild.addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); const r = bild.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-    let zug = null; bild.onpointerdown = (e) => { zug = { x: e.clientX, y: e.clientY, l: bild.scrollLeft, t: bild.scrollTop, weit: false, e: e.target.dataset && e.target.dataset.e }; };
-    bild.onpointermove = (e) => { if (!zug || !e.buttons) return; const dx = e.clientX - zug.x, dy = e.clientY - zug.y; if (Math.hypot(dx, dy) > 4) { zug.weit = true; bild.classList.add("zieht"); } if (zug.weit) { bild.scrollLeft = zug.l - dx; bild.scrollTop = zug.t - dy; } };
-    bild.onpointerup = () => { bild.classList.remove("zieht"); if (zug && !zug.weit && zug.e) cad.zeigen([zug.e]); zug = null; };
+    bildflaeche(el, v, Z, rolle, (e) => cad.zeigen([e]));
     markieren();
   });
 }

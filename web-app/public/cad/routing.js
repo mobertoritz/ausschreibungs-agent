@@ -75,7 +75,7 @@ export function nameVon(p, e) {
   if (e.typ === "strang") return "Strang " + (e.strang || MEDIEN[e.medium].kurz);
   if (e.typ === "leitung") return "Leitung " + MEDIEN[e.medium].kurz;
   const r = p.elemente.find((x) => x.typ === "raum" && x.geschoss === e.geschoss && imUmriss(x.umriss, insWelt(e, [0, 0.1])));
-  return ((KATALOG[e.art] || {}).name || "Gegenstand").replace(/ \d.*$/, "") + (r && r.name ? ` (${r.name})` : "");
+  return ((KATALOG[e.art] || {}).name || "Gegenstand").replace(/ \d+ ×.*$/, "") + (r && r.name ? ` (${r.name})` : "");
 }
 // Ziele (Strang, Quelle, Kanal) und anzuschließende Punkte eines Mediums auf einem Geschoss
 export function anschlussListe(p, gid, medium) {
@@ -94,8 +94,8 @@ export function anschlussListe(p, gid, medium) {
       if (a.richtung === 0 && a.id === "druck") continue; // Druckleitung der Hebeanlage: von Hand, eigenes Ziel
       const x = { el: e, a, p: [a.p[0], a.p[1]], dn: a.dn };
       if (abw && medium !== "lu") {
-        if (e.art === "kanal" || e.art === "kanal_rw") { if (passt(a.medium, medium)) ziele.push(x); continue; }
-        if (e.art === "schacht") { if (medium === "sw") x.schacht = true, enden.push(x); continue; }
+        if (k.ende) { if (passt(a.medium, medium)) ziele.push(x); continue; }
+        if (k.schacht) { if (medium === "sw") x.schacht = true, enden.push(x); continue; }
       }
       if (a.medium !== medium) continue;
       const quelle = !abw && ((k.quelle === medium) || (medium === "hrl" && k.quelle === "hvl") || (medium === "twz" && k.quelle === "tww") || /_v$/.test(a.id));

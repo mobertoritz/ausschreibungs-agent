@@ -169,6 +169,7 @@ Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der W
 ## Durchbrüche, Schnitte, Zeichenhilfen, Auswertung
 - `durchbrueche.js`: `abgleichen(p, { probe? })` findet die Stellen (Leitungen mit und ohne echte Höhen, Steigstränge), fasst dicht liegende zusammen und gleicht mit den vorhandenen ab. Nummer, Stand und Notiz bleiben; freigegebene ohne Leitung werden `entfallen` statt gelöscht. `vonHand()`, `liste()`, `tabelle()` (Excel). Zuschläge in `einstellungen.durchbrueche`, Erfahrungswerte, keine Normwerte. Kein Brandschutz.
   Schlitze sind dasselbe Element (`art: "senkrecht" | "waagerecht"`, `inWand()`, `istSchlitz()` in `modell.js`): `schlitze(p)` findet Leitungen, deren Achse in der Wand liegt. Die zulässige Tiefe wird nicht geprüft, nur eine einstellbare Restwand gemeldet.
+- `wandansicht.js`: `wandAnsicht(p, raumId, { massstab, alle, leitungen })` zeichnet die Wände eines Raums von innen gesehen, mit Achsmaßen und Anschlusshöhen. `wandPdf()`, `wandDxf()`. Nichts wird gespeichert. `bildflaeche()` in `bild-svg.js` ist die Zeichenfläche zum Zoomen und Ziehen für dieses Fenster und den Schnitt.
 - `mengen.js`: `leistungen(p)` macht aus `materialliste()` und den Durchbrüchen Titel und Positionen, `gaeb(p, { phase: 81 | 83 })` schreibt GAEB DA XML 3.2 ohne Preise, `tabelle(p)` Excel. Auswahl, Texte und eigene Positionen in `einstellungen.mengen`. Aufbau nach öffentlichen Beschreibungen, nicht gegen das amtliche Schema geprüft.
 - `schnitt.js`: `schnittBild(p, schnitt, { hinterWand, beschriften, gewerke, massstab })` liefert Teile wie `szene()`, `schnittPdf()`, `schnittDxf()`. Nur die Linie wird gespeichert, das Bild ist immer aktuell. `bild-svg.js` zeigt Teile im Fenster.
 - `hilfen.js`: `paketZeichnen`, `teilen`, `umgehen`, `gleiche`, `raumbuch`. `faerbung.js`: `faerbung(p, "dn" | "v" | "r" | "gefaelle" | "hoehe" | "stand")` nur für die Anzeige.
@@ -235,6 +236,16 @@ Entsteht aus dem Grundriss (`schemaAusProjekt(projekt)`, nutzt `netz()`) oder di
 - `stempel` merkt sich den Stand des Grundrisses. Weicht er ab, bietet das Fenster „Schema neu erzeugen“ an.
 - Regenwasser: Regenstränge haben `medium: "rw"`. Getrennt fließen sie in ein Teil mit `ende: "regen"`, als Mischwasser (`schema.misch`) in die Grundleitung zum Kanal. Dach- und Hofabläufe brauchen eine Fläche. `schema.regen_r` ist die Regenspende, sonst gilt der angenommene Startwert.
 - Nebenlüftungen, Notüberläufe und Druckleitungen hinter Hebeanlagen werden nicht bemessen.
+
+## Entwässerungsgegenstände
+
+`katalog-abwasser.js` enthält alles, was Abwasser oder Regenwasser liefert, führt oder aufnimmt (70 mit den älteren aus `katalog.js`). Neuer Gegenstand = ein Eintrag dort (Zeichen, Seitenansicht fürs Schema, Kürzel, 3D-Körper, Anschlüsse) plus Rechenwert in `rechnen/werte.js`. Was er tut, sagen Merkmale statt fester Listen im Code: `regen`, `einbau`, `schacht`, `pumpe`, `ende`, `schutz`, `belueftet`, `abscheider` (Erklärung am Dateianfang).
+
+- 3D: `freecad-tga/tga/koerper.py` baut die Körper aus Quadern, Zylindern und Wannen. Einbauteile liegen auf der Höhe ihrer Leitung.
+- Einbauteile stehen im Schema in Fließrichtung. Kanal, Schächte und andere Ziele rasten beim Setzen auf der Leitung ein.
+- `annahme` am Rechenwert: In den Tabellen gibt es keinen eigenen Wert, die App sagt das beim Rechnen.
+- Nicht berechnet: Größe von Abscheidern, Rigole, Sickerschacht, Zisterne, Grube, Druckleitung hinter Pumpen.
+- Prüfen: `test/cad-abwasser-gegenstaende.test.mjs` und in FreeCAD `freecad-tga/test/freecad.sh gegenstaende` (setzt jeden Gegenstand mit der Maus).
 
 ## Mehrere Geschosse, Pläne, Material
 
