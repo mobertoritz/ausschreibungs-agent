@@ -151,6 +151,8 @@ export function oeffnen(cad) {
       </div><div class="sc-meldung" role="status"></div>`;
     flaecheBinden();
     zoom = 0; vonHand = false; neu(); werkzeugWaehlen(null);
+    // Beim ersten Öffnen kommt die Gestaltung erst nach der Zeichnung an, dann noch einmal einpassen
+    new ResizeObserver(() => { if (!vonHand) groesse(); }).observe(q(".sc-flaeche"));
   }
   function neu() {
     if (!q(".sc-blatt")) return rahmen();

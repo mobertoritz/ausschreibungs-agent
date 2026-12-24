@@ -82,6 +82,15 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
   const dick = new Map(); durchlaufen(schema.teile, (t, k) => { dick.set(t.id + ":f", STRICHDICKE.strang); dick.set(t.id + ":a", STRICHDICKE.einzel); dick.set(t.id + ":s", k.strang ? STRICHDICKE.sammel : STRICHDICKE.strang); });
   const leitung = (p, key) => linie(p, art.get(key) || "sw", { id: key, warnung: warnt(key), b: dick.get(key) || STRICHDICKE.sammel });
   const dn = (x, y, key, mehr = {}) => { const d = dnText(key); if (d) text(x, y, d, 2, { id: key, warnung: warnt(key), ...mehr }); };
+  // Schneidet die Leitung unter einem Kasten aus. Im DXF gibt es keine weiße Füllung, dort liefe sie sonst quer durch das Zeichen.
+  function ausschneiden(key, x, y, senkrecht, von, bis) {
+    const a = senkrecht ? 1 : 0, quer = senkrecht ? x : y;
+    for (const f of [...aus]) if (f.t === "l" && f.id === key && f.layer !== "sanitaer" && f.layer !== "lu") for (let i = 0; i + 3 < f.p.length; i += 2) {
+      const p = f.p[i + a], q = f.p[i + 2 + a]; if (Math.abs(f.p[i + 1 - a] - quer) > 1e-6 || Math.abs(f.p[i + 3 - a] - quer) > 1e-6 || Math.min(p, q) > von || Math.max(p, q) < bis) continue;
+      const punkt = (v) => (senkrecht ? [x, v] : [v, y]), [nah, fern] = p < q ? [von, bis] : [bis, von];
+      aus.splice(aus.indexOf(f), 1, { ...f, p: [...f.p.slice(0, i + 2), ...punkt(nah)] }, { ...f, p: [...punkt(fern), ...f.p.slice(i + 2)] }); return;
+    }
+  }
   function einbau(st, x, y, key, senkrecht, rueck) {
     // In Fließrichtung: liegend mittig um x (rueck = fließt nach links), senkrecht von y nach unten
     const l = { layer: "sanitaer", id: key, b: 0.25 }; let d = senkrecht ? 0 : -einbauBreite(st) / 2;
@@ -90,6 +99,10 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
       const w = halbeBreite(e); if (i || !senkrecht) d += w; if (i) d += 0.8;
       const X = senkrecht ? x : x + d, Y = senkrecht ? y - d : y, ort = (q) => (senkrecht ? [X - q[1], Y + q[0]] : [X + q[0], Y + q[1]]);
       for (const f of EINBAUBILD[e]) {
+        if (f.zu && !f.voll) { // wo schneidet die Leitung den Rand des Kastens?
+          const s = f.p.flatMap((q, n) => { const p = f.p[(n + 1) % f.p.length]; return q[1] * p[1] > 0 || q[1] === p[1] ? [] : [q[0] + ((p[0] - q[0]) * q[1]) / (q[1] - p[1])]; });
+          if (s.length > 1) { const m = senkrecht ? Y : X; ausschneiden(key, x, y, senkrecht, m + Math.min(...s), m + Math.max(...s)); }
+        }
         if (f.t) aus.push({ t: "t", x: X + (senkrecht ? 0 : f.x), y: Y + (senkrecht ? f.x : f.y) - f.h * 0.36, text: f.t, h: f.h, anker: "m", fett: true, ...l });
         else linie(f.p.flatMap(ort), l.layer, { ...l, zu: f.zu, voll: f.voll || (f.zu ? "weiss" : undefined) });
       }
@@ -122,7 +135,7 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
         einlauf(X, yS, y, dir, key);
         // Unter der Decke: erst die Einbauteile, darunter die Weite
         const unterDecke = yB - (!aufDach(t) && nr.get(t.geschoss) === 0 ? M.sohle : M.decke);
-        einbau(t.leitung, X, unterDecke - 0.8, key, true);
+        if (ein) einbau(t.leitung, X, unterDecke - 1 - halbeBreite(t.leitung.einbau.find((e) => EINBAUBILD[e])), key, true);
         dn(X - 1, unterDecke - (ein ? ein + 1.5 : 0) - M.text / 2, key, { dreh: 90, ab: 1 });
         stoss.push({ i, t, x: X - dir * M.schraeg, key: hatStrecke(teile, i) ? t.id + ":s" : t.id + ":a", st: erstes ? null : t.strecke });
         stellen.push({ kette: teile, i, x: X, ...ctx.ort, geschoss: t.geschoss, dir });

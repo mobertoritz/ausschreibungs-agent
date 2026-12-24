@@ -3,6 +3,7 @@
 //  Formen und Anschlüsse wie in katalog.js beschrieben. Zusätzlich je Gegenstand:
 //    kurz      Kürzel im Schema
 //    seite     Seitenansicht im Schema, mm, Mitte unten = Abfluss: ["l",[x,y,…]] Linie · ["z",[…]] geschlossen · ["k",x,y,r] Kreis
+//    flur      so viele mm der Seitenansicht stecken im Boden (Bodenablauf, Rinne) oder in der Dachfläche
 //    koerper   3D-Körper, Meter, z ab Fußboden: ["q",x,y,z,b,t,h] Quader · ["s",x,y,z,b,t,h,wand] offene Wanne (Boden und Rand)
 //              ["z",x,y,z,r,h] Zylinder · ["o",x,y,z,rx,ry,h] ovaler Zylinder · ["r",x,y,z,länge,r] liegendes Rohr in x-Richtung ab x · ["p",z,h,x1,y1,x2,y2,…] Vieleck
 //    regen     liefert Regenwasser, braucht eine Fläche · dach: zählt zum Notüberlauf · dachlinie: sitzt im Schema auf dem Dach

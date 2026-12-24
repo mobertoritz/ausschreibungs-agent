@@ -236,6 +236,7 @@ Entsteht aus dem Grundriss (`schemaAusProjekt(projekt)`, nutzt `netz()`) oder di
 - `stempel` merkt sich den Stand des Grundrisses. Weicht er ab, bietet das Fenster „Schema neu erzeugen“ an.
 - Regenwasser: Regenstränge haben `medium: "rw"`. Getrennt fließen sie in ein Teil mit `ende: "regen"`, als Mischwasser (`schema.misch`) in die Grundleitung zum Kanal. Dach- und Hofabläufe brauchen eine Fläche. `schema.regen_r` ist die Regenspende, sonst gilt der angenommene Startwert.
 - Nebenlüftungen, Notüberläufe und Druckleitungen hinter Hebeanlagen werden nicht bemessen.
+- Aufbau der Zeichnung wie ein Schnitt durchs Haus: Decken als Balken, Gegenstände stehen auf dem Fußboden, ihre Sammelleitung hängt unter der Decke darunter (Dachabläufe: unter dem Dach). Strichdicke: Fallstrang und Grundleitung, Sammelleitung, einzelner Anschluss. Unter der Zeichnung stehen Tabelle und Legende. Maße oben in `schema-bild.js` (`M`). Der Test „Zeichnung ohne Überdeckungen“ findet Text auf Text und Leitungen durch Text.
 
 ## Entwässerungsgegenstände
 
