@@ -18,6 +18,7 @@ import { DRIVE_SCHEMA, scriptAngemeldet, driveScriptApi, driveAppApi } from "./d
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
 import { cadKiApi } from "./cad-ki.js";
 import { routingKi } from "./cad/routing-ki.js";
+import { CAD_ZUGANG_SCHEMA, cadBueroApi, cadZugangApi } from "./cad-zugang.js";
 import { fehlerStatus } from "./fehler.js";
 import { ABLAUF_SPALTEN, ablaufApi, ablaufCron, ablaufMorgen } from "./ablauf.js";
 import { KUNDENLINK_SCHEMA, kundenApi, kundenSeite, linkFuer, einstellungen as kundenlinkEinst, appUrlMerken } from "./kundenlink.js";
@@ -81,6 +82,8 @@ const SCHEMA = [
   ...IFC_SCHEMA,
   // Claude-Zugang (nur lesen): Prüfsummen der Schlüssel (src/claude-zugang.js)
   ...CLAUDE_SCHEMA,
+  // KI-Zugänge für andere Büros: Prüfsumme des Codes, Grenze, Verbrauch (src/cad-zugang.js)
+  ...CAD_ZUGANG_SCHEMA,
 ];
 let schemaFertig = false;
 
@@ -172,6 +175,9 @@ async function api(request, env, url) {
     return d ? json(d) : json({ fehler: "unbekannt" }, 404);
   }
 
+  // Andere Büros im TGA-CAD: eigener Zugangscode, nur die KI-Aufrufe (src/cad-zugang.js)
+  if (pfad.startsWith("/cad-buero/")) return json(await cadBueroApi(request, env, pfad, m));
+
   // Kunden-Link: Daten für die öffentliche Seite (nur mit Schlüssel, ohne Login)
   if (pfad.startsWith("/kunde/")) {
     const b = m === "GET" ? {} : await request.json().catch(() => ({}));
@@ -222,6 +228,10 @@ async function api(request, env, url) {
     if (d) return json(d);
   }
 
+  if (pfad.startsWith("/cad-zugang")) { // KI-Zugänge für andere Büros verwalten (src/cad-zugang.js)
+    const z = await cadZugangApi(env, pfad, m, body, url);
+    if (z) return json(z);
+  }
   if (pfad.startsWith("/cad-ki")) { // Grundriss-Bild fürs CAD ablesen (src/cad-ki.js)
     const c = await cadKiApi(env, pfad, m, body || {});
     if (c) return json(c);

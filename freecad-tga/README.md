@@ -11,6 +11,10 @@ So lassen sich neue FreeCAD-Versionen einfach übernehmen.
    sodass es dort `Mod/TGA/InitGui.py` gibt.
 4. FreeCAD neu starten und oben in der Auswahl „TGA“ wählen. Beim nächsten Start ist die Oberfläche auf Deutsch.
 
+### Für andere Büros
+`node bauen.mjs --buero` baut `dist/TGA-CAD-Buero.zip`: Erweiterung, Einrichter zum Doppelklicken und Anleitung (`LIESMICH.txt`).
+Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftragsmanager an: Menü ⋮ → „KI-Zugänge für Büros“.
+
 ## Bedienen
 - **Beispielhaus öffnen** zeigt ein Einfamilienhaus mit zwei Geschossen zum Ausprobieren.
 - Rechts in der Tafel ein Medium wählen und im Plan klicken. Rechtsklick beendet, Esc bricht ab.

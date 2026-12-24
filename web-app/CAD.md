@@ -30,6 +30,18 @@ node freecad-tga/bauen.mjs --paket                  # dist/TGA.zip für den PC
 
 Beim ersten Mal wird FreeCAD geladen (rund 1 GB). Die Adresse aus der Datei mit Playwright öffnen, dort läuft das Fenster gegen das echte FreeCAD. Bild der Zeichnung: Datei `/tmp/tga-foto` anlegen, kurz darauf liegt `/tmp/tga-foto.png` da. Mit `cad.datei` Gespeichertes landet dabei in `/tmp/tga-ausgabe/`.
 
+## Fassung für andere Büros
+
+Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node freecad-tga/bauen.mjs --buero`) und trägt unter „KI-Zugang“ seinen Code ein. Claude Code oder ein eigener Anthropic-Schlüssel sind nicht nötig.
+
+- **Weg der KI:** Fenster → Erweiterung (`verbindung.py`) → `/api/cad-buero/…` (`src/cad-zugang.js`) → Claude. Der Schlüssel `ANTHROPIC_API_KEY` bleibt im Worker.
+- **Der Code** (`tga1.<Adresse>.<Schlüssel>`) enthält die Serveradresse. Er öffnet nur die Wege in `BUERO_WEGE`. Ein neuer KI-Aufruf für Büros braucht einen Eintrag dort und in `KI` (`verbindung.py`). Der Test in `cad-zugang.test.mjs` erinnert daran.
+- **Grenze** je Kalendermonat in US-Dollar. Vor jedem Aufruf wird ein Schätzpreis gebucht (`SCHAETZUNG`), danach der echte. Überzogen wird höchstens um den letzten Aufruf. Das Büro sieht nur Prozent.
+- **Gespeichert** werden Zeit, Art und Preis eines Aufrufs, nie Plan, Frage oder Antwort.
+- **`cad.buero`** ist in den Fenstern wahr, wenn die Büro-Fassung läuft (Datei `buero.txt`). Alles, was den Auftragsmanager braucht, wird dann nicht angezeigt. Eigene Rechenwerte liegen im FreeCAD-Profil.
+- **Prüfen:** `freecad-tga/test/freecad.sh ki`. Zum Durchklicken: `node web-app/test/hilfe/ki-server.mjs` (echter Worker, Claude nachgestellt).
+- Ungetestet: echter Claude-Aufruf, `TGA einrichten.cmd` und FreeCAD unter Windows.
+
 ## Grundregeln
 
 - Meter, x nach rechts, y nach oben, Winkel in Grad gegen den Uhrzeigersinn.

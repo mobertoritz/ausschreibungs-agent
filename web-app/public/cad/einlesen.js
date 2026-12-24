@@ -45,7 +45,8 @@ export function oeffnen(cad) {
   const S = { plan: null, stand: null, geb: null, name: "", bytes: null, seite: 1, bild: null, sel: null, werkzeug: "waehlen", ok: new Set(), rueck: [], vor: [], hand: false, layer: null, ki: null, kiFrage: false, geschoss: neuesGeschoss(cad.projekt), nord: "", punkte: [], fertig: null };
   const api = cad.holen || (async (pfad, m = "GET", body) => { const r = await fetch("/api" + pfad, { method: m, headers: body ? { "content-type": "application/json" } : {}, body: body && JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.fehler || "Der Auftragsmanager antwortet nicht."); return d; });
   let el = null, aufraeumen = () => {};
-  api("/cad-ki").then((k) => { S.kiBereit = !!k.bereit; if (el && S.plan) rand(); }).catch(() => { S.kiBereit = null; });
+  const kiFragen = () => api("/cad-ki").then((k) => { S.kiBereit = !!k.bereit; S.kiGrund = k.grund || "Es ist noch kein Claude-Schlüssel hinterlegt."; }, (e) => { S.kiBereit = null; S.kiGrund = e.message; }).then(() => { if (el && S.plan) rand(); });
+  kiFragen();
   start();
 
   // ---------- 1. Datei ----------
@@ -164,9 +165,9 @@ export function oeffnen(cad) {
       ${S.plan.layer.length > 1 ? `<details ${S.layerOffen ? "open" : ""} data-ebenen><summary>Ebenen mit Wänden wählen</summary><p class="leise">Nur nötig, wenn zu viel oder zu wenig als Wand erkannt wurde.</p><div class="ebenen">${S.plan.layer.map((x, i) => `<label class="haken"><input type="checkbox" data-ebene="${i}"${S.layer && S.layer.includes(x.name) ? " checked" : ""}>${h(x.name || "ohne Ebene")} <span class="leise">${x.anzahl}</span></label>`).join("")}</div>${S.hand ? `<p class="leise">Beim Umstellen gehen deine Korrekturen verloren.</p>` : ""}</details>` : ""}
       ${inhalt ? `<section><h3>Geschoss</h3><div style="display:grid;gap:8px">${zielwahl()}<div class="paar"><label>Name<input data-g="name" value="${h(S.geschoss.name)}"></label><label>Kürzel<input data-g="kurz" value="${h(S.geschoss.kurz)}" maxlength="6"></label></div>
         <div class="paar"><label>Fußboden bei (m)<input data-g="z" inputmode="decimal" value="${de(S.geschoss.z)}"></label><label>Raumhöhe (m)<input data-g="hoehe" inputmode="decimal" placeholder="${de(planHoehe())}" value="${S.geschoss.hoehe ? de(S.geschoss.hoehe) : ""}"></label></div></div></section>
-      <details data-mehr ${S.mehrOffen ? "open" : ""}><summary>Speichern oder an die Heizlast geben</summary><div style="display:grid;gap:10px;margin-top:8px"><div class="reihe"><button data-aus="dwg">Als DWG</button><button data-aus="dxf">Als DXF</button><button data-aus="ifc">Als IFC</button></div>
+      <details data-mehr ${S.mehrOffen ? "open" : ""}><summary>${cad.buero ? "Als Datei speichern" : "Speichern oder an die Heizlast geben"}</summary><div style="display:grid;gap:10px;margin-top:8px"><div class="reihe"><button data-aus="dwg">Als DWG</button><button data-aus="dxf">Als DXF</button><button data-aus="ifc">Als IFC</button></div>
         <label>Norden im Plan liegt<select data-nord>${[["", "nicht bekannt"], [0, "oben"], [-45, "oben rechts"], [-90, "rechts"], [-135, "unten rechts"], [180, "unten"], [135, "unten links"], [90, "links"], [45, "oben links"]].map(([v, t]) => `<option value="${v}"${String(v) === String(S.nord) ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-        <div><button data-heizlast${g.raeume.length ? "" : " disabled"}>Als neues Heizlast-Projekt anlegen</button></div><p data-meldung class="leise" role="status">${h(S.meldung || "")}</p></div></details>
+        ${cad.buero ? "" : `<div><button data-heizlast${g.raeume.length ? "" : " disabled"}>Als neues Heizlast-Projekt anlegen</button></div>`}<p data-meldung class="leise" role="status">${h(S.meldung || "")}</p></div></details>
       <div class="ge-fuss">${S.rot ? `<div class="stand schlecht" role="alert">${h(S.rot)}</div>` : S.fertig ? `<div class="stand gut" role="status">${h(S.fertig)}</div>` : !ms.sicher ? `<p class="leise">Der Maßstab ist noch nicht sicher. Prüf ihn mit „Maß prüfen“, sonst stimmen alle Längen nicht.</p>` : ""}<button class="haupt" data-rein${S.laeuft ? " disabled" : ""}>${S.laeuft ? "Übernehme …" : S.fertig ? "Noch einmal übernehmen" : "In den Plan übernehmen"}</button></div>` : ""}`;
     r.scrollTop = oben; binden(r, l);
   }
@@ -186,7 +187,7 @@ export function oeffnen(cad) {
     if (S.ki === "laeuft") return `<section><h3>KI-Hilfe</h3><div class="stand warn" role="status">Claude liest den Plan ab. Das dauert meist unter zwei Minuten …</div></section>`;
     const text = S.kiFehler ? `<div class="stand schlecht" style="margin-bottom:8px">${h(S.kiFehler)}</div>` : S.ki ? `<div class="stand gut" style="margin-bottom:8px">${h(S.ki)}</div>` : "";
     if (!fehlt && !text) return "";
-    if (S.kiBereit !== true) return `<section><h3>KI-Hilfe</h3>${text}<p class="leise">${S.kiBereit === false ? "Es ist noch kein Claude-Schlüssel hinterlegt. Raumnamen bitte von Hand eintragen: Raum anklicken und Namen schreiben." : "Der Auftragsmanager ist gerade nicht erreichbar. Raumnamen bitte von Hand eintragen."}</p></section>`;
+    if (S.kiBereit !== true) return `<section><h3>KI-Hilfe</h3>${text}<p class="leise" style="margin-bottom:6px">${S.kiGrund ? h(S.kiGrund) + " Raumnamen kannst du auch von Hand eintragen: Raum anklicken und Namen schreiben." : "Prüfe, ob die KI erreichbar ist …"}</p>${S.kiGrund ? "<button data-kineu>Noch einmal prüfen</button>" : ""}</section>`;
     return `<section><h3>KI-Hilfe</h3>${text}<p class="leise" style="margin-bottom:6px">Claude liest Raumnamen, Flächen, Maße und Fensterhöhen aus dem Bild. Der Plan wird dafür an Anthropic geschickt.</p>${S.kiFrage ? `<p style="margin-bottom:6px">Deine Korrekturen gehen dabei verloren.</p>` : ""}<button data-ki>${S.kiFrage ? "Trotzdem ablesen" : S.ki ? "Noch einmal ablesen" : "Mit KI ablesen"}</button></section>`;
   }
   function binden(r, l) {
@@ -203,7 +204,7 @@ export function oeffnen(cad) {
     auf("[data-ziel]", "onchange", (x) => { const g = geschosse().find((y) => y.id === x.value); S.geschoss = g ? { name: g.name, kurz: g.kurz, z: g.z, hoehe: g.hoehe, ziel: g.id } : neuesGeschoss(cad.projekt); rand(); });
     auf("[data-nord]", "onchange", (x) => { S.nord = x.value; });
     auf("[data-f]", "onchange", (x) => feldSetzen(x)); auf("[data-weg]", "onclick", () => loeschen()); auf("[data-ki]", "onclick", () => kiLesen());
-    auf("[data-aus]", "onclick", (x) => ausgeben(x.dataset.aus)); auf("[data-heizlast]", "onclick", () => heizlast()); auf("[data-rein]", "onclick", () => uebernehmen());
+    auf("[data-aus]", "onclick", (x) => ausgeben(x.dataset.aus)); auf("[data-heizlast]", "onclick", () => heizlast()); auf("[data-kineu]", "onclick", () => { S.kiGrund = ""; rand(); kiFragen(); }); auf("[data-rein]", "onclick", () => uebernehmen());
     const m = $("[data-mass] input"); if (m) { m.focus(); m.select(); }
   }
   function massstab(f) {
@@ -404,7 +405,7 @@ export function oeffnen(cad) {
   const sagen = (t) => { S.meldung = t; const p = el.querySelector("[data-meldung]"); if (p) p.textContent = t; };
   async function ausgeben(art) {
     sagen("Schreibe die Datei …"); await warten();
-    try { const { g, versatz } = ergebnis(), stamm = S.name.replace(/\.\w+$/, ""); await cad.datei(`${stamm}.${art}`, art === "ifc" ? gebaeudeIfc([{ id: S.geschoss.kurz, ...g, hintergrund: hintergrund(S.m, versatz) }], { projekt: stamm, nord: S.nord === "" ? null : Number(S.nord) }) : await planZuDwg(S.m, S.geb, { format: art })); sagen(`${stamm}.${art} gespeichert.`); }
+    try { const { g, versatz } = ergebnis(), stamm = S.name.replace(/\.\w+$/, ""); await cad.datei(`${stamm}.${art}`, art === "ifc" ? gebaeudeIfc([{ id: S.geschoss.kurz, ...g, hintergrund: hintergrund(S.m, versatz) }], { projekt: stamm, ...(cad.buero ? { firma: ((cad.projekt || {}).plankopf || {}).firma || "" } : {}), nord: S.nord === "" ? null : Number(S.nord) }) : await planZuDwg(S.m, S.geb, { format: art })); sagen(`${stamm}.${art} gespeichert.`); }
     catch (e) { console.warn(e); sagen("Speichern hat nicht geklappt: " + e.message); }
   }
   async function heizlast() {

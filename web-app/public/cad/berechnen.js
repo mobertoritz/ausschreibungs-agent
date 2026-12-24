@@ -53,10 +53,10 @@ export async function oeffnen(cad) {
   if (!Z.hf) { try { Z.hf = await import("/heizlast-kern/heizflaechen.js"); } catch { Z.hf = null; } }
   Z.eigene = eigeneLesen();
   rechnen();
-  if (cad.holen && cad.verbunden) try { // eigene Rechenwerte aus dem Auftragsmanager
+  if (cad.holen && (cad.verbunden || cad.buero)) try { // eigene Rechenwerte aus dem Auftragsmanager, bei fremden Büros von ihrem PC
     const w = ((await cad.holen("/alles")).einstellungen || {}).cad_werte; if (!w) return;
     appEinst().cad_werte = w; Z.eigene = eigeneLesen();
-    if (Z.eigene) neuWennRuhig(); else sag("Deine Rechenwerte im Auftragsmanager sind fehlerhaft. Es gelten die Startwerte.");
+    if (Z.eigene) neuWennRuhig(); else sag("Deine gespeicherten Rechenwerte sind fehlerhaft. Es gelten die Startwerte.");
   } catch { sag("Deine eigenen Rechenwerte wurden nicht geladen. Es gelten die Startwerte."); }
 }
 // Nicht neu zeichnen, während jemand tippt; das Verlassen des Feldes rechnet ohnehin
@@ -142,7 +142,7 @@ const HF_WAHL = [["", "noch offen"], ["fbh", "Fußbodenheizung"], ["heizkoerper"
 function raumliste() {
   const p = Z.cad.projekt, l = p.elemente.filter((e) => e.typ === "raum");
   if (!l.length) return `<h3>Räume</h3><p class="meta">Noch keine Räume. Sie entstehen beim Einlesen des Grundrisses oder mit dem Werkzeug „Raum“.</p>`;
-  return `<h3>Räume</h3><p style="margin:0 0 8px"><button class="btn klein" data-heizlast>Heizlast aus Projekt übernehmen</button></p>${l.map((r) => {
+  return `<h3>Räume</h3>${Z.cad.buero ? "" : `<p style="margin:0 0 8px"><button class="btn klein" data-heizlast>Heizlast aus Projekt übernehmen</button></p>`}${l.map((r) => {
     const h = r.heizflaeche || {}, f = Z.erg.fbh.raeume.find((x) => x.id === r.id), hk = Z.erg.heizung.koerper.filter((k) => k.raum === r.name && raumBei(p, elem(p, k.el).geschoss, elem(p, k.el).p) === r), g = geschoss(p, r.geschoss) || {}, at = (n) => `data-raum="${esc(r.id)}|${n}"`;
     let t = "";
     if (f && f.lh) t += `<p>${f.ok ? "✓" : "⚠"} <b>Abstand ${kz(f.abstand / 10, 0)} cm, ${f.kreise} ${f.kreise === 1 ? "Heizkreis" : "Heizkreise"} zu ${kz(f.laenge_kreis, 0)} m</b><br>${kz(f.q_ist, 0)} W/m² bei ${kz(f.vorlauf, 0)}/${kz(f.ruecklauf, 0)} °C, je Kreis ${kz(f.lmin_kreis, 1)} l/min und ${kz(f.dp, 0)} mbar, Boden im Mittel ${kz(f.oberflaeche, 1)} °C${f.rest > 0.5 ? `<br>Es fehlen ${kz(f.rest, 0)} W` : ""}</p><details class="cr-t" data-t="fbh|${esc(r.id)}" ${Z.auf.has("fbh|" + r.id) ? "open" : ""}><summary><span class="n m">Rechenweg</span></summary><ol>${f.rechenweg.map((w) => `<li>${esc(w)}</li>`).join("")}</ol></details>`;
@@ -233,7 +233,7 @@ async function heizlastDialog() {
 
 // --- Rechenwerte -------------------------------------------------------------------
 function werteDialog() {
-  Z.cad.dialog(`<h2>Rechenwerte und Quellen</h2><p>Die Startwerte sind <b>noch nicht mit der Norm geprüft</b>. Sobald du die Normen hast, kannst du hier eine eigene Werte-Datei laden. Sie bleibt in deiner App und kommt nicht ins öffentliche Repository.</p>
+  Z.cad.dialog(`<h2>Rechenwerte und Quellen</h2><p>Die Startwerte sind <b>noch nicht mit der Norm geprüft</b>. Sobald du die Normen hast, kannst du hier eine eigene Werte-Datei laden. ${Z.cad.buero ? "Sie bleibt auf diesem PC." : "Sie bleibt in deiner App und kommt nicht ins öffentliche Repository."}</p>
     <ul class="cr-m">${HERKUNFT.map((h) => `<li>${istGeprueft(Z.eigene, h.block) ? "✓ geprüft: " : ""}<b>${esc(h.titel)}</b><br><span class="meta">${h.quellen.map((k) => QUELLEN[k].url ? `<a href="${esc(QUELLEN[k].url)}" target="_blank" rel="noopener">${esc(QUELLEN[k].name)}</a>` : esc(QUELLEN[k].name)).join(" · ")}</span></li>`).join("")}</ul>
     <p class="meta">${Z.eigene ? "Eigene Werte-Datei ist aktiv." : "Es gelten die Startwerte."} In der Datei unter „_geprueft“ eintragen, was geprüft ist, zum Beispiel ["abwasser", "fbh"].</p><p id="cr-wf" role="alert" style="color:var(--rot)"></p>
     <div class="knoepfe" style="flex-wrap:wrap"><button class="btn" id="cr-ab">Werte-Datei herunterladen</button><button class="btn" id="cr-auf">Werte-Datei laden</button>${Z.eigene ? `<button class="btn" id="cr-weg">Zurück zu den Startwerten</button>` : ""}<button class="btn" id="zu">Schließen</button><input type="file" id="cr-datei" accept=".json,application/json" hidden></div>`, (hg) => {
