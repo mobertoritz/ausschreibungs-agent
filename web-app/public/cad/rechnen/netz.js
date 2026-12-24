@@ -65,3 +65,13 @@ export function weg(b, knoten) {
   for (let id = b.letzte.get(knoten); id; id = b.s.get(id).eltern) l.push(b.s.get(id));
   return l;
 }
+
+// Rohre einer Rohrart, der Größe nach
+const reihen = new WeakMap();
+export const reiheVon = (R) => { if (!reihen.has(R)) reihen.set(R, [...R.reihe].sort((a, b) => a[2] - b[2])); return reihen.get(R); };
+// Platz in reihe, der mindestens so groß ist wie Platz j in reihe2 (andere Rohrart: nach Nennweite)
+export function mindestens(reihe, i, reihe2, j) {
+  if (reihe === reihe2) return Math.max(i, j);
+  const k = reihe.findIndex((r) => r[0] >= reihe2[j][0]);
+  return Math.max(i, k < 0 ? reihe.length - 1 : k);
+}

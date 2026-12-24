@@ -11,6 +11,8 @@ import { WERTE_STANDARD } from "../public/cad/rechnen/werte.js";
 import * as S from "../public/cad/schema-modell.js";
 import { schemaZeichnen, bildSvg } from "../public/cad/schema-bild.js";
 import { schemaDxf } from "../public/cad/schema-ausgabe.js";
+import { HOEHEN } from "../public/cad/schnitt.js";
+import { projektIfc } from "../public/cad/ifc-tga.js";
 
 const alle = Object.values(KATALOG), arten = S.schemaArten().map((k) => k.art), einbau = Object.keys(S.EINBAU), W = WERTE_STANDARD;
 const merken = (x) => JSON.parse(JSON.stringify(x));
@@ -133,4 +135,11 @@ test("Einbauteile stehen im Schema in Fließrichtung, egal wie herum die Leitung
     for (const [art, x] of [["probenahme", 10], ["schlammfang", 3], ["fettabscheider", 6]]) p.elemente.push(neuesElement("gegenstand", { geschoss: g, art, p: [x, -3] }));
     assert.deepEqual(S.schemaAusProjekt(p).schema.teile[0].leitung.einbau, ["schlammfang", "fettabscheider", "probenahme"]);
   }
+});
+
+test("Schnitt und IFC: jeder neue Gegenstand hat eine Höhe und eine eigene IFC-Klasse", () => {
+  const p = neuesProjekt("IFC"), neu = Object.keys(NEU).filter((a) => a !== "neutralisation"); // dafür gibt es in IFC keine Klasse
+  for (const [i, art] of neu.entries()) { const [a, b] = HOEHEN[art]; assert.ok(Number.isFinite(a) && b > a && b < 2.3, art); p.elemente.push(neuesElement("gegenstand", { geschoss: p.geschosse[0].id, art, p: [i * 3, 0] })); }
+  const { text, zahl } = projektIfc(p);
+  assert.equal(zahl.gegenstaende, neu.length); assert.ok(!/BUILDINGELEMENTPROXY/.test(text)); assert.ok(!/NaN|undefined/.test(text));
 });

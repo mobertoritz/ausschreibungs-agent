@@ -9,7 +9,7 @@
 //      senkrecht?,        // true hilft beim Erkennen von Fallleitungen
 //      gegenstaende?: [{ name, du, dn, wc?, kueche?, regen? (l/s) }],   // direkt am Teil angeschlossen
 //      du?, wc?, kuechen?, dn_min?, regen?,                     // oder schon zusammengefasst
-//      laenge?, boegen?, hoehe?, gefaelle? (cm/m = %), belueftet?, aussen?, dnFest?, name? }]
+//      rohr? (eigene Rohrart, begrenzt die Nennweiten), laenge?, boegen?, hoehe?, gefaelle? (cm/m = %), belueftet?, aussen?, dnFest?, name? }]
 //    opt: { k: 0.5, werte }
 //  Ausgabe: { teile: { [id]: { dn, art, durchfluss, summeDu, geschwindigkeit, auslastung, text, rechenweg: [Text], warnung } }, meldungen }
 //
@@ -29,7 +29,8 @@ const mehr = (x, grenze) => Math.round(x * 10) > Math.round(grenze * 10);
 
 export function abwasserRechnen(teile, opt = {}) {
   const W = (opt.werte || WERTE_STANDARD).abwasser, RW = (opt.werte || WERTE_STANDARD).regen, K = zahl(opt.k) || W.k.wohnen, meldungen = [], aus = {};
-  const dns = [...W.dn_auswahl].sort((a, b) => a - b), naechste = (dn) => dns.find((d) => d >= dn) ?? null;
+  // Nennweiten, die es in der Rohrart gibt. Ohne Rohrart (Schema) gilt die ganze Auswahl.
+  const rohre = (opt.werte || WERTE_STANDARD).rohre, auswahl = (art) => { const R = art && rohre[art], l = [...W.dn_auswahl].sort((a, b) => a - b); if (!R || !R.reihe) return l; const da = R.reihe.map((r) => r[0]); return [...new Set([...l, ...(R.dn_dazu || [])])].filter((d) => da.includes(d) && W.di[d]).sort((a, b) => a - b); };
   const kIdx = K <= 0.5 ? 0 : K <= 0.7 ? 1 : 2;
   const t = new Map();
   for (const x of teile) t.set(x.id, { ...x, oben: [] });
@@ -49,6 +50,7 @@ export function abwasserRechnen(teile, opt = {}) {
   if (ordnung.length < t.size) meldungen.push(meldung("fehler", "Die Abwasserleitungen laufen im Kreis. Bitte eine Verbindung trennen."));
 
   for (const id of ordnung) {
+    const dns = auswahl(t.get(id).rohr), naechste = (dn) => dns.find((d) => d >= dn) ?? null, R = rohre[t.get(id).rohr];
     const x = t.get(id), o = x.oben.map((i) => t.get(i)), weg = [], warn = [];
     const g = x.gegenstaende || [];
     // Summen: eigene Gegenstände und alles, was von oben kommt
@@ -86,7 +88,7 @@ export function abwasserRechnen(teile, opt = {}) {
       const L = W.liegend, gef = zahl(x.gefaelle) ?? L.gefaelle;
       const fuell = zahl(x.fuellung) ?? (regen ? RW.fuellung : L.fuellung), leistung = (d) => teilgefuellt(W.di[d], gef, fuell, L.kb);
       dn = hoch((d) => W.di[d] && leistung(d).q >= q);
-      if (dn == null) { warn.push(`Auch DN ${dns[dns.length - 1]} reicht bei ${kz(gef, 1)} cm/m Gefälle nicht. Mehr Gefälle oder aufteilen.`); dn = dns[dns.length - 1]; }
+      if (dn == null) { warn.push(`Auch DN ${dns[dns.length - 1]}${R ? " (" + R.name + ")" : ""} reicht bei ${kz(gef, 1)} cm/m Gefälle nicht. Mehr Gefälle, aufteilen${R && dns[dns.length - 1] < 200 ? " oder eine Rohrart mit größeren Nennweiten" : ""}.`); dn = dns[dns.length - 1]; }
       const l = leistung(dn); qMax = l.q; v = l.v;
       weg.push(`DN ${dn} (innen ${kz(W.di[dn], 0)} mm) schafft bei ${kz(gef, 1)} cm/m und ${kz(fuell, 1)} Füllung ${kz(l.q)} l/s mit ${kz(l.v)} m/s`);
       if (gef < L.gefaelle_min) warn.push(`Gefälle ${kz(gef, 1)} cm/m ist kleiner als ${kz(L.gefaelle_min, 1)} cm/m.`);
@@ -103,7 +105,6 @@ export function abwasserRechnen(teile, opt = {}) {
       if (mehr(zahl(x.hoehe) || 0, E.hoehe)) zuviel.push(`${kz(x.hoehe, 1)} m Höhenunterschied statt höchstens ${kz(E.hoehe, 1)} m`);
       if (zuviel.length && !x.belueftet) warn.push(`Belüftung nötig: ${zuviel.join(", ")}.`);
       if (zahl(x.gefaelle) != null && x.gefaelle < (x.belueftet ? W.liegend.gefaelle_min : E.gefaelle)) warn.push(`Gefälle ${kz(x.gefaelle, 1)} cm/m ist zu klein, nötig ist ${kz(x.belueftet ? W.liegend.gefaelle_min : E.gefaelle, 1)} cm/m.`);
-      if (dn == null) { warn.push("Kein passender Durchmesser in der Auswahl."); dn = dns[dns.length - 1]; }
     } else if (x.art === "sammelanschluss") {
       const passt = (d) => W.sammel[d] && x.sDu <= W.sammel[d].du[kIdx] + 1e-9 && x.wcs <= W.sammel[d].wc;
       const s = hoch(passt);
@@ -140,6 +141,9 @@ export function abwasserRechnen(teile, opt = {}) {
       if (x.kue > W.fall_70_kuechen && dn > 70) weg.push(`Mehr als ${W.fall_70_kuechen} Küchen: DN 70 nicht erlaubt`);
     } else liegend();
 
+    if (dn == null) { warn.push(`Kein passender Durchmesser in der Auswahl${R ? " (" + R.name + ")" : ""}.`); dn = dns[dns.length - 1]; }
+    if (min && dn < min) warn.push(`Nötig ist mindestens DN ${min}, das gibt es ${R ? "als " + R.name + " " : ""}nicht. Bitte eine andere Rohrart wählen.`);
+    else if (R && min && dn > min && dn === dns[0]) weg.push(`${R.name} gibt es erst ab DN ${dn}`);
     const noetig = dn, fest = zahl(x.dnFest);
     if (fest) {
       weg.push(`Von Hand festgelegt: DN ${fest}`);
@@ -148,7 +152,7 @@ export function abwasserRechnen(teile, opt = {}) {
     }
     x.dn = dn;
     aus[id] = { dn, dn_noetig: noetig, art: x.art, durchfluss: q, summeDu: x.sDu, regen: x.sRegen, geschwindigkeit: v, q_max: qMax, auslastung: qMax ? q / qMax : null, wc: x.wcs,
-      text: `DN ${dn}`, rechenweg: weg, warnung: warn.join(" ") };
+      text: `DN ${dn}`, ...(R && R.reihe ? { rohr: (R.reihe.find((r) => r[0] === dn) || [])[1] || "" } : {}), rechenweg: weg, warnung: warn.join(" ") };
     for (const w of warn) meldungen.push(meldung("warnung", w, { teil: id, name: x.name || ABWASSER_ARTEN[x.art] }));
   }
   return { teile: aus, meldungen, k: K };

@@ -12,16 +12,17 @@ from .koerper import koerper
 M = 1000.0
 V = App.Vector
 # Höhen der Gegenstände für die 3D-Ansicht (Unterkante, Oberkante in m über Fußboden), nur zur Anschauung
+bau = {"aufbau": 0.15, "decke": 0.2}  # Fußbodenaufbau und Rohdecke des Projekts in m, setzt die Sitzung
 # Entwässerung: genauere Körper stehen im Katalog (Feld „koerper“), gebaut in koerper.py
 KOERPER = {"hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitzer": (1.2, 1.7), "aussenzapfstelle": (0.55, 0.65), "heizkoerper": (0.12, 0.72), "badheizkoerper": (0.3, 1.8),
            "fbh_verteiler": (0.3, 0.9), "waermepumpe": (0.1, 1.2), "waermeerzeuger": (0.5, 1.6)}
 
 
-def stand(e, g, teile, oeffnungen, wand, senkrecht=()):
+def stand(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
     """Kennung der Eingaben. Gleich = Form muss nicht neu gebaut werden."""
-    kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "dnBerechnet", "dnFest")}
+    kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "dnBerechnet", "dnFest", "form", "tiefe", "winkel")}
     umriss = teile[0].get("p") if teile and e["typ"] in ("wand", "gegenstand", "raum") else None
-    return hashlib.md5(json.dumps([kern_, g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht], sort_keys=True).encode()).hexdigest()
+    return hashlib.md5(json.dumps([kern_, g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht, {k: v for k, v in (rohr or {}).items() if k != "farbe"}, *([bau["aufbau"], bau["decke"]] if e["typ"] == "durchbruch" else [])], sort_keys=True).encode()).hexdigest()
 
 
 def _flaeche(punkte, z):
@@ -33,28 +34,18 @@ def _prisma(punkte, z0, z1):
     return _flaeche(punkte, z0).extrude(V(0, 0, (z1 - z0) * M))
 
 
-def _rohr(punkte, radius):
-    """Leitung als Rohr: je Strecke ein Zylinder, an den Knicken eine Kugel."""
-    k = []
-    for a, b in zip(punkte, punkte[1:]):
-        d = b.sub(a)
+def _rohr(rohr):
+    """Leitung aus rohrkoerper (rohre.js): gerade Stücke, Bögen und Verbinder mit echtem Außendurchmesser."""
+    v, k = lambda q: V(q[0] * M, q[1] * M, q[2] * M), []
+    for a, b, r in rohr["zylinder"]:
+        d = v(b).sub(v(a))
         if d.Length > 0.01:
-            k.append(Part.makeCylinder(radius, d.Length, a, d))
-    k += [Part.makeSphere(radius, q) for q in punkte[1:-1]]
+            k.append(Part.makeCylinder(r * M, d.Length, v(a), d))
+    for a, u, mitte, winkel, r in rohr["bogen"]:
+        a, u, mitte = v(a), V(*u), v(mitte)
+        k.append(Part.Face(Part.Wire(Part.makeCircle(r * M, a, u))).revolve(mitte, u.cross(mitte.sub(a)), winkel))
+    k += [Part.makeSphere(r * M, v(q)) for q, r in rohr["kugeln"]]
     return k
-
-
-def dn_bei(e, s):
-    if not e.get("dnFest"):
-        for x in e.get("abschnitte") or []:
-            if x["von"] - 1e-6 <= s <= x["bis"] + 1e-6 and x.get("dn"):
-                return x["dn"]
-    return e.get("dn") or 15
-
-
-def punkte3d(e, g):
-    z = e.get("z") or 0
-    return [V(q[0] * M, q[1] * M, (g["z"] + (q[2] if len(q) > 2 and q[2] is not None else z)) * M) for q in e["punkte"]]
 
 
 def _in_wand(o, w, z0, tiefer=0.02):
@@ -66,15 +57,15 @@ def _in_wand(o, w, z0, tiefer=0.02):
     return [ecke(s0, d), ecke(s1, d), ecke(s1, -d), ecke(s0, -d)]
 
 
-def form(e, g, teile, oeffnungen, wand, senkrecht=()):
+def form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
     try:
-        return _form(e, g, teile, oeffnungen, wand, senkrecht)
+        return _form(e, g, teile, oeffnungen, wand, senkrecht, rohr)
     except Exception as x:  # eine missratene Form darf nie das ganze Projekt aufhalten
         App.Console.PrintWarning(f"TGA: 3D-Körper für {e['typ']} {e['id']} nicht möglich ({x})\n")
         return Part.Shape()
 
 
-def _form(e, g, teile, oeffnungen, wand, senkrecht=()):
+def _form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
     t, gz = e["typ"], g["z"]
     if t == "wand":
         h = e.get("hoehe") or g["hoehe"]
@@ -91,20 +82,14 @@ def _form(e, g, teile, oeffnungen, wand, senkrecht=()):
     if t == "bereich":
         return _flaeche(e["umriss"], gz + 0.005)
     if t == "leitung":
-        p, s, k = punkte3d(e, g), 0.0, []
-        for a, b in zip(p, p[1:]):  # je Strecke der Durchmesser aus der Berechnung
-            l = b.sub(a).Length / M
-            k += _rohr([a, b], dn_bei(e, s + l / 2) / 2)
-            s += l
-        k += [Part.makeSphere(dn_bei(e, 0) / 2, q) for q in p[1:-1]]
+        k = _rohr(rohr)
         for x, y, z0, z1 in senkrecht:
-            k.append(Part.makeCylinder((e.get("dn") or 15) / 2, (z1 - z0) * M, V(x * M, y * M, z0 * M)))
+            k.append(Part.makeCylinder(rohr["r"] * M, (z1 - z0) * M, V(x * M, y * M, z0 * M)))
         return Part.makeCompound(k)
     if t == "strang":
         f = kern.pfeile()[e["pfeil"]]
-        r = (e.get("dn") if e.get("dnFest") else e.get("dnBerechnet") or e.get("dn") or 50) / 2
         z0, z1 = (0 if f["unten"] else 0.0), g["hoehe"] if f["oben"] else 0.3
-        return Part.makeCylinder(r, (z1 - z0) * M, V(e["p"][0] * M, e["p"][1] * M, (gz + z0) * M))
+        return Part.makeCylinder(rohr["r"] * M, (z1 - z0) * M, V(e["p"][0] * M, e["p"][1] * M, (gz + z0) * M))
     if t == "gegenstand":
         k = kern.katalog().get(e["art"], {})
         if k.get("koerper"):
@@ -117,10 +102,26 @@ def _form(e, g, teile, oeffnungen, wand, senkrecht=()):
             return Part.Shape()
         gross = max(flaechen, key=lambda p: (max(q[0] for q in p) - min(q[0] for q in p)) * (max(q[1] for q in p) - min(q[1] for q in p)))
         return _prisma(gross, gz + z0, gz + z1)
+    if t == "durchbruch":
+        return _durchbruch(e, g)
     if t == "linie":
         p = [V(q[0] * M, q[1] * M, gz * M) for q in e["punkte"]]
         return Part.makePolygon(p + [p[0]] if e.get("geschlossen") else p)
     return Part.Shape()
+
+
+def _durchbruch(e, g):
+    """Körper etwas dicker als das Bauteil, damit er in 3D auf beiden Seiten zu sehen ist."""
+    d, b, rund = e["tiefe"] + 0.02, e["breite"], e["form"] == "rund"
+    h = b if rund else e["hoehe"]
+    if e["art"] == "wand":  # in Wandrichtung liegend, Höhe nach oben
+        k = Part.makeCylinder(b / 2 * M, d * M, V(0, -d / 2 * M, 0), V(0, 1, 0)) if rund else Part.makeBox(b * M, d * M, h * M, V(-b / 2 * M, -d / 2 * M, -h / 2 * M))
+        z = g["z"] + e["z"]
+    else:
+        k = Part.makeCylinder(b / 2 * M, d * M) if rund else Part.makeBox(b * M, h * M, d * M, V(-b / 2 * M, -h / 2 * M, 0))
+        z = g["z"] - bau["aufbau"] - bau["decke"] - 0.01 + (g["hoehe"] if e["art"] == "decke" else 0)
+    k.Placement = App.Placement(V(e["p"][0] * M, e["p"][1] * M, z * M), App.Rotation(V(0, 0, 1), e.get("winkel") or 0))
+    return Part.makeCompound([k])  # die Lage steckt im Körper, die Placement des Objekts bleibt leer
 
 
 def versetzen(e, lage):
@@ -137,6 +138,8 @@ def versetzen(e, lage):
     grad = math.degrees(math.atan2(*reversed(tuple(lage.Rotation.multVec(V(1, 0, 0)))[:2])))
     if abs(grad) > 1e-6 and "drehung" in e:
         e["drehung"] = round((e["drehung"] + grad) % 360, 3)
+    if abs(grad) > 1e-6 and e["typ"] == "durchbruch":
+        e["winkel"] = round(((e.get("winkel") or 0) + grad) % 360, 3)
     dz = lage.Base.z / M
     if abs(dz) > 1e-6 and e["typ"] == "leitung":
         e["z"] = round((e.get("z") or 0) + dz, 4)

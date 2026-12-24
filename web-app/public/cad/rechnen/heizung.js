@@ -4,7 +4,7 @@
 //  netz = { vorlauf: { knoten, strecken, wurzel }, ruecklauf?: { … } }
 //    knoten: { id, name?, abnehmer?, lh?, dp? }   abnehmer = gemeinsame Kennung in Vor- und Rücklauf,
 //            lh Wassermenge in l/h, dp eigener Druckverlust in mbar (z. B. Fußbodenheizkreis), haupt: Speicher
-//    strecken: { id, a, b, laenge, senkrecht?, fest? }
+//    strecken: { id, a, b, laenge, senkrecht?, rohr? (eigene Rohrart), fest? }
 //  Kleinstes Rohr mit R ≤ Grenzwert und v ≤ Grenze (Anbindung, Verteilung, Strang und
 //  Hauptleitung zum Speicher). Vor- und Rücklauf bekommen dieselbe Dimension.
 //  Danach Druckverlust bis zu jedem Abnehmer, Förderhöhe der Pumpe und der
@@ -12,7 +12,7 @@
 // =====================================================================
 import { WERTE_STANDARD } from "./werte.js";
 import { rohr, dichte } from "./hydraulik.js";
-import { baum, weg, komma as kz, meldung, zahl } from "./netz.js";
+import { baum, weg, komma as kz, meldung, mindestens, reiheVon, zahl } from "./netz.js";
 
 export const literProStunde = (watt, spreizung) => watt / (1.163 * spreizung);
 const kvWert = (lh, mbar) => (lh > 0 && mbar > 0 ? lh / 1000 / Math.sqrt(mbar / 1000) : null);
@@ -20,7 +20,7 @@ const kvWert = (lh, mbar) => (lh > 0 && mbar > 0 ? lh / 1000 / Math.sqrt(mbar / 
 export function heizungRechnen(netz, opt = {}) {
   const alle = opt.werte || WERTE_STANDARD, H = alle.heizung, R = alle.rohre[opt.rohr || H.rohr] || alle.rohre.kupfer;
   const vl = zahl(opt.vorlauf) ?? H.vorlauf, sp = zahl(opt.spreizung) ?? H.spreizung, dpVentil = zahl(opt.dp_ventil) ?? H.dp_ventil, dpErz = zahl(opt.dp_erzeuger) ?? H.dp_erzeuger;
-  const reihe = [...R.reihe].sort((a, b) => a[2] - b[2]), meldungen = [], strecken = {}, istV = (k) => k.abnehmer != null;
+  const rohrV = (s) => (s.rohr && alle.rohre[s.rohr]) || R, reiheV = (s) => reiheVon(rohrV(s)), meldungen = [], strecken = {}, istV = (k) => k.abnehmer != null;
   if (!(sp > 0)) return { strecken, abnehmer: [], meldungen: [meldung("fehler", "Die Spreizung muss größer als 0 sein.")], pumpe: null };
   const teile = [["vorlauf", vl], ["ruecklauf", vl - sp]].filter(([a]) => netz[a]).map(([art, temp]) => ({ art, temp, b: baum(netz[art], netz[art].wurzel, istV) }));
   for (const t of teile) {
@@ -33,21 +33,22 @@ export function heizungRechnen(netz, opt = {}) {
       s.haupt = s.verbraucher.some((k) => t.b.knoten.get(k).haupt); // führt zum Speicher, keine Leitung in der Wohnung
       s.vGrenze = s.senkrecht || s.haupt ? H.v_strang : s.verbraucher.length <= 1 ? H.v_anbindung : H.v_verteilung;
       s.grund = s.senkrecht ? "Strang" : s.haupt ? "Hauptleitung" : s.verbraucher.length <= 1 ? "Anbindung" : "Verteilung";
-      s.i = reihe.findIndex((r) => { const x = rohr(s.ls, r[2], R.k, t.temp); return x.r <= H.r_max + 1e-9 && x.v <= s.vGrenze + 1e-9; });
+      const reihe = reiheV(s); s.i = reihe.findIndex((r) => { const x = rohr(s.ls, r[2], rohrV(s).k, t.temp); return x.r <= H.r_max + 1e-9 && x.v <= s.vGrenze + 1e-9; });
       if (s.i < 0) { s.i = reihe.length - 1; meldungen.push(meldung("fehler", `${kz(s.lh, 0)} l/h sind für die größte Dimension (${reihe[s.i][1]}) zu viel. Bitte ein anderes Rohr wählen oder das Netz teilen.`, { strecke: id })); }
     }
   }
   // Vor- und Rücklauf zu denselben Heizflächen bekommen dieselbe Dimension (die größere), auch wenn das kühlere Wasser im Rücklauf etwas mehr Reibung hat
   const satz = (t, s) => (s.senkrecht ? "|" : "-") + s.verbraucher.map((k) => t.b.knoten.get(k).abnehmer).sort().join(), groesste = new Map();
-  for (const t of teile) for (const s of t.b.s.values()) groesste.set(satz(t, s), Math.max(s.i, groesste.get(satz(t, s)) ?? 0));
+  for (const t of teile) for (const s of t.b.s.values()) { const k = satz(t, s), g = groesste.get(k), r = reiheV(s); if (!g || mindestens(g.r, g.i, r, s.i) > g.i || r[s.i][0] > g.r[g.i][0]) groesste.set(k, { r, i: s.i }); }
   for (const t of teile) {
-    for (const s of t.b.s.values()) if (s.verbraucher.length) s.i = groesste.get(satz(t, s));
-    for (const id of [...t.b.ordnung].reverse()) { const s = t.b.s.get(id), e = s.eltern && t.b.s.get(s.eltern); if (e && e.i < s.i) e.i = s.i; }
+    for (const s of t.b.s.values()) if (s.verbraucher.length) { const g = groesste.get(satz(t, s)); s.i = mindestens(reiheV(s), s.i, g.r, g.i); }
+    for (const id of [...t.b.ordnung].reverse()) { const s = t.b.s.get(id), e = s.eltern && t.b.s.get(s.eltern); if (e) e.i = mindestens(reiheV(e), e.i, reiheV(s), s.i); }
     for (const id of t.b.ordnung) {
       const s = t.b.s.get(id); if (!s.verbraucher.length) continue;
-      const r = reihe[s.i], f = s.fest, di = (f && f.di) || r[2], name = f ? f.name || "DN " + f.dn : r[1], x = rohr(s.ls, di, R.k, t.temp), w = [], warn = [];
+      const r = reiheV(s)[s.i], f = s.fest, di = (f && f.di) || r[2], name = f ? f.name || "DN " + f.dn : r[1], x = rohr(s.ls, di, rohrV(s).k, t.temp), w = [], warn = [];
       s.dp = x.r * s.laenge * (1 + H.einzel_zuschlag) / 100; // mbar
       w.push(`${kz(s.lh, 0)} l/h für ${s.verbraucher.length} ${s.verbraucher.length === 1 ? "Heizfläche" : "Heizflächen"} (${kz(s.lh * 1.163 * sp, 0)} W bei ${kz(sp, 0)} K)`);
+      if (rohrV(s) !== R) w.push(`Eigene Rohrart: ${rohrV(s).name}`);
       w.push(`${name} (innen ${kz(di, 1)} mm): ${kz(x.r, 0)} Pa/m, ${kz(x.v)} m/s`);
       w.push(`Grenzen: ${H.r_max} Pa/m und ${kz(s.vGrenze, 1)} m/s (${s.grund})`);
       w.push(`Druckverlust ${kz(s.laenge, 1)} m mit ${kz(H.einzel_zuschlag * 100, 0)} % für Bögen und Abzweige: ${kz(s.dp, 1)} mbar`);

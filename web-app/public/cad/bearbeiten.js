@@ -43,7 +43,7 @@ export function versetzt(pk, d) {
 }
 
 // --- Verschieben, Drehen, Spiegeln: angeschlossene Leitungen kommen mit --------------------------
-const PUNKTFELDER = { wand: ["a", "b"], gegenstand: ["p"], strang: ["p"], text: ["p", "ziel"], mass: ["lage"], raum: ["textLage"] };
+const PUNKTFELDER = { wand: ["a", "b"], gegenstand: ["p"], strang: ["p"], durchbruch: ["p"], schnitt: ["a", "b"], text: ["p", "ziel"], mass: ["lage"], raum: ["textLage"] };
 const LISTENFELDER = { leitung: "punkte", linie: "punkte", mass: "punkte", raum: "umriss", bereich: "umriss" };
 function anwenden(e, fn, dreh, spiegel) {
   for (const f of PUNKTFELDER[e.typ] || []) if (e[f]) e[f] = P(fn(e[f]));
@@ -215,7 +215,7 @@ export function strangUebernehmen(p, id, ziele) {
   for (const z of ziele) {
     const da = p.elemente.find((x) => x.typ === "strang" && x.strang === e.strang && x.geschoss === z.geschoss);
     if (da) { da.pfeil = z.pfeil; continue; }
-    const k = neuesElement("strang", { geschoss: z.geschoss, medium: e.medium, layer: e.layer, strang: e.strang, p: [e.p[0], e.p[1]], dn: e.dn, pfeil: z.pfeil });
+    const k = neuesElement("strang", { geschoss: z.geschoss, medium: e.medium, layer: e.layer, strang: e.strang, p: [e.p[0], e.p[1]], dn: e.dn, pfeil: z.pfeil, ...(e.rohrart ? { rohrart: e.rohrart } : {}) });
     p.elemente.push(k); neu.push(k.id);
     autoBeschriften(p, k.geschoss, { ids: [k.id] });
   }
@@ -288,7 +288,7 @@ export function autoBeschriften(p, gid, opt = {}) {
   };
   // Erst die mit wenig Ausweichplatz: Stränge, dann kurze Leitungen
   const laengste = (e) => (e.typ === "leitung" ? Math.max(...e.punkte.slice(1).map((q, i) => abstand(e.punkte[i], q))) : 0);
-  for (const e of p.elemente.filter((x) => ["strang", "leitung", "gegenstand"].includes(x.typ) && stil[x.typ].an).sort((x, y) => laengste(x) - laengste(y))) {
+  for (const e of p.elemente.filter((x) => ["strang", "leitung", "gegenstand", "durchbruch"].includes(x.typ) && stil[x.typ].an).sort((x, y) => laengste(x) - laengste(y))) {
     if (e.geschoss !== gid || !sicht.has(e.layer) || hat.has(e.id) || (nur ? !nur.has(e.id) : e.ohneText && !opt.alle)) continue;
     if (opt.alle) delete e.ohneText;
     const h = opt.hoehe || stil[e.typ].hoehe;
@@ -301,6 +301,8 @@ export function autoBeschriften(p, gid, opt = {}) {
       rein(e, stellen, st.slice(0, 2).flatMap((s) => [0.5, 0.25, 0.75].map((f) => [s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f])));
     } else if (e.typ === "strang") {
       const k = (mm * h) / 2.5; rein(e, [[11, -3.2], [-11, 3.2], [11, 0.5], [-12, -8], [12, 9.5]].map(([x, y], i) => ({ p: [e.p[0] + x * k, e.p[1] + y * k], w: 0, malus: i * 0.1 })), [e.p]);
+    } else if (e.typ === "durchbruch") {
+      const q = e.art === "wand" ? e.p : [e.p[0] + e.breite / 2, e.p[1] + e.hoehe / 2], k = (mm * h) / 2.5; rein(e, [[13, 9], [-13, 9], [13, -9], [-13, -9]].map(([x, y], i) => ({ p: [q[0] + x * k, q[1] + y * k], w: 0, ziel: q, malus: i * 0.1 })), [q]);
     } else if (!(KATALOG[e.art] || {}).papier) { // Gegenstand: davor in den Raum, sonst mit Hinweislinie
       const k = KATALOG[e.art] || {}, t = e.tiefe || k.tiefe || 0.3, m = insWelt(e, [0, t / 2]), q = insWelt(e, [0, t]), l = abstand(q, m) || 1;
       rein(e, [1.8, 3.2, 5].map((d, i) => ({ p: [q[0] + ((q[0] - m[0]) / l) * d * h * mm, q[1] + ((q[1] - m[1]) / l) * d * h * mm], w: 0, malus: i * 0.1 })), [m]);
@@ -368,7 +370,7 @@ export function autoMasse(p, gid, seiten = ["unten", "links"]) {
 // Lage der gewählten Gegenstände/Stränge zu den nächsten Wänden, waagerecht und senkrecht
 export function masseZuWand(p, ids, gid) {
   const mm = p.massstab / 1000, set = new Set(ids), waende = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid);
-  const el = p.elemente.filter((e) => set.has(e.id) && e.p && (e.typ === "gegenstand" || e.typ === "strang") && e.geschoss === gid);
+  const el = p.elemente.filter((e) => set.has(e.id) && e.p && ["gegenstand", "strang", "durchbruch"].includes(e.typ) && e.geschoss === gid);
   if (!el.length) return [];
   const c = schwerpunkt(p, el.map((e) => e.id)), neu = [];
   for (const a of [0, 1]) {

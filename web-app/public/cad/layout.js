@@ -8,6 +8,7 @@ import { FORMATE, blattFlaechen, blattFuer, blattInhalt, dxfProjekt, nurGewerke,
 import { autoMasse } from "./bearbeiten.js";
 import { massstabWechseln } from "./massstab.js";
 import { geschoss, neueId } from "./modell.js";
+import { rohrLinien } from "./rohre.js";
 import { MASSSTAEBE, stilFuer, stile } from "./stile.js";
 import { breite } from "./schrift.js";
 
@@ -31,7 +32,7 @@ export function fuerLayout(p, l) {
   const { stil } = stilZu(p, l);
   massstabWechseln(q, l.massstab, { stil: stil.id, geschosse: [l.geschoss], ergaenzen: l.ergaenzen !== false, raumtexte: true });
   const fehlt = soll.filter((s) => !q.elemente.some((e) => hier(e) && e.auto === s)); if (fehlt.length) autoMasse(q, l.geschoss, fehlt);
-  if (stil.linien !== 1) q.layer = q.layer.map((x) => ({ ...x, staerke: Math.max(0.13, Math.round(x.staerke * stil.linien * 100) / 100) }));
+  if (stil.linien !== 1) { const dick = (x) => Math.max(0.13, Math.round(x * stil.linien * 100) / 100); q.layer = q.layer.map((x) => ({ ...x, staerke: dick(x.staerke) })); rohrLinien(q, dick); }
   return q;
 }
 // Plannummer: eigene des Plans, sonst die aus dem Plankopf mit Gewerk und Geschoss dahinter (wie bei pdfProjekt)
@@ -88,7 +89,7 @@ export function seiteSvg(s) {
   const waende = s.teile.filter((t) => t.wand), erste = s.teile.findIndex((t) => t.wand), [a, b, c, d] = s.rahmen;
   const bilder = (s.bilder || []).map(({ url, h }) => (url ? `<image href="${url}" width="${n(h.breite * mm)}" height="${n(h.hoehe * mm)}" preserveAspectRatio="none" transform="translate(${X(h.p[0])} ${Y(h.p[1])}) rotate(${-(h.drehung || 0)}) translate(0 ${n(-h.hoehe * mm)})"/>` : "")).join("");
   const inhalt = s.teile.map((t, i) => (i === erste ? waende.map((w) => teil(w, "rand")).join("") + waende.map((w) => teil(w, "fuell")).join("") : t.wand ? "" : teil(t))).join("");
-  const papier = s.papier.map((t) => (t.t != null ? text(t.t, t.x, H - t.y, t.h, 0, t.anker === "m" ? "" : t.anker, t.farbe || "#111827", t.fett) : `<path d="${pfad(t.p, t.zu, n, (y) => n(H - y))}" fill="${t.fuell || "none"}" stroke="${t.farbe || "#111827"}" stroke-width="${t.staerke || 0.25}"${MUSTER[t.linie] ? ` stroke-dasharray="${MUSTER[t.linie]}"` : ""}/>`)).join("");
+  const papier = s.papier.map((t) => (t.t != null ? text(t.t, t.x, H - t.y, t.h, 0, t.anker === "m" ? "" : t.anker, t.farbe || "#111827", t.fett) : `<path d="${pfad(t.p, t.zu, n, (y) => n(H - y))}" fill="${t.fuell || "none"}" stroke="${t.ohneRand ? "none" : t.farbe || "#111827"}" stroke-width="${t.staerke || 0.25}"${MUSTER[t.linie] ? ` stroke-dasharray="${MUSTER[t.linie]}"` : ""}/>`)).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s.breite} ${H}" font-family="Helvetica, Arial, sans-serif" style="white-space:pre" stroke-linecap="round" stroke-linejoin="round"><rect width="${s.breite}" height="${H}" fill="#fff"/><clipPath id="blattrahmen"><rect x="${n(a)}" y="${n(H - b - d)}" width="${n(c)}" height="${n(d)}"/></clipPath><g clip-path="url(#blattrahmen)">${bilder}${inhalt}</g>${papier}</svg>`;
 }
 export { FORMATE };

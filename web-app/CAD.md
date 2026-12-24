@@ -71,11 +71,13 @@ Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node free
 | `oeffnung` | `wand` (Id), `art: "fenster"/"tuer"`, `abstand` (Mitte ab `a`), `breite, hoehe, bruestung` |
 | `raum` | `umriss: [[x,y]…]`, `name, nr, nutzung, temperatur` (°C), `heizlast` (W), `heizflaeche: { art: ""/"fbh"/"heizkoerper", vorlauf, ruecklauf, … }`, `beheizt?`, `hoehe?` |
 | `gegenstand` | `art` (Schlüssel im Katalog), `p, drehung, spiegel, breite?`, `werte: { du, vr_k, vr_w, leistung, … }` (je Gegenstand änderbar), `anschluesse?` (überschreibt Katalog) |
-| `leitung` | `medium`, `punkte`, `z`, `dn`, `dnFest?` (von Hand festgelegt), `gefaelle?` (%), `material?`, `abschnitte?` (Rechenergebnis) |
+| `leitung` | `medium`, `punkte`, `z`, `dn`, `dnFest?` (von Hand festgelegt), `gefaelle?` (%), `rohrart?`, `stil?` (siehe „Rohre: Arten und Darstellung“), `material?` (Freitext aus alten Dateien), `abschnitte?` (Rechenergebnis) |
 | `strang` | `medium`, `p`, `strang` (gleicher Schlüssel in allen Geschossen, z. B. „SW 1“), `pfeil`, `dn`, `dnFest?`, `dnBerechnet?`, `berechnet?` |
 | `text` | `p`, `text` oder `vorlage` + `bezug` (Element-Id, Text aktualisiert sich), `hoehe` (mm), `drehung`, `ziel?` (Hinweislinie), `rahmen?` |
 | `mass` | `punkte`, `lage` (Punkt auf der Maßlinie), `winkel`, `hoehe` (mm) |
 | `linie` | `punkte`, `geschlossen` |
+| `durchbruch` | `art: "wand"/"decke"/"boden"`, `nr`, `p` (Mitte), `z` (Mitte, nur Wand), `winkel`, `form: "rund"/"eckig"`, `breite, hoehe, tiefe`, `wand?`, `els, medien`, `status`, `notiz`, `auto?`, `fest?` (Maße von Hand), `entfallen?` |
+| `schnitt` | `a, b` (Schnittlinie, gilt für alle Geschosse), `seite` (1 = links), `tiefe` (Blicktiefe), `name` |
 | `bereich` | `umriss`, `art: "trasse"/"sperre"/"schacht"`, `medien: []` (leer = alle) |
 
 Medien: `sw, rw, mw, lu, twk, tww, twz, hvl, hrl` (`MEDIEN`). Heizkörper und Verteiler gehören zu dem Raum, in dem sie liegen: `raumBei(projekt, geschossId, punkt)`.
@@ -162,6 +164,13 @@ Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der W
 - KI: `verlegen3dMitKi()` fragt je Geschoss einmal und übernimmt nur, was nicht mehr Mängel macht. Der echte Aufruf ist ungetestet (kein Schlüssel), geprüft sind nur nachgestellte Antworten.
 - Grenzen: Alle Vorgaben sind Erfahrungs- und Internetwerte, nicht mit der Norm abgeglichen. Möbel, Heizkörper, Unterzüge und die Maße von Formstücken zählen nicht als Hindernis. Bei wenig Platz bleiben Mängel, die Liste zeigt sie.
 
+## Durchbrüche, Schnitte, Zeichenhilfen, Auswertung
+- `durchbrueche.js`: `abgleichen(p, { probe? })` findet die Stellen (Leitungen mit und ohne echte Höhen, Steigstränge), fasst dicht liegende zusammen und gleicht mit den vorhandenen ab. Nummer, Stand und Notiz bleiben; freigegebene ohne Leitung werden `entfallen` statt gelöscht. `vonHand()`, `liste()`, `tabelle()` (Excel). Zuschläge in `einstellungen.durchbrueche`, Erfahrungswerte, keine Normwerte. Kein Brandschutz, keine Wandschlitze.
+- `schnitt.js`: `schnittBild(p, schnitt, { hinterWand, beschriften, gewerke, massstab })` liefert Teile wie `szene()`, `schnittPdf()`, `schnittDxf()`. Nur die Linie wird gespeichert, das Bild ist immer aktuell. `bild-svg.js` zeigt Teile im Fenster.
+- `hilfen.js`: `paketZeichnen`, `teilen`, `umgehen`, `gleiche`, `raumbuch`. `faerbung.js`: `faerbung(p, "dn" | "v" | "r" | "gefaelle" | "hoehe" | "stand")` nur für die Anzeige.
+- `ifc-tga.js`: `projektIfc(p)` baut auf `einlesen/ifc.js` auf. Rohre, Bögen, Gegenstände, Durchbrüche (`PROVISIONFORVOID`), je Medium ein System. Mit IfcOpenShell geprüft, ohne Meldungen; in Revit nicht getestet.
+- FreeCAD: `tga/hilfen.py` (Werkzeuge, Einfärben), Fenster `durchbrueche-fenster.js` und `schnitt-fenster.js`, Prüfung mit `test/freecad.sh hilfen`.
+
 ## Erweiterungen (eigenes Fenster in FreeCAD)
 
 Eintragen in `public/cad/erweiterungen.js` unter der eigenen Überschrift, mehr ist nicht nötig. FreeCAD macht daraus einen Knopf und öffnet das Fenster als Seite.
@@ -185,11 +194,26 @@ Symbol: `freecad-tga/bilder/x_<id>.svg` (sonst ein allgemeines). Das Modul expor
 | `await cad.geschossUebernehmen(g, { geschoss? })` | eingelesenes Geschoss einfügen, liefert dessen Id |
 | `await cad.hintergrundSetzen({ art, name, geschoss, p, breite, hoehe }, inhalt)` | Grundriss hinterlegen (Blob oder Objekt), wird in die FreeCAD-Datei eingebettet; lesen mit `cad.hintergrundLaden(id)` |
 | `await cad.datei(name, inhalt)` | fragt nach dem Speicherort (Text, Blob oder Bytes), liefert den Pfad oder `null` |
+| `await cad.tabelle(name, [[Blatt, Zeilen]])` | Excel-Datei, erste Zeile = Überschriften |
 | `await cad.holen(pfad, methode, daten)` | Auftragsmanager, z. B. `/heizlast`. Auch `fetch("/api/…")` geht, dann mit Kopf `X-TGA` |
 | `cad.bei("projekt" \| "auswahl" \| "geschoss", fn)` | läuft bei Änderungen in FreeCAD |
 | `cad.speichern()` | FreeCAD-Datei speichern |
 
 Ausgeliefert werden `/cad/`, `/style.css`, `/heizlast-kern/heizflaechen.js`, `/cad-kern/pdf.js`, `/cad-bausteine/`. Nichts aus dem Internet laden.
+
+## Rohre: Arten und Darstellung
+`public/cad/rohre.js`, reines JS. Zeichnung, Berechnung, Materialliste und 3D holen sich Rohrart und Maße alle von dort.
+
+- **Rohrart** (woraus das Rohr ist): `e.rohrart` an Leitung oder Strang. Fehlt sie, gilt die Vorgabe des Gewerks in
+  `einstellungen.berechnung` (`rohr_aw`, `rohr_tw`, `rohr_hz`), dieselbe wie im Fenster „Berechnen“. Maße stehen in `rechnen/werte.js`
+  unter `rohre` (`[DN, "Außen x Wand", innen]`), Farbe, Bogen und Muffen in `ROHRARTEN`. Neue Rohrart = Eintrag an beiden Stellen.
+- **Stil** (wie es aussieht): `e.stil`, sonst `einstellungen.rohrdarstellung.zuordnung[rohrart]`, sonst der mitgelieferte `rohr:<rohrart>`.
+- **Schalter** `rohrdarstellung.modus`: `einstrich`, `mehrstrich`, `dreid`. Ein Stil mit leerem `art` folgt ihm.
+- Immer über `rohrartSetzen`, `rohrVorgabeSetzen` ändern: Sie nehmen die nächste lieferbare Nennweite und verwerfen alte Rechenwerte.
+- `rohrTeile` liefert das Planbild, `rohrReihe` die Reihenfolge übereinander (Teil-Feld `o`), `rohrkoerper` die 3D-Körper, `rohrProbe` Muster für Legende und Vorschau.
+- Auf dem Plan ist ein Rohr mindestens 0,8 mm breit (`mindest`), damit dünne Rohre erkennbar bleiben. In 3D gilt das echte Maß.
+- Bedienung in FreeCAD: `freecad-tga/tga/rohrtafel.py`. Eigene Stile stehen im Projekt und zusätzlich in den FreeCAD-Einstellungen (`Mod/TGA/Rohrstile`).
+- Maße stammen aus Herstellerangaben und freien Quellen, nicht mit Normen abgeglichen.
 
 ## Schema (Strangschema Abwasser)
 

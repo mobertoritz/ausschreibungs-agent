@@ -7,7 +7,8 @@
 //  Mit cad.seite (FreeCAD) füllt es das Fenster, sonst liegt es rechts neben der Zeichnung.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { raumBei, geschoss, flaeche } from "./modell.js";
+import { MEDIEN, raumBei, geschoss, flaeche } from "./modell.js";
+import { rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartVon } from "./rohre.js";
 import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, raeumeZuordnen, heizlastLesen } from "./rechnen/netz-cad.js";
 import { WERTE_STANDARD, QUELLEN, HERKUNFT, werteMischen, werteFehler, istGeprueft } from "./rechnen/werte.js";
 import { komma as kz, zahl } from "./rechnen/netz.js";
@@ -82,7 +83,13 @@ const setze = (feld, wert) => aendern("Rechenvorgabe", (p) => { p.einstellungen 
 const lies = (i) => { const t = i.value.trim().replace(",", "."); if (t === "") return null; const n = Number(t); return Number.isFinite(n) && n >= 0 ? n : undefined; };
 const feld = (text, attr, wert, platz = "") => `<label>${esc(text)}<input ${attr} inputmode="decimal" value="${esc(wert == null ? "" : String(wert).replace(".", ","))}" placeholder="${esc(String(platz ?? "").replace(".", ","))}"></label>`;
 const wahl = (text, attr, liste, wert) => `<label>${esc(text)}<select ${attr}>${liste.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(wert ?? "") ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
-const rohrWahl = (fbh) => Object.entries(Z.W.rohre).filter(([k]) => k.startsWith("fbh") === fbh).map(([k, r]) => [k, r.name]);
+const rohrWahl = (gewerk) => (gewerk === "fbh" ? Object.keys(Z.W.rohre).filter((k) => k.startsWith("fbh")) : rohrIds(gewerk, Z.W)).map((k) => [k, Z.W.rohre[k].name]);
+// Leitungen mit eigener Rohrart, gewählt in der Zeichnung unter „Rohre“
+const eigeneRohre = (gewerk) => {
+  const p = Z.cad.projekt, v = rohrVorgabe(p, gewerk, Z.W), n = new Map();
+  for (const e of p.elemente) if (e.typ === "leitung" && MEDIEN[e.medium].gewerk === gewerk) { const a = rohrartVon(p, e, Z.W); if (a !== v) n.set(a, (n.get(a) || 0) + 1); }
+  return n.size ? `<p class="meta">Eigene Rohrart in der Zeichnung: ${[...n].map(([a, z]) => `${z} × ${esc((Z.W.rohre[a] || {}).name || a)}`).join(", ")}. Damit wird dort gerechnet.</p>` : "";
+};
 
 function zeichnen() {
   if (!Z.el) return;
@@ -150,14 +157,14 @@ function raumliste() {
 function inhalt(x) {
   const E = einstellung(Z.cad.projekt), W = Z.W, nutz = (n) => wahl("Nutzung", 'data-e="nutzung"', Object.entries(NUTZUNG).filter(([k]) => n[k] != null || k === "wohnen"), n[E.nutzung] != null ? E.nutzung : "wohnen");
   const regen = Z.cad.projekt.elemente.some((e) => e.typ === "gegenstand" && (KATALOG[e.art] || {}).regen), zp = x.zirkulation && x.zirkulation.pumpe;
-  if (Z.tab === "abwasser") return `<div class="cr-gitter">${nutz(W.abwasser.k)}${regen ? feld("Regenspende in l/(s·ha)", 'data-e="regen_r"', E.regen_r, W.regen.r) + feld("Jahrhundertregen in l/(s·ha), für den Notüberlauf", 'data-e="regen_r_not"', E.regen_r_not, W.regen.r_not) : ""}</div>${meldungenOben(x)}${x.regen ? summe([["Regenfläche", kz(x.regen.flaeche, 0) + " m²"], ["Regenwasser", kz(x.regen.q, 1) + " l/s"], ...(x.regen.not != null ? [["Notüberlauf Dach", kz(x.regen.not, 1) + " l/s"]] : [])]) : ""}${teilstrecken(x)}${regen ? gegenstaende([["flaeche", "Fläche m²"], ["c", "Beiwert"]], "Regenflächen", "Beiwert = Anteil des Regens, der abläuft: Dach und Asphalt 1,0 · Kiesdach 0,8 · Pflaster 0,7 bis 0,9 · Gründach 0,2 bis 0,5.") : ""}${gegenstaende([["du", "Abfluss l/s"]])}`;
-  if (Z.tab === "trinkwasser") return `<div class="cr-gitter">${nutz(W.trinkwasser.spitze)}${feld("Mindestdruck am Hausanschluss in bar", 'data-e="versorgungsdruck"', E.versorgungsdruck, W.trinkwasser.versorgungsdruck)}${wahl("Rohr", 'data-e="rohr_tw"', rohrWahl(false), E.rohr_tw || W.trinkwasser.rohr)}</div>
+  if (Z.tab === "abwasser") return `<div class="cr-gitter">${nutz(W.abwasser.k)}${wahl("Rohr", 'data-e="rohr_aw"', rohrWahl("abwasser"), rohrVorgabe(Z.cad.projekt, "abwasser", W))}${regen ? feld("Regenspende in l/(s·ha)", 'data-e="regen_r"', E.regen_r, W.regen.r) + feld("Jahrhundertregen in l/(s·ha), für den Notüberlauf", 'data-e="regen_r_not"', E.regen_r_not, W.regen.r_not) : ""}</div>${eigeneRohre("abwasser")}${meldungenOben(x)}${x.regen ? summe([["Regenfläche", kz(x.regen.flaeche, 0) + " m²"], ["Regenwasser", kz(x.regen.q, 1) + " l/s"], ...(x.regen.not != null ? [["Notüberlauf Dach", kz(x.regen.not, 1) + " l/s"]] : [])]) : ""}${teilstrecken(x)}${regen ? gegenstaende([["flaeche", "Fläche m²"], ["c", "Beiwert"]], "Regenflächen", "Beiwert = Anteil des Regens, der abläuft: Dach und Asphalt 1,0 · Kiesdach 0,8 · Pflaster 0,7 bis 0,9 · Gründach 0,2 bis 0,5.") : ""}${gegenstaende([["du", "Abfluss l/s"]])}`;
+  if (Z.tab === "trinkwasser") return `<div class="cr-gitter">${nutz(W.trinkwasser.spitze)}${feld("Mindestdruck am Hausanschluss in bar", 'data-e="versorgungsdruck"', E.versorgungsdruck, W.trinkwasser.versorgungsdruck)}${wahl("Rohr", 'data-e="rohr_tw"', rohrWahl("trinkwasser"), rohrVorgabe(Z.cad.projekt, "trinkwasser", W))}</div>${eigeneRohre("trinkwasser")}
     ${meldungenOben(x)}${x.kritisch ? summe([["Ungünstigste Stelle", x.kritisch.name || "–", x.kritisch.art === "warm" ? "Warmwasser" : "Kaltwasser"], ["Druck dort", kz(x.kritisch.druck, 1) + " bar", `nötig ${kz(x.kritisch.noetig, 1)} bar`], ["Weg", `${kz(x.kritisch.hoehe, 1)} bar Höhe`, `${kz(x.kritisch.dp_rohr, 1)} bar Rohre, ${kz(x.dp_fest + x.kritisch.geraet, 1)} bar Geräte`]]) : ""}${x.kritisch && E.versorgungsdruck == null ? `<p class="meta">Der Versorgungsdruck von ${kz(x.versorgungsdruck, 1)} bar ist angenommen. Bitte beim Wasserversorger erfragen.</p>` : ""}
     ${zp ? summe([["Zirkulationspumpe", `${kz(zp.lh, 0)} l/h, ${kz(zp.meter, 1)} m`, kz(zp.mbar, 0) + " mbar"], ["Wärmeverlust im Umlauf", kz(x.zirkulation.verlust, 0) + " W"]]) : ""}${teilstrecken(x)}${gegenstaende([["vr_k", "Kalt l/s"], ["vr_w", "Warm l/s"]])}`;
-  if (Z.tab === "heizung") return `<div class="cr-gitter">${feld("Vorlauf in °C", 'data-e="vorlauf"', E.vorlauf, W.heizung.vorlauf)}${feld("Spreizung in K", 'data-e="spreizung"', E.spreizung, W.heizung.spreizung)}${wahl("Rohr", 'data-e="rohr_hz"', rohrWahl(false), E.rohr_hz || W.heizung.rohr)}</div>
+  if (Z.tab === "heizung") return `<div class="cr-gitter">${feld("Vorlauf in °C", 'data-e="vorlauf"', E.vorlauf, W.heizung.vorlauf)}${feld("Spreizung in K", 'data-e="spreizung"', E.spreizung, W.heizung.spreizung)}${wahl("Rohr", 'data-e="rohr_hz"', rohrWahl("heizung"), rohrVorgabe(Z.cad.projekt, "heizung", W))}</div>${eigeneRohre("heizung")}
     ${meldungenOben(x)}${x.pumpen.length ? summe(x.pumpen.map((q) => ["Pumpe ab " + q.ab, `${kz(q.lh, 0)} l/h, ${kz(q.meter, 1)} m`, `${kz(q.mbar, 0)} mbar, ungünstigste Heizfläche: ${q.kritisch}`])) : ""}
     ${x.abnehmer.length ? `<h3>Abgleich</h3><table class="cr-tab"><tr><th>Heizfläche</th><th>l/h</th><th>Ventil mbar</th><th>kv m³/h</th></tr>${x.abnehmer.map((a) => `<tr><td>${esc(a.name)}</td><td>${kz(a.lh, 0)}</td><td>${kz(a.dp_ventil, 0)}</td><td>${kz(a.kv, 3)}</td></tr>`).join("")}</table>` : ""}${teilstrecken(x)}${gegenstaende([["leistung", "Leistung W"]], "Leistung je Gerät", "Speicher: Ladeleistung. Heizkörper: Leeres Feld = Heizlast des Raums, sonst gilt der eingetragene Wert.")}${raumliste()}`;
-  return `<div class="cr-gitter">${feld("Vorlauf in °C", 'data-e="fbh_vorlauf"', E.fbh_vorlauf, W.fbh.vorlauf)}${wahl("Rohr", 'data-e="fbh_rohr"', rohrWahl(true), E.fbh_rohr || W.fbh.rohr)}</div>${meldungenOben(x)}
+  return `<div class="cr-gitter">${feld("Vorlauf in °C", 'data-e="fbh_vorlauf"', E.fbh_vorlauf, W.fbh.vorlauf)}${wahl("Rohr", 'data-e="fbh_rohr"', rohrWahl("fbh"), E.fbh_rohr || W.fbh.rohr)}</div>${meldungenOben(x)}
     ${x.kreise ? summe([["Heizkreise", String(x.kreise)], ["Rohr", kz(x.rohr_m, 0) + " m"], ["Wasser", kz(x.lh, 0) + " l/h"]]) : ""}${raumliste()}
     <p class="meta">Die Wärmeabgabe wird aus der Wärmeleitung im Estrich gerechnet und liegt 0 bis 10 % unter den Tabellen von Uponor und TECE.</p>`;
 }
@@ -172,7 +179,7 @@ function binden() {
   q("details[data-t]", (d) => d.ontoggle = () => { d.open ? Z.auf.add(d.dataset.t) : Z.auf.delete(d.dataset.t); });
   const pruefe = (i, min = 0, max = Infinity) => { const v = lies(i); if (v === undefined || (v != null && (v < min || v > max))) { sag(max < Infinity ? `Bitte eine Zahl von ${min} bis ${max} eintragen.` : "Bitte eine Zahl eintragen, zum Beispiel 0,15."); rechnen(); return undefined; } return v; };
   const GRENZE = { vorlauf: [20, 90], spreizung: [1, 40], fbh_vorlauf: [20, 60], versorgungsdruck: [0.5, 16], regen_r: [50, 1500], regen_r_not: [50, 2000] };
-  q("[data-e]", (i) => i.onchange = () => { const f = i.dataset.e; if (i.tagName === "SELECT") return setze(f, i.value); const v = pruefe(i, ...GRENZE[f]); if (v !== undefined) setze(f, v); });
+  q("[data-e]", (i) => i.onchange = () => { const f = i.dataset.e; const rohr = { rohr_aw: "abwasser", rohr_tw: "trinkwasser", rohr_hz: "heizung" }[f]; if (rohr) return aendern("Rohrart", (p) => { if (rohrIds(rohr).includes(i.value)) rohrVorgabeSetzen(p, rohr, i.value); else p.einstellungen = { ...p.einstellungen, berechnung: { ...(p.einstellungen || {}).berechnung, [f]: i.value } }; }); if (i.tagName === "SELECT") return setze(f, i.value); const v = pruefe(i, ...GRENZE[f]); if (v !== undefined) setze(f, v); });
   q("[data-wert]", (i) => i.onchange = () => {
     const [id, f] = i.dataset.wert.split("|"), v = pruefe(i, 0, LEER[f] ? 100000 : f === "c" ? 1 : 50); if (v === undefined) return;
     aendern("Wert am Gegenstand", (p) => { const e = elem(p, id), kat = (KATALOG[e.art] || {}).werte || {}; e.werte = { ...e.werte, [f]: v ?? kat[f] ?? null }; });

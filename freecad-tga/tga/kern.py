@@ -85,6 +85,14 @@ def erweiterungen():
 _fest = {}
 
 
+def rohrarten(gewerk):
+    """[{id, name, kurz, farbe, reihe: [{dn, bez, da, di}]}]"""
+    k = "rohre_" + gewerk
+    if k not in _fest:
+        _fest[k] = ruf("rohre", "rohrarten", gewerk)
+    return _fest[k]
+
+
 def katalog():
     if "katalog" not in _fest:  # die Qt-Maschine liefert große Listen ungeordnet
         gruppen = ["sanitaer", "entwaesserung", "regen", "trinkwasser", "heizung"]

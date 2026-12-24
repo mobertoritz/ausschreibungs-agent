@@ -42,6 +42,12 @@ const ablauf3d = (b, r) => [["q", -b / 2, -b / 2, -0.01, b, b, 0.02], ["z", 0, 0
 const WT_BECKEN = (x, y = 0.26) => [["e", x, y, 0.22, 0.15], ["k", x, 0.07, 0.02]];
 const armatur = (x, y, z) => [["z", x, y, z, 0.02, 0.14], ["q", x - 0.015, y, z + 0.11, 0.03, 0.12, 0.03]];
 
+// Unter- und Oberkante eines Körpers in m
+export function koerperHoehe(l) {
+  const z = l.flatMap((q) => (q[0] === "p" ? [q[1], q[1] + q[2]] : q[0] === "r" ? [q[3] - q[5], q[3] + q[5]] : [q[3], q[3] + q[6 - (q[0] === "z" ? 1 : 0)]]));
+  return [Math.min(...z), Math.max(...z)].map((x) => Math.round(x * 1000) / 1000);
+}
+
 export const NEU = {
   // --- Sanitär ---
   wc45: san("WC sparsam (4,5 l)", "sanitaer", 0.36, 0.54, { kurz: "WC", seite: WC_SEITE, koerper: WC_3D, zeichen: WC_OBEN, werte: { du: 1.8, vr_k: 0.13 }, anschluesse: [sw(0, 0, 0.18, 90), k(-0.12, 0, 1.0)] }),

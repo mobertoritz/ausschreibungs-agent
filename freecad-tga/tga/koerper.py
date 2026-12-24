@@ -39,13 +39,15 @@ def _teil(q):
 def koerper(e, k, hoehe):
     """Körper des Gegenstands an seiner Stelle im Geschoss. hoehe = Bezugshöhe in m."""
     dehnen = e["breite"] / k["breite"] if k.get("streckbar") and (e.get("breite") or 0) > 0 else 1
+    # Kleine Einbauteile wachsen mit dem Rohr (breite = Außendurchmesser), sonst verschwinden sie in dicken Leitungen
+    gross = max(1, (e.get("breite") or 0) / 0.11) if k.get("papier") and k.get("einbau") else 1
     teile = []
     for q in k["koerper"]:
         q = list(q)
         if dehnen != 1 and q[0] in "qs":  # nur der lange Teil wird gestreckt, runde Abläufe bleiben rund
             q[1] *= dehnen
             q[4] *= dehnen
-        teile.append(_teil(q))
+        teile.append(_teil([q[0], *(x * gross for x in q[1:])]))
     form = Part.makeCompound(teile)
     if e.get("spiegel"):
         form = form.mirror(V(0, 0, 0), V(1, 0, 0))
@@ -57,7 +59,7 @@ def koerper(e, k, hoehe):
 
 
 def rohrhoehe(e, leitungen):
-    """Höhe der Leitung (m über Fußboden) an der Stelle, an der ein Einbauteil sitzt. None = keine Leitung dort."""
+    """(Höhe in m über Fußboden, Id der Leitung) an der Stelle, an der ein Einbauteil sitzt. None = keine Leitung dort."""
     best = None
     for l in leitungen:
         if l["geschoss"] != e["geschoss"]:
@@ -71,5 +73,5 @@ def rohrhoehe(e, leitungen):
             t = max(0, min(1, ((e["p"][0] - a[0]) * dx + (e["p"][1] - a[1]) * dy) / q))
             d = math.hypot(a[0] + t * dx - e["p"][0], a[1] + t * dy - e["p"][1])
             if d < 0.1 and (best is None or d < best[0]):
-                best = (d, z(a) + t * (z(b) - z(a)))
-    return best and best[1]
+                best = (d, z(a) + t * (z(b) - z(a)), l["id"])
+    return best and best[1:]

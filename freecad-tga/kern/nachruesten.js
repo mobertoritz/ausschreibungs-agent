@@ -4,6 +4,7 @@
   neu(Array.prototype, "flat", function (t) { t = t === undefined ? 1 : t; var a = []; this.forEach(function (x) { if (Array.isArray(x) && t > 0) x.flat(t - 1).forEach(function (y) { a.push(y); }); else a.push(x); }); return a; });
   neu(Array.prototype, "flatMap", function (f, d) { return this.map(f, d).flat(); });
   neu(Array.prototype, "at", function (i) { return this[i < 0 ? this.length + i : i]; });
+  neu(Object, "hasOwn", function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); });
   neu(Object, "fromEntries", function (l) { var o = {}; Array.from(l).forEach(function (x) { o[x[0]] = x[1]; }); return o; });
   neu(Object, "values", function (o) { return Object.keys(o).map(function (k) { return o[k]; }); });
   neu(Object, "entries", function (o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }); });
