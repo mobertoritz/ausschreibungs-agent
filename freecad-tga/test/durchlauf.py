@@ -1,6 +1,6 @@
 """Läuft in FreeCAD mit Oberfläche: ein ganzer Arbeitstag mit dem Beispielhaus über die echten Knöpfe,
 dazu leere Zustände und Fehler. Dialoge werden dabei automatisch beantwortet."""
-import os, shutil, sys, traceback
+import json, os, shutil, sys, traceback
 sys.path.insert(0, os.environ["TGA_ORDNER"])
 import FreeCAD as App, FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
@@ -73,6 +73,31 @@ def los():
         antwort["datei"] = f"{ZIEL}/material.xlsx"; Gui.runCommand("TGA_Material")
         import zipfile
         with zipfile.ZipFile(antwort["datei"]) as z: pruefe("Materialliste als Excel", "Schmutzwasser" in z.read("xl/worksheets/sheet1.xml").decode() and "WC" in z.read("xl/worksheets/sheet3.xml").decode())
+        # Maßstab der Zeichnung wechseln: Beschriftung passt sich an, von Hand Verschobenes bleibt je Maßstab stehen
+        t = tafel._tafel; texte = lambda: {e["id"]: e for e in s.projekt["elemente"] if e["typ"] == "text"}
+        def massstab(m): i = t.massstab.findData(m); t.massstab.setCurrentIndex(i); t.massstab.activated.emit(i); ruhe(200)
+        stand50 = json.dumps(sorted(map(json.dumps, texte().values()))); massstab(100); foto("massstab-100")
+        pruefe("Zeichnung 1:100 mit kleinerer Schrift", s.projekt["massstab"] == 100 and {e["hoehe"] for e in texte().values() if e.get("bezug")} == {1.8}, {e["hoehe"] for e in texte().values()})
+        pruefe("Maßketten für 1:100", {e["hoehe"] for e in s.projekt["elemente"] if e["typ"] == "mass"} == {1.8})
+        hand = next(i for i, e in texte().items() if e.get("auto") and e["geschoss"] == "eg")
+        s.aendern("Verschieben", lambda p: next(e for e in p["elemente"] if e["id"] == hand).update(p=[3.3, 2.2])); massstab(50); massstab(100)
+        pruefe("verschobener Text steht in 1:100 wieder an seinem Platz", texte().get(hand, {}).get("p") == [3.3, 2.2], texte().get(hand))
+        # Text im Plan gelöscht: Pläne ergänzen ihn nicht wieder
+        bez = texte()[hand]["bezug"]; Gui.Selection.clearSelection(); Gui.Selection.addSelection(s.nachId[hand]); Gui.runCommand("Std_Delete"); ruhe(300)
+        pruefe("gelöschte Beschriftung wird am Bauteil gemerkt", hand not in texte() and next(e for e in s.projekt["elemente"] if e["id"] == bez).get("ohneText") is True)
+        # Stil und Plan stecken in der FreeCAD-Datei
+        from tga import kern
+        def stil(p):
+            q, st = kern.aendern(p, "stile", "stilSpeichern", {"name": "Baustelle", "massstaebe": [100], "leitung": {"hoehe": 3}})
+            q["layouts"] = [{"id": "l1", "name": "EG 1:100", "geschoss": "eg", "massstab": 100, "stil": st["id"], "format": "A3", "ausrichtung": "", "gewerke": None, "ausschnitt": None, "plan": "aus", "masse": ["unten"], "ergaenzen": True, "inhalt": "", "nummer": ""}]
+            p.clear(); p.update(q)
+        s.aendern("Stil", stil); datei = ZIEL + "/Stile.FCStd"; s.doc.saveCopy(datei); d = App.openDocument(datei); ruhe(600); x = start.aktuell().projekt
+        pruefe("Stil und Plan sind nach dem Öffnen noch da", any(q["name"] == "Baustelle" and q["leitung"]["hoehe"] == 3 for q in x["beschriftungsstile"]) and x["layouts"][0]["name"] == "EG 1:100" and x["massstab"] == 100)
+        App.closeDocument(d.Name); App.setActiveDocument(s.doc.Name); ruhe(300)
+        while s.projekt["massstab"] != 50 or s.projekt.get("layouts") or "Baustelle" in json.dumps(s.projekt.get("beschriftungsstile", "")) or hand not in texte() or texte()[hand].get("lagen") or json.dumps(sorted(map(json.dumps, texte().values()))) != stand50:
+            if not s.doc.UndoCount: break
+            s.doc.undo(); ruhe(150)
+        pruefe("alles rückgängig: Beschriftung wie vorher", json.dumps(sorted(map(json.dumps, texte().values()))) == stand50)
         # Geschoss übertragen: Haus bekommt ein zweites Obergeschoss
         def drauf(p): p["geschosse"].append({"id": "og2", "name": "2. Obergeschoss", "kurz": "2. OG", "z": 5.6, "hoehe": 2.75})
         s.aendern("Geschoss", drauf); bruecke._geschoss("og"); zahl = lambda g: sum(e["geschoss"] == g and e["typ"] in ("gegenstand", "leitung", "strang") for e in s.projekt["elemente"])
@@ -80,7 +105,6 @@ def los():
         Gui.runCommand("TGA_Uebertragen"); pruefe("Geschoss übertragen", zahl("og2") == zahl("og") > 5, (zahl("og"), zahl("og2")))
         s.doc.undo(); s.doc.undo(); ruhe(200); pruefe("Übertragen rückgängig", len(s.projekt["geschosse"]) == 2 and not zahl("og2"))
         # Speichern, schließen, öffnen, weiterarbeiten
-        import json
         vorher = json.dumps(s.projekt, sort_keys=True); datei = ZIEL + "/Haus.FCStd"
         s.doc.saveAs(datei); App.closeDocument(s.doc.Name); ruhe(200); App.openDocument(datei); ruhe(600); s = start.aktuell()
         pruefe("nach Speichern und Öffnen ist alles gleich", json.dumps(s.projekt, sort_keys=True) == vorher)

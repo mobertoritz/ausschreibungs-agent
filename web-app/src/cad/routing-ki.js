@@ -39,7 +39,7 @@ Schreibe einfaches Deutsch.`;
 
 export async function routingKi(env, body, client) {
   const text = String((body && body.text) || "");
-  const fehler = (t, status) => Object.assign(new Error(t), { status });
+  const fehler = (t, status, mehr) => Object.assign(new Error(t), { status, ...mehr }); // kosten am Fehler: Der Versuch hat trotzdem Geld gekostet
   if (!text.trim()) throw fehler("Es wurde kein Grundriss übergeben.", 400);
   if (text.length > 60000) throw fehler("Das Geschoss ist zu groß für einen KI-Vorschlag. Wähle einzelne Gewerke aus.", 400);
   if (!client) {
@@ -53,9 +53,9 @@ export async function routingKi(env, body, client) {
       output_config: { effort: "medium", format: { type: "json_schema", schema: ROUTING_SCHEMA } },
       system: ROUTING_ANWEISUNG, messages: [{ role: "user", content: text }],
     }).finalMessage();
-  } catch (e) { throw fehler(fehlerText(e).replace("den Plan nicht auslesen", "keinen Vorschlag machen"), 502); }
+  } catch (e) { throw fehler(fehlerText(e).replace("den Plan nicht auslesen", "keinen Vorschlag machen"), 502, { cause: e }); }
   const kosten = kostenDollar(a.model, a.usage);
-  if (a.stop_reason !== "end_turn") throw fehler(a.stop_reason === "max_tokens" ? "Der KI-Vorschlag war zu lang und wurde abgebrochen." : "Claude hat keinen brauchbaren Vorschlag geliefert.", 502);
+  if (a.stop_reason !== "end_turn") throw fehler(a.stop_reason === "max_tokens" ? "Der KI-Vorschlag war zu lang und wurde abgebrochen." : "Claude hat keinen brauchbaren Vorschlag geliefert.", 502, { kosten });
   try { return { antwort: JSON.parse(a.content.filter((b) => b.type === "text").map((b) => b.text).join("")), kosten }; }
-  catch (e) { throw fehler("Die Antwort der KI war nicht lesbar.", 502); }
+  catch (e) { throw fehler("Die Antwort der KI war nicht lesbar.", 502, { kosten }); }
 }

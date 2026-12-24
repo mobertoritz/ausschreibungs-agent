@@ -1,0 +1,45 @@
+TGA-CAD: Entwässerung, Trinkwasser und Heizung zeichnen, verlegen und berechnen
+===============================================================================
+
+EINRICHTEN (Windows, einmalig, etwa 10 Minuten)
+
+1. FreeCAD 26.3 von der offiziellen Seite installieren und einmal starten:
+   https://github.com/FreeCAD/FreeCAD/releases/tag/26.3
+   FreeCAD ist kostenlos. Danach FreeCAD wieder schließen.
+2. Diese ZIP-Datei entpacken (Rechtsklick, "Alle extrahieren").
+3. Im entpackten Ordner "TGA einrichten.cmd" doppelklicken.
+4. FreeCAD starten und oben in der Auswahl der Arbeitsbereiche "TGA" wählen.
+
+Geht Schritt 3 nicht: Den Ordner "TGA" von Hand nach
+%APPDATA%\FreeCAD\v26-3\Mod kopieren (so in die Adresszeile des Explorers eingeben).
+
+
+KI EINSCHALTEN
+
+In FreeCAD oben auf "KI-Zugang" klicken, den Zugangscode einfügen, "Verbinden".
+Mehr ist nicht nötig. Der Code gilt für euer Büro, bitte nicht weitergeben.
+
+Mit KI geht:
+- "Grundriss einlesen": Raumnamen, Maße und Öffnungen aus einem Scan oder Foto ablesen ("Mit KI ablesen")
+- "Leitungen verlegen": Die KI denkt beim Verlauf mit, im Grundriss und in 3D
+
+Ohne Internet oder ohne Code geht alles andere trotzdem: zeichnen, automatisch verlegen,
+berechnen, Schema, Pläne und Materialliste.
+
+
+WAS WOHIN GEHT
+
+Zeichnungen und Projekte bleiben auf eurem PC. Nur wenn ihr die KI benutzt, geht das Bild
+des Plans (beim Ablesen) oder gehen Maße, Raum- und Gegenstandsnamen und euer Hinweis
+(beim Verlegen) über den Server von BIM und CAD an Anthropic, den Anbieter der KI.
+
+
+AKTUALISIEREN
+
+Neue Fassung entpacken und wieder "TGA einrichten.cmd" doppelklicken.
+Projekte, eigene Rechenwerte und der KI-Zugang bleiben erhalten.
+
+
+WICHTIG
+
+Die Rechenwerte sind noch nicht mit den Normen abgeglichen. Ergebnisse bitte prüfen.

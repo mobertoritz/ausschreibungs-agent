@@ -1133,4 +1133,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 /* Mit Claude verbinden (public/claude-zugang.js) */
 .cl-adr { display: flex; gap: 8px; }
 .cl-adr input { flex: 1; min-width: 0; }
+.cz-karte { border: 1px solid var(--rand); border-radius: 10px; padding: 12px; margin: 10px 0; } .cz-karte.neu { border-color: var(--akzent); background: var(--akzent-hell); }
+.cz-karte p { margin: 6px 0; } .cz-kopf { display: flex; justify-content: space-between; gap: 8px; align-items: center; } .cz-kopf b { overflow-wrap: anywhere; }
+.cz-balken { height: 6px; border-radius: 3px; background: var(--hell); border: 1px solid var(--rand); overflow: hidden; margin: 8px 0; } .cz-balken i { display: block; height: 100%; background: var(--akzent); } .cz-balken .knapp { background: #d69e2e; } .cz-balken .voll { background: var(--rot); }
 .cl-schritte { margin: 8px 0; padding-left: 22px; display: grid; gap: 6px; }

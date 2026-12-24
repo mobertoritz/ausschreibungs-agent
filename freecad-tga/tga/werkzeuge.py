@@ -643,14 +643,23 @@ class Text(Werkzeug):
                 self._rein({"p": list(self.roh), "text": text.strip()})
             return
         b = self.bezug
-        v = {"leitung": "{kurz} DN {dn}", "strang": "{strang}  DN {dn}", "gegenstand": "{name}"}[b["typ"]]
-        self._rein({"p": list(self.roh), "vorlage": v, "bezug": b["id"], **({"ziel": list(self.punkte[0])} if _a(self.roh, self.punkte[0]) > 8 * self.s.projekt["massstab"] / 1000 else {})})
+        v = {"gegenstand": "{name}"}.get(b["typ"]) or self.stil()[b["typ"]]["vorlage"]
+        self._rein({"p": list(self.roh), "vorlage": v, "bezug": b["id"], **({} if b["typ"] == "gegenstand" else {"auto": {"p": None, "vorlage": v}}), **({"ziel": list(self.punkte[0])} if _a(self.roh, self.punkte[0]) > 8 * self.s.projekt["massstab"] / 1000 else {})})
         self.punkte = []
         self.sag()
 
+    def stil(self):
+        return kern.ruf("stile", "stilVon", {k: v for k, v in self.s.projekt.items() if k != "elemente"})
+
     def _rein(self, f):
-        e = kern.ruf("modell", "neuesElement", "text", {"geschoss": self.s.geschoss, **f})
-        self.s.aendern("Beschriften", lambda p: p["elemente"].append(e))
+        b = getattr(self, "bezug", None) if f.get("bezug") else None
+        e = kern.ruf("modell", "neuesElement", "text", {"geschoss": self.s.geschoss, "hoehe": self.stil()[b["typ"] if b and b["typ"] != "gegenstand" else "text"]["hoehe"], **f})
+        def rein(p):
+            p["elemente"].append(e)
+            for x in p["elemente"]:
+                if x["id"] == e.get("bezug"):
+                    x.pop("ohneText", None)
+        self.s.aendern("Beschriften", rein)
         self.ergebnis = e["id"]
 
 
@@ -660,6 +669,7 @@ class Mass(Werkzeug):
 
     def __init__(self, *a):
         super().__init__(*a)
+        self.hoehe = kern.ruf("stile", "stilVon", {k: v for k, v in self.s.projekt.items() if k != "elemente"})["mass"]["hoehe"]
         self.lagewahl = False
 
     def _e(self):
@@ -668,7 +678,7 @@ class Mass(Werkzeug):
         dx, dy = abs(a[0] - b[0]), abs(a[1] - b[1])
         schraeg = min(dx, dy) > 0.05 and self.umschalt
         w = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 180 if schraeg else (0 if dx >= dy else 90)
-        return {"id": "neu", "typ": "mass", "layer": "mass", "geschoss": self.s.geschoss, "punkte": p, "lage": list(self.roh), "winkel": round(w, 3), "hoehe": 2.5}
+        return {"id": "neu", "typ": "mass", "layer": "mass", "geschoss": self.s.geschoss, "punkte": p, "lage": list(self.roh), "winkel": round(w, 3), "hoehe": self.hoehe}
 
     def bewegen(self):
         if self.roh is None:
