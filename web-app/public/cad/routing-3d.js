@@ -18,11 +18,12 @@ const komma = (x) => String(rund(x, 1)).replace(".", ",");
 // Kanalanschluss ohne eingetragene Höhe liegt auf Straßenniveau: Tiefe aus den Einstellungen
 const kanalOhneHoehe = (e) => e.typ === "gegenstand" && (e.art === "kanal" || e.art === "kanal_rw") && e.z == null;
 
+const istKeller = (p, gid) => { const g = geschossVon(p, gid); return /keller|untergescho|souterrain|^ug$|^kg$/i.test(`${g.name || ""} `.trim()) || /^(kg|ug)$/i.test(g.kurz || ""); };
 // Mögliche Lagen, beste zuerst
-function lagenFuer(medium, R, L) {
+function lagenFuer(medium, R, L, keller) {
   if (medium === "lu") return ["decke"];
   if (R.lage !== "auto") return [R.lage];
-  if (MEDIEN[medium].gewerk !== "abwasser") return ["auto"];
+  if (MEDIEN[medium].gewerk !== "abwasser") return keller ? ["decke", "auto"] : ["auto"]; // im Keller laufen Wasser und Heizung üblicherweise sichtbar unter der Decke
   return L.unten ? ["darunter"] : R.deckendurchbruch ? ["auto", "darunter"] : ["auto"];
 }
 
@@ -37,6 +38,13 @@ export function verlegen3d(p, opt) {
   const erg = { neu: [], entfernt: [], geaendert: [], fehler: [], hinweise: [], bilanz: {}, lagen: {}, pruefung: null }, lauf = opt.lauf || "r" + Date.now().toString(36), nur = opt.nur && new Set(opt.nur).size ? opt.nur : null;
   const viele = p.geschosse.length > 1, vor = (gid) => (viele ? geschossVon(p, gid).name + ": " : ""), medien = (gid) => REIHENFOLGE.filter((m) => (opt.medien || medienMitBedarf(p, gid)).includes(m));
   const abstandStrang = (e, m) => radius(e.medium, e.dn, daemmungVon(regeln, e.medium)) + radius(m, MEDIEN[m].gewerk === "abwasser" ? 50 : MEDIEN[m].dn, daemmungVon(regeln, m)) + bau.luft;
+  // Weg im Grundriss für ein Medium; enge = Stellen, an denen vorher der Platz nicht reichte
+  const weg2d = (q, gid, m, lage, L, drunter, plan, enge) => {
+    const gw = MEDIEN[m].gewerk, R = regeln[gw], hoch = lage === "vorwand" || lage === "decke" || (lage === "darunter" && !L.unten), r = { ...regeln, [gw]: { ...R, ...(hoch && R.tueren === "gern" ? { tueren: lage === "vorwand" ? "nie" : "wand" } : {}) } };
+    const e = verlegen(q, { geschoss: gid, medien: [m], modus: opt.modus, regeln: r, nur, plan: { [m]: plan }, lauf, alles: false, abstandStrang, enge,
+      ...(lage === "vorwand" ? { nurWand: bau.vorwandtiefe } : {}), ...(lage === "darunter" && drunter ? { waendeVon: drunter.id } : {}) });
+    return { ...e, neu: e.neu.map((x) => ({ ...x, auto: { ...x.auto, lage } })) };
+  };
   let arbeit = klon(p);
   for (const e of arbeit.elemente) if (kanalOhneHoehe(e) && gids.includes(e.geschoss)) { e.z = -bau.kanal; erg.geaendert.push({ id: e.id, z: e.z }); }
   // Alte Leitungen zuerst überall heraus, sonst weichen die oberen Geschosse Leitungen aus, die es gleich nicht mehr gibt
@@ -49,18 +57,16 @@ export function verlegen3d(p, opt) {
     // In der Leitung sitzende Armaturen bleiben stehen, darauf wird hingewiesen
     arbeit.elemente = arbeit.elemente.filter((e) => !w.has(e.id));
   }
+  const bilanzen = {};
   for (const gid of gids) {
     const L = lagenVon(arbeit, gid, bau), sort = geschosseSortiert(p), drunter = sort[sort.findIndex((g) => g.id === gid) - 1];
     for (const m of medien(gid)) {
       const gw = MEDIEN[m].gewerk, R = regeln[gw], plan = ((opt.plaene || {})[gid] || opt.plan || {})[m] || {};
       const R2 = plan.lage && LAGEN[plan.lage] ? { ...R, lage: plan.lage } : R;
       let best = null;
-      for (const lage of lagenFuer(m, R2, L)) {
+      for (const lage of lagenFuer(m, R2, L, istKeller(p, gid))) {
         if (lage === "darunter" && !L.unten && !R.deckendurchbruch) { best = { fehler: [{ medium: m, text: `${MEDIEN[m].name}: Unter der Decke darunter geht nur, wenn die Decke außerhalb des Schachts durchbohrt werden darf. Erlaube das in den Einstellungen oder wähle eine andere Höhenlage.` }], hinweise: [], neu: [], bilanz: null, punkte: Infinity }; break; }
-        const hoch = lage === "vorwand" || lage === "decke" || (lage === "darunter" && !L.unten), r = { ...regeln, [gw]: { ...R, ...(hoch && R.tueren === "gern" ? { tueren: lage === "vorwand" ? "nie" : "wand" } : {}) } };
-        const e = verlegen(arbeit, { geschoss: gid, medien: [m], modus: opt.modus, regeln: r, nur, plan: { [m]: plan }, lauf, alles: false, abstandStrang,
-          ...(lage === "vorwand" ? { nurWand: bau.vorwandtiefe } : {}), ...(lage === "darunter" && drunter ? { waendeVon: drunter.id } : {}) });
-        const roh = e.neu.map((x) => ({ ...x, auto: { ...x.auto, lage } })), q = { ...arbeit, elemente: [...arbeit.elemente, ...roh] };
+        const e = weg2d(arbeit, gid, m, lage, L, drunter, plan), roh = e.neu, q = { ...arbeit, elemente: [...arbeit.elemente, ...roh] };
         const neu = hoehenVergeben(q, { geschoss: gid, medium: m, ids: roh.map((x) => x.id), lage, regeln, bau });
         const pr = neu.length ? pruefen3d({ ...arbeit, elemente: [...arbeit.elemente, ...neu], einstellungen: { ...p.einstellungen, routing: { ...regeln, bau } } }, { geschosse: [gid], nur: neu.map((x) => x.id) }) : { meldungen: [] };
         const mangel = pr.meldungen.filter((x) => x.stufe === "fehler").length, punkte = e.fehler.reduce((s, f) => s + (f.els ? f.els.length : 1), 0) * 100 + mangel;
@@ -74,8 +80,35 @@ export function verlegen3d(p, opt) {
       for (const h of best.hinweise) erg.hinweise.push({ ...h, geschoss: gid, text: vor(gid) + h.text });
       if (best.lage && best.neu.length) (erg.lagen[gid] || (erg.lagen[gid] = {}))[m] = best.lage;
       const b = best.bilanz && best.bilanz[m];
-      if (b) { const s = erg.bilanz[m] || (erg.bilanz[m] = { angeschlossen: 0, schon: 0, laenge: 0, boegen: 0, neu: 0 }); for (const k of Object.keys(s)) s[k] = rund(s[k] + (b[k] || 0), 2); }
+      if (b) (bilanzen[gid] || (bilanzen[gid] = {}))[m] = b;
     }
+  }
+  // Reicht der Platz trotz aller Reihenfolgen nicht, sucht eine der beteiligten Druckleitungen einen anderen Weg um die enge Stelle
+  function ausweichen(q) {
+    for (const gid of gids) {
+      const L = lagenVon(q, gid, bau), sort = geschosseSortiert(p), drunter = sort[sort.findIndex((g) => g.id === gid) - 1], enge = [];
+      const maengel = (x) => pruefen3d({ ...x, einstellungen: einst }, { geschosse: [gid] }).meldungen.filter((m) => m.stufe === "fehler" && m.els.some((i) => neue.has(i)));
+      let f = maengel(q);
+      for (let runde = 0; f.length && runde < 3; runde++) {
+        enge.push(...f.filter((m) => m.p).map((m) => ({ p: m.p, r: 0.12 + 0.08 * runde })));
+        const nachId = new Map(q.elemente.map((e) => [e.id, e])), wer = [...new Set(f.flatMap((m) => m.els).filter((i) => neue.has(i)).map((i) => nachId.get(i).medium))].filter((m) => MEDIEN[m].gewerk !== "abwasser" && medien(gid).includes(m));
+        let besser = null;
+        for (const m of wer) {
+          const lage = ((erg.lagen[gid] || {})[m]) || "auto", dazu = m === "tww" && medien(gid).includes("twz") ? ["tww", "twz"] : [m]; // die Zirkulation hängt am Warmwasser
+          const alte = q.elemente.filter((e) => neue.has(e.id) && e.geschoss === gid && dazu.includes(e.medium)).map((e) => e.id); let x = { ...q, elemente: q.elemente.filter((e) => !alte.includes(e.id)) }, bil = {}, fehlt = 0;
+          for (const n of dazu) {
+            const e = weg2d(x, gid, n, lage, L, drunter, ((opt.plaene || {})[gid] || opt.plan || {})[n] || {}, enge); fehlt += e.fehler.length; if (e.bilanz[n]) bil[n] = e.bilanz[n];
+            x = { ...x, elemente: [...x.elemente, ...hoehenVergeben({ ...x, elemente: [...x.elemente, ...e.neu] }, { geschoss: gid, medium: n, ids: e.neu.map((y) => y.id), lage, regeln, bau })] };
+          }
+          if (fehlt > erg.fehler.filter((y) => y.geschoss === gid && dazu.includes(y.medium)).length) continue;
+          const da = new Set(q.elemente.map((e) => e.id)), eigene = new Set([...neue, ...x.elemente.filter((e) => !da.has(e.id)).map((e) => e.id)]);
+          x = ordnen(x, [gid], eigene, regeln, bau); for (const e of x.elemente) if (!da.has(e.id)) neue.add(e.id);
+          const g = maengel(x); if (g.length < (besser ? besser.g : f).length) besser = { x, g, bil }; if (!g.length) break;
+        }
+        if (besser) { q = besser.x; f = besser.g; Object.assign(bilanzen[gid] || (bilanzen[gid] = {}), besser.bil); }
+      }
+    }
+    return q;
   }
   // Zweite Runde: Jede Druckleitung kennt jetzt alle anderen und sucht ihre Höhe noch einmal
   const neue = new Set(erg.neu.map((e) => e.id));
@@ -88,8 +121,10 @@ export function verlegen3d(p, opt) {
     const zwei = ordnen(arbeit, gids, new Set(mit), regeln, bau, true);
     if (fehlt(zwei) < fehlt(arbeit)) arbeit = zwei;
   }
+  if (!nur) arbeit = ausweichen(arbeit);
   erg.neu = arbeit.elemente.filter((e) => e.typ === "leitung" && (!alt.has(e.id) || (vorher.has(e.id) && JSON.stringify(alt.get(e.id).punkte) !== JSON.stringify(e.punkte))));
   for (const e of erg.neu) if (alt.has(e.id)) erg.entfernt.push(e.id); // gleiche Id, neue Höhe
+  for (const b of Object.values(bilanzen)) for (const [m, x] of Object.entries(b)) { const s = erg.bilanz[m] || (erg.bilanz[m] = { angeschlossen: 0, schon: 0, laenge: 0, boegen: 0, neu: 0 }); for (const k of Object.keys(s)) s[k] = rund(s[k] + (x[k] || 0), 2); }
   for (const m of Object.keys(erg.bilanz)) erg.bilanz[m].laenge = rund(erg.neu.filter((e) => e.medium === m && !alt.has(e.id)).reduce((s, e) => s + laenge3(e), 0), 2);
   erg.pruefung = pruefen3d({ ...arbeit, einstellungen: { ...p.einstellungen, routing: { ...regeln, bau } } }, { geschosse: gids });
   return erg;
@@ -117,6 +152,11 @@ const laenge3 = (e) => e.punkte.slice(1).reduce((s, q, i) => s + Math.hypot(q[0]
 // Wer zuerst liegt, bekommt den besten Platz, der Rest muss ausweichen. Die beste Lösung gewinnt.
 const FOLGEN = [null, ["twk", "tww", "twz", "hvl", "hrl"], ["hvl", "hrl", "tww", "twk", "twz"], ["hrl", "hvl", "twk", "tww", "twz"], ["tww", "hvl", "hrl", "twk", "twz"], ["tww", "twz", "hrl", "hvl", "twk"], ["twk", "hrl", "hvl", "tww", "twz"]];
 function ordnen(p, gids, ids, regeln, bau, alle = false) {
+  if (gids.length > 1) { // Geschoss für Geschoss, von oben nach unten: nur wo es klemmt, wird weiter probiert
+    const eigene = new Set(ids), da = new Set(p.elemente.map((e) => e.id)); let q = p;
+    for (const gid of gids) { q = ordnen(q, [gid], eigene, regeln, bau, alle); for (const e of q.elemente) if (!da.has(e.id)) eigene.add(e.id); }
+    return q;
+  }
   const akt = new Set(ids), einst = { ...p.einstellungen, routing: { ...regeln, bau } };
   const fehler = (q) => pruefen3d({ ...q, einstellungen: einst }, { geschosse: gids }).meldungen.filter((m) => m.stufe === "fehler" && m.els.some((i) => akt.has(i)));
   const legen = (q, gid, m) => {
@@ -155,7 +195,7 @@ export function hoehenNeu(p, opt = {}) {
   const e3 = p.einstellungen && p.einstellungen.routing, regeln = regelnAus(e3), bau = bauAus(e3), gids = geschosseSortiert(p).map((g) => g.id).filter((id) => !opt.geschosse || opt.geschosse.includes(id)).reverse();
   const q = klon(p), geaendert = []; for (const e of q.elemente) if (kanalOhneHoehe(e) && gids.includes(e.geschoss)) { e.z = -bau.kanal; geaendert.push({ id: e.id, z: e.z }); }
   const l = q.elemente.filter((e) => istAuto(e) && !vonHandGeaendert(e) && gids.includes(e.geschoss));
-  for (const e of l) if (!e.auto.lage) { const L = lagenVon(q, e.geschoss, bau); e.auto = { ...e.auto, lage: lagenFuer(e.medium, regeln[MEDIEN[e.medium].gewerk], L)[0] }; }
+  for (const e of l) if (!e.auto.lage) { const L = lagenVon(q, e.geschoss, bau); e.auto = { ...e.auto, lage: lagenFuer(e.medium, regeln[MEDIEN[e.medium].gewerk], L, istKeller(q, e.geschoss))[0] }; }
   const ids = new Set(l.map((e) => e.id)), r = ordnen(q, gids, ids, regeln, bau, true), alt = new Set(p.elemente.map((e) => e.id));
   const neu = r.elemente.filter((e) => ids.has(e.id) || !alt.has(e.id));
   return { neu, entfernt: [...ids], geaendert, fehler: [], hinweise: [], bilanz: {}, lagen: {}, pruefung: pruefen3d(r, { geschosse: gids }) };

@@ -200,8 +200,9 @@ export function hoehenVergeben(p, opt) {
       else for (const y of zonen) {
         let v = Math.max(0, y.z[0] - (z - k.r), z + k.r - y.z[1]);
         if (v < 5e-4) v = 0;
+        const knapp = v && v < 0.0045 && !y.wand; // wenige Millimeter duldet auch die Prüfung, besser als ein Umweg über dem Fußboden
         if (y.wand && (!nah || zu.some((o) => z + k.r > o.z0 && z - k.r < o.z1))) v = Math.max(v, 1);
-        c = Math.min(c, y.preis * w + (v ? (P.ausserhalb + 100 * v) * w : 0));
+        c = Math.min(c, y.preis * w + (knapp ? 2 * w : v ? (P.ausserhalb + 100 * v) * w : 0));
       }
       if (sperren.some((s) => z > s[0] && z < s[1])) c += P.stoss * w;
       c += 0.03 * w * (lage === "decke" || lage === "darunter" ? (L.unten && lage === "darunter" ? z - start : Math.abs(oben - z - k.r)) : Math.abs(z - k.r - tief)); // dicht an die Decke bzw. unten auf die Rohdecke

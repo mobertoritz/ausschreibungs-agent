@@ -32,6 +32,7 @@ export function pruefen3d(p, opt = {}) {
 
   // 1) Zusammenstöße. Was zum selben Netz gehört und sich berührt, ist verbunden und kein Stoß.
   const K = koerper(p, regeln), box = K.map((k) => [0, 1, 2].flatMap((i) => [Math.min(k.a[i], k.b[i]) - k.r, Math.max(k.a[i], k.b[i]) + k.r])), paare = new Map();
+  const kurz = p.elemente.filter((e) => e.typ === "leitung" && e.punkte.length === 2 && abstand(e.punkte[0], e.punkte[1]) < 0.1 && Math.abs(punktZ(e, e.punkte[0]) - punktZ(e, e.punkte[1])) < 0.05);
   const verbunden = (x, y) => {
     const a = nachId.get(x.el), b = nachId.get(y.el);
     const zirk = [a.medium, b.medium].sort().join() === "tww,twz"; // Zirkulation mündet in die Warmwasserleitung
@@ -39,7 +40,8 @@ export function pruefen3d(p, opt = {}) {
     if (a.typ === "strang" && b.typ === "strang") return a.strang === b.strang;
     const enden = (e) => (e.typ === "strang" ? [e.p] : [e.punkte[0], e.punkte[e.punkte.length - 1]]), nah = (q, e) => (e.typ === "strang" ? abstand(q, e.p) <= 0.02 : e.punkte.some((_, i) => i && lot(e.punkte[i - 1], e.punkte[i], q).d <= 0.02));
     if (zirk) { const [z, w] = a.medium === "twz" ? [a, b] : [b, a]; return z.typ === "leitung" && enden(z).some((q) => nah(q, w)); }
-    return enden(a).some((q) => nah(q, b)) || enden(b).some((q) => nah(q, a));
+    const beruehrt = (e, f) => enden(e).some((q) => nah(q, f)) || enden(f).some((q) => nah(q, e));
+    return beruehrt(a, b) || kurz.some((c) => passt(c.medium, a.medium) && c.geschoss === a.geschoss && c.geschoss === b.geschoss && beruehrt(a, c) && beruehrt(c, b)); // zwei Abzweige dicht hintereinander
   };
   for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) {
     const x = K[i], y = K[j]; if (x.el === y.el) continue;
@@ -52,7 +54,9 @@ export function pruefen3d(p, opt = {}) {
   for (const { x, y, fehlt, p: q } of [...paare.values()].sort((a, b) => b.fehlt - a.fehlt)) {
     if (verbunden(x, y)) continue;
     const e = nachId.get(will.has(nachId.get(x.el).geschoss) ? x.el : y.el), dx = radius(x.medium, x.dn), dy = radius(y.medium, y.dn), rohr = dx + dy - (x.r + y.r - fehlt);
-    melde("stoss", "fehler", e, `${name(x)} und ${name(y)}${raum(e.geschoss, q)}: ${rohr > 0.002 ? `Die Rohre stoßen zusammen, sie liegen ${cm(rohr)} cm ineinander.` : `Die Dämmungen berühren sich, es fehlen ${cm(fehlt)} cm.`}`, [x.el, y.el], q);
+    const h = q[2] - geschossVon(p, e.geschoss).z, platz = bau.aufbau - bau.estrich, brauch = 2 * (x.r + y.r) + bau.luft; // übereinander im Fußboden
+    const zuEng = h < 0 && h > -bau.aufbau - 0.01 && brauch > platz + 0.001 ? ` Zum Kreuzen brauchen sie ${cm(brauch)} cm, im Fußboden sind nur ${cm(platz)} cm Platz. Andere Höhenlage wählen oder den Fußbodenaufbau anpassen.` : "";
+    melde("stoss", "fehler", e, `${name(x)} und ${name(y)}${raum(e.geschoss, q)}: ${rohr > 0.002 ? `Die Rohre stoßen zusammen, sie liegen ${cm(rohr)} cm ineinander.` : `Die Dämmungen berühren sich, es fehlen ${cm(fehlt)} cm.`}${zuEng}`, [x.el, y.el], q);
   }
 
   // 2) Gefälle beim Abwasser
@@ -62,6 +66,7 @@ export function pruefen3d(p, opt = {}) {
     const da = new Set(ziele.map((x) => n.knoten.find((k) => k.an.some((a) => a.el === x.el.id && a.anschluss === x.a.id))).filter((k) => k && k.grad).map((k) => k.id)), weite = new Map([...da].map((k) => [k, 0])), nb = new Map();
     for (const k of n.kanten) if (!k.strang) for (const [a, b] of [[k.von, k.nach], [k.nach, k.von]]) nb.set(a, [...(nb.get(a) || []), [b, k.laenge]]);
     const offen = [...da]; while (offen.length) { offen.sort((a, b) => weite.get(b) - weite.get(a)); const k = offen.pop(); for (const [b, l] of nb.get(k) || []) if (!weite.has(b) || weite.get(k) + l < weite.get(b) - 1e-9) { weite.set(b, weite.get(k) + l); offen.push(b); } }
+    const geraete = anschlussListe(p, gid, medium).enden.filter((x) => x.el.typ === "gegenstand").map((x) => [x.p[0], x.p[1], (x.a.p && x.a.p[2]) || 0]);
     const flach = [], wenig = [], hoch = [], ohne = [];
     for (const e of hier) {
       if (!hatHoehen(e)) { flach.push(e.id); continue; }
@@ -70,7 +75,9 @@ export function pruefen3d(p, opt = {}) {
         const a = e.punkte[i - 1], b = e.punkte[i], l = abstand(a, b), dz = punktZ(e, b) - punktZ(e, a), m = s + Math.hypot(l, dz) / 2; s += Math.hypot(l, dz);
         const k = n.kanten.find((x) => x.el === e.id && m >= x.s0 - 1e-6 && m <= x.s1 + 1e-6); if (!k) continue;
         if (!weite.has(k.von) || !weite.has(k.nach)) { ohne.push(e.id); continue; }
-        const fall = weite.get(k.von) > weite.get(k.nach) ? -dz : dz; // positiv = fällt in Fließrichtung
+        // Senkrechtes Endstück hinauf zu einem Gegenstand: Das Wasser kommt von dort, egal wohin die Leitung sonst führt
+        const ende = l < 0.002 && (i === 1 ? a : i === e.punkte.length - 1 ? b : null), vomGeraet = ende && geraete.some((x) => abstand(x, ende) < 0.015 && Math.abs(x[2] - punktZ(e, ende)) < 0.01);
+        const fall = vomGeraet ? punktZ(e, ende) - punktZ(e, ende === a ? b : a) : weite.get(k.von) > weite.get(k.nach) ? -dz : dz; // positiv = fällt in Fließrichtung
         if (l < 0.002) { if (fall < -0.01 && !fertig.has("h")) { fertig.add("h"); hoch.push([e, -fall, a]); } continue; }
         if (l > 0.05 && (fall / l) * 100 < soll - 0.1 - 0.02 / l && !fertig.has("w")) { fertig.add("w"); wenig.push([e, (fall / l) * 100, soll, a]); }
       }

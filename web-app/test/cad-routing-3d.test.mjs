@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { beispielProjekt } from "../public/cad/beispiel.js";
+import { beispielProjekt as engeWohnung } from "../public/cad/beispiel-routing.js";
+import { mehrfamilienhaus } from "./hilfe/grundrisse.mjs";
 import { MEDIEN, abstand, anschluesse, geschoss, netz, neuesElement, passt, pruefen, punktZ } from "../public/cad/modell.js";
 import { berechne, eintragen } from "../public/cad/rechnen/netz-cad.js";
 import { schemaAusProjekt } from "../public/cad/schema-modell.js";
@@ -95,6 +97,20 @@ test("3D: Gewerk für Gewerk wählen, am Ende ein Ergebnis zum Übernehmen", () 
   const u = unterschied3d(vor, p); assert.equal(new Set(u.neu.map((e) => e.id)).size, u.neu.length, "nichts doppelt"); assert.equal(JSON.stringify(vor), alt, "bis dahin unverändert");
   const q = anwenden3d(klon(vor), u), sig = (x) => rohre(x).map((e) => e.id + JSON.stringify(e.punkte)).sort(); assert.deepEqual(sig(q), sig(p)); assert.deepEqual(schwer(q), []);
   assert.ok(q.elemente.find((e) => e.art === "kanal").z < 0, "Kanaltiefe geht mit");
+});
+
+test("3D: Mehrfamilienhaus mit Zirkulation und enge Wohnung ohne zu enge Stellen", () => {
+  const p = mehrfamilienhaus(), gids = p.geschosse.map((g) => g.id), erg = verlegen3d(p, { geschosse: gids }); assert.deepEqual(erg.fehler, []); assert.ok(erg.neu.some((e) => e.medium === "twz"), "Zirkulation dabei");
+  anwenden3d(p, erg); assert.deepEqual(schwer(p).map((m) => m.text), []); assert.deepEqual(pruefen(p).probleme, []);
+  for (const medien of [["sw", "mw", "lu"], ["twk"], ["tww"], ["hvl"], ["hrl"]]) { const n = netz(p, { medien }); assert.deepEqual(n.offen, [], medien[0]); assert.equal(n.knoten.filter((k) => k.art === "anschluss" && !k.grad).length, 0, medien[0]); }
+  assert.ok(rohre(p, (e) => e.geschoss === "kg" && e.medium === "hvl").some((e) => e.punkte.some((q) => q[2] > 1.5)), "im Keller unter der Decke");
+  assert.ok(rohre(p, (e) => e.geschoss === "og" && MEDIEN[e.medium].gewerk !== "abwasser").every((e) => e.punkte.every((q) => q[2] < 1.3)), "in der Wohnung nicht");
+  const w = engeWohnung(); anwenden3d(w, verlegen3d(w, { geschosse: ["eg"] })); assert.deepEqual(schwer(w).map((m) => m.text), []);
+});
+
+test("3D: wirklich zu wenig Platz wird verständlich gemeldet", () => {
+  const p = beispielProjekt(); p.einstellungen = { ...p.einstellungen, routing: { bau: { aufbau: 0.09, estrich: 0.05 }, trinkwasser: { lage: "boden" }, heizung: { lage: "boden" } } };
+  const m = verlegen3d(p, { geschosse: ["og"], ersetzen: true }).pruefung.meldungen.filter((x) => x.stufe === "fehler"); assert.ok(m.length); assert.ok(m.every((x) => x.els.length && x.text.length > 20)); assert.ok(m.some((x) => /Zum Kreuzen brauchen sie [\d,]+ cm, im Fußboden sind nur 4 cm Platz\. Andere Höhenlage wählen/.test(x.text)));
 });
 
 test("3D: Beschriftungen gehen mit, Bearbeiten hält senkrechte Stücke zusammen", () => {
