@@ -36,8 +36,9 @@ export function zeichenFormen(zeichen) {
   return (zeichen || []).map((z) => {
     const a = z[0].toLowerCase(), voll = z[0] !== a;
     if (a === "l") return { p: [[z[1], z[2]], [z[3], z[4]]], zu: false };
-    if (a === "k") return { p: bogen(z[1], z[2], z[3], 0, 360).slice(0, -1), zu: true, voll };
-    if (a === "e") return { p: bogen(z[1], z[2], z[3], 0, 360, z[4]).slice(0, -1), zu: true, voll };
+    const m = [z[1], z[2]]; // Mitte: Kreise bleiben beim Strecken rund
+    if (a === "k") return { m, p: bogen(z[1], z[2], z[3], 0, 360).slice(0, -1), zu: true, voll };
+    if (a === "e") return { m, p: bogen(z[1], z[2], z[3], 0, 360, z[4]).slice(0, -1), zu: true, voll };
     if (a === "b") return { p: bogen(z[1], z[2], z[3], z[4], z[5]), zu: false };
     if (a === "p") { const p = []; for (let i = 0; i < z[1].length; i += 2) p.push([z[1][i], z[1][i + 1]]); return { p, zu: !!z[2], voll }; }
     if (a === "t") return { t: z[3], x: z[1], y: z[2], h: z[4] };
@@ -168,9 +169,15 @@ function teile(p, e, x) {
     const k = KATALOG[e.art] || {}, f = k.papier ? mm : 1, fx = masstabX(e, k);
     for (const s of gegenstandFormen(e)) {
       if (s.t) { const q = insWelt(e, [s.x * f * fx, s.y * f]); T({ t: s.t, x: q[0], y: q[1], h: s.h * f, w: leseWinkel(e.drehung || 0), anker: "m" }); }
-      else T({ p: s.p.map((q) => insWelt(e, [q[0] * f * fx, q[1] * f])), zu: s.zu, fuell: s.voll ? "layer" : (k.papier || k.inLeitung) && s.zu ? "papier" : null });
+      else T({ p: s.p.map((q) => insWelt(e, [(s.m ? q[0] + s.m[0] * (fx - 1) : q[0] * fx) * f, q[1] * f])), zu: s.zu, fuell: s.voll ? "layer" : (k.papier || k.inLeitung) && s.zu ? "papier" : null });
     }
-    for (const a of anschluesse(e, p.massstab)) T({ p: bogen(a.p[0], a.p[1], 0.7 * mm, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true });
+    const an = anschluesse(e, p.massstab), punkt = Math.min(0.7 * mm, ...an.flatMap((a, i) => an.slice(i + 1).map((b) => Math.max(0.012, abstand(a.p, b.p) * 0.35)))); // Punkte berühren sich nie
+    // Anschluss mit Abstand zum Gerät: kurzes Stück und runder Anschluss gehören zum Zeichen und werden mitgedruckt
+    for (const a of an) if (a.stutzen) {
+      const c = x.farbe[a.medium] || "#888";
+      T({ p: [...a.stutzen, [a.p[0], a.p[1]]], linie: "voll", farbe: c, anschluss: true });
+      T({ p: bogen(a.p[0], a.p[1], Math.min(punkt, 0.028), 0, 360).slice(0, -1), zu: true, linie: "voll", farbe: c, fuell: c, anschluss: true });
+    } else T({ p: bogen(a.p[0], a.p[1], punkt, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true });
   } else if (e.typ === "leitung") rohrTeile(p, e, x, T);
   else if (e.typ === "strang") {
     const mm = (p.massstab / 1000) * st.symbol, [cx, cy] = e.p, r = 1.6 * mm, P = PFEILE[e.pfeil], q = Math.SQRT1_2, auf = (d) => [cx + q * d * mm, cy + q * d * mm];

@@ -27,8 +27,12 @@ test("3D: beide Geschosse, alle drei Gewerke, ohne Mängel und alles angeschloss
   assert.deepEqual(new Set(erg.neu.map((e) => e.geschoss)), new Set(HAUS)); assert.deepEqual(new Set(erg.neu.map((e) => MEDIEN[e.medium].gewerk)), new Set(["abwasser", "trinkwasser", "heizung"]));
   assert.ok(erg.neu.every((e) => e.punkte.every((q) => q.length === 3 && q.every(Number.isFinite))), "jeder Punkt hat eine Höhe");
   for (const medien of [["sw", "mw", "lu"], ["twk"], ["tww"], ["hvl"], ["hrl"]]) { const n = netz(p, { medien }); assert.deepEqual(n.offen, [], medien[0]); assert.equal(n.knoten.filter((k) => k.art === "anschluss" && !k.grad).length, 0, medien[0]); }
-  // Jede Leitung endet wirklich auf der Höhe des Anschlusses
-  for (const e of erg.neu) for (const q of [e.punkte[0], e.punkte.at(-1)]) for (const g of p.elemente) if (g.typ === "gegenstand" && g.geschoss === e.geschoss) for (const a of anschluesse(g, p.massstab)) if (passt(a.medium, e.medium) && abstand(a.p, q) < 0.01 && (e.medium !== "sw" || g.art !== "kanal")) assert.ok(Math.abs((a.p[2] || 0) - q[2]) < 0.02, `${g.art} ${e.medium}: ${a.p[2]} statt ${q[2]}`);
+  // Jede Leitung endet wirklich auf der Höhe des Anschlusses. Läuft sie darunter weiter, muss eine andere Leitung von dort hinaufführen
+  const hinauf = (e, a, q) => p.elemente.some((l) => l.typ === "leitung" && l.geschoss === e.geschoss && l.medium === e.medium && l.punkte.some((o, i) => { // senkrechtes Stück am Anschluss, auf dem q liegt
+    const u = l.punkte[i - 1]; if (!u || abstand(u, a.p) > 0.01 || abstand(o, a.p) > 0.01) return false;
+    const unten = Math.min(u[2], o[2]), oben = Math.max(u[2], o[2]); return q[2] > unten - 0.02 && q[2] < oben + 0.02 && Math.abs(oben - a.p[2]) < 0.02;
+  }));
+  for (const e of erg.neu) for (const q of [e.punkte[0], e.punkte.at(-1)]) for (const g of p.elemente) if (g.typ === "gegenstand" && g.geschoss === e.geschoss) for (const a of anschluesse(g, p.massstab)) if (passt(a.medium, e.medium) && abstand(a.p, q) < 0.01 && (e.medium !== "sw" || g.art !== "kanal")) assert.ok(Math.abs((a.p[2] || 0) - q[2]) < 0.02 || hinauf(e, a, q), `${g.art} ${e.medium}: ${a.p[2]} statt ${q[2]}`);
 });
 
 test("3D: Gegenprobe Punkt für Punkt, fremde Rohre berühren sich nirgends", () => {

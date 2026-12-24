@@ -189,8 +189,8 @@ test("Hintergrund: Raumstempel stehen nicht doppelt im Plan", async () => {
 test("Geschoss aus Dateiname und Plankopf: Mehrfamilienhaus überschreibt nichts", () => {
   const rang = (t) => rangAusText(t)?.rang;
   assert.deepEqual(["2. Obergeschoss", "OG2.pdf", "Grundriss 1.OG", "Haus_EG.dwg", "Kellergeschoss", "2. UG", "Dachgeschoss", "OG", "KG 410 Wasser", "25 kg", "Dogge", "Schnitt A-A"].map(rang), [2, 2, 1, 0, -1, -2, 100, 1, undefined, undefined, undefined, undefined]);
-  const p = { geschosse: [{ id: "eg", name: "Erdgeschoss", kurz: "EG", z: 0, hoehe: 2.5 }], elemente: [] };
-  const lesen = (datei, texte = []) => { const g = geschossWahl(p, datei, texte), id = g.ziel || "g" + p.geschosse.length; if (!g.ziel) p.geschosse.push({ ...g, id, hoehe: 2.5 }); p.elemente.push({ typ: "wand", geschoss: id }); (p.hintergrund ||= []).push({ name: datei, geschoss: id }); return [g.name, g.z, g.ziel]; };
+  const p = { geschosse: [{ id: "eg", name: "Erdgeschoss", kurz: "EG", z: 0, hoehe: 2.8 }], elemente: [] };
+  const lesen = (datei, texte = []) => { const g = geschossWahl(p, datei, texte), id = g.ziel || "g" + p.geschosse.length; if (!g.ziel) p.geschosse.push({ ...g, id, hoehe: 2.8 }); p.elemente.push({ typ: "wand", geschoss: id }); (p.hintergrund ||= []).push({ name: datei, geschoss: id }); return [g.name, g.z, g.ziel]; };
   assert.deepEqual(lesen("a.dwg", [{ text: "Kellergeschoss", h: 0.2 }]), ["Kellergeschoss", -2.6, undefined]);
   assert.deepEqual(lesen("b.dwg", [{ text: "EG", h: 0.1 }, { text: "Grundriss Erdgeschoss", h: 0.3 }]), ["Erdgeschoss", 0, "eg"]);
   assert.deepEqual(lesen("OG.pdf"), ["Obergeschoss", 2.8, undefined]);
@@ -198,4 +198,12 @@ test("Geschoss aus Dateiname und Plankopf: Mehrfamilienhaus überschreibt nichts
   assert.deepEqual(lesen("3.OG.pdf"), ["3. Obergeschoss", 8.4, undefined]);
   assert.deepEqual(lesen("DG.pdf"), ["Dachgeschoss", 11.2, undefined]);
   assert.deepEqual(lesen("OG.pdf").slice(0, 1).concat(geschossWahl(p, "OG.pdf").ziel), ["Obergeschoss", "g2"], "dieselbe Datei noch einmal ersetzt ihr Geschoss");
+});
+
+test("Eingelesene Raumhöhe wird zur Geschosshöhe, passend zum Fußboden darüber", async () => {
+  const { geschossUebernehmen, neuesProjekt } = await import("../public/cad/modell.js"), p = neuesProjekt("Haus"), rein = (name, z, hoehe, mehr = {}) => geschossUebernehmen(p, { name, z, hoehe }, { decke: 0.36, ...mehr }), hoehen = () => p.geschosse.map((g) => [g.z, g.hoehe]);
+  rein("Erdgeschoss", 0, 2.5, { geschoss: "eg" }); assert.deepEqual(hoehen(), [[0, 2.86]]);
+  rein("Kellergeschoss", -2.6, 2.3); assert.deepEqual(hoehen(), [[-2.6, 2.6], [0, 2.86]]);
+  rein("2. Obergeschoss", 5.6, 2.5); assert.deepEqual(hoehen()[1], [0, 2.86], "1. OG fehlt noch: Erdgeschoss bleibt");
+  rein("1. Obergeschoss", 2.8, 2.5); assert.deepEqual(hoehen(), [[-2.6, 2.6], [0, 2.8], [2.8, 2.8], [5.6, 2.86]]);
 });

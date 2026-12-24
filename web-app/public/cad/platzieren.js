@@ -78,8 +78,16 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
       const fenster = oeff.filter((o) => o.art === "fenster" && Math.abs((o.m[0] - w.a[0]) * u[1] - (o.m[1] - w.a[1]) * u[0]) < o.dicke / 2 + 0.05).map((o) => ({ ...o, s: (o.m[0] - w.a[0]) * u[0] + (o.m[1] - w.a[1]) * u[1] }));
       if (art === "heizkoerper") for (const o of fenster) stellen.add(rund(o.s, 3));
       for (const s of stellen) {
-        const v = k.mittig ? k.tiefe / 2 + 0.3 : 0, e = { p: [rund(w.a[0] + u[0] * s - u[1] * v), rund(w.a[1] + u[1] * s + u[0] * v)], drehung, spiegel: false, art }, K = koerper(e), breit = ecken(e, -k.breite / 2 - seite, 0, k.breite / 2 + seite, k.tiefe), davor = ecken(e, -k.breite / 2, k.tiefe, k.breite / 2, k.tiefe + vorn);
+        const v = k.mittig ? k.tiefe / 2 + 0.3 : 0, e = { p: [rund(w.a[0] + u[0] * s - u[1] * v), rund(w.a[1] + u[1] * s + u[0] * v)], drehung, spiegel: false, art }, K = koerper(e), davor = ecken(e, -k.breite / 2, k.tiefe, k.breite / 2, k.tiefe + vorn);
+        let breit = ecken(e, -k.breite / 2 - seite, 0, k.breite / 2 + seite, k.tiefe);
         if (!drin(umriss, K) || !drin(umriss, davor) || [...zu, ...schacht].some((z) => deckt(z, K))) continue;
+        if (k.hindernis && k.streckbar) { // Platz für die Anschlüsse neben dem Heizkörper, lieber auf der Seite zum Strang
+          const frei = (sp) => { const x = [-1, 1].map((v) => (v * k.breite) / 2), y = (sp ? -1 : 1) * (k.breite / 2 + 0.2), R = ecken(e, Math.min(...x, y), 0, Math.max(...x, y), k.tiefe); return drin(umriss, R) && ![...zu, ...schacht].some((z) => deckt(z, R)); };
+          const an = (sp) => insWelt({ ...e, spiegel: sp }, [k.breite / 2, 0]), lieber = !!sw && abstand(an(true), sw.p) < abstand(an(false), sw.p) - 0.01;
+          e.spiegel = frei(lieber) ? lieber : frei(!lieber) ? !lieber : false;
+          if (!frei(e.spiegel)) e.eng = true;
+          const y = (e.spiegel ? -1 : 1) * (k.breite / 2 + 0.2); breit = ecken({ ...e, spiegel: false }, Math.min(-k.breite / 2 - seite, y), 0, Math.max(k.breite / 2 + seite, y), k.tiefe);
+        }
         r.push({ e, K, breit, davor, fenster, w, u, s, ki });
       }
     }
@@ -102,6 +110,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
         if (gesetzt.some((g) => Math.abs((((g.drehung - drehung) % 360) + 360) % 360) < 1 && Math.abs((g.p[0] - w.a[0]) * u[1] - (g.p[1] - w.a[1]) * u[0]) < 0.02 && !/heizk/.test(g.art))) c -= 1.5; // gemeinsame Installationswand
         if (amFenster) c += art === "spuele" ? -1 : 1;
       }
+      if (e.eng) c += 6;
       const rand = Math.min(s - k.breite / 2, w.l - s - k.breite / 2);
       if (art === "wanne" || art === "dusche") c += rand < 0.02 ? 0 : 3; // in die Ecke, keine Restspalten
       else if (art === "geschirrspueler") { const sp = gesetzt.find((g) => g.art === "spuele"); if (sp) c += 4 * Math.max(0, abstand(sp.p, e.p) - 0.8); }
@@ -122,7 +131,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
     if (!alle.length || best.n < 0) geh(i + 1, l, c + 20);
   };
   geh(0, [], 0);
-  const neu = best.l.map((e) => neuesElement("gegenstand", { geschoss: raum.geschoss, art: e.art, p: e.p, drehung: e.drehung, auto: { platziert: opt.lauf || true } }));
+  const neu = best.l.map((e) => neuesElement("gegenstand", { geschoss: raum.geschoss, art: e.art, p: e.p, drehung: e.drehung, ...(e.spiegel ? { spiegel: true } : {}), auto: { platziert: opt.lauf || true } }));
   const fehlt = will.filter((a) => !neu.some((e) => a.includes(e.art))).map((a) => KATALOG[a[0]].name.replace(/ \d+ ×.*$/, ""));
   return { neu, fehlt };
 }

@@ -36,6 +36,18 @@ def los():
         pruefe("WC rastet an der Wand ein und zeigt in den Raum", len(wc) == 2 and abs(wc[0]["p"][1] - 5.85) < 0.002 and abs(wc[0]["drehung"] - 180) < 0.01, wc)
         werkzeuge.starten("gegenstand", {"art": "heizkoerper"}); m.klick(3.9, 0.3); m.rechts(3, 3)
         pruefe("Heizkörper setzt sich mittig unters Fenster", abs(el("gegenstand")[-1]["p"][0] - 4) < 0.002, el("gegenstand")[-1])
+        # Leitungen von Hand an die beiden runden Anschlüsse
+        hk = el("gegenstand")[-1]; hv, hr = [next(x for x in kern.anschluesse(s.projekt, "eg") if x["el"] == hk["id"] and x["medium"] == n)["p"] for n in ("hvl", "hrl")]
+        for n, q, y in (("hvl", hv, 1.6), ("hrl", hr, 1.75)):
+            tafel._tafel._leitung(n); m.klick(q[0], y); m.klick(q[0] + 0.02, q[1] + 0.02); m.rechts(3, 3); m.taste("Escape")
+        h = [e for e in el("leitung") if e["medium"] in ("hvl", "hrl")]
+        pruefe("Vorlauf und Rücklauf enden getrennt am runden Anschluss", [e["punkte"][-1][:2] for e in h] == [hv[:2], hr[:2]], (h, hv, hr))
+        pruefe("Leitungen laufen nicht durch den Heizkörper", kern.ruf("modell", "durchGeraete", s.projekt, "eg") == [], h); foto("heizkoerper")
+        ids = [e["id"] for e in h] + [e["id"] for e in el("text")]; s.aendern("weg", lambda p: p.update(elemente=[e for e in p["elemente"] if e["id"] not in ids])); ruhe(200)
+        # In der Ecke kommen die Anschlüsse auf die freie Seite
+        werkzeuge.starten("gegenstand", {"art": "heizkoerper"}); m.klick(7.3, 0.3); m.rechts(3, 3); hk = el("gegenstand")[-1]
+        pruefe("Heizkörper neben der Wand: Anschlüsse auf der freien Seite", hk["spiegel"] and all(x["p"][0] < hk["p"][0] for x in kern.anschluesse(s.projekt, "eg") if x["el"] == hk["id"]), hk)
+        Gui.runCommand("Std_Undo"); ruhe(200)
         # Leitung vom Anschluss zum Strang
         a = [next(x for x in kern.anschluesse(s.projekt, "eg") if x["el"] == w["id"] and x["medium"] == "sw")["p"] for w in wc]
         tafel._tafel._leitung("sw"); m.klick(a[0][0] + 0.02, a[0][1] + 0.02); m.klick(a[0][0], 4.9); m.hin(6.5, 4.88); foto("leitung"); m.klick(7, 4.9); m.rechts(6, 3)
