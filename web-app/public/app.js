@@ -1078,7 +1078,7 @@ function menue() {
   m.className = "menue";
   const punkte = [
     ["Einstellungen", einstellungen], ["KI-Noten nachholen", kiNachholen], ["Feedback für Claude kopieren", feedback], ["Liste als Excel (CSV)", csvExport],
-    ["Fristen in den Kalender (.ics)", icsExport], ["Datenschutz: Auskunft und Löschen", () => dsgvoDialog()], ["Mit Claude verbinden", () => claudeDialog()], ["So installierst du die App", installHilfe], ["Abmelden", abmelden],
+    ["Fristen in den Kalender (.ics)", icsExport], ["Datenschutz: Auskunft und Löschen", () => dsgvoDialog()], ["Mit Claude verbinden", () => claudeDialog()], ["KI-Zugänge für Büros", () => cadZugangDialog()], ["So installierst du die App", installHilfe], ["Abmelden", abmelden],
   ];
   m.innerHTML = punkte.map(([t], i) => `<button data-i="${i}">${t}</button>`).join("");
   m.onclick = (e) => { const b = e.target.closest("button"); if (b) { m.remove(); punkte[+b.dataset.i][1](); } };

@@ -5,8 +5,9 @@
 // =====================================================================
 import { NutzerFehler } from "./fehler.js";
 
-// Nicht in der Sicherung: Datei-Stücke (groß, liegen zusätzlich im Google-Drive-Ordner), Anmeldeversuche und Claude-Verbindungen
-export const OHNE = ["heizlast_teile", "anmeldeversuche", "claude_codes", "claude_zugaenge"];
+// Nicht in der Sicherung: Datei-Stücke (groß, liegen zusätzlich im Google-Drive-Ordner), Anmeldeversuche Claude-Verbindungen
+// und KI-Zugänge der Büros (ein alter Stand würde gesperrte Zugänge wieder öffnen)
+export const OHNE = ["heizlast_teile", "anmeldeversuche", "claude_codes", "claude_zugaenge", "cad_zugaenge", "cad_verbrauch"];
 // Werden beim Einspielen übersprungen, weil die zugehörigen Datei-Stücke nicht in der Sicherung sind
 export const NICHT_EINSPIELEN = ["heizlast_dateien", "ablage_dateien"];
 export const SICHERUNG_VERSION = 1;
