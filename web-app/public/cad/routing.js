@@ -40,6 +40,10 @@ export const REGELN = [
   { id: "hoehe", name: "Höhe über Fußboden", art: "zahl", einheit: "cm", min: -300, max: 400, schritt: 1, faktor: 100, standard: je(-0.1, -0.05, -0.05), hilfe: "Minus = im Fußbodenaufbau. Wird an der Leitung gespeichert." },
   { id: "gefaelle", name: "Gefälle", art: "zahl", einheit: "%", min: 0, max: 10, schritt: 0.1, gewerke: ["abwasser"], standard: je(1, 0, 0), hilfe: "Steht an der Leitung und geht in den Hinweis zur nötigen Höhe ein." },
   { id: "laengeMax", name: "Hinweis ab Anschlusslänge", art: "zahl", einheit: "m", min: 1, max: 50, schritt: 0.5, gewerke: ["abwasser"], standard: je(4, 0, 0), hilfe: "Längere Wege bis zum Fallstrang werden gemeldet, weil sie oft eine Belüftung brauchen. Vorgabe aus frei zugänglichen Quellen, noch nicht mit der Norm abgeglichen." },
+  // Nur beim Verlegen in 3D (hoehen.js, routing-3d.js)
+  { id: "lage", drei: true, name: "Höhenlage", art: "wahl", wahl: [["auto", "von selbst wählen"], ["boden", "im Fußbodenaufbau"], ["vorwand", "in der Vorwand"], ["decke", "unter der Decke", ["trinkwasser", "heizung"]], ["darunter", "unter der Decke darunter bzw. Bodenplatte"]], standard: je("auto", "auto", "auto"), hilfe: "Von selbst: im Fußboden und an der Wand in der Vorwand. Abwasser im untersten Geschoss unter der Bodenplatte. Passt Abwasser nicht in den Fußboden, geht es unter die Decke darunter." },
+  { id: "deckendurchbruch", drei: true, name: "Decke außerhalb des Schachts durchbohren", art: "janein", standard: je(true, false, false), hilfe: "Aus: Leitungen gehen nur im Schacht oder direkt am Strang durch die Decke." },
+  { id: "daemmung", drei: true, name: "Dicke der Dämmung", art: "zahl", einheit: "cm", min: 0, max: 10, schritt: 0.1, faktor: 100, standard: je(0, 0.009, 0.009), hilfe: "Zählt beim Platzbedarf und bei den Zusammenstößen mit." },
 ];
 export const standardRegeln = () => Object.fromEntries(["abwasser", "trinkwasser", "heizung"].map((g) => [g, Object.fromEntries(REGELN.map((r) => [r.id, r.standard[g]]))]));
 // Gespeicherte Werte über die Vorgaben legen; Unsinn fällt auf die Vorgabe zurück
@@ -50,14 +54,14 @@ export function regelnAus(gespeichert) {
     if (v == null) continue;
     if (r.art === "zahl") { const f = r.faktor || 1; if (Number.isFinite(v)) s[g][r.id] = Math.min(r.max / f, Math.max(r.min / f, v)); }
     else if (r.art === "janein") s[g][r.id] = v === true;
-    else if (r.art === "wahl") { if (r.wahl.some((w) => w[0] === v)) s[g][r.id] = v; }
+    else if (r.art === "wahl") { if (r.wahl.some((w) => w[0] === v && (!w[2] || w[2].includes(g)))) s[g][r.id] = v; }
     else s[g][r.id] = String(v).slice(0, 300);
   }
   return s;
 }
 
 // --- Was muss wohin? -------------------------------------------------------------------------
-export const spur = (punkte) => punkte.map((q) => rund(q[0], 3) + "," + rund(q[1], 3)).join(";");
+export const spur = (punkte) => punkte.map((q) => rund(q[0], 3) + "," + rund(q[1], 3) + (q[2] != null ? "," + rund(q[2], 3) : "")).join(";");
 export const istAuto = (e) => e.typ === "leitung" && !!e.auto;
 export const vonHandGeaendert = (e) => istAuto(e) && e.auto.spur !== spur(e.punkte);
 export function nameVon(p, e) {
@@ -120,14 +124,16 @@ export function hauptwinkel(p, gid) {
 }
 
 // --- Umgebung eines Geschosses im gedrehten System --------------------------------------------------
-function umgebung(p, gid) {
+// waendeVon: Wände, Türen und Räume aus einem anderen Geschoss (Leitungen, die unter der Decke darunter laufen)
+function umgebung(p, eigenes, waendeVon) {
+  const gid = waendeVon || eigenes;
   const w = hauptwinkel(p, gid), c = Math.cos(w), s = Math.sin(w);
   const hin = (q) => [q[0] * c + q[1] * s, -q[0] * s + q[1] * c], her = (q) => [rund(q[0] * c - q[1] * s), rund(q[0] * s + q[1] * c)];
   const tueren = new Map();
   for (const o of p.elemente) if (o.typ === "oeffnung" && o.geschoss === gid && o.art === "tuer") tueren.set(o.wand, [...(tueren.get(o.wand) || []), [o.abstand - o.breite / 2, o.abstand + o.breite / 2]]);
   const waende = [], raeume = [], bereiche = [];
   for (const e of p.elemente) {
-    if (e.geschoss !== gid) continue;
+    if (e.geschoss !== (e.typ === "bereich" ? eigenes : gid)) continue;
     if (e.typ === "wand") {
       const a = hin(e.a), b = hin(e.b), l = abstand(a, b);
       if (l < 0.01) continue;
@@ -175,6 +181,7 @@ class Raster {
       weich[i].push((lo + hi) / 2, (lo + hi) / 2 - R.abstand, (lo + hi) / 2 + R.abstand, ...v.flatMap((x) => [x - 0.03, x + 0.03]));
     } else for (const q of b.umriss) for (const i of [0, 1]) weich[i].push(q[i] - 0.05, q[i] + 0.05);
     for (const f of o.fremd) for (const i of [0, 1]) if (Math.abs(f.a[i] - f.b[i]) < 1e-3) for (const n of [-2, -1, 1, 2]) weich[i].push(f.a[i] + n * R.abstand);
+    for (const x of o.saeulen || []) for (const i of [0, 1]) weich[i].push(x.p[i] - x.r - 0.005, x.p[i] + x.r + 0.005);
     for (const l of o.wege) for (const q of l) for (const i of [0, 1]) weich[i].push(q[i]);
     this.linien = [0, 1].map((i) => {
       const alle = [...fest[i], ...weich[i]], lo = Math.min(...alle, ...u.waende.map((w) => w.box[i])) - 0.5, hi = Math.max(...alle, ...u.waende.map((w) => w.box[i + 2])) + 0.5;
@@ -229,12 +236,14 @@ class Raster {
     else {
       f = 1 + R.wandnah * Math.min(1, Math.max(0, wand - R.wandabstand) / 0.5);
       if (wand < R.wandabstand - 0.005) f += 3;
+      if (o.nurWand && !o.ohneWand && wand > o.nurWand && !u.bereiche.some((b) => b.art === "schacht" && imUmriss(b.umriss, q)) && !o.stichPunkte.some((x) => abstand(x, q) < 0.3)) return Infinity;
     }
     if (o.meiden.length) for (const r of u.raeume) if (o.meiden.some((m) => r.name.includes(m)) && imUmriss(r.umriss, q)) { f += 4; break; }
     if (o.modus === "bereiche" && !o.ohneBereiche && !this.mit.some((b) => b.art !== "sperre" && (b.art === "schacht" || !b.medien.length || b.medien.includes(o.medium)) && imUmriss(b.umriss, q))) {
       if (!o.stichPunkte.some((x) => abstand(x, q) <= R.stich)) return Infinity;
       f *= 3;
     }
+    if (o.saeulen) for (const x of o.saeulen) if (abstand(x.p, q) < x.r) { f += 60; break; }
     if (o.wege.length) {
       let d = Infinity;
       for (const l of o.wege) for (let i = 1; i < l.length; i++) d = Math.min(d, lot(l[i - 1], l[i], q).d);
@@ -384,7 +393,7 @@ export function verlegen(p, opt) {
   const erg = { neu: [], entfernt: [], fehler: [], hinweise: [], bilanz: {} };
   if (!geschossVon(p, gid)) throw new Error("Geschoss nicht gefunden.");
   const medien = REIHENFOLGE.filter((m) => (opt.medien || medienMitBedarf(p, gid)).includes(m)), nur = opt.nur && new Set(opt.nur).size ? new Set(opt.nur) : null;
-  const u = umgebung(p, gid), lauf = opt.lauf || "r" + Date.now().toString(36);
+  const u = umgebung(p, gid, opt.waendeVon), lauf = opt.lauf || "r" + Date.now().toString(36);
   if (modus === "bereiche" && !u.bereiche.some((b) => b.art === "trasse")) {
     erg.fehler.push({ text: "Auf diesem Geschoss ist noch kein Bereich eingezeichnet, in dem Leitungen laufen sollen. Zeichne einen Bereich oder wähle „frei“." });
     return erg;
@@ -397,7 +406,7 @@ export function verlegen(p, opt) {
     erg.entfernt.push(e.id); return false;
   }) };
   if (behalten) erg.hinweise.push({ text: behalten === 1 ? "Eine von Hand geänderte Leitung bleibt so stehen." : `${behalten} von Hand geänderte Leitungen bleiben so stehen.` });
-  for (const m of medien) mediumVerlegen(arbeit, gid, m, { u, modus, R: regeln[MEDIEN[m].gewerk], plan: (opt.plan || {})[m] || {}, nur, lauf, erg });
+  for (const m of medien) mediumVerlegen(arbeit, gid, m, { u, modus, R: regeln[MEDIEN[m].gewerk], plan: (opt.plan || {})[m] || {}, nur, lauf, erg, nurWand: opt.nurWand, abstandStrang: opt.abstandStrang });
   return erg;
 }
 // Mit KI-Plan verlegen und gegen den Weg nur nach Regeln halten: Ein Plan, der schlechter anschließt oder
@@ -422,11 +431,12 @@ export function verlegenMitPlan(p, opt) {
 export function anwenden(p, erg) {
   const weg = new Set(erg.entfernt);
   p.elemente = p.elemente.filter((e) => !weg.has(e.id));
+  for (const a of erg.geaendert || []) { const e = p.elemente.find((x) => x.id === a.id); if (e) e.z = a.z; } // Tiefe des Kanalanschlusses (3D)
   p.elemente.push(...JSON.parse(JSON.stringify(erg.neu)));
   return p;
 }
 
-function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg }) {
+function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, nurWand, abstandStrang }) {
   const M = MEDIEN[medium], abw = M.gewerk === "abwasser", { ziele, enden } = anschlussListe(p, gid, medium);
   const nachId = new Map(p.elemente.map((e) => [e.id, e])), wer = (x) => nameVon(p, x.el);
   if (!enden.length) return;
@@ -467,10 +477,12 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg }) {
   const fremdPunkte = [];
   for (const e of p.elemente) if (e.geschoss === gid && (e.typ === "strang" || e.typ === "gegenstand")) for (const a of anschluesse(e, p.massstab))
     fremdPunkte.push({ p: hin(a.p), r: e.typ === "strang" ? R.abstand * 0.7 : 0.03, kosten: e.typ === "strang" ? 3 : a.medium === medium ? (R.verlegeart === "einzel" ? 5 : 0) : 1 });
+  // 3D: fremde Steigstränge stehen im Weg, daran führt keine Leitung vorbei, ohne den Abstand zu halten
+  const saeulen = abstandStrang ? p.elemente.filter((e) => e.typ === "strang" && e.geschoss === gid && !passt(e.medium, medium)).map((e) => ({ p: hin(e.p), r: abstandStrang(e, medium) })) : [];
   const verlegeart = ["baum", "reihe", "einzel"].includes(plan.verlegeart) ? plan.verlegeart : R.verlegeart;
   const zp = ziele.map((x) => hin(x.p)), gp = alle.flatMap((g) => g.x.map((x) => hin(x.p)));
   const ecken = [...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].flatMap((e) => e.punkte.map(hin));
-  const o0 = { medium, modus, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
+  const o0 = { medium, modus, nurWand, saeulen, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
     meiden: String(R.meiden || "").toLowerCase().split(",").map((s) => s.trim()).filter((s) => s.length > 1), wege: (plan.wege || []).map((l) => l.map(hin)).filter((l) => l.length > 1) };
   o0.kanalDraussen = abw && ziele.some((x) => x.el.typ === "gegenstand" && u.draussen(hin(x.p)));
   const vorbereiten = (o) => {
@@ -517,6 +529,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg }) {
   for (const i of best.fehlt) {
     const geht = (mehr) => { const V = vorbereiten({ ...o0, ...mehr }); return !!V.r.suche(new Set(V.start), new Set(V.g[i].k)); };
     const grund = modus === "bereiche" && geht({ ohneBereiche: true }) ? "Die eingezeichneten Bereiche reichen nicht vom Gegenstand bis zum Ziel. Verlängere den Bereich, erlaube mehr Abstand zum Bereich oder wähle „frei“."
+      : nurWand && geht({ ohneWand: true }) ? "An den Wänden entlang ist der Weg unterbrochen, zum Beispiel durch eine Tür. Wähle in den Einstellungen eine andere Höhenlage."
       : geht({ ohneSperren: true }) ? "Eine Sperrfläche („Keine Leitungen“) versperrt den Weg. Verkleinere oder lösche sie."
       : geht({ mitAussen: true }) ? "Der Weg führt durch eine Außenwand. Erlaube das in den Einstellungen unter „Durch Außenwände führen“ oder setze ein Ziel im Gebäude."
       : R.tueren === "nie" ? "Er wäre nur durch eine Türöffnung möglich, das ist in den Einstellungen ausgeschaltet."

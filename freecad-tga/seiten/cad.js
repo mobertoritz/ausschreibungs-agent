@@ -66,6 +66,7 @@ const cad = {
   },
   hintergrundLaden: (id) => ruf("/tga/hintergrund?id=" + encodeURIComponent(id)),
   zeigen: (ids) => ruf("/tga/zeigen", { ids: [...ids] }).catch((e) => cad.meldung(e.message)),
+  ansicht: (dreid) => ruf("/tga/ansicht", { dreid }).catch((e) => cad.meldung(e.message)), // 3D-Ansicht oder Grundriss in FreeCAD
   geschossWaehlen: async (id) => { await ruf("/tga/geschoss", { id }); cad.geschoss = id; },
   // Lässt in FreeCAD zeichnen: werkzeug("bereich", { art, medien }) → Id oder null (abgebrochen)
   async werkzeug(name, opt = {}) {

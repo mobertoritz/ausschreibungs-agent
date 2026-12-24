@@ -148,7 +148,7 @@ export function anschluesse(e, massstab = 50) {
   const f = k && k.papier ? massstab / 1000 : 1;
   const fx = !f || f !== 1 || !e.breite || !k || !k.breite ? f : e.breite / k.breite;
   return ((e.anschluesse || (k && k.anschluesse)) || []).map((a) => ({ id: a.id, medium: a.medium, dn: a.dn,
-    p: insWelt(e, [a.p[0] * fx, a.p[1] * f, a.p[2]]),
+    p: insWelt(e, [a.p[0] * fx, a.p[1] * f, (a.p[2] || 0) + (e.z || 0)]),
     richtung: a.richtung == null ? null : ((((e.spiegel ? 180 - a.richtung : a.richtung) + (e.drehung || 0)) % 360) + 360) % 360 }));
 }
 export const leitungLaenge = (e) => { let s = 0; for (let i = 1; i < e.punkte.length; i++) s += Math.hypot(abstand(e.punkte[i], e.punkte[i - 1]), punktZ(e, e.punkte[i]) - punktZ(e, e.punkte[i - 1])); return s; };
@@ -246,7 +246,11 @@ export function netz(p, opt = {}) {
       for (const k of jeG.get(e.geschoss) || []) {
         if (!passt(k.medium, e.medium)) continue;
         const q = lot(a, b, k.p);
-        if (q.d <= TOLERANZ && !auf.some((x) => x.k === k)) auf.push({ k, s: s + q.t * l });
+        if (q.d > TOLERANZ) continue;
+        // Endet die Leitung mit einem senkrechten Stück, gehört dessen Länge dazu
+        const da = auf.find((x) => x.k === k), t = abstand(a, b) < 1e-6 ? 1 : q.t;
+        if (!da) auf.push({ k, s: s + (abstand(a, b) < 1e-6 ? 0 : q.t) * l });
+        else if (da.s > 1e-6 && i === e.punkte.length - 1 && Math.abs(da.s - s) < 1e-6 && t === 1 && abstand(a, b) < 1e-6) da.s = s + l;
       }
       s += l;
     }

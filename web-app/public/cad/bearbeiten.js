@@ -54,7 +54,7 @@ function anwenden(e, fn, dreh, spiegel) {
 }
 // opt: { dreh: Grad, spiegel: true, loesen: true (Anschlüsse nicht mitnehmen) }
 export function transformieren(p, ids, fn, opt = {}) {
-  const set = new Set(ids), M = p.massstab;
+  const set = new Set(ids), M = p.massstab, senkrecht = buendeln(p);
   // Steigstränge stehen senkrecht: gleicher Strang wandert in allen Geschossen mit
   if (!opt.loesen) for (const e of p.elemente) if (set.has(e.id) && e.typ === "strang" && e.strang) for (const s of strangVerlauf(p, e.strang)) if (s.medium === e.medium && nahe(s.p, e.p)) set.add(s.id);
   const bewegt = p.elemente.filter((e) => set.has(e.id)), halt = []; // Punkte, an denen andere Leitungen hängen können
@@ -74,7 +74,20 @@ export function transformieren(p, ids, fn, opt = {}) {
   }
   abzweigeNachziehen(vorher, set);
   for (const e of bewegt) { anwenden(e, fn, opt.dreh, opt.spiegel); delete e.abschnitte; }
+  for (const [e, z] of senkrecht) e.punkte = e.punkte.flatMap((q, i) => z[i].map((h) => (h == null ? [q[0], q[1]] : [q[0], q[1], h])));
   return p;
+}
+// Senkrechte Stücke (gleiches x, y, andere Höhe) zählen beim Bewegen als ein Punkt. Liefert je Leitung die Höhen der Punkte.
+function buendeln(p) {
+  const aus = new Map();
+  for (const e of p.elemente) {
+    if (e.typ !== "leitung" || !e.punkte.some((q, i) => i && abstand(q, e.punkte[i - 1]) < 1e-4)) continue;
+    const pts = [], z = [];
+    for (const q of e.punkte) { const n = pts.length - 1; if (n >= 0 && abstand(pts[n], q) < 1e-4) z[n].push(q[2]); else { pts.push([...q]); z.push([q[2]]); } }
+    if (pts.length < 2) continue; // rein senkrecht: beide Punkte gehen als Enden mit
+    e.punkte = pts; aus.set(e, z);
+  }
+  return aus;
 }
 // Setzt ein Leitungsende um und nimmt den Nachbarpunkt quer mit, damit die Leitung gerade bleibt
 function endeSetzen(e, i, z, nurEnde = false) {
@@ -121,10 +134,23 @@ export function schwerpunkt(p, ids) {
   const x = q.map((a) => a[0]), y = q.map((a) => a[1]);
   return [rund((Math.min(...x) + Math.max(...x)) / 2), rund((Math.min(...y) + Math.max(...y)) / 2)];
 }
+// Leitung mit Höhen anheben oder absenken. Senkrechte Stücke an den Enden behalten ihren Anschluss.
+export function hoeheAendern(p, id, dz) {
+  const e = p.elemente.find((x) => x.id === id); if (!e || e.typ !== "leitung") return p;
+  const l = e.punkte, n = l.length, fest = (i, j) => n > 2 && abstand(l[i], l[j]) < 1e-4;
+  const a = fest(0, 1), b = fest(n - 1, n - 2);
+  e.punkte = l.map((q, i) => (q[2] == null || (i === 0 && a) || (i === n - 1 && b) ? q : [q[0], q[1], rund(q[2] + dz)]));
+  delete e.abschnitte; return p;
+}
 // Einen einzelnen Punkt (Griff) versetzen
 export function punktSetzen(p, id, feld, i, q) {
   const e = p.elemente.find((x) => x.id === id); if (!e) return p;
-  if (i == null) e[feld] = P(q); else e[feld][i] = P([q[0], q[1], ...e[feld][i].slice(2)]);
+  if (i == null) e[feld] = P(q);
+  else {
+    const alt = [...e[feld][i]], hier = (j) => e[feld][j] && abstand(e[feld][j], alt) < 1e-4, gruppe = [i];
+    if (e.typ === "leitung") { for (let j = i - 1; hier(j); j--) gruppe.push(j); for (let j = i + 1; hier(j); j++) gruppe.push(j); } // senkrechtes Stück bleibt senkrecht
+    for (const j of gruppe) e[feld][j] = P([q[0], q[1], ...e[feld][j].slice(2)]);
+  }
   if (e.typ === "leitung") { e.punkte = e.punkte.length > 2 ? bereinigen(e.punkte) : e.punkte; delete e.abschnitte; }
   return p;
 }

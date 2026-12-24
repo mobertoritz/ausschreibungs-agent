@@ -62,6 +62,8 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(lambda: _zeigen(daten.get("ids") or []))
     if pfad == "/tga/geschoss":
         return srv.gui(lambda: _geschoss(daten["id"]))
+    if pfad == "/tga/ansicht":
+        return srv.gui(lambda: _ansicht(bool(daten.get("dreid"))))
     if pfad == "/tga/meldung":
         return srv.gui(lambda: _meldung(str(daten.get("text", ""))))
     if pfad == "/tga/speichern":
@@ -121,6 +123,14 @@ def _geschoss(gid):
         from . import ansicht
         ansicht.geschoss_zeigen(s)
     auswahl_melden()
+
+
+def _ansicht(dreid):
+    s = sitzung()
+    if App.GuiUp:
+        from . import ansicht
+        ansicht.ansicht_wechseln(s, dreid)
+    return {"dreid": dreid}
 
 
 def _meldung(text):

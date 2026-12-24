@@ -271,7 +271,7 @@ class Sitzung:
         warten, self._warten = self._warten, {}
         neu, titel = json.loads(_wert(self.projekt)), "Eigenschaft ändern"
         nach = {e["id"]: e for e in neu["elemente"]}
-        lagen = {}
+        lagen, heben = {}, []
         self.beschaeftigt += 1
         try:
             for name, felder in warten.items():
@@ -282,6 +282,8 @@ class Sitzung:
                 for p, _, feld, _h in FELDER.get(o.Typ, []):
                     if p in felder:
                         v = getattr(o, p)
+                        if feld == "z" and any(len(q) > 2 and q[2] is not None for q in e.get("punkte", [])):  # Höhen stehen an den Punkten
+                            heben.append((e["id"], v - (e.get("z") or 0)))
                         e[feld] = round(v, 4) if isinstance(v, float) else v
                         if feld in ("temperatur", "heizlast") and not v:
                             e[feld] = None
@@ -297,6 +299,8 @@ class Sitzung:
                     o.Placement = App.Placement()
         finally:
             self.beschaeftigt -= 1
+        for i, dz in heben:
+            neu, _ = kern.aendern(neu, "bearbeiten", "hoeheAendern", i, dz)
         for (dx, dy), ids in lagen.items():  # angeschlossene Leitungen kommen mit
             neu, _ = kern.aendern(neu, "bearbeiten", "verschieben", ids, dx, dy)
         self.aendern(titel, neu)
