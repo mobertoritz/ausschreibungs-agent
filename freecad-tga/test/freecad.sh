@@ -2,6 +2,7 @@
 # Startet FreeCAD im Container (ohne Bildschirm) mit der TGA-Erweiterung.
 #   test/freecad.sh pruefen            → Prüfungen ohne Oberfläche (test/dokument.py)
 #   test/freecad.sh zeichnen           → Werkzeuge mit Maus und Tasten bedienen (Bilder in /tmp/tga-bilder/)
+#   test/freecad.sh hilfen             → Paket, Teilen, Kreuzen, Durchbruch, Schnitt, Einfärben, IFC, Raumbuch
 #   test/freecad.sh durchlauf          → Beispielhaus von Anlegen bis Ausgabe, leere Zustände und Fehler
 #   test/freecad.sh rohre              → Reiter „Rohre“, Darstellungsstile, Rohrarten, Fehlerfälle
 #   test/freecad.sh ki                 → KI-Zugang als fremdes Büro eintragen und benutzen (Claude nachgestellt)
@@ -27,6 +28,7 @@ lauf() { xvfb-run -a -s "-screen 0 ${TGA_GROESSE:-1600x950}x24" "$fc/squashfs-ro
 case "$1" in
   pruefen) "$fc/squashfs-root/AppRun" freecadcmd "$hier/test/dokument.py" 2>&1 | grep -v "locale\|^for more\|UTF-8" ;;
   zeichnen) rm -f /tmp/tga-zeichnen.txt; lauf "$hier/test/zeichnen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-zeichnen.txt ;;
+  hilfen) rm -f /tmp/tga-hilfen.txt; lauf "$hier/test/hilfen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-hilfen.txt ;;
   durchlauf) rm -f /tmp/tga-durchlauf.txt; lauf "$hier/test/durchlauf.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-durchlauf.txt ;;
   rohre) rm -f /tmp/tga-rohre.txt; lauf "$hier/test/rohre.py" >/tmp/tga-freecad-rohre.txt 2>&1 || true; cat /tmp/tga-rohre.txt ;;
   ki) rm -f /tmp/tga-ki-zugang.txt; [ -d "$hier/../web-app/node_modules" ] || (cd "$hier/../web-app" && npm ci --silent)
@@ -34,5 +36,5 @@ case "$1" in
     lauf "$hier/test/ki-zugang.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-ki-zugang.txt ;;
   fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
   skript) shift; lauf "$@" ;;
-  *) sed -n 2,13p "$0" ;;
+  *) sed -n 2,14p "$0" ;;
 esac

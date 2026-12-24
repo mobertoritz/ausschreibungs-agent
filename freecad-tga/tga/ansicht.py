@@ -13,10 +13,10 @@ from . import ORDNER, kern
 
 M = 1000.0
 # Reihenfolge übereinander im Plan (mm Höhenversatz, von oben nicht zu sehen)
-RANG = {"hintergrund": 0, "raum": 2, "bereich": 4, "wand": 6, "oeffnung": 8, "linie": 10, "gegenstand": 12, "leitung": 14, "strang": 1200, "mass": 1210, "text": 1220}
+RANG = {"hintergrund": 0, "raum": 2, "bereich": 4, "wand": 6, "oeffnung": 8, "linie": 10, "gegenstand": 12, "leitung": 14, "durchbruch": 1198, "strang": 1200, "schnitt": 1206, "mass": 1210, "text": 1220}
 ROHRE_HOCH = 1180  # so viel Platz haben die Leitungen übereinander: was höher liegt, verdeckt, was tiefer liegt
 MUSTER = {"strich": 0xFF0F, "strichpunkt": 0xFF18, "punkt": 0x3333}
-NUR_PLAN = {"text", "mass", "bereich", "linie", "raum"}
+NUR_PLAN = {"text", "mass", "bereich", "linie", "raum", "schnitt"}
 bild = lambda name: os.path.join(ORDNER, "bilder", name + ".svg")
 
 
@@ -233,14 +233,18 @@ def darstellen(s):
     if getattr(s, "_layerstand", "") != ls:
         alt, s._layerstand = {}, ls
     z = {g["id"]: g["z"] for g in s.projekt["geschosse"]}
+    from .hilfen import faerbung
+    bunt = faerbung(s)  # Leitungen nach Nennweite, Geschwindigkeit … einfärben, sonst leer
     neu, zahl, nach_rohr = {}, {}, kern.ruf("rohre", "darstellung", {"einstellungen": s.projekt.get("einstellungen") or {}})["farbe3d"] == "rohrart"
     for e in s.projekt["elemente"]:
         if e["typ"] == "leitung":
             zahl[e["geschoss"]] = zahl.get(e["geschoss"], 0) + 1
     for e in s.projekt["elemente"]:
         i, o = e["id"], s.nachId[e["id"]]
-        teile = s.planbild.get(i, [])
-        neu[i] = (o.Name, json.dumps([teile, z[e["geschoss"]], stufe := round(min(1.0, ROHRE_HOCH / max(1, zahl.get(e["geschoss"], 1))), 2), rohrfarbe := s.rohre[i]["farbe"] if nach_rohr and i in s.rohre else ""]))
+        teile = bunt["teile"].get(i) or s.planbild.get(i, [])
+        stufe = round(min(1.0, ROHRE_HOCH / max(1, zahl.get(e["geschoss"], 1))), 2)
+        rohrfarbe = bunt["farben"].get(i) or (s.rohre[i]["farbe"] if nach_rohr and i in s.rohre else "")
+        neu[i] = (o.Name, json.dumps([teile, z[e["geschoss"]], stufe, rohrfarbe]))
         if alt.get(i) != neu[i]:
             o.ViewObject.Proxy.zeichnen(teile, layer, z[e["geschoss"]], (1, 1, 1), stufe)
             l = layer.get(e["layer"], {})
@@ -248,7 +252,7 @@ def darstellen(s):
             _setze(o.ViewObject, "ShapeColor", {"wand": (0.86, 0.87, 0.89), "gegenstand": (0.97, 0.97, 0.98), "oeffnung": (0.62, 0.78, 0.92)}.get(t) or rgb(rohrfarbe or l.get("farbe", "#666666")))
             if t in ("leitung", "strang"):  # farbige Kanten: auch dünne Rohre bleiben in 3D im ganzen Haus sichtbar
                 _setze(o.ViewObject, "LineColor", tuple(0.6 * x for x in rgb(rohrfarbe)) if rohrfarbe else rgb(l.get("farbe", "#666666"))); _setze(o.ViewObject, "LineWidth", 1.0 if rohrfarbe else 2.5)
-            _setze(o.ViewObject, "Transparency", {"wand": 90, "oeffnung": 82}.get(t, 0))
+            _setze(o.ViewObject, "Transparency", {"wand": 90, "oeffnung": 82, "durchbruch": 35}.get(t, 0))
     for h in s.projekt.get("hintergrund", []):
         o = s.hintergrund.get(h["id"])
         if o:

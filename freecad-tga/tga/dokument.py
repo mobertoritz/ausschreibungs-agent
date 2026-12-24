@@ -18,7 +18,7 @@ from . import form, kern
 
 M = 1000.0  # Projekt rechnet in Metern, FreeCAD in Millimetern
 GRUPPEN = {"bau": "Gebäude", "abwasser": "Entwässerung", "trinkwasser": "Trinkwasser", "heizung": "Heizung", "allgemein": "Beschriftung"}
-TYPNAMEN = {"wand": "Wand", "oeffnung": "Öffnung", "raum": "Raum", "leitung": "Leitung", "strang": "Steigstrang", "text": "Beschriftung", "mass": "Maßkette", "linie": "Linie", "bereich": "Bereich"}
+TYPNAMEN = {"wand": "Wand", "oeffnung": "Öffnung", "raum": "Raum", "leitung": "Leitung", "strang": "Steigstrang", "text": "Beschriftung", "mass": "Maßkette", "linie": "Linie", "bereich": "Bereich", "durchbruch": "Durchbruch", "schnitt": "Schnittlinie"}
 
 VORGABE = "Vorgabe"  # erster Eintrag bei „Rohrart“: gilt, was in der Tafel „Rohre“ für das Gewerk eingestellt ist
 ROHRART_HILFE = "Woraus das Rohr ist. „Vorgabe“ = Einstellung aus der Tafel „Rohre“. Beim Strang gilt es in allen Geschossen."
@@ -32,6 +32,8 @@ FELDER = {
     "wand": [("Dicke", "App::PropertyFloat", "dicke", "m")],
     "oeffnung": [("Breite", "App::PropertyFloat", "breite", "m"), ("Hoehe", "App::PropertyFloat", "hoehe", "m"), ("Bruestung", "App::PropertyFloat", "bruestung", "m")],
     "text": [("Text", "App::PropertyString", "text", ""), ("Vorlage", "App::PropertyString", "vorlage", "Platzhalter wie {dn} oder {strang}"), ("Schrifthoehe", "App::PropertyFloat", "hoehe", "mm auf dem Plan"), ("Drehung", "App::PropertyFloat", "drehung", "Grad")],
+    "durchbruch": [("Nummer", "App::PropertyString", "nr", ""), ("Breite", "App::PropertyFloat", "breite", "m, bei runden der Durchmesser. Von Hand geändert bleibt sie beim Abgleichen stehen."), ("Hoehe", "App::PropertyFloat", "hoehe", "m"), ("Bemerkung", "App::PropertyString", "notiz", "")],
+    "schnitt": [("Schnittname", "App::PropertyString", "name", ""), ("Blicktiefe", "App::PropertyFloat", "tiefe", "m")],
 }
 _wert = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
 
@@ -298,6 +300,10 @@ class Sitzung:
                             e[feld] = None
                         if feld == "dn":
                             e["dnFest"] = True
+                        if e["typ"] == "durchbruch" and feld in ("breite", "hoehe"):
+                            e["fest"] = True
+                            if e["form"] == "rund":
+                                e["breite"] = e["hoehe"] = e[feld]
                 if "Placement" in felder and not o.Placement.isIdentity():
                     l, titel = o.Placement, "Verschieben"
                     if l.Rotation.Angle < 1e-9 and abs(l.Base.z) < 1e-6:
@@ -419,11 +425,16 @@ class Sitzung:
             return " ".join(x for x in (e.get("nr"), e.get("name")) if x) or "Raum"
         if t == "oeffnung":
             return "Tür" if e.get("art") == "tuer" else "Fenster"
+        if t == "durchbruch":
+            return e.get("nr") or "Durchbruch"
+        if t == "schnitt":
+            return f"Schnitt {e['name']}–{e['name']}"
         return TYPNAMEN.get(t, t)
 
     def _ableiten(self):
         """Planbild und 3D-Form dort neu machen, wo sich etwas geändert hat."""
         self.nr += 1
+        form.bau = kern.ruf("hoehen", "bauAus", (self.projekt.get("einstellungen") or {}).get("routing"))
         neu = kern.plan(self.projekt)
         nach = {e["id"]: e for e in self.projekt["elemente"]}
         oeffn = {}

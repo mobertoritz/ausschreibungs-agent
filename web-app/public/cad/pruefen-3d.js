@@ -109,7 +109,7 @@ export function pruefen3d(p, opt = {}) {
         if (l < 0.002) {
           for (const [von, bis, wo] of [[L.unterkante, L.roh, L.unten ? "platte" : "decke"], [L.raumOben, L.raumOben + bau.decke, "decke"]]) if (lo < von + 0.005 && hi > bis - 0.005) {
             const imSchacht = eigen.schaechte.some((s) => imUmriss(s.umriss, a)) || straenge.some((s) => abstand(s.p, a) < 0.05);
-            durchbrueche.push({ art: "decke", platte: wo === "platte", geschoss: gid, el: e.id, medium: e.medium, dn: e.dn, p: [a[0], a[1]] });
+            durchbrueche.push({ art: "decke", platte: wo === "platte", oben: von === L.raumOben, geschoss: gid, el: e.id, medium: e.medium, dn: e.dn, p: [a[0], a[1]] });
             if (!imSchacht && wo === "decke" && !regeln[gewerk].deckendurchbruch) melde("durchbruch", "fehler", e, `${MEDIEN[e.medium].name} DN ${e.dn}${raum(gid, a)} geht außerhalb des Schachts durch die Decke. Das ist in den Einstellungen nicht erlaubt.`, [e.id], a);
           }
           continue;
