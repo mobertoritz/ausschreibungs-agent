@@ -33,7 +33,7 @@ export function leistungen(p) {
   for (const z of m.rohre) dazu(gewerk(z), ["rohr", gewerk(z), z.dn, z.rohr, z.material].join("|"), { art: "rohr", reihe: 1, einheit: "m", dn: z.dn, rohr: z.rohr, material: z.material }, z.je, z.medium);
   if (E.daemmung) for (const z of m.rohre) if (gewerk(z) !== "abwasser") dazu(gewerk(z), ["daemmung", gewerk(z), z.dn].join("|"), { art: "daemmung", reihe: 3, einheit: "m", dn: z.dn }, z.je, z.medium);
   for (const z of m.formstuecke) dazu(gewerk(z), ["form", gewerk(z), z.art, z.dn, z.material].join("|"), { art: "form", reihe: 2, einheit: "St", dn: z.dn, name: z.art, material: z.material }, z.je, z.medium);
-  const GRUPPE = { sanitaer: "sanitaer", entwaesserung: "abwasser", trinkwasser: "trinkwasser", heizung: "heizung" };
+  const GRUPPE = { sanitaer: "sanitaer", entwaesserung: "abwasser", regen: "abwasser", trinkwasser: "trinkwasser", heizung: "heizung" };
   for (const e of p.elemente) if (e.typ === "gegenstand") {
     const i = gs.findIndex((g) => g.id === e.geschoss), k = KATALOG[e.art] || {}, b = k.streckbar && (e.breite || k.breite), name = (k.name || e.name || e.art) + (b ? `, ${cm(b)} cm breit` : ""); if (i < 0) continue;
     dazu(GRUPPE[k.gruppe] || "sonst", ["ding", e.art, k.name ? "" : e.name || "", b ? cm(b) : ""].join("|"), { art: "ding", reihe: 4, einheit: "St", dn: 0, name }, gs.map((_, n) => (n === i ? 1 : 0)));

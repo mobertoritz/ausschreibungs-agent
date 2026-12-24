@@ -40,3 +40,7 @@ test("Excel hat gleich lange Zeilen; leeres Projekt ergibt keine Datei, aber auc
   const [name, z] = tabelle(haus()); assert.equal(name, "Mengen"); assert.ok(z.length > 8 && z.every((y) => y.length === z[0].length));
   const p = neuesProjekt("leer"); assert.deepEqual(leistungen(p).titel, []); assert.throws(() => gaeb(p), /keine Position/); assert.equal(tabelle(p)[1].length, 1);
 });
+test("Alle Entwässerungsgegenstände stehen im richtigen Titel, auch die für Regenwasser", () => {
+  const p = neuesProjekt("Regen"); for (const art of ["dachablauf", "kanal_rw", "hebeanlage"]) p.elemente.push(neuesElement("gegenstand", { geschoss: "eg", art, p: [1, 1] }));
+  assert.deepEqual(leistungen(p).titel.map((t) => [t.id, t.positionen.length]), [["abwasser", 3]]);
+});
