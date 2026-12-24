@@ -1,6 +1,1011 @@
 {
- "stand": "2026-12-23T05:37:53.314Z",
+ "stand": "2026-12-24T05:38:55.408Z",
  "treffer": [
+  {
+   "id": "entwaesserung|oev:783f978d-2358-4681-9df2-1e9810ab44a5",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-24",
+   "titel": "U5 Verlängerung Frankfurter Berg - Umlegung entwässerungstechnischer Anlagen - Ingenieurbauwerke",
+   "auftraggeber": "Stadtwerke Verkehrsgesellschaft Frankfurt am Main mbH (VGF)",
+   "ort": "60311 Frankfurt am Main",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 15,
+   "top": true,
+   "frist": "",
+   "gewinner": "Schüßler-Plan Ingenieurgesellschaft mbH",
+   "gewinnerOrt": "60314 Frankfurt am Main",
+   "gewinnerTel": "069-968857-0",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/783f978d-2358-4681-9df2-1e9810ab44a5",
+   "gruende": [
+    "starkregen",
+    "regenwasser",
+    "mischwasser",
+    "entwässerung",
+    "CPV 71322000"
+   ],
+   "cpv": [
+    "71322000",
+    "71322200",
+    "71335000"
+   ],
+   "beschreibung": "Leistungsphasen 1 bis 3 (Stufe 1) und Leistungsphasen 5 bis 8 (optional Stufe 2) sowie besondere und zusätzliche Leistungen. Im Rahmen des Gesamtprojektes „Verlängerung der Stadtbahnlinie U5 zwischen der Station Preungesheim und der S-Bahnstation Frankfurter Berg“ müssen auch die städtischen entwässerungstechnischen Anlagen in dem Planungsgbiet neu- bzw. umgeplant werden. Die neue Stadtbahntrasse verläuft entlang der Homburger Landstraße in Frankfurt am Main zwischen den o.g. Stationen, mit einer Länge von ca. 1,5 km. Im Projektgebiet befinden sich auf gesamter Länge öffentliche Regen-, Schmutz- und Mischwasserka- näle der Stadtentwässerung Frankfurt am Main aus Steinzeug und Beton. Die Rohrdurchmesser variieren von DN 300 bis DN 700. Die Kanäle dienen der Ableitung von Schmutz- und Oberflächenwasser aus den angeschlossenen Liegenschaften und Oberflächen. Diese sind im Rahmen der Planung neu zuplanen bzw. umzuplanen. Im Zeichen des Klimaschutzes sind die Themen Regenwassermanagement und Starkregenvorsorge mit in der Planung zu berücksichtigen. Das Gesamtprojekt ist ein Gemeinschaftsprojekt der Stadt Frankfurt am Main und der Verkehrsgesellschaft Frankfurt am Main mBH. U5 Verlängerung Frankfurter Berg - Umlegung entwässerungstechnischer Anlagen - Ingenieurbauwerke Leistungsphasen 1 bis 3 (Stufe 1) und Leistungsphasen 5 bis 8 (optional Stufe 2) sowie besondere und zusätzliche Leistungen. Im Rahmen des Gesamtprojektes „Verlängerung der Stadtbahnlinie U5 zwischen der Station Preu",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: U5 Verlängerung Frankfurter Berg - Umlegung entwässerungstechnischer Anlagen - Ingenieurbauwerke",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „U5 Verlängerung Frankfurter Berg - Umlegung entwässerungstechnischer Anlagen - Ingenieurbauwerke“ (Stadtwerke Verkehrsgesellschaft Frankfurt am Main mbH (VGF)).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/783f978d-2358-4681-9df2-1e9810ab44a5\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:fb37334e-716d-422b-86e8-7202e7ff7fa2",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "AIB PP Eiche Neubau Haus 42 HLS + ELT",
+   "auftraggeber": "Brandenburgischer Landesbetrieb für Liegenschaften und Bauen",
+   "ort": "15806 Zossen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 13,
+   "top": true,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/fb37334e-716d-422b-86e8-7202e7ff7fa2",
+   "gruende": [
+    "technischen gebäudeausrüstung",
+    "hls",
+    "wärmeversorgung",
+    "anlagengruppe 1",
+    "geg",
+    "bauphysik",
+    "Großprojekt (neubau)",
+    "Wunsch-Auftraggeber (liegenschaft)",
+    "minus: Gewinner nicht genannt",
+    "minus: elt, los \\d+",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000"
+   ],
+   "beschreibung": "Neubau eines Modularen Entlastungsbaues Fachplanung Technische Ausrüstung gem. § 53 HOAI, Anlagengruppe 1,2,3,6,8 Auf der landeseigenen Liegenschaft Kaiser-Friedrich-Straße 143 in 14469 Potsdam, welche sich im wirtschaftlichen Eigentum des Land Brandenburg, vertreten durch den Brandenburgischen Landesbetrieb für Liegenschaften und Bauen, befindet, ist der Bau eines neuen Verwaltungsgebäudes geplant. Dieser Neubau, das zukünftige Haus 42 (a+b), ist zur Unterbringung der benötigten zusätzlichen Verwaltungsflächen des Polizeipräsidium Eiche geplant. Dort sollen diverse Dienstbereiche, welche sich bereits auf der Liegenschaft befinden, untergebracht werden. Für die Liegenschaft liegt kein gültiger Bebauungsplan vor, allerdings befindet sich die Liegenschaft in der sog. engeren Pufferzone einer UNESCO-Welterbstätte, durch die räumliche Nähe zum Schloßgarten Lindstedt und dem Klausberg als Teil des Schlossparks Sanssouci. Das vorgesehene Baufeld wird bisher als Parkplatzfläche genutzt und befindet sich auf einer neu zu erschließenden Fläche, auf der Liegenschaft. Die aus einer Zielplanung aus dem Jahr 2019 hervorgegangenen Erkenntnisse, zu Kubatur und Lage des Baukörpers, sollen nun umgesetzt werden. Der Neubau soll eine Gesamtlänge von 75 - 90m, eine Breite von ca. 12 - 15m und maximal drei Geschosse, um sich in die umgebende Bebauung einzugliedern, aufweisen. Das Gebäude ist in Nord- Südrichtung ausgerichtet und soll über einen zentralen Eingang gegenüber des Hauses 12 erschlosse",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: AIB PP Eiche Neubau Haus 42 HLS + ELT",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „AIB PP Eiche Neubau Haus 42 HLS + ELT“ (Brandenburgischer Landesbetrieb für Liegenschaften und Bauen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/fb37334e-716d-422b-86e8-7202e7ff7fa2\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|job:10000-1209141624-S",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-24",
+   "titel": "Bau-/Umweltingenieur*in (m/w/d) Grundstücksentwässerung/Regenagentur",
+   "auftraggeber": "Wirtschaftsbetriebe Duisburg - AöR",
+   "ort": "47059 Duisburg",
+   "art": "Stellenanzeige",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 11,
+   "top": true,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1209141624-S",
+   "gruende": [
+    "grundstücksentwässerung",
+    "entwässerung",
+    "NRW (duisburg)",
+    "Stellensuche „Siedlungswasserwirtschaft“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "bim|oev:58e71f40-c6b2-4c5f-a6de-08997336ecfa",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-24",
+   "titel": "BLB NRW / Bielefeld / JVA Bielefeld Brackwede / Energetische Ertüchtigung / Generalplaner",
+   "auftraggeber": "Bau- und Liegenschaftsbetrieb NRW Bielefeld",
+   "ort": "33602 Bielefeld",
+   "art": "Zuschlag",
+   "kategorie": "Generalunternehmer mit neuem Auftrag",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "Planungsgruppe Wörmann GmbH",
+   "gewinnerStrasse": "Michael-Keller-Weg 2",
+   "gewinnerOrt": "48346 Ostbevern",
+   "gewinnerTel": "0253296200",
+   "gewinnerWeb": "https://www.pg-w.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/58e71f40-c6b2-4c5f-a6de-08997336ecfa",
+   "gruende": [
+    "totalunternehm",
+    "Gewinner in NRW",
+    "Telefon bekannt"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "In der JVA Bielefeld Brackwede sind Dachflächen und Fassaden des Hauptgebäudes aufgrund des Baualters abgängig. Diese sollen nun erneuert werden. Ebenso sind in der JVA zahlreiche Lüftungsanlagen verbaut, die den energetischen Standards nicht mehr entsprechen und im Rahmen der angedachten Dach- und Fassadensanierung ausgetauscht werden können. Die Voraussetzung für die Fassadensanierung ist der Auszug der Inhaftierten aufgrund von teilweise lärmintensiven Arbeiten. Sind die Hafthäuser leergezogen wird die Gelegenheit genutzt die Beleuchtung in der Liegenschaft auf LED umzurüsten. BLB NRW / Bielefeld / JVA Bielefeld Brackwede / Energetische Ertüchtigung / Generalplaner Die ausgeschriebene Leistung umfasst die Planung für die Sanierung der Gebäudehülle. Die Gebäudehüllensanierung ist als Dachsanierung und Fassadenneugestaltung zu verstehen. Die Dachsanierung soll als Planungsleistung gem. HOAI Leistungsbild Objektplanung erfolgen, während die Fassadenplanung um das Leistungsbilds AHO Heftes 28 \"Fachingenieurleistungen für die Fassadentechnik\" ergänzt wird. Der Auftragnehmer wird als Generalplaner (GP) beauftragt. Neben der Objektplanung Gebäude soll die Tragwerksplanung und die Bauphysik erbracht werden. Es sind Leistungen generell mit dem Ziel der Erstellung einer Funktionalen Leistungsbeschreibung (FLB + Leitdetails) für die nachfolgende Beauftragung eines Totalunternehmers (TU) zu erfüllen. In dem Projekt sind ferner alle erforderlichen Planungs- und Dokumentationsleistungen",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: BLB NRW / Bielefeld / JVA Bielefeld Brackwede / Energetische Ertüchtigung / Generalplaner",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BLB NRW / Bielefeld / JVA Bielefeld Brackwede / Energetische Ertüchtigung / Generalplaner“ (Bau- und Liegenschaftsbetrieb NRW Bielefeld).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/58e71f40-c6b2-4c5f-a6de-08997336ecfa\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:58e71f40-c6b2-4c5f-a6de-08997336ecfa",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "BLB NRW / Bielefeld / JVA Bielefeld Brackwede / Energetische Ertüchtigung / Generalplaner",
+   "auftraggeber": "Bau- und Liegenschaftsbetrieb NRW Bielefeld",
+   "ort": "33602 Bielefeld",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "Planungsgruppe Wörmann GmbH",
+   "gewinnerStrasse": "Michael-Keller-Weg 2",
+   "gewinnerOrt": "48346 Ostbevern",
+   "gewinnerTel": "0253296200",
+   "gewinnerWeb": "https://www.pg-w.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/58e71f40-c6b2-4c5f-a6de-08997336ecfa",
+   "gruende": [
+    "bauphysik",
+    "beg",
+    "Wunsch-Auftraggeber (bau- und liegenschaftsbetrieb)",
+    "NRW (nrw)"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "In der JVA Bielefeld Brackwede sind Dachflächen und Fassaden des Hauptgebäudes aufgrund des Baualters abgängig. Diese sollen nun erneuert werden. Ebenso sind in der JVA zahlreiche Lüftungsanlagen verbaut, die den energetischen Standards nicht mehr entsprechen und im Rahmen der angedachten Dach- und Fassadensanierung ausgetauscht werden können. Die Voraussetzung für die Fassadensanierung ist der Auszug der Inhaftierten aufgrund von teilweise lärmintensiven Arbeiten. Sind die Hafthäuser leergezogen wird die Gelegenheit genutzt die Beleuchtung in der Liegenschaft auf LED umzurüsten. BLB NRW / Bielefeld / JVA Bielefeld Brackwede / Energetische Ertüchtigung / Generalplaner Die ausgeschriebene Leistung umfasst die Planung für die Sanierung der Gebäudehülle. Die Gebäudehüllensanierung ist als Dachsanierung und Fassadenneugestaltung zu verstehen. Die Dachsanierung soll als Planungsleistung gem. HOAI Leistungsbild Objektplanung erfolgen, während die Fassadenplanung um das Leistungsbilds AHO Heftes 28 \"Fachingenieurleistungen für die Fassadentechnik\" ergänzt wird. Der Auftragnehmer wird als Generalplaner (GP) beauftragt. Neben der Objektplanung Gebäude soll die Tragwerksplanung und die Bauphysik erbracht werden. Es sind Leistungen generell mit dem Ziel der Erstellung einer Funktionalen Leistungsbeschreibung (FLB + Leitdetails) für die nachfolgende Beauftragung eines Totalunternehmers (TU) zu erfüllen. In dem Projekt sind ferner alle erforderlichen Planungs- und Dokumentationsleistungen",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: BLB NRW / Bielefeld / JVA Bielefeld Brackwede / Energetische Ertüchtigung / Generalplaner",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BLB NRW / Bielefeld / JVA Bielefeld Brackwede / Energetische Ertüchtigung / Generalplaner“ (Bau- und Liegenschaftsbetrieb NRW Bielefeld).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/58e71f40-c6b2-4c5f-a6de-08997336ecfa\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:4409c22c-f986-47c7-812d-67ff74ab9d5f",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-24",
+   "titel": "Mühlenkreiskliniken BOE - Objektplanung Freianlagen ",
+   "auftraggeber": "Mühlenkreiskliniken (AöR)",
+   "ort": "32429 Minden",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "kerck+partner landschaftsarchitekten mbB",
+   "gewinnerStrasse": "Podbielskistrasse 30",
+   "gewinnerOrt": "30163 Hannover",
+   "gewinnerTel": "+49 5119557440",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/4409c22c-f986-47c7-812d-67ff74ab9d5f",
+   "gruende": [
+    "entwässerungskonzept",
+    "freianlagenplanung",
+    "entwässerung"
+   ],
+   "cpv": [
+    "71222000",
+    "71000000"
+   ],
+   "beschreibung": "Objektplanung Freianlagen gem. § 39 HOAI LPH 5-9 Mühlenkreiskliniken BOE - Objektplanung Freianlagen Die Mühlenkreiskliniken verfolgen das Ziel, die bislang am Krankenhaus Bad Oeynhausen erbrachten medizinischen Leistungen künftig am Standort der Auguste-Viktoria - Klinik zu bündeln. Hierzu wird der Standort umfassend erweitert, strukturell neu organisiert und um wesentliche Funktionsbereiche ergänzt. Im Rahmen des Projekts entstehen zwei neue Gebäudeteile, die über entsprechende Anbindungen in die bestehende Klinikstruktur integriert werden. Parallel dazu erfolgen Umbauten und Umnutzungen in Teilen des Bestands. Um die erforderlichen neuen Nutzflächen zu schaffen, wird ein nördlicher Bereich der Bestandsbebauung zurückgebaut, während eine östlich angrenzende Grünfläche für einen zusätzlichen Neubau in Anspruch genommen wird. Die Erweiterung umfasst eine neue Zentrale Notaufnahme, Funktionsdiagnostik, Radiologie und Endoskopie sowie zwei zusätzliche Operationsräume. Ergänzend werden die Bettenkapazitäten durch Normalpflege- und Intensivpflegebereiche erweitert. Darüber hinaus entstehen neue Bereiche wie eine psychiatrische Tagesklinik und eine multimodale Schmerztherapie. Die Freianlagen sind im Projektkontext besonders sensibel, da das Klinikgrundstück im Heilquellenschutzgebiet liegt und damit erhöhte Anforderungen an Bodenbewegungen, Entwässerung, Versickerung und die Materialwahl im Außenraum bestehen. Die nördlich und östlich angrenzenden Grünflächen - teils bis an den K",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Mühlenkreiskliniken BOE - Objektplanung Freianlagen ",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Mühlenkreiskliniken BOE - Objektplanung Freianlagen “ (Mühlenkreiskliniken (AöR)).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/4409c22c-f986-47c7-812d-67ff74ab9d5f\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:01a29d5b-79e0-45ab-bd10-eef31f9ea33f",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Vergabe von Ingenieurleistung der technischen Gebäudeausrüstung (Heizung, Sanitär,  Elektro, Daten etc.) für die Sanierung eines ehemaligen Hofes, bestehend aus drei Gebäuden",
+   "auftraggeber": "Clayston Rechtsanwälte Partnerschaft mbB",
+   "ort": "20251 Hamburg",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/01a29d5b-79e0-45ab-bd10-eef31f9ea33f",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "technischen gebäudeausrüstung",
+    "wärmeversorgung",
+    "minus: Gewinner nicht genannt",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71300000",
+    "71321000"
+   ],
+   "beschreibung": "Vergabe von Ingenieurleistung der technischen Gebäudeausrüstung (Heizung, Sanitär, Elektro, Daten etc.) für die Sanierung eines ehemaligen Hofes, bestehend aus drei Gebäuden Vergabe von Ingenieurleistung der technischen Gebäudeausrüstung (Heizung, Sanitär, Elektro, Daten etc.) für die Sanierung eines ehemaligen Hofes, bestehend aus drei Gebäuden Der Auftrag umfasst die Planung der Sanierung von drei unter Denkmalschutz stehenden Hofgebäuden Das Projekt umfasst: • Hauptgebäude , Kopfbau als Wohnhaus, angebaut an eine vorher bestehende Scheune (Ca. 425 m2 BGF, ca. 2.200 m3 BRI) • Eine weitere Scheune für Viehhaltung und Futterlager (ca. 175 m2 BGF, ca. 900 m3 BRI) • Ein Backhaus (Ca. 25 m2 BGF, ca. 110 m3 BRI) Planungskriterien: • Prüfung des vorhandenen Bestands auf Nutzbarkeit Bestandsunterlagen liegen nicht vor! • Erstellung einer Auflistung der vorhandenen nutzbaren Bauteile • Erstellung eines Zuwendungsantrags der Förderung Bund/Land und Deutsche Stiftung Denkmalschutz zum Jahresende 2026! • Ggf. weitere Nutzungsvorschläge ggf. in mehreren Varianten Leistungsumfang: • Fachplanung Technische Gebäudeausrüstung §53 bis §56 für die Anlagengruppen 1. Abwasser-, Wasser- und Gasanlagen 2. Wärmeversorgungsanlagen 3. Lufttechnische Anlagen 4. Starkstromanlagen 5. Fernmelde- und Informationstechnische Anlagen Für die Leistungsphasen 1 bis 9 gemäß §55 HOAI. Ein Umbauzuschlag gemäß § 56 ist zu prüfen. Alle Planungsleistungen sind unter Berücksichtigung und Einbindung des Denkmalschutz",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Vergabe von Ingenieurleistung der technischen Gebäudeausrüstung (Heizung, Sanitär,  Elektro, Daten etc.) für die Sanierung eines ehemaligen Hofes, bestehend aus drei Gebäuden",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Vergabe von Ingenieurleistung der technischen Gebäudeausrüstung (Heizung, Sanitär,  Elektro, Daten etc.) für die Sanierung eines ehemaligen Hofes, bestehend aus drei Gebäuden“ (Clayston Rechtsanwälte Partnerschaft mbB).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/01a29d5b-79e0-45ab-bd10-eef31f9ea33f\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:3535f8f1-5a05-4435-9ee9-7af008814a01",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Fachplanung Technische Ausrüstung - Gebäude MFH mit Tiefgarage, Trierer Straße, Köln",
+   "auftraggeber": "Amt für Recht, Vergabe und Versicherungen",
+   "ort": "50679 Köln",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "energiebüro vom Stein GmbH",
+   "gewinnerStrasse": "Scheidtweilerstraße 19",
+   "gewinnerOrt": "50933 Köln",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/3535f8f1-5a05-4435-9ee9-7af008814a01",
+   "gruende": [
+    "anlagengruppe 1",
+    "NRW (köln)",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71321000"
+   ],
+   "beschreibung": "Fachplanung Technische Ausrüstung, Anlagengruppe 1 - 6, Mehrfamilienhaus (ca. 34 WE) mit Tiefgarage, Köln Fachplanung Technische Ausrüstung - Gebäude MFH mit Tiefgarage, Trierer Straße, Köln Leistungen der Fachplanung Technische Ausrüstung gemäß § 55 HOAI 2021, Anlagengruppe 1 - 6 gemäß § 53 HOAI 2021, für die Errichtung eines Mehrfamilienhauses mit Tiefgarage als öffentlich geförderter Wohnungsbau, Trierer Straße (ohne Nummer), 50764 Köln, Gemarkung Köln, Flur 34, Flurstück 621 Leistungsphasen 1- 9, zusätzlich Besondere Leistungen: Leistungsphase 2: - Leistungen zur Unterstützung der durch den Objektplaner zu erstellenden Entscheidungsvorlage hinsichtlich der Ausführungsvariante (Massivbauweise versus Holz-/Holzhybridbauweise). Leistungsphase 3: - OPTIONAL: Besondere Leistungen zur Zuarbeit für Dritte - Ökobilanzierung (LCA) - OPTIONAL: Besondere Leistungen zur Zuarbeit für Dritte - Nachhaltigkeitszertifizierung - OPTIONAL: Besondere Leistungen zur Zuarbeit für Dritte - Kreislaufwirtschaft und Materialpässe Leistungsphase 9: - OPTIONAL: Überwachen der Mängelbeseitigung innerhalb der Verjährungsfrist",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Fachplanung Technische Ausrüstung - Gebäude MFH mit Tiefgarage, Trierer Straße, Köln",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Fachplanung Technische Ausrüstung - Gebäude MFH mit Tiefgarage, Trierer Straße, Köln“ (Amt für Recht, Vergabe und Versicherungen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/3535f8f1-5a05-4435-9ee9-7af008814a01\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:900706-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Erweiterung und Sanierung Rathaus in Fronreute, Fachplanung HLS",
+   "auftraggeber": "Gemeinde Fronreute",
+   "ort": "Fronreute",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "mlw Haustechnik Architekten Partnerschaft mbB",
+   "gewinnerOrt": "Ravensburg",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/900706-2026",
+   "gruende": [
+    "hls",
+    "Großprojekt (rathaus)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71321000",
+    "71300000",
+    "71240000",
+    "71300000",
+    "71321000"
+   ],
+   "beschreibung": "Die Gemeinde Fronreute beabsichtigt, mittels eines Verhandlungsverfahrens mit Teilnahmewettbewerb, die Vergabe der Fachplanung HLS (LPH 1-9) für die Erweiterung und Sanierung des Rathauses in Fronreute. Die Beauftragung soll stufenweise erfolgen. In der ersten Stufe sollen die LPH 1-4 beauftragt werden. Der Auftraggeber beabsichtigt, bei Fortsetzung der Planung und Ausführung der Baumaßnahme weitere LPH (5-9) abzurufen. Der Auftraggeber behält sich vor, die Beauftragung auf einzelne Leistungsphasen bzw. Teilleistungen einzelner Leistungsstufen oder auf einzelne Abschnitte der Baumaßnahme zu beschränken.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Erweiterung und Sanierung Rathaus in Fronreute, Fachplanung HLS",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Erweiterung und Sanierung Rathaus in Fronreute, Fachplanung HLS“ (Gemeinde Fronreute).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/900706-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:902659-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Gemeinde Dümmer - Umbau und Sanierung der Kita Seepferdchen",
+   "auftraggeber": "Gemeinde Dümmer über Amt Stralendorf",
+   "ort": "Stralendorf",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "BLUEVELUM Planungsbüro für Energieeffizienz",
+   "gewinnerOrt": "Rostock",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/902659-2026",
+   "gruende": [
+    "anlagengruppen 1",
+    "Großprojekt (kita)",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000",
+    "71321200",
+    "71321300",
+    "71321400",
+    "71320000",
+    "71321200",
+    "71321300",
+    "71321400"
+   ],
+   "beschreibung": "Die Gemeinde Dümmer beabsichtigt aufgrund demografischer Veränderungen und bestehender baulicher und brandschutztechnischer Mängel den Umbau und die Sanierung der bestehenden Kindertagesstätte „Seepferdchen“. Derzeit werden alle drei Geschosse des Vorderhauses, ein Teil des hofseitigen Gebäudes und der neue Verbinder von der KITA genutzt. Ein weiterer Teil des hofseitigen Gebäudes wird durch die Gemeinde genutzt. Diese Nutzung soll zukünftig entfallen und der Gebäudeanteil dann der KITA zugeordnet werden. Die geplante Kindertagesstätte ist für die Betreuung von 55 Kindern ausgelegt. Die Zusammenstellung der einzelnen Bereiche stellt sich dabei wie folgt dar: - 10 Krippenkinder - 45 Kindergartenkinder, davon jeweils 3 Gruppen mit je 15 Kindern Gegenstand dieser Ausschreibung sind Ingenieurleistungen gemäß HOAI 2021 Teil 4 Fachplanung, Abschnitt 2 Technische Ausrüstung, Anlagengruppen 1-3, Leistungsphasen 1 - 4, Leistungsphase 5-8 optional (Stufenvertrag) Die Beauftragung der Stufe 1 (LPH 1-4) erfolgt sofort, die Beauftragung der Stufe 2 (LPH 5-8) erfolgt nach Bewilligung von Fördermitteln. Ein Anspruch des Auftragnehmers auf die Beauftragung der Stufe 2 besteht nicht.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Gemeinde Dümmer - Umbau und Sanierung der Kita Seepferdchen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Gemeinde Dümmer - Umbau und Sanierung der Kita Seepferdchen“ (Gemeinde Dümmer über Amt Stralendorf).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/902659-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:44e6bea1-edd6-4542-9351-6ed7ab939e4d",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-24",
+   "titel": "Stadt Eichstätt Neubau der Feuerwache",
+   "auftraggeber": "Stadt Eichstätt",
+   "ort": "85072 Eichstätt",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "kPlan AG",
+   "gewinnerStrasse": "Bahnhofstraße 13",
+   "gewinnerOrt": "93326 Abendsberg",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/44e6bea1-edd6-4542-9351-6ed7ab939e4d",
+   "gruende": [
+    "abwasser",
+    "kg 410",
+    "bauantrag",
+    "Großprojekt (neubau)",
+    "minus: wartung, bauleistung, reinigung, fahrzeug",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71300000",
+    "71321000",
+    "71240000",
+    "71320000"
+   ],
+   "beschreibung": "Die Große Kreisstadt Eichstätt plant am Standort „Freiwasser“ den Neubau eines Feuerwehrhauses für die Freiwillige Feuerwehr Eichstätt. Im Zuge der Maßnahme sind Fachplanungsleistungen der Technischen Ausrüstung für die Anlagengruppen: • KG 410 Abwasser-, Wasser- und Gasanlagen • KG 420 Wärmeversorgungsanlagen • KG 430 Raumlufttechnische Anlagen • KG 470 Nutzungsspezifische Anlagen zu vergeben. Die Maßnahme umfasst ein Feuerwehrhaus mit Fahrzeughalle, Waschhalle, Werkstätten, Atemschutzwerkstatt, Umkleiden, Sanitärbereichen, Schulungs- und Verwaltungsräumen sowie den zugehörigen Technik- und Außenanlagenbereichen. Die geplante BGF beträgt ca. 2.170 m². Besondere Anforderungen bestehen an die nutzungsspezifischen Anlagen der Feuerwehrtechnik, insbesondere im Bereich der Atemschutzwerkstatt (KG 470) mit zugehörigen Druckluft-, Prüf-, Reinigungs-, Hygiene- und Lagerbereichen. Weiterhin sind die Schwarz-Weiß-Trennung, Wasch- und Dekontaminationsbereiche, Schlauchpflege sowie die Sicherstellung der Betriebsfähigkeit als kritische Infrastruktur planerisch zu berücksichtigen. Der technische Ausbau soll grundsätzlich wirtschaftlich und robust erfolgen. Vorgesehen ist ein energieeffizienter und wartungsarmer Gebäudebetrieb mit möglichst einfachem technischen Standard („Low-Tech“), soweit dies mit den feuerwehrtechnischen Anforderungen vereinbar ist. Angestrebt werden kompakte technische Systeme, möglichst geringe Betriebs- und Wartungskosten sowie eine hohe Betriebssicherheit. Die Fra",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Stadt Eichstätt Neubau der Feuerwache",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Stadt Eichstätt Neubau der Feuerwache“ (Stadt Eichstätt).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/44e6bea1-edd6-4542-9351-6ed7ab939e4d\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:3b364632-9941-426b-90bd-aaf1c8d37529",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Stadtverwaltung Bad Homburg v. d. Höhe, Energieberatung - Beratungsleistungen zu Energiesparmaßnahmen",
+   "auftraggeber": "Stadt Bad Homburg v. d. Höhe - Der Magistrat, Fachbereich Recht - Vergabestelle -",
+   "ort": "61352 Bad Homburg v. d. Höhe",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Strenge",
+   "gewinnerStrasse": "Alfred-Göbel-Weg10",
+   "gewinnerOrt": "60388 Frankfurt am Main",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/3b364632-9941-426b-90bd-aaf1c8d37529",
+   "gruende": [
+    "energieberatung",
+    "energetische sanierung",
+    "CPV 71314300"
+   ],
+   "cpv": [
+    "71300000",
+    "71314300"
+   ],
+   "beschreibung": "Beratungsleistungen zu Energiesparmaßnahmen im Rahmen der städtischen Energiesparförderrichtlinie Stadtverwaltung Bad Homburg v. d. Höhe, Energieberatung - Beratungsleistungen zu Energiesparmaßnahmen Im Rahmen einer nachhaltigen Stadtentwicklung betreibt die Stadt ein kommunales Förderprogramm für energetische Sanierungsmaßnahmen sowie ein Förderprogramm zur Lärmschutzförderung. Darüber hinaus besteht eine kommunale Energieberatungsstelle einschließlich eines Beratungsstützpunktes der Verbraucherzentrale. Die Energieberatungsstelle dient als zentrale Anlaufstelle für Bürgerinnen und Bürger zu Fragen der Energieeffizienz, energetischen Gebäudesanierung, Fördermitteln, Energieeinsparung und Klimaschutz. Ziel der Ausschreibung ist die Vergabe des vollständigen Betriebs dieser Energieberatungsstelle einschließlich aller fachlichen, organisatorischen und administrativen Aufgaben.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Stadtverwaltung Bad Homburg v. d. Höhe, Energieberatung - Beratungsleistungen zu Energiesparmaßnahmen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Stadtverwaltung Bad Homburg v. d. Höhe, Energieberatung - Beratungsleistungen zu Energiesparmaßnahmen“ (Stadt Bad Homburg v. d. Höhe - Der Magistrat, Fachbereich Recht - Vergabestelle -).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/3b364632-9941-426b-90bd-aaf1c8d37529\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:3dfb0ae4-3c4d-496d-a79d-24448aca0026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Generalplanung",
+   "auftraggeber": "Klingenstadt Solingen",
+   "ort": "42601 Solingen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "htarchitektur Henrike Thiemann Architekten BDA",
+   "gewinnerStrasse": "Hafenweg 26a",
+   "gewinnerOrt": "48155 Münster",
+   "gewinnerTel": "02512872524",
+   "gewinnerWeb": "http://www.htarchitektur.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/3dfb0ae4-3c4d-496d-a79d-24448aca0026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "anlagengruppen 1",
+    "bauphysik",
+    "minus: wartung, reinigung, gerüst, malerarbeiten, fenster, austausch der",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71221000",
+    "71321000",
+    "71327000",
+    "71314310",
+    "71313200",
+    "71317100",
+    "71313000",
+    "71000000",
+    "71621000"
+   ],
+   "beschreibung": "Das fünfgeschossige Verwaltungsgebäude der Stadt Solingen an der Bonner Straße 100 mit einer Bruttogeschossfläche von ca. 15.000 m² soll bei laufendem Betrieb umfassend saniert werden. Die Sanierung umfasst sowohl die Gebäudehülle als auch den Innenausbau und die technische Gebäudeausrüstung, unter Berücksichtigung der bestehenden Bausubstanz. 1. Gebäudehülle Sanierung der Fassade Dachsanierung Austausch der Fenster Installation von Sonnenschutzsystemen Gerüstarbeiten für die Außenmaßnahmen 2. Technische Gebäudeausrüstung Erneuerung der Elektroinstallationen Umrüstung auf LED-Deckenbeleuchtung Modernisierung der Heizungs- und Sanitäranlagen Erneuerung der WC-Anlagen Erneuerung der Lüftungsanlagen/-zentralgeräte Erneuerung der Steuerungstechnik (MSR-Technik) Erneuerung der Luftkanalinstallation Erneuerung der Luftauslässe 3. Innenausbau Erneuerung der Bodenbeläge Malerarbeiten Einbau von Unterdecken Einrichtung und Modernisierung von Teeküchen Aufwertung der Besprechungsräume Neugestaltung des Foyers mit neuer Empfangstheke 4. Gemeinschafts- und Sonderbereiche Aufwertung der Kantine (Mehrfachnutzung) Anpassung der Aufzugsvorräume Ergänzende Maßnahmen zur Verbesserung der Aufenthaltsqualität Im Innenbereich sollen die Büro- und Verkehrsflächen überarbeitet werden. Dies umfasst Bodenbeläge, Beleuchtung, Wand- und Türflächen sowie die Verlegung von Elektroleitungen innerhalb der Geschosse, um eine moder-ne und funktionale Raumstruktur zu gewährleisten. Die Sanitärräume sollen ein",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Generalplanung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Generalplanung“ (Klingenstadt Solingen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/3dfb0ae4-3c4d-496d-a79d-24448aca0026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:900918-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Bundesstadt Bonn: Dependance GGS Adelheidisschule - Sanitär- und Heizungsanlagen",
+   "auftraggeber": "Bundesstadt Bonn - Referat Vergabedienste",
+   "ort": "Bonn",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Poth Shke GmbH & Co.KG",
+   "gewinnerOrt": "Nettersheim",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/900918-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331000"
+   ],
+   "cpv": [
+    "45331000",
+    "45331200",
+    "45331000",
+    "45331000",
+    "45331200",
+    "45331200"
+   ],
+   "beschreibung": "Dependance GGS Adelheidisschule - Sanitär- und Heizungsanlagen",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Bundesstadt Bonn: Dependance GGS Adelheidisschule - Sanitär- und Heizungsanlagen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Bundesstadt Bonn: Dependance GGS Adelheidisschule - Sanitär- und Heizungsanlagen“ (Bundesstadt Bonn - Referat Vergabedienste).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/900918-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:899781-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Neubau Kindergarten Schneegarten Donauwörth, Heizung",
+   "auftraggeber": "Große Kreisstadt Donauwörth",
+   "ort": "Donauwörth",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Alexander Renner GmbH & Co. KG",
+   "gewinnerOrt": "Rain am Lech",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/899781-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331100"
+   ],
+   "cpv": [
+    "45331100",
+    "45331100"
+   ],
+   "beschreibung": "Bei dem Bauvorhaben handelt es sich um einen Neubau einer Kita in 86609 Donauwörth. Die Kita besteht aus vier Ge schossen und wird Hybridbauweise erstellt. Der Keller wird für die Technikbereiche und Personalräume genutzt. Das Erdgeschoss beinhaltet hauptsächlich Gemeinschaftsräume und eine Küche. Im 1. und 2. Obergeschoss werden die Gruppenräume entstehen. Das 2. Obergeschoss besitzt ein Satteldach mit geringer Dachneigung, der nicht überbaute Teil des 1. Obergeschosses ist ein überdachte Dachterrasse mit Barfußpfad. Das Gebäude wird nach Fertigstellung folgende Räume enthalten: 7x Kindergartengruppe + Nebenräume + Sanitärräume 3x Krippengruppe + Schlafräume + Sanitärräume Mehrzweckraum und Essensraum Büros, Aufenthaltsraum Personal, WCs, Lager-/Putz-/Hauswirtschaftsräume, eine Küche sowie Flure.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau Kindergarten Schneegarten Donauwörth, Heizung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau Kindergarten Schneegarten Donauwörth, Heizung“ (Große Kreisstadt Donauwörth).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/899781-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:901049-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "26E Heizungs und Sanitaeranlagen",
+   "auftraggeber": "Staatliches Bauamt Bayreuth",
+   "ort": "Bayreuth",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Knab GmbH",
+   "gewinnerOrt": "Bayreuth",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/901049-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331000"
+   ],
+   "cpv": [
+    "45214610",
+    "45332400",
+    "45331000",
+    "45214610",
+    "45332400",
+    "45331000"
+   ],
+   "beschreibung": "KG 410 Abwasser-, Wasser- und Gasanlagen ca. 163 m Abwasserleitungen aus PP, DN 50 bis DN 110 ca. 10 m Kondensatleitungen aus Edelstahl Reinigung und TV-Inspektion von ca. 35 m Bestands-grundleitungen Verschluss von 5 nicht mehr benötigten Kanalabzweigen ca. 281 m Trinkwasserleitungen aus Edelstahl, AD 18 bis 35 mm 4 Wasserzähler mit M-Bus-Schnittstelle 1 Enthärtungs-Doppelanlage, ca. 5 m³/h 1 Filteranlage und 1 Druckminderer 10 Sanitäreinrichtungsgegenstände ca. 22 Brandschutzabschottungen technische Dämmung sowie Bohr- und Stemmarbeiten KG 420 Wärmeversorgungsanlagen Anschluss an den bestehenden Heizungsverteiler 3 Hocheffizienz-Umwälzpumpen 2 Verteiler-/Sammlerkombinationen ca. 640 m Heizungsleitungen aus Edelstahl, AD 15 bis 54 mm 32 Flachheizkörper 5 Wärmezähler 16 Regelventile zur Einbindung in die Gebäudeautomation ca. 36 Brandschutzabschottungen technische Wärmedämmung Druck- und Dichtheitsprüfung von ca. 626 m Heizungsleitungen",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: 26E Heizungs und Sanitaeranlagen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „26E Heizungs und Sanitaeranlagen“ (Staatliches Bauamt Bayreuth).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/901049-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:902301-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Neubau einer Studierendenwohnanlage, Heizungstechnik",
+   "auftraggeber": "Studierendenwerk Münster AöR",
+   "ort": "Münster",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Kerkhoff Gebäudetechnik GmbH",
+   "gewinnerOrt": "Hörstel",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/902301-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331000"
+   ],
+   "cpv": [
+    "45331000",
+    "45331000"
+   ],
+   "beschreibung": "Am Standort \"Campus Gescherweg\" in Gievenbeck sollen 190 neue Studierendenwohnheimplätze in Form von zwei Gebäuden realisiert werden. Auftraggeber und Bauherr ist das Studierendenwerk Münster. Die zwei Gebäude sollen in direkter Nähe zu zwei bereits bestehenden Wohnheimstrukturen errichtet werden, die zusammen eine Art Studierendenwohnheim-Campus bilden. Die 190 neu entstehenden Wohnplätze werden in Form von zwei Gebäuderiegeln realisiert. Die Erschließung erfolgt über den bereits bestehenden Weg südlich des Parkplatzes, von dem auch das Bestandswohnheim Gescherweg 70-84 erschlossen wird. Der vom Gescherweg aus gesehene vordere Riegel ist 6-geschossig und parallel zum Gescherweg 70-84 ausgerichtet. Das zweite 7-geschossige Gebäude befindet sich orthogonal zum ersten und bildet eine Verlängerung des bestehenden Gebäudekörpers vom Gescherweg 70-84. Der 6-Geschosser, im folgenden als Bauteil 01 benannt, hat eine BGF von ca. 4970 m² und ist unterkellert (ca. 535 m²). Die 110 Wohneinheiten werden über 2 Eingänge und Treppenhäuser erschlossen. Im Untergeschoss befindet sich eine Pelletheizzentrale mit Pelletbunker. Das 7-geschossige Bauteil 02 enthält 80 Wohneinheiten und hat eine BGF von ca. 3340 m². Es ist nicht unterkellert. Beide Gebäude werden in Massivbauweise ausgeführt.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau einer Studierendenwohnanlage, Heizungstechnik",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau einer Studierendenwohnanlage, Heizungstechnik“ (Studierendenwerk Münster AöR).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/902301-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|ted:902174-2026",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-24",
+   "titel": "Station Berlin Jannowitzbrücke: Brandschutztechn. Ertüchtigung / Grunderneuerung Abwasseranlagen / Instandhaltung Gewölbebogen",
+   "auftraggeber": "DB Station&Service AG (Bukr 11)",
+   "ort": "Berlin",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/902174-2026",
+   "gruende": [
+    "regenrückhaltung",
+    "abwasser",
+    "abwasseranlagen",
+    "entwässerung",
+    "minus: Gewinner nicht genannt",
+    "minus: fenster, los \\d+",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71240000"
+   ],
+   "beschreibung": "Brandschutztechnische Ertüchtigung: Für den Hp Jannowitzbrücke besteht ein ganzheitliches Brandschutzkonzept (Index 02 vom 31.03.2017 - wird fortgeschrieben). Die brandschutztechnische Ertüchtigung an dem gesamten Bauwerk Station 3032 Berlin Jannowitzbrücke wird wegen der aufgezeigten Mängel im ganzheitlichen Brandschutzkonzept (gBSK) erforderlich. Ziel der Maßnahmen ist es, die Stationen so auszustatten, dass eine reibungslose Alarmierung und Evakuierung gewährleistet wird. Außerdem sind alle Anlagen innerhalb der Station so zu prüfen und auszurüsten, dass kein zusätzliches Gefährdungspotential entsteht. Als Bestandsaufnahme ist ein BIM Modell vom gesamten Bauwerk in allen Ebenen und mit sämtlichen technischen Anlagen zu erstellen. Zu planen ist für alle Gewerke die Umsetzung aller Maßnahmen des o.g. gBSKs (sowie zukünftige Fortschreibung) inkl. des dazugehörigen Prüfberichtes Nr. W010_2A/18, Projekt-Nr. 2018010_A vom 28.02.2018. Die Planung aller Gewerke ist durch BIM- Methodik umzusetzen. Neben der Umsetzung der Maßnahmen des gBSKs beinhaltet die Planung ebenfalls die Umsetzung von Maßnahmen und das Beachten von Anforderungen des Bahnhofsmanagements (BM) und des Vertriebs Commercials (VC) bzw. die Projekte Grunderneuerung Abwasseranlagen und Instandhaltung Gewölbebogen. Dies unter Berücksichtigung der allgemein anerkannten Regeln der Technik sowie der gültigen Rechtsvorschriften. Grunderneuerung Abwasseranlagen (Teilprojekt 2) Die vorhanden Abwasseranlagen stellen ein Geme",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Station Berlin Jannowitzbrücke: Brandschutztechn. Ertüchtigung / Grunderneuerung Abwasseranlagen / Instandhaltung Gewölbebogen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Station Berlin Jannowitzbrücke: Brandschutztechn. Ertüchtigung / Grunderneuerung Abwasseranlagen / Instandhaltung Gewölbebogen“ (DB Station&Service AG (Bukr 11)).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/902174-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:b4f4db19-01ef-49e6-9f38-37b7d52d36c4",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "PP Eiche Haus 42 - Fachplanung Tragwerksplanung",
+   "auftraggeber": "Brandenburgischer Landesbetrieb für Liegenschaften und Bauen",
+   "ort": "15806 Zossen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/b4f4db19-01ef-49e6-9f38-37b7d52d36c4",
+   "gruende": [
+    "hls",
+    "wärmeerzeugung",
+    "geg",
+    "Wunsch-Auftraggeber (liegenschaft)",
+    "minus: Gewinner nicht genannt",
+    "minus: montage",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000"
+   ],
+   "beschreibung": "Auf der landeseigenen Liegenschaft Kaiser-Friedrich-Straße 143 in 14469 Potsdam, welches sich im wirtschaftlichen Eigentum des Land Brandenburg, vertreten durch den Brandenburgischen Landesbetrieb für Liegenschaften und Bauen, befindet, ist der Bau eines neuen Verwaltungsgebäudes geplant. Dieser Neubau, das zukünftige Haus 42 (a+b), ist zur Unterbringung der benötigten zusätzlichen Verwaltungsflächen des Polizeipräsidium Eiche geplant. In ihm sollen diverse Dienstbereiche, welche sich bereits auf der Liegenschaft befinden, untergebracht werden. Für die Liegenschaft liegt kein gültiger Bebauungsplan vor, allerdings befindet sich die Liegenschaft in der sog. engeren Pufferzone eines UNESCO-Welterbstätte, durch die räumliche Nähe zum Schlossgarten Lindstedt und dem Klausberg als Teil des Schlossparks Sanssouci. Das vorgesehene Baufeld wird bisher als Parkplatzfläche genutzt und befindet sich auf einer neu zu erschließenden Fläche, auf der Liegenschaft. Die aus einer Zielplanung aus dem Jahr 2019 hervorgegangenen Erkenntnisse, zu Kubatur und Lage des Baukörpers, sollen nun umgesetzt werden. Der Neubau soll eine Gesamtlänge von 75 - 90m, eine Breite von ca. 12 - 15m und maximal drei Geschosse, um sich in die umgebende Bebauung einzugliedern, aufweisen. Das Gebäude ist in Nord- Südrichtung ausgerichtet und soll über einen zentralen Eingang gegenüber des Hauses 12 erschlossen werden. PP Eiche Haus 42 - Fachplanung Tragwerksplanung Das geplante Bürogebäude soll in Modulbauweise mit e",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: PP Eiche Haus 42 - Fachplanung Tragwerksplanung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „PP Eiche Haus 42 - Fachplanung Tragwerksplanung“ (Brandenburgischer Landesbetrieb für Liegenschaften und Bauen).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/b4f4db19-01ef-49e6-9f38-37b7d52d36c4\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:903165-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "KGS Bergrath_Erweiterung und Sanierung_TGA-Planung",
+   "auftraggeber": "Stadt Eschweiler",
+   "ort": "Eschweiler",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "MT Ingenieure GmbH",
+   "gewinnerOrt": "Köln",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/903165-2026",
+   "gruende": [
+    "tga-planung",
+    "technische gebäudeausrüstung"
+   ],
+   "cpv": [
+    "71000000",
+    "71000000"
+   ],
+   "beschreibung": "Planungsleistungen Technische Gebäudeausrüstung für KGS Bergrath",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: KGS Bergrath_Erweiterung und Sanierung_TGA-Planung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „KGS Bergrath_Erweiterung und Sanierung_TGA-Planung“ (Stadt Eschweiler).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/903165-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:900393-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Neubau von vier Gebäuden für studentisches Wohnen, Rote Kaserne West WA8, Georg-Hermann-Alle 105 14469 Potsdam - VE 41 - Technische Gebäudsausrüstung KG 410 - 430",
+   "auftraggeber": "ProPotsdam GmbH",
+   "ort": "Potsdam",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "ökotherm Brandenburg GmbH& Co.KG",
+   "gewinnerOrt": "Brandenburg an der Havel",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/900393-2026",
+   "gruende": [
+    "CPV 45331000"
+   ],
+   "cpv": [
+    "45331000",
+    "45232460",
+    "45330000",
+    "45331210",
+    "45332000",
+    "45332400",
+    "45331000",
+    "45232460",
+    "45330000",
+    "45331210"
+   ],
+   "beschreibung": "Rote Kaserne West WA8 - Technische Gebäudsausrüstung KG 410 - 430 Bei der Baumaßnahme handelt es sich um den Neubau von 4 viergeschossigen Gebäuden für studentisches Wohnen einschließlich vier Gewerbeeinheiten in den Erdgeschossen der Gebäude A und B entlang der Georg-Hermann-Allee. Gebäude D ist nördlich an der Planstraße D gelegen, Gebäude C im südlichen Teil. Die dritten Obergeschosse von Gebäude C und D sind als Staffelgeschoss ausgebildet, Gebäude A und B haben vier Vollgeschosse. Die Dächer sind als Flachdach mit Extensivbegrünung ausgebildet. Die Gebäude werden als Holzbau errichtet. Kellergeschosse, sowie Flurwände und Flurdecken im EG, sowie die Wände und Decken der Gewerberäume in Gebäude A und B und des Gemeinschaftsraums in Gebäude C werden in Stahlbeton ausgeführt. Treppenhäuser werden ebenfalls in Stahlbeton ausgeführt. Die Eingänge zu den Wohngebäuden liegen hofseitig. Die Gebäude sind freistehend. Gebäude A und B sind vollunterkellert, Gebäude C und D sind teilunterkellert.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau von vier Gebäuden für studentisches Wohnen, Rote Kaserne West WA8, Georg-Hermann-Alle 105 14469 Potsdam - VE 41 - Technische Gebäudsausrüstung KG 410 - 430",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau von vier Gebäuden für studentisches Wohnen, Rote Kaserne West WA8, Georg-Hermann-Alle 105 14469 Potsdam - VE 41 - Technische Gebäudsausrüstung KG 410 - 430“ (ProPotsdam GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/900393-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:1971fbf8-7eb6-4a5b-a97a-bf46dcc0b33c",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-24",
+   "titel": "BvA_Arch_KJF der Diözese Regensburg e.V._Ersatzneubau HPZ Rottal-Inn in Eggenfelden",
+   "auftraggeber": "Katholische Jugendfürsorge der Diözese Regensburg e. V.",
+   "ort": "93055 Regensburg",
+   "art": "Zuschlag",
+   "kategorie": "Bauantrag / Freianlagen",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "brunner architekten ingenieure gmbh",
+   "gewinnerStrasse": "Metzgergasse 19",
+   "gewinnerOrt": "94469 Deggendorf",
+   "gewinnerTel": "0991 37 002-0",
+   "gewinnerWeb": "http://brunner-architekten.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/1971fbf8-7eb6-4a5b-a97a-bf46dcc0b33c",
+   "gruende": [
+    "genehmigungsplanung",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71000000",
+    "71200000",
+    "71221000",
+    "71240000",
+    "71250000",
+    "71251000"
+   ],
+   "beschreibung": "Das 1983 erbaute Gebäude der KJF in Eggenfelden beherbergt das Heilpädagogische Zentrum Rottal-Inn mit den Einrichtungen der St. Ruppert Schule für Schüler mit geistiger Behinderung (Unterricht und Sportnutzung), einer heilpädagogischen Tagesstätte, einer schulvorbereitenden Einrichtung und einem integrativen Kindergarten. Das ursprüngliche Vorhaben, das bestehende Gebäude zu sanieren, wurde aufgrund einer Wirtschaftlichkeitsbetrachtung verworfen. Man entschloss sich zu einem kompletten (Ersatz) Neubau, der Gegenstand eines VgV Verfahrens im Jahr 2022 war. In Auftrag gegeben werden sollen die Grundleistungen der Leistungsphasen 1 - 9 für die Objektplanung Gebäude und Innenräume gemäß § 34 Abs. 3 HOAI 2021, Teil 3, Abschnitt.1. Des Weiteren sollen an Besonderen Leistungen als Pauschale vergeben werden: - Mitwirkung bei der Beantragung von Fördermitteln sowie finale Abklärung mit der Förderbehörde - Mitwirkung bei der Abrechnung von Fördermitteln (inklusive Verwendungsnachweis) - die Erstellung eines Brandschutzkonzeptes angepasst an das neue Raumprogramm - ENEV-Nachweis - Leistungen des SiGeKo - Überwachung der Mängelbeseitigung innerhalb der Verjährungsfrist - Zusätzliche Leistungen gem. Anlage 2 - \"Ergänzende Vereinbarungen\" zum Architektenvertrag - gegebenenfalls optional Interimslösung (Containerschule) Genehmigungsplanung (Teilleistungen der Leistungsphasen 1-4) unter Umständen weitere erforderliche Leistungen /Teilleistungen der Leistungsphasen 5-8 BvA_Arch_KJF der Diöze",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: BvA_Arch_KJF der Diözese Regensburg e.V._Ersatzneubau HPZ Rottal-Inn in Eggenfelden",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BvA_Arch_KJF der Diözese Regensburg e.V._Ersatzneubau HPZ Rottal-Inn in Eggenfelden“ (Katholische Jugendfürsorge der Diözese Regensburg e. V.).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/1971fbf8-7eb6-4a5b-a97a-bf46dcc0b33c\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|ted:903041-2026",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-24",
+   "titel": "FFM Hbf Planung BIM Medienbänder, Oberleitungsanlagen (OLA)",
+   "auftraggeber": "DB InfraGO AG – Geschäftsbereich Personenbahnhöfe (Bukr 11)",
+   "ort": "Berlin",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "DB Engineering & Consulting GmbH",
+   "gewinnerOrt": "Berlin",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/903041-2026",
+   "gruende": [
+    "bim",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71240000"
+   ],
+   "beschreibung": "FFM Hbf Planung BIM Medienbänder, Oberleitungsanlagen (OLA)",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: FFM Hbf Planung BIM Medienbänder, Oberleitungsanlagen (OLA)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „FFM Hbf Planung BIM Medienbänder, Oberleitungsanlagen (OLA)“ (DB InfraGO AG – Geschäftsbereich Personenbahnhöfe (Bukr 11)).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/903041-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:71b4ba0c-dce4-42de-a837-edac25c0855d",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Bauphysik_VergBekannt",
+   "auftraggeber": "Mellowpark e.V.",
+   "ort": "12459 Berlin",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "IfB Spektrum - Ingenieurbüro für Bauphysik und Bauökologie GmbH",
+   "gewinnerStrasse": "Virchowstr. 20",
+   "gewinnerOrt": "90409 Nürnberg",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/71b4ba0c-dce4-42de-a837-edac25c0855d",
+   "gruende": [
+    "bauphysik",
+    "CPV 71314000"
+   ],
+   "cpv": [
+    "71313000",
+    "71314000",
+    "71314300",
+    "71313200",
+    "71314310",
+    "71313100"
+   ],
+   "beschreibung": "Im Rahmen dieses Vergabeverfahrens ist der Mellowpark e.V., An der Wuhlheide 250, 12459 Berlin Auftraggeber. Dieser ist im vorliegenden Projekt aufgrund von öffentlichen Zuwendungen öffentlicher Auftraggeber im Sinne des § 99 Nr. 4 GWB. Bauphysik_VergBekannt Für die Planung und Realisierung des Neubau BMX Halle Mellowpark in Berlin sind Bauphysikalische Planungs- und Beratungsleistungen für die Anwendungsbereiche Wärmeschutz und Energiebilanzierung, Bauakustik und Raumakustik gem. Teil 5, Anlage 1.2 HOAI 2021 sowie die in der Leistungsbeschreibung näher beschriebenen Besonderen Leistungen erforderlich. Die Beauftragung erfolgt in Leistungsstufen. Ein Rechtsanspruch auf Beauftragung weiterer Leistungsstufen besteht nicht. Der Auftragnehmer ist verpflichtet, die Leistungen der weiteren Leistungsstufen zu erbringen, wenn der Auftraggeber sie ihm überträgt. Es gelten die Angaben aus § 3 des Vertrages Bauphysik IV 420.H F der A-Bau.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Bauphysik_VergBekannt",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Bauphysik_VergBekannt“ (Mellowpark e.V.).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/71b4ba0c-dce4-42de-a837-edac25c0855d\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:bf4be81a-1e27-4848-9be0-00f256d597be",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Stadt Dorsten, Vergabe Generalplanung Sanierung Lehrschwimmbecken Haldenwangschule",
+   "auftraggeber": "Stadt Dorsten",
+   "ort": "46284 Dorsten",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Thalen Consult GmbH",
+   "gewinnerStrasse": "Urwaldstraße 39",
+   "gewinnerOrt": "26340 Neuenburg",
+   "gewinnerTel": "04452 916-0",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/bf4be81a-1e27-4848-9be0-00f256d597be",
+   "gruende": [
+    "bauphysik",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71320000",
+    "71321000",
+    "71221000"
+   ],
+   "beschreibung": "Gegenstand der Vergabe sind Generalplanungsleistungen zur Sanierung des Lehrschwimmbeckens der Haldenwangschule in der Stadt Dorsten. Das Lehrschwimmbad einschließlich der Umkleide- und Technikräume wurde von der zwischen 2021 und 2025 durchgeführten Gesamtsanierung des Schulgebäudes ausgenommen und soll nun auf Grundlage eines Ratsbeschlusses der Stadt Dorsten vom 17. Dezember 2025 im Zeitraum 2026 bis 2028 umfassend saniert werden. Die Beauftragung der Planungsleistungen erfolgt zweistufig, wobei die Finanzierung über Mittel des Infrastrukturgesetzes des Landes Nordrhein-Westfalen sichergestellt werden soll. Stadt Dorsten, Vergabe Generalplanung Sanierung Lehrschwimmbecken Haldenwangschule Die Stadt Dorsten beabsichtigt für das Lehrschwimmbecken der Haldenwangschule einschließlich der zugehörigen Nebenräume eine Generalsanierung bis zum Jahr 2028. Das Objekt befindet sich am Standort Im Harsewinkel 55 in 46284 Dorsten, einem in den 1970er Jahren errichteten zweigeschossigen Schulgebäude mit einer Bruttogeschossfläche von ca. 4.255 m² einschließlich Sporthalle und Schwimmbadbereich. Die gesamte Bausubstanz aus den 70er Jahren ist nach über 50 Jahren schulischer Nutzung stark sanierungsbedürftig, wobei der Sanierungsbedarf die gesamte Bandbreite baulicher und technischer Ertüchtigungen umfasst. Gegenstand des zu vergebenden Auftrags sind Generalplanerleistungen, die sich aus den Leistungsbildern der HOAI 2021 ergeben: Objektplanung Gebäude und Innenräume (§ 34 HOAI), Tragwerk",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Stadt Dorsten, Vergabe Generalplanung Sanierung Lehrschwimmbecken Haldenwangschule",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Stadt Dorsten, Vergabe Generalplanung Sanierung Lehrschwimmbecken Haldenwangschule“ (Stadt Dorsten).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/bf4be81a-1e27-4848-9be0-00f256d597be\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:1b05addd-7f02-4321-bbc3-ef3402aa4bc5",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Wrexen MZG Tragwerksplanung",
+   "auftraggeber": "Stadt Diemelstadt",
+   "ort": "34474 Diemelstadt",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Tajik GmbH",
+   "gewinnerStrasse": "Auf dem Driesch 9",
+   "gewinnerOrt": "50259 Pulheim",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/1b05addd-7f02-4321-bbc3-ef3402aa4bc5",
+   "gruende": [
+    "bauphysik",
+    "CPV 71314310"
+   ],
+   "cpv": [
+    "71327000",
+    "71314310"
+   ],
+   "beschreibung": "Fachplanung Tragwerksplanung gemäß HOAI § 49 ff, Leistungsphasen 1-6+besondere Leistungen LPh 7+8 Wrexen MZG Tragwerksplanung Neubau einer Multifunktionshalle mit Dorfgemeinschaftshaus, Veranstaltungshalle und Feuerwehrgerätehaus in Diemelstadt Wrexen. Planungsauftrag Fachplanung Tragwerksplanung Leistungsphase 1-6 und Bauphysik - Wärmeschutz + Energiebilanzierung",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Wrexen MZG Tragwerksplanung",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Wrexen MZG Tragwerksplanung“ (Stadt Diemelstadt).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/1b05addd-7f02-4321-bbc3-ef3402aa4bc5\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:900025-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-24",
+   "titel": "Planungsleistung Technische Gebäudeausrüstung für die Anlagengruppen 1-3, 4- 5 und 8 gemäß § 53 - 56 HOAI für die Sanierung und Instandsetzung von Wohngebäuden - Zeppelinstraße 7-10 in 14471 Potsdam",
+   "auftraggeber": "ProPotsdam GmbH",
+   "ort": "Potsdam",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/900025-2026",
+   "gruende": [
+    "technische gebäudeausrüstung",
+    "anlagengruppen 1",
+    "minus: Gewinner nicht genannt",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000"
+   ],
+   "beschreibung": "Die Zeppelinstraße 7-10 befindet sich im Stadtteil Potsdam West. Bei dem Objekt Zeppelinstraße 7-10 handelt es sich um Wohngebäude in WBS 70 Plattenbauweise aus dem Jahr 1989. Die gesamte Wohnanlage besteht aus zwei 5-geschossigen Blöcken, einem Block mit zwei Aufgängen und 20 Wohnungen und einem Block mit 5 Aufgängen und 44 Wohnungen sowie 4 Gewerbeeinheiten. Die insgesamt 64 Wohnungen verteilen sich auf 7 Aufgänge, davon sind 6 Aufgänge als Zweispänner ausgebildet und der Aufgang Zeppelinstraße 7 als Dreispänner. In den Aufgängen der Zeppelinstraße 7/7a/8/8a und 9 befinden sich im Erdgeschoss 4 Gewerbeeinheiten (Hausmeisterservice PEAR, Büronutzung Die Linke, ehemalige Verkaufsstätte für Fahrräder zurzeit leerstehend, Holzboden-Einbaudienst Gentikow). Die 64 Wohnungen mit einer Gesamtwohnfläche von ca.4.052 m2 Wohnfläche teilen sich auf in 4 x 1 -Raum-Wohnungen, 24 x 2-Raum-Wohnungen, 28 x 3-Raum-Wohnungen und in 8 x 4-Raum-Wohnungen. Auf Grund des Zuschnittes der Wohnungen sind in den Aufgängen der Zeppelinstraße 7a/8/8a/9/9a/10 keine Grundrissänderungen geplant. Im Aufgang Zeppelinstraße 7 ist die Zusammenlegung der 4 großen 2-Raum-Wohnungen und den 4 x 1-Raum Wohnungen zu 4 großen 4-Raum-Wohnungen geplant, um dem Bedarf an großen familienfreundlichen Wohnungen im Gebiet gerecht zu werden. Die 4 Gewerbeeinheiten haben aktuell eine Gesamtfläche von ca.520 m2. Im Keller der Zeppelinstraße 9 befinden sich die Fernwärmestationen (Eigentum der EWP) für den oben beschriebenen G",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Planungsleistung Technische Gebäudeausrüstung für die Anlagengruppen 1-3, 4- 5 und 8 gemäß § 53 - 56 HOAI für die Sanierung und Instandsetzung von Wohngebäuden - Zeppelinstraße 7-10 in 14471 Potsdam",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planungsleistung Technische Gebäudeausrüstung für die Anlagengruppen 1-3, 4- 5 und 8 gemäß § 53 - 56 HOAI für die Sanierung und Instandsetzung von Wohngebäuden - Zeppelinstraße 7-10 in 14471 Potsdam“ (ProPotsdam GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/900025-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
   {
    "id": "entwaesserung|oev:4b890c46-949e-4e3f-ac25-0ef232f491c4",
    "bereich": "bim",
