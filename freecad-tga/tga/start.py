@@ -93,6 +93,8 @@ class Auswahl:
                 o.ViewObject.Proxy.markieren((d, n) in jetzt)
         self.an = jetzt
         bruecke.auswahl_melden()
+        from . import tafel
+        tafel.auswahl()
 
 
 _da = []
@@ -124,7 +126,8 @@ def anmelden():
 def neues_projekt(projekt=None, name="TGA-Projekt"):
     anmelden()
     s = bereit(Sitzung.neu(projekt, name))
-    from . import tafel
+    from . import rohrtafel, tafel
+    rohrtafel.gemerkte_stile(s)
     tafel.verbinden()
     ansicht.ansicht_wechseln(s, False)
     return s

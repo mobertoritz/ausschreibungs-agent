@@ -141,7 +141,7 @@ def los():
         n = len(s.projekt["elemente"]); Gui.Selection.clearSelection(); Gui.Selection.addSelection(s.nachId[l[0]["id"]]); Gui.runCommand("Std_Delete"); ruhe(300)
         pruefe("Löschen nimmt die Beschriftung mit", len(s.projekt["elemente"]) == n - 2, len(s.projekt["elemente"]) - n)
         Gui.runCommand("Std_Undo"); ruhe(300); pruefe("Rückgängig holt beides zurück", len(s.projekt["elemente"]) == n, len(s.projekt["elemente"]) - n)
-        tafel._tafel.reiter.setCurrentIndex(1); foto("gegenstaende"); tafel._tafel.reiter.setCurrentIndex(2); foto("layer"); tafel._tafel.reiter.setCurrentIndex(3); foto("geschosse")
+        tafel._tafel.reiter.setCurrentIndex(1); foto("gegenstaende"); tafel._tafel.reiter.setCurrentIndex(3); foto("layer"); tafel._tafel.reiter.setCurrentIndex(4); foto("geschosse")
         ansicht.ansicht_wechseln(s, True); foto("dreid")
     except Exception:
         traceback.print_exc(file=LOG); pruefe("Ablauf", False)
