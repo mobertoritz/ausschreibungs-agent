@@ -249,22 +249,36 @@ export function autoBeschriften(p, gid, opt = {}) {
   const strecken = [...p.elemente.filter((e) => e.geschoss === gid && e.typ === "leitung").flatMap((e) => e.punkte.slice(1).map((q, i) => [e.punkte[i], q])),
     ...waende.flatMap((w) => { const u = wandUmriss(w, waende); return u.map((q, i) => [q, u[(i + 1) % 4]]); })];
   const beruehrt = (k, c) => k[0] < c[2] && k[2] > c[0] && k[1] < c[3] && k[3] > c[1];
-  const stoert = (c) => texte.filter((k) => beruehrt(k, c)).length * 6 + kasten.filter((k) => beruehrt(k, c)).length * 2
-    + strecken.filter(([u, v]) => (u[0] > c[0] || v[0] > c[0]) && (u[0] < c[2] || v[0] < c[2]) && (u[1] > c[1] || v[1] > c[1]) && (u[1] < c[3] || v[1] < c[3]) && schneidetBox(u, v, c)).length;
+  // Zählt, was ein Text an dieser Stelle verdeckt. Hört auf, sobald es nicht mehr besser als „grenze“ werden kann (läuft in FreeCAD tausendfach).
+  const stoert = (c, n, grenze) => {
+    for (const k of texte) if (beruehrt(k, c) && (n += 6) >= grenze) return n;
+    for (const k of kasten) if (beruehrt(k, c) && (n += 2) >= grenze) return n;
+    for (const s of strecken) { const u = s[0], v = s[1]; if ((u[0] > c[0] || v[0] > c[0]) && (u[0] < c[2] || v[0] < c[2]) && (u[1] > c[1] || v[1] > c[1]) && (u[1] < c[3] || v[1] < c[3]) && schneidetBox(u, v, c) && (n += 1) >= grenze) return n; }
+    return n;
+  };
+  const linieStoert = (q, z, n, grenze) => {
+    const x0 = Math.min(q[0], z[0]), x1 = Math.max(q[0], z[0]), y0 = Math.min(q[1], z[1]), y1 = Math.max(q[1], z[1]);
+    for (const k of texte) if (k[0] < x1 && k[2] > x0 && k[1] < y1 && k[3] > y0 && !(q[0] >= k[0] && q[0] <= k[2] && q[1] >= k[1] && q[1] <= k[3]) && schneidetBox(q, z, k) && (n += 1.5) >= grenze) return n;
+    for (const s of strecken) { const u = s[0], v = s[1]; if ((u[0] > x0 || v[0] > x0) && (u[0] < x1 || v[0] < x1) && (u[1] > y0 || v[1] > y0) && (u[1] < y1 || v[1] < y1) && kreuzen(q, z, u, v) && (n += 0.3) >= grenze) return n; }
+    return n;
+  };
+  const nachId = new Map(p.elemente.map((e) => [e.id, e]));
   // stellen: direkt an der Leitung. punkte: von dort aus geht eine Hinweislinie ins Freie, wenn es an der Leitung zu eng ist
   const rein = (e, stellen, punkte) => {
     const { vorlage } = stil[e.typ], h = opt.hoehe || stil[e.typ].hoehe;
     const probe = neuesElement("text", { geschoss: gid, bezug: e.id, vorlage, hoehe: h, p: [0, 0] });
     let best = null;
     const nimm = (s, n, c) => { if (!best || n < best.n) best = { ...s, b: c, n }; };
-    const kastenBei = (s) => { probe.p = s.p; probe.ziel = s.ziel; const len = Math.max(...textInhalt(p, probe).split("\n").map((t) => breite(t, (h * mm) / 0.72))) + 0.8 * mm; return [box(s.p[0], s.p[1], s.w, len, h * mm * 1.2), len]; };
-    for (const s of stellen) { const [c, len] = kastenBei(s), n = stoert(c) + (s.malus || 0) + (s.l && len > s.l ? 1.5 : 0); nimm(s, n, c); if (n <= (s.malus || 0)) break; }
+    const laenge = (q) => { probe.p = q; probe.ziel = null; return Math.max(...textInhalt(p, probe, nachId).split("\n").map((t) => breite(t, (h * mm) / 0.72))) + 0.8 * mm; };
+    for (const s of stellen) { const len = laenge(s.p), c = box(s.p[0], s.p[1], s.w, len, h * mm * 1.2), n = stoert(c, (s.malus || 0) + (s.l && len > s.l ? 1.5 : 0), best ? best.n : Infinity); nimm(s, n, c); if (n <= (s.malus || 0)) break; }
+    const len = new Map(); // die Hinweislinie zeigt auf q, davon hängt der Text ab (Nennweite an dieser Stelle)
     for (let r = 7; best && r <= 31 && best.n > 0.8 + r * 0.05; r += 4) for (const q of punkte) for (let g = 0; g < 12; g++) {
       const w = (g * Math.PI) / 6 + 0.26, s = { p: [q[0] + Math.cos(w) * r * 1.5 * mm, q[1] + Math.sin(w) * r * mm], w: 0, ziel: q }, grund = 0.8 + r * 0.05;
       if (grund >= best.n) break;
-      const [c] = kastenBei(s);
+      if (!len.has(q)) len.set(q, laenge(q));
+      const c = box(s.p[0], s.p[1], 0, len.get(q), h * mm * 1.2);
       if (q[0] > c[0] && q[0] < c[2] && q[1] > c[1] && q[1] < c[3]) continue;
-      nimm(s, grund + stoert(c) + texte.filter((k) => !(q[0] >= k[0] && q[0] <= k[2] && q[1] >= k[1] && q[1] <= k[3]) && schneidetBox(q, s.p, k)).length * 1.5 + strecken.filter(([u, v]) => kreuzen(q, s.p, u, v)).length * 0.3, c);
+      const n = stoert(c, grund, best.n); if (n < best.n) nimm(s, linieStoert(q, s.p, n, best.n), c);
     }
     if (!best) return;
     const t = neuesElement("text", { geschoss: gid, bezug: e.id, vorlage, hoehe: h, p: P(best.p), drehung: best.w, auto: { p: P(best.p), vorlage }, ...(opt.alteIds && opt.alteIds.has(e.id) ? { id: opt.alteIds.get(e.id) } : {}), ...(best.ziel ? { ziel: P(best.ziel) } : {}) });

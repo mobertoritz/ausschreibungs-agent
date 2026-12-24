@@ -13,7 +13,7 @@ import { breite } from "./schrift.js";
 
 const klon = (x) => JSON.parse(JSON.stringify(x));
 export const SEITEN = { unten: "unten", links: "links", oben: "oben", rechts: "rechts" };
-export const PLANARTEN = { ohne_masse: "ohne dessen Maße und Texte", ganz: "vollständig", aus: "nicht zeigen" };
+export const PLANARTEN = { ohne_masse: "ohne Maße, Texte", ganz: "vollständig", aus: "nicht zeigen" };
 
 export function neuesLayout(p, felder = {}) {
   const gid = felder.geschoss || p.geschosse[0].id, g = geschoss(p, gid), M = felder.massstab || p.massstab;
@@ -34,13 +34,19 @@ export function fuerLayout(p, l) {
   if (stil.linien !== 1) q.layer = q.layer.map((x) => ({ ...x, staerke: Math.max(0.13, Math.round(x.staerke * stil.linien * 100) / 100) }));
   return q;
 }
+// Plannummer: eigene des Plans, sonst die aus dem Plankopf mit Gewerk und Geschoss dahinter (wie bei pdfProjekt)
+export function planNummer(p, l) {
+  const nr = (p.plankopf || {}).nummer; if (l.nummer || !nr) return l.nummer || "";
+  const kurz = { abwasser: "E", trinkwasser: "T", heizung: "H", "abwasser,trinkwasser": "S" }[(l.gewerke || []).join()];
+  return [nr, kurz, (p.layouts || []).length > 1 ? String(geschoss(p, l.geschoss).kurz || "").replace(/\W/g, "") : ""].filter(Boolean).join("-");
+}
 // Seite für pdfDatei() und seiteSvg(). opt: { plaene, bilder, trotzdem }
 export function layoutSeite(p, l, opt = {}) {
   const g = geschoss(p, l.geschoss); if (!g) throw new Error("Das Geschoss dieses Plans gibt es nicht mehr.");
   const q = fuerLayout(p, l), k = p.plankopf || {};
   try {
     return planSeite({ layer: q.layer, massstab: l.massstab, format: l.format, ausrichtung: l.ausrichtung, ausschnitt: l.ausschnitt, trotzdem: !!opt.trotzdem, ...blattInhalt(q, l.geschoss, { plaene: opt.plaene, bilder: opt.bilder, plan: l.plan }),
-      plankopf: { ...k, bauvorhaben: k.bauvorhaben || p.name, plan: l.inhalt || k.plan, nummer: l.nummer || k.nummer, geschoss: g.name } });
+      plankopf: { ...k, bauvorhaben: k.bauvorhaben || p.name, plan: l.inhalt || k.plan, nummer: planNummer(p, l), geschoss: g.name } });
   } catch (e) { throw new Error(`${l.name}: ${e.message}`); }
 }
 export const layoutsPdf = (p, layouts, opt = {}) => pdfDatei({ titel: layouts.length === 1 ? `${p.name} – ${layouts[0].name}` : p.name, autor: (p.plankopf || {}).firma || "", seiten: layouts.map((l) => layoutSeite(p, l, opt)) });
@@ -83,6 +89,6 @@ export function seiteSvg(s) {
   const bilder = (s.bilder || []).map(({ url, h }) => (url ? `<image href="${url}" width="${n(h.breite * mm)}" height="${n(h.hoehe * mm)}" preserveAspectRatio="none" transform="translate(${X(h.p[0])} ${Y(h.p[1])}) rotate(${-(h.drehung || 0)}) translate(0 ${n(-h.hoehe * mm)})"/>` : "")).join("");
   const inhalt = s.teile.map((t, i) => (i === erste ? waende.map((w) => teil(w, "rand")).join("") + waende.map((w) => teil(w, "fuell")).join("") : t.wand ? "" : teil(t))).join("");
   const papier = s.papier.map((t) => (t.t != null ? text(t.t, t.x, H - t.y, t.h, 0, t.anker === "m" ? "" : t.anker, t.farbe || "#111827", t.fett) : `<path d="${pfad(t.p, t.zu, n, (y) => n(H - y))}" fill="${t.fuell || "none"}" stroke="${t.farbe || "#111827"}" stroke-width="${t.staerke || 0.25}"${MUSTER[t.linie] ? ` stroke-dasharray="${MUSTER[t.linie]}"` : ""}/>`)).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s.breite} ${H}" font-family="Helvetica, Arial, sans-serif" stroke-linecap="round" stroke-linejoin="round"><rect width="${s.breite}" height="${H}" fill="#fff"/><clipPath id="blattrahmen"><rect x="${n(a)}" y="${n(H - b - d)}" width="${n(c)}" height="${n(d)}"/></clipPath><g clip-path="url(#blattrahmen)">${bilder}${inhalt}</g>${papier}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s.breite} ${H}" font-family="Helvetica, Arial, sans-serif" style="white-space:pre" stroke-linecap="round" stroke-linejoin="round"><rect width="${s.breite}" height="${H}" fill="#fff"/><clipPath id="blattrahmen"><rect x="${n(a)}" y="${n(H - b - d)}" width="${n(c)}" height="${n(d)}"/></clipPath><g clip-path="url(#blattrahmen)">${bilder}${inhalt}</g>${papier}</svg>`;
 }
 export { FORMATE };

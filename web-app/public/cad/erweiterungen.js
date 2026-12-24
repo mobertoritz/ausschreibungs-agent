@@ -21,3 +21,7 @@ ERWEITERUNGEN.push({ id: "routing", name: "Leitungen verlegen", titel: "Leitunge
 
 // --- Schema erzeugen ---
 ERWEITERUNGEN.push({ id: "schema", name: "Schema", titel: "Strangschema Abwasser erzeugen oder zeichnen", datei: "/cad/schema.js", groesse: [1500, 900] });
+
+
+// --- Pläne und Beschriftungsstile ---
+ERWEITERUNGEN.push({ id: "plaene", name: "Pläne", titel: "Pläne mit Blatt und Maßstab anlegen, Beschriftungsstile je Maßstab, PDF und DXF", datei: "/cad/plaene.js", groesse: [1320, 880] });

@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QDialogButtonBox, Q
 
 from . import kern
 
-MASSSTAEBE = (20, 25, 50, 75, 100, 200)
+MASSSTAEBE = (20, 25, 50, 75, 100, 200, 250)
 gemerkt = {}  # Blattart und Format bleiben für den nächsten Plan stehen
 
 
