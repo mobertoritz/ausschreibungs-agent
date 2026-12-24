@@ -211,7 +211,7 @@ export function strangUebernehmen(p, id, ziele) {
   for (const z of ziele) {
     const da = p.elemente.find((x) => x.typ === "strang" && x.strang === e.strang && x.geschoss === z.geschoss);
     if (da) { da.pfeil = z.pfeil; continue; }
-    const k = neuesElement("strang", { geschoss: z.geschoss, medium: e.medium, layer: e.layer, strang: e.strang, p: [e.p[0], e.p[1]], dn: e.dn, pfeil: z.pfeil });
+    const k = neuesElement("strang", { geschoss: z.geschoss, medium: e.medium, layer: e.layer, strang: e.strang, p: [e.p[0], e.p[1]], dn: e.dn, pfeil: z.pfeil, ...(e.rohrart ? { rohrart: e.rohrart } : {}) });
     p.elemente.push(k); neu.push(k.id);
     autoBeschriften(p, k.geschoss, { ids: [k.id] });
   }
