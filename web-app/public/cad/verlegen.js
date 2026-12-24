@@ -5,7 +5,7 @@
 //  auswahl, aendern, zeigen, meldung, werkzeug("bereich", { art, medien }) und seite(html, binden).
 // =====================================================================
 import { MEDIEN, GEWERKE, geschoss as geschossVon } from "./modell.js";
-import { REGELN, REIHENFOLGE, regelnAus, standardRegeln, verlegen, anwenden, anschlussListe, istAuto, vonHandGeaendert } from "./routing.js";
+import { REGELN, REIHENFOLGE, regelnAus, medienMitBedarf, standardRegeln, verlegen, anwenden, anschlussListe, istAuto, vonHandGeaendert } from "./routing.js";
 import { verlegenMitKi } from "./routing-ki.js";
 import { vorschlaegeLangsam, schritteVon } from "./vorschlaege.js";
 import { reiter3d } from "./verlegen-3d.js";
@@ -58,7 +58,7 @@ const hier = (typ) => Z.cad.projekt.elemente.filter((e) => e.typ === typ && e.ge
 const stand = () => [Z.cad.geschoss, auswahl().join(), Z.cad.projekt.elemente.length, hier("bereich").length, hier("leitung").filter(vonHandGeaendert).length].join("|");
 const regeln = () => regelnAus((Z.cad.projekt.einstellungen || {}).routing);
 const medienVon = (g) => REIHENFOLGE.filter((m) => m !== "mw" && MEDIEN[m].gewerk === g);
-const bedarf = (g) => medienVon(g).filter((m) => anschlussListe(Z.cad.projekt, Z.cad.geschoss, m).enden.length);
+const bedarf = (g) => { const l = medienMitBedarf(Z.cad.projekt, Z.cad.geschoss); return medienVon(g).filter((m) => l.includes(m)); };
 const farbe = (m) => (Z.cad.projekt.layer.find((l) => l.id === m) || {}).farbe || "#888";
 
 function zeichnen() {
@@ -244,7 +244,7 @@ function seitePlatzieren() {
   return `<p class="leise">Das Programm wählt die Gegenstände nach dem Raumnamen und stellt sie an die Wände. Was schon steht, bleibt.</p>
     ${r.length ? r.map((x) => { const a = ausstattungFuer(x); return `<label class="z"><input type="checkbox" data-raum="${esc(x.id)}" ${a && Z.raeume.has(x.id) ? "checked" : ""} ${a ? "" : "disabled"}><span>${esc(x.name || "Raum ohne Namen")}</span><span class="leise" style="flex:none">${a ? esc(a.name) : "keine Ausstattung hinterlegt"}</span></label>`; }).join("") : `<ul><li class="warn">Auf diesem Geschoss gibt es noch keine Räume. Lies zuerst einen Grundriss ein.</li></ul>`}
     <div class="reihe"><button class="haupt" data-setzen ${moeglich.some((x) => Z.raeume.has(x.id)) && !Z.laeuft ? "" : "disabled"}>${knopfText("Gegenstände setzen")}</button></div>
-    <h3>Steigstränge</h3><p class="leise">${fehlt.length ? esc(`Es fehlt noch ein durchgehender Strang für: ${fehlt.join(", ")}. Die Stränge kommen in den Schacht oder an die Stelle aus dem Nachbargeschoss, gleich in allen nötigen Geschossen.`) : "Kein Steigstrang fehlt."}</p>
+    <h3>Steigstränge</h3><p class="leise">${fehlt.length ? esc(`Es fehlt noch ein durchgehender Strang für: ${fehlt.join(", ")}. Die Stränge kommen in den Schacht oder an die Stelle aus dem Nachbargeschoss, gleich in allen nötigen Geschossen.${je.has("twz") && plan.zirkulation ? ` Zirkulation, weil: ${plan.zirkulation}. Abschalten kannst du sie in den Einstellungen unter Trinkwasser.` : ""}`) : "Kein Steigstrang fehlt."}</p>
     ${fehlt.length ? `<div class="reihe"><button data-straenge ${sperre()}>Fehlende Steigstränge setzen</button>${hier("bereich").some((b) => b.art === "schacht") ? "" : `<button data-schacht ${sperre()}>Schacht zeichnen</button>`}</div>` : ""}
     ${absturz()}<div aria-live="polite">${e ? `<h3>Ergebnis</h3><p>${e.text}</p>${e.hinweise.length ? `<ul>${e.hinweise.map((h) => `<li class="warn">${esc(h)}</li>`).join("")}</ul>` : ""}<button data-tab="verlegen">Weiter zum Verlegen</button>` : ""}</div>`;
 }

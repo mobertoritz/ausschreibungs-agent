@@ -14,12 +14,15 @@
 //  Neue Regel ergänzen: ein Eintrag in REGELN, dann in kostenAn() oder kante() auswerten.
 //  Das Einstellungsfenster baut sich aus REGELN selbst auf. Zahlen sind Erfahrungswerte, kein Normtext.
 // =====================================================================
+import { zirkulationNoetig, zirkulationsEnden } from "./zirkulation.js";
 import { MEDIEN, PFEILE, neuesElement, netz, passt, anschluesse, insWelt, abstand, lot, imUmriss, rund, geschoss as geschossVon } from "./modell.js";
 import { KATALOG } from "./katalog.js";
 
 export const REIHENFOLGE = ["sw", "mw", "rw", "lu", "tww", "twk", "twz", "hvl", "hrl"]; // große, unflexible Leitungen zuerst
 const PARTNER = { hvl: "hrl", hrl: "hvl", twk: "tww", tww: "twk", twz: "tww" };
-const NAH = { abwasser: 0.1, trinkwasser: 0.15, heizung: 0.05, tww: 0.3 }; // so viel Rohr ist ein Meter kürzerer Weg zu einem Gegenstand wert, bei Warmwasser mehr (Wartezeit)
+const KREUZUNG_3D = 1.2; // in 3D braucht jede Kreuzung Platz in der Höhe, im Fußboden ist davon wenig
+const NAH = { abwasser: 0.3, trinkwasser: 0.15, heizung: 0.05, tww: 0.3 }; // so viel Rohr ist ein Meter kürzerer Weg zu einem Gegenstand wert, bei Warmwasser mehr (Wartezeit)
+const PAAR = { hrl: "hvl", twz: "tww" };
 const ZUM_VERBRAUCHER = new Set(["twk", "tww", "hvl"]); // Zeichenrichtung = Fließrichtung
 
 // --- Routing-Einstellungen ---------------------------------------------------------------------
@@ -42,6 +45,7 @@ export const REGELN = [
   { id: "hoehe", name: "Höhe über Fußboden", art: "zahl", einheit: "cm", min: -300, max: 400, schritt: 1, faktor: 100, standard: je(-0.1, -0.05, -0.05), hilfe: "Minus = im Fußbodenaufbau. Wird an der Leitung gespeichert." },
   { id: "gefaelle", name: "Gefälle", art: "zahl", einheit: "%", min: 0, max: 10, schritt: 0.1, gewerke: ["abwasser"], standard: je(1, 0, 0), hilfe: "Steht an der Leitung und geht in den Hinweis zur nötigen Höhe ein." },
   { id: "laengeMax", name: "Hinweis ab Anschlusslänge", art: "zahl", einheit: "m", min: 1, max: 50, schritt: 0.5, gewerke: ["abwasser"], standard: je(4, 0, 0), hilfe: "Längere Wege bis zum Fallstrang werden gemeldet, weil sie oft eine Belüftung brauchen. Vorgabe aus frei zugänglichen Quellen, noch nicht mit der Norm abgeglichen." },
+  { id: "zirkulation", name: "Zirkulation", art: "wahl", wahl: [["auto", "anlegen, wenn sinnvoll"], ["immer", "immer anlegen"], ["nie", "nicht anlegen"]], gewerke: ["trinkwasser"], standard: je("nie", "auto", "nie"), hilfe: "Sinnvoll heißt: mehrere Wohnungen an einem Speicher oder mehr als 3 Liter Wasser in der Leitung bis zur letzten Zapfstelle. Die Zirkulation läuft neben dem Warmwasser zum Speicher zurück." },
   // Nur beim Verlegen in 3D (hoehen.js, routing-3d.js)
   { id: "lage", drei: true, name: "Höhenlage", art: "wahl", wahl: [["auto", "von selbst wählen"], ["boden", "im Fußbodenaufbau"], ["vorwand", "in der Vorwand"], ["decke", "unter der Decke", ["trinkwasser", "heizung"]], ["darunter", "unter der Decke darunter bzw. Bodenplatte"]], standard: je("auto", "auto", "auto"), hilfe: "Von selbst: im Fußboden und an der Wand in der Vorwand. Abwasser im untersten Geschoss unter der Bodenplatte. Passt Abwasser nicht in den Fußboden, geht es unter die Decke darunter." },
   { id: "deckendurchbruch", drei: true, name: "Decke außerhalb des Schachts durchbohren", art: "janein", standard: je(true, false, false), hilfe: "Aus: Leitungen gehen nur im Schacht oder direkt am Strang durch die Decke." },
@@ -109,7 +113,13 @@ export function anschlussListe(p, gid, medium) {
   return { ziele, enden };
 }
 export function medienMitBedarf(p, gid) {
-  return REIHENFOLGE.filter((m) => m !== "mw" && anschlussListe(p, gid, m).enden.length);
+  const liste = REIHENFOLGE.filter((m) => m !== "mw" && anschlussListe(p, gid, m).enden.length);
+  // Zirkulation: auch dort, wo nur ihr Strang endet oder sie ohne Strang vom Speicher zur Leitung führt
+  if (!liste.includes("twz") && liste.includes("tww")) {
+    const sp = anschlussListe(p, gid, "twz").ziele, strang = sp.some((x) => x.el.typ === "strang" && (PFEILE[x.el.pfeil].oben === "leitung") !== (PFEILE[x.el.pfeil].unten === "leitung"));
+    if (strang || (sp.some((x) => x.el.typ === "gegenstand") && zirkulationNoetig(p).noetig)) liste.splice(liste.indexOf(liste.includes("twk") ? "twk" : "tww") + 1, 0, "twz");
+  }
+  return liste;
 }
 
 // --- Drehung des Gebäudes: gerechnet wird in einem System, das an den Wänden ausgerichtet ist ------
@@ -305,8 +315,8 @@ class Raster {
         if (f.d < D - 0.005) s += lang * 8;
         else s *= 1 - (0.35 * lang) / l; // Partner
       }
-      for (const x of quer) if (x > a[achse] + 1e-6 && x <= b[achse] + 1e-6) s += this.R.kreuzung;
-      for (const f of schief) if (schneidet(a, b, f.a, f.b)) s += this.R.kreuzung;
+      for (const x of quer) if (x > a[achse] + 1e-6 && x <= b[achse] + 1e-6) s += (this.R.kreuzung + (this.o.drei ? KREUZUNG_3D : 0));
+      for (const f of schief) if (schneidet(a, b, f.a, f.b)) s += (this.R.kreuzung + (this.o.drei ? KREUZUNG_3D : 0));
     }
     return (F[k] = s);
   }
@@ -488,7 +498,8 @@ export function verlegen(p, opt) {
   const gid = opt.geschoss, regeln = opt.regeln || regelnAus(p.einstellungen && p.einstellungen.routing), modus = opt.modus || "frei";
   const erg = { neu: [], entfernt: [], fehler: [], hinweise: [], bilanz: {} };
   if (!geschossVon(p, gid)) throw new Error("Geschoss nicht gefunden.");
-  const medien = REIHENFOLGE.filter((m) => (opt.medien || medienMitBedarf(p, gid)).includes(m)), nur = opt.nur && new Set(opt.nur).size ? new Set(opt.nur) : null;
+  const auch = (m) => m === "twz" && !opt.abstandStrang && opt.medien && opt.medien.includes("tww") && p.elemente.some((e) => istAuto(e) && e.geschoss === gid && e.medium === "twz"); // hängt an der Warmwasserleitung, wandert also mit
+  const medien = REIHENFOLGE.filter((m) => (opt.medien || medienMitBedarf(p, gid)).includes(m) || auch(m)), nur = opt.nur && new Set(opt.nur).size ? new Set(opt.nur) : null;
   const u = umgebung(p, gid, opt.waendeVon), lauf = opt.lauf || "r" + Date.now().toString(36);
   if (modus === "bereiche" && !u.bereiche.some((b) => b.art === "trasse")) {
     erg.fehler.push({ text: "Auf diesem Geschoss ist noch kein Bereich eingezeichnet, in dem Leitungen laufen sollen. Zeichne einen Bereich oder wähle „frei“." });
@@ -502,7 +513,7 @@ export function verlegen(p, opt) {
     erg.entfernt.push(e.id); return false;
   }) };
   if (behalten) erg.hinweise.push({ text: behalten === 1 ? "Eine von Hand geänderte Leitung bleibt so stehen." : `${behalten} von Hand geänderte Leitungen bleiben so stehen.` });
-  const plaene = opt.plan || {}, planFuer = (m) => plaene[m] || (MEDIEN[m].gewerk === "heizung" && plaene[PARTNER[m]]) || (m === "hrl" && { wege: erg.neu.filter((e) => e.medium === "hvl").map((e) => e.punkte) }) || {}; // Vor- und Rücklauf gehen denselben Weg
+  const plaene = opt.plan || {}, planFuer = (m) => plaene[m] || (MEDIEN[m].gewerk === "heizung" && plaene[PARTNER[m]]) || (PAAR[m] && { wege: (m === "twz" ? [...arbeit.elemente, ...erg.neu] : erg.neu).filter((e) => e.typ === "leitung" && e.geschoss === gid && e.medium === PAAR[m]).map((e) => e.punkte) }) || {}; // Vor- und Rücklauf gehen denselben Weg, Warmwasser und Zirkulation auch
   for (const m of medien) mediumVerlegen(arbeit, gid, m, { u, modus, R: regeln[MEDIEN[m].gewerk], plan: planFuer(m), nur, lauf, erg, opt, nurWand: opt.nurWand, abstandStrang: opt.abstandStrang });
   return erg;
 }
@@ -537,6 +548,8 @@ const worte = (t) => String(t || "").toLowerCase().split(",").map((s) => s.trim(
 
 function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt, nurWand, abstandStrang }) {
   const M = MEDIEN[medium], abw = M.gewerk === "abwasser", { ziele, enden } = anschlussListe(p, gid, medium);
+  if (medium === "twz") enden.push(...zirkulationsEnden(p, gid, [...p.elemente, ...erg.neu], zirkulationNoetig(p, opt.regeln).noetig));
+  if (medium === "twz" && !enden.length && ziele.some((x) => x.el.typ === "gegenstand") && zirkulationNoetig(p, opt.regeln).noetig) erg.hinweise.push({ medium, text: "Für die Zirkulation fehlt noch der Steigstrang. Setze ihn unter „Gegenstände setzen“ mit „Fehlende Steigstränge setzen“ und verlege danach noch einmal." });
   const nachId = new Map(p.elemente.map((e) => [e.id, e])), wer = (x) => nameVon(p, x.el);
   if (!enden.length) return;
   const melde = (x, text) => erg.fehler.push({ medium, el: x && x.el ? x.el.id : undefined, text });
@@ -558,7 +571,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
     if (nur && !nur.has(x.el.id)) continue;
     const t = teil(x);
     if (t != null && wurzelTeile.has(t)) { schon++; continue; }
-    const s = t == null ? x.el.id + "|" + x.a.id : "t" + t;
+    const s = t == null ? x.el.id + "|" + (x.a.id || spur([x.p])) : "t" + t;
     if (!gruppen.has(s)) gruppen.set(s, { x: [], leitungen: t == null ? [] : leitungenVon(t) });
     gruppen.get(s).x.push(x);
   }
@@ -581,7 +594,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   const verlegeart = ["baum", "reihe", "einzel"].includes(plan.verlegeart) ? plan.verlegeart : R.verlegeart;
   const zp = ziele.map((x) => hin(x.p)), gp = alle.flatMap((g) => g.x.map((x) => hin(x.p)));
   const ecken = [...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].flatMap((e) => e.punkte.map(hin));
-  const o0 = { medium, modus, nurWand, saeulen, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
+  const o0 = { drei: !!abstandStrang, medium, modus, nurWand, saeulen, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
     meiden: worte(R.meiden), bevorzugen: worte(R.bevorzugen), anders: (opt.anders || []).filter((e) => e.medium === medium).flatMap(strecken), wege: (plan.wege || []).map((l) => l.map(hin)).filter((l) => l.length > 1) };
   o0.kanalDraussen = abw && ziele.some((x) => x.el.typ === "gegenstand" && u.draussen(hin(x.p)));
   const vorbereiten = (o) => {
@@ -625,7 +638,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   }
   if (verlegeart === "baum" && best.pfade.length > 1 && !wurzelLeitungen.length && V0.g.every((g) => new Set(g.k).size === 1)) {
     const erreicht = V0.g.filter((_, i) => !best.fehlt.includes(i)).map((g) => g.k[0]);
-    best.pfade = nachbessern(V0.r, best.knoten, new Set(V0.start), erreicht, o0.wege.length ? 0 : NAH[medium] || NAH[M.gewerk]);
+    best.pfade = nachbessern(V0.r, best.knoten, new Set(V0.start), erreicht, o0.wege.length ? 0 : o0.kanalDraussen ? 0.1 : NAH[medium] || NAH[M.gewerk]);
   }
   // Nicht erreicht: Grund suchen, indem Einschränkungen einzeln gelockert werden. Gleicher Grund = eine Meldung.
   const gruende = new Map();

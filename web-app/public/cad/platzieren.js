@@ -8,6 +8,7 @@
 import { MEDIEN, PFEILE, neuesElement, geschoss as geschossVon, geschosseSortiert, abstand, imUmriss, insWelt, mitte, flaeche, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
 import { REIHENFOLGE, anschlussListe, wohnungen } from "./routing.js";
+import { zirkulationNoetig } from "./zirkulation.js";
 
 // Wort im Raumnamen oder in der Nutzung → Gegenstände. Reihenfolge = Reihenfolge beim Setzen (große zuerst).
 // ["a", "b"] = a, wenn Platz ist, sonst b. Erster Treffer gilt.
@@ -152,7 +153,8 @@ export function platzieren(p, opt) {
 // Gibt es mehrere Schächte, bekommt jeder einen eigenen Strangsatz, wenn der nächste Strang sonst zu weit weg wäre
 // oder jenseits des Treppenhauses liegt (zwei Wohnungen je Geschoss).
 // opt: { geschoss: hier wird der Schacht zuerst gesucht, medien?:[…] }. Ändert p nicht. Liefert
-// { neu:[Stränge], geaendert:[{ id, pfeil }], offen:[{ medium, geschosse:[Ids] }] = kein Schacht gefunden, hinweise:[Text] }
+// Zirkulation: ein Strang neben jedem Warmwasserstrang, wenn zirkulationNoetig() ja sagt; `zirkulation` nennt dann den Grund.
+// { zirkulation:Text, neu:[Stränge], geaendert:[{ id, pfeil }], offen:[{ medium, geschosse:[Ids] }] = kein Schacht gefunden, hinweise:[Text] }
 const WEIT = { abwasser: 4, trinkwasser: 6, heizung: 9 }; // ab dieser Entfernung (m) lohnt ein zweiter Strang im näheren Schacht
 export function straengeSetzen(p, opt = {}) {
   const erg = { neu: [], geaendert: [], offen: [], hinweise: [] }, G = geschosseSortiert(p), nr = new Map(G.map((g, i) => [g.id, i]));
@@ -164,15 +166,20 @@ export function straengeSetzen(p, opt = {}) {
     const q = flaeche(e.umriss) ? mitte(e.umriss) : e.umriss[0];
     if (!schaechte.some((x) => abstand(x.p, q) < 1 || imUmriss(x.umriss, q))) schaechte.push({ p: q, umriss: e.umriss });
   }
+  const setzen = (m, q, neu) => {
+    let n = 1; while ([...p.elemente, ...erg.neu].some((e) => e.typ === "strang" && e.strang === `${MEDIEN[m].kurz} ${n}`)) n++;
+    for (const t of neu) erg.neu.push(neuesElement("strang", { geschoss: G[t.i].id, medium: m, p: [rund(q[0]), rund(q[1])], strang: `${MEDIEN[m].kurz} ${n}`, pfeil: t.pfeil }));
+  };
   const wohnung = new Map(G.map((g) => [g.id, wohnungen(p, g.id)]));
   const weit = (gid, a, b) => { // Strang in einer anderen Wohnung oder hinter dem Treppenhaus: wie 10 m weiter weg
     const w = wohnung.get(gid), x = w && w(a); let quer = false;
     for (let i = 1; w && i <= 20 && !quer; i++) { const y = w([a[0] + ((b[0] - a[0]) * i) / 20, a[1] + ((b[1] - a[1]) * i) / 20]); quer = y === 0 || (x != null && y != null && y !== x); }
     return abstand(a, b) + (quer ? 10 : 0);
   };
+  const zirk = zirkulationNoetig(p); let warm = []; erg.zirkulation = zirk.grund;
   for (const m of REIHENFOLGE) {
-    if (m === "mw" || m === "lu" || m === "twz" || (opt.medien && !opt.medien.includes(m))) continue;
-    const abw = MEDIEN[m].gewerk === "abwasser", hin = m !== "hrl"; // hin = fließt von der Quelle weg
+    if (m === "mw" || m === "lu" || (m === "twz" && !zirk.noetig) || (opt.medien && !opt.medien.includes(m))) continue;
+    const abw = MEDIEN[m].gewerk === "abwasser", hin = m !== "hrl" && m !== "twz"; // hin = fließt von der Quelle weg
     const listen = G.map((g) => anschlussListe(p, g.id, m)), geraet = (x) => x.el.typ === "gegenstand";
     const quellen = G.map((_, i) => i).filter((i) => listen[i].ziele.some((x) => geraet(x) && x.el.art !== "durchlauferhitzer"));
     const h = quellen.length ? quellen[0] : abw ? 0 : -1; // -1 = kommt von unterhalb des Hauses
@@ -192,8 +199,14 @@ export function straengeSetzen(p, opt = {}) {
     const orte = [...gruppen].map(([name, da]) => ({ name, da, p: [...da.values()][0].p, will: new Set(aktiv(da)), alt: true }));
     for (const x of schaechte) if (!orte.some((o) => abstand(o.p, x.p) < 1 || imUmriss(x.umriss, o.p))) orte.push({ name: null, da: new Map(), p: x.p, schacht: x, will: new Set() });
     if (!orte.length && bedarf.length) orte.push({ name: null, da: new Map(), p: null, will: new Set() }); // kein Schacht, unten gemeldet
+    if (m === "twz") { // je Warmwasserstrang einer, durch dieselben Geschosse
+      for (const w of warm) {
+        const o = orte.find((x) => x.alt && !x.warm && abstand(x.p, w.p) < 1.5) || (w.schacht && !w.da.size && orte.find((x) => x.schacht === w.schacht));
+        if (o) { w.will.forEach((i) => o.will.add(i)); o.warm = w; } else orte.push({ name: null, da: new Map(), p: w.p, will: new Set(w.will), warm: w });
+      }
+    } else if (m === "tww") warm = orte;
     const grenze = WEIT[MEDIEN[m].gewerk];
-    for (const i of bedarf) {
+    if (m !== "twz") for (const i of bedarf) {
       const xs = listen[i].enden.filter((x) => geraet(x) && !x.schacht), d = (o, x) => (o.p ? weit(G[i].id, x.p, o.p) : 0), summe = (o) => xs.reduce((s, x) => s + d(o, x) + (o.alt || o.will.size ? 0 : 3), 0);
       if (!orte.some((o) => o.will.has(i))) orte.reduce((a, b) => (summe(b) < summe(a) - 1e-6 ? b : a)).will.add(i);
       for (const x of xs) {
@@ -201,7 +214,8 @@ export function straengeSetzen(p, opt = {}) {
         if (jetzt > grenze && d(nah, x) < jetzt - 2) nah.will.add(i);
       }
     }
-    for (const { name, da, will, schacht } of orte) {
+    for (const ort of orte) {
+      const { name, da, will, schacht } = ort;
       for (const i of [...will]) { // Pfeil zeigt in ein Geschoss, in dem es noch kein Gegenstück gibt
         const pf = da.has(i) && PFEILE[da.get(i).pfeil];
         if (pf && pf.oben === "leitung" && i + 1 < G.length) will.add(i + 1);
@@ -230,7 +244,12 @@ export function straengeSetzen(p, opt = {}) {
       if (!neu.length) continue;
       const vor = da.size ? [...da].sort((a, b) => Math.abs(a[0] - neu[0].i) - Math.abs(b[0] - neu[0].i))[0][1] : null;
       if (vor) for (const s of neu) erg.neu.push(neuesElement("strang", { geschoss: G[s.i].id, medium: vor.medium, layer: vor.layer, p: [...vor.p], dn: vor.dn, strang: name, pfeil: s.pfeil }));
-      else reihe.push({ m, neu, schacht });
+      else if (ort.warm && !schacht) { // Warmwasserstrang steht schon: daneben, wo Platz ist
+        const alle = [...p.elemente, ...erg.neu].filter((e) => e.typ === "strang"), im = p.elemente.find((e) => ((e.typ === "bereich" && e.art === "schacht") || (e.typ === "raum" && /schacht/i.test(e.name || ""))) && imUmriss(e.umriss, ort.p));
+        const guete = (q) => Math.min(0.08, ...alle.map((e) => abstand(e.p, q))) - (im && !imUmriss(im.umriss, q) ? 0.05 : 0);
+        const q = [0.08, 0.1, 0.12].flatMap((r) => [0, 90, 180, 270, 45, 135, 225, 315].map((g) => [ort.p[0] + r * Math.cos(g * Math.PI / 180), ort.p[1] + r * Math.sin(g * Math.PI / 180)])).reduce((a, b) => (guete(b) > guete(a) + 1e-6 ? b : a));
+        setzen(m, q, neu);
+      } else reihe.push({ m, neu, schacht });
     }
   }
   if (!reihe.length) return erg;
@@ -248,8 +267,7 @@ export function straengeSetzen(p, opt = {}) {
     let l = -(ges * f) / 2;
     for (const { m, neu } of hier) {
       const q = [...s.p]; q[i] += l + (breite(m) * f) / 2; l += breite(m) * f;
-      let n = 1; while ([...p.elemente, ...erg.neu].some((e) => e.typ === "strang" && e.strang === `${MEDIEN[m].kurz} ${n}`)) n++;
-      for (const t of neu) erg.neu.push(neuesElement("strang", { geschoss: G[t.i].id, medium: m, p: [rund(q[0]), rund(q[1])], strang: `${MEDIEN[m].kurz} ${n}`, pfeil: t.pfeil }));
+      setzen(m, q, neu);
     }
     eng = eng || f < 0.999;
   }

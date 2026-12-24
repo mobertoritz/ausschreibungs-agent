@@ -1,5 +1,5 @@
 """Läuft in FreeCAD mit Oberfläche: bedient die Werkzeuge mit echten Maus- und Tastenereignissen."""
-import os, sys, traceback
+import json, os, sys, traceback
 sys.path.insert(0, os.environ["TGA_ORDNER"])
 import FreeCAD as App, FreeCADGui as Gui
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -131,6 +131,8 @@ def los():
         werkzeuge.starten("mass"); m.klick(0.15, 5.85); m.klick(7.85, 5.85); m.rechts(7, 5); m.klick(4, 5.4); m.rechts(4, 5)
         pruefe("Maßkette", len(el("mass")) == 1 and el("mass")[0]["winkel"] == 0 and el("mass")[0]["punkte"] == [[0.15, 5.85], [7.85, 5.85]], el("mass"))
         pruefe("nach dem Werkzeug ist nichts versehentlich ausgewählt", not Gui.Selection.getSelection(), Gui.Selection.getSelection())
+        ruhe(400); m.klick(1.5, 5.85); w = [json.loads(o.Daten)["typ"] for o in Gui.Selection.getSelection()]
+        pruefe("ohne Werkzeug wählt ein Klick wieder aus", w == ["wand"], w); Gui.Selection.clearSelection()
         Gui.runCommand("TGA_Massketten"); ruhe(100); Gui.SendMsgToActiveView("ViewFit"); foto("plan")
         # Rückgängig über FreeCAD
         n = len(s.projekt["elemente"]); Gui.runCommand("Std_Undo"); ruhe(200)

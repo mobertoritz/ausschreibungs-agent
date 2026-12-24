@@ -58,14 +58,14 @@ test("Bevorzugter Raum zieht die Leitung an", () => {
 
 test("Mehrfamilienhaus: jede Wohnung bekommt ihren Strangsatz, keine Leitung quert das Treppenhaus", () => {
   const p = mehrfamilienhaus(), st = p.elemente.filter((e) => e.typ === "strang");
-  for (const k of ["SW", "TWW", "TWK", "HVL", "HRL"]) for (const g of ["kg", "eg", "og"]) assert.deepEqual(st.filter((e) => e.geschoss === g && e.strang.startsWith(k + " ")).map((e) => e.strang).sort(), [k + " 1", k + " 2"], g);
+  for (const k of ["SW", "TWW", "TWK", "TWZ", "HVL", "HRL"]) for (const g of ["kg", "eg", "og"]) assert.deepEqual(st.filter((e) => e.geschoss === g && e.strang.startsWith(k + " ")).map((e) => e.strang).sort(), [k + " 1", k + " 2"], g);
   assert.ok(st.filter((e) => e.strang.endsWith(" 1")).every((e) => e.p[0] < 9) && st.filter((e) => e.strang.endsWith(" 2")).every((e) => e.p[0] > 9), "gleiche Nummer = gleicher Schacht");
   assert.deepEqual([straengeSetzen(p, { geschoss: "eg" }).neu.length, straengeSetzen(p, { geschoss: "eg" }).geaendert.length], [0, 0], "nichts doppelt");
   const e = verlegen(p, { geschoss: "og" }); assert.deepEqual(e.fehler, []);
   for (const l of e.neu) for (const q of l.punkte) assert.ok(q[0] < 7.72 || q[0] > 10.28, `im Treppenhaus: ${q}`);
   // Nur ein Schacht ist schon belegt: Der zweite wird für die ferne Wohnung ergänzt
   const halb = structuredClone(p); halb.elemente = halb.elemente.filter((x) => !(x.typ === "strang" && x.strang.endsWith(" 2")));
-  const n = straengeSetzen(halb, { geschoss: "og" }); assert.equal(n.neu.length, 15); assert.ok(n.neu.every((x) => x.p[0] > 9));
+  const n = straengeSetzen(halb, { geschoss: "og" }); assert.equal(n.neu.length, 18); assert.ok(n.neu.every((x) => x.p[0] > 9));
 });
 
 test("Zwei Schächte dicht beieinander: ein Strangsatz reicht", () => {

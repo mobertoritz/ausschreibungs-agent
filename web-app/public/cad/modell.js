@@ -274,8 +274,10 @@ export function netz(p, opt = {}) {
       ku.grad++; ko.grad++;
     }
   }
+  // Die Zirkulation endet mit Absicht auf der Warmwasserleitung
+  const aufWarm = (k) => p.elemente.some((e) => e.typ === "leitung" && e.medium === "tww" && e.geschoss === k.geschoss && e.punkte.some((q, i) => i && lot(e.punkte[i - 1], q, k.p).d <= 0.02));
   for (const k of knoten) {
-    if (k.art === "ende") { if (k.grad > 2) k.art = "abzweig"; else if (k.grad === 2) k.art = "verbindung"; else offen.push(k.id); }
+    if (k.art === "ende") { if (k.grad > 2) k.art = "abzweig"; else if (k.grad === 2) k.art = "verbindung"; else if (k.medium === "twz" && aufWarm(k)) k.art = "muendung"; else offen.push(k.id); }
   }
   // 5) zusammenhängende Teile
   const eltern = new Map(knoten.map((k) => [k.id, k.id]));

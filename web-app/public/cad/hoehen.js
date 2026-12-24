@@ -117,6 +117,12 @@ export function hoehenVergeben(p, opt) {
       const a = punktZ(e, e.punkte[i - 1]), z = a + (punktZ(e, e.punkte[i]) - a) * l.t; k.an.push({ z0: z, z1: z, ziel: !k.wurzel, hand: true }); break;
     }
   }
+  // Die Zirkulation mündet mit ihrem freien Ende in die Warmwasserleitung, also auf deren Höhe
+  const muendung = [];
+  if (medium === "twz") for (const k of knoten) for (const e of k.an.length ? [] : p.elemente) if (e.typ === "leitung" && e.geschoss === gid && e.medium === "tww" && !k.an.length) for (let i = 1; i < e.punkte.length; i++) {
+    const l = lot(e.punkte[i - 1], e.punkte[i], k.p); if (l.d > 0.02 || abstand(e.punkte[i - 1], e.punkte[i]) < 1e-4) continue;
+    const a = punktZ(e, e.punkte[i - 1]), z = a + (punktZ(e, e.punkte[i]) - a) * l.t; k.an.push({ z0: z, z1: z, ziel: false }); muendung.push(k.p); break;
+  }
 
   // 2) Abtasten
   for (const w of wege) {
@@ -164,7 +170,9 @@ export function hoehenVergeben(p, opt) {
   const lage = opt.lage || "auto", zonen = lage === "auto" ? [{ z: L.boden, preis: 0 }, { z: L.vorwand, preis: P.vorwand, wand: true }] : [{ z: L[lage], preis: 0, wand: lage === "vorwand" }];
   const sperrenBei = (k) => {
     const l = [];
+    const amWarm = muendung.some((q) => abstand(q, k.p) < 0.12);
     for (const h of hindernisse) {
+      if (amWarm && h.medium === "tww") continue;
       const D = k.r + h.r + bau.luft, d0 = Math.abs(h.a[0] - k.p[0]) - Math.abs(h.a[0] - h.b[0]) - D, d1 = Math.abs(h.a[1] - k.p[1]) - Math.abs(h.a[1] - h.b[1]) - D;
       if (d0 > 0 || d1 > 0) continue;
       if (h.senkrecht) { if (abstand(h.a, k.p) < D - 1e-4) l.push([Math.min(h.a[2], h.b[2]) - D, Math.max(h.a[2], h.b[2]) + D]); continue; }

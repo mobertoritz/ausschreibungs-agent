@@ -30,6 +30,7 @@ function lagenFuer(medium, R, L) {
 //   plaene: { Geschoss-Id: plan } Wunschwege je Geschoss (plan wie bei verlegen(), dazu lage),
 //   ersetzen: true entfernt auch von Hand gezeichnete Leitungen der gewählten Medien. Ändert p nicht.
 export function verlegen3d(p, opt) {
+  if (opt.medien && opt.medien.includes("tww") && !opt.medien.includes("twz") && p.elemente.some((e) => e.medium === "twz" && istAuto(e) && (opt.geschosse || [opt.geschoss]).includes(e.geschoss))) opt = { ...opt, medien: [...opt.medien, "twz"] };
   const e3 = p.einstellungen && p.einstellungen.routing, regeln = opt.regeln || regelnAus(e3), bau = opt.bau || bauAus(e3);
   const gids = geschosseSortiert(p).map((g) => g.id).filter((id) => (opt.geschosse || [opt.geschoss]).includes(id)).reverse(); // von oben nach unten: was unter der Decke hängt, liegt vor den Leitungen darunter
   if (!gids.length) throw new Error("Geschoss nicht gefunden.");
@@ -114,7 +115,7 @@ const laenge3 = (e) => e.punkte.slice(1).reduce((s, q, i) => s + Math.hypot(q[0]
 
 // Höhen aufeinander abstimmen. Bleiben Mängel, kommen die Druckleitungen in anderer Reihenfolge noch einmal dran:
 // Wer zuerst liegt, bekommt den besten Platz, der Rest muss ausweichen. Die beste Lösung gewinnt.
-const FOLGEN = [null, ["twk", "tww", "twz", "hvl", "hrl"], ["hvl", "hrl", "tww", "twk", "twz"], ["hrl", "hvl", "twk", "tww", "twz"], ["tww", "hvl", "hrl", "twk", "twz"]];
+const FOLGEN = [null, ["twk", "tww", "twz", "hvl", "hrl"], ["hvl", "hrl", "tww", "twk", "twz"], ["hrl", "hvl", "twk", "tww", "twz"], ["tww", "hvl", "hrl", "twk", "twz"], ["tww", "twz", "hrl", "hvl", "twk"], ["twk", "hrl", "hvl", "tww", "twz"]];
 function ordnen(p, gids, ids, regeln, bau, alle = false) {
   const akt = new Set(ids), einst = { ...p.einstellungen, routing: { ...regeln, bau } };
   const fehler = (q) => pruefen3d({ ...q, einstellungen: einst }, { geschosse: gids }).meldungen.filter((m) => m.stufe === "fehler" && m.els.some((i) => akt.has(i)));
@@ -122,7 +123,8 @@ function ordnen(p, gids, ids, regeln, bau, alle = false) {
     const l = q.elemente.filter((e) => akt.has(e.id) && e.geschoss === gid && e.medium === m); if (!l.length) return q;
     const neu = hoehenVergeben(q, { geschoss: gid, medium: m, ids: l.map((e) => e.id), lage: l[0].auto.lage || "auto", regeln, bau }), weg = new Set(l.map((e) => e.id));
     for (const e of neu) akt.add(e.id);
-    return { ...q, elemente: [...q.elemente.filter((e) => !weg.has(e.id)), ...neu] };
+    const r = { ...q, elemente: [...q.elemente.filter((e) => !weg.has(e.id)), ...neu] };
+    return m === "tww" ? legen(r, gid, "twz") : r; // die Zirkulation hängt an der Warmwasserleitung und zieht mit
   };
   const druck = (m) => MEDIEN[m].gewerk !== "abwasser" || m === "lu", stoert = (e, x) => !(akt.has(x.id) && druck(x.medium) && e.has(x.medium) && x.geschoss === e.gid);
   let q = p, best = null;

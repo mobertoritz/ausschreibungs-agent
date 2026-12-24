@@ -34,9 +34,11 @@ export function pruefen3d(p, opt = {}) {
   const K = koerper(p, regeln), box = K.map((k) => [0, 1, 2].flatMap((i) => [Math.min(k.a[i], k.b[i]) - k.r, Math.max(k.a[i], k.b[i]) + k.r])), paare = new Map();
   const verbunden = (x, y) => {
     const a = nachId.get(x.el), b = nachId.get(y.el);
-    if (!passt(a.medium, b.medium)) return false;
+    const zirk = [a.medium, b.medium].sort().join() === "tww,twz"; // Zirkulation mündet in die Warmwasserleitung
+    if (!passt(a.medium, b.medium) && !zirk) return false;
     if (a.typ === "strang" && b.typ === "strang") return a.strang === b.strang;
     const enden = (e) => (e.typ === "strang" ? [e.p] : [e.punkte[0], e.punkte[e.punkte.length - 1]]), nah = (q, e) => (e.typ === "strang" ? abstand(q, e.p) <= 0.02 : e.punkte.some((_, i) => i && lot(e.punkte[i - 1], e.punkte[i], q).d <= 0.02));
+    if (zirk) { const [z, w] = a.medium === "twz" ? [a, b] : [b, a]; return z.typ === "leitung" && enden(z).some((q) => nah(q, w)); }
     return enden(a).some((q) => nah(q, b)) || enden(b).some((q) => nah(q, a));
   };
   for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) {

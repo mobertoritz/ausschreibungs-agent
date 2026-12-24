@@ -196,7 +196,7 @@ test("Zwei Geschosse: Stränge überall, je Medium ein Netz bis zu Quelle und Ka
   }
 });
 test("Stränge: fertiges Beispielhaus bleibt unverändert, unter dem Kanal kommt der Hinweis auf die Hebeanlage", () => {
-  const h = straengeSetzen(beispielhaus(), { geschoss: "eg" }); assert.deepEqual([h.neu, h.geaendert, h.offen], [[], [], []]);
+  const h = straengeSetzen(beispielhaus(), { geschoss: "eg" }); assert.deepEqual([h.neu.map((e) => [e.medium, e.geschoss, e.pfeil]), h.geaendert, h.offen], [[["twz", "eg", "ende_von_oben"], ["twz", "og", "start_ab"]], [], []], "nur die Zirkulation kommt dazu");
   const p = zweiGeschosse([10.6, 5]); for (const e of p.elemente) if (e.art === "kanal") e.geschoss = "og";
   const s = straengeSetzen(p, { geschoss: "og", medien: ["sw"] }); assert.match(s.hinweise[0], /Erdgeschoss liegt unter dem Kanalanschluss.*Hebeanlage/); assert.equal(s.neu.length, 0);
 });

@@ -70,6 +70,16 @@ class _TabFang(QObject):
         return False
 
 
+def _auswaehlbar(view, an):
+    """FreeCADs eigene Auswahl per Klick. Solange ein Werkzeug läuft, ist sie aus: Sonst nimmt FreeCAD manchmal das
+    Loslassen der Maus für sich, wählt die Wand darunter aus und das Werkzeug erfährt nichts vom Loslassen."""
+    g = view.getSceneGraph()
+    for i in range(g.getNumChildren()):
+        f = g.getChild(i).getField("selectionEnabled")
+        if f:
+            f.setValue(an)
+
+
 class Werkzeug:
     name = ""
     hinweis = ""
@@ -95,6 +105,7 @@ class Werkzeug:
         self.s.hoerer.append(self._geaendert)
         ansicht.wechsel.append(self._geaendert)
         Gui.Selection.clearSelection()
+        _auswaehlbar(self.view, False)
         self.sag()
 
     def aus(self):
@@ -120,6 +131,8 @@ class Werkzeug:
                 w.removeEventFilter(self.fang_tab)
             self.view.removeEventCallbackPivy(coin.SoEvent.getClassTypeId(), self.rueck)
             self.view.getSceneGraph().removeChild(self.bild)
+            if not (aktiv and aktiv.view == self.view):
+                _auswaehlbar(self.view, True)
         except Exception:
             pass  # Ansicht wurde geschlossen
 
