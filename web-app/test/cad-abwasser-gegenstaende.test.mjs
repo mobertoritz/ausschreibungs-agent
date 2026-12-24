@@ -29,7 +29,7 @@ test("Katalog: jeder Gegenstand ist vollständig beschrieben", () => {
   assert.ok(Object.keys(NEU).length >= 45);
   for (const k of alle.filter((x) => ["sanitaer", "entwaesserung", "regen"].includes(x.gruppe))) {
     assert.ok(KATALOG_GRUPPEN[k.gruppe] && k.name && k.zeichen.length, k.art);
-    assert.ok(k.koerper && k.koerper.every((q) => "qszor".includes(q[0]) && q.slice(1).every(Number.isFinite)), "3D-Körper " + k.art);
+    assert.ok(k.koerper && k.koerper.every((q) => "qszorp".includes(q[0]) && q.slice(1).every(Number.isFinite)), "3D-Körper " + k.art);
     assert.ok(k.regen || k.ende || k.schacht || k.pumpe || k.einbau || k.werte.du > 0, "Aufgabe " + k.art);
   }
   assert.equal(new Set(alle.map((k) => k.name + k.gruppe)).size, alle.length, "Namen eindeutig");

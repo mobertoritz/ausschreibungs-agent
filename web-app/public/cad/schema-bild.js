@@ -215,7 +215,7 @@ const kopfFrei = s.lueftung === "dach"; let beschriftet = false;
   let xL = 0;
   if (haupt.length) xL = kette(haupt, 0, -10, -1, yGrund, { grund: true, ort: { grund: true } });
   if (haupt.length || schema.kanal) abschluss(0, schema.kanal ? "kanal" : "offen", schema.kanal);
-  ende = haupt.length || schema.kanal ? 12 : 0;
+  ende = haupt.length || schema.kanal ? (schema.kanal && schema.kanal.art ? 18 : 12) : 0; // Platz für lange Namen wie „Kleinkläranlage“
   // Nicht verbundene Teile stehen links daneben, jedes mit eigenem Ende
   for (const t of lose) { const x = haupt.length || xL ? xL - 16 : 0; xL = kette(t.typ === "zweig" ? t.teile : [t], x, x - 6, -1, yGrund, { grund: true, ort: {} }); abschluss(x, t.ende, t.ende === "regen" ? t.ziel : t.ziel ? { id: t.id, art: t.ziel } : null, t.id); }
 

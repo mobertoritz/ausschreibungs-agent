@@ -18,6 +18,9 @@ def _oval(x, y, z, rx, ry, h):
 
 
 def _teil(q):
+    if q[0] == "p":
+        ecken = [V(x * M, y * M, q[1] * M) for x, y in zip(q[3::2], q[4::2])]
+        return Part.Face(Part.makePolygon(ecken + ecken[:1])).extrude(V(0, 0, q[2] * M))
     a, x, y, z, *r = q
     if a == "q":
         return Part.makeBox(r[0] * M, r[1] * M, r[2] * M, V(x * M, y * M, z * M))

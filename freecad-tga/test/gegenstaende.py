@@ -113,6 +113,13 @@ def los():
         pruefe("nach Speichern und Öffnen ist alles gleich", json.dumps(s.projekt, sort_keys=True) == vorher)
         json.dump(s.projekt, open("/tmp/tga-ausgabe/gegenstaende.json", "w"), ensure_ascii=False)
         Gui.runCommand("TGA_DreiD"); ruhe(600); foto("gegenstaende-3d")
+        # Nahaufnahmen, immer vier Nachbarn einer Reihe
+        for i in range(0, len(sw) + len(rw), 4):
+            Gui.Selection.clearSelection()
+            for a in (sw + rw)[i:i + 4]: Gui.Selection.addSelection(s.nachId[next(e["id"] for e in s.projekt["elemente"] if e.get("art") == a)])
+            Gui.SendMsgToActiveView("ViewSelection"); Gui.Selection.clearSelection(); ruhe(150)
+            Gui.activeDocument().activeView().saveImage(f"/tmp/tga-bilder/nah-{i // 4:02d}.png", 900, 560, "White")
+        Gui.SendMsgToActiveView("ViewFit")
     except Exception:
         traceback.print_exc(file=LOG); pruefe("Ablauf", False)
     print("FERTIG" if not fehler else f"{fehler} FEHLER", file=LOG); LOG.flush()
