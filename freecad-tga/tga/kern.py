@@ -85,6 +85,14 @@ def erweiterungen():
 _fest = {}
 
 
+def rohrarten(gewerk):
+    """[{id, name, kurz, farbe, reihe: [{dn, bez, da, di}]}]"""
+    k = "rohre_" + gewerk
+    if k not in _fest:
+        _fest[k] = ruf("rohre", "rohrarten", gewerk)
+    return _fest[k]
+
+
 def katalog():
     return _fest.setdefault("katalog", None) or _fest.update(katalog=ruf("katalog", "KATALOG")) or _fest["katalog"]
 

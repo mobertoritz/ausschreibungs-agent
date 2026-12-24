@@ -62,7 +62,8 @@ class Paket(werkzeuge.Leitung):
         p, self.punkte = self.punkte, []
         if len(p) < 2:
             return
-        f = {"geschoss": self.s.geschoss, "punkte": [list(q) for q in p], "paket": self.opt["paket"], "abstand": werkzeuge.optionen["abstand"], "dn": {m: werkzeuge.dn_vorgabe(m) for m in self.medien}, "z": {m: werkzeuge.z_vorgabe(m) for m in self.medien}}
+        r = {m: werkzeuge.rohr(self.s, m) for m in self.medien}  # gewählte Rohrart, nur Nennweiten, die es darin gibt
+        f = {"geschoss": self.s.geschoss, "punkte": [list(q) for q in p], "paket": self.opt["paket"], "abstand": werkzeuge.optionen["abstand"], "dn": {m: x["dn"] for m, x in r.items()}, "rohrart": {m: x.get("rohrart", "") for m, x in r.items()}, "z": {m: werkzeuge.z_vorgabe(m) for m in self.medien}}
         def rein(q):
             r, ids = kern.aendern(q, "hilfen", "paketZeichnen", f)
             if werkzeuge.optionen["beschriften"]:

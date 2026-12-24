@@ -13,6 +13,7 @@
 //  Alle Zahlen sind Erfahrungs- und Internetwerte und nicht mit der Norm abgeglichen.
 // =====================================================================
 import { MEDIEN, PFEILE, TOLERANZ, abstand, anschluesse, dnBei, geschoss as geschossVon, geschosseSortiert, imUmriss, leitungLaenge, lot, neueId, passt, punktZ, rund } from "./modell.js";
+import { rohrAussen } from "./rohre.js";
 import { anschlussListe, spur } from "./routing.js";
 import { stationBei } from "./szene.js";
 
@@ -58,12 +59,12 @@ export function koerper(p, regeln) {
     const g = geschossVon(p, e.geschoss);
     if (e.typ === "strang") {
       const [u, o] = strangBereich(p, e), dn = e.dnFest ? e.dn : e.dnBerechnet || e.dn;
-      aus.push({ a: [e.p[0], e.p[1], g.z + u], b: [e.p[0], e.p[1], g.z + o], r: radius(e.medium, dn, daemmungVon(regeln, e.medium)), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: true, strang: e.strang || e.id });
+      aus.push({ a: [e.p[0], e.p[1], g.z + u], b: [e.p[0], e.p[1], g.z + o], r: rohrAussen(p, e) / 2 + daemmungVon(regeln, e.medium), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: true, strang: e.strang || e.id });
     } else if (e.typ === "leitung") {
       let s = 0; const d = daemmungVon(regeln, e.medium);
       for (let i = 1; i < e.punkte.length; i++) {
         const u = e.punkte[i - 1], v = e.punkte[i], a = [u[0], u[1], g.z + punktZ(e, u)], b = [v[0], v[1], g.z + punktZ(e, v)], l = Math.hypot(abstand(a, b), b[2] - a[2]);
-        if (l > 1e-6) { const dn = dnBei(e, s + l / 2); aus.push({ a, b, r: radius(e.medium, dn, d), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: abstand(a, b) < 1e-4 }); }
+        if (l > 1e-6) { const dn = dnBei(e, s + l / 2); aus.push({ a, b, r: rohrAussen(p, e, s + l / 2) / 2 + d, dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: abstand(a, b) < 1e-4 }); }
         s += l;
       }
     }

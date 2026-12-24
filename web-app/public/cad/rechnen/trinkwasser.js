@@ -5,7 +5,7 @@
 //    knoten:   { id, name?, einheit?, vr?, dauer?, p?, gruppe?, z?, speicher? }
 //              vr l/s, p Mindestfließdruck in bar, z Höhe in m, einheit = Nutzungseinheit (Bad, Küche …),
 //              speicher: Kennung des Erwärmers, an dem ein Warmwassernetz hängt
-//    strecken: { id, a, b, laenge, fest? { dn, name, di }, zeta_dp? (Pa zusätzlich, z. B. Filter), umlauf? (m, die durch Zirkulation warm bleiben) }
+//    strecken: { id, a, b, laenge, rohr? (eigene Rohrart), fest? { dn, name, di }, zeta_dp? (Pa zusätzlich, z. B. Filter), umlauf? (m, die durch Zirkulation warm bleiben) }
 //  Rechenweg:
 //    1. Summendurchfluss je Teilstrecke, Spitzendurchfluss V̇_S = a·(ΣV̇_R)^b − c.
 //       Eine Nutzungseinheit bringt höchstens ihre zwei größten Entnahmestellen.
@@ -16,7 +16,7 @@
 // =====================================================================
 import { WERTE_STANDARD } from "./werte.js";
 import { rohr, dichte, G } from "./hydraulik.js";
-import { baum, weg, komma as kz, meldung, zahl } from "./netz.js";
+import { baum, weg, komma as kz, meldung, mindestens, reiheVon, zahl } from "./netz.js";
 
 export function spitzendurchfluss(summe, [a, b, c], von = 0.2) {
   if (!(summe > 0)) return 0;
@@ -44,7 +44,7 @@ export function maassgebend(entnahmen, W, nutzung) {
 export function trinkwasserRechnen(netz, opt = {}) {
   const alle = opt.werte || WERTE_STANDARD, W = alle.trinkwasser, R = alle.rohre[opt.rohr || W.rohr] || alle.rohre.verbund, nutzung = opt.nutzung || "wohnen";
   const druck = zahl(opt.versorgungsdruck) ?? W.versorgungsdruck, meldungen = [], strecken = {}, stellen = [];
-  const reihe = [...R.reihe].sort((a, b) => a[2] - b[2]);
+  const rohrV = (s) => (s.rohr && alle.rohre[s.rohr]) || R, reiheV = (s) => reiheVon(rohrV(s));
   const istV = (k) => (zahl(k.vr) || 0) > 0 || k.speicher != null;
   const teile = [];
   for (const w of netz.warm || []) teile.push({ art: "warm", temp: W.temp_warm, netz: w, b: baum(w, w.wurzel, istV) });
@@ -64,15 +64,15 @@ export function trinkwasserRechnen(netz, opt = {}) {
     const s = t.b.s.get(id), m = s.verbraucher.length ? maassgebend(entnahmen(t, s.verbraucher), W, nutzung) : null;
     s.m = m; s.q = m ? m.q : 0;
     if (m && m.basis > W.spitze_bis) meldungen.push(meldung("fehler", `Mehr als ${W.spitze_bis} l/s: dafür gilt die Formel nicht.`, { strecke: id }));
-    let i = reihe.findIndex((r) => rohr(s.q, r[2], R.k, t.temp).v <= W.v_max + 1e-9);
+    const reihe = reiheV(s); let i = reihe.findIndex((r) => rohr(s.q, r[2], rohrV(s).k, t.temp).v <= W.v_max + 1e-9);
     if (i < 0) { i = reihe.length - 1; meldungen.push(meldung("fehler", `${kz(s.q)} l/s sind für die größte Dimension (${reihe[i][1]}) zu viel. Bitte ein anderes Rohr wählen.`, { strecke: id })); }
     dim.set(id, i);
   }
-  const di = (s) => (s.fest && s.fest.di) || reihe[dim.get(s.id)][2];
+  const di = (s) => (s.fest && s.fest.di) || reiheV(s)[dim.get(s.id)][2];
   // Zur Quelle hin nie dünner werden
-  const glaetten = () => { for (const t of teile) for (const id of [...t.b.ordnung].reverse()) { const s = t.b.s.get(id); if (s.eltern && dim.get(s.eltern) < dim.get(id)) dim.set(s.eltern, dim.get(id)); } };
+  const glaetten = () => { for (const t of teile) for (const id of [...t.b.ordnung].reverse()) { const s = t.b.s.get(id); if (s.eltern) dim.set(s.eltern, mindestens(reiheV(t.b.s.get(s.eltern)), dim.get(s.eltern), reiheV(s), dim.get(id))); } };
   glaetten();
-  const verlust = (s, temp) => (s.verbraucher.length ? rohr(s.q, di(s), R.k, temp).r * s.laenge / (1 - W.einzel_anteil) : 0) + (zahl(s.zeta_dp) || 0); // Pa
+  const verlust = (s, temp) => (s.verbraucher.length ? rohr(s.q, di(s), rohrV(s).k, temp).r * s.laenge / (1 - W.einzel_anteil) : 0) + (zahl(s.zeta_dp) || 0); // Pa
 
   // 2. Druck an jeder Entnahmestelle
   const kalt = teile.find((t) => t.art === "kalt");
@@ -102,9 +102,9 @@ export function trinkwasserRechnen(netz, opt = {}) {
   for (let n = 0; n < 2000; n++) {
     const s0 = st.reduce((a, b) => (!a || b.reserve < a.reserve ? b : a), null);
     if (!s0 || s0.reserve >= 0) break;
-    const kand = s0.weg.filter((x) => !x.s.fest && dim.get(x.s.id) < reihe.length - 1 && x.s.laenge > 0)
-      .sort((a, b) => rohr(b.s.q, di(b.s), R.k, b.temp).r - rohr(a.s.q, di(a.s), R.k, a.temp).r)[0];
-    if (!kand || rohr(kand.s.q, di(kand.s), R.k, kand.temp).r < 50) break; // größer bringt nichts mehr
+    const kand = s0.weg.filter((x) => !x.s.fest && dim.get(x.s.id) < reiheV(x.s).length - 1 && x.s.laenge > 0)
+      .sort((a, b) => rohr(b.s.q, di(b.s), rohrV(b.s).k, b.temp).r - rohr(a.s.q, di(a.s), rohrV(a.s).k, a.temp).r)[0];
+    if (!kand || rohr(kand.s.q, di(kand.s), rohrV(kand.s).k, kand.temp).r < 50) break; // größer bringt nichts mehr
     dim.set(kand.s.id, dim.get(kand.s.id) + 1); kand.s.wegenDruck = true;
     glaetten(); st = druecke();
   }
@@ -114,13 +114,14 @@ export function trinkwasserRechnen(netz, opt = {}) {
   // 3. Ausgabe
   for (const t of teile) for (const id of t.b.ordnung) {
     const s = t.b.s.get(id), m = s.m; if (!m) continue;
-    const r = reihe[dim.get(id)], f = s.fest, name = f ? f.name || "DN " + f.dn : r[1], x = rohr(s.q, di(s), R.k, t.temp), w = [], warn = [];
+    const r = reiheV(s)[dim.get(id)], f = s.fest, name = f ? f.name || "DN " + f.dn : r[1], x = rohr(s.q, di(s), rohrV(s).k, t.temp), w = [], warn = [];
     w.push(`Summe der Litermengen ${kz(m.summe)} l/s aus ${s.verbraucher.length} Anschl${s.verbraucher.length === 1 ? "uss" : "üssen"}`);
     const [a, b, c] = W.spitze[nutzung] || W.spitze.wohnen;
     if (m.basis >= W.spitze_von) w.push(`Spitze nach Formel: ${kz(a)} · ${kz(m.basis)}^${kz(b)} − ${kz(c)} = ${kz(m.formel)} l/s`);
     if (m.anzahlEinheiten && m.einheiten < m.summe - m.dauer - 1e-9) w.push(`Je Nutzungseinheit laufen höchstens zwei Entnahmestellen zugleich: ${kz(m.einheiten)} l/s`);
     if (m.dauer) w.push(`Dauerverbraucher zusätzlich ${kz(m.dauer)} l/s`);
     w.push(`Maßgebend ${kz(s.q)} l/s`);
+    if (rohrV(s) !== R) w.push(`Eigene Rohrart: ${rohrV(s).name}`);
     w.push(`${name} (innen ${kz(di(s), 1)} mm): ${kz(x.v)} m/s, ${kz(x.r / 100, 1)} mbar/m Rohrreibung`);
     if (s.wegenDruck && !f) w.push("Größer gewählt, damit der Druck an der ungünstigsten Stelle reicht");
     if (f) {

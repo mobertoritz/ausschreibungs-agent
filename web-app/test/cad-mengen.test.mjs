@@ -16,10 +16,10 @@ const alle = (p) => leistungen(p).titel.flatMap((t) => t.positionen), pos = (p, 
 function pfade(x) { const st = [], aus = []; for (const m of x.replace(/<\?.*?\?>/, "").matchAll(/<(\/?)([A-Za-z0-9]+)[^>]*?>/g)) { if (m[1]) assert.equal(st.pop(), m[2]); else { st.push(m[2]); aus.push(st.join("/")); } } assert.equal(st.length, 0); return aus; }
 
 test("Mengen: gleiches Rohr je Gewerk zusammengefasst, Formstücke, Dämmung, Durchbrüche, Schlitze in Metern", () => {
-  const p = haus(); assert.equal(pos(p, /^Rohr DN 15, Kupfer$/).menge, 10); assert.equal(pos(p, /^Rohrdämmung für Rohr DN 15/).menge, 10); assert.equal(pos(p, /^Bogen 90° DN 15/).menge, 1); assert.equal(pos(p, /^WC$/).menge, 1);
+  const p = haus(); assert.equal(pos(p, /^Rohr DN 15, .*Kupfer$/).menge, 10); assert.equal(pos(p, /^Rohrdämmung für Rohr DN 15/).menge, 10); assert.equal(pos(p, /^Bogen 90° DN 15/).menge, 1); assert.equal(pos(p, /^WC$/).menge, 1);
   assert.equal(pos(p, /^Rohrdämmung.*100/), undefined); const d = pos(p, /^Wanddurchbruch 20 × 20 cm, Wand 24 cm/); assert.deepEqual([d.menge, d.einheit], [2, "St"]); const s = pos(p, /^Schlitz senkrecht 10 × 6 cm/); assert.deepEqual([s.menge, s.einheit], [1.5, "m"]);
   assert.deepEqual(leistungen(p).titel.map((t) => [t.nr, t.name]), [["01", "Entwässerung"], ["02", "Trinkwasser"], ["03", "Sanitärgegenstände"], ["04", "Durchbrüche und Schlitze"]]);
-  assert.match(leistungen(p).hinweise.join(" "), /kein Werkstoff/); assert.ok(alle(p).every((x) => x.kurz.length <= 70));
+  assert.match(leistungen(p).hinweise.join(" "), /gilt die Vorgabe: HT-Rohr/); assert.ok(alle(p).every((x) => x.kurz.length <= 70));
 });
 test("Zuschlag nur auf Rohr und Dämmung, abschaltbare Dämmung, weglassen, eigene Texte und Positionen überleben das Speichern", () => {
   let p = haus(); setze(p, { zuschlag: 10 }); assert.equal(pos(p, /^Rohr DN 15/).menge, 11); assert.equal(pos(p, /^Bogen/).menge, 1); setze(p, { daemmung: false }); assert.equal(pos(p, /^Rohrdämmung/), undefined);

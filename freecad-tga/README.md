@@ -30,6 +30,16 @@ Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftrag
 - **Pläne** und Beschriftung je Maßstab: siehe unten.
 - **DXF für AutoCAD** schreibt je Geschoss eine Datei. **Materialliste** schreibt Rohrmeter, Formstücke und Gegenstände je Geschoss nach Excel.
 
+### Rohre
+Reiter **Rohre** in der Tafel:
+- **Einstrich, Mehrstrich oder 3D-Rohr**: ein Klick stellt den ganzen Plan um, auch PDF, DXF und Legende.
+- **Rohrart im ganzen Projekt**: je Gewerk wählen, z. B. HT, KG, SML, Kupfer, Edelstahl oder Verbundrohr. Durchmesser, Berechnung und Materialliste richten sich danach.
+  Hatte das Projekt schon Rechenwerte, danach neu berechnen.
+- **Ausgewählte Leitungen**: einzelne Leitungen oder Steigstränge bekommen eine andere Rohrart oder einen anderen Stil. Die Rohrart steht auch im Eigenschaften-Fenster.
+- **Darstellungsstile …**: mitgelieferte Stile anpassen oder eigene anlegen (Farbe, Strich, Zeichen, Füllung, Muffen, Dämmung). Ein eigener Stil kann von selbst für bestimmte Rohrarten gelten
+  und ist auf Wunsch auch in neuen Projekten da.
+- Beim Zeichnen stehen unter der Rohrart nur Nennweiten, die es gibt, mit echtem Maß.
+
 ### Durchbrüche, Schnitte und Zeichenhilfen
 - **Durchbrüche** sucht alle Stellen, an denen Leitungen durch Wände und Decken gehen, nummeriert sie und schreibt sie in den Plan. In der Liste den Stand setzen (geplant, angefragt, freigegeben) und als Excel-Datei ausgeben. Ändern sich die Leitungen, „Neu abgleichen“: Nummern und Notizen bleiben, freigegebene fallen als „geändert, neu prüfen“ auf. Brandschutz prüft das Programm nicht. Liegt eine Leitung in der Wand, wird daraus ein **Wandschlitz** mit Tiefe und der Angabe, wie viel Wand übrig bleibt. Schlitze lassen sich auch von Hand setzen.
 - **Mengen** macht aus der Zeichnung ein Leistungsverzeichnis ohne Preise: Rohre, Formstücke, Dämmung, Gegenstände, Durchbrüche und Schlitze. Positionen abwählen, Texte ändern, eigene ergänzen, dann als GAEB-Datei (X83 für Angebote, X81 nur Leistungen) oder Excel speichern. Die GAEB-Datei bitte einmal im eigenen Ausschreibungsprogramm probieren, bevor sie verschickt wird.
@@ -67,6 +77,6 @@ Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Gesch
 
 ## Aufbau und Prüfen
 Wie Daten, Rechenteile und Fenster zusammenhängen, steht in [web-app/CAD.md](../web-app/CAD.md).
-Geprüft wird mit `test/freecad.sh pruefen`, `zeichnen` und `durchlauf` (lädt FreeCAD beim ersten Mal selbst herunter).
+Geprüft wird mit `test/freecad.sh pruefen`, `zeichnen`, `rohre` und `durchlauf` (lädt FreeCAD beim ersten Mal selbst herunter).
 
 FreeCAD steht unter der LGPL-2.1. Die Erweiterung enthält keinen Code aus FreeCAD.

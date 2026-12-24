@@ -20,10 +20,13 @@ M = 1000.0  # Projekt rechnet in Metern, FreeCAD in Millimetern
 GRUPPEN = {"bau": "Gebäude", "abwasser": "Entwässerung", "trinkwasser": "Trinkwasser", "heizung": "Heizung", "allgemein": "Beschriftung"}
 TYPNAMEN = {"wand": "Wand", "oeffnung": "Öffnung", "raum": "Raum", "leitung": "Leitung", "strang": "Steigstrang", "text": "Beschriftung", "mass": "Maßkette", "linie": "Linie", "bereich": "Bereich", "durchbruch": "Durchbruch", "schnitt": "Schnittlinie"}
 
+VORGABE = "Vorgabe"  # erster Eintrag bei „Rohrart“: gilt, was in der Tafel „Rohre“ für das Gewerk eingestellt ist
+ROHRART_HILFE = "Woraus das Rohr ist. „Vorgabe“ = Einstellung aus der Tafel „Rohre“. Beim Strang gilt es in allen Geschossen."
+
 # Felder, die im Eigenschaften-Fenster von FreeCAD änderbar sind: Typ → [(Eigenschaft, FreeCAD-Typ, Feld, Hilfe)]
 FELDER = {
-    "leitung": [("Nennweite", "App::PropertyInteger", "dn", "DN der Leitung. Von Hand geändert bleibt sie beim Berechnen stehen."), ("Hoehe", "App::PropertyFloat", "z", "Höhe über dem Fußboden in m"), ("Gefaelle", "App::PropertyFloat", "gefaelle", "Gefälle in %"), ("Material", "App::PropertyString", "material", "")],
-    "strang": [("Strang", "App::PropertyString", "strang", "Gleicher Name in allen Geschossen = ein Strang"), ("Nennweite", "App::PropertyInteger", "dn", "DN des Strangs"), ("Pfeil", "App::PropertyEnumeration", "pfeil", "Woher der Strang kommt und wohin er geht")],
+    "leitung": [("Nennweite", "App::PropertyInteger", "dn", "DN der Leitung. Von Hand geändert bleibt sie beim Berechnen stehen."), ("Hoehe", "App::PropertyFloat", "z", "Höhe über dem Fußboden in m"), ("Gefaelle", "App::PropertyFloat", "gefaelle", "Gefälle in %"), ("Rohrart", "App::PropertyEnumeration", "rohrart", ROHRART_HILFE)],
+    "strang": [("Strang", "App::PropertyString", "strang", "Gleicher Name in allen Geschossen = ein Strang"), ("Nennweite", "App::PropertyInteger", "dn", "DN des Strangs"), ("Rohrart", "App::PropertyEnumeration", "rohrart", ROHRART_HILFE), ("Pfeil", "App::PropertyEnumeration", "pfeil", "Woher der Strang kommt und wohin er geht")],
     "gegenstand": [("Drehung", "App::PropertyFloat", "drehung", "Grad gegen den Uhrzeigersinn"), ("Gespiegelt", "App::PropertyBool", "spiegel", "")],
     "raum": [("Raumname", "App::PropertyString", "name", ""), ("Raumnummer", "App::PropertyString", "nr", ""), ("Temperatur", "App::PropertyFloat", "temperatur", "°C"), ("Heizlast", "App::PropertyFloat", "heizlast", "W")],
     "wand": [("Dicke", "App::PropertyFloat", "dicke", "m")],
@@ -113,6 +116,7 @@ class Sitzung:
         self.nachId = {}       # Element-Id → FreeCAD-Objekt
         self.hintergrund = {}  # Hintergrund-Id → FreeCAD-Objekt mit eingebetteter Datei
         self.planbild = {}     # Element-Id → Teile (szene.js)
+        self.rohre = {}        # Leitung/Strang-Id → 3D-Körper in echten Maßen (rohre.js)
         self.hoerer = []       # Funktionen, die nach jeder Änderung laufen
         self._warten = {}
 
@@ -134,6 +138,8 @@ class Sitzung:
                     self._selbst(lambda o=o, e=e: setattr(o, "Daten", _wert(e)))
                 self.nachId[e["id"]] = o
                 elemente.append(e)
+                if e["typ"] in ("leitung", "strang") and not hasattr(o, "Rohrart"):  # Datei aus der Zeit vor den Rohrarten
+                    self._selbst(lambda o=o, e=e: self._fuellen(o, e))
         self.projekt = {**kopf, "elemente": elemente}
         # Fehlt der Bezug (gelöschte Wand, gelöschte Leitung), verschwinden Fenster und Beschriftung mit
         ids = set(self.nachId)
@@ -273,7 +279,7 @@ class Sitzung:
         warten, self._warten = self._warten, {}
         neu, titel = json.loads(_wert(self.projekt)), "Eigenschaft ändern"
         nach = {e["id"]: e for e in neu["elemente"]}
-        lagen, heben = {}, []
+        lagen, heben, arten = {}, [], {}
         self.beschaeftigt += 1
         try:
             for name, felder in warten.items():
@@ -284,6 +290,9 @@ class Sitzung:
                 for p, _, feld, _h in FELDER.get(o.Typ, []):
                     if p in felder:
                         v = getattr(o, p)
+                        if feld == "rohrart":
+                            arten.setdefault(next((r["id"] for r in self._rohrarten(e) if r["name"] == v), ""), []).append(e["id"])
+                            continue
                         if feld == "z" and any(len(q) > 2 and q[2] is not None for q in e.get("punkte", [])):  # Höhen stehen an den Punkten
                             heben.append((e["id"], v - (e.get("z") or 0)))
                         e[feld] = round(v, 4) if isinstance(v, float) else v
@@ -309,6 +318,9 @@ class Sitzung:
             neu, _ = kern.aendern(neu, "bearbeiten", "hoeheAendern", i, dz)
         for (dx, dy), ids in lagen.items():  # angeschlossene Leitungen kommen mit
             neu, _ = kern.aendern(neu, "bearbeiten", "verschieben", ids, dx, dy)
+        for art, ids in arten.items():
+            neu, _ = kern.aendern(neu, "rohre", "rohrartSetzen", ids, art)
+            titel = "Rohrart ändern"
         self.aendern(titel, neu)
 
     # --- intern -------------------------------------------------------------------------
@@ -384,11 +396,21 @@ class Sitzung:
         for p, art, feld, hilfe in FELDER.get(e["typ"], []):
             v = e.get(feld)
             if art == "App::PropertyEnumeration":
+                liste = [VORGABE, *(r["name"] for r in self._rohrarten(e))] if feld == "rohrart" else list(kern.pfeile())
                 if not hasattr(o, p):
-                    self._feld(o, p, art, list(kern.ruf("modell", "PFEILE")), hilfe=hilfe)
+                    self._feld(o, p, art, liste, hilfe=hilfe)
+                if feld == "rohrart":
+                    v = next((r["name"] for r in self._rohrarten(e) if r["id"] == v), VORGABE)
             else:
                 v = {"App::PropertyInteger": lambda: int(v or 0), "App::PropertyFloat": lambda: float(v or 0), "App::PropertyBool": lambda: bool(v), "App::PropertyString": lambda: str(v or "")}[art]()
             self._feld(o, p, art, v, hilfe=hilfe)
+
+        if e["typ"] == "leitung" and hasattr(o, "Material"):  # früheres Freitextfeld, ersetzt durch „Rohrart“
+            o.removeProperty("Material")
+
+    @staticmethod
+    def _rohrarten(e):
+        return kern.rohrarten(kern.medien()[e["medium"]]["gewerk"])
 
     @staticmethod
     def _name(e):
@@ -419,21 +441,22 @@ class Sitzung:
         for e in nach.values():
             if e["typ"] == "oeffnung":
                 oeffn.setdefault(e["wand"], []).append(e)
-        lot = kern.senkrechte(self.projekt)
+        lot, rohre = kern.senkrechte(self.projekt), kern.ruf("rohre", "rohrkoerper", self.projekt)
         geschosse = {g["id"]: g for g in self.projekt["geschosse"]}
         self.beschaeftigt += 1
         try:
             for i, e in nach.items():
                 o = self.nachId[i]
                 g = geschosse[e["geschoss"]]
-                stand = form.stand(e, g, neu.get(i, []), oeffn.get(i, []), nach.get(e.get("wand")), lot.get(i, []))
+                angaben = (e, g, neu.get(i, []), oeffn.get(i, []), nach.get(e.get("wand")), lot.get(i, []), rohre.get(i))
+                stand = form.stand(*angaben)
                 if o.FormStand != stand:
-                    o.Shape = form.form(e, g, neu.get(i, []), oeffn.get(i, []), nach.get(e.get("wand")), lot.get(i, []))
+                    o.Shape = form.form(*angaben)
                     o.FormStand = stand
                 o.purgeTouched()
         finally:
             self.beschaeftigt -= 1
-        self.planbild = neu
+        self.planbild, self.rohre = neu, rohre
 
     def _melden(self):
         for h in list(self.hoerer):

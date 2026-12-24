@@ -21,6 +21,13 @@ export const QUELLEN = {
   geberit_heizung: { name: "Geberit, Druckverlust Heizung Mapress C-Stahl", url: "https://www.geberit.at/_assets/local-media/unterlagen/profibereich/downloads-rohrleitungssysteme/druckverlusttabellen/druckverlust-heizung-mapress-c-stahl.pdf" },
   uponor: { name: "Uponor, Technische Information Classic", url: "https://brandportal.uponor.com/m/21a508e88e79fbdf/original/TI-Classic-UFH-C-DE-1144019-v2.pdf" },
   tece: { name: "TECE, Technische Information TECEfloor", url: "https://www.tece.com/sites/default/files/media-documents/main/2026-05/TI_TECEfloor_2024-2_DE_1.pdf" },
+  geberit_db20: { name: "Geberit Silent-db20, Rohrabmessungen", url: "https://heinze.de/m2/52/62052/etc/43/44897443.pdf" },
+  ostendorf_ht: { name: "Ostendorf, HT-System", url: "https://res.cloudinary.com/baywa-ag-p/raw/upload/A3180061.pdf" },
+  ostendorf_kg: { name: "Ostendorf, KG-System", url: "https://res.cloudinary.com/baywa-ag-p/raw/upload/A3180058.pdf" },
+  wavin_pe: { name: "Wavin, HT-PE Lieferprogramm", url: "https://promo.wavin.com/hubfs/Germany/Landing%20Page/DE02%20-%20Gebaeudetechnik/Wavin_HT-PE_Lieferprogramm.pdf" },
+  dueker: { name: "Düker, Datenblatt SML-Rohre", url: "https://shop.koestner.de/documents/file/kataloge/dueker/datenblatt/pdf/db_rohre.pdf" },
+  aquatherm: { name: "aquatherm green, Katalog 2024 (SDR 7,4)", url: "https://aquatherm.de/fileadmin/user_upload/Germany/Downloads/Kataloge/aquatherm_green_Katalog_2024.pdf" },
+  gewinderohr: { name: "HaustechnikDialog, Gewinderohr mittelschwer", url: "https://www.haustechnikdialog.de/SHKwissen/2186/Rohrleitungstabelle-Gewinderohr" },
   handel: { name: "Handelsübliche Rohrmaße (Annahme, Herstellerdatenblatt geht vor)", url: "" },
   sbz_zirkulation: { name: "SBZ 15/2002, Zirkulationsleitungen berechnen (Erich Diehl)", url: "https://www.sbz-online.de/sites/default/files/ulmer/de-sbz/document/file_150670.pdf" },
   sbz_zirk_kurz: { name: "SBZ Monteur 9/2006, Zirkulation", url: "https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_163776.pdf" },
@@ -34,7 +41,8 @@ export const WERTE_STANDARD = {
   abwasser: {
     // Innendurchmesser in mm
     di: { 40: 34, 50: 44, 56: 56, 70: 68, 80: 75, 90: 79, 100: 96, 125: 113, 150: 146, 200: 184 },
-    dn_auswahl: [40, 50, 70, 90, 100, 125, 150, 200], // DN 56 und 80 nur, wenn hier ergänzt
+    dn_auswahl: [40, 50, 70, 90, 100, 125, 150, 200], // DN 56 und 80 nur, wenn hier oder an der Rohrart (dn_dazu) ergänzt
+    rohr: "ht",
     k: { wohnen: 0.5, buero: 0.5, hotel: 0.7, schule: 0.7, krankenhaus: 0.7, oeffentlich: 1.0 },
     // Einzelanschluss unbelüftet
     einzel: { laenge: 4, boegen: 3, hoehe: 1, gefaelle: 1 },
@@ -108,12 +116,20 @@ export const WERTE_STANDARD = {
     rohr: "fbh16",
     kh_tabelle: {},             // eigene K_H-Werte, z. B. { "150": [K_H bei Belag 0, 0.05, 0.10, 0.15] }; leer = gerechnet
   },
-  // Rohre: k in mm, reihe: [DN, Bezeichnung, Innendurchmesser mm]
+  // Rohre: k in mm, reihe: [DN, Bezeichnung (außen x Wand), Innendurchmesser mm], gewerke: wofür es zur Auswahl steht.
+  // Abwasser wird mit den kleineren Mindest-Innendurchmessern aus abwasser.di gerechnet, die Reihe sagt nur, welche Nennweiten es gibt.
   rohre: {
-    verbund: { name: "Verbundrohr", k: 0.007, reihe: [[12, "16x2,0", 12], [15, "20x2,0", 16], [20, "26x3,0", 20], [25, "32x3,0", 26], [32, "40x3,5", 33], [40, "50x4,0", 42], [50, "63x4,5", 54]] },
-    kupfer: { name: "Kupferrohr", k: 0.0015, reihe: [[10, "12x1", 10], [12, "15x1", 13], [15, "18x1", 16], [20, "22x1", 20], [25, "28x1,5", 25], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x2", 50], [65, "64x2", 60], [65, "76,1x2", 72.1], [80, "88,9x2", 84.9], [100, "108x2,5", 103]] },
-    edelstahl: { name: "Edelstahlrohr", k: 0.0015, reihe: [[12, "15x1,0", 13], [15, "18x1,0", 16], [20, "22x1,2", 19.6], [25, "28x1,2", 25.6], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x1,5", 51], [65, "76,1x2,0", 72.1], [80, "88,9x2,0", 84.9], [100, "108x2,0", 104]] },
-    cstahl: { name: "C-Stahl-Pressrohr", k: 0.01, reihe: [[10, "12x1,2", 9.6], [12, "15x1,2", 12.6], [15, "18x1,2", 15.6], [20, "22x1,5", 19], [25, "28x1,5", 25], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x1,5", 51], [65, "76,1x2,0", 72.1], [80, "88,9x2,0", 84.9], [100, "108x2,0", 104]] },
+    verbund: { name: "Verbundrohr", gewerke: ["trinkwasser", "heizung"], k: 0.007, reihe: [[12, "16x2,0", 12], [15, "20x2,0", 16], [20, "26x3,0", 20], [25, "32x3,0", 26], [32, "40x3,5", 33], [40, "50x4,0", 42], [50, "63x4,5", 54]] },
+    kupfer: { name: "Kupferrohr", gewerke: ["trinkwasser", "heizung"], k: 0.0015, reihe: [[10, "12x1", 10], [12, "15x1", 13], [15, "18x1", 16], [20, "22x1", 20], [25, "28x1,5", 25], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x2", 50], [65, "64x2", 60], [65, "76,1x2", 72.1], [80, "88,9x2", 84.9], [100, "108x2,5", 103]] },
+    edelstahl: { name: "Edelstahlrohr", gewerke: ["trinkwasser", "heizung"], k: 0.0015, reihe: [[12, "15x1,0", 13], [15, "18x1,0", 16], [20, "22x1,2", 19.6], [25, "28x1,2", 25.6], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x1,5", 51], [65, "76,1x2,0", 72.1], [80, "88,9x2,0", 84.9], [100, "108x2,0", 104]] },
+    cstahl: { name: "C-Stahl-Pressrohr", gewerke: ["heizung"], k: 0.01, reihe: [[10, "12x1,2", 9.6], [12, "15x1,2", 12.6], [15, "18x1,2", 15.6], [20, "22x1,5", 19], [25, "28x1,5", 25], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x1,5", 51], [65, "76,1x2,0", 72.1], [80, "88,9x2,0", 84.9], [100, "108x2,0", 104]] },
+    ppr: { name: "PP-R-Rohr", gewerke: ["trinkwasser"], k: 0.007, reihe: [[12, "16x2,2", 11.6], [15, "20x2,8", 14.4], [20, "25x3,5", 18], [25, "32x4,4", 23.2], [32, "40x5,5", 29], [40, "50x6,9", 36.2], [50, "63x8,6", 45.8]] },
+    stahl: { name: "Stahlrohr (Gewinderohr)", gewerke: ["heizung"], k: 0.045, reihe: [[10, "17,2x2,35", 12.5], [15, "21,3x2,65", 16], [20, "26,9x2,65", 21.6], [25, "33,7x3,25", 27.2], [32, "42,4x3,25", 35.9], [40, "48,3x3,25", 41.8], [50, "60,3x3,65", 53], [65, "76,1x3,65", 68.8], [80, "88,9x4,05", 80.8], [100, "114,3x4,5", 105.3]] },
+    ht: { name: "HT-Rohr", gewerke: ["abwasser"], reihe: [[40, "40x1,8", 36.4], [50, "50x1,8", 46.4], [70, "75x1,9", 71.2], [90, "90x2,2", 85.6], [100, "110x2,7", 104.6], [125, "125x3,1", 118.8], [150, "160x3,9", 152.2]] },
+    kg: { name: "KG-Rohr", gewerke: ["abwasser"], reihe: [[100, "110x3,2", 103.6], [125, "125x3,2", 118.6], [150, "160x4,0", 152], [200, "200x4,9", 190.2]] },
+    pe: { name: "PE-Abflussrohr", gewerke: ["abwasser"], reihe: [[40, "40x3,0", 34], [50, "50x3,0", 44], [56, "56x3,0", 50], [70, "75x3,0", 69], [90, "90x3,5", 83], [100, "110x4,2", 101.6], [125, "125x4,8", 115.4], [150, "160x6,2", 147.6], [200, "200x7,7", 184.6]] },
+    sml: { name: "SML-Gussrohr", gewerke: ["abwasser"], dn_dazu: [80], reihe: [[40, "48x3,0", 42], [50, "58x3,5", 51], [70, "78x3,5", 71], [80, "83x3,5", 76], [100, "110x3,5", 103], [125, "135x4,0", 127], [150, "160x4,0", 152], [200, "210x5,0", 200]] },
+    silent: { name: "Schallschutzrohr", gewerke: ["abwasser"], reihe: [[56, "56x3,2", 49.6], [70, "75x3,6", 67.8], [90, "90x5,5", 79], [100, "110x6,0", 98], [125, "135x6,0", 123], [150, "160x7,0", 146]], dn_dazu: [56] },
     fbh14: { name: "Heizrohr 14x2", k: 0.007, da: 14, di: 10, lambda: 0.35 },
     fbh16: { name: "Heizrohr 16x2", k: 0.007, da: 16, di: 12, lambda: 0.35 },
     fbh17: { name: "Heizrohr 17x2", k: 0.007, da: 17, di: 13, lambda: 0.35 },
@@ -155,7 +171,7 @@ export const HERKUNFT = [
   { block: "gegenstaende", titel: "Gegenstände: Abfluss und Litermenge", quellen: ["sbz_abwasser", "jade", "ksb"] },
   { block: "heizung", titel: "Heizung: Geschwindigkeiten; Druckgefälle 100 Pa/m und Zuschlag sind Faustwerte", quellen: ["geberit_heizung", "annahme"] },
   { block: "fbh", titel: "Fußbodenheizung: Grenzen und Aufbau; Wärmeabgabe wird aus der Wärmeleitung im Estrich gerechnet", quellen: ["tece", "uponor", "annahme"] },
-  { block: "rohre", titel: "Rohrmaße und Rauheiten", quellen: ["handel", "kemper"] },
+  { block: "rohre", titel: "Rohrmaße und Rauheiten", quellen: ["handel", "kemper", "aquatherm", "gewinderohr", "ostendorf_ht", "ostendorf_kg", "wavin_pe", "dueker", "geberit_db20"] },
 ];
 
 const istObjekt = (x) => x && typeof x === "object" && !Array.isArray(x);

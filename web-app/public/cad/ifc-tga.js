@@ -5,7 +5,8 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { MEDIEN, abstand, dnBei, geschosseSortiert, inWand, istSchlitz, punktZ, strangVerlauf } from "./modell.js";
-import { bauAus, radius } from "./hoehen.js";
+import { bauAus } from "./hoehen.js";
+import { rohrAussen, rohrName } from "./rohre.js";
 import { gebaeudeIfc } from "./einlesen/ifc.js";
 import { HOEHEN } from "./schnitt.js";
 import { ARTEN, STATUS } from "./durchbrueche.js";
@@ -27,12 +28,12 @@ export function projektIfc(p, opt = {}) {
       return darst(BODY, "Body", "SweptSolid", [e(`IFCEXTRUDEDAREASOLID(${e(`IFCCIRCLEPROFILEDEF(.AREA.,$,$,${f(r)})`)},${e(`IFCAXIS2PLACEMENT3D(${P(...a)},${D(...u)},${D(...v.map((x) => x / n))})`)},${Z},${f(l)})`)]);
     };
     const bauteil = (klasse, n, name, art, koerper, typ) => e(`${klasse}(${id(n)},$,${ifcText(name)},$,${ifcText(art)},${oT},${form([koerper])},$,.${typ}.)`);
-    const werte = (x, dn, r, mehrWerte) => ({ Medium: MEDIEN[x.medium].name, Nennweite: `DN ${dn}`, Aussendurchmesser: Math.round(r * 2000) / 1000, Material: x.material || null, ...mehrWerte });
+    const werte = (x, dn, r, mehrWerte) => ({ Medium: MEDIEN[x.medium].name, Nennweite: `DN ${dn}`, Aussendurchmesser: Math.round(r * 2000) / 1000, Material: x.material || rohrName(p, x), ...mehrWerte });
 
     for (const x of von(g, "leitung")) {
       const pts = x.punkte.map((q) => [q[0], q[1], punktZ(x, q)]).filter((q, i, a) => !i || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1], q[2] - a[i - 1][2]) > 0.002); let s = 0;
       for (let i = 1; i < pts.length; i++) {
-        const l = Math.hypot(abstand(pts[i - 1], pts[i]), pts[i][2] - pts[i - 1][2]), ab = !x.dnFest && (x.abschnitte || []).find((y) => s + l / 2 >= y.von && s + l / 2 <= y.bis), dn = dnBei(x, s + l / 2), r = radius(x.medium, dn), n = `${x.id}/${i}`;
+        const l = Math.hypot(abstand(pts[i - 1], pts[i]), pts[i][2] - pts[i - 1][2]), ab = !x.dnFest && (x.abschnitte || []).find((y) => s + l / 2 >= y.von && s + l / 2 <= y.bis), dn = dnBei(x, s + l / 2), r = rohrAussen(p, x, s + l / 2) / 2, n = `${x.id}/${i}`;
         const t = rein(x.medium, bauteil("IFCPIPESEGMENT", n, `${MEDIEN[x.medium].kurz} DN ${dn}`, MEDIEN[x.medium].name, rohr(pts[i - 1], pts[i], r), "RIGIDSEGMENT")); zahl.rohre++;
         eigenschaften(n, "TGA_Leitung", werte(x, dn, r, { Rohr: (ab && ab.rohr) || null, Laenge: Math.round(l * 1000) / 1000, Gefaelle_Prozent: x.gefaelle || null }), t);
         if (i < pts.length - 1) { // Bogen: kurzes gebogenes Stück über den Stoß
@@ -43,7 +44,7 @@ export function projektIfc(p, opt = {}) {
       }
     }
     for (const x of von(g, "strang")) {
-      const l = strangVerlauf(p, x.strang), i = l.findIndex((y) => y.id === x.id), darueber = l[i + 1], dn = x.dnFest ? x.dn : x.dnBerechnet || x.dn, r = radius(x.medium, dn), hoch = darueber ? geschosse.find((y) => y.id === darueber.geschoss).z - g.z : p.elemente.length && ["ab_lueftung", "ende_lueftung", "durch_lueftung"].includes(x.pfeil) ? g.hoehe : 0.3;
+      const l = strangVerlauf(p, x.strang), i = l.findIndex((y) => y.id === x.id), darueber = l[i + 1], dn = x.dnFest ? x.dn : x.dnBerechnet || x.dn, r = rohrAussen(p, x) / 2, hoch = darueber ? geschosse.find((y) => y.id === darueber.geschoss).z - g.z : p.elemente.length && ["ab_lueftung", "ende_lueftung", "durch_lueftung"].includes(x.pfeil) ? g.hoehe : 0.3;
       const t = rein(x.medium, bauteil("IFCPIPESEGMENT", x.id, `Strang ${x.strang} DN ${dn}`, "Steigstrang", rohr([x.p[0], x.p[1], 0], [x.p[0], x.p[1], hoch], r), "RIGIDSEGMENT")); zahl.rohre++;
       eigenschaften(x.id, "TGA_Leitung", werte(x, dn, r, { Strang: x.strang, Laenge: Math.round(hoch * 1000) / 1000 }), t);
     }

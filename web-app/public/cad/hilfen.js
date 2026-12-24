@@ -5,6 +5,7 @@
 import { MEDIEN, abstand, geschosseSortiert, lot, neueId, neuesElement, punktZ, raumBei, rund, flaeche } from "./modell.js";
 import { bereinigen, versetzt } from "./bearbeiten.js";
 import { KATALOG } from "./katalog.js";
+import { rohrartVon } from "./rohre.js";
 
 // --- Pakete: Reihenfolge von links nach rechts in Zeichenrichtung
 export const PAKETE = { heizung: { name: "Vorlauf + Rücklauf", medien: ["hvl", "hrl"] }, wasser: { name: "Kalt + Warm", medien: ["twk", "tww"] }, wasser3: { name: "Kalt + Warm + Zirkulation", medien: ["twk", "tww", "twz"] }, alle: { name: "Kalt + Warm + Vorlauf + Rücklauf", medien: ["twk", "tww", "hvl", "hrl"] } };
@@ -13,7 +14,7 @@ export const paketWege = (punkte, anzahl, abst) => Array.from({ length: anzahl }
 export function paketZeichnen(p, f) {
   const medien = (PAKETE[f.paket] || {}).medien; if (!medien) throw new Error("Dieses Leitungspaket gibt es nicht.");
   const punkte = bereinigen(f.punkte); if (punkte.length < 2) return [];
-  return paketWege(punkte, medien.length, f.abstand).map((w, i) => { const m = medien[i], e = neuesElement("leitung", { geschoss: f.geschoss, medium: m, layer: m, punkte: w, z: (f.z || {})[m] ?? 0, dn: (f.dn || {})[m] || MEDIEN[m].dn }); p.elemente.push(e); return e.id; });
+  return paketWege(punkte, medien.length, f.abstand).map((w, i) => { const m = medien[i], e = neuesElement("leitung", { geschoss: f.geschoss, medium: m, layer: m, punkte: w, z: (f.z || {})[m] ?? 0, dn: (f.dn || {})[m] || MEDIEN[m].dn, ...((f.rohrart || {})[m] ? { rohrart: f.rohrart[m] } : {}) }); p.elemente.push(e); return e.id; });
 }
 
 // --- Stelle auf der Leitung: { i (Strecke), t, punkt mit Höhe, s }
@@ -55,10 +56,10 @@ export function umgehen(p, id, q1, q2, dz) {
 }
 
 // --- Gleiche auswählen: alles, was in den gewählten Merkmalen übereinstimmt. ids = Vorbilder → Ids
-export const MERKMALE = { leitung: { medium: "gleiches Medium", dn: "gleiche Nennweite", material: "gleiches Material" }, strang: { medium: "gleiches Medium", dn: "gleiche Nennweite", strang: "gleicher Strang" }, gegenstand: { art: "gleiche Art" }, wand: { art: "innen oder außen", dicke: "gleiche Dicke" }, oeffnung: { art: "Fenster oder Tür", breite: "gleiche Breite" }, text: { vorlage: "gleiche Vorlage", hoehe: "gleiche Schrifthöhe" }, durchbruch: { art: "gleiche Art", form: "rund oder eckig", status: "gleicher Stand" }, raum: { nutzung: "gleiche Nutzung" } };
+export const MERKMALE = { leitung: { medium: "gleiches Medium", dn: "gleiche Nennweite", rohrart: "gleiche Rohrart" }, strang: { medium: "gleiches Medium", dn: "gleiche Nennweite", rohrart: "gleiche Rohrart", strang: "gleicher Strang" }, gegenstand: { art: "gleiche Art" }, wand: { art: "innen oder außen", dicke: "gleiche Dicke" }, oeffnung: { art: "Fenster oder Tür", breite: "gleiche Breite" }, text: { vorlage: "gleiche Vorlage", hoehe: "gleiche Schrifthöhe" }, durchbruch: { art: "gleiche Art", form: "rund oder eckig", status: "gleicher Stand" }, raum: { nutzung: "gleiche Nutzung" } };
 export function gleiche(p, ids, { merkmale = [], geschoss: gid = null } = {}) {
   const set = new Set(ids), vor = p.elemente.filter((e) => set.has(e.id)), an = new Set(p.layer.filter((l) => l.sichtbar !== false).map((l) => l.id));
-  const wert = (e, m) => String((m === "dn" && !e.dnFest && e.dnBerechnet) || (e[m] ?? "")), k = (e) => [e.typ, ...Object.keys(MERKMALE[e.typ] || {}).filter((m) => merkmale.includes(m)).map((m) => wert(e, m))].join("|"), will = new Set(vor.map(k));
+  const wert = (e, m) => String((m === "rohrart" && rohrartVon(p, e)) || (m === "dn" && !e.dnFest && e.dnBerechnet) || (e[m] ?? "")), k = (e) => [e.typ, ...Object.keys(MERKMALE[e.typ] || {}).filter((m) => merkmale.includes(m)).map((m) => wert(e, m))].join("|"), will = new Set(vor.map(k));
   return p.elemente.filter((e) => will.has(k(e)) && an.has(e.layer) && (!gid || e.geschoss === gid)).map((e) => e.id);
 }
 

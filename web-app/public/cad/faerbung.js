@@ -46,7 +46,9 @@ export function faerbung(p, nach) {
     farben[e.id] = l.length ? l.reduce((a, b) => (b.s1 - b.s0 > a.s1 - a.s0 ? b : a)).farbe : GRAU;
   }
   const teile = {}, nachId = new Map(L.map((e) => [e.id, e]));
-  for (const g of p.geschosse) for (const t of szene(p, g.id, { alleLayer: true })) {
+  // Eingefärbt wird immer der Einstrich: im Mehrstrich hätte ein Rohr mehrere Kanten und keine klare Farbe je Abschnitt
+  const { rohrdarstellung: _, ...einst } = p.einstellungen || {}, einfach = { ...p, einstellungen: einst, elemente: p.elemente.map((e) => (e.stil && nachId.has(e.id) ? { ...e, stil: undefined } : e)) };
+  for (const g of p.geschosse) for (const t of szene(einfach, g.id, { alleLayer: true })) {
     const e = nachId.get(t.e); if (!e) continue; const aus = teile[e.id] || (teile[e.id] = []);
     if (!t.p || e.typ === "strang" || t.zu || stueck[e.id].length < 2) { aus.push({ ...t, farbe: farben[e.id], linie: "voll" }); continue; }
     for (const x of stueck[e.id]) { const q = ausschnitt(e, x.s0, x.s1); if (q.length > 1) aus.push({ ...t, p: q, farbe: x.farbe, linie: "voll" }); }

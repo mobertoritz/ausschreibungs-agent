@@ -8,6 +8,7 @@ import { KATALOG } from "./katalog.js";
 import { breite } from "./schrift.js";
 import { stilVon } from "./stile.js";
 import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, inWand, insWelt, istSchlitz, leitungLaenge, lot, mitte, punktZ, strangVerlauf } from "./modell.js";
+import { abzweige, rohrMass, rohrName, rohrReihe, rohrTeile, rohrartVon } from "./rohre.js";
 
 const RAD = Math.PI / 180;
 // Maße und Höhe eines Durchbruchs
@@ -73,8 +74,8 @@ export function oeffnungLage(o, w) {
 
 // --- Beschriftung mit Platzhaltern -------------------------------------------
 export const VORLAGEN = {
-  leitung: ["DN {dn}", "{kurz} DN {dn}", "{kurz} DN {dn}  {gefaelle}", "{medium}", "{kurz} DN {dn}  L = {laenge} m", "{rechnung}"],
-  strang: ["{strang}  DN {dn}", "{strang}", "{strang}  {medium}  DN {dn}", "{strang}  {pfeil}"],
+  leitung: ["DN {dn}", "{kurz} DN {dn}", "{kurz} DN {dn}  {gefaelle}", "{medium}", "{kurz} DN {dn}  L = {laenge} m", "{kurz} DN {dn}  {material}", "{kurz} {rohr}", "{rechnung}"],
+  strang: ["{strang}  DN {dn}", "{strang}  DN {dn}  {material}", "{strang}", "{strang}  {medium}  DN {dn}", "{strang}  {pfeil}"],
   gegenstand: ["{name}", "{name}  {leistung}", "{name}  DU {du}"],
   raum: ["{name}\n{flaeche} m²", "{nr} {name}\n{flaeche} m²", "{name}\n{temperatur}  {heizlast}"],
   wand: ["d = {dicke} cm"],
@@ -96,6 +97,7 @@ export function textInhalt(p, e, nachId) {
     flaeche: b.umriss ? zahlDe(flaeche(b.umriss)) : "", temperatur: b.temperatur != null ? b.temperatur + " °C" : "", heizlast: b.heizlast ? Math.round(b.heizlast) + " W" : "", dicke: b.dicke ? zahlDe(b.dicke * 100, 1).replace(/,0$/, "") : "",
     ...(b.typ === "durchbruch" ? { masse: dbMasse(b), lage: dbLage(b) } : {}),
   };
+  if (b.typ === "leitung" || b.typ === "strang") { f.material = b.material || rohrName(p, b); f.rohr = rohrMass(rohrartVon(p, b), dn, (absch && absch.rohr) || (!b.dnFest && b.berechnet && b.berechnet.rohr) || "").bez.replace("x", " × ") || "DN " + dn; }
   return e.vorlage.replace(/\{(\w+)\}/g, (_, x) => f[x] ?? "").split("\n").map((z) => z.trim()).filter(Boolean).join("\n");
 }
 // Station (Meter ab Anfang) des Punktes, der auf der Leitung am nächsten an q liegt
@@ -121,8 +123,6 @@ export const leseWinkel = (w) => { w = ((w % 360) + 360) % 360; return w > 90.5 
 
 const pfeilspitze = (p, r, l, b) => { const s = [-r[1], r[0]]; return [p, [p[0] - r[0] * l + s[0] * b, p[1] - r[1] * l + s[1] * b], [p[0] - r[0] * l - s[0] * b, p[1] - r[1] * l - s[1] * b]]; };
 
-// Im Grundriss sind senkrechte Stücke nur ein Punkt
-const imPlan = (l) => { const r = l.filter((q, i) => !i || q[2] == null || abstand(q, l[i - 1]) > 1e-4); return r.length > 1 ? r : l; };
 function teile(p, e, x) {
   const mm = p.massstab / 1000, st = x.stil, aus = [], T = (o) => aus.push({ e: e.id, l: e.layer, ...o });
   if (e.typ === "bereich") {
@@ -171,7 +171,7 @@ function teile(p, e, x) {
       else T({ p: s.p.map((q) => insWelt(e, [q[0] * f * fx, q[1] * f])), zu: s.zu, fuell: s.voll ? "layer" : k.papier && s.zu ? "papier" : null });
     }
     for (const a of anschluesse(e, p.massstab)) T({ p: bogen(a.p[0], a.p[1], 0.7 * mm, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true });
-  } else if (e.typ === "leitung") T({ p: imPlan(e.punkte), dn: e.dn });
+  } else if (e.typ === "leitung") rohrTeile(p, e, x, T);
   else if (e.typ === "strang") {
     const mm = (p.massstab / 1000) * st.symbol, [cx, cy] = e.p, r = 1.6 * mm, P = PFEILE[e.pfeil], q = Math.SQRT1_2, auf = (d) => [cx + q * d * mm, cy + q * d * mm];
     const zweig = (vz, art, weg) => { // vz: 1 = nach oben (rechts oben), -1 = nach unten (links unten); weg: Pfeil zeigt vom Kreis weg
@@ -222,9 +222,11 @@ function teile(p, e, x) {
 export function szene(p, gid, opt = {}) {
   const x = { druck: !!opt.druck, stil: stilVon(p), waende: p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid), nachId: new Map(p.elemente.map((e) => [e.id, e])),
     texteZu: new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug)), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) };
+  // Rohre mit Breite verdecken sich: höhere liegen oben, Abzweige unter ihrer Hauptleitung
+  x.zweig = abzweige(p, gid); const reihe = rohrReihe(p, gid, x.zweig), stelle = (e, i) => (e.typ === "leitung" ? reihe.get(e.id) : i);
   const an = new Set(p.layer.filter((l) => opt.alleLayer || (l.sichtbar && (!opt.druck || l.drucken))).map((l) => l.id));
-  return p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
-    .flatMap(([, , e]) => teile(p, e, x)).filter((t) => an.has(t.l) && !(opt.druck && t.nurSchirm));
+  return p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), stelle(e, i), e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .flatMap(([, i, e]) => { const t = teile(p, e, x); if (e.typ === "leitung") for (const y of t) y.o = i; return t; }).filter((t) => an.has(t.l) && !(opt.druck && t.nurSchirm));
 }
 export const einzelTeile = (p, e) => { const q = { ...p, elemente: p.elemente.some((y) => y.id === e.id) ? p.elemente : [...p.elemente, e] };
   return teile(q, e, { stil: stilVon(p), waende: q.elemente.filter((w) => w.typ === "wand"), nachId: new Map(q.elemente.map((y) => [y.id, y])), texteZu: new Set(), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) }); };
