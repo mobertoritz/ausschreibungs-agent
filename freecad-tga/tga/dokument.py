@@ -14,7 +14,7 @@ import json
 
 import FreeCAD as App
 
-from . import form, kern
+from . import form, koerper, kern
 
 M = 1000.0  # Projekt rechnet in Metern, FreeCAD in Millimetern
 GRUPPEN = {"bau": "Gebäude", "abwasser": "Entwässerung", "trinkwasser": "Trinkwasser", "heizung": "Heizung", "allgemein": "Beschriftung"}
@@ -409,12 +409,16 @@ class Sitzung:
             if e["typ"] == "oeffnung":
                 oeffn.setdefault(e["wand"], []).append(e)
         lot = kern.senkrechte(self.projekt)
+        rohre = [e for e in nach.values() if e["typ"] == "leitung"]
         geschosse = {g["id"]: g for g in self.projekt["geschosse"]}
         self.beschaeftigt += 1
         try:
             for i, e in nach.items():
                 o = self.nachId[i]
                 g = geschosse[e["geschoss"]]
+                if e["typ"] == "gegenstand" and kern.katalog().get(e["art"], {}).get("einbau"):  # Einbauteile liegen auf der Höhe ihrer Leitung
+                    z = koerper.rohrhoehe(e, rohre)
+                    e = e if z is None else {**e, "z": z}
                 stand = form.stand(e, g, neu.get(i, []), oeffn.get(i, []), nach.get(e.get("wand")), lot.get(i, []))
                 if o.FormStand != stand:
                     o.Shape = form.form(e, g, neu.get(i, []), oeffn.get(i, []), nach.get(e.get("wand")), lot.get(i, []))

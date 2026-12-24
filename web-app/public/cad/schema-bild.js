@@ -6,33 +6,26 @@
 //    { t:"k", x, y, r, voll?, b, layer, id? }                                          Kreis
 //    { t:"t", x, y, text, h, anker:"l"|"m"|"r", dreh?, fett?, warnung?, layer, id? }   Text, y = Grundlinie
 // =====================================================================
-import { finden, hatStrecke, durchlaufen, straenge, hatStrang, nameVon, regenStrang, fuehrt, hauptkette } from "./schema-modell.js";
+import { KATALOG } from "./katalog.js";
+import { zeichenFormen } from "./szene.js";
+import { EINBAU, finden, hatStrecke, durchlaufen, straenge, hatStrang, nameVon, regenStrang, fuehrt, hauptkette } from "./schema-modell.js";
 import { WERTE_STANDARD } from "./rechnen/werte.js";
 
 // Papiermaße in mm
 const M = { platz: 14, neben: 13, symbol: 13, ebene: 6, kopf: 15, dach: 20, grund: 19, links: 34, rand: 6, strangLuecke: 6, schraeg: 2.5 };
-export const KURZ = { wc: "WC", waschtisch: "WT", doppelwaschtisch: "DWT", handwaschbecken: "HWB", dusche: "DU", wanne: "BW", bidet: "BI", urinal: "UR", spuele: "SP", geschirrspueler: "GS", waschmaschine: "WM", ausguss: "AG", bodenablauf: "BA", dachablauf: "DA", hofablauf: "HA" };
+export const KURZ = Object.fromEntries(Object.values(KATALOG).filter((k) => k.kurz).map((k) => [k.art, k.kurz]));
 const zahl = (v, n = 1) => Number(v).toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n });
 
 // Seitenansicht der Gegenstände: Mitte unten = Abfluss, mm
 const B = (x, y, b, h) => [x, y, x + b, y, x + b, y + h, x, y + h];
-const SYMBOL = {
-  wc: [["z", [-1, 0, 1, 0, 2.6, 4, -2.4, 4]], ["z", B(-3.6, 4, 1.4, 4)]],
-  waschtisch: [["z", [-3.4, 5, 3.4, 5, 2.2, 2.6, -2.2, 2.6]], ["l", [0, 2.6, 0, 0]], ["l", [-1, 6.8, -1, 5]], ["l", [-1, 6.8, 0.6, 6.8]]],
-  doppelwaschtisch: [["z", [-5, 5, -0.4, 5, -1.2, 2.6, -4.2, 2.6]], ["z", [0.4, 5, 5, 5, 4.2, 2.6, 1.2, 2.6]], ["l", [-2.7, 2.6, -2.7, 1.2, 2.7, 1.2, 2.7, 2.6]], ["l", [0, 1.2, 0, 0]]],
-  handwaschbecken: [["z", [-2.4, 5, 2.4, 5, 1.6, 3, -1.6, 3]], ["l", [0, 3, 0, 0]]],
-  dusche: [["z", B(-4.4, 0, 8.8, 1.2)], ["l", [-3.6, 1.2, -3.6, 8, -1.4, 8]], ["l", [-2.2, 8, -0.6, 8]]],
-  wanne: [["z", [-5, 3.8, 5, 3.8, 4, 0, -4, 0]], ["l", [-4, 5.6, -4, 3.8]], ["l", [-4, 5.6, -2.6, 5.6]]],
-  bidet: [["z", [-1, 0, 1, 0, 2.6, 3.6, -2.6, 3.6]]],
-  urinal: [["z", [-1.6, 6.6, 1.6, 6.6, 1.6, 2.8, 0, 1.6, -1.6, 2.8]], ["l", [0, 1.6, 0, 0]]],
-  spuele: [["l", [-5, 5.4, 5, 5.4]], ["z", B(-2.4, 2.8, 4.8, 2.6)], ["l", [0, 2.8, 0, 0]]],
-  geschirrspueler: [["z", B(-3, 0, 6, 6.4)], ["l", [-3, 5, 3, 5]]],
-  waschmaschine: [["z", B(-3, 0, 6, 6.8)], ["k", 0, 3, 1.9]],
-  ausguss: [["z", B(-2.8, 2.6, 5.6, 3.2)], ["l", [0, 2.6, 0, 0]]],
-  dachablauf: [["z", [-2.6, 1.8, 2.6, 1.8, 0.8, 0, -0.8, 0]], ["l", [-4.4, 1.8, 4.4, 1.8]]],
-  hofablauf: [["z", B(-2.2, 0, 4.4, 3)], ["l", [-4, 3, 4, 3]], ["l", [-1, 3, -1, 1.8]], ["l", [1, 3, 1, 1.8]]],
-  bodenablauf: [["z", B(-1.8, 0, 3.6, 1.4)], ["l", [-1.8, 1.4, 1.8, 0]], ["l", [-1.8, 0, 1.8, 1.4]]],
-};
+const SYMBOL = Object.fromEntries(Object.values(KATALOG).filter((k) => k.seite).map((k) => [k.art, k.seite]));
+// Einbauteile in mm, Mitte auf der Leitung: [{ p:[[x,y]…], zu, voll } | { t, x, y, h }]
+const EINBAUBILD = Object.fromEntries(Object.keys(EINBAU).map((a) => [a, zeichenFormen(KATALOG[a].einbauZeichen || KATALOG[a].zeichen)]));
+const halbeBreite = (art) => Math.max(...EINBAUBILD[art].flatMap((f) => (f.p ? f.p.map((q) => Math.abs(q[0])) : [0])));
+export function einbauSvg(art) {
+  const d = EINBAUBILD[art].map((f) => (f.t ? `<text x="${f.x}" y="${-f.y + f.h * 0.36}" font-size="${f.h * 1.15}" text-anchor="middle" fill="currentColor" stroke="none">${f.t}</text>` : `<path d="M${f.p.map((q) => `${q[0]} ${-q[1]}`).join("L")}${f.zu ? "Z" : ""}"${f.voll ? ' fill="currentColor"' : ""}/>`)).join("");
+  return `<svg viewBox="-4 -4 8 7" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".35" stroke-linejoin="round">${d}</g></svg>`;
+}
 export function symbolSvg(art) {
   const f = SYMBOL[art] || SYMBOL.bodenablauf;
   const d = f.map((q) => (q[0] === "k" ? `<circle cx="${q[1]}" cy="${-q[2]}" r="${q[3]}"/>` : `<path d="M${q[1].map((v, i) => (i % 2 ? -v : v)).join(" ")}${q[0] === "z" ? "Z" : ""}"/>`)).join("");
@@ -68,12 +61,15 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
   const leitung = (p, key) => linie(p, art.get(key) || "sw", { id: key, warnung: warnt(key) });
   const dn = (x, y, key, mehr = {}) => { const d = dnText(key); if (d) text(x, y, d, 2, { id: key, warnung: warnt(key), ...mehr }); };
   function einbau(st, x, y, key, senkrecht) {
-    (st.einbau || []).forEach((e, i) => {
-      const d = i * 5; const X = senkrecht ? x : x + d, Y = senkrecht ? y + d : y, l = { layer: "sanitaer", id: key, b: 0.25 };
-      if (e === "revision") linie(B(X - 1.4, Y - 0.9, 2.8, 1.8), l.layer, { ...l, zu: true, voll: true });
-      if (e === "rueckstau") { linie(B(X - 2, Y - 1.3, 4, 2.6), l.layer, { ...l, zu: true, voll: "weiss" }); linie([X - 0.8, Y - 1.3, X + 0.8, Y + 1.3], l.layer, l); }
-      if (e === "hebeanlage") { aus.push({ t: "k", x: X, y: Y, r: 2.2, voll: "weiss", ...l }); linie([X - 1.2, Y - 1, X + 1.2, Y - 1, X, Y + 1.4], l.layer, { ...l, zu: true, voll: true }); }
-      if (e === "schacht") { aus.push({ t: "k", x: X, y: Y, r: 2.4, voll: "weiss", ...l }); aus.push({ t: "k", x: X, y: Y, r: 1.7, ...l }); }
+    const l = { layer: "sanitaer", id: key, b: 0.25 }; let d = 0;
+    (st.einbau || []).filter((e) => EINBAUBILD[e]).forEach((e, i) => {
+      const w = halbeBreite(e); if (i) d += w + 0.8;
+      const X = senkrecht ? x : x + d, Y = senkrecht ? y + d : y, ort = (q) => (senkrecht ? [X - q[1], Y + q[0]] : [X + q[0], Y + q[1]]);
+      for (const f of EINBAUBILD[e]) {
+        if (f.t) aus.push({ t: "t", x: X + (senkrecht ? 0 : f.x), y: Y + (senkrecht ? f.x : f.y) - f.h * 0.36, text: f.t, h: f.h, anker: "m", fett: true, ...l });
+        else linie(f.p.flatMap(ort), l.layer, { ...l, zu: f.zu, voll: f.voll || (f.zu ? "weiss" : undefined) });
+      }
+      d += w;
     });
   }
   function symbol(t, x, y) {
@@ -95,7 +91,7 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
       const t = teile[i], erstes = i === 0;
       if (t.typ === "gegenstand") {
         // Dachabläufe im obersten Geschoss sitzen auf der Dachlinie
-        const X = x + dir * M.platz / 2, yS = t.art === "dachablauf" && nr.get(t.geschoss) === G.length - 1 ? yDach - 1.8 : ctx.grund ? yG(t.geschoss) + symbolY : ctx.yS;
+        const X = x + dir * M.platz / 2, yS = KATALOG[t.art].dachlinie && nr.get(t.geschoss) === G.length - 1 ? yDach - 1.8 : ctx.grund ? yG(t.geschoss) + symbolY : ctx.yS;
         symbol(t, X, yS);
         einlauf(X, yS, y, dir, t.id + ":a");
         const mitte = ctx.grund ? yS - 6.5 : yS - (t.leitung.einbau || []).length * 1.8 - 6.5;
@@ -199,12 +195,12 @@ const kopfFrei = s.lueftung === "dach"; let beschriftet = false;
   let ende = 0;
   const abschluss = (x, art, kanal, key) => {
     if (art === "regen") {
-      aus.push({ t: "k", x: x + 3.5, y: yGrund, r: 3.5, b: 0.35, layer: "rw", id: key }); text(x + 3.5, yGrund - 1.1, "R", 3, { id: key, fett: true });
-      text(x + 3.5, yGrund - 7.2, "Regenwasser", 2, { id: key });
+      aus.push({ t: "k", x: x + 3.5, y: yGrund, r: 3.5, b: 0.35, layer: "rw", id: key }); const z = KATALOG[kanal] || KATALOG.kanal_rw; text(x + 3.5, yGrund - 1.1, z.kurz, 3, { id: key, fett: true });
+      text(x + 3.5, yGrund - 7.2, z.art === "kanal_rw" ? "Regenwasser" : z.name.split(" ")[0], 2, { id: key });
     } else if (art === "kanal") {
       const id = kanal ? kanal.id : key;
-      aus.push({ t: "k", x: x + 3.5, y: yGrund, r: 3.5, b: 0.35, layer: "sw", id }); text(x + 3.5, yGrund - 1.1, "K", 3, { id, fett: true });
-      text(x + 3.5, yGrund - 7.2, "Kanal" + (kanal && kanal.dn ? " DN " + kanal.dn : ""), 2, { id });
+      aus.push({ t: "k", x: x + 3.5, y: yGrund, r: 3.5, b: 0.35, layer: "sw", id }); const z = KATALOG[kanal && kanal.art] || KATALOG.kanal; text(x + 3.5, yGrund - 1.1, z.kurz, z.kurz.length > 2 ? 2 : z.kurz.length > 1 ? 2.5 : 3, { id, fett: true });
+      text(x + 3.5, yGrund - 7.2, (z.art === "kanal" ? "Kanal" : z.name.split(" ").pop()) + (kanal && kanal.dn ? " DN " + kanal.dn : ""), 2, { id });
     } else {
       linie([x, yGrund - 1.5, x + 3, yGrund + 1.5], "sw", { fehler: true, id: "kanal?" }); linie([x, yGrund + 1.5, x + 3, yGrund - 1.5], "sw", { fehler: true, id: "kanal?" });
       text(x + 1.5, yGrund - 7.2, opt.offenText || "Kanal fehlt", 2, { fehler: true, id: "kanal?" });
@@ -215,7 +211,7 @@ const kopfFrei = s.lueftung === "dach"; let beschriftet = false;
   if (haupt.length || schema.kanal) abschluss(0, schema.kanal ? "kanal" : "offen", schema.kanal);
   ende = haupt.length || schema.kanal ? 12 : 0;
   // Nicht verbundene Teile stehen links daneben, jedes mit eigenem Ende
-  for (const t of lose) { const x = haupt.length || xL ? xL - 16 : 0; xL = kette(t.typ === "zweig" ? t.teile : [t], x, x - 6, -1, yGrund, { grund: true, ort: {} }); abschluss(x, t.ende, null, t.id); }
+  for (const t of lose) { const x = haupt.length || xL ? xL - 16 : 0; xL = kette(t.typ === "zweig" ? t.teile : [t], x, x - 6, -1, yGrund, { grund: true, ort: {} }); abschluss(x, t.ende, t.ende === "regen" ? t.ziel : t.ziel ? { id: t.id, art: t.ziel } : null, t.id); }
 
   // --- spiegeln, wenn der Kanal links liegt ---
   let minX = Math.min(xL, -60), maxX = ende;

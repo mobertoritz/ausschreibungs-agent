@@ -1,6 +1,6 @@
 // =====================================================================
 //  TGA-CAD – Katalog der Gegenstände (Sanitär, Trinkwasser, Heizung)
-//  Neuer Gegenstand = ein Eintrag hier, mehr ist nicht nötig.
+//  Neuer Gegenstand = ein Eintrag hier, mehr ist nicht nötig. Entwässerung (und alles fürs Schema): katalog-abwasser.js
 //
 //  Koordinaten je Gegenstand: Ursprung = Mitte der Wandseite, y zeigt in den Raum, Meter.
 //  papier: true → Maße in mm auf dem Plan (Armaturen, die im Maßstab zu klein wären), Ursprung = Mitte.
@@ -11,6 +11,7 @@
 //    du = Anschlusswert l/s (DIN EN 12056-2, System I) · vr_k / vr_w = Berechnungsdurchfluss kalt/warm l/s (DIN 1988-300) · leistung = W
 //    Stand 12/2026 aus frei zugänglichen Quellen, noch nicht mit der Norm abgeglichen.
 // =====================================================================
+import { NEU, DAZU } from "./katalog-abwasser.js";
 const sw = (x, y, z, dn, r = 270) => ({ id: "sw", medium: "sw", dn, p: [x, y, z], richtung: r });
 const k = (x, y, z, dn = 15) => ({ id: "twk", medium: "twk", dn, p: [x, y, z], richtung: 270 });
 const w = (x, y, z, dn = 15) => ({ id: "tww", medium: "tww", dn, p: [x, y, z], richtung: 270 });
@@ -19,7 +20,7 @@ const san = (name, gruppe, breite, tiefe, mehr) => ({ name, gruppe, breite, tief
 const inLeitung = (name, gruppe, layer, zeichen, mehr = {}) => ({ name, gruppe, papier: true, breite: 5, tiefe: 3, layer, zeichen, inLeitung: true, anschluesse: [], ...mehr });
 const ventil = [["p", [-2.5, 1.5, 2.5, -1.5, 2.5, 1.5, -2.5, -1.5], true]];
 
-export const KATALOG = {
+const EINTRAEGE = {
   // --- Sanitär ---
   wc: san("WC", "sanitaer", 0.36, 0.54, { zeichen: [["r", -0.18, 0, 0.36, 0.15, 0.02], ["e", 0, 0.345, 0.175, 0.195], ["e", 0, 0.34, 0.115, 0.14]], werte: { du: 2.0, vr_k: 0.13 }, anschluesse: [sw(0, 0, 0.18, 90), k(-0.12, 0, 1.0)] }),
   waschtisch: san("Waschtisch", "sanitaer", 0.6, 0.48, { zeichen: [["r", -0.3, 0, 0.6, 0.48, 0.06], ["e", 0, 0.26, 0.22, 0.15], ["k", 0, 0.07, 0.02]], werte: { du: 0.5, vr_k: 0.07, vr_w: 0.07 }, anschluesse: [sw(0, 0, 0.53, 40), k(0.075, 0, 0.55), w(-0.075, 0, 0.55)] }),
@@ -65,5 +66,8 @@ export const KATALOG = {
   hz_pumpe: inLeitung("Umwälzpumpe", "heizung", "hz_geraete", [["k", 0, 0, 2], ["p", [-1, 1.7, -1, -1.7, 2, 0], true]]),
   hz_mag: san("Ausdehnungsgefäß", "heizung", 0.4, 0.4, { layer: "hz_geraete", zeichen: [["k", 0, 0.2, 0.2], ["l", -0.2, 0.2, 0.2, 0.2]], anschluesse: [hz("hrl", 0, 0, 0.8)] }),
 };
-export const KATALOG_GRUPPEN = { sanitaer: "Sanitär", entwaesserung: "Entwässerung", trinkwasser: "Trinkwasser", heizung: "Heizung" };
+export const KATALOG_GRUPPEN = { sanitaer: "Sanitär", entwaesserung: "Entwässerung", regen: "Regenwasser", trinkwasser: "Trinkwasser", heizung: "Heizung" };
+const NACH_GRUPPE = Object.keys(KATALOG_GRUPPEN);
+for (const [art, x] of Object.entries(DAZU)) Object.assign(EINTRAEGE[art], x);
+export const KATALOG = Object.fromEntries(Object.entries({ ...EINTRAEGE, ...NEU }).sort((a, b) => NACH_GRUPPE.indexOf(a[1].gruppe) - NACH_GRUPPE.indexOf(b[1].gruppe)));
 for (const [art, x] of Object.entries(KATALOG)) { x.art = art; x.werte = x.werte || {}; }

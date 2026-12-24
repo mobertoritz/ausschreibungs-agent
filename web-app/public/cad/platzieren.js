@@ -123,7 +123,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
   };
   geh(0, [], 0);
   const neu = best.l.map((e) => neuesElement("gegenstand", { geschoss: raum.geschoss, art: e.art, p: e.p, drehung: e.drehung, auto: { platziert: opt.lauf || true } }));
-  const fehlt = will.filter((a) => !neu.some((e) => a.includes(e.art))).map((a) => KATALOG[a[0]].name.replace(/ \d.*$/, ""));
+  const fehlt = will.filter((a) => !neu.some((e) => a.includes(e.art))).map((a) => KATALOG[a[0]].name.replace(/ \d+ ×.*$/, ""));
   return { neu, fehlt };
 }
 

@@ -139,7 +139,7 @@ function teile(p, e, x) {
     const k = KATALOG[e.art] || {}, f = k.papier ? mm : 1, fx = masstabX(e, k);
     for (const s of gegenstandFormen(e)) {
       if (s.t) { const q = insWelt(e, [s.x * f * fx, s.y * f]); T({ t: s.t, x: q[0], y: q[1], h: s.h * f, w: leseWinkel(e.drehung || 0), anker: "m" }); }
-      else T({ p: s.p.map((q) => insWelt(e, [q[0] * f * fx, q[1] * f])), zu: s.zu, fuell: s.voll ? "layer" : k.papier && s.zu ? "papier" : null });
+      else T({ p: s.p.map((q) => insWelt(e, [q[0] * f * fx, q[1] * f])), zu: s.zu, fuell: s.voll ? "layer" : (k.papier || k.inLeitung) && s.zu ? "papier" : null });
     }
     for (const a of anschluesse(e, p.massstab)) T({ p: bogen(a.p[0], a.p[1], 0.7 * mm, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true });
   } else if (e.typ === "leitung") T({ p: imPlan(e.punkte), dn: e.dn });
