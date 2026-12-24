@@ -78,6 +78,8 @@ export const STANDARD_LAYER = [
   L("hz_geraete", "HZ_Heizflaechen_Geraete", "#111827", 7, 0.25, "voll", "heizung"),
   L("text", "TXT_Beschriftung", "#111827", 7, 0.18, "voll", "allgemein"),
   L("mass", "MASS_Bemassung", "#374151", 8, 0.13, "voll", "allgemein"),
+  L("durchbruch", "DB_Durchbrueche", "#c2410c", 30, 0.35, "voll", "bau"),
+  L("schnitt", "SCHN_Schnittlinien", "#111827", 7, 0.5, "strichpunkt", "allgemein"),
   L("bereich", "HILF_Leitungsbereiche", "#d97706", 30, 0.18, "strich", "allgemein", { drucken: false }),
   L("hilfe", "HILF_Linien", "#6b7280", 9, 0.18, "strichpunkt", "allgemein"),
 ];
@@ -86,6 +88,7 @@ export const STANDARD_LAYER = [
 export const TYPEN = {
   wand: "Wand", oeffnung: "Fenster/Tür", raum: "Raum", gegenstand: "Gegenstand", leitung: "Leitung", strang: "Steigstrang",
   text: "Beschriftung", mass: "Maßkette", linie: "Linie", bereich: "Leitungsbereich",
+  durchbruch: "Durchbruch", schnitt: "Schnittlinie",
 };
 export const BEREICH_ARTEN = { trasse: "Leitungen hier führen", sperre: "Keine Leitungen", schacht: "Schacht" };
 
@@ -110,6 +113,7 @@ export function neuesElement(typ, felder = {}) {
     gegenstand: { drehung: 0, spiegel: false, werte: {} }, leitung: { z: 0 }, strang: { pfeil: "durch_ab" },
     text: { layer: "text", hoehe: 2.5, drehung: 0, vorlage: "" }, mass: { layer: "mass", winkel: 0, hoehe: 2.5 },
     linie: { layer: "hilfe", geschlossen: false }, bereich: { layer: "bereich", art: "trasse", medien: [] },
+    durchbruch: { layer: "durchbruch", art: "wand", form: "eckig", winkel: 0, status: "geplant", notiz: "", els: [], medien: [] }, schnitt: { layer: "schnitt", name: "A", seite: 1, tiefe: 3 },
   }[typ];
   if (!std) throw new Error("Unbekannter Elementtyp: " + typ);
   const e = { id: neueId(), typ, geschoss: "", ...klon(std), ...felder };
@@ -310,6 +314,7 @@ const PFLICHT = {
   leitung: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP) && !!MEDIEN[e.medium], strang: (e) => istP(e.p) && !!MEDIEN[e.medium] && !!PFEILE[e.pfeil],
   text: (e) => istP(e.p), mass: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP) && istP(e.lage),
   linie: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP), bereich: (e) => Array.isArray(e.umriss) && e.umriss.length > 2 && e.umriss.every(istP),
+  durchbruch: (e) => istP(e.p) && e.breite > 0 && e.hoehe > 0 && e.tiefe > 0 && ["wand", "decke", "boden"].includes(e.art) && (e.art !== "wand" || Number.isFinite(e.z)), schnitt: (e) => istP(e.a) && istP(e.b) && abstand(e.a, e.b) > 0.1 && e.tiefe > 0,
 };
 // Liefert { projekt, probleme:[Text] }. Wirft nur, wenn es gar kein CAD-Projekt ist.
 export function pruefen(roh) {

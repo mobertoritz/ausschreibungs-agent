@@ -42,7 +42,7 @@ export function versetzt(pk, d) {
 }
 
 // --- Verschieben, Drehen, Spiegeln: angeschlossene Leitungen kommen mit --------------------------
-const PUNKTFELDER = { wand: ["a", "b"], gegenstand: ["p"], strang: ["p"], text: ["p", "ziel"], mass: ["lage"], raum: ["textLage"] };
+const PUNKTFELDER = { wand: ["a", "b"], gegenstand: ["p"], strang: ["p"], durchbruch: ["p"], schnitt: ["a", "b"], text: ["p", "ziel"], mass: ["lage"], raum: ["textLage"] };
 const LISTENFELDER = { leitung: "punkte", linie: "punkte", mass: "punkte", raum: "umriss", bereich: "umriss" };
 function anwenden(e, fn, dreh, spiegel) {
   for (const f of PUNKTFELDER[e.typ] || []) if (e[f]) e[f] = P(fn(e[f]));
@@ -250,7 +250,7 @@ export function autoBeschriften(p, gid, opt = {}) {
     const probe = neuesElement("text", { geschoss: gid, bezug: e.id, vorlage, hoehe: h, p: [0, 0] });
     let best = null;
     const nimm = (s, n, c) => { if (!best || n < best.n) best = { ...s, b: c, n }; };
-    const kastenBei = (s) => { probe.p = s.p; probe.ziel = s.ziel; const len = Math.max(...textInhalt(p, probe).split("\n").map((t) => breite(t, (h * mm) / 0.72))) + 0.8 * mm; return [box(s.p[0], s.p[1], s.w, len, h * mm * 1.2), len]; };
+    const kastenBei = (s) => { probe.p = s.p; probe.ziel = s.ziel; const z = textInhalt(p, probe).split("\n"), len = Math.max(...z.map((t) => breite(t, (h * mm) / 0.72))) + 0.8 * mm; return [box(s.p[0], s.p[1], s.w, len, h * mm * (1.2 + (z.length - 1) * 1.45)), len]; };
     for (const s of stellen) { const [c, len] = kastenBei(s), n = stoert(c) + (s.malus || 0) + (s.l && len > s.l ? 1.5 : 0); nimm(s, n, c); if (n <= (s.malus || 0)) break; }
     for (let r = 7; best && r <= 31 && best.n > 0.8 + r * 0.05; r += 4) for (const q of punkte) for (let g = 0; g < 12; g++) {
       const w = (g * Math.PI) / 6 + 0.26, s = { p: [q[0] + Math.cos(w) * r * 1.5 * mm, q[1] + Math.sin(w) * r * mm], w: 0, ziel: q }, grund = 0.8 + r * 0.05;
@@ -266,7 +266,7 @@ export function autoBeschriften(p, gid, opt = {}) {
   };
   // Erst die mit wenig Ausweichplatz: Stränge, dann kurze Leitungen
   const laengste = (e) => (e.typ === "leitung" ? Math.max(...e.punkte.slice(1).map((q, i) => abstand(e.punkte[i], q))) : 0);
-  for (const e of p.elemente.filter((x) => x.typ === "strang" || x.typ === "leitung").sort((x, y) => laengste(x) - laengste(y))) {
+  for (const e of p.elemente.filter((x) => ["strang", "leitung", "durchbruch"].includes(x.typ)).sort((x, y) => laengste(x) - laengste(y))) {
     if (e.geschoss !== gid || !sicht.has(e.layer) || hat.has(e.id) || (nur && !nur.has(e.id))) continue;
     if (e.typ === "leitung") {
       const st = e.punkte.slice(1).map((b, i) => ({ a: e.punkte[i], b, l: abstand(e.punkte[i], b) })).sort((x, y) => y.l - x.l);
@@ -275,7 +275,8 @@ export function autoBeschriften(p, gid, opt = {}) {
         const w = leseWinkel((Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]) * 180) / Math.PI), n = [-Math.sin((w * Math.PI) / 180), Math.cos((w * Math.PI) / 180)], d = v * h * mm * 0.95;
         return { p: [s.a[0] + (s.b[0] - s.a[0]) * f + n[0] * d, s.a[1] + (s.b[1] - s.a[1]) * f + n[1] * d], w: rund(w, 1), l: s.l, malus: r * 0.6 + fi * 0.1 + vi * 0.05 }; })));
       rein(e, e.gefaelle && MEDIEN[e.medium].gewerk === "abwasser" && e.medium !== "lu" ? "{kurz} DN {dn}  {gefaelle}" : "{kurz} DN {dn}", stellen, st.slice(0, 2).flatMap((s) => [0.5, 0.25, 0.75].map((f) => [s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f])));
-    } else if (e.typ === "strang") rein(e, "{strang}  DN {dn}", [[11, -3.2], [-11, 3.2], [11, 0.5], [-12, -8], [12, 9.5]].map(([x, y], i) => ({ p: [e.p[0] + x * mm, e.p[1] + y * mm], w: 0, malus: i * 0.1 })), [e.p]);
+    } else if (e.typ === "durchbruch") { const q = e.art === "wand" ? e.p : [e.p[0] + e.breite / 2, e.p[1] + e.hoehe / 2]; rein(e, "{nr}\n{masse}\n{lage}", [[13, 9], [-13, 9], [13, -9], [-13, -9]].map(([x, y], i) => ({ p: [q[0] + x * mm, q[1] + y * mm], w: 0, ziel: q, malus: i * 0.1 })), [q]); }
+    else if (e.typ === "strang") rein(e, "{strang}  DN {dn}", [[11, -3.2], [-11, 3.2], [11, 0.5], [-12, -8], [12, 9.5]].map(([x, y], i) => ({ p: [e.p[0] + x * mm, e.p[1] + y * mm], w: 0, malus: i * 0.1 })), [e.p]);
   }
   return neu;
 }
@@ -320,7 +321,7 @@ export function autoMasse(p, gid, seiten = ["unten", "links"]) {
 // Lage der gewählten Gegenstände/Stränge zu den nächsten Wänden, waagerecht und senkrecht
 export function masseZuWand(p, ids, gid) {
   const mm = p.massstab / 1000, set = new Set(ids), waende = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid);
-  const el = p.elemente.filter((e) => set.has(e.id) && e.p && (e.typ === "gegenstand" || e.typ === "strang") && e.geschoss === gid);
+  const el = p.elemente.filter((e) => set.has(e.id) && e.p && ["gegenstand", "strang", "durchbruch"].includes(e.typ) && e.geschoss === gid);
   if (!el.length) return [];
   const c = schwerpunkt(p, el.map((e) => e.id)), neu = [];
   for (const a of [0, 1]) {

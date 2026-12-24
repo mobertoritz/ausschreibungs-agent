@@ -17,8 +17,8 @@ function kennung(text) {
 const f = (z) => { const r = runden(z, 4), t = String(Object.is(r, -0) ? 0 : r); return /[.e]/.test(t) ? t.replace("e", "E") : t + "."; };
 export const ifcText = (t) => (t == null || t === "" ? "$" : `'${[...String(t).replace(/[\r\n]+/g, " ")].map((c) => (c === "'" ? "''" : c === "\\" ? "\\\\" : c >= " " && c <= "~" ? c : c.length > 1 ? "?" : `\\X2\\${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}\\X0\\`)).join("")}'`);
 
-export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan = true, zeit = new Date() } = {}) {
-  const alle = geschosse.filter((g) => g.waende.length || g.raeume.length);
+export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan = true, mehr = null, ende = null, zeit = new Date() } = {}) {
+  const alle = geschosse.filter((g) => g.waende.length || g.raeume.length || g.auch);
   if (!alle.length) throw new Error("Es gibt noch kein Gebäude zum Ausgeben.");
   const zeilen = []; let nr = 0;
   const e = (s) => { zeilen.push(`#${++nr}=${s};`); return "#" + nr; };
@@ -44,6 +44,7 @@ export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan
     const w = Object.entries(werte).filter(([, v]) => v != null).map(([k, v]) => e(`IFCPROPERTYSINGLEVALUE(${ifcText(k)},$,${typeof v === "boolean" ? `IFCBOOLEAN(.${v ? "T" : "F"}.)` : typeof v === "number" ? `IFCREAL(${f(v)})` : `IFCLABEL(${ifcText(v)})`},$)`));
     if (w.length) e(`IFCRELDEFINESBYPROPERTIES(${id("rel/" + name + n)},$,$,$,(${objekt}),${e(`IFCPROPERTYSET(${id(name + n)},$,'${name}',$,${liste(w)})`)})`);
   };
+  const werkzeug = { e, id, liste, P, D, Z, lage, ort, form, darst, zug, rechteck, eigenschaften, f, ifcText, BODY, bau };
   const stock = [];
   for (const g of alle) {
     const k = g.id || g.name, H = g.hoehe || 2.5, oG = ort(oHaus, lage(P(0, 0, g.z || 0)));
@@ -82,9 +83,11 @@ export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan
       const l = g.hintergrund.linien.slice(0, 40000).filter((q) => Math.hypot(q[2] - q[0], q[3] - q[1]) > 0.002).map((q) => zug([[q[0], q[1], 0], [q[2], q[3], 0]]));
       if (l.length) drin.push(e(`IFCANNOTATION(${id("plan/" + k)},$,${ifcText("Grundriss " + g.name)},$,'Grundriss',${ort(oG)},${form([darst(NOTIZ, "Annotation", "GeometricCurveSet", [e(`IFCGEOMETRICCURVESET(${liste(l)})`)])])})`));
     }
+    if (mehr) drin.push(...mehr({ ...werkzeug, g, k, oG })); // Leitungen, Gegenstände, Durchbrüche (../ifc-tga.js)
     gehoert("raum/" + k, s, raeume);
     if (drin.length) e(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${id("inhalt/" + k)},$,$,$,${liste(drin)},${s})`);
   }
   gehoert("stock", bau, stock);
+  if (ende) ende(werkzeug);
   return ["ISO-10303-21;", "HEADER;", "FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');", `FILE_NAME(${ifcText(projekt + ".ifc")},'${zeit.toISOString().slice(0, 19)}',(''),('BIM und CAD'),'Auftragsmanager','Auftragsmanager','');`, "FILE_SCHEMA(('IFC4'));", "ENDSEC;", "DATA;", ...zeilen, "ENDSEC;", "END-ISO-10303-21;", ""].join("\n");
 }
