@@ -37,8 +37,8 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
     <label class="z"><input type="checkbox" data-ki ${Z.ki ? "checked" : ""}><span>KI mitdenken lassen<br><span class="leise">Eine Anfrage je Geschoss, kostet Tokens. Gezeichnet und geprüft wird immer mit festen Regeln.</span></span></label>
     ${Z.ki ? `<label class="leise">Was soll die KI beachten? (freiwillig)<textarea data-hinweis rows="2" maxlength="1000" placeholder="z. B. Heizung unter der Decke im Flur">${esc(Z.hinweis)}</textarea></label>` : ""}
     <div class="reihe"><button class="haupt" data-d3-los ${leer || !medien().length || Z.laeuft ? "disabled" : ""}>${knopfText(auto ? "Neu in 3D verlegen" : "In 3D verlegen")}</button>
-      <button data-d3-loesungen ${leer || !medien().length || Z.laeuft ? "disabled" : ""}>Lösungen vergleichen</button>
-      <button data-ansicht="dreid">3D ansehen</button><button data-ansicht="plan">Grundriss</button></div>
+      <button data-d3-loesungen ${leer || !medien().length || Z.laeuft ? "disabled" : ""}>Lösungen vergleichen</button></div>
+    ${alle.length ? `<div class="reihe"><button data-ansicht="dreid">3D ansehen</button><button data-ansicht="plan">Grundriss ansehen</button></div>` : ""}
     ${absturz()}<div aria-live="polite">${D.loesungen ? loesungen() : ""}${D.erg ? ergebnis(D.erg) : ""}</div>
     <h3>Prüfung</h3>${D.pruef ? pruefung() : `<p class="leise">Sucht Zusammenstöße, fehlendes Gefälle und Durchbrüche an falscher Stelle, auch bei selbst gezeichneten Leitungen.</p>`}
     <div class="reihe"><button data-d3-pruefen ${sperre()}>${D.pruef ? "Noch einmal prüfen" : "Jetzt prüfen"}</button>${auto ? `<button data-d3-hoehen ${sperre()} title="Die Wege im Grundriss bleiben, nur die Höhen werden neu abgestimmt. Sinnvoll nach dem Berechnen.">Höhen neu ordnen</button>` : ""}</div>
@@ -47,7 +47,7 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
   function ergebnis(e) {
     const m = Object.keys(e.bilanz), farbe = (x) => (P().layer.find((l) => l.id === x) || {}).farbe || "#888", lagen = (x) => [...new Set(Object.values(e.lagen).map((g) => g[x]).filter(Boolean))].map((l) => ({ auto: "Fußboden, Vorwand", boden: "Fußboden", vorwand: "Vorwand", decke: "unter der Decke", darunter: "unter dem Geschoss" }[l])).join("; ");
     return `<h3>Ergebnis</h3>${e.text ? `<p>${esc(e.text)}</p>` : ""}${e.fehler.length ? `<ul role="alert">${e.fehler.map((f) => `<li class="fehler">${esc(f.text)}${zeig(f.els || (f.el ? [f.el] : []))}</li>`).join("")}</ul>` : ""}
-      ${m.length ? `<table><tr><th>Leitung</th><th class="r">angeschlossen</th><th class="r">Länge</th><th>Lage</th></tr>${m.map((x) => `<tr><td><span class="punkt" style="background:${esc(farbe(x))}"></span>${MEDIEN[x].name}</td><td class="r">${e.bilanz[x].angeschlossen}</td><td class="r">${komma(e.bilanz[x].laenge)} m</td><td>${lagen(x)}</td></tr>`).join("")}</table>` : e.text || e.fehler.length ? "" : `<p>Es war nichts neu anzuschließen.</p>`}
+      ${m.length ? `<table><tr><th>Leitung</th><th class="r">angeschlossen</th><th class="r">Länge</th><th>Lage</th></tr>${m.map((x) => `<tr><td><span class="punkt" style="background:${esc(farbe(x))}"></span>${MEDIEN[x].name}</td><td class="r">${e.bilanz[x].angeschlossen}</td><td class="r" style="white-space:nowrap">${komma(e.bilanz[x].laenge)} m</td><td>${lagen(x)}</td></tr>`).join("")}</table>` : e.text || e.fehler.length ? "" : `<p>Es war nichts neu anzuschließen.</p>`}
       ${kiText(e.ki)}${e.hinweise.length ? `<ul>${e.hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f.els || (f.el ? [f.el] : []))}</li>`).join("")}</ul>` : ""}`;
   }
   function loesungen() {
@@ -60,7 +60,7 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
     const wand = d.filter((x) => x.art === "wand"), decke = d.filter((x) => x.art === "decke"), ids = (l) => [...new Set(l.map((x) => x.el))];
     return `${!D.pruef.leitungen ? `<p>Hier gibt es noch keine Leitungen.</p>` : f.length ? `<p>${f.length === 1 ? "Ein Mangel" : f.length + " Mängel"} an ${D.pruef.leitungen} Leitungen.</p>` : `<p>Keine Zusammenstöße, Gefälle und Lage in Ordnung (${D.pruef.leitungen} Leitungen geprüft).</p>`}
       ${f.length || h.length ? `<ul>${[...f, ...h].map(zeile).join("")}</ul>` : ""}
-      ${d.length ? `<p class="leise">Durchbrüche: ${wand.length} in Wänden${wand.length ? zeig(ids(wand)) : ""}, ${decke.length} in Decken und Bodenplatte${decke.length ? zeig(ids(decke)) : ""}</p>` : ""}`;
+      ${d.length ? `<p class="leise">Durchbrüche: ${wand.length} in Wänden${wand.some((x) => x.fuss) ? ` (davon ${wand.filter((x) => x.fuss).length} am Wandfuß im Fußbodenaufbau)` : ""}${wand.length ? zeig(ids(wand)) : ""}, ${decke.length} in Decken und Bodenplatte${decke.length ? zeig(ids(decke)) : ""}</p>` : ""}`;
   }
   const uebernehmen = async (titel, e) => { if (e.neu.length || e.entfernt.length || e.geaendert.length) await Z.cad.aendern(titel, (p) => { anwenden3d(p, e); }); D.erg = e; pruefen(); };
   const opt = () => ({ geschosse: gids(), medien: medien(), ersetzen: D.ersetzen, regeln: regeln(), hinweis: Z.hinweis });

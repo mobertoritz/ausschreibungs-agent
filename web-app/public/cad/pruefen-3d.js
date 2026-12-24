@@ -119,7 +119,11 @@ export function pruefen3d(p, opt = {}) {
         for (const w of B.waende) {
           const d1 = (a[0] - w.e.a[0]) * -w.u[1] + (a[1] - w.e.a[1]) * w.u[0], d2 = (b[0] - w.e.a[0]) * -w.u[1] + (b[1] - w.e.a[1]) * w.u[0]; if (d1 * d2 >= 0 || Math.abs(d1 - d2) < 1e-6) continue;
           const t = d1 / (d1 - d2), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], s = (q[0] - w.e.a[0]) * w.u[0] + (q[1] - w.e.a[1]) * w.u[1]; if (s < 0 || s > w.l) continue;
-          const z = hoehe(t); if (z < 0) continue; // unter dem Fußboden: Aussparung unter der Wand, kein Mauerdurchbruch
+          const z = hoehe(t);
+          if (z < 0) { // im Fußbodenaufbau: Aussparung am Wandfuß, in einer Türöffnung steht dort keine Wand
+            if (!w.oeff.some((x) => x.art === "tuer" && Math.abs(s - x.abstand) < x.breite / 2)) durchbrueche.push({ art: "wand", fuss: true, geschoss: gid, el: e.id, medium: e.medium, dn: e.dn, p: q, z: rund(z), wand: w.e.id });
+            continue;
+          }
           durchbrueche.push({ art: "wand", geschoss: tiefer ? drunter.id : gid, el: e.id, medium: e.medium, dn: e.dn, p: q, z: rund(z), wand: w.e.id });
           const o = w.oeff.find((x) => { const z0 = x.art === "tuer" ? 0 : x.bruestung || 0; return s > x.abstand - x.breite / 2 - r && s < x.abstand + x.breite / 2 + r && z + r > z0 && z - r < z0 + x.hoehe; });
           if (o) { if (!gemeldet.has(o.id)) { gemeldet.add(o.id); melde("oeffnung", "fehler", e, `${MEDIEN[e.medium].name} DN ${e.dn}${raum(gid, q)} läuft durch ${o.art === "tuer" ? "eine Türöffnung" : "ein Fenster"}, ${cm(z)} cm über dem Fußboden.`, [e.id, o.id], q); } continue; }

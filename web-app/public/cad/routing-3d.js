@@ -178,7 +178,8 @@ export function vorschlaege3d(p, opt) {
       const eigene = new Set(erg.neu.map((e) => e.id)), pr = erg.pruefung, maengel = pr.meldungen.filter((m) => m.stufe === "fehler" && m.els.some((i) => eigene.has(i))).length, d = pr.durchbrueche.filter((x) => eigene.has(x.el));
       const summe = (k) => rund(Object.values(erg.bilanz).reduce((s, b) => s + b[k], 0), 1), fehlt = erg.fehler.reduce((s, f) => s + (f.els ? f.els.length : 1), 0);
       const kennwerte = { laenge: summe("laenge"), boegen: summe("boegen"), durchbrueche: d.length, kreuzungen: pr.meldungen.filter((m) => m.art === "stoss" && m.els.some((i) => eigene.has(i))).length, maengel };
-      liste.push({ id: `${g}-${lage}`, lage, name, erg, kennwerte, punkte: fehlt * 1000 + maengel * 50 + kennwerte.laenge + d.length * 1.5 + kennwerte.boegen * 0.3,
+      liste.push({ id: `${g}-${lage}`, lage, name, erg, kennwerte, punkte: fehlt * 1000 + maengel * 50 + (kennwerte.laenge + d.length * 1.5 + kennwerte.boegen * 0.3) * (lage === "auto" ? 0.95 : 1), // bei fast gleichem Ergebnis die Lösung, die später noch ausweichen kann
+       
         text: `${GEWERKE[g]}: ${komma(kennwerte.laenge)} m, ${d.length} ${d.length === 1 ? "Durchbruch" : "Durchbrüche"}${fehlt ? `, ${fehlt} nicht angeschlossen` : ""}${maengel ? `, ${maengel} ${maengel === 1 ? "Mangel" : "Mängel"} in 3D` : ", ohne Mängel"}` });
     }
     liste.sort((a, b) => a.punkte - b.punkte); for (const x of liste) delete x.punkte;

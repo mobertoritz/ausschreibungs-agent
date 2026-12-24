@@ -77,7 +77,7 @@ test("3D: geänderte Höhenregeln wirken, unmögliche werden erklärt", () => {
 test("3D: Berechnen und danach Höhen neu ordnen", () => {
   const p = haus(); const r = berechne(p, {});
   for (const g of ["abwasser", "trinkwasser", "heizung"]) assert.deepEqual(r[g].meldungen.filter((m) => m.stufe === "fehler"), [], g);
-  eintragen(p, r); assert.ok(schemaAusProjekt(p).schema.teile.length > 8, "Schema geht auch");
+  eintragen(p, r); const geraete = (x) => JSON.stringify(schemaAusProjekt(x).schema).match(/"typ":"gegenstand"/g).length; assert.equal(geraete(p), geraete(beispielProjekt()), "Schema enthält dieselben Gegenstände");
   const wege = (x) => rohre(x).map((e) => e.id + JSON.stringify(e.punkte.filter((q, i) => !i || abstand(q, e.punkte[i - 1]) > 1e-4).map((q) => q.slice(0, 2)))).sort();
   const vor = rohre(p).length, erg = hoehenNeu(p); anwenden3d(p, erg); assert.equal(rohre(p).length, vor); assert.deepEqual(schwer(p), []); assert.ok(wege(p).length);
   assert.deepEqual(new Set(rohre(p).map((e) => e.id)), new Set(rohre(fertig.p).map((e) => e.id)), "gleiche Leitungen");
@@ -93,7 +93,7 @@ test("3D: Beschriftungen gehen mit, Bearbeiten hält senkrechte Stücke zusammen
   const p = haus(), ids = new Set(p.elemente.map((e) => e.id)), t = p.elemente.filter((e) => e.typ === "text" && e.bezug); assert.ok(t.length > 5 && t.every((e) => ids.has(e.bezug)));
   assert.ok(t.some((x) => rohre(p).some((e) => e.id === x.bezug)), "neue Leitungen sind beschriftet");
   const e = rohre(p, (x) => x.punkte.some((q, i) => i && i < x.punkte.length - 1 && abstand(q, x.punkte[i - 1]) < 1e-4))[0], i = e.punkte.findIndex((q, n) => n && abstand(q, e.punkte[n - 1]) < 1e-4), alt = klon(e.punkte);
-  punktSetzen(p, e.id, i, [alt[i][0] + 0.1, alt[i][1]]); const neu = p.elemente.find((x) => x.id === e.id).punkte; assert.ok(abstand(neu[i], neu[i - 1]) < 1e-4); assert.equal(neu[i][2], alt[i][2]); assert.equal(neu[i - 1][2], alt[i - 1][2]);
+  punktSetzen(p, e.id, "punkte", i, [alt[i][0] + 0.1, alt[i][1]]); const neu = p.elemente.find((x) => x.id === e.id).punkte; assert.ok(abstand(neu[i], neu[i - 1]) < 1e-4); assert.equal(neu[i][2], alt[i][2]); assert.equal(neu[i - 1][2], alt[i - 1][2]);
   const q = haus(); verschieben(q, q.elemente.map((x) => x.id), 1, 0); for (const x of rohre(q)) { const v = fertig.p.elemente.find((y) => y.id === x.id); assert.deepEqual(x.punkte.map((k) => k[2]), v.punkte.map((k) => k[2])); }
   const h = haus(), f = rohre(h, (x) => x.punkte.length === 2)[0] || rohre(h)[0], z = f.punkte.map((k) => k[2]); hoeheAendern(h, f.id, 0.1); assert.ok(h.elemente.find((x) => x.id === f.id).punkte.some((k, n) => Math.abs(k[2] - z[n] - 0.1) < 1e-6));
 });

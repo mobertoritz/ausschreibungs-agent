@@ -25,6 +25,13 @@ So lassen sich neue FreeCAD-Versionen einfach übernehmen.
 - **PDF-Plan** fragt Plankopf, Maßstab, Blatt und Geschosse ab. Alles in einem Plan, Sanitär und Heizung getrennt oder je Gewerk.
 - **DXF für AutoCAD** schreibt je Geschoss eine Datei. **Materialliste** schreibt Rohrmeter, Formstücke und Gegenstände je Geschoss nach Excel.
 
+### Leitungen in 3D
+Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Geschoss wählen, „In 3D verlegen“ klicken.
+- „Lösungen vergleichen“ zeigt je Gewerk mehrere Wege mit Länge, Durchbrüchen und Mängeln. Ein Klick darauf legt sie in die Zeichnung.
+- Die Prüfung darunter listet Zusammenstöße und fehlendes Gefälle. „In der Zeichnung zeigen“ springt hin.
+- Nach „Berechnen“ sind Rohre oft dicker: „Höhen neu ordnen“ klicken.
+- Fußbodenaufbau, Decke, Vorwand und mehr stehen unter „Einstellungen“, „Maße für 3D“. Die Vorgaben sind nicht mit der Norm geprüft.
+
 ### Reihenfolge für ein ganzes Haus
 1. Neues Projekt, unter „Einlesen“ die Grundrisse nacheinander übernehmen (das Geschoss wird aus Dateiname oder Plankopf erkannt).
 2. Grundriss an die Heizlast geben, dort rechnen, unter „Berechnen“ die Raumwerte übernehmen.
