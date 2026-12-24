@@ -215,6 +215,11 @@ def _verbinden():
         QMessageBox.information(w, "Auftragsmanager", "Verbunden.")
 
 
+@befehl("KiZugang", "KI-Zugang", "Zugangscode für die KI-Funktionen eintragen, Verbrauch ansehen", "ki", braucht=False)
+def _ki_zugang():
+    dialoge.ki_zugang()
+
+
 def erweiterungen():
     """Ein Knopf je Eintrag in web-app/public/cad/erweiterungen.js."""
     namen = []

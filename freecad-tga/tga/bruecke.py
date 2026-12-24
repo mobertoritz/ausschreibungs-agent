@@ -76,14 +76,14 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(lambda: _vorschau(daten, srv))
     if pfad == "/tga/hintergrund":
         return srv.gui(lambda: _hintergrund(daten), 300) if methode == "POST" else srv.gui(lambda: _hintergrund_lesen(frage.get("id")))
-    # alles andere geht an den Auftragsmanager (läuft hier im Nebenfaden, FreeCAD bleibt bedienbar)
+    # alles andere geht an den Auftragsmanager bzw. an den KI-Zugang (läuft hier im Nebenfaden, FreeCAD bleibt bedienbar)
     from urllib.parse import urlencode
     return verbindung.holen(pfad + ("?" + urlencode(frage) if frage else ""), methode, daten if methode != "GET" else None)
 
 
 def _stand():
     s = sitzung()
-    return {"projekt": s.projekt, "nr": s.nr, "doc": s.doc.Name, "geschoss": s.geschoss, "auswahl": auswahl(s), "verbunden": verbindung.verbunden()}
+    return {"projekt": s.projekt, "nr": s.nr, "doc": s.doc.Name, "geschoss": s.geschoss, "auswahl": auswahl(s), "verbunden": verbindung.verbunden(), "buero": verbindung.BUERO}
 
 
 def _aendern(d):

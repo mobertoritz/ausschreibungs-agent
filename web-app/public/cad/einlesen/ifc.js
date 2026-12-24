@@ -17,7 +17,7 @@ function kennung(text) {
 const f = (z) => { const r = runden(z, 4), t = String(Object.is(r, -0) ? 0 : r); return /[.e]/.test(t) ? t.replace("e", "E") : t + "."; };
 export const ifcText = (t) => (t == null || t === "" ? "$" : `'${[...String(t).replace(/[\r\n]+/g, " ")].map((c) => (c === "'" ? "''" : c === "\\" ? "\\\\" : c >= " " && c <= "~" ? c : c.length > 1 ? "?" : `\\X2\\${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}\\X0\\`)).join("")}'`);
 
-export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan = true, zeit = new Date() } = {}) {
+export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan = true, zeit = new Date(), firma = "BIM und CAD" } = {}) {
   const alle = geschosse.filter((g) => g.waende.length || g.raeume.length);
   if (!alle.length) throw new Error("Es gibt noch kein Gebäude zum Ausgeben.");
   const zeilen = []; let nr = 0;
@@ -86,5 +86,5 @@ export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan
     if (drin.length) e(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${id("inhalt/" + k)},$,$,$,${liste(drin)},${s})`);
   }
   gehoert("stock", bau, stock);
-  return ["ISO-10303-21;", "HEADER;", "FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');", `FILE_NAME(${ifcText(projekt + ".ifc")},'${zeit.toISOString().slice(0, 19)}',(''),('BIM und CAD'),'Auftragsmanager','Auftragsmanager','');`, "FILE_SCHEMA(('IFC4'));", "ENDSEC;", "DATA;", ...zeilen, "ENDSEC;", "END-ISO-10303-21;", ""].join("\n");
+  return ["ISO-10303-21;", "HEADER;", "FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');", `FILE_NAME(${ifcText(projekt + ".ifc")},'${zeit.toISOString().slice(0, 19)}',(''),(${firma ? ifcText(firma) : "''"}),'Auftragsmanager','Auftragsmanager','');`, "FILE_SCHEMA(('IFC4'));", "ENDSEC;", "DATA;", ...zeilen, "ENDSEC;", "END-ISO-10303-21;", ""].join("\n");
 }
