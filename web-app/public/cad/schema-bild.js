@@ -242,7 +242,7 @@ const kopfFrei = s.lueftung === "dach"; let beschriftet = false;
     let i = G.findIndex((g) => zr < g.z + g.hoehe - 1e-6); if (i < 0) i = G.length - 1;
     const y = y0 + (i + Math.max(0, Math.min(1, (zr - G[i].z) / G[i].hoehe))) * band - (Math.abs(zr - G[i].z) < 1e-6 ? 1.2 : 0);
     bau.push({ t: "l", p: [x1, y, x2, y], b: 0.25, s: "strichpunkt", layer: "rw", rse: true });
-    bau.push({ t: "t", x: x2 - 1, y: y - 3, text: "Rückstauebene", h: 2, anker: "r", layer: "rw", rse: true });
+    bau.push({ t: "t", x: x1 + 1, y: y - 3, text: "Rückstauebene", h: 2, anker: "l", layer: "rw", rse: true });
   }
   const alle = [...bau, ...aus];
 
