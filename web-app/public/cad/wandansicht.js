@@ -11,7 +11,7 @@ import { dxfText, pdfDatei, planSeite } from "./ausgabe.js";
 import { bauAus, koerper } from "./hoehen.js";
 import { HOEHEN } from "./schnitt.js";
 import { breite as textBreite } from "./schrift.js";
-import { hoehenText, massText } from "./szene.js";
+import { bogen, hoehenText, massText } from "./szene.js";
 
 const L_ANSICHT = { id: "wa_linie", name: "WAND_Ansicht", farbe: "#4b5563", aci: 252, staerke: 0.35, linie: "voll", gewerk: "bau", sichtbar: true, drucken: true };
 const L_MASS = { id: "wa_mass", name: "WAND_Masse_Text", farbe: "#374151", aci: 8, staerke: 0.13, linie: "voll", gewerk: "allgemein", sichtbar: true, drucken: true };
@@ -78,7 +78,8 @@ export function wandAnsicht(p, raumId, opt = {}) {
     for (const { e, k, s } of w.dinge) if (an.has(e.layer)) {
       gegenstaende++; gesehen.add(e.id); const b = (e.breite || k.breite || 0.3) / 2, an2 = anschluesse(e, p.massstab), [z0, z1] = HOEHEN[e.art] || [0, Math.max(0.3, ...an2.map((a) => a.p[2] || 0))], z = e.z || 0; kasten(e.layer, s - b, s + b, Math.max(0, z + z0), Math.min(H, z + z1), { e: e.id, staerke: 0.35 });
       const zeilen = [{ t: e.name || k.name || "" }];
-      for (const a of an2) { const x = w.S(a.p), y = a.p[2] || 0, f = farbe[a.medium] || "#374151", c = 1.6 * mm; if (y >= 0 && y <= H && x >= 0 && x <= w.l) { T({ l: "wa_mass", p: [[x - c, y], [x + c, y]], farbe: f, staerke: 0.35 }); T({ l: "wa_mass", p: [[x, y - c], [x, y + c]], farbe: f, staerke: 0.35 }); } zeilen.push({ t: `${MEDIEN[a.medium].kurz} DN ${a.dn}  ${hoehenText(y)}`, f }); }
+      for (const a of an2) { const x = w.S(a.p), y = a.p[2] || 0, f = farbe[a.medium] || "#374151", c = 1.6 * mm; if (y >= 0 && y <= H && x >= 0 && x <= w.l) { if (a.scheibe) { T({ l: "wa_mass", e: e.id, p: bogen(x, y, 0.025, 0, 360).slice(0, -1), zu: true, farbe: f, fuell: hell(f), linie: "voll", staerke: 0.25 }); T({ l: "wa_mass", e: e.id, p: bogen(x, y, 0.011, 0, 360).slice(0, -1), zu: true, farbe: f, fuell: "#ffffff", linie: "voll", staerke: 0.18 }); } T({ l: "wa_mass", p: [[x - c, y], [x + c, y]], farbe: f, staerke: 0.35 }); T({ l: "wa_mass", p: [[x, y - c], [x, y + c]], farbe: f, staerke: 0.35 }); } zeilen.push({ t: `${MEDIEN[a.medium].kurz} DN ${a.dn}  ${hoehenText(y)}`, f }); }
+      const ws = an2.filter((a) => a.scheibe).length; if (ws) zeilen.push({ t: ws > 1 ? `${ws} Wandscheiben` : "Wandscheibe" });
       spalten.push({ x: s, zeilen });
     }
     if (!opt.alle && !w.dinge.length && !hier) continue;

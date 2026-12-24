@@ -27,7 +27,7 @@ ROHRART_HILFE = "Woraus das Rohr ist. „Vorgabe“ = Einstellung aus der Tafel 
 FELDER = {
     "leitung": [("Nennweite", "App::PropertyInteger", "dn", "DN der Leitung. Von Hand geändert bleibt sie beim Berechnen stehen."), ("Hoehe", "App::PropertyFloat", "z", "Höhe über dem Fußboden in m"), ("Gefaelle", "App::PropertyFloat", "gefaelle", "Gefälle in %"), ("Rohrart", "App::PropertyEnumeration", "rohrart", ROHRART_HILFE)],
     "strang": [("Strang", "App::PropertyString", "strang", "Gleicher Name in allen Geschossen = ein Strang"), ("Nennweite", "App::PropertyInteger", "dn", "DN des Strangs"), ("Rohrart", "App::PropertyEnumeration", "rohrart", ROHRART_HILFE), ("Pfeil", "App::PropertyEnumeration", "pfeil", "Woher der Strang kommt und wohin er geht")],
-    "gegenstand": [("Drehung", "App::PropertyFloat", "drehung", "Grad gegen den Uhrzeigersinn"), ("Gespiegelt", "App::PropertyBool", "spiegel", "")],
+    "gegenstand": [("Drehung", "App::PropertyFloat", "drehung", "Grad gegen den Uhrzeigersinn"), ("Gespiegelt", "App::PropertyBool", "spiegel", ""), ("OhneWandscheiben", "App::PropertyBool", "ohneScheiben", "Trinkwasseranschlüsse ohne Wandscheiben zeichnen und nicht in die Mengen aufnehmen")],
     "raum": [("Raumname", "App::PropertyString", "name", ""), ("Raumnummer", "App::PropertyString", "nr", ""), ("Temperatur", "App::PropertyFloat", "temperatur", "°C"), ("Heizlast", "App::PropertyFloat", "heizlast", "W")],
     "wand": [("Dicke", "App::PropertyFloat", "dicke", "m")],
     "oeffnung": [("Breite", "App::PropertyFloat", "breite", "m"), ("Hoehe", "App::PropertyFloat", "hoehe", "m"), ("Bruestung", "App::PropertyFloat", "bruestung", "m")],
@@ -394,6 +394,8 @@ class Sitzung:
         if o.Label != name:
             o.Label = name
         for p, art, feld, hilfe in FELDER.get(e["typ"], []):
+            if feld == "ohneScheiben" and not any(a.get("scheibe") for a in kern.katalog().get(e["art"], {}).get("anschluesse") or []):
+                continue
             v = e.get(feld)
             if art == "App::PropertyEnumeration":
                 liste = [VORGABE, *(r["name"] for r in self._rohrarten(e))] if feld == "rohrart" else list(kern.pfeile())

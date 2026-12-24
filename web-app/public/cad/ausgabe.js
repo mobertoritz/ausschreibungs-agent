@@ -112,7 +112,7 @@ export function dxfProjekt(p, { geschosse, einheit = "m", plaene = {} } = {}) {
     for (const t of szene(p, gid, { alleLayer: true })) {
       if (t.nurSchirm) continue;
       const e = t.e && p.elemente.find((x) => x.id === t.e);
-      if (e && e.typ === "gegenstand" && KATALOG[e.art] && !e.symbol) { // als Block, damit man ihn in AutoCAD als Ganzes greift
+      if (e && e.typ === "gegenstand" && KATALOG[e.art] && !e.symbol && !t.anschluss) { // als Block, damit man ihn in AutoCAD als Ganzes greift
         if (gez.has(e.id)) continue; gez.add(e.id);
         const k = KATALOG[e.art], f = k.papier ? M / 1000 : 1, nm = "TGA_" + e.art;
         if (!bloecke[nm]) bloecke[nm] = gegenstandFormen(e).map((s) => (s.t ? { t: s.t, x: s.x * f, y: s.y * f, h: s.h * f, anker: "m" } : { p: s.p.map((q) => [q[0] * f, q[1] * f]), zu: s.zu, fuell: s.voll ? "layer" : null }));

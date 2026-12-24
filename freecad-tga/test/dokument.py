@@ -41,6 +41,12 @@ try:
     pruefe("Rohrart im Eigenschaften-Fenster landet in den Daten", e["rohrart"] == "kg" and o.Rohrart == "KG-Rohr")
     o.removeProperty("Rohrart"); o.addProperty("App::PropertyString", "Material"); s.lesen()
     pruefe("Datei aus der Zeit vor den Rohrarten bekommt das Feld nach", o.Rohrart == "KG-Rohr" and not hasattr(o, "Material"))
+    d = next(e for e in s.projekt["elemente"] if e.get("art") == "wanne"); o2 = s.nachId[d["id"]]; hoch = o2.Shape.BoundBox.ZMax
+    wc = next((s.nachId[e["id"]] for e in s.projekt["elemente"] if e.get("art") == "wc"), None)
+    pruefe("Wanne hat zwei Wandscheiben auf 0,70 m, das WC keine Einstellung dafür", len(o2.Shape.Solids) == 5 and abs(hoch - o2.Shape.BoundBox.ZMin - 726) < 1 and not hasattr(wc, "OhneWandscheiben"))
+    o2.OhneWandscheiben = True; s.nachziehen(); weg = len(o2.Shape.Solids) == 1 and next(e for e in s.lesen()["elemente"] if e["id"] == d["id"])["ohneScheiben"]
+    o2 = s.nachId[d["id"]]; o2.OhneWandscheiben = False; s.nachziehen()
+    pruefe("Wandscheiben lassen sich je Gegenstand abschalten und wieder einschalten", weg and len(s.nachId[d["id"]].Shape.Solids) == 5)
     x = e["punkte"][0][0]
     o.Placement = App.Placement(App.Vector(500, 0, 0), App.Rotation()); s.nachziehen()
     e = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])
