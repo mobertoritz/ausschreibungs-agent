@@ -72,6 +72,10 @@ test("Schlitze: nur für Leitungen in der Wand, Tür und Fenster ausgenommen, Ti
   drin.punkte = drin.punkte.map((q) => [q[0], 0.3, q[2]]); const r = abgleichen(p); assert.equal(r.entfallen.length, 1); assert.equal(r.entfernt.length, 2);
   assert.deepEqual(pruefen(JSON.parse(JSON.stringify(p))).probleme, []);
 });
+test("Schlitze: übereinander liegende Wände ergeben nur einen", () => {
+  const p = neuesProjekt("t"), W = (a, b) => neuesElement("wand", { geschoss: "eg", a, b, dicke: 0.24 }); p.elemente.push(W([0, 0], [6, 0]), W([5, 0.02], [1, 0.02]), neuesElement("leitung", { geschoss: "eg", medium: "twk", layer: "twk", dn: 20, dnFest: true, punkte: [[2, 0.05, 1], [4, 0.05, 1]] }));
+  assert.equal(schlitze(p).length, 1);
+});
 test("Schlitz von Hand: braucht eine Wand und passt in ihre Dicke", () => {
   const p = neuesProjekt("t"); p.elemente.push(neuesElement("wand", { geschoss: "eg", a: [0, 0], b: [0, 4], dicke: 0.24 }));
   const o = { schlitz: "waagerecht", breite: 1, hoehe: 0.1, uk: 0.5, tiefe: 0.06 };

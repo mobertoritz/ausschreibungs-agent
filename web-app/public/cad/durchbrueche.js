@@ -149,7 +149,11 @@ export function schlitze(p, opt = {}) {
       }
     }
   }
-  return erg;
+  // Liegen zwei Wände übereinander (kommt beim Einlesen vor), zählt derselbe Schlitz nur einmal
+  const gross = (x) => x.breite * x.hoehe, doppelt = (x, y) => { const c = (x.winkel * Math.PI) / 180, dx = y.p[0] - x.p[0], dy = y.p[1] - x.p[1], l = Math.abs(dx * Math.cos(c) + dy * Math.sin(c)), q = Math.abs(dy * Math.cos(c) - dx * Math.sin(c));
+    return x.wand !== y.wand && x.art === y.art && x.geschoss === y.geschoss && y.els.every((i) => x.els.includes(i)) && Math.abs(Math.sin(((x.winkel - y.winkel) * Math.PI) / 180)) < 0.05 && l + y.breite / 2 < x.breite / 2 + 0.05 && q < (x.tiefe + y.tiefe) / 2 && Math.abs(x.z - y.z) + y.hoehe / 2 < x.hoehe / 2 + 0.05; };
+  const aus = []; for (const y of [...erg].sort((a, b) => gross(b) - gross(a) || a.tiefe - b.tiefe)) if (!aus.some((x) => doppelt(x, y))) aus.push(y);
+  return aus;
 }
 // Strecken [von, bis] ohne die Bereiche in weg
 function ohne(l, weg) { for (const [a, b] of weg) l = l.flatMap(([x, y]) => (b <= x || a >= y ? [[x, y]] : [[x, a], [b, y]].filter(([c, d]) => d - c > 1e-6))); return l; }

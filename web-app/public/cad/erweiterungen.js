@@ -27,6 +27,10 @@ ERWEITERUNGEN.push({ id: "schema", name: "Schema", titel: "Strangschema Abwasser
 ERWEITERUNGEN.push({ id: "durchbrueche", name: "Durchbrüche", titel: "Durchbrüche in Wänden und Decken und Wandschlitze finden, Stand führen und als Liste ausgeben", datei: "/cad/durchbrueche-fenster.js", groesse: [980, 860] });
 
 
+// --- Mengen für Ausschreibungen ---
+ERWEITERUNGEN.push({ id: "mengen", name: "Mengen", titel: "Leistungsverzeichnis aus der Zeichnung: Positionen mit Menge und Text, als GAEB-Datei oder Excel", datei: "/cad/mengen-fenster.js", groesse: [1080, 880] });
+
+
 // --- Schnitt ---
 ERWEITERUNGEN.push({ id: "schnitt", name: "Schnitt", titel: "Schnitt durchs Haus mit Leitungen auf ihrer echten Höhe, als PDF oder DXF", datei: "/cad/schnitt-fenster.js", groesse: [1320, 900] });
 
