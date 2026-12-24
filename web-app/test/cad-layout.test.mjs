@@ -29,7 +29,8 @@ test("Plan 1:50 und 1:100: PDF ist maßstäblich, Schrift passt, Zeichnung bleib
     assert.ok(strecken.some((v) => Math.abs(v - mm) < 0.01), `1:${massstab}: ${mm} mm`);
     const [, bb, hh] = t.match(/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/).map(Number); assert.ok(Math.abs((bb / 72) * 25.4 - s.breite) < 0.01 && Math.abs((hh / 72) * 25.4 - s.hoehe) < 0.01);
     assert.match(t, /PrintScaling \/None/); assert.ok(t.includes(`(1:${massstab})`));
-    const kl = Math.min(...s.teile.filter((k) => k.t).map((k) => (k.h * 1000) / massstab)); assert.ok(kl >= 1.79, `kleinste Schrift ${kl}`);
+    // Buchstaben im Symbol eines Gegenstands (z. B. „WM“) gehören zum Bauteil und schrumpfen mit
+    const symbol = new Set(von(p, "gegenstand").map((e) => e.id)), kl = Math.min(...s.teile.filter((k) => k.t && !symbol.has(k.e)).map((k) => (k.h * 1000) / massstab)); assert.ok(kl >= 1.79, `kleinste Schrift ${kl}`);
     assert.deepEqual(ueberdeckt(fuerLayout(p, l), "eg"), [], `1:${massstab}`);
   }
   assert.equal(JSON.stringify(p), mit); assert.ok(vorher.length && x.length && y.length);
@@ -50,7 +51,7 @@ test("Stile: je Maßstab der passende, sonst der nächste mit Hinweis; ein Maßs
 });
 
 test("Maßstab der Zeichnung hin und zurück: automatisch Gesetztes kommt gleich wieder, Verschobenes bleibt je Maßstab stehen", () => {
-  const p = beispielProjekt(), lage = () => Object.fromEntries(von(p, "text").map((e) => [e.id, [e.p, e.ziel, e.hoehe]]));
+  const p = beispielProjekt(), lage = () => Object.fromEntries(von(p, "text").map((e) => [e.bezug || e.id, [e.p, e.ziel, e.hoehe]]));
   massstabWechseln(p, 100); massstabWechseln(p, 50); const a = lage(), t = von(p, "text", "eg").find((e) => e.bezug && e.auto), id = t.id;
   t.p = [3.21, 2.34]; const frei = M.neuesElement("text", { geschoss: "eg", text: "Hinweis", p: [4, 4], ziel: [5, 4] }); p.elemente.push(frei);
   massstabWechseln(p, 100); const h = p.elemente.find((e) => e.id === id); assert.notDeepEqual(h.p, [3.21, 2.34], "in 1:100 neu gesetzt"); assert.equal(h.hoehe, 1.8);
@@ -58,12 +59,12 @@ test("Maßstab der Zeichnung hin und zurück: automatisch Gesetztes kommt gleich
   h.p = [1.5, 1.5]; frei.p = [3.5, 3]; massstabWechseln(p, 50);
   assert.deepEqual(p.elemente.find((e) => e.id === id).p, [3.21, 2.34]); assert.deepEqual(frei.p, [4, 4]);
   massstabWechseln(p, 200); massstabWechseln(p, 100); assert.deepEqual(p.elemente.find((e) => e.id === id).p, [1.5, 1.5]); assert.deepEqual(frei.p, [3.5, 3]);
-  massstabWechseln(p, 50); const b = lage(); for (const k of Object.keys(a)) if (k !== id) assert.ok(b[k], k);
+  massstabWechseln(p, 50); const b = lage(); for (const k of Object.keys(a)) assert.ok(b[k], k);
   // Plan in 1:100 nimmt die dort von Hand gesetzte Lage, auch wenn die Zeichnung auf 1:50 steht
   assert.deepEqual(fuerLayout(p, neuesLayout(p, { geschoss: "eg", massstab: 100 })).elemente.find((e) => e.id === id).p, [1.5, 1.5]);
   // Leitung verschoben: die gemerkte Lage passt nicht mehr, der Text wird neu gesetzt
   B.verschieben(p, [p.elemente.find((e) => e.id === id).bezug], 0.5, 0.4); massstabWechseln(p, 100); assert.notDeepEqual((p.elemente.find((e) => e.id === id) || {}).p, [1.5, 1.5]);
-  const zwei = klon(p); frei.p = [6, 6]; massstabWechseln(p, 50); assert.ok(zwei && Math.abs(frei.p[0] - 4) < 1e-6);
+  frei.p = [6, 6]; massstabWechseln(p, 50); assert.ok(Math.abs(frei.p[0] - 4) < 1e-6);
 });
 
 test("Von Hand gelöschte Beschriftung kommt im Plan nicht wieder, ein Klick auf „Beschriften“ holt sie zurück", () => {

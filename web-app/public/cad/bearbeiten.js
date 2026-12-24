@@ -269,14 +269,15 @@ export function autoBeschriften(p, gid, opt = {}) {
     const probe = neuesElement("text", { geschoss: gid, bezug: e.id, vorlage, hoehe: h, p: [0, 0] });
     let best = null;
     const nimm = (s, n, c) => { if (!best || n < best.n) best = { ...s, b: c, n }; };
-    const laenge = (q) => { probe.p = q; probe.ziel = null; return Math.max(...textInhalt(p, probe, nachId).split("\n").map((t) => breite(t, (h * mm) / 0.72))) + 0.8 * mm; };
-    for (const s of stellen) { const len = laenge(s.p), c = box(s.p[0], s.p[1], s.w, len, h * mm * 1.2), n = stoert(c, (s.malus || 0) + (s.l && len > s.l ? 1.5 : 0), best ? best.n : Infinity); nimm(s, n, c); if (n <= (s.malus || 0)) break; }
+    let hoch = h * mm * 1.2; // bei mehreren Zeilen entsprechend höher
+    const laenge = (q) => { probe.p = q; probe.ziel = null; const z = textInhalt(p, probe, nachId).split("\n"); hoch = h * mm * (1.2 + (z.length - 1) * 1.45); return Math.max(...z.map((t) => breite(t, (h * mm) / 0.72))) + 0.8 * mm; };
+    for (const s of stellen) { const len = laenge(s.p), c = box(s.p[0], s.p[1], s.w, len, hoch), n = stoert(c, (s.malus || 0) + (s.l && len > s.l ? 1.5 : 0), best ? best.n : Infinity); nimm(s, n, c); if (n <= (s.malus || 0)) break; }
     const len = new Map(); // die Hinweislinie zeigt auf q, davon hängt der Text ab (Nennweite an dieser Stelle)
     for (let r = 7; best && r <= 31 && best.n > 0.8 + r * 0.05; r += 4) for (const q of punkte) for (let g = 0; g < 12; g++) {
       const w = (g * Math.PI) / 6 + 0.26, s = { p: [q[0] + Math.cos(w) * r * 1.5 * mm, q[1] + Math.sin(w) * r * mm], w: 0, ziel: q }, grund = 0.8 + r * 0.05;
       if (grund >= best.n) break;
       if (!len.has(q)) len.set(q, laenge(q));
-      const c = box(s.p[0], s.p[1], 0, len.get(q), h * mm * 1.2);
+      const c = box(s.p[0], s.p[1], 0, len.get(q), hoch);
       if (q[0] > c[0] && q[0] < c[2] && q[1] > c[1] && q[1] < c[3]) continue;
       const n = stoert(c, grund, best.n); if (n < best.n) nimm(s, linieStoert(q, s.p, n, best.n), c);
     }

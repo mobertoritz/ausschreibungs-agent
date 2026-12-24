@@ -67,10 +67,11 @@ export function massstabWechseln(p, M, opt = {}) {
   return p;
 }
 // Lage für den alten Maßstab merken und die für den neuen holen oder rechnen. „bei“ hält fest, wo das Element danach stand:
-// Hat es jemand seitdem in einem anderen Maßstab verschoben, gilt die gemerkte Lage nicht mehr.
+// Zeigt der Text noch auf dieselbe Stelle oder wurde er seitdem nur zurechtgerückt (bis 25 mm auf dem Papier), gilt die gemerkte Lage weiter.
+// Wurde das Element in einem anderen Maßstab ganz woandershin gesetzt, gilt sie nicht mehr.
 function umsetzen(e, M0, M, rechnen) {
   if (M0 === M) return;
-  const feld = e.typ === "mass" ? "lage" : "p", alt = nurLage(e), l = e.lagen || {}, gilt = (k, n = 0) => { const x = l[k]; if (!x || n > 9) return false; return nahe(x.bei.p, x.bei.M === M0 ? e[feld] : (l[x.bei.M] || {})[feld]) && (x.bei.M === M0 || gilt(x.bei.M, n + 1)); };
+  const feld = e.typ === "mass" ? "lage" : "p", alt = nurLage(e), l = e.lagen || {}, gilt = (k, n = 0) => { const x = l[k]; if (!x || n > 9) return false; const da = x.bei.M === M0 ? e : l[x.bei.M] || {}; return (x.ziel && da.ziel ? nahe(x.ziel, da.ziel) : nahe(x.bei.p, da[feld], (25 * x.bei.M) / 1000)) && (x.bei.M === M0 || gilt(x.bei.M, n + 1)); };
   let neu;
   if (gilt(M)) { neu = { ...l[M] }; delete neu.bei; } else neu = rechnen();
   Object.assign(e, neu); delete l[M]; l[M0] = { ...alt, bei: { M, p: [...e[feld]] } }; e.lagen = l;
