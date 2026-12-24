@@ -4,13 +4,12 @@ Das Planbild kommt fertig aus web-app/public/cad/szene.js, damit Bildschirm, PDF
 """
 import json
 import math
-import os
 
 import FreeCAD as App
 import FreeCADGui as Gui
 from pivy import coin
 
-from . import ORDNER, kern
+from . import kern, stil
 
 M = 1000.0
 # Reihenfolge übereinander im Plan (mm Höhenversatz, von oben nicht zu sehen)
@@ -19,7 +18,7 @@ ROHRE_HOCH = 1060  # so viel Platz haben die Leitungen übereinander: was höher
 MUSTER = {"strich": 0xFF0F, "strichpunkt": 0xFF18, "punkt": 0x3333}
 HELL = (0.97, 0.97, 0.97)  # Hintergrund der Zeichenfläche, für das Feld hinter Texten
 NUR_PLAN = {"text", "mass", "bereich", "linie", "raum", "schnitt"}
-bild = lambda name: os.path.join(ORDNER, "bilder", name + ".svg")
+bild = stil.bild
 
 
 def rgb(h):

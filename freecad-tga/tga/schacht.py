@@ -5,7 +5,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QGridLayout, QLabel, QSpinBox, QWidget
 
-from . import dialoge, kern, werkzeuge
+from . import dialoge, kern, stil, werkzeuge
 
 gemerkt = {}  # letzte Auswahl bleibt für den nächsten Schacht stehen
 
@@ -22,7 +22,7 @@ class Vorschau(QWidget):
         m = QPainter(self); m.setRenderHint(QPainter.RenderHint.Antialiasing)
         f = min((self.width() - 20) / g["breite"], (self.height() - 20) / g["tiefe"], 260)
         x, y = self.width() / 2, self.height() / 2
-        m.setPen(QPen(QColor("#c2410c"), 2)); m.setBrush(QColor("#ffffff")); m.drawRect(QRectF(x - g["breite"] / 2 * f, y - g["tiefe"] / 2 * f, g["breite"] * f, g["tiefe"] * f))
+        m.setPen(QPen(QColor(stil.farbe("text")), 2)); m.setBrush(QColor(stil.farbe("flaeche2"))); m.drawRect(QRectF(x - g["breite"] / 2 * f, y - g["tiefe"] / 2 * f, g["breite"] * f, g["tiefe"] * f))
         for k in g["plaetze"]:
             c = QColor(self.farben.get(k["medium"], "#666666")); m.setPen(QPen(c, 2)); c = QColor(c); c.setAlpha(60); m.setBrush(c)
             m.drawEllipse(QPointF(x + k["x"] * f, y - k["y"] * f), k["r"] * f, k["r"] * f)
@@ -136,7 +136,7 @@ class Schacht(werkzeuge.Werkzeug):
         b, t = self.g["breite"] / 2, self.g["tiefe"] / 2
         farben = {e["id"]: e["farbe"] for e in self.s.projekt["layer"]}
         kreis = lambda k: [(x + k["x"] + k["r"] * math.cos(i * math.pi / 12), y + k["y"] + k["r"] * math.sin(i * math.pi / 12)) for i in range(24)]
-        self.zeige([{"p": [(x - b, y - t), (x + b, y - t), (x + b, y + t), (x - b, y + t)], "zu": True, "fuell": True}] + [{"p": kreis(k), "zu": True, "fuell": True, "farbe": farben.get(k["medium"])} for k in self.g["plaetze"]] + [{"t": masse(self.g), "x": x + b, "y": y + t}] + marke, "#c2410c")
+        self.zeige([{"p": [(x - b, y - t), (x + b, y - t), (x + b, y + t), (x - b, y + t)], "zu": True, "fuell": True}] + [{"p": kreis(k), "zu": True, "fuell": True, "farbe": farben.get(k["medium"])} for k in self.g["plaetze"]] + [{"t": masse(self.g), "x": x + b, "y": y + t}] + marke)
 
     def taste(self, k, z):
         if z != " ":

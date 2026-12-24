@@ -9,7 +9,7 @@ import { STIL, esc, inRuhe, zahlAus } from "./stil.js";
 
 const Z = { id: null, zoom: 0, wartet: false }, GEWERKE = { abwasser: "Entwässerung", trinkwasser: "Trinkwasser", heizung: "Heizung" };
 let cad;
-const S = STIL + BILD + `<style>.sn .tabs{display:flex;gap:6px;flex-wrap:wrap}.sn .tabs [aria-pressed=true]{border-color:var(--akzent,#2563eb);box-shadow:inset 0 0 0 1px var(--akzent,#2563eb);font-weight:600}</style>`;
+const S = STIL + BILD + `<style>.sn .tabs{display:flex;gap:6px;flex-wrap:wrap}</style>`;
 const alle = () => { const r = geschosseSortiert(cad.projekt).map((g) => g.id); return cad.projekt.elemente.filter((e) => e.typ === "schnitt").sort((a, b) => a.name.localeCompare(b.name, "de") || r.indexOf(a.geschoss) - r.indexOf(b.geschoss)); };
 const opt = () => ({ hinterWand: false, beschriften: true, gewerke: Object.keys(GEWERKE), massstab: cad.projekt.massstab, ...(cad.projekt.einstellungen || {}).schnitt });
 const wahl = () => { const l = alle(); return l.find((s) => s.id === Z.id) || l.find((s) => cad.auswahl.has(s.id)) || l[0] || null; };
@@ -31,7 +31,7 @@ function malen() {
   const p = cad.projekt, l = alle(), s = wahl(), o = opt(); Z.id = s && s.id;
   let b = null, v = null, fehler = ""; if (s) try { b = schnittBild(p, s, fuerBild(o)); v = teileSvg(b.teile, b.layer, o.massstab, 8); } catch (e) { console.error(e); fehler = "Der Schnitt konnte nicht gezeichnet werden: " + e.message; }
   const alt = document.querySelector(".sn .bild"), rolle = alt && [alt.scrollLeft, alt.scrollTop];
-  cad.seite(`${S}<div class="cw sn"><div class="reihe" style="margin-top:0"><h2 style="margin-right:8px">Schnitt</h2><div class="tabs">${l.map((x) => `<button data-s="${esc(x.id)}" aria-pressed="${x === s}">${esc(x.name)}–${esc(x.name)}</button>`).join("")}</div><button id="neu" class="${l.length ? "" : "haupt"}"${Z.wartet ? " disabled" : ""}>${Z.wartet ? "Wird in FreeCAD gezeichnet …" : "Neuen Schnitt legen"}</button><span class="weit"></span>
+  cad.seite(`${S}<div class="cw sn"><div class="reihe" style="margin-top:0"><div class="tabs">${l.map((x) => `<button data-s="${esc(x.id)}" aria-pressed="${x === s}">${esc(x.name)}–${esc(x.name)}</button>`).join("")}</div><button id="neu" class="${l.length ? "" : "haupt"}"${Z.wartet ? " disabled" : ""}>${Z.wartet ? "Wird in FreeCAD gezeichnet …" : "Neuen Schnitt legen"}</button><span class="weit"></span>
   ${s ? `<button id="pdf">PDF</button>${l.length > 1 ? `<button id="pdfalle">Alle als PDF</button>` : ""}<button id="dxf">DXF</button>` : ""}</div>
   ${!s ? `<div class="leer">Noch kein Schnitt. Mit „Neuen Schnitt legen“ im Grundriss eine Linie ziehen. Danach siehst du hier Decken, Wände und Leitungen auf ihrer echten Höhe.<br><span class="leise">Die Linie gilt für alle Geschosse und wird im Projekt gespeichert.</span></div>` : `
   <div class="reihe"><label>Name <input id="name" size="4" maxlength="6" value="${esc(s.name)}"></label><label>Blicktiefe <input id="tiefe" size="4" inputmode="decimal" value="${zahlDe(s.tiefe, 2)}"> m</label><button id="um">Andere Seite ansehen</button><button id="zeig">Linie im Plan zeigen</button><button id="weg">Löschen</button><span class="leise">${esc((geschossVon(p, s.geschoss) || {}).name || "")}, ${zahlDe(Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), 2)} m lang</span></div>

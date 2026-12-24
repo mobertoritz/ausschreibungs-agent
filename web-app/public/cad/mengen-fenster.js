@@ -6,7 +6,7 @@ import { STIL, esc, inRuhe, zahlAus } from "./stil.js";
 
 let cad;
 const S = STIL + `<style>.mg td.m{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.mg th.m{text-align:right}.mg td.oz{white-space:nowrap;font-variant-numeric:tabular-nums}.mg td:first-child,.mg th:first-child{width:26px}.mg tr.aus td{opacity:.55}.mg tr.aus td:first-child{opacity:1}
-.mg tr.titel td{font-weight:600;padding-top:18px}.mg textarea{font:inherit;color:inherit;background:var(--weiss,#fff);border:1px solid var(--rand,#cbd5e1);border-radius:8px;padding:6px 8px;resize:vertical;box-sizing:border-box}.mg .hoch{display:flex;flex-direction:column;gap:4px;margin:12px 0}.mg .hoch :is(input,select,textarea){width:100%}.mg .paar{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mg .paar .hoch{margin:0}</style>`;
+.mg tr.titel td{font-weight:600;padding-top:18px}.mg textarea{width:100%}.mg .hoch{display:flex;flex-direction:column;gap:4px;margin:12px 0}.mg .hoch :is(input,select,textarea){width:100%}.mg .paar{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mg .paar .hoch{margin:0}</style>`;
 const zahl = (x) => (+x).toLocaleString("de-DE", { maximumFractionDigits: 3 });
 const mach = async (titel, fn, text) => { try { await cad.aendern(titel, fn); if (text) cad.meldung(text); } catch (e) { cad.meldung(e.message); } malen(); };
 
@@ -15,7 +15,7 @@ export function oeffnen(c) { cad = c; cad.bei("projekt", inRuhe(malen)); malen()
 function malen() {
   const p = cad.projekt, E = einstellung(p), L = leistungen(p), alle = L.titel.flatMap((t) => t.positionen), an = alle.filter((x) => !x.aus), y = document.scrollingElement.scrollTop, aus = an.length ? "" : " disabled";
   const zeile = (x) => `<tr data-key="${esc(x.key)}" class="${x.aus ? "aus" : ""}"><td><input type="checkbox" class="an" aria-label="${esc(x.kurz)} ausschreiben"${x.aus ? "" : " checked"}></td><td class="oz">${x.oz || "–"}</td><td><button class="link text" title="Text ansehen und ändern">${esc(x.kurz)}</button>${x.eigen ? ` <span class="leise">von Hand</span>` : x.geaendert ? ` <span class="leise">Text geändert</span>` : ""}</td><td class="m">${zahl(x.menge)}</td><td>${esc(x.einheit)}</td>${L.geschosse.length > 1 ? `<td class="leise">${x.je ? esc(x.je.map((v, i) => (v ? `${L.geschosse[i]} ${zahl(v)}` : "")).filter(Boolean).join(", ")) : ""}</td>` : ""}</tr>`;
-  cad.seite(`${S}<div class="cw mg"><h2>Mengen für Ausschreibungen</h2><p class="leise">Aus der Zeichnung wird ein Leistungsverzeichnis ohne Preise. Die Texte sind Vorschläge, bitte vor dem Verschicken prüfen.</p>
+  cad.seite(`${S}<div class="cw mg"><p class="leise">Aus der Zeichnung wird ein Leistungsverzeichnis ohne Preise. Die Texte sind Vorschläge, bitte vor dem Verschicken prüfen.</p>
   <div class="reihe"><button class="haupt" id="x83"${aus} title="Austauschphase 83: Firmen lesen die Datei ein und tragen ihre Preise ein">GAEB für Angebote (X83)</button><button id="x81"${aus} title="Austauschphase 81, zum Weiterbearbeiten in einem Ausschreibungsprogramm">GAEB nur Leistungen (X81)</button><button id="excel"${aus}>Excel</button><button id="neu">Eigene Position …</button></div>
   <div class="reihe"><label for="ag">Auftraggeber</label><input id="ag" maxlength="40" size="26" value="${esc(E.auftraggeber)}" placeholder="steht in der GAEB-Datei"><label for="zu">Zuschlag für Verschnitt</label><span><input id="zu" inputmode="decimal" size="4" value="${zahl(E.zuschlag)}"> %</span><label><input type="checkbox" id="dae"${E.daemmung ? " checked" : ""}> Dämmung als eigene Positionen</label></div>
   ${L.hinweise.length ? `<div class="hinweis">${L.hinweise.map(esc).join("<br>")}</div>` : ""}
@@ -38,7 +38,7 @@ const TEXTFELDER = (kurz, lang) => `<div class="hoch"><label for="k">Kurztext (h
 function fenster(html, ok) {
   cad.dialog(`<div class="cw mg">${html}</div>`, (d) => { ok(d, (q) => d.querySelector(q)); d.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); d.querySelector("#ok").click(); } }); });
 }
-const FUSS = (mehr = "") => `<p id="f_fehler" role="alert" style="color:var(--rot,#b42318)"></p><div class="reihe"><button class="haupt" id="ok">Übernehmen</button><button id="zu">Abbrechen</button><span class="weit"></span>${mehr}</div>`;
+const FUSS = (mehr = "") => `<p id="f_fehler" role="alert" style="color:var(--rot)"></p><div class="reihe"><button class="haupt" id="ok">Übernehmen</button><button id="zu">Abbrechen</button><span class="weit"></span>${mehr}</div>`;
 
 function texte(x) {
   fenster(`<h2>${x.oz ? esc(x.oz) + " · " : ""}${zahl(x.menge)} ${esc(x.einheit)}</h2>${TEXTFELDER(x.kurz, x.lang)}${FUSS(x.geaendert ? `<button id="weg">Vorschlag wiederherstellen</button>` : "")}`, (d, $) => {

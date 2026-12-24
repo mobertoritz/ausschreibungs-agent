@@ -8,11 +8,12 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6.QtCore import QPointF, QRectF, QSignalBlocker, QSize, Qt
 from PySide6.QtGui import QBrush, QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
-from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
+                               QListWidget, QListWidgetItem, QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
-from . import bruecke, kern
+from . import bruecke, kern, stil
 from .dokument import Sitzung
+from .stil import QMessageBox
 
 GEWERKE = {"abwasser": ("Entwässerung", "#8b4a12"), "trinkwasser": ("Trinkwasser", "#15803d"), "heizung": ("Heizung", "#be123c")}
 STRICHE = {"strich": [6, 3], "strichpunkt": [10, 2.5, 1.5, 2.5], "punkt": [1.5, 2.5]}
@@ -92,8 +93,8 @@ class Rohre(QScrollArea):
     def __init__(self):
         super().__init__()
         self.setWidgetResizable(True); self.setFrameShape(self.Shape.NoFrame)
-        w = QWidget(); l = QVBoxLayout(w); self.setWidget(w)
-        l.addWidget(QLabel("<b>So werden Leitungen gezeichnet</b>"))
+        w = QWidget(); l = QVBoxLayout(w); l.setContentsMargins(0, 2, 4, 4); self.setWidget(w)
+        l.addWidget(stil.Kopf("So werden Leitungen gezeichnet"))
         r = QHBoxLayout(); l.addLayout(r); self.modi = {}
         for k, name in kern.ruf("rohre", "MODI").items():
             b = QToolButton(); b.setText(name); b.setCheckable(True); b.setObjectName("modus_" + k); b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
@@ -104,20 +105,20 @@ class Rohre(QScrollArea):
         self.farbe3d = QComboBox(); self.farbe3d.addItem("nach Medium (Layerfarbe)", "medium"); self.farbe3d.addItem("nach Rohrart (Kupfer, Edelstahl …)", "rohrart"); self.farbe3d.setObjectName("farbe3d")
         self.farbe3d.activated.connect(lambda _: self._umschalten(farbe3d=self.farbe3d.currentData())); f.addRow("Farbe in 3D", self.farbe3d)
         b = QPushButton("Darstellungsstile …"); b.setObjectName("stile"); b.setToolTip("Aussehen je Rohrart ändern, eigene Stile anlegen"); b.clicked.connect(self.stile_fenster); l.addWidget(b)
-        l.addWidget(QLabel("<b>Rohrart im ganzen Projekt</b>"))
+        l.addWidget(stil.Kopf("Rohrart im ganzen Projekt"))
         t = QLabel("Gilt für Zeichnung, Berechnung und Materialliste, solange an einer Leitung nichts anderes gewählt ist."); t.setWordWrap(True); l.addWidget(t)
         f = QFormLayout(); l.addLayout(f); self.vorgaben = {}
         for g, (name, _) in GEWERKE.items():
             c = QComboBox(); c.setObjectName("vorgabe_" + g); c.activated.connect(lambda _, g=g: self._vorgabe(g)); f.addRow(name, c); self.vorgaben[g] = c
             c.setSizeAdjustPolicy(c.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon); c.setMinimumContentsLength(14)
-        l.addWidget(QLabel("<b>Ausgewählte Leitungen</b>"))
+        l.addWidget(stil.Kopf("Ausgewählte Leitungen"))
         self.was = QLabel(); self.was.setWordWrap(True); l.addWidget(self.was)
         self.wahl = QWidget(); f = QFormLayout(self.wahl); f.setContentsMargins(0, 0, 0, 0); l.addWidget(self.wahl)
         self.w_art, self.w_stil = QComboBox(), QComboBox()
         for c, n, name in ((self.w_art, "wahl_rohrart", "Rohrart"), (self.w_stil, "wahl_stil", "Stil")):
             c.setObjectName(n); c.setSizeAdjustPolicy(c.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon); c.setMinimumContentsLength(14); f.addRow(name, c)
         self.w_art.activated.connect(self._rohrart); self.w_stil.activated.connect(self._stil)
-        self.meldung = QLabel(); self.meldung.setWordWrap(True); self.meldung.setObjectName("meldung"); self.meldung.setStyleSheet("QLabel{background:#fef3c7;color:#713f12;border-radius:6px;padding:7px}"); self.meldung.hide(); l.addWidget(self.meldung)
+        self.meldung = QLabel(); self.meldung.setWordWrap(True); self.meldung.setObjectName("meldung"); stil.art(self.meldung, "meldung"); self.meldung.hide(); l.addWidget(self.meldung)
         l.addStretch(1)
         self._stand = None
 
@@ -205,7 +206,7 @@ class Rohre(QScrollArea):
 
 
 # --- Fenster „Darstellungsstile“ ----------------------------------------------------------------------
-class Stile(QDialog):
+class Stile(stil.Dialog):
     """Alle Stile links, Einstellungen mit Vorschau rechts. Erst „Speichern“ ändert das Projekt."""
 
     def __init__(self, s):
@@ -226,7 +227,7 @@ class Stile(QDialog):
             b.setObjectName(n); b.setAutoDefault(False); b.clicked.connect(f); r.addWidget(b)
         rechts = QVBoxLayout(); oben.addLayout(rechts, 3)
         self._formular(rechts)
-        self.fehler = QLabel(); self.fehler.setObjectName("fehler"); self.fehler.setWordWrap(True); self.fehler.setStyleSheet("color:#b91c1c;font-weight:bold"); self.fehler.hide(); aussen.addWidget(self.fehler)
+        self.fehler = QLabel(); self.fehler.setObjectName("fehler"); self.fehler.setWordWrap(True); stil.art(self.fehler, "fehler"); self.fehler.hide(); aussen.addWidget(self.fehler)
         self.merken = QCheckBox("Auch für neue Projekte merken"); self.merken.setChecked(True); self.merken.setObjectName("merken")
         k = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel); k.button(QDialogButtonBox.StandardButton.Save).setText("Speichern"); k.button(QDialogButtonBox.StandardButton.Cancel).setText("Abbrechen")
         k.accepted.connect(self.speichern); k.rejected.connect(self.reject)
@@ -331,7 +332,7 @@ class Stile(QDialog):
         farbig = x["fuellung"].startswith("#")
         self.f_fuellung.setCurrentIndex(self.f_fuellung.findData("eigen" if farbig else x["fuellung"])); self.f_fuellfarbe.setVisible(farbig)
         for b, f in ((self.f_farbe, x["farbe"]), (self.f_fuellfarbe, x["fuellung"] if farbig else "")):
-            b.setText("" if f else "wählen …"); b.setStyleSheet(f"background:{f}" if f else "")
+            b.setText("" if f else "wählen …"); b.setStyleSheet(f"QPushButton{{background:{f}}}" if f else "")
         self.f_layerfarbe.setEnabled(bool(x["farbe"]))
         self.f_staerke.setValue(x["staerke"] or 0); self.f_abstand.setValue(x["abstand"]); self.f_daemm.setValue(x["daemmung"])
         self.f_abstand.setEnabled(bool(x["marke"])); self.f_mitte.setChecked(x["mittellinie"]); self.f_form.setChecked(x["formstuecke"])

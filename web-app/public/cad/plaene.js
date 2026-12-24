@@ -143,7 +143,7 @@ function nahHeran() {
 function ziehen(svg, s) {
   const ort = (e) => { const m = svg.getScreenCTM().inverse(), x = e.clientX * m.a + m.e, y = e.clientY * m.d + m.f; return [x, y]; }, meter = ([x, y]) => [s.x0 + (x * s.massstab) / 1000, s.y0 + ((s.hoehe - y) * s.massstab) / 1000];
   let a = null, r = null;
-  svg.onpointerdown = (e) => { e.preventDefault(); svg.setPointerCapture(e.pointerId); a = ort(e); r = document.createElementNS("http://www.w3.org/2000/svg", "rect"); for (const [k, v] of Object.entries({ fill: "#2563eb", "fill-opacity": 0.12, stroke: "#2563eb", "stroke-width": s.breite / 400 })) r.setAttribute(k, v); svg.append(r); };
+  svg.onpointerdown = (e) => { e.preventDefault(); svg.setPointerCapture(e.pointerId); a = ort(e); r = document.createElementNS("http://www.w3.org/2000/svg", "rect"); for (const [k, v] of Object.entries({ fill: "#00707a", "fill-opacity": 0.12, stroke: "#00707a", "stroke-width": s.breite / 400 })) r.setAttribute(k, v); svg.append(r); };
   svg.onpointermove = (e) => { if (!a) return; const b = ort(e); r.setAttribute("x", Math.min(a[0], b[0])); r.setAttribute("y", Math.min(a[1], b[1])); r.setAttribute("width", Math.abs(a[0] - b[0])); r.setAttribute("height", Math.abs(a[1] - b[1])); };
   svg.onpointerup = (e) => {
     if (!a) return; const [u, v] = [meter(a), meter(ort(e))], k = [Math.min(u[0], v[0]), Math.min(u[1], v[1]), Math.max(u[0], v[0]), Math.max(u[1], v[1])].map((x) => Math.round(x * 1000) / 1000); a = null; r.remove();
