@@ -6,7 +6,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { breite } from "./schrift.js";
-import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, insWelt, leitungLaenge, lot, mitte, punktZ } from "./modell.js";
+import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, insWelt, leitungLaenge, lot, mitte, punktZ, strangVerlauf } from "./modell.js";
 
 const RAD = Math.PI / 180;
 export const zahlDe = (x, n = 2) => (x == null || !Number.isFinite(+x) ? "" : (+x).toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n }));
@@ -71,8 +71,10 @@ export const VORLAGEN = {
 };
 export function textInhalt(p, e, nachId) {
   if (!e.vorlage) return e.text || "";
-  const b = nachId ? nachId.get(e.bezug) : p.elemente.find((x) => x.id === e.bezug);
+  let b = nachId ? nachId.get(e.bezug) : p.elemente.find((x) => x.id === e.bezug);
   if (!b) return e.text || "";
+  // Steigstrang nach oben: Die Weite steht am unteren Geschoss jeder Strecke. Beschriftet wird, was hier ankommt, wie beim Strang nach unten.
+  if (b.typ === "strang" && b.pfeil === "durch_auf" && !b.dnFest && b.dnBerechnet) { const v = strangVerlauf(p, b.strang), u = v[v.findIndex((x) => x.id === b.id) - 1]; if (u && u.dnBerechnet > b.dnBerechnet) b = { ...b, dnBerechnet: u.dnBerechnet, berechnet: u.berechnet }; }
   const k = KATALOG[b.art] || {}, w = b.werte || {}, m = MEDIEN[b.medium] || {};
   let dn = b.dnFest ? b.dn : b.dnBerechnet || b.dn, absch = null;
   if (b.typ === "leitung") { const s = stationBei(b, e.ziel || e.p); dn = dnBei(b, s); absch = (b.abschnitte || []).find((x) => s >= x.von - 1e-6 && s <= x.bis + 1e-6); }

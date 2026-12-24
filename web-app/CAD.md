@@ -177,6 +177,17 @@ Entsteht aus dem Grundriss (`schemaAusProjekt(projekt)`, nutzt `netz()`) oder di
 - Regenwasser: Regenstränge haben `medium: "rw"`. Getrennt fließen sie in ein Teil mit `ende: "regen"`, als Mischwasser (`schema.misch`) in die Grundleitung zum Kanal. Dach- und Hofabläufe brauchen eine Fläche. `schema.regen_r` ist die Regenspende, sonst gilt der angenommene Startwert.
 - Nebenlüftungen, Notüberläufe und Druckleitungen hinter Hebeanlagen werden nicht bemessen.
 
+## Mehrere Geschosse, Pläne, Material
+
+| Aufruf | Aufgabe |
+|---|---|
+| `geschossUebertragen(p, von, nach, was?, { ersetzen })` in `bearbeiten.js` | Planung in andere Geschosse kopieren. Gleiches an gleicher Stelle wird nicht doppelt angelegt, vorhandene Steigstränge bleiben |
+| `kopieren(p, elemente, dx, dy)` | Steigstränge kommen in allen Geschossen mit und bekommen eine neue Nummer |
+| `pdfProjekt(p, { geschosse, blattart, format })` in `ausgabe.js` | Seiten je Geschoss, `blattart` siehe `BLATTARTEN` (`nurGewerke` filtert). Plannummer bekommt Gewerk und Geschoss angehängt |
+| `dxfProjekt(p, { geschosse: [id] })` | ein Geschoss, mehrere Ids legen sie auf ihrer Höhe übereinander |
+| `materialliste(p)` in `material.js` | Rohrmeter, Formstücke, Gegenstände je Geschoss; `freecad-tga/tga/tabelle.py` schreibt daraus Excel |
+| `geschossWahl(projekt, dateiname, texte)` in `einlesen/geschoss.js` | erkennt das Geschoss eines Plans |
+
 ## Rechenkern (`public/cad/rechnen/`)
 
 Läuft ohne Oberfläche und ohne Browser. Abwasser, Regenwasser, Trinkwasser, Zirkulation, Heizung und Fußbodenheizung kennen die Zeichnung nicht, sie bekommen ein einfaches Leitungsnetz. nur `netz-cad.js` hängt am Datenmodell oben.
