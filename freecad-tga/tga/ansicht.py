@@ -143,6 +143,11 @@ class ElementAnsicht:
                 o = s.nachId.get(e["id"])
                 if o and i in (e.get("wand"), e.get("bezug")) and o.Name not in gewaehlt:
                     s.doc.removeObject(o.Name)
+            # Beschriftung von Hand gelöscht: am Bauteil merken, damit Pläne sie nicht wieder ergänzen
+            e = next((e for e in s.projekt["elemente"] if e["id"] == i), {})
+            o = e["typ"] == "text" and s.nachId.get(e.get("bezug")) if e else None
+            if o and o.Name not in gewaehlt:
+                o.Daten = json.dumps({**json.loads(o.Daten), "ohneText": True}, ensure_ascii=False, separators=(",", ":"))
         return True
 
     def dumps(self):
@@ -194,7 +199,7 @@ class HintergrundAnsicht(ElementAnsicht):
     def onDelete(self, vobj, _):
         return True
 
-    def zeichnen(self, h, z0):
+    def zeichnen(self, h, z0, projekt):
         import math
         self.flaechen.removeAllChildren()
         self.linien.removeAllChildren()
@@ -212,6 +217,8 @@ class HintergrundAnsicht(ElementAnsicht):
             return
         with open(self.obj.Datei, encoding="utf-8") as d:
             v = json.load(d)
+        if h.get("ohneMasse"):
+            v = kern.ruf("ausgabe", "planOhneMasse", {"elemente": [e for e in projekt["elemente"] if e["typ"] == "wand"]}, h, v)
         p = [ort(*q) for l in v.get("linien", []) for q in ((l[0], l[1]), (l[2], l[3]))]
         farbe = coin.SoBaseColor(); farbe.rgb.setValue(0.62, 0.66, 0.71)
         self.linien.addChild(farbe)
@@ -250,7 +257,7 @@ def darstellen(s):
         if o:
             neu[h["id"]] = json.dumps([o.Name, h, o.Datei, z.get(h["geschoss"], 0)])
             if alt.get(h["id"]) != neu[h["id"]]:
-                o.ViewObject.Proxy.zeichnen(h, z.get(h["geschoss"], 0))
+                o.ViewObject.Proxy.zeichnen(h, z.get(h["geschoss"], 0), s.projekt)
     s._gezeichnet = neu
     sichtbar(s)
 

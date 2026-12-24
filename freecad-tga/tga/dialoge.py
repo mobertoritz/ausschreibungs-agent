@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QDialogButtonBox, Q
 
 from . import kern
 
-MASSSTAEBE = (20, 25, 50, 75, 100, 200)
+MASSSTAEBE = (20, 25, 50, 75, 100, 200, 250)
 gemerkt = {}  # Blattart und Format bleiben für den nächsten Plan stehen
 
 
@@ -88,3 +88,51 @@ def uebertragen(s):
     if d.exec() != QDialog.DialogCode.Accepted:
         return None
     return {"nach": _gewaehlt(nach), "was": _gewaehlt(was), "ersetzen": weg.isChecked()}
+
+
+def ki_zugang():
+    """Zugangscode eintragen, prüfen, entfernen. Fragt beim Öffnen den Stand ab."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtWidgets import QPushButton
+    from . import verbindung as v
+    d = QDialog(Gui.getMainWindow()); d.setWindowTitle("KI-Zugang"); d.setMinimumWidth(520); d.setObjectName("KiZugang"); l = QVBoxLayout(d)
+    def text(t="", name=""):
+        x = QLabel(t); x.setWordWrap(True); x.setObjectName(name); x.setTextFormat(Qt.TextFormat.PlainText); l.addWidget(x); return x
+    text("Mit KI kannst du gescannte Grundrisse ablesen und beim Verlegen der Leitungen mitdenken lassen. Dafür brauchst du den Zugangscode, den dein Büro bekommen hat."
+         + ("" if v.BUERO else " Bist du mit deinem Auftragsmanager verbunden, geht die KI auch ohne Code."))
+    stand = text(name="stand"); stand.setStyleSheet("font-weight: 600")
+    feld = QLineEdit(); feld.setPlaceholderText("Zugangscode einfügen (beginnt mit tga1.)"); feld.setObjectName("code"); feld.setClearButtonEnabled(True); l.addWidget(feld)
+    fehler = text(name="fehler"); fehler.setStyleSheet("color: #c62828")
+    text("Bei „Mit KI ablesen“ geht das Bild des Plans, beim Verlegen gehen Maße, Raum- und Gegenstandsnamen und dein Hinweis über den Server von BIM und CAD an Anthropic. Dort wird die KI ausgeführt. Alles andere bleibt auf diesem PC.")
+    k = QDialogButtonBox(); pruefen = QPushButton("Verbinden"); weg = QPushButton("Zugang entfernen"); zu = QPushButton("Schließen")
+    pruefen.setObjectName("verbinden"); weg.setObjectName("entfernen"); pruefen.setDefault(True); zu.setAutoDefault(False); weg.setAutoDefault(False)
+    k.addButton(pruefen, QDialogButtonBox.ButtonRole.ActionRole); k.addButton(weg, QDialogButtonBox.ButtonRole.ActionRole); k.addButton(zu, QDialogButtonBox.ButtonRole.RejectRole); l.addWidget(k)
+
+    def zeigen(s=None, x=""):
+        da = bool(v.ki_code())
+        if s:
+            stand.setText(f"✓ Verbunden als „{s['name']}“. In diesem Monat sind {s['prozent']} % der Grenze verbraucht."
+                          + (f" Gültig bis {'.'.join(reversed(s['bis'].split('-')))}." if s.get("bis") else "") + ("" if s["bereit"] else " Die KI ist aber noch nicht eingeschaltet, bitte bei BIM und CAD nachfragen."))
+        else:
+            stand.setText("Ein Zugangscode ist eingetragen." if da else "Noch kein Zugang eingetragen.")
+        fehler.setText(x); fehler.setVisible(bool(x)); weg.setVisible(da); feld.setPlaceholderText("Anderen Zugangscode einfügen" if da else "Zugangscode einfügen (beginnt mit tga1.)")
+        d.adjustSize()
+
+    def fragen(fn):
+        QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            zeigen(fn()); return True
+        except v.ApiFehler as x:
+            zeigen(None, str(x)); return False
+        finally:
+            QGuiApplication.restoreOverrideCursor()
+
+    def verbinden():
+        if fragen(lambda: v.ki_eintragen(feld.text())):
+            feld.clear()
+    pruefen.clicked.connect(verbinden); zu.clicked.connect(d.reject)
+    weg.clicked.connect(lambda: (v.ki_entfernen(), zeigen()))
+    feld.textChanged.connect(lambda t: pruefen.setEnabled(bool(t.strip()))); pruefen.setEnabled(False)
+    fragen(v.ki_stand) if v.ki_code() else zeigen()
+    d.exec()

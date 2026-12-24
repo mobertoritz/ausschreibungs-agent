@@ -76,14 +76,16 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(lambda: _vorschau(daten, srv))
     if pfad == "/tga/hintergrund":
         return srv.gui(lambda: _hintergrund(daten), 300) if methode == "POST" else srv.gui(lambda: _hintergrund_lesen(frage.get("id")))
-    # alles andere geht an den Auftragsmanager (läuft hier im Nebenfaden, FreeCAD bleibt bedienbar)
+    if pfad == "/tga/vorgabe" and methode == "POST":
+        return srv.gui(lambda: vorgabe_setzen(daten))
+    # alles andere geht an den Auftragsmanager bzw. an den KI-Zugang (läuft hier im Nebenfaden, FreeCAD bleibt bedienbar)
     from urllib.parse import urlencode
     return verbindung.holen(pfad + ("?" + urlencode(frage) if frage else ""), methode, daten if methode != "GET" else None)
 
 
 def _stand():
     s = sitzung()
-    return {"projekt": s.projekt, "nr": s.nr, "doc": s.doc.Name, "geschoss": s.geschoss, "auswahl": auswahl(s), "verbunden": verbindung.verbunden()}
+    return {"projekt": s.projekt, "nr": s.nr, "doc": s.doc.Name, "geschoss": s.geschoss, "auswahl": auswahl(s), "verbunden": verbindung.verbunden(), "buero": verbindung.BUERO}
 
 
 def _aendern(d):
@@ -202,6 +204,31 @@ def _vorschau(d, srv):
         else:
             w.schalte(int(d["i"]))
     return {}
+
+
+def _vorgabedatei():
+    return os.path.join(App.getUserAppDataDir(), "TGA-Vorgaben.json")
+
+
+def vorgabe_setzen(d):
+    """Vorgaben für neue Projekte auf diesem PC (Beschriftungsstile)."""
+    import json
+    try:
+        with open(_vorgabedatei(), "w", encoding="utf-8") as f:
+            json.dump({"beschriftungsstile": d["beschriftungsstile"]}, f, ensure_ascii=False)
+    except OSError as x:
+        raise ApiFehler("Die Vorgabe konnte nicht gespeichert werden: " + str(x.strerror))
+    return {}
+
+
+def vorgaben():
+    import json
+    try:
+        with open(_vorgabedatei(), encoding="utf-8") as f:
+            d = json.load(f)
+        return {"beschriftungsstile": d["beschriftungsstile"]} if isinstance(d.get("beschriftungsstile"), list) else {}
+    except (OSError, ValueError, AttributeError, KeyError):
+        return {}
 
 
 def _hintergrund(d):

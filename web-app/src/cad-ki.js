@@ -74,13 +74,15 @@ export async function planBildLesen(env, eingabe, client) {
   };
   const verbrauch = { input_tokens: 0, output_tokens: 0 };
   let grund = "", modell = MODELL;
+  // Auch ein Fehlversuch kann Geld gekostet haben: kosten hängt am Fehler (0 = nichts verbraucht, null = Preis unbekannt)
+  const mitKosten = (e) => Object.assign(e, { kosten: verbrauch.input_tokens || verbrauch.output_tokens ? kostenDollar(modell, verbrauch) : 0 });
   for (let versuch = 0; versuch < 2; versuch++) { // passt die Antwort nicht zum festen Format: genau einmal neu
     let a;
-    try { a = await client.beta.messages.stream(anfrage).finalMessage(); } catch (e) { throw Object.assign(new NutzerFehler(fehlerText(e), 502), { cause: e }); }
+    try { a = await client.beta.messages.stream(anfrage).finalMessage(); } catch (e) { throw mitKosten(Object.assign(new NutzerFehler(fehlerText(e), 502), { cause: e })); }
     modell = a.model || modell;
     for (const k of ["input_tokens", "output_tokens"]) verbrauch[k] += (a.usage && a.usage[k]) || 0;
-    if (a.stop_reason === "refusal") throw fehler("Claude hat diesen Plan nicht ausgewertet. Bitte Namen und Maße von Hand ergänzen.", 422);
-    if (a.stop_reason === "max_tokens") throw fehler("Der Plan hat zu viele Beschriftungen für einen Durchgang. Bitte nur ein Geschoss auswählen.", 422);
+    if (a.stop_reason === "refusal") throw mitKosten(fehler("Claude hat diesen Plan nicht ausgewertet. Bitte Namen und Maße von Hand ergänzen.", 422));
+    if (a.stop_reason === "max_tokens") throw mitKosten(fehler("Der Plan hat zu viele Beschriftungen für einen Durchgang. Bitte nur ein Geschoss auswählen.", 422));
     if (a.stop_reason === "schema_enforcement_failed") { grund = "Format"; continue; }
     let roh;
     try { roh = JSON.parse((a.content || []).filter((x) => x.type === "text").map((x) => x.text).join("")); } catch (e) { grund = "JSON"; continue; }
@@ -88,7 +90,7 @@ export async function planBildLesen(env, eingabe, client) {
     if (!daten) { grund = "Inhalt"; continue; }
     return { ...daten, modell, verbrauch, kosten: kostenDollar(modell, verbrauch) };
   }
-  throw Object.assign(fehler("Claude hat zweimal keine brauchbare Antwort geliefert. Der Plan bleibt, wie er ohne KI erkannt wurde.", 502), { grund });
+  throw mitKosten(Object.assign(fehler("Claude hat zweimal keine brauchbare Antwort geliefert. Der Plan bleibt, wie er ohne KI erkannt wurde.", 502), { grund }));
 }
 
 // Antwort der KI prüfen: nur Orte im Bild und mögliche Maße übernehmen. null = unbrauchbar

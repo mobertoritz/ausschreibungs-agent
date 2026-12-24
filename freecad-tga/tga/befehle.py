@@ -113,11 +113,11 @@ def _pdf(s):
     w = dialoge.plan(s)
     if not w:
         return
-    if w["massstab"] != s.projekt["massstab"] or any(w["plankopf"].get(k, "") != s.projekt.get("plankopf", {}).get(k, "") for k in w["plankopf"]):
-        s.aendern("Plankopf", lambda p: p.update(massstab=w["massstab"], plankopf={**p.get("plankopf", {}), **w["plankopf"]}))
+    if any(w["plankopf"].get(k, "") != s.projekt.get("plankopf", {}).get(k, "") for k in w["plankopf"]):
+        s.aendern("Plankopf", lambda p: p.update(plankopf={**p.get("plankopf", {}), **w["plankopf"]}))
     ziel = _speicherort(s, ".pdf", "PDF")
     if ziel:
-        _schreiben(ziel, kern.ruf("ausgabe", "pdfProjekt", s.projekt, {"plaene": _hintergruende(s, "vektor"), **{k: w[k] for k in ("geschosse", "blattart", "format")}}))
+        _schreiben(ziel, kern.ruf("ausgabe", "pdfProjekt", s.projekt, {"plaene": _hintergruende(s, "vektor"), **{k: w[k] for k in ("geschosse", "blattart", "format", "massstab")}}))
         bruecke._meldung("Gespeichert: " + ziel)
 
 
@@ -152,13 +152,20 @@ def _uebertragen(s):
 
 @befehl("Beschriften", "Automatisch beschriften", "Alle Leitungen und Stränge dieses Geschosses beschriften", "beschriften")
 def _beschriften(s):
-    n = s.kern_aendern("Automatisch beschriften", "bearbeiten", "autoBeschriften", s.geschoss)
+    n = s.kern_aendern("Automatisch beschriften", "bearbeiten", "autoBeschriften", s.geschoss, {"alle": True})
     bruecke._meldung(f"{len(n)} Beschriftungen gesetzt." if n else "Alles ist schon beschriftet.")
 
 
 @befehl("Massketten", "Automatische Maßketten", "Außenmaße mit Fenstern und Türen", "massketten")
 def _massketten(s):
-    n = s.kern_aendern("Maßketten", "bearbeiten", "autoMasse", s.geschoss, ["unten", "links"])
+    def setzen(p):
+        q, n = kern.aendern(p, "bearbeiten", "autoMasse", s.geschoss, ["unten", "links"])
+        for h in q.get("hintergrund", []):  # der eingelesene Plan bringt oft eigene Maße mit: die stünden sonst doppelt da
+            if n and h["geschoss"] == s.geschoss and h["art"] == "vektor":
+                h["ohneMasse"] = True
+        p.clear(); p.update(q)
+        return n
+    n = s.aendern("Maßketten", setzen)
     bruecke._meldung(f"{len(n)} Maßketten gesetzt." if n else "In diesem Geschoss gibt es noch keine Wände.")
 
 
@@ -213,6 +220,11 @@ def _verbinden():
     if ok:
         verbindung.anmelden(adr, pw)
         QMessageBox.information(w, "Auftragsmanager", "Verbunden.")
+
+
+@befehl("KiZugang", "KI-Zugang", "Zugangscode für die KI-Funktionen eintragen, Verbrauch ansehen", "ki", braucht=False)
+def _ki_zugang():
+    dialoge.ki_zugang()
 
 
 def erweiterungen():
