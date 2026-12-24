@@ -500,13 +500,15 @@ class Gegenstand(Werkzeug):
         q, w, art = self.lage()
         self.e.update(p=list(q), drehung=round(w % 360, 2), spiegel=self.spiegel, geschoss=self.s.geschoss)
         teile = kern.ruf("szene", "einzelTeile", {"massstab": self.s.projekt["massstab"], "layer": self.s.projekt["layer"], "elemente": []}, self.e)
-        self.zeige([{"p": t["p"], "zu": t.get("zu"), "farbe": t["fuell"] if t.get("anschluss") else None, "fuell": bool(t.get("anschluss"))} for t in teile if t.get("p")], "#2563eb" if art != "frei" else "#64748b")
+        self.zeige([{"p": t["p"], "zu": t.get("zu"), "farbe": (t.get("fuell") or t.get("farbe")) if t.get("anschluss") else None, "fuell": bool(t.get("anschluss") and t.get("fuell"))} for t in teile if t.get("p")], "#2563eb" if art != "frei" else "#64748b")
 
     def klick(self):
         self.bewegen()
         e = {**self.e, "id": kern.ruf("modell", "neueId")}
         if self.opt.get("werte"):
             e["werte"] = {**e.get("werte", {}), **self.opt["werte"]}
+        if self.k.get("hindernis"):  # Anschlüsse nicht in die Wand: dann auf die andere Seite
+            e["spiegel"] = kern.ruf("modell", "freieSeite", self.s.projekt, e)
         self.s.aendern(self.k["name"] + " setzen", lambda p: p["elemente"].append(e))
         self.ergebnis = e["id"]
 

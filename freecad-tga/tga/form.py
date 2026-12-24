@@ -14,15 +14,16 @@ V = App.Vector
 bau = {"aufbau": 0.15, "decke": 0.2}  # Fußbodenaufbau und Rohdecke des Projekts in m, setzt die Sitzung
 KOERPER = {"wc": (0, 0.42), "waschtisch": (0.7, 0.86), "doppelwaschtisch": (0.7, 0.86), "handwaschbecken": (0.72, 0.86), "dusche": (0, 0.04), "wanne": (0, 0.58), "bidet": (0, 0.42), "urinal": (0.6, 1.2),
            "spuele": (0, 0.9), "geschirrspueler": (0, 0.85), "waschmaschine": (0, 0.85), "ausguss": (0.5, 0.85), "bodenablauf": (-0.05, 0.01), "schacht": (-0.8, 0.0), "hebeanlage": (0, 0.7),
-           "hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitzer": (1.2, 1.7), "aussenzapfstelle": (0.55, 0.65), "heizkoerper": (0.12, 0.72), "badheizkoerper": (0.3, 1.8),
-           "fbh_verteiler": (0.3, 0.9), "waermepumpe": (0.1, 1.2), "waermeerzeuger": (0.5, 1.6)}
+           "hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitzer": (1.2, 1.7), "aussenzapfstelle": (0.55, 0.65), "heizkoerper": (0.12, 0.72), "badheizkoerper": (0.12, 1.8),
+           "fbh_verteiler": (0.3, 0.9), "waermepumpe": (0.1, 1.2), "waermeerzeuger": (0.5, 1.7)}
 
 
 def stand(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
     """Kennung der Eingaben. Gleich = Form muss nicht neu gebaut werden."""
     kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "dnBerechnet", "dnFest", "form", "tiefe", "winkel")}
     umriss = teile[0].get("p") if teile and e["typ"] in ("wand", "gegenstand", "raum") else None
-    return hashlib.md5(json.dumps([kern_, g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht, {k: v for k, v in (rohr or {}).items() if k != "farbe"}, *([bau["aufbau"], bau["decke"]] if e["typ"] == "durchbruch" else [])], sort_keys=True).encode()).hexdigest()
+    stutzen = [x["p"] for x in teile if x.get("anschluss") and not x.get("zu")] if e["typ"] == "gegenstand" else []
+    return hashlib.md5(json.dumps([kern_, *([stutzen] if stutzen else []), g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht, {k: v for k, v in (rohr or {}).items() if k != "farbe"}, *([bau["aufbau"], bau["decke"]] if e["typ"] == "durchbruch" else [])], sort_keys=True).encode()).hexdigest()
 
 
 def _flaeche(punkte, z):
@@ -46,6 +47,12 @@ def _rohr(rohr):
         k.append(Part.Face(Part.Wire(Part.makeCircle(r * M, a, u))).revolve(mitte, u.cross(mitte.sub(a)), winkel))
     k += [Part.makeSphere(r * M, v(q)) for q, r in rohr["kugeln"]]
     return k
+
+
+def _stutzen(punkte, radius):
+    """Kurzes Stück vom Gerät zum Anschluss: je Strecke ein Zylinder, an den Knicken eine Kugel."""
+    k = [Part.makeCylinder(radius, b.sub(a).Length, a, b.sub(a)) for a, b in zip(punkte, punkte[1:]) if b.sub(a).Length > 0.01]
+    return k + [Part.makeSphere(radius, q) for q in punkte[1:-1]]
 
 
 def _in_wand(o, w, z0, tiefer=0.02):
@@ -101,7 +108,13 @@ def _form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
         gross = max(flaechen, key=lambda p: (max(q[0] for q in p) - min(q[0] for q in p)) * (max(q[1] for q in p) - min(q[1] for q in p)))
         if e["art"] == "wc":  # Spülkasten höher als die Schüssel
             return Part.makeCompound([_prisma(flaechen[0], gz + 0.4, gz + 0.95), _prisma(flaechen[1], gz, gz + 0.42)])
-        return _prisma(gross, gz + z0, gz + z1)
+        k3 = _prisma(gross, gz + z0, gz + z1)
+        # Kurzes Stück vom Gerät bis zum runden Anschluss, auf der Höhe des Anschlusses
+        an = [a for a in k.get("anschluesse", []) if a.get("stutzen")]
+        for a, x in zip(an, [x for x in teile if x.get("anschluss") and not x.get("zu")]):
+            p = [V(q[0] * M, q[1] * M, (gz + (e.get("z") or 0) + (a["p"][2] or 0)) * M) for q in x["p"]]
+            k3 = Part.makeCompound([k3, *_stutzen(p, (a.get("dn") or 15) / 2), Part.makeSphere((a.get("dn") or 15) * 0.8, p[-1])])
+        return k3
     if t == "durchbruch":
         return _durchbruch(e, g)
     if t == "linie":

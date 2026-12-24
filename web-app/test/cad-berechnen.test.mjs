@@ -68,7 +68,7 @@ test("Musterhaus mit Zirkulation: Umlauf gefunden, Stichleitung zählt für die 
   const p = musterhaus(), vor = berechne(p, { hf }).trinkwasser.stellen.find((s) => s.el === "du" && s.art === "warm").liter, rein = (typ, id, geschoss, f) => p.elemente.push(neuesElement(typ, { id, geschoss, ...f }));
   // Rücklauf vom Ende der Verteilung im Bad (x = 9,6; y = 0,5) zum Speicher
   rein("leitung", "z_og", "og", { medium: "twz", punkte: [[9.6, 0.5], [9.4, 0.5], [9.4, 4]] }); rein("strang", "z_o", "og", { medium: "twz", strang: "Zirk 1", p: [9.4, 4], pfeil: "start_ab" }); rein("strang", "z_u", "eg", { medium: "twz", strang: "Zirk 1", p: [9.4, 4], pfeil: "ende_von_oben" });
-  rein("leitung", "z_eg", "eg", { medium: "twz", punkte: [[9.4, 4], [9.4, 6.5], [7.6, 6.5], [7.6, 7.2]] });
+  rein("leitung", "z_eg", "eg", { medium: "twz", punkte: [[9.4, 4], [9.4, 7.855], [7.6, 7.855]] });
   const t = berechne(p, { hf }).trinkwasser;
   assert.deepEqual(t.meldungen.filter((m) => m.stufe !== "info"), []);
   assert.ok(t.zirkulation.pumpe.lh > 20 && t.zirkulation.pumpe.lh < 120, String(t.zirkulation.pumpe.lh)); assert.equal(an(t, "z_eg").di, 12);

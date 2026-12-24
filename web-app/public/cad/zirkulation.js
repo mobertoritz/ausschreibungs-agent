@@ -11,9 +11,9 @@ const LITER = 3, JE_METER = 0.31; // Liter im Rohr bis zur Zapfstelle, ab dann v
 const zapf = (p, gid) => anschlussListe(p, gid, "tww").enden.filter((x) => x.el.typ === "gegenstand");
 const weg = (e) => e.punkte.slice(1).map((q, i) => [e.punkte[i], q]);
 
-// Speicher mit Zirkulationsanschluss: { el, p } oder null
+// Speicher mit Zirkulationsanschluss: { el, p, warm: Punkt, an dem das Warmwasser hinausgeht } oder null
 export function speicherVon(p) {
-  for (const e of p.elemente) if (e.typ === "gegenstand" && e.art === "speicher") { const a = anschluesse(e, p.massstab).find((x) => x.medium === "twz"); if (a) return { el: e, p: [a.p[0], a.p[1]] }; }
+  for (const e of p.elemente) if (e.typ === "gegenstand" && e.art === "speicher") { const a = anschluesse(e, p.massstab).find((x) => x.medium === "twz"); const w = anschluesse(e, p.massstab).find((x) => x.medium === "tww") || a; if (a) return { el: e, p: [a.p[0], a.p[1]], warm: [w.p[0], w.p[1]] }; }
   return null;
 }
 // { noetig, grund }. Regel „Zirkulation“ in den Einstellungen: auto | immer | nie
@@ -26,7 +26,7 @@ export function zirkulationNoetig(p, regeln) {
     for (const x of zapf(p, g.id)) {
       const vorn = insWelt(x.el, [0, 0.15]), n = w && w(vorn), r = n && p.elemente.find((e) => e.typ === "raum" && e.geschoss === g.id && imUmriss(e.umriss, vorn));
       if (r && /bad|dusch|k(ü|ue)che|koch/i.test(r.name || "") && !/wasch/i.test(r.name)) da.add(g.id + "|" + n); // die Waschküche im Keller ist keine Wohnung
-      laengste = Math.max(laengste, Math.abs(x.p[0] - sp.p[0]) + Math.abs(x.p[1] - sp.p[1]) + h);
+      laengste = Math.max(laengste, Math.abs(x.p[0] - sp.warm[0]) + Math.abs(x.p[1] - sp.warm[1]) + h);
     }
   }
   if (!laengste) return { noetig: false, grund: "" };

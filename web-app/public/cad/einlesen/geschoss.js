@@ -23,7 +23,7 @@ const ersetzen = (g) => ({ name: g.name, kurz: g.kurz, z: g.z, hoehe: null, ziel
 function neu(l, rang, einzeln) {
   const [name, kurz] = benannt(rang, einzeln), unter = l.filter((g) => rangVon(g) < rang).sort((a, b) => b.z - a.z)[0], ueber = l.filter((g) => rangVon(g) > rang).sort((a, b) => a.z - b.z)[0];
   // direkt über dem Geschoss darunter; Keller hängt unter dem Geschoss darüber; fehlt der Nachbar, normale Geschosshöhe annehmen
-  const z = rang === 0 ? 0 : rang < 0 ? (ueber ? ueber.z : 0) - 2.6 : unter ? unter.z + (unter.hoehe || HOEHE) + DECKE + (rang === DACH ? 0 : (rang - rangVon(unter) - 1) * (HOEHE + DECKE)) : Math.min(rang, 9) * (HOEHE + DECKE);
+  const z = rang === 0 ? 0 : rang < 0 ? (ueber ? ueber.z : 0) - 2.6 : unter ? unter.z + (unter.hoehe || HOEHE + DECKE) + (rang === DACH ? 0 : (rang - rangVon(unter) - 1) * (HOEHE + DECKE)) : Math.min(rang, 9) * (HOEHE + DECKE);
   return { name, kurz, z: runden(z, 2), hoehe: null };
 }
 

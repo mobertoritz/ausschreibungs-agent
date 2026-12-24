@@ -15,7 +15,7 @@
 //  Das Einstellungsfenster baut sich aus REGELN selbst auf. Zahlen sind Erfahrungswerte, kein Normtext.
 // =====================================================================
 import { zirkulationNoetig, zirkulationsEnden } from "./zirkulation.js";
-import { MEDIEN, PFEILE, neuesElement, netz, passt, anschluesse, insWelt, abstand, lot, imUmriss, rund, geschoss as geschossVon } from "./modell.js";
+import { MEDIEN, PFEILE, neuesElement, netz, passt, anschluesse, insWelt, abstand, lot, imUmriss, rund, hindernis, durchGeraete, freieSeite, geschoss as geschossVon } from "./modell.js";
 import { KATALOG } from "./katalog.js";
 
 export const REIHENFOLGE = ["sw", "mw", "rw", "lu", "tww", "twk", "twz", "hvl", "hrl"]; // große, unflexible Leitungen zuerst
@@ -220,6 +220,7 @@ class Raster {
     } else for (const q of b.umriss) for (const i of [0, 1]) weich[i].push(q[i] - 0.05, q[i] + 0.05);
     for (const f of o.fremd) for (const i of [0, 1]) if (Math.abs(f.a[i] - f.b[i]) < 1e-3) for (const n of [-2, -1, 1, 2]) weich[i].push(f.a[i] + n * R.abstand);
     for (const x of o.saeulen || []) for (const i of [0, 1]) weich[i].push(x.p[i] - x.r - 0.005, x.p[i] + x.r + 0.005);
+    for (const g of o.geraete || []) if (!g.schmal) for (const i of [0, 1]) for (const n of [0, 1, 2]) weich[i].push(g.box[i] - 0.03 - n * R.abstand, g.box[i + 2] + 0.03 + n * R.abstand);
     for (const l of o.wege) for (const q of l) for (const i of [0, 1]) weich[i].push(q[i]);
     this.linien = [0, 1].map((i) => {
       const alle = [...fest[i], ...weich[i]], lo = Math.min(...alle, ...u.waende.map((w) => w.box[i])) - 0.5, hi = Math.max(...alle, ...u.waende.map((w) => w.box[i + 2])) + 0.5;
@@ -274,7 +275,7 @@ class Raster {
       if (!nah && !drin.aussen && u.trennt(drin, stelle)) f += 10 / drin.dicke; // jede Wohnung bleibt möglichst für sich
     } else if (o.kanalDraussen && u.draussen(q)) return 2.5; // drinnen zusammenführen, draußen kurz; Bereiche gelten im Haus
     else {
-      f = 1 + R.wandnah * Math.min(1, Math.max(0, wand - R.wandabstand) / 0.5);
+      f = 1 + R.wandnah * Math.min(1, Math.max(0, wand - R.wandabstand - (o.medium === "hvl" || o.medium === "hrl" ? R.abstand : 0)) / 0.5) /* Vor- und Rücklauf liegen nebeneinander: beide Spuren gelten als „an der Wand“ */;
       if (wand < R.wandabstand - 0.005) f += 3;
       if (o.nurWand && !o.ohneWand && wand > o.nurWand && !u.bereiche.some((b) => b.art === "schacht" && imUmriss(b.umriss, q)) && !o.stichPunkte.some((x) => abstand(x, q) < 0.3)) return Infinity;
     }
@@ -286,6 +287,8 @@ class Raster {
       f *= 3;
     }
     if (o.saeulen) for (const x of o.saeulen) if (abstand(x.p, q) < x.r) { f += 60; break; }
+    // Nicht durch Heizkörper und andere Geräte. Nur der eigene Anschluss am Rand bleibt frei.
+    if (o.geraete) for (const g of o.geraete) if (q[0] > g.box[0] && q[0] < g.box[2] && q[1] > g.box[1] && q[1] < g.box[3] && imUmriss(g.umriss, q) && !(o.punkte.some((x) => abstand(x, q) < 0.05) && !imUmriss(g.innen, q))) { f += 60; break; }
     if (o.wege.length) {
       let d = Infinity;
       for (const l of o.wege) for (let i = 1; i < l.length; i++) d = Math.min(d, lot(l[i - 1], l[i], q).d);
@@ -512,6 +515,7 @@ export function verlegen(p, opt) {
     if (!opt.alles && vonHandGeaendert(e)) { behalten++; return true; }
     erg.entfernt.push(e.id); return false;
   }) };
+  for (const x of seitenRichten(arbeit, gid)) (erg.geaendert = erg.geaendert || []).push(x);
   if (behalten) erg.hinweise.push({ text: behalten === 1 ? "Eine von Hand geänderte Leitung bleibt so stehen." : `${behalten} von Hand geänderte Leitungen bleiben so stehen.` });
   const plaene = opt.plan || {}, planFuer = (m) => plaene[m] || (MEDIEN[m].gewerk === "heizung" && plaene[PARTNER[m]]) || (PAAR[m] && { wege: (m === "twz" ? [...arbeit.elemente, ...erg.neu] : erg.neu).filter((e) => e.typ === "leitung" && e.geschoss === gid && e.medium === PAAR[m]).map((e) => e.punkte) }) || {}; // Vor- und Rücklauf gehen denselben Weg, Warmwasser und Zirkulation auch
   for (const m of medien) mediumVerlegen(arbeit, gid, m, { u, modus, R: regeln[MEDIEN[m].gewerk], plan: planFuer(m), nur, lauf, erg, opt, nurWand: opt.nurWand, abstandStrang: opt.abstandStrang });
@@ -535,11 +539,23 @@ export function verlegenMitPlan(p, opt) {
   }
   return { ...(erg || basis), geplant: erg ? Object.keys(gut) : [], plan: erg ? gut : {}, verworfen };
 }
+// Sitzen die Anschlüsse eines Heizkörpers in der Wand oder in einem anderen Gegenstand, kommen sie auf die andere Seite.
+// Hängt schon eine Leitung daran, bleibt er, wie er ist. Ändert die Elemente in p, liefert [{ id, spiegel }]
+export function seitenRichten(p, gid) {
+  const r = [];
+  p.elemente = p.elemente.map((e) => {
+    if (e.geschoss !== gid || e.typ !== "gegenstand" || !(KATALOG[e.art] || {}).hindernis) return e;
+    const spiegel = freieSeite(p, e); if (spiegel === !!e.spiegel) return e;
+    if (anschluesse(e, p.massstab).some((a) => p.elemente.some((l) => l.typ === "leitung" && l.geschoss === gid && l.punkte.some((q) => abstand(q, a.p) < 0.02)))) return e;
+    r.push({ id: e.id, spiegel }); return { ...e, spiegel };
+  });
+  return r;
+}
 // Ergebnis ins Projekt übernehmen
 export function anwenden(p, erg) {
   const weg = new Set(erg.entfernt);
   p.elemente = p.elemente.filter((e) => !weg.has(e.id));
-  for (const a of erg.geaendert || []) { const e = p.elemente.find((x) => x.id === a.id); if (e) e.z = a.z; } // Tiefe des Kanalanschlusses (3D)
+  for (const a of erg.geaendert || []) { const e = p.elemente.find((x) => x.id === a.id); if (e) "spiegel" in a ? (e.spiegel = a.spiegel) : (e.z = a.z); } // Anschlussseite, Tiefe des Kanalanschlusses (3D)
   p.elemente.push(...JSON.parse(JSON.stringify(erg.neu)));
   return p;
 }
@@ -592,10 +608,17 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   // 3D: fremde Steigstränge stehen im Weg, daran führt keine Leitung vorbei, ohne den Abstand zu halten
   const saeulen = abstandStrang ? p.elemente.filter((e) => e.typ === "strang" && e.geschoss === gid && !passt(e.medium, medium)).map((e) => ({ p: hin(e.p), r: abstandStrang(e, medium) })) : [];
   for (const x of (opt && opt.enge) || []) saeulen.push({ p: hin(x.p), r: x.r }); // 3D: hier war schon einmal zu wenig Platz
+  const kasten = (u2) => [Math.min(...u2.map((q) => q[0])), Math.min(...u2.map((q) => q[1])), Math.max(...u2.map((q) => q[0])), Math.max(...u2.map((q) => q[1]))];
+  const geraete = p.elemente.filter((e) => e.geschoss === gid && hindernis(e)).flatMap((e) => {
+    const aussen = hindernis(e, 0.03).map(hin), innen = hindernis(e, -0.01).map(hin);
+    // auch das kurze Stück zwischen Gerät und Anschluss kreuzt keine andere Leitung
+    const stutzen = anschluesse(e, p.massstab).filter((a) => a.stutzen).flatMap((a) => [...a.stutzen, a.p].map(hin).slice(1).map((z, i, l) => [i ? l[i - 1] : hin(a.stutzen[0]), z])).map(([s, z]) => { const v = richtung(s, z), n = [-v[1] * 0.02, v[0] * 0.02], m = plus(z, v, -0.03), um = [[s[0] + n[0], s[1] + n[1]], [m[0] + n[0], m[1] + n[1]], [m[0] - n[0], m[1] - n[1]], [s[0] - n[0], s[1] - n[1]]]; return { umriss: um, innen: um, box: kasten(um), schmal: true }; });
+    return [{ umriss: aussen, innen, box: kasten(aussen) }, ...stutzen];
+  });
   const verlegeart = ["baum", "reihe", "einzel"].includes(plan.verlegeart) ? plan.verlegeart : R.verlegeart;
   const zp = ziele.map((x) => hin(x.p)), gp = alle.flatMap((g) => g.x.map((x) => hin(x.p)));
   const ecken = [...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].flatMap((e) => e.punkte.map(hin));
-  const o0 = { drei: !!abstandStrang, medium, modus, nurWand, saeulen, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
+  const o0 = { drei: !!abstandStrang, medium, modus, nurWand, saeulen, geraete, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
     meiden: worte(R.meiden), bevorzugen: worte(R.bevorzugen), anders: (opt.anders || []).filter((e) => e.medium === medium).flatMap(strecken), wege: (plan.wege || []).map((l) => l.map(hin)).filter((l) => l.length > 1) };
   o0.kanalDraussen = abw && ziele.some((x) => x.el.typ === "gegenstand" && u.draussen(hin(x.p)));
   const vorbereiten = (o) => {
@@ -704,6 +727,8 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
     angeschlossen++;
     if (abw && medium !== "lu" && R.laengeMax && d > R.laengeMax + 0.005) weit.push({ x, d });
   } });
+  const quer = durchGeraete(p, gid, erg.neu.filter((e) => e.medium === medium)), namen = [...new Set(quer.map((x) => nameVon(p, x.geraet)))];
+  if (quer.length) erg.hinweise.push({ medium, el: quer[0].geraet.id, els: quer.map((x) => x.geraet.id), text: `${M.name}: Neben ${namen.join(", ")} ist kein Platz, die Leitung läuft hindurch. Gegenstand versetzen oder den Weg von Hand ändern.` });
   if (weit.length) {
     weit.sort((a, b) => b.d - a.d);
     erg.hinweise.push({ medium, el: weit[0].x.el.id, els: weit.map((w) => w.x.el.id), text: `${weit.map((w) => `${wer(w.x)} ${komma(w.d)} m`).join(", ")} bis zum Ziel, mehr als ${komma(R.laengeMax)} m. Belüftung oder größere Leitung prüfen. Bei ${komma(R.gefaelle)} % Gefälle braucht die längste Leitung ${komma(weit[0].d * R.gefaelle)} cm Höhe.` });
