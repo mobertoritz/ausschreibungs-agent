@@ -27,7 +27,7 @@ So lassen sich neue FreeCAD-Versionen einfach übernehmen.
 
 ### Leitungen in 3D
 Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Geschoss wählen, „In 3D verlegen“ klicken.
-- „Lösungen vergleichen“ zeigt je Gewerk mehrere Wege mit Länge, Durchbrüchen und Mängeln. Ein Klick darauf legt sie in die Zeichnung.
+- „Lösungen durchschalten“ zeigt je Gewerk mehrere Wege in der Zeichnung, im Grundriss und in 3D. Umschalttaste oder Tab: nächste Lösung, Eingabe übernimmt, Esc bricht ab. Danach kommt das nächste Gewerk.
 - Die Prüfung darunter listet Zusammenstöße und fehlendes Gefälle. „In der Zeichnung zeigen“ springt hin.
 - Nach „Berechnen“ sind Rohre oft dicker: „Höhen neu ordnen“ klicken.
 - Fußbodenaufbau, Decke, Vorwand und mehr stehen unter „Einstellungen“, „Maße für 3D“. Die Vorgaben sind nicht mit der Norm geprüft.

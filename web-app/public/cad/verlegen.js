@@ -37,7 +37,7 @@ const CSS = `.cv{font-size:14px;line-height:1.45;color:var(--text,#0f172a);paddi
 
 let D3 = null; // Reiter „In 3D“ (verlegen-3d.js)
 export async function oeffnen(cad) {
-  Z.cad = cad; D3 = reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfText, absturz, kiText, frage }); Z.erg = Z.ergPlatz = null; Z.raeume = null; Z.laeuft = ""; Z.wahl = null;
+  Z.cad = cad; D3 = reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfText, absturz, kiText, frage, waehlen }); Z.erg = Z.ergPlatz = null; Z.raeume = null; Z.laeuft = ""; Z.wahl = null;
   try { Z.ki = localStorage.getItem("cad-verlegen-ki") !== "aus"; Z.mehrere = localStorage.getItem("cad-verlegen-mehrere") !== "aus"; } catch { /* Speicher gesperrt */ }
   await cad.seite(`<style>${CSS}</style><div class="cv"></div>`, (el) => {
     Z.el = (el && el.querySelector ? el : document).querySelector(".cv");
@@ -161,6 +161,14 @@ function bindeVerlegen() {
 }
 
 // --- Vorschläge durchschalten --------------------------------------------------------------------------
+// Vorschläge in der Zeichnung zeigen, bis einer gewählt oder abgebrochen ist: { i, rest } oder { abbruch: Text }
+async function waehlen(liste, { fest, haus, ...w }) {
+  const h = await Z.cad.vorschlaege(liste, { titel: w.kopf, fest, haus });
+  Z.wahl = { gruende: {}, medien: [], ...w, liste, h, i: 0 }; zeichnen();
+  h.bei((j) => { if (Z.wahl && Z.wahl.h === h && Z.wahl.i !== j) { Z.wahl.i = j; zeichnen(); } });
+  const x = await h.fertig, rest = !!Z.wahl.rest; Z.wahl = null;
+  return x && x.i != null ? { i: x.i, rest } : { rest, abbruch: (x && x.grund ? x.grund + " " : "") + "Es wurde nichts übernommen, die Zeichnung ist wie vorher." };
+}
 // Ein Gewerk nach dem anderen: Vorschläge rechnen, in der Zeichnung zeigen, wählen lassen. Das nächste Gewerk weicht der Wahl schon aus.
 // Erst am Ende kommt alles in einem Schritt ins Projekt, bis dahin ändert sich nichts.
 async function durchschalten(opt, ki) {
@@ -174,11 +182,8 @@ async function durchschalten(opt, ki) {
     geplant = geplant || liste.some((v) => v.ki);
     let i = 0;
     if (!rest && liste[0].erg.neu.length) {
-      const h = await Z.cad.vorschlaege(liste, { titel: kopf, fest: sum.neu });
-      Z.wahl = { liste, h, i: 0, kopf, nr: nr + 1, von: schritte.length, gruende: (ki && ki.gruende) || {}, medien: s.medien }; zeichnen();
-      h.bei((j) => { if (Z.wahl && Z.wahl.h === h && Z.wahl.i !== j) { Z.wahl.i = j; zeichnen(); } });
-      const x = await h.fertig; rest = !!Z.wahl.rest; Z.wahl = null;
-      if (!x || x.i == null) { Z.abbruch = (x && x.grund ? x.grund + " " : "") + "Es wurde nichts übernommen, die Zeichnung ist wie vorher." + (ki && ki.kosten ? ` Die Anfrage an die KI hat etwa ${komma(ki.kosten * 100)} US-Cent gekostet.` : ""); return; }
+      const x = await waehlen(liste, { kopf, nr: nr + 1, von: schritte.length, gruende: (ki && ki.gruende) || {}, medien: s.medien, fest: sum.neu }); rest = x.rest;
+      if (x.abbruch != null) { Z.abbruch = x.abbruch + (ki && ki.kosten ? ` Die Anfrage an die KI hat etwa ${komma(ki.kosten * 100)} US-Cent gekostet.` : ""); return; }
       i = x.i;
     }
     const e = liste[i].erg;
@@ -194,7 +199,7 @@ async function durchschalten(opt, ki) {
 }
 function seiteWahl(g) {
   const w = Z.wahl, v = w.liste[w.i], n = w.liste.length, gruende = v.ki ? w.medien.filter((m) => w.gruende[m]).map((m) => w.gruende[m]) : [];
-  return `<h2>${w.kopf}: Vorschlag ${w.i + 1} von ${n}</h2><p class="leise">${esc(g.name || "")}${w.von > 1 ? ` · Schritt ${w.nr} von ${w.von}` : ""}</p>
+  return `<h2>${w.kopf}: Vorschlag ${w.i + 1} von ${n}</h2><p class="leise">${esc(w.ort || g.name || "")}${w.von > 1 ? ` · Schritt ${w.nr} von ${w.von}` : ""}</p>
     <div class="reihe"><button data-schalte="-1" data-f="vor" ${n > 1 ? "" : "disabled"}>◀ Voriger</button><button data-schalte="1" data-f="nach" ${n > 1 ? "" : "disabled"}>Nächster ▶</button></div>
     <div class="wahl" role="group" aria-label="Vorschläge">${w.liste.map((x, i) => `<button data-nr="${i}" data-f="nr${i}" aria-pressed="${i === w.i}"><b>${esc(x.name)}</b>${esc(x.text)}${x.vorteil ? `<small>auch ${esc(x.vorteil)}</small>` : ""}${x.erg.fehler.length ? `<small>${esc(x.erg.fehler.map((f) => f.text).join(" "))}</small>` : ""}</button>`).join("")}</div>
     ${gruende.length ? `<p>${esc(gruende.join(" "))}</p>` : ""}${n === 1 ? `<p class="leise">Mehr wirklich verschiedene Wege gibt dieser Grundriss nicht her.</p>` : ""}
