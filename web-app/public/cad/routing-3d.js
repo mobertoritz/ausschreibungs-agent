@@ -8,7 +8,7 @@
 //    hoehenNeu(p, opt)       vorhandene automatische Leitungen behalten ihren Weg, nur die Höhen werden neu geordnet
 // =====================================================================
 import { GEWERKE, MEDIEN, geschoss as geschossVon, geschosseSortiert, rund } from "./modell.js";
-import { REIHENFOLGE, anwenden, istAuto, medienMitBedarf, regelnAus, verlegen, vonHandGeaendert } from "./routing.js";
+import { REIHENFOLGE, anwenden, istAuto, medienMitBedarf, regelnAus, seitenRichten, verlegen, vonHandGeaendert } from "./routing.js";
 import { LAGEN, bauAus, daemmungVon, hoehenVergeben, lagenVon, radius } from "./hoehen.js";
 import { autoBeschriften } from "./bearbeiten.js";
 import { pruefen3d } from "./pruefen-3d.js";
@@ -47,6 +47,7 @@ export function verlegen3d(p, opt) {
   };
   let arbeit = klon(p);
   for (const e of arbeit.elemente) if (kanalOhneHoehe(e) && gids.includes(e.geschoss)) { e.z = -bau.kanal; erg.geaendert.push({ id: e.id, z: e.z }); }
+  for (const gid of gids) erg.geaendert.push(...seitenRichten(arbeit, gid));
   // Alte Leitungen zuerst überall heraus, sonst weichen die oberen Geschosse Leitungen aus, die es gleich nicht mehr gibt
   if (!nur) {
     const weg = (e) => e.typ === "leitung" && gids.includes(e.geschoss) && ((opt.medien || REIHENFOLGE).includes(e.medium) || (opt.ersetzen && e.medium === "mw" && (opt.medien || ["sw"]).includes("sw"))) && (opt.ersetzen || (istAuto(e) && (opt.alles || !vonHandGeaendert(e))));
@@ -131,10 +132,11 @@ export function verlegen3d(p, opt) {
 }
 // Unterschied zweier Stände als ein Ergebnis zum Übernehmen, nach mehreren Schritten hintereinander
 export function unterschied3d(vorher, nachher) {
-  const l = (p) => new Map(p.elemente.filter((e) => e.typ === "leitung").map((e) => [e.id, e])), a = l(vorher), b = l(nachher), z = new Map(vorher.elemente.map((e) => [e.id, e.z]));
+  const l = (p) => new Map(p.elemente.filter((e) => e.typ === "leitung").map((e) => [e.id, e])), a = l(vorher), b = l(nachher), z = new Map(vorher.elemente.map((e) => [e.id, e.z])), seite = new Map(vorher.elemente.map((e) => [e.id, !!e.spiegel]));
   const gleich = (i) => a.has(i) && b.has(i) && JSON.stringify(a.get(i)) === JSON.stringify(b.get(i));
   return { neu: [...b.values()].filter((e) => !gleich(e.id)), entfernt: [...a.keys()].filter((i) => !gleich(i)),
-    geaendert: nachher.elemente.filter((e) => kanalOhneHoehe({ ...e, z: null }) && e.z !== z.get(e.id)).map((e) => ({ id: e.id, z: e.z })) };
+    geaendert: nachher.elemente.filter((e) => kanalOhneHoehe({ ...e, z: null }) && e.z !== z.get(e.id)).map((e) => ({ id: e.id, z: e.z }))
+      .concat(nachher.elemente.filter((e) => e.typ === "gegenstand" && seite.has(e.id) && seite.get(e.id) !== !!e.spiegel).map((e) => ({ id: e.id, spiegel: !!e.spiegel }))) };
 }
 // Ergebnis ins Projekt übernehmen. Beschriftungen ersetzter Leitungen verschwinden mit ihnen, dafür werden die neuen beschriftet.
 export function anwenden3d(p, erg) {

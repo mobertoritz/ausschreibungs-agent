@@ -21,7 +21,8 @@ def stand(e, g, teile, oeffnungen, wand, senkrecht=()):
     """Kennung der Eingaben. Gleich = Form muss nicht neu gebaut werden."""
     kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "dnBerechnet", "dnFest")}
     umriss = teile[0].get("p") if teile and e["typ"] in ("wand", "gegenstand", "raum") else None
-    return hashlib.md5(json.dumps([kern_, g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht], sort_keys=True).encode()).hexdigest()
+    stutzen = [x["p"] for x in teile if x.get("anschluss") and not x.get("zu")] if e["typ"] == "gegenstand" else []
+    return hashlib.md5(json.dumps([kern_, *([stutzen] if stutzen else []), g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht], sort_keys=True).encode()).hexdigest()
 
 
 def _flaeche(punkte, z):
@@ -116,7 +117,13 @@ def _form(e, g, teile, oeffnungen, wand, senkrecht=()):
         gross = max(flaechen, key=lambda p: (max(q[0] for q in p) - min(q[0] for q in p)) * (max(q[1] for q in p) - min(q[1] for q in p)))
         if e["art"] == "wc":  # Spülkasten höher als die Schüssel
             return Part.makeCompound([_prisma(flaechen[0], gz + 0.4, gz + 0.95), _prisma(flaechen[1], gz, gz + 0.42)])
-        return _prisma(gross, gz + z0, gz + z1)
+        k3 = _prisma(gross, gz + z0, gz + z1)
+        # Kurzes Stück vom Gerät bis zum runden Anschluss, auf der Höhe des Anschlusses
+        an = [a for a in k.get("anschluesse", []) if a.get("stutzen")]
+        for a, x in zip(an, [x for x in teile if x.get("anschluss") and not x.get("zu")]):
+            p = [V(q[0] * M, q[1] * M, (gz + (e.get("z") or 0) + (a["p"][2] or 0)) * M) for q in x["p"]]
+            k3 = Part.makeCompound([k3, *_rohr(p, (a.get("dn") or 15) / 2), Part.makeSphere((a.get("dn") or 15) * 0.8, p[-1])])
+        return k3
     if t == "linie":
         p = [V(q[0] * M, q[1] * M, gz * M) for q in e["punkte"]]
         return Part.makePolygon(p + [p[0]] if e.get("geschlossen") else p)

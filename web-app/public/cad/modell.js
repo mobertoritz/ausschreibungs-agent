@@ -139,18 +139,60 @@ export function insWelt(e, q) {
   if (q.length > 2 && q[2] != null) r.push(q[2]);
   return r;
 }
-// Anschlüsse eines Gegenstands im Grundriss: [{ id, medium, dn, p:[x,y,z], richtung:Grad }]
+// Stelle längs der Wand bei einem gestreckten Gegenstand: Das Gerät wächst mit, was daneben sitzt, behält seinen Abstand
+export function laengs(e, k, x) {
+  const f = e.breite && k && k.breite ? e.breite / k.breite : 1, h = k && k.breite ? k.breite / 2 : 0;
+  return Math.abs(x) <= h ? x * f : Math.sign(x) * (h * f + Math.abs(x) - h);
+}
+// Grundfläche eines Geräts, durch das keine Leitung laufen soll (Vieleck im Grundriss), sonst null. rand: ringsum dazu (Meter)
+export function hindernis(e, rand = 0) {
+  const k = e.typ === "gegenstand" && KATALOG[e.art], h = k && k.hindernis;
+  if (!h) return null;
+  if (h === "rund") { const r = k.breite / 2; return Array.from({ length: 24 }, (_, i) => insWelt(e, [(r + rand) * Math.cos((i * Math.PI) / 12), r + (r + rand) * Math.sin((i * Math.PI) / 12)])); }
+  const [x, y, b, t] = Array.isArray(h) ? h : [-k.breite / 2, 0, k.breite, k.tiefe], x0 = laengs(e, k, x) - rand, x1 = laengs(e, k, x + b) + rand;
+  return [[x0, y - rand], [x1, y - rand], [x1, y + t + rand], [x0, y + t + rand]].map((q) => insWelt(e, q));
+}
+// Leitungen, die durch ein Gerät laufen: [{ el: Leitung, geraet }]. 1 cm Spiel, damit ein Anschluss am Rand nicht zählt.
+export function durchGeraete(p, gid, leitungen = p.elemente) {
+  const r = [];
+  for (const g of p.elemente) {
+    const v = g.geschoss === gid && hindernis(g, -0.01); if (!v) continue;
+    for (const l of leitungen) if (l.typ === "leitung" && l.geschoss === gid && l.punkte.some((b, i) => {
+      if (!i) return false;
+      const a = l.punkte[i - 1], n = Math.max(1, Math.ceil(abstand(a, b) / 0.01));
+      for (let j = 0; j <= n; j++) if (imUmriss(v, [a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n])) return true;
+      return false;
+    })) r.push({ el: l, geraet: g });
+  }
+  return r;
+}
+// Anschlüsse eines Gegenstands im Grundriss: [{ id, medium, dn, p:[x,y,z], richtung:Grad, stutzen?:[[x,y]…] }]
 // richtung: dorthin verlässt die Leitung den Gegenstand (für Routing)
 export function anschluesse(e, massstab = 50) {
   if (e.typ === "strang") return [{ id: "strang", medium: e.medium, dn: e.dn, p: [e.p[0], e.p[1]], richtung: null }];
   if (e.typ !== "gegenstand") return [];
   const k = KATALOG[e.art];
   const f = k && k.papier ? massstab / 1000 : 1;
-  const fx = !f || f !== 1 || !e.breite || !k || !k.breite ? f : e.breite / k.breite;
+  const x = (v) => (f === 1 ? laengs(e, k, v) : v * f);
   return ((e.anschluesse || (k && k.anschluesse)) || []).map((a) => ({ id: a.id, medium: a.medium, dn: a.dn,
-    p: insWelt(e, [a.p[0] * fx, a.p[1] * f, (a.p[2] || 0) + (e.z || 0)]),
+    ...(a.stutzen ? { stutzen: a.stutzen.map((q) => insWelt(e, [x(q[0]), q[1] * f])) } : {}),
+    p: insWelt(e, [x(a.p[0]), a.p[1] * f, (a.p[2] || 0) + (e.z || 0)]),
     richtung: a.richtung == null ? null : ((((e.spiegel ? 180 - a.richtung : a.richtung) + (e.drehung || 0)) % 360) + 360) % 360 }));
 }
+// Sitzen die Anschlüsse neben dem Gerät frei im Raum? Nicht in oder hinter einer Wand und nicht in einem anderen Gegenstand.
+export function anschluesseFrei(p, e) {
+  const an = anschluesse(e, p.massstab).filter((a) => a.stutzen); if (!an.length) return true;
+  const hier = p.elemente.filter((x) => x.geschoss === e.geschoss && x.id !== e.id);
+  return an.every((a) => hier.every((x) => {
+    const von = a.stutzen[0], nach = a.p;
+    if (x.typ === "wand") { const l = abstand(x.a, x.b) || 1; for (let i = 0; i <= 8; i++) { const q = [von[0] + ((nach[0] - von[0]) * i) / 8, von[1] + ((nach[1] - von[1]) * i) / 8], f = lot(x.a, x.b, q); if (f.d < x.dicke / 2 + 0.02 && f.t >= 0 && f.t <= 1 && l > 0.01) return false; } return true; }
+    if (x.typ !== "gegenstand") return true;
+    const k = KATALOG[x.art]; if (!k || k.papier || k.mittig) return true;
+    const b = (x.breite || k.breite) / 2, r = 0.02; return !imUmriss([[-b - r, 0], [b + r, 0], [b + r, k.tiefe + r], [-b - r, k.tiefe + r]].map((q) => insWelt(x, q)), nach);
+  }));
+}
+// Welche Seite passt: true = gespiegelt. Bleibt bei der jetzigen Seite, solange sie frei ist oder die andere auch nicht hilft.
+export function freieSeite(p, e) { return anschluesseFrei(p, e) || !anschluesseFrei(p, { ...e, spiegel: !e.spiegel }) ? !!e.spiegel : !e.spiegel; }
 export const leitungLaenge = (e) => { let s = 0; for (let i = 1; i < e.punkte.length; i++) s += Math.hypot(abstand(e.punkte[i], e.punkte[i - 1]), punktZ(e, e.punkte[i]) - punktZ(e, e.punkte[i - 1])); return s; };
 export function flaeche(umriss) { let a = 0; for (let i = 0; i < umriss.length; i++) { const [x1, y1] = umriss[i], [x2, y2] = umriss[(i + 1) % umriss.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2; }
 export function mitte(umriss) {
