@@ -56,7 +56,7 @@ function anwenden(e, fn, dreh, spiegel) {
 // Wandert ein Text nur mit seinem Bauteil mit, gilt er weiter als automatisch gesetzt (siehe massstab.js)
 const mitAuto = (e, fn) => { if (e.auto && e.auto.p) e.auto = { ...e.auto, p: P(fn(e.auto.p)) }; };
 export const nurLage = (e) => Object.fromEntries((e.typ === "mass" ? ["lage"] : ["p", "ziel", "drehung"]).filter((k) => e[k] != null).map((k) => [k, e[k]]));
-// opt: { dreh: Grad, spiegel: true, loesen: true (Anschlüsse nicht mitnehmen) }
+// opt: { dreh: Grad, spiegel: true, loesen: true (Anschlüsse nicht mitnehmen), halten: true (verschobene Leitungen bleiben an dem hängen, was stehen bleibt) }
 export function transformieren(p, ids, fn, opt = {}) {
   const set = new Set(ids), M = p.massstab, senkrecht = buendeln(p);
   // Steigstränge stehen senkrecht: gleicher Strang wandert in allen Geschossen mit
@@ -64,8 +64,8 @@ export function transformieren(p, ids, fn, opt = {}) {
   const bewegt = p.elemente.filter((e) => set.has(e.id)), halt = []; // Punkte, an denen andere Leitungen hängen können
   for (const e of bewegt) for (const a of anschluesse(e, M)) halt.push({ g: e.geschoss, m: a.medium, p: a.p });
   const rohre = bewegt.filter((e) => e.typ === "leitung").map((e) => ({ ...e, punkte: e.punkte.map((q) => [...q]) }));
-  const haengt = (e, q) => halt.some((h) => h.g === e.geschoss && passt(h.m, e.medium) && nahe(h.p, q))
-    || rohre.some((r) => r.geschoss === e.geschoss && passt(r.medium, e.medium) && r.punkte.some((_, i) => i && lot(r.punkte[i - 1], r.punkte[i], q).d <= TOLERANZ * 1.5));
+  const steht = feste(p, set), haengt = (e, q) => halt.some((h) => h.g === e.geschoss && passt(h.m, e.medium) && nahe(h.p, q))
+    || !(opt.halten && steht(e, q)) && rohre.some((r) => r.geschoss === e.geschoss && passt(r.medium, e.medium) && r.punkte.some((_, i) => i && lot(r.punkte[i - 1], r.punkte[i], q).d <= TOLERANZ * 1.5));
   const vorher = opt.loesen ? [] : p.elemente.filter((e) => e.typ === "leitung").map((e) => ({ e, alt: e.punkte.map((q) => [...q]) }));
   if (!opt.loesen) for (const e of p.elemente) {
     if (set.has(e.id)) continue;
@@ -76,10 +76,95 @@ export function transformieren(p, ids, fn, opt = {}) {
     } else if (e.typ === "gegenstand" && (KATALOG[e.art] || {}).inLeitung && rohre.some((r) => r.geschoss === e.geschoss && r.punkte.some((_, i) => i && lot(r.punkte[i - 1], r.punkte[i], e.p).d <= TOLERANZ))) anwenden(e, fn, opt.dreh, false);
     else if (e.typ === "text" && set.has(e.bezug)) { anwenden(e, fn, 0, false); mitAuto(e, fn); }
   }
-  abzweigeNachziehen(vorher, set);
+  nachziehen(p, vorher, set);
   for (const e of bewegt) { anwenden(e, fn, opt.dreh, opt.spiegel); if (e.typ === "text" && set.has(e.bezug)) mitAuto(e, fn); delete e.abschnitte; }
-  for (const [e, z] of senkrecht) e.punkte = e.punkte.flatMap((q, i) => z[i].map((h) => (h == null ? [q[0], q[1]] : [q[0], q[1], h])));
+  if (opt.halten && !opt.loesen) for (const alt of rohre) endenHalten(p, p.elemente.find((e) => e.id === alt.id), alt.punkte, set, steht, senkrecht);
+  aufstellen(senkrecht);
   return p;
+}
+const aufstellen = (senkrecht) => { for (const [e, z] of senkrecht) e.punkte = e.punkte.flatMap((q, i) => z[i].map((h) => (h == null ? [q[0], q[1]] : [q[0], q[1], h]))); };
+// Liegt an q ein Anschluss oder Steigstrang, der nicht zur Auswahl gehört?
+function feste(p, set) {
+  const l = p.elemente.filter((e) => !set.has(e.id) && (e.typ === "strang" || e.typ === "gegenstand")).flatMap((e) => anschluesse(e, p.massstab).map((a) => ({ g: e.geschoss, m: a.medium, p: a.p })));
+  return (e, q) => l.some((h) => h.g === e.geschoss && passt(h.m, e.medium) && nahe(h.p, q));
+}
+const richtung = (a, b) => { const l = abstand(a, b) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, kreuzMal = (u, v) => u[0] * v[1] - u[1] * v[0];
+// Schnittpunkt der Geraden a + u·s und b + v·t, null bei (fast) gleicher Richtung
+function geraden(a, u, b, v) { const n = kreuzMal(u, v); if (Math.abs(n) < 0.2) return null; const s = kreuzMal([b[0] - a[0], b[1] - a[1]], v) / n; return [a[0] + u[0] * s, a[1] + u[1] * s]; }
+// Leitung, in deren Verlauf q liegt (nicht an deren Ende): { a, b } = die Strecke dort
+function haupt(p, e, q, set) {
+  for (const x of p.elemente) if (x !== e && x.typ === "leitung" && !set.has(x.id) && x.geschoss === e.geschoss && passt(x.medium, e.medium)) {
+    const n = x.punkte.length; if (nahe(x.punkte[0], q) || nahe(x.punkte[n - 1], q)) continue;
+    for (let i = 1; i < n; i++) if (abstand(x.punkte[i - 1], x.punkte[i]) > 1e-4 && lot(x.punkte[i - 1], x.punkte[i], q).d <= TOLERANZ * 1.5) return { a: x.punkte[i - 1], b: x.punkte[i] };
+  }
+  return null;
+}
+const drauf = (s, q) => q && lot(s.a, s.b, q).d < 1e-3;
+// Verschobene Leitung: Enden, die an etwas Stehendem hingen, bleiben dort. Am Abzweig rutscht das Ende entlang, am Anschluss kommt ein Bogen dazu.
+function endenHalten(p, e, alt, set, steht, senkrecht) {
+  for (const i of [0, alt.length - 1]) {
+    const q = alt[i], n = e.punkte.length, k = i ? n - 1 : 0, neu = e.punkte[k], fest = steht(e, q), s = !fest && haupt(p, e, q, set);
+    if ((!fest && !s) || nahe(q, neu)) continue;
+    const u = richtung(alt[i], alt[i ? i - 1 : 1]), rutscht = s && geraden(neu, u, s.a, richtung(s.a, s.b));
+    if (drauf(s, rutscht)) { e.punkte[k] = P([...rutscht, ...neu.slice(2)]); continue; }
+    const quer = kreuzMal(u, [neu[0] - q[0], neu[1] - q[1]]), z = senkrecht.get(e);
+    if (Math.abs(quer) < 1e-6) { e.punkte[k] = P([q[0], q[1], ...neu.slice(2)]); continue; }
+    e.punkte[k] = P([q[0] - u[1] * quer, q[1] + u[0] * quer, ...neu.slice(2)]); // seitlich versetzt weiter, dazwischen das neue Stück
+    e.punkte.splice(i ? n : 0, 0, P([q[0], q[1], ...neu.slice(2)]));
+    if (z) i ? z.splice(k, 0, [z[k][0]]) : z.splice(1, 0, [z[0][z[0].length - 1]]);
+  }
+  e.punkte = senkrecht.has(e) || e.punkte.length < 3 ? e.punkte : bereinigen(e.punkte);
+}
+// Eine gerade Strecke (Punkt i bis i + 1) quer verschieben: Die Nachbarstrecken werden länger oder kürzer, Abzweige, Einbauteile und
+// Beschriftung kommen mit. An Anschlüssen und Strängen bleibt das Ende stehen, dort entsteht ein Bogen.
+export function streckeSchieben(p, id, i, dx, dy) {
+  const e = p.elemente.find((x) => x.id === id); if (!e || e.typ !== "leitung" || !e.punkte[i + 1] || abstand(e.punkte[i], e.punkte[i + 1]) < 1e-4) return p;
+  const senkrecht = buendeln(p), z = senkrecht.get(e), set = new Set([id]), steht = feste(p, set); i = imBuendel(z, i);
+  const pk = e.punkte, a = pk[i], b = pk[i + 1], u = richtung(a, b), n = [-u[1], u[0]], vorher = stand(p), halten = [];
+  let t = dx * n[0] + dy * n[1]; if (Math.abs(t) < 5e-4) { aufstellen(senkrecht); return p; }
+  // Wie bewegt sich der Punkt j? Weg je Meter Verschiebung, null = bleibt stehen und bekommt einen Bogen
+  const weg = (j, nb) => {
+    const q = pk[j], laengs = (v) => { const s = v[0] * n[0] + v[1] * n[1]; return Math.abs(s) < 0.2 ? null : [v[0] / s, v[1] / s]; };
+    if (pk[nb]) return laengs(richtung(pk[nb], q));
+    if (steht(e, q)) { halten.push(q); return null; }
+    const s = haupt(p, e, q, set);
+    if (s) { halten.push(q); const w = laengs(richtung(s.a, s.b)); return w && drauf(s, [q[0] + w[0] * t, q[1] + w[1] * t]) ? w : null; }
+    const andere = p.elemente.filter((x) => x !== e && x.typ === "leitung" && x.geschoss === e.geschoss && passt(x.medium, e.medium)).flatMap((x) => { const m = x.punkte.length - 1; return [[0, 1], [m, m - 1]].filter(([k]) => nahe(x.punkte[k], q)).map(([, k]) => x.punkte[k]); });
+    if (!andere.length) return n;
+    for (const x of andere) { const w = laengs(richtung(x, q)); if (w && (w[0] * t + q[0] - x[0]) * (q[0] - x[0]) + (w[1] * t + q[1] - x[1]) * (q[1] - x[1]) > 0) return w; }
+    return null;
+  };
+  const wa = weg(i, i - 1), wb = weg(i + 1, i + 2), l = abstand(a, b), va = wa || n, vb = wb || n, dl = (vb[0] - va[0]) * u[0] + (vb[1] - va[1]) * u[1];
+  if (l + dl * t < 0.02) t = (0.02 - l) / dl; // sonst würde sich die Strecke umdrehen
+  const A = P([a[0] + va[0] * t, a[1] + va[1] * t, ...a.slice(2)]), B = P([b[0] + vb[0] * t, b[1] + vb[1] * t, ...b.slice(2)]);
+  e.punkte = [...pk.slice(0, i), ...(wa ? [A] : [a, A]), ...(wb ? [B] : [B, b]), ...pk.slice(i + 2)];
+  vorher.find((x) => x.e === e).alt = [...pk.slice(0, i), ...(wa ? [a] : [a, a]), ...(wb ? [b] : [b, b]), ...pk.slice(i + 2)].map((q) => [...q]);
+  if (z) { if (!wb) z.splice(i + 1, 0, [z[i + 1][0]]); if (!wa) z.splice(i + 1, 0, [z[i][z[i].length - 1]]); }
+  nachziehen(p, vorher, new Set(), halten); aufstellen(senkrecht);
+  if (e.punkte.length > 2) e.punkte = bereinigen(e.punkte);
+  delete e.abschnitte; return p;
+}
+const stand = (p) => p.elemente.filter((e) => e.typ === "leitung").map((e) => ({ e, alt: e.punkte.map((q) => [...q]) }));
+const imBuendel = (z, i) => { if (!z) return i; let k = 0, n = 0; while (k < z.length - 1 && n + z[k].length <= i) n += z[k++].length; return k; };
+// Verformte Leitungen: Abzweige, Einbauteile (Ventile …) und Beschriftungen folgen
+function nachziehen(p, vorher, fest, halten = []) {
+  abzweigeNachziehen(vorher, fest, halten);
+  for (const { e, alt } of vorher) {
+    if (fest.has(e.id) || e.punkte.length !== alt.length || e.punkte.every((q, i) => abstand(q, alt[i]) < 1e-4)) continue;
+    const neu = e.punkte, wo = (q) => { let best = null; for (let s = 1; s < alt.length; s++) { if (abstand(alt[s - 1], alt[s]) < 1e-4) continue; const l = lot(alt[s - 1], alt[s], q); if (!best || l.d < best.d) best = { ...l, s }; } return best; };
+    for (const x of p.elemente) {
+      if (x.geschoss !== e.geschoss || fest.has(x.id)) continue;
+      if (x.typ === "gegenstand" && (KATALOG[x.art] || {}).inLeitung) {
+        const w = wo(x.p); if (!w || w.d > TOLERANZ) continue;
+        const g = (a, b) => (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+        x.p = P([...lot(neu[w.s - 1], neu[w.s], x.p).p, ...x.p.slice(2)]); x.drehung = rund((((x.drehung || 0) + g(neu[w.s - 1], neu[w.s]) - g(alt[w.s - 1], alt[w.s])) % 360 + 360) % 360, 2);
+      } else if (x.typ === "text" && x.bezug === e.id && x.p) {
+        const w = wo(x.ziel || x.p); if (!w) continue;
+        const f = lot(neu[w.s - 1], neu[w.s], w.p).p, d = [f[0] - w.p[0], f[1] - w.p[1]], fn = (q) => [q[0] + d[0], q[1] + d[1]];
+        if (Math.hypot(...d) > 1e-4) { anwenden(x, fn, 0, false); mitAuto(x, fn); }
+      }
+    }
+  }
 }
 // Senkrechte Stücke (gleiches x, y, andere Höhe) zählen beim Bewegen als ein Punkt. Liefert je Leitung die Höhen der Punkte.
 function buendeln(p) {
@@ -107,24 +192,27 @@ function endeSetzen(e, i, z, nurEnde = false) {
   e.punkte[i] = P([...z, ...q.slice(2)]); delete e.abschnitte;
 }
 // Hat sich eine Leitung mitgezogen verformt, bleiben ihre Abzweige daran hängen (auch über mehrere Leitungen hinweg)
-function abzweigeNachziehen(vorher, fest) {
+function abzweigeNachziehen(vorher, fest, halten = []) {
   const anders = ({ e, alt }) => e.punkte.some((q, i) => !nahe(q, alt[i])), reihe = vorher.filter((x) => !fest.has(x.e.id) && anders(x)), fertig = new Set(reihe);
   while (reihe.length) {
     const h = reihe.shift(), neu = h.e.punkte;
     for (const x of vorher) {
       if (x === h || fertig.has(x) || fest.has(x.e.id) || x.e.geschoss !== h.e.geschoss || !passt(x.e.medium, h.e.medium)) continue;
       for (const i of [0, x.alt.length - 1]) {
-        const q = x.alt[i], ecke = h.alt.findIndex((a) => nahe(a, q));
+        const q = x.alt[i], ecken = h.alt.flatMap((a, k) => (nahe(a, q) ? [k] : [])), ecke = ecken.find((k) => nahe(neu[k], h.alt[k])) ?? ecken[0] ?? -1;
+        if (halten.some((f) => nahe(f, q))) continue;
         let ziel = ecke >= 0 ? neu[ecke] : null;
         if (!ziel) for (let s = 1; s < h.alt.length && !ziel; s++) if (lot(h.alt[s - 1], h.alt[s], q).d <= TOLERANZ * 1.5) {
-          const l = lot(neu[s - 1], neu[s], q); ziel = [neu[s - 1][0] + (neu[s][0] - neu[s - 1][0]) * l.t, neu[s - 1][1] + (neu[s][1] - neu[s - 1][1]) * l.t];
+          if (abstand(h.alt[s - 1], h.alt[s]) < 1e-4) continue;
+          const l = lot(neu[s - 1], neu[s], q), g = geraden(q, richtung(q, x.alt[i ? i - 1 : 1]), neu[s - 1], richtung(neu[s - 1], neu[s])); // am liebsten in seiner eigenen Richtung länger oder kürzer
+          ziel = drauf({ a: neu[s - 1], b: neu[s] }, g) ? g : [neu[s - 1][0] + (neu[s][0] - neu[s - 1][0]) * l.t, neu[s - 1][1] + (neu[s][1] - neu[s - 1][1]) * l.t];
         }
         if (ziel && !nahe(ziel, q)) { endeSetzen(x.e, i, ziel.slice(0, 2)); if (!fertig.has(x)) { fertig.add(x); reihe.push(x); } }
       }
     }
   }
 }
-export const verschieben = (p, ids, dx, dy, opt) => transformieren(p, ids, (q) => [q[0] + dx, q[1] + dy], opt);
+export const verschieben = (p, ids, dx, dy, opt) => transformieren(p, ids, (q) => [q[0] + dx, q[1] + dy], { halten: true, ...opt });
 export function drehen(p, ids, grad, um) {
   const c = um || schwerpunkt(p, ids), w = (grad * Math.PI) / 180, C = Math.cos(w), S = Math.sin(w);
   return transformieren(p, ids, (q) => { const x = q[0] - c[0], y = q[1] - c[1]; return [c[0] + x * C - y * S, c[1] + x * S + y * C]; }, { dreh: grad });
@@ -146,17 +234,17 @@ export function hoeheAendern(p, id, dz) {
   e.punkte = l.map((q, i) => (q[2] == null || (i === 0 && a) || (i === n - 1 && b) ? q : [q[0], q[1], rund(q[2] + dz)]));
   delete e.abschnitte; return p;
 }
-// Einen einzelnen Punkt (Griff) versetzen
-export function punktSetzen(p, id, feld, i, q) {
+// Einen einzelnen Punkt (Griff) versetzen. Bei Leitungen kommen Abzweige und angehängte Leitungen mit, außer mit opt.loesen.
+export function punktSetzen(p, id, feld, i, q, opt = {}) {
   const e = p.elemente.find((x) => x.id === id); if (!e) return p;
-  if (i == null) e[feld] = P(q);
-  else {
-    const alt = [...e[feld][i]], hier = (j) => e[feld][j] && abstand(e[feld][j], alt) < 1e-4, gruppe = [i];
-    if (e.typ === "leitung") { for (let j = i - 1; hier(j); j--) gruppe.push(j); for (let j = i + 1; hier(j); j++) gruppe.push(j); } // senkrechtes Stück bleibt senkrecht
-    for (const j of gruppe) e[feld][j] = P([q[0], q[1], ...e[feld][j].slice(2)]);
-  }
-  if (e.typ === "leitung") { e.punkte = e.punkte.length > 2 ? bereinigen(e.punkte) : e.punkte; delete e.abschnitte; }
-  return p;
+  if (e.typ !== "leitung") { if (i == null) e[feld] = P(q); else e[feld][i] = P([q[0], q[1], ...e[feld][i].slice(2)]); return p; }
+  const senkrecht = buendeln(p), z = senkrecht.get(e), n = e.punkte.length, lotrecht = !z && n > 1 && e.punkte.every((k) => abstand(k, e.punkte[0]) < 1e-4), k = imBuendel(z, i), alt = [...e.punkte[k]], vorher = opt.loesen ? null : stand(p), set = new Set([id]);
+  const halten = (k === 0 || k === n - 1) && (feste(p, set)(e, alt) || haupt(p, e, alt, set)) ? [alt] : []; // was am Anschluss oder an der Hauptleitung hängt, bleibt dort
+  for (const j of lotrecht ? e.punkte.keys() : [k]) e.punkte[j] = P([q[0], q[1], ...e.punkte[j].slice(2)]); // senkrechtes Stück bleibt senkrecht
+  if (vorher) nachziehen(p, vorher, new Set(), halten);
+  aufstellen(senkrecht);
+  if (e.punkte.length > 2) e.punkte = bereinigen(e.punkte);
+  delete e.abschnitte; return p;
 }
 export function loeschen(p, ids) {
   const set = new Set(ids), weg = new Set();
