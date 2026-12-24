@@ -21,59 +21,56 @@
     });
   } else ziele.forEach(function (el) { el.classList.add('da'); });
 
-  // Steigleitungen am Seitenrand: wachsen beim Scrollen mit nach unten und biegen vor dem Kontaktblock ab.
+  // Steigleitungen am Seitenrand: laufen senkrecht und wachsen beim Scrollen mit nach unten.
   // Sie liegen nur im freien Rand neben dem Text. Reicht der Platz nicht, werden es zwei statt vier.
   (function () {
     var main = d.querySelector('main'), NS = 'http://www.w3.org/2000/svg';
     if (!main || !d.querySelector('main .blattkopf')) return;
-    var svg = d.createElementNS(NS, 'svg'), wege = [], ist = 0, soll = 0, bild = 0, ende = 0, masse = '';
+    var svg = d.createElementNS(NS, 'svg'), wege = [], ist = 0, soll = 0, bild = 0, masse = '';
     svg.setAttribute('class', 'steig'); svg.setAttribute('aria-hidden', 'true'); main.appendChild(svg);
     var FARBEN = ['#e5484d', '#3d7bf0', '#1fae7a', '#a8713d'];
     function sichtbare(q) { return Array.prototype.filter.call(main.querySelectorAll(q), function (e) { return e.offsetWidth; }); }
     function baue() {
       var koepfe = sichtbare('.blattkopf'); if (!koepfe.length) return;
       var oben = main.getBoundingClientRect().top, B = main.offsetWidth, H = main.offsetHeight, y = function (e) { return e.getBoundingClientRect().top - oben; };
-      var erster = koepfe[0].closest('section'), schluss = sichtbare('.cta')[0], start = y(erster), innen = koepfe[0].getBoundingClientRect().left;
-      var unten = schluss ? y(schluss) : H, neu = [B, H, start, unten, innen].map(Math.round).join();
-      if (neu === masse) return; masse = neu;
-      var n = innen >= 74 ? 4 : 2, schritt = innen >= 74 ? 9 : 5, rand = innen >= 74 ? 34 : Math.max(9, innen / 2 - 2), rund = n > 2 ? 14 : 5;
+      var start = y(koepfe[0].closest('section')), innen = koepfe[0].getBoundingClientRect().left;
+      var neu = [B, H, start, innen].map(Math.round).join(); if (neu === masse) return; masse = neu;
+      var n = innen >= 74 ? 4 : 2, schritt = n > 2 ? 9 : 5, rand = n > 2 ? 34 : Math.max(9, innen / 2 - 2);
       svg.setAttribute('viewBox', '0 0 ' + B + ' ' + H); svg.setAttribute('width', B); svg.setAttribute('height', H);
-      svg.textContent = ''; wege = []; ende = unten;
-      for (var i = 0; i < n; i++) {
-        var x = innen - rand - i * schritt, a = start + 16 + (n - i) * schritt, b = unten - 12 - i * schritt;
-        var weg = 'M0 ' + a + 'H' + (x - rund) + 'q' + rund + ' 0 ' + rund + ' ' + rund + 'V' + (schluss ? b - rund + 'q0 ' + rund + ' ' + rund + ' ' + rund + 'H' + B : H);
-        var p = d.createElementNS(NS, 'path'); p.setAttribute('d', weg); p.setAttribute('stroke', FARBEN[i]); svg.appendChild(p);
-        var lang = p.getTotalLength(); p.style.strokeDasharray = lang; wege.push({ p: p, lang: lang, vor: x, a: a, b: b });
+      svg.textContent = ''; wege = [];
+      function leitung(weg, lang, ab, i) {
+        var p = d.createElementNS(NS, 'path'); p.setAttribute('d', weg); p.setAttribute('stroke', FARBEN[i]); p.style.strokeDasharray = lang;
+        svg.appendChild(p); wege.push({ p: p, lang: lang, ab: ab });
       }
+      function stelle(i) { return innen - rand - i * schritt; }
+      for (var i = 0; i < n; i++) leitung('M' + stelle(i) + ' ' + start + 'V' + H, H - start, start, i);
       // Abzweige: je Abschnitt geht eine Leitung an die Linie über der Überschrift
       koepfe.forEach(function (k, j) {
-        var z = k.querySelector('.bk-zeile'), yz = z.getBoundingClientRect().bottom - oben - .5, i = j % n, x = wege[i].vor;
-        var p = d.createElementNS(NS, 'path'); p.setAttribute('d', 'M' + x + ' ' + yz + 'H' + innen); p.setAttribute('stroke', FARBEN[i]); svg.appendChild(p);
-        p.style.strokeDasharray = innen - x; wege.push({ p: p, lang: innen - x, ab: yz });
+        var yz = k.querySelector('.bk-zeile').getBoundingClientRect().bottom - oben - .5, i = j % n;
+        leitung('M' + stelle(i) + ' ' + yz + 'H' + innen, innen - stelle(i), yz, i);
       });
       ziel(); if (ruhig) ist = soll; male();
     }
     function ziel() {
       var o = main.getBoundingClientRect().top, blick = innerHeight * .72 - o;
-      soll = innerHeight - o >= main.offsetHeight - 40 ? 1e6 : blick; if (ruhig) soll = 1e6;
+      soll = ruhig || innerHeight - o >= main.offsetHeight - 40 ? main.offsetHeight + 60 : blick;
     }
     function male() {
       wege.forEach(function (w) {
-        var g = w.ab !== undefined ? (ist - w.ab) * .8 : ist < w.a ? 0 : ist < w.b ? w.vor + ist - w.a : w.vor + w.b - w.a + (ist - w.b) * 6;
+        var g = ist - w.ab;
         w.p.style.strokeDashoffset = Math.max(0, w.lang - Math.max(0, g));
         w.p.style.visibility = g > 0 ? '' : 'hidden';
       });
     }
     function lauf() {
-      var bis = Math.min(soll, ende + innerWidth / 6 + 60); ist += (bis - ist) * .14;
-      if (Math.abs(bis - ist) < .6) { ist = bis; bild = 0; } else bild = requestAnimationFrame(lauf);
+      ist += (soll - ist) * .14;
+      if (Math.abs(soll - ist) < .6) { ist = soll; bild = 0; } else bild = requestAnimationFrame(lauf);
       male();
     }
     function los() { ziel(); if (!bild && !ruhig) bild = requestAnimationFrame(lauf); }
     baue(); los();
     addEventListener('scroll', los, { passive: true });
     if ('ResizeObserver' in w) new ResizeObserver(function () { baue(); los(); }).observe(main); else addEventListener('resize', baue);
-    addEventListener('hashchange', function () { requestAnimationFrame(function () { masse = ''; baue(); los(); }); });
   })();
 
   // Kopfzeile auf der Startseite
@@ -91,6 +88,17 @@
 
   // Menü schließen nach Klick
   d.querySelectorAll('nav.menue a').forEach(function (a) { a.addEventListener('click', function () { var s = d.getElementById('menue-schalter'); if (s) s.checked = false; }); });
+
+  // Untermenü „Leistungen“: Mit der Maus öffnet es sich von selbst (CSS), Tippen und Tastatur laufen über den Knopf
+  (function () {
+    var knopf = d.getElementById('menue-leistungen'); if (!knopf) return;
+    function setze(auf) { knopf.setAttribute('aria-expanded', auf ? 'true' : 'false'); }
+    knopf.addEventListener('click', function () { setze(knopf.getAttribute('aria-expanded') !== 'true'); });
+    d.addEventListener('click', function (e) { if (!knopf.parentNode.contains(e.target)) setze(false); });
+    knopf.parentNode.addEventListener('focusout', function (e) { if (e.relatedTarget && !knopf.parentNode.contains(e.relatedTarget)) setze(false); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && knopf.getAttribute('aria-expanded') === 'true') { setze(false); knopf.focus(); } });
+    addEventListener('pageshow', function () { setze(false); });
+  })();
 
   // Leuchtenplan: Bauteil anwählen, Eigenschaften lesen
   d.querySelectorAll('.fenster[data-leuchten]').forEach(function (fe) {

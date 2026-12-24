@@ -25,8 +25,10 @@ jobs:
                    https://www.heizlast-profi.de/favicon.ico https://www.heizlast-profi.de/robots.txt https://www.heizlast-profi.de/sitemap.xml; do
             kopf "$u"
           done
+          echo "=== Leistungsseiten bimundcad.de (sollen 200 melden)"
+          for z in tga-planung bim-datenarbeit bim-bauteile revit-plugins entwaesserungsgesuche lueftungskonzept; do kopf "https://bimundcad.de/$z.html"; done
           echo "=== Alte Adressen bimundcad.de (sollen weiterleiten)"
-          for z in bim-bauteile revit-plugins lueftungskonzept planungsbueros seitenuebersicht; do kopf "https://bimundcad.de/$z.html"; done
+          for z in planungsbueros seitenuebersicht; do kopf "https://bimundcad.de/$z.html"; done
           echo "=== Kopfzeilen bimundcad.de"
           curl -sSI --max-time 20 https://bimundcad.de/ | head -30
           echo "=== Kopfzeilen style.css"
