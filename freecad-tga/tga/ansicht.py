@@ -218,9 +218,10 @@ class HintergrundAnsicht(ElementAnsicht):
         if p:
             ls = coin.SoLineSet(); ls.numVertices.setValues(0, len(p) // 2, [2] * (len(p) // 2))
             self.linien.addChild(_koord(p, z)); self.linien.addChild(ls)
+        self.texte = coin.SoSwitch(); self.texte.whichChild = coin.SO_SWITCH_ALL; self.linien.addChild(self.texte)
         for t in v.get("texte", [])[:4000]:
             q = ort(t["x"], t["y"])
-            self.linien.addChild(self._text({"t": t["text"], "x": q[0], "y": q[1], "h": t["h"] * f, "w": (t.get("winkel") or 0) + (h.get("drehung") or 0), "anker": "l"}, (0.55, 0.59, 0.65), z))
+            self.texte.addChild(self._text({"t": t["text"], "x": q[0], "y": q[1], "h": t["h"] * f, "w": (t.get("winkel") or 0) + (h.get("drehung") or 0), "anker": "l"}, (0.55, 0.59, 0.65), z))
 
 
 # --- ganzes Projekt darstellen -------------------------------------------------------------------
@@ -241,7 +242,9 @@ def darstellen(s):
             l = layer.get(e["layer"], {})
             t = e["typ"]
             _setze(o.ViewObject, "ShapeColor", {"wand": (0.86, 0.87, 0.89), "gegenstand": (0.97, 0.97, 0.98), "oeffnung": (0.62, 0.78, 0.92)}.get(t) or rgb(l.get("farbe", "#666666")))
-            _setze(o.ViewObject, "Transparency", {"wand": 78, "oeffnung": 60}.get(t, 0))
+            if t in ("leitung", "strang"):  # farbige Kanten: auch dünne Rohre bleiben in 3D im ganzen Haus sichtbar
+                _setze(o.ViewObject, "LineColor", rgb(l.get("farbe", "#666666"))); _setze(o.ViewObject, "LineWidth", 2.5)
+            _setze(o.ViewObject, "Transparency", {"wand": 90, "oeffnung": 82}.get(t, 0))
     for h in s.projekt.get("hintergrund", []):
         o = s.hintergrund.get(h["id"])
         if o:
@@ -261,7 +264,7 @@ def sichtbar(s):
     dreid, an = getattr(s, "dreid", False), {l["id"] for l in s.projekt["layer"] if l.get("sichtbar", True)}
     for e in s.projekt["elemente"]:
         v = s.nachId[e["id"]].ViewObject
-        _setze(v, "DisplayMode", "Shaded" if dreid else "Plan")
+        _setze(v, "DisplayMode", "Plan" if not dreid else "Flat Lines" if e["typ"] in ("leitung", "strang") else "Shaded")
         _setze(v, "Visibility", e.get("layer") in an and (dreid and e["typ"] not in NUR_PLAN or not dreid and e["geschoss"] == s.geschoss))
 
 
@@ -269,6 +272,9 @@ def sichtbar(s):
         o = s.hintergrund.get(h["id"])
         if o:
             _setze(o.ViewObject, "DisplayMode", "Plan")
+            t = getattr(o.ViewObject.Proxy, "texte", None)
+            if t:  # in 3D lägen die Texte aller Geschosse durcheinander
+                t.whichChild = coin.SO_SWITCH_NONE if dreid else coin.SO_SWITCH_ALL
             _setze(o.ViewObject, "Visibility", h.get("sichtbar", True) and "plan" in an and (dreid or h["geschoss"] == s.geschoss))
 
 

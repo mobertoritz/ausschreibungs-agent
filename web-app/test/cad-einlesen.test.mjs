@@ -7,6 +7,7 @@ import { planZuDwg, dxfZuDwg, dwgLesen } from "../public/cad/dwg.js";
 import { ausschnitt } from "../public/cad/einlesen/plan.js";
 import { raeumeErgaenzen } from "../public/cad/einlesen/erkennen.js";
 import { erfassungAusGebaeude, lageAusName } from "../public/cad/einlesen/heizlast.js";
+import { geschossWahl, rangAusText } from "../public/cad/einlesen/geschoss.js";
 import { gebaeudeIfc } from "../public/cad/einlesen/ifc.js";
 import { ifcLesen } from "../public/ifc/ifc-lesen.js";
 import { heizlastApi, HEIZLAST_SCHEMA } from "../src/heizlast/api.js";
@@ -184,4 +185,17 @@ test("Hintergrund: Raumstempel stehen nicht doppelt im Plan", async () => {
   const s = erkennen(await planOeffnen(await dwg(zeichnen(haus("EG"))), "eg.dwg")), alle = hintergrund(s.m).texte.map((t) => t.text), ohne = hintergrund(s.m, { dx: 1, dy: 0 }, s.gebaeude.raeume).texte;
   assert.ok(alle.includes("Küche")); assert.ok(!ohne.some((t) => t.text === "Küche" || /m²/.test(t.text)));
   assert.ok(ohne.length > 5 && ohne.length < alle.length);
+});
+test("Geschoss aus Dateiname und Plankopf: Mehrfamilienhaus überschreibt nichts", () => {
+  const rang = (t) => rangAusText(t)?.rang;
+  assert.deepEqual(["2. Obergeschoss", "OG2.pdf", "Grundriss 1.OG", "Haus_EG.dwg", "Kellergeschoss", "2. UG", "Dachgeschoss", "OG", "KG 410 Wasser", "25 kg", "Dogge", "Schnitt A-A"].map(rang), [2, 2, 1, 0, -1, -2, 100, 1, undefined, undefined, undefined, undefined]);
+  const p = { geschosse: [{ id: "eg", name: "Erdgeschoss", kurz: "EG", z: 0, hoehe: 2.5 }], elemente: [] };
+  const lesen = (datei, texte = []) => { const g = geschossWahl(p, datei, texte), id = g.ziel || "g" + p.geschosse.length; if (!g.ziel) p.geschosse.push({ ...g, id, hoehe: 2.5 }); p.elemente.push({ typ: "wand", geschoss: id }); (p.hintergrund ||= []).push({ name: datei, geschoss: id }); return [g.name, g.z, g.ziel]; };
+  assert.deepEqual(lesen("a.dwg", [{ text: "Kellergeschoss", h: 0.2 }]), ["Kellergeschoss", -2.6, undefined]);
+  assert.deepEqual(lesen("b.dwg", [{ text: "EG", h: 0.1 }, { text: "Grundriss Erdgeschoss", h: 0.3 }]), ["Erdgeschoss", 0, "eg"]);
+  assert.deepEqual(lesen("OG.pdf"), ["Obergeschoss", 2.8, undefined]);
+  assert.deepEqual(lesen("Plan.pdf", [{ text: "Obergeschoss", h: 0.2 }]), ["2. Obergeschoss", 5.6, undefined], "ohne Nummer: nächstes darüber, nichts überschreiben");
+  assert.deepEqual(lesen("3.OG.pdf"), ["3. Obergeschoss", 8.4, undefined]);
+  assert.deepEqual(lesen("DG.pdf"), ["Dachgeschoss", 11.2, undefined]);
+  assert.deepEqual(lesen("OG.pdf").slice(0, 1).concat(geschossWahl(p, "OG.pdf").ziel), ["Obergeschoss", "g2"], "dieselbe Datei noch einmal ersetzt ihr Geschoss");
 });

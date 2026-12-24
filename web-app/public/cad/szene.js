@@ -6,7 +6,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { breite } from "./schrift.js";
-import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, insWelt, leitungLaenge, lot, mitte, punktZ } from "./modell.js";
+import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, insWelt, leitungLaenge, lot, mitte, punktZ, strangVerlauf } from "./modell.js";
 
 const RAD = Math.PI / 180;
 export const zahlDe = (x, n = 2) => (x == null || !Number.isFinite(+x) ? "" : (+x).toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n }));
@@ -71,8 +71,10 @@ export const VORLAGEN = {
 };
 export function textInhalt(p, e, nachId) {
   if (!e.vorlage) return e.text || "";
-  const b = nachId ? nachId.get(e.bezug) : p.elemente.find((x) => x.id === e.bezug);
+  let b = nachId ? nachId.get(e.bezug) : p.elemente.find((x) => x.id === e.bezug);
   if (!b) return e.text || "";
+  // Steigstrang nach oben: Die Weite steht am unteren Geschoss jeder Strecke. Beschriftet wird, was hier ankommt, wie beim Strang nach unten.
+  if (b.typ === "strang" && b.pfeil === "durch_auf" && !b.dnFest && b.dnBerechnet) { const v = strangVerlauf(p, b.strang), u = v[v.findIndex((x) => x.id === b.id) - 1]; if (u && u.dnBerechnet > b.dnBerechnet) b = { ...b, dnBerechnet: u.dnBerechnet, berechnet: u.berechnet }; }
   const k = KATALOG[b.art] || {}, w = b.werte || {}, m = MEDIEN[b.medium] || {};
   let dn = b.dnFest ? b.dn : b.dnBerechnet || b.dn, absch = null;
   if (b.typ === "leitung") { const s = stationBei(b, e.ziel || e.p); dn = dnBei(b, s); absch = (b.abschnitte || []).find((x) => s >= x.von - 1e-6 && s <= x.bis + 1e-6); }
@@ -118,7 +120,7 @@ function teile(p, e, x) {
       zeilen.forEach((t, i) => T({ t, x: m[0], y: m[1] - (i - (zeilen.length - 1) / 2) * 3.4 * mm, h: (i ? 2 : 2.5) * mm, w: 0, anker: "m" }));
     }
   } else if (e.typ === "wand") {
-    T({ p: wandUmriss(e, x.waende), zu: true, fuell: e.unsicher ? "#fcd9a5" : e.art === "innen" ? "#e5e7eb" : "#d1d5db", wand: true });
+    T({ p: wandUmriss(e, x.waende), zu: true, fuell: e.unsicher && !x.druck ? "#fcd9a5" : e.art === "innen" ? "#e5e7eb" : "#d1d5db", wand: true });
   } else if (e.typ === "oeffnung") {
     const w = x.nachId.get(e.wand); if (!w) return aus;
     const { auf, s0, s1, d, winkel } = oeffnungLage(e, w);
@@ -182,7 +184,7 @@ function teile(p, e, x) {
 
 // Alle Teile eines Geschosses in Zeichenreihenfolge. opt.alleLayer: auch ausgeblendete; opt.druck: nur Druckbares
 export function szene(p, gid, opt = {}) {
-  const x = { waende: p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid), nachId: new Map(p.elemente.map((e) => [e.id, e])),
+  const x = { druck: !!opt.druck, waende: p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid), nachId: new Map(p.elemente.map((e) => [e.id, e])),
     texteZu: new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug)), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) };
   const an = new Set(p.layer.filter((l) => opt.alleLayer || (l.sichtbar && (!opt.druck || l.drucken))).map((l) => l.id));
   return p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])

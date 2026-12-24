@@ -227,6 +227,7 @@ class Tafel(QDockWidget):
         r = QHBoxLayout(); l.addLayout(r)
         for t, f in (("Darüber anlegen", lambda: self._g_neu(1)), ("Darunter anlegen", lambda: self._g_neu(-1)), ("Löschen", self._g_weg)):
             b = QPushButton(t); b.clicked.connect(f); r.addWidget(b)
+        b = QPushButton("Planung in andere Geschosse übertragen …"); b.clicked.connect(lambda: Gui.runCommand("TGA_Uebertragen")); l.addWidget(b)
         return w
 
     def _reihen(self, s):

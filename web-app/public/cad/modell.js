@@ -353,6 +353,7 @@ export function geschossUebernehmen(p, g, opt = {}) {
     ziel = { id: neueId("g"), name: g.name || "Geschoss", kurz: g.kurz || String(g.name || "G").slice(0, 3).toUpperCase(), z: Number(g.z) || 0, hoehe: g.hoehe > 0 ? g.hoehe : 2.75 };
     p.geschosse.push(ziel);
   }
+  p.geschosse.sort((a, b) => a.z - b.z);
   const ids = new Set(p.elemente.map((e) => e.id)), neu = new Map();
   const rein = (typ, x) => {
     const e = neuesElement(typ, { ...x, geschoss: ziel.id });

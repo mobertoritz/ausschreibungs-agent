@@ -19,7 +19,18 @@ So lassen sich neue FreeCAD-Versionen einfach übernehmen.
 - **Steigstrang setzen** fragt, was der Strang in den anderen Geschossen macht, und legt ihn dort gleich mit an.
 - **Layer**: ein- und ausschalten, Farbe, Linienstärke, Druck. **Geschosse**: anlegen, Höhe ändern, wechseln (Bild auf / Bild ab).
 - Element anklicken, dann verschieben, drehen, kopieren oder Punkte ziehen. Angeschlossene Leitungen kommen mit.
-- Oben: automatisch beschriften, Maßketten, DXF für AutoCAD, PDF-Plan mit Plankopf und Legende, 3D-Ansicht.
+- Oben: automatisch beschriften, Maßketten, 3D-Ansicht.
+- **Geschoss übertragen**: Gleiche Geschosse nur einmal planen und dann in die anderen übernehmen, auf Wunsch nur einzelne Teile
+  (z. B. nur die Schächte in den Keller).
+- **PDF-Plan** fragt Plankopf, Maßstab, Blatt und Geschosse ab. Alles in einem Plan, Sanitär und Heizung getrennt oder je Gewerk.
+- **DXF für AutoCAD** schreibt je Geschoss eine Datei. **Materialliste** schreibt Rohrmeter, Formstücke und Gegenstände je Geschoss nach Excel.
+
+### Reihenfolge für ein ganzes Haus
+1. Neues Projekt, unter „Einlesen“ die Grundrisse nacheinander übernehmen (das Geschoss wird aus Dateiname oder Plankopf erkannt).
+2. Grundriss an die Heizlast geben, dort rechnen, unter „Berechnen“ die Raumwerte übernehmen.
+3. In einem Wohngeschoss Gegenstände setzen und Schächte zeichnen, dann übertragen. Technik im Keller setzen.
+4. Steigstränge setzen, Leitungen verlegen, übertragen, berechnen, beschriften.
+5. Schema erzeugen, Pläne, DXF und Materialliste ausgeben.
 - Gespeichert wird wie in FreeCAD üblich mit Strg+S als `.FCStd`.
 
 ## Aufbau und Prüfen

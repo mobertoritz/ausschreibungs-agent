@@ -3,7 +3,7 @@
 //  Alle Funktionen ändern das übergebene Projekt direkt.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, TOLERANZ, abstand, anschluesse, flaeche, geschosseSortiert, geschoss, insWelt, lot, neueId, neuesElement, passt, pfeilVorschlag, rund, strangVerlauf } from "./modell.js";
+import { MEDIEN, TOLERANZ, abstand, anschluesse, geschosseSortiert, geschoss, insWelt, lot, neueId, neuesElement, passt, pfeilVorschlag, rund, strangVerlauf } from "./modell.js";
 import { breite } from "./schrift.js";
 import { grenzen, leseWinkel, oeffnungLage, szene, textInhalt, wandUmriss } from "./szene.js";
 
@@ -137,6 +137,7 @@ export function loeschen(p, ids) {
 // Kopie der Auswahl (auch in ein anderes Geschoss). Liefert die neuen Ids. Stränge bekommen eine neue Nummer, außer beim Geschosswechsel.
 export function kopieren(p, elemente, dx = 0, dy = 0, gid = null) {
   const karte = new Map(), neu = [], nummern = new Map();
+  if (!gid) elemente = mitStrang(p, elemente);
   for (const e of elemente) {
     const k = JSON.parse(JSON.stringify(e)); k.id = neueId(); karte.set(e.id, k.id); delete k.abschnitte; delete k.dnBerechnet; delete k.berechnet;
     if (gid) k.geschoss = gid;
@@ -146,6 +147,31 @@ export function kopieren(p, elemente, dx = 0, dy = 0, gid = null) {
   for (const k of neu) { if (k.bezug) { if (karte.has(k.bezug)) k.bezug = karte.get(k.bezug); else if (gid) { k.text = textInhalt(p, k); k.vorlage = ""; k.bezug = null; } } if (k.wand) { if (!karte.has(k.wand)) k.weg = true; else k.wand = karte.get(k.wand); } }
   const ok = neu.filter((k) => !k.weg); p.elemente.push(...ok);
   return ok.map((k) => k.id);
+}
+
+// Ein Steigstrang ist ein Rohr durchs ganze Haus: Teile in den anderen Geschossen an derselben Stelle kommen mit (samt Beschriftung)
+function mitStrang(p, elemente) {
+  const da = new Set(elemente.map((e) => e.id)), mehr = [];
+  for (const e of elemente) if (e.typ === "strang") for (const x of p.elemente) if (x.typ === "strang" && x.strang === e.strang && !da.has(x.id) && nahe(x.p, e.p)) { da.add(x.id); mehr.push(x, ...p.elemente.filter((t) => t.bezug === x.id && !da.has(t.id) && da.add(t.id))); }
+  return [...elemente, ...mehr];
+}
+
+// --- Geschoss übertragen --------------------------------------------------------------
+// Gleiche Geschosse nur einmal planen: Inhalt von „von“ in die Geschosse „nach“. was: Teilmenge von UEBERTRAGEN, ersetzen: dort vorher leeren.
+// Steigstränge, die es dort schon gibt, bleiben. → { neu: Anzahl, doppelt: Anzahl schon vorhandener, ausgelassener Teile }
+export const UEBERTRAGEN = { gegenstand: "Gegenstände", leitung: "Leitungen", strang: "Steigstränge", text: "Beschriftungen", mass: "Maßketten", bereich: "Schächte und Bereiche", linie: "Linien" };
+export function geschossUebertragen(p, von, nach, was = Object.keys(UEBERTRAGEN), opt = {}) {
+  const typen = new Set(was.filter((t) => UEBERTRAGEN[t])), erg = { neu: 0, doppelt: 0 }, quelle = p.elemente.filter((e) => e.geschoss === von && typen.has(e.typ));
+  const ort = (e) => JSON.stringify([e.typ, e.art, e.medium, e.p, e.punkte, e.umriss, e.bezug ? null : e.text]);
+  for (const gid of nach) {
+    if (gid === von || !geschoss(p, gid)) continue;
+    if (opt.ersetzen) loeschen(p, p.elemente.filter((e) => e.geschoss === gid && typen.has(e.typ) && e.typ !== "strang").map((e) => e.id));
+    const dort = p.elemente.filter((e) => e.geschoss === gid), da = new Set(dort.map(ort)), straenge = new Set(dort.filter((e) => e.typ === "strang").map((e) => e.strang)), weg = new Set();
+    for (const e of quelle) if (e.typ === "strang" ? straenge.has(e.strang) : da.has(ort(e)) && !e.bezug) weg.add(e.id);
+    const nimm = quelle.filter((e) => !weg.has(e.id) && !(e.bezug && (weg.has(e.bezug) || !quelle.some((x) => x.id === e.bezug))));
+    erg.doppelt += weg.size; erg.neu += kopieren(p, nimm, 0, 0, gid).length;
+  }
+  return erg;
 }
 
 // --- Steigstränge ------------------------------------------------------------------
@@ -292,15 +318,3 @@ export function geschossNeu(p, felder, kopieVon) {
 }
 export function geschossLoeschen(p, id) { if (p.geschosse.length < 2) return false; p.geschosse = p.geschosse.filter((g) => g.id !== id); p.elemente = p.elemente.filter((e) => e.geschoss !== id); p.hintergrund = p.hintergrund.filter((h) => h.geschoss !== id); return true; }
 export const inhaltGrenzen = (p, gid) => grenzen(szene(p, gid, { alleLayer: true }), p.hintergrund.filter((h) => h.geschoss === gid && h.sichtbar !== false));
-
-// Stückliste: Leitungsmeter je Medium und DN, Gegenstände je Art (alle Geschosse)
-export function mengen(p) {
-  const l = new Map(), g = new Map();
-  for (const e of p.elemente) {
-    if (e.typ === "leitung") { let s = 0; for (let i = 1; i < e.punkte.length; i++) s += Math.hypot(abstand(e.punkte[i], e.punkte[i - 1]), (e.punkte[i][2] ?? 0) - (e.punkte[i - 1][2] ?? 0)); const teil = !e.dnFest && e.abschnitte && e.abschnitte.length ? e.abschnitte.map((a) => [a.dn || e.dn, a.bis - a.von]) : [[e.dn, s]]; for (const [dn, m] of teil) { const k = e.medium + "|" + dn; l.set(k, (l.get(k) || 0) + m); } }
-    if (e.typ === "gegenstand") { const n = (KATALOG[e.art] || {}).name || e.name || e.art; g.set(n, (g.get(n) || 0) + 1); }
-  }
-  for (const key of new Set(p.elemente.filter((e) => e.typ === "strang" && e.strang).map((e) => e.strang))) { const v = strangVerlauf(p, key); for (let i = 1; i < v.length; i++) { const k = v[i].medium + "|" + v[i].dn; l.set(k, (l.get(k) || 0) + Math.abs(geschoss(p, v[i].geschoss).z - geschoss(p, v[i - 1].geschoss).z)); } }
-  return { leitungen: [...l].map(([k, m]) => ({ medium: k.split("|")[0], dn: +k.split("|")[1], meter: rund(m, 2) })).sort((a, b) => a.medium.localeCompare(b.medium) || a.dn - b.dn), gegenstaende: [...g].map(([name, anzahl]) => ({ name, anzahl })).sort((a, b) => a.name.localeCompare(b.name, "de")),
-    flaeche: rund(p.elemente.filter((e) => e.typ === "raum").reduce((s, e) => s + flaeche(e.umriss), 0), 2) };
-}
