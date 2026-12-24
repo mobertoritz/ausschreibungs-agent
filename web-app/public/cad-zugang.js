@@ -35,7 +35,7 @@ function cadZugangDialog() {
       const n = d.neu;
       feld.innerHTML = `${d.ki ? "" : `<p class="hl-warn">Es ist noch kein Claude-Schlüssel hinterlegt. Zugänge kannst du schon anlegen, die KI antwortet den Büros aber erst danach.</p>`}
         ${n ? `<div class="cz-karte neu" role="status"><b>Zugangscode für „${esc(n.name)}“</b><p class="meta">Er wird nur jetzt angezeigt. Gib ihn nur an dieses Büro. Es trägt ihn in FreeCAD unter „KI-Zugang“ ein.</p>
-          <div class="cl-adr"><input id="cz-code" readonly value="${esc(n.code)}" aria-label="Zugangscode"><button class="btn haupt" id="cz-kopie">Kopieren</button></div></div>` : ""}
+          <div class="feld cl-adr"><input id="cz-code" readonly value="${esc(n.code)}" aria-label="Zugangscode"><button class="btn haupt" id="cz-kopie">Kopieren</button></div></div>` : ""}
         ${d.zugaenge.length ? d.zugaenge.map(karte).join("") : offen === "neu" || n ? "" : `<p class="hinweis">Noch kein Büro hat einen Zugang.</p>`}
         ${offen === "neu" ? `<div class="cz-karte">${felder()}<div class="knoepfe"><button class="btn haupt" data-tu="anlegen">Zugang anlegen</button><button class="btn" data-tu="abbrechen">Abbrechen</button></div></div>`
           : `<div class="knoepfe"><button class="btn ${d.zugaenge.length ? "" : "haupt"}" data-tu="neu">＋ Neues Büro</button></div>`}
