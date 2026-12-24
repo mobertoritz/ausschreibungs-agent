@@ -485,7 +485,8 @@ export function verlegen(p, opt) {
     erg.entfernt.push(e.id); return false;
   }) };
   if (behalten) erg.hinweise.push({ text: behalten === 1 ? "Eine von Hand geänderte Leitung bleibt so stehen." : `${behalten} von Hand geänderte Leitungen bleiben so stehen.` });
-  for (const m of medien) mediumVerlegen(arbeit, gid, m, { u, modus, R: regeln[MEDIEN[m].gewerk], plan: (opt.plan || {})[m] || {}, nur, lauf, erg, opt, nurWand: opt.nurWand, abstandStrang: opt.abstandStrang });
+  const plaene = opt.plan || {}, planFuer = (m) => plaene[m] || (MEDIEN[m].gewerk === "heizung" && plaene[PARTNER[m]]) || (m === "hrl" && { wege: erg.neu.filter((e) => e.medium === "hvl").map((e) => e.punkte) }) || {}; // Vor- und Rücklauf gehen denselben Weg
+  for (const m of medien) mediumVerlegen(arbeit, gid, m, { u, modus, R: regeln[MEDIEN[m].gewerk], plan: planFuer(m), nur, lauf, erg, opt, nurWand: opt.nurWand, abstandStrang: opt.abstandStrang });
   return erg;
 }
 // Mit KI-Plan verlegen und gegen den Weg nur nach Regeln halten: Ein Plan, der schlechter anschließt oder

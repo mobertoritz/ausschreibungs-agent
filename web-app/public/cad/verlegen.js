@@ -178,7 +178,7 @@ async function durchschalten(opt, ki) {
       Z.wahl = { liste, h, i: 0, kopf, nr: nr + 1, von: schritte.length, gruende: (ki && ki.gruende) || {}, medien: s.medien }; zeichnen();
       h.bei((j) => { if (Z.wahl && Z.wahl.h === h && Z.wahl.i !== j) { Z.wahl.i = j; zeichnen(); } });
       const x = await h.fertig; rest = !!Z.wahl.rest; Z.wahl = null;
-      if (!x || x.i == null) { Z.abbruch = (x && x.grund ? x.grund + " " : "") + "Es wurde nichts übernommen, die Zeichnung ist wie vorher." + (ki && ki.kosten ? ` Die Anfrage an die KI hat etwa ${komma(ki.kosten * 100)} US-Cent gekostet.` : ""); return; }
+      if (!x || x.i == null) { Z.abbruch = (x && x.grund ? x.grund + " Es wurde nichts übernommen, bitte noch einmal verlegen." : "Es wurde nichts übernommen, die Zeichnung ist wie vorher.") + (ki && ki.kosten ? ` Die Anfrage an die KI hat etwa ${komma(ki.kosten * 100)} US-Cent gekostet.` : ""); return; }
       i = x.i;
     }
     const e = liste[i].erg;

@@ -109,6 +109,7 @@ Die KI darf den Verlauf vorschlagen, gezeichnet und geprüft wird immer mit fest
 | Datei | Aufgabe |
 |---|---|
 | `public/cad/routing.js` | Wegsuche, Regeln (`REGELN`), Netz prüfen, Meldungen |
+| `public/cad/vorschlaege.js` | Mehrere Lösungen je Gewerk rechnen, vergleichen und benennen |
 | `public/cad/routing-ki.js` | Kurztext für die KI bauen, Antwort prüfen, Rückfall auf die festen Regeln |
 | `src/cad/routing-ki.js` | Claude-Aufruf (`POST /api/cad/routing-ki`, Secret `ANTHROPIC_API_KEY`), ein Aufruf je Klick |
 | `public/cad/platzieren.js` | Gegenstände nach Raumname setzen, Steigstränge im Schacht aufreihen |
@@ -126,11 +127,14 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 - **Frei oder in Bereichen:** Bei `bereiche` laufen Leitungen nur in `bereich`-Elementen mit `art: "trasse"` (und im Schacht), dazu kommt der kurze Stich zum Anschluss. Sperrflächen (`sperre`) gelten immer. `medien` am Bereich begrenzt ihn auf einzelne Medien.
 - **Regeln:** `projekt.einstellungen.routing = { abwasser: { … }, trinkwasser: { … }, heizung: { … } }`, fehlende Werte kommen aus `REGELN`. Neue Regel: ein Eintrag in `REGELN`, dann in `kostenAn()` (Preis je Meter an einer Stelle) oder `kante()` (Preis je Strecke) auswerten. Das Einstellungsfenster baut sich aus `REGELN` auf.
 - **Von Hand ändern:** Automatische Leitungen tragen `auto: { lauf, spur }`. Weicht die Leitung von `spur` ab, gilt sie als von Hand geändert und bleibt beim nächsten Verlegen stehen (außer mit `alles: true`).
-- **Steigstränge:** `straengeSetzen(p, { geschoss })` plant immer das ganze Haus: jeder Strang bis zur Quelle bzw. zum Kanal, `straengeAnwenden(p, erg)` übernimmt neue Stränge und angepasste Pfeile. Leeres Ergebnis = nichts fehlt.
+- **Mehrere Vorschläge:** `vorschlaege(p, { geschoss, medien, …wie verlegen })` rechnet ein Gewerk (Vor- und Rücklauf bzw. warm und kalt zusammen) mit verschiedenen Zielen und liefert höchstens fünf `{ id, name, text, vorteil, kennwerte: { laenge, boegen, durchbrueche, kreuzungen }, erg }`. Aussortiert wird, was fast gleich liegt, schlechter anschließt oder deutlich aufwendiger ist. Namen wie „Kürzester Weg“ kommen aus den Messwerten. Neue Art: ein Eintrag in `ARTEN`. `vorschlaegeLangsam()` macht dasselbe mit Pausen fürs Fenster.
+- **Durchschalten in FreeCAD:** `cad.vorschlaege(liste, { titel, fest })` zeigt die Vorschau (`freecad-tga/tga/vorschau.py`). Tab oder Umschalt antippen: nächster, Umschalt+Tab: voriger, Eingabetaste übernimmt, Esc bricht ab. Umschalt allein ist in FreeCAD Zusatztaste zur Maus, deshalb zählt nur das Antippen ohne Mausklick dazwischen. Ein Gewerk kommt nach dem anderen, das nächste weicht der Wahl schon aus. Ins Projekt kommt alles am Ende als ein Schritt zum Rückgängigmachen.
+- **Wohnungen:** Räume, die über Türen zusammenhängen, ohne durchs Treppenhaus zu gehen (ab drei Räumen), gelten als Wohnung (`wohnungen()`). Durch Wohnungstrennwände geht eine Leitung nur, wenn es sonst nicht geht. Voraussetzung: Ein Raum heißt „Treppe…“.
+- **Steigstränge:** Bei mehreren Schächten bekommt jeder einen eigenen Strangsatz, wenn der nächste Strang sonst zu weit weg oder in einer anderen Wohnung wäre. `straengeSetzen(p, { geschoss })` plant immer das ganze Haus: jeder Strang bis zur Quelle bzw. zum Kanal, `straengeAnwenden(p, erg)` übernimmt neue Stränge und angepasste Pfeile. Leeres Ergebnis = nichts fehlt.
 - **Wände:** werden nur gekreuzt, Leitungen laufen nie darin entlang. Zum Kanalanschluss draußen geht es auch bei „Außenwände tabu“ einmal gerade hinaus, davor läuft das Abwasser drinnen zusammen.
 - **Ziele:** Steigstränge, Kanalanschluss und Quellen (Hausanschluss, Speicher, Wärmeerzeuger). Steht eine Quelle im Geschoss, werden die Stränge von dort versorgt.
 - **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt oder die Länge mehr als verdoppelt, wird verworfen. Der echte Aufruf ist noch nicht getestet (Schlüssel fehlt), geprüft ist er mit nachgestellten Antworten.
-- **Grenzen:** nur 2D und nur ein Geschoss je Lauf; keine Prüfung von Deckenbalken oder Statik; Zahlen in den Regeln sind Erfahrungswerte und nicht mit der Norm abgeglichen.
+- **Grenzen:** nur ein Geschoss je Lauf; Zirkulation wird nicht von selbst angelegt; keine Prüfung von Deckenbalken oder Statik; Zahlen in den Regeln sind Erfahrungswerte und nicht mit der Norm abgeglichen.
 
 ## Leitungen in 3D verlegen
 Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der Weg im Grundriss kommt weiter aus `routing.js`, dazu kommen echte Höhen.
@@ -160,6 +164,7 @@ Symbol: `freecad-tga/bilder/x_<id>.svg` (sonst ein allgemeines). Das Modul expor
 | `cad.dialog(html, binden)` | Fenster darüber, `binden(hintergrund)`, `hintergrund.remove()` schließt, Knopf mit `id="zu"` auch |
 | `cad.meldung(text)` | kurze Meldung |
 | `cad.zeigen(ids)`, `cad.geschossWaehlen(id)` | in der Zeichnung wählen und ins Bild holen, Geschoss wechseln |
+| `await cad.vorschlaege(liste, { titel, fest })` | Lösungen in der Zeichnung durchschalten, liefert `{ fertig, zeige(i), uebernehmen(i), abbrechen(), bei(fn) }` |
 | `await cad.werkzeug("bereich", { art, medien })` | lässt in FreeCAD zeichnen, liefert die neue Id oder `null` |
 | `await cad.geschossUebernehmen(g, { geschoss? })` | eingelesenes Geschoss einfügen, liefert dessen Id |
 | `await cad.hintergrundSetzen({ art, name, geschoss, p, breite, hoehe }, inhalt)` | Grundriss hinterlegen (Blob oder Objekt), wird in die FreeCAD-Datei eingebettet; lesen mit `cad.hintergrundLaden(id)` |
