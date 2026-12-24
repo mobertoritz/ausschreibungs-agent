@@ -13,7 +13,7 @@ import { DRIVE_SCHEMA } from "../src/drive.js";
 import { VORGANG_SCHEMA } from "../src/vorgaenge.js";
 import { KUNDENLINK_SCHEMA } from "../src/kundenlink.js";
 import { ABLAUF_SPALTEN, ablaufApi } from "../src/ablauf.js";
-import { antwortDeuten, neuerTeil, vorGruss, autopilotLauf, NR_PLATZHALTER } from "../src/autopilot.js";
+import { antwortDeuten, neuerTeil, vorGruss, autopilotLauf, NR_PLATZHALTER, tagDE } from "../src/autopilot.js";
 
 function d1() {
   const db = new DatabaseSync(":memory:");
@@ -253,4 +253,10 @@ test("Einstellungen: Automatik abschaltbar", async () => {
   assert.equal(l.einstellungen.angebot_auto, false);
   assert.equal(l.schritte[0].art, "anfrage", "ohne Automatik nur die Antwort, kein Angebot");
   assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM vorgaenge").first()).n, 0);
+});
+
+test("Kurz nach Mitternacht zählt der deutsche Tag als Liefertag", () => {
+  assert.equal(tagDE("2026-12-24T23:30:00.000Z"), "2026-12-25");
+  assert.equal(tagDE("2026-07-01T21:59:00Z"), "2026-07-01");
+  assert.equal(tagDE("2026-12-24"), "2026-12-24");
 });

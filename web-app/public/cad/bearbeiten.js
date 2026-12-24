@@ -6,7 +6,7 @@ import { KATALOG } from "./katalog.js";
 import { MEDIEN, TOLERANZ, abstand, anschluesse, geschosseSortiert, geschoss, imUmriss, inWand, insWelt, lot, neueId, neuesElement, passt, pfeilVorschlag, rund, strangVerlauf } from "./modell.js";
 import { breite } from "./schrift.js";
 import { stilVon } from "./stile.js";
-import { grenzen, leseWinkel, oeffnungLage, szene, textInhalt, wandUmriss } from "./szene.js";
+import { grenzen, leseWinkel, massLage, oeffnungLage, szene, textInhalt, wandUmriss } from "./szene.js";
 
 const P = (q) => [rund(q[0]), rund(q[1]), ...(q.length > 2 ? [q[2]] : [])];
 const nahe = (a, b) => abstand(a, b) <= TOLERANZ * 1.5;
@@ -321,7 +321,8 @@ export function strangVorschlaege(p, e) {
 
 // --- Automatisch beschriften --------------------------------------------------------
 // Jede Leitung (längste gerade Strecke), jeder Strang, die noch keine Beschriftung haben. Weicht vorhandenen Texten aus.
-// Was, wie groß und mit welchem Text: Beschriftungsstil (stile.js). opt: { ids: nur diese, alle: auch dort, wo der Text von Hand gelöscht wurde, alteIds: Map Bauteil → Id des Textes }
+// Was, wie groß und mit welchem Text: Beschriftungsstil (stile.js). opt: { ids: nur diese, alle: auch dort, wo der Text von Hand gelöscht wurde, alteIds: Map Bauteil → Id des Textes,
+// immer: auch wenn der Stil das abschaltet, vorlagen: { typ: eigene Vorlage }, weit: so viele mm darf der Text wegrücken (weicht dann auch Maßketten aus) }
 export const STANDARDVORLAGEN = ["{kurz} DN {dn}  {gefaelle}", "{kurz} DN {dn}", "{strang}  DN {dn}"];
 export function autoBeschriften(p, gid, opt = {}) {
   const nur = opt.ids ? new Set(opt.ids) : null, mm = p.massstab / 1000, stil = stilVon(p), hat = new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug));
@@ -335,7 +336,8 @@ export function autoBeschriften(p, gid, opt = {}) {
   for (const e of p.elemente) if (e.geschoss === gid && e.typ === "strang") { const r = 1.8 * mm * stil.symbol; kasten.push([e.p[0] - r, e.p[1] - r, e.p[0] + r, e.p[1] + r]); }
   const waende = p.elemente.filter((e) => e.geschoss === gid && e.typ === "wand");
   const strecken = [...p.elemente.filter((e) => e.geschoss === gid && e.typ === "leitung").flatMap((e) => e.punkte.slice(1).map((q, i) => [e.punkte[i], q])),
-    ...waende.flatMap((w) => { const u = wandUmriss(w, waende); return u.map((q, i) => [q, u[(i + 1) % 4]]); })];
+    ...waende.flatMap((w) => { const u = wandUmriss(w, waende); return u.map((q, i) => [q, u[(i + 1) % 4]]); }),
+    ...(opt.weit ? p.elemente.filter((e) => e.geschoss === gid && e.typ === "mass").flatMap((e) => { const k = massLage(e).punkte; return [[k[0].p, k[k.length - 1].p], ...k.map((x) => [x.q, x.p])]; }) : [])];
   const beruehrt = (k, c) => k[0] < c[2] && k[2] > c[0] && k[1] < c[3] && k[3] > c[1];
   // Zählt, was ein Text an dieser Stelle verdeckt. Hört auf, sobald es nicht mehr besser als „grenze“ werden kann (läuft in FreeCAD tausendfach).
   const stoert = (c, n, grenze) => {
@@ -353,7 +355,7 @@ export function autoBeschriften(p, gid, opt = {}) {
   const nachId = new Map(p.elemente.map((e) => [e.id, e]));
   // stellen: direkt an der Leitung. punkte: von dort aus geht eine Hinweislinie ins Freie, wenn es an der Leitung zu eng ist
   const rein = (e, stellen, punkte) => {
-    const { vorlage } = stil[e.typ], h = opt.hoehe || stil[e.typ].hoehe;
+    const vorlage = (opt.vorlagen || {})[e.typ] || stil[e.typ].vorlage, h = opt.hoehe || stil[e.typ].hoehe;
     const probe = neuesElement("text", { geschoss: gid, bezug: e.id, vorlage, hoehe: h, p: [0, 0] });
     let best = null;
     const nimm = (s, n, c) => { if (!best || n < best.n) best = { ...s, b: c, n }; };
@@ -361,7 +363,7 @@ export function autoBeschriften(p, gid, opt = {}) {
     const laenge = (q) => { probe.p = q; probe.ziel = null; const z = textInhalt(p, probe, nachId).split("\n"); hoch = h * mm * (1.2 + (z.length - 1) * 1.45); return Math.max(...z.map((t) => breite(t, (h * mm) / 0.72))) + 0.8 * mm; };
     for (const s of stellen) { const len = laenge(s.p), c = box(s.p[0], s.p[1], s.w, len, hoch), n = stoert(c, (s.malus || 0) + (s.l && len > s.l ? 1.5 : 0), best ? best.n : Infinity); nimm(s, n, c); if (n <= (s.malus || 0)) break; }
     const len = new Map(); // die Hinweislinie zeigt auf q, davon hängt der Text ab (Nennweite an dieser Stelle)
-    for (let r = 7; best && r <= 31 && best.n > 0.8 + r * 0.05; r += 4) for (const q of punkte) for (let g = 0; g < 12; g++) {
+    for (let r = 7; best && r <= (opt.weit || 31) && best.n > 0.8 + r * 0.05; r += 4) for (const q of punkte) for (let g = 0; g < 12; g++) {
       const w = (g * Math.PI) / 6 + 0.26, s = { p: [q[0] + Math.cos(w) * r * 1.5 * mm, q[1] + Math.sin(w) * r * mm], w: 0, ziel: q }, grund = 0.8 + r * 0.05;
       if (grund >= best.n) break;
       if (!len.has(q)) len.set(q, laenge(q));
@@ -376,7 +378,7 @@ export function autoBeschriften(p, gid, opt = {}) {
   };
   // Erst die mit wenig Ausweichplatz: Stränge, dann kurze Leitungen
   const laengste = (e) => (e.typ === "leitung" ? Math.max(...e.punkte.slice(1).map((q, i) => abstand(e.punkte[i], q))) : 0);
-  for (const e of p.elemente.filter((x) => ["strang", "leitung", "gegenstand", "durchbruch"].includes(x.typ) && stil[x.typ].an).sort((x, y) => laengste(x) - laengste(y))) {
+  for (const e of p.elemente.filter((x) => ["strang", "leitung", "gegenstand", "durchbruch"].includes(x.typ) && (opt.immer || stil[x.typ].an)).sort((x, y) => laengste(x) - laengste(y))) {
     if (e.geschoss !== gid || !sicht.has(e.layer) || hat.has(e.id) || (nur ? !nur.has(e.id) : e.ohneText && !opt.alle)) continue;
     if (opt.alle) delete e.ohneText;
     const h = opt.hoehe || stil[e.typ].hoehe;

@@ -3,6 +3,7 @@
 // =====================================================================
 import { ARTEN, REGELN, STATUS, schlitzTiefe, abgleichen, einstellung, geplante, liste, tabelle, unterkante } from "./durchbrueche.js";
 import { autoBeschriften } from "./bearbeiten.js";
+import { durchbruchLayouts } from "./layout.js";
 import { geschosseSortiert, inWand, istSchlitz } from "./modell.js";
 import { STIL, esc, inRuhe, zahlAus } from "./stil.js";
 
@@ -19,16 +20,18 @@ export function oeffnen(c) {
 function pruefenSpaeter() { clearTimeout(uhr); uhr = setTimeout(() => { if (Z.laeuft) return; try { Z.offen = geplante(cad.projekt).length ? abgleichen(cad.projekt, { probe: true }) : null; } catch (e) { console.error(e); Z.offen = null; } sanft(); }, 700); }
 const mach = async (titel, fn, nachher) => { try { const x = await cad.aendern(titel, fn); if (nachher) nachher(x); } catch (e) { cad.meldung(e.message); } malen(); pruefenSpaeter(); };
 
-function suchen() {
+function suchen(plan = false) {
   if (Z.laeuft) return; Z.laeuft = true; malen();
   setTimeout(async () => {
     try {
       const r = await cad.aendern("Durchbrüche und Schlitze abgleichen", (p) => {
         const e = abgleichen(p), da = new Set(p.elemente.filter((x) => x.typ === "text").map((x) => x.bezug));
         if (Z.beschriften) for (const g of p.geschosse) { const ids = geplante(p).filter((x) => x.geschoss === g.id && !da.has(x.id)).map((x) => x.id); if (ids.length) autoBeschriften(p, g.id, { ids }); }
+        if (plan) durchbruchLayouts(p);
         return e;
       });
       Z.bericht = summe(r) ? "Ergebnis: " + summe(r) + "." : "Keine Leitung geht durch eine Wand oder Decke, und keine läuft in einer Wand."; Z.offen = null;
+      if (plan) { if ((cad.projekt.layouts || []).some((l) => (l.gewerke || [])[0] === "durchbruch")) await cad.fenster("plaene"); else cad.meldung("Es gibt noch keinen Durchbruch für einen Plan."); }
     } catch (e) { cad.meldung(e.message); }
     Z.laeuft = false; malen();
   }, 30);
@@ -40,7 +43,7 @@ function malen() {
   const o = Z.offen, anders = o ? o.neu.length + o.geaendert.length + o.entfernt.length : 0, E = einstellung(p), rohre = p.elemente.some((e) => e.typ === "leitung" || e.typ === "strang");
   const y = document.scrollingElement.scrollTop;
   el = cad.seite(`${S}<div class="cw db"><h2>Durchbrüche und Schlitze</h2><p class="leise">Findet, wo Leitungen durch Wände und Decken gehen oder in einer Wand liegen, und führt die Liste für Rohbau und Statik. Leitungen vor der Wand brauchen keinen Schlitz. Brandschutz prüft das Programm nicht.</p>
-  <div class="reihe"><button class="haupt" id="suchen"${Z.laeuft || !rohre ? " disabled" : ""}>${Z.laeuft ? "Wird gesucht …" : alle.length ? "Neu abgleichen" : "Durchbrüche und Schlitze suchen"}</button><button id="hand">Von Hand setzen …</button><button id="excel"${alle.length ? "" : " disabled"}>Excel-Liste</button>
+  <div class="reihe"><button class="haupt" id="suchen"${Z.laeuft || !rohre ? " disabled" : ""}>${Z.laeuft ? "Wird gesucht …" : alle.length ? "Neu abgleichen" : "Durchbrüche und Schlitze suchen"}</button><button id="dbplan"${Z.laeuft || !(rohre || alle.length) ? " disabled" : ""} title="Je Geschoss ein Plan mit allen Durchbrüchen, Größen und Maßen, als PDF und DXF">Durchbruchsplan erstellen</button><button id="schacht" title="Leitungen wählen, die Schachtgröße ergibt sich von selbst">Schacht setzen …</button><button id="hand">Von Hand setzen …</button><button id="excel"${alle.length ? "" : " disabled"}>Excel-Liste</button>
   <label><input type="checkbox" id="text"${Z.beschriften ? " checked" : ""}> im Plan beschriften</label></div>
   ${Z.bericht ? `<p role="status">${esc(Z.bericht)}</p>` : ""}
   ${anders ? `<div class="hinweis">Die Leitungen haben sich geändert: ${esc(summe({ ...o, gleich: [], entfallen: [] }))}. Bitte neu abgleichen, Nummern und Freigaben bleiben erhalten.</div>` : ""}
@@ -49,10 +52,10 @@ function malen() {
     <label>Stand <select id="s"><option value="">alle</option>${Object.entries({ ...STATUS, entfallen: "entfällt" }).map(([k, t]) => `<option value="${k}"${k === Z.stand ? " selected" : ""}>${t}</option>`).join("")}</select></label><span class="leise">${z.length === alle.length ? `${zaehlen(alle)}` : `${z.length} von ${alle.length}`}</span><span class="weit"></span>
     <label>Alle gezeigten auf <select id="sammel"><option value="">Stand wählen …</option>${Object.entries(STATUS).filter(([k]) => k !== "pruefen").map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label></div>
     ${z.length ? `<table><thead><tr><th>Nr.</th><th>Ort</th><th>Größe</th><th>Leitungen</th><th>Stand</th><th></th></tr></thead><tbody>${z.map((x) => `<tr data-id="${esc(x.id)}" class="${x.e.entfallen ? "weg" : ""} ${cad.auswahl.has(x.id) ? "an" : ""}"><td class="n"><button class="link zeig" title="In der Zeichnung zeigen">${esc(x.nr)}</button></td><td>${istSchlitz(x.e) ? esc(x.art) + ", " : ""}${esc(x.bauteil)}${x.raum ? ", " + esc(x.raum) : ""}<div class="leise">${esc(x.geschoss)}${x.notiz ? " · " + esc(x.notiz) : ""}</div></td><td class="n">${esc(x.masse)}<div class="leise">${esc(x.lage)}</div>${x.rest == null || x.e.entfallen ? "" : `<div class="${x.knapp ? "knapp" : "leise"}">${x.rest < 0.001 ? "geht durch die ganze Wand" : `${x.knapp ? "nur " : ""}${cm(x.rest)} cm Wand bleiben`}</div>`}</td><td>${esc(x.leitungen.join(", ") || "von Hand")}</td><td class="st">${x.e.entfallen ? "entfällt" : `<select class="st" aria-label="Stand ${esc(x.nr)}">${Object.entries(STATUS).filter(([k]) => k !== "pruefen" || x.e.status === k).map(([k, t]) => `<option value="${k}"${k === x.e.status ? " selected" : ""}>${t}</option>`).join("")}</select>`}</td><td class="n">${x.e.entfallen ? "" : `<button class="link aend">Ändern</button> &nbsp; `}<button class="link loe">Löschen</button></td></tr>`).join("")}</tbody></table>` : `<p class="leer">Nichts passt zu dieser Auswahl.</p>`}`
-    : `<div class="leer">${rohre ? "Noch keine Durchbrüche oder Schlitze. „Durchbrüche und Schlitze suchen“ geht alle Leitungen und Steigstränge im Haus durch." : "Es gibt noch keine Leitungen. Erst Leitungen zeichnen oder verlegen, dann findet das Programm Durchbrüche und Schlitze. Von Hand setzen geht auch jetzt."}</div>`}
+    : `<div class="leer">${rohre ? "Noch keine Durchbrüche oder Schlitze. „Durchbrüche und Schlitze suchen“ geht alle Leitungen und Steigstränge im Haus durch." : "Es gibt noch keine Leitungen. Erst Leitungen zeichnen oder verlegen, dann findet das Programm Durchbrüche und Schlitze. Ein Schacht mit Leitungen geht auch ohne Gebäude: „Schacht setzen …“."}</div>`}
   <details style="margin-top:18px"${Z.auf ? " open" : ""}><summary>Größen einstellen</summary><p class="leise">Übliche Erfahrungswerte, keine Normwerte. Gilt beim nächsten Abgleichen.</p><div class="felder">${REGELN.map((r) => `<label for="r_${r.id}"><span>${r.name}<br><span class="leise">${r.hilfe}</span></span></label><span><input id="r_${r.id}" inputmode="decimal" size="6" value="${String(Math.round(E[r.id] * 1000) / 10).replace(".", ",")}"> cm</span>`).join("")}<label for="rund">Einzelne Rohre als runde Bohrung</label><span><input type="checkbox" id="rund"${E.rund ? " checked" : ""}></span></div></details></div>`, (s) => {
     const $ = (q) => s.querySelector(q), id = (e) => e.target.closest("tr").dataset.id;
-    $("#suchen").onclick = suchen; $("#text").onchange = (e) => { Z.beschriften = e.target.checked; };
+    $("#suchen").onclick = () => suchen(); $("#dbplan").onclick = () => suchen(true); $("#schacht").onclick = () => { cad.meldung("Weiter geht es in FreeCAD."); cad.werkzeug("schacht").catch((e) => cad.meldung(e.message)); }; $("#text").onchange = (e) => { Z.beschriften = e.target.checked; };
     $("#hand").onclick = () => mass({ breite: 0.2, hoehe: 0.2, uk: 0.3, form: "eckig", tiefe: 0.1 }, "Durchbruch oder Schlitz von Hand setzen", "In der Zeichnung platzieren", async (w) => { cad.meldung(w.schlitz ? "Jetzt in FreeCAD die Wand anklicken, auf der Seite, auf der der Schlitz liegen soll." : "Jetzt in FreeCAD die Stelle anklicken: auf einer Wand wird es ein Wanddurchbruch, sonst ein Deckendurchbruch."); const n = await cad.werkzeug("durchbruch", w).catch((e) => cad.meldung(e.message)); if (n) cad.meldung(w.schlitz ? "Schlitz gesetzt." : "Durchbruch gesetzt."); malen(); });
     $("#excel").onclick = () => cad.tabelle(cad.projekt.name + " Durchbrüche und Schlitze.xlsx", [tabelle(cad.projekt)]).catch((e) => cad.meldung(e.message));
     if ($("#g")) { $("#g").onchange = (e) => { Z.geschoss = e.target.value; malen(); }; $("#a").onchange = (e) => { Z.art = e.target.value; malen(); }; $("#s").onchange = (e) => { Z.stand = e.target.value; malen(); };

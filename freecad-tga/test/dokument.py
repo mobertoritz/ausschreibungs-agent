@@ -1,5 +1,5 @@
 """Läuft in freecadcmd: Projekt → FreeCAD-Dokument → Projekt, Rückgängig, Speichern und Laden."""
-import json, os, sys, tempfile, time, traceback
+import json, math, os, sys, tempfile, time, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import FreeCAD as App
 from tga import kern
@@ -47,10 +47,11 @@ try:
     o2.OhneWandscheiben = True; s.nachziehen(); weg = len(o2.Shape.Solids) == 1 and next(e for e in s.lesen()["elemente"] if e["id"] == d["id"])["ohneScheiben"]
     o2 = s.nachId[d["id"]]; o2.OhneWandscheiben = False; s.nachziehen()
     pruefe("Wandscheiben lassen sich je Gegenstand abschalten und wieder einschalten", weg and len(s.nachId[d["id"]].Shape.Solids) == 5)
-    x = e["punkte"][0][0]
+    vor = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])["punkte"]
     o.Placement = App.Placement(App.Vector(500, 0, 0), App.Rotation()); s.nachziehen()
     e = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])
-    pruefe("Verschieben in FreeCAD landet in den Daten", abs(e["punkte"][0][0] - x - 0.5) < 1e-6 and o.Placement.isIdentity())
+    q = e["punkte"]
+    pruefe("Verschieben in FreeCAD landet in den Daten, angeschlossene Enden bleiben dran", any(abs(k[0] - vor[1][0] - 0.5) < 1e-6 and abs(k[1] - vor[1][1]) < 1e-6 for k in q) and q[0][:2] == vor[0][:2] and q[-1][:2] == vor[-1][:2] and o.Placement.isIdentity())
     # Leitung mit echten Höhen (in 3D verlegt): Hoehe hebt sie, das senkrechte Stück behält seinen Anschluss
     neu3 = json.loads(json.dumps(s.projekt)); e3 = next(e for e in neu3["elemente"] if e["id"] == l["id"])
     e3.update({"punkte": [[1, 1, 0.5], [1, 1, -0.08], [3, 1, -0.08]], "z": -0.08}); e3.pop("abschnitte", None); s.aendern("3D", neu3)
@@ -60,6 +61,11 @@ try:
     w = next(e for e in s.projekt["elemente"] if e["typ"] == "oeffnung")["wand"]
     s.doc.removeObject(s.nachId[w].Name); s.lesen()
     pruefe("mit der Wand verschwinden ihre Fenster und Türen", not any(e.get("wand") == w for e in s.projekt["elemente"]))
+    from tga import fangen
+    R = fangen.Raster(); R.strecke((0, 0), (4, 0), "a"); R.strecke((1, -1), (1, 2), "b"); R.zug([(6 + math.cos(i * math.pi / 8), 1 + math.sin(i * math.pi / 8)) for i in range(16)], True, "k"); alles = set(fangen.ARTEN)
+    f = lambda x, y, **o: (fangen.suche([R], (x, y), 0.1, o.pop("an", alles), **o) or [None, None])[:2]; gleich = lambda e, q, art: e[1] == art and fangen.a(e[0], q) < 1e-6
+    pruefe("Objektfang: Ecke, Schnittpunkt, Mitte, Mittelpunkt, Kante", gleich(f(0.05, 0.05), (0, 0), "ecke") and gleich(f(1.04, 0.04), (1, 0), "schnitt") and gleich(f(2.03, 0.04), (2, 0), "mitte") and gleich(f(6.05, 1.02), (6, 1), "zentrum") and gleich(f(3.3, 0.05), (3.3, 0), "kante"))
+    pruefe("Objektfang: ausgeschaltete Arten und eigene Teile zählen nicht", f(3.3, 0.05, ohne={"a"})[0] is None and f(0.05, 0.05, an=set())[0] is None)
     datei = os.path.join(tempfile.mkdtemp(), "haus.FCStd")
     vorher = sortiert(s.projekt); s.doc.saveAs(datei); App.closeDocument(s.doc.Name); Sitzung.offen.clear()
     t = time.time(); d = App.openDocument(datei); s = Sitzung.von(d)

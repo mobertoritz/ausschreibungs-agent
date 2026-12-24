@@ -6,8 +6,9 @@
 // =====================================================================
 import { FORMATE, blattFlaechen, blattFuer, blattInhalt, dxfProjekt, nurGewerke, pdfDatei, planSeite } from "./ausgabe.js";
 import { autoMasse } from "./bearbeiten.js";
+import { durchbruchTexte, istPlan } from "./durchbruchsplan.js";
 import { massstabWechseln } from "./massstab.js";
-import { geschoss, neueId } from "./modell.js";
+import { geschoss, geschosseSortiert, neueId } from "./modell.js";
 import { rohrLinien } from "./rohre.js";
 import { MASSSTAEBE, stilFuer, stile } from "./stile.js";
 import { breite } from "./schrift.js";
@@ -30,16 +31,24 @@ export function fuerLayout(p, l) {
   const q = klon(l.gewerke ? nurGewerke(p, l.gewerke) : p), hier = (e) => e.typ === "mass" && e.geschoss === l.geschoss && e.auto, soll = l.masse || [];
   q.elemente = q.elemente.filter((e) => !hier(e) || soll.includes(e.auto));
   const { stil } = stilZu(p, l);
-  massstabWechseln(q, l.massstab, { stil: stil.id, geschosse: [l.geschoss], ergaenzen: l.ergaenzen !== false, raumtexte: true });
+  massstabWechseln(q, l.massstab, { stil: stil.id, geschosse: [l.geschoss], ergaenzen: l.ergaenzen !== false && !istPlan(l.gewerke), raumtexte: true });
   const fehlt = soll.filter((s) => !q.elemente.some((e) => hier(e) && e.auto === s)); if (fehlt.length) autoMasse(q, l.geschoss, fehlt);
+  if (istPlan(l.gewerke)) durchbruchTexte(q, l.geschoss);
   if (stil.linien !== 1) { const dick = (x) => Math.max(0.13, Math.round(x * stil.linien * 100) / 100); q.layer = q.layer.map((x) => ({ ...x, staerke: dick(x.staerke) })); rohrLinien(q, dick); }
   return q;
 }
 // Plannummer: eigene des Plans, sonst die aus dem Plankopf mit Gewerk und Geschoss dahinter (wie bei pdfProjekt)
 export function planNummer(p, l) {
   const nr = (p.plankopf || {}).nummer; if (l.nummer || !nr) return l.nummer || "";
-  const kurz = { abwasser: "E", trinkwasser: "T", heizung: "H", "abwasser,trinkwasser": "S" }[(l.gewerke || []).join()];
+  const kurz = { abwasser: "E", trinkwasser: "T", heizung: "H", "abwasser,trinkwasser": "S", durchbruch: "D" }[(l.gewerke || []).join()];
   return [nr, kurz, (p.layouts || []).length > 1 ? String(geschoss(p, l.geschoss).kurz || "").replace(/\W/g, "") : ""].filter(Boolean).join("-");
+}
+/** Je Geschoss mit Durchbrüchen einen Durchbruchsplan anlegen, vorhandene bleiben. → Ids aller Durchbruchspläne */
+export function durchbruchLayouts(p, felder = {}) {
+  p.layouts = p.layouts || [];
+  for (const g of geschosseSortiert(p)) if (p.elemente.some((e) => e.typ === "durchbruch" && e.geschoss === g.id && !e.entfallen) && !p.layouts.some((l) => l.geschoss === g.id && istPlan(l.gewerke)))
+    p.layouts.push(neuesLayout(p, { geschoss: g.id, gewerke: ["durchbruch"], name: freierName(p, "Durchbruchsplan " + g.name), inhalt: "Durchbruchsplan", ...felder }));
+  return p.layouts.filter((l) => istPlan(l.gewerke)).map((l) => l.id);
 }
 // Seite für pdfDatei() und seiteSvg(). opt: { plaene, bilder, trotzdem }
 export function layoutSeite(p, l, opt = {}) {

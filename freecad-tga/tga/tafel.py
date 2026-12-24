@@ -7,7 +7,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF, QRe
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QDoubleSpinBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
-from . import ansicht, fangen, hilfen, kern, rohrtafel, start, werkzeuge
+from . import ansicht, fangen, hilfen, kern, rohrtafel, schacht, start, werkzeuge
 from .dokument import Sitzung
 
 _tafel = None
@@ -139,8 +139,9 @@ class Tafel(QDockWidget):
         self.f_pfeil.currentIndexChanged.connect(lambda _: werkzeuge.optionen.update(pfeil=self.f_pfeil.currentData()))
         l.addWidget(self.f_pfeil)
         r = QGridLayout(); l.addLayout(r)
-        for i, (n, text) in enumerate((("strang", "Steigstrang setzen"), ("text", "Beschriftung"), ("mass", "Maßkette"), ("raum", "Raum"))):
+        for i, (n, text) in enumerate((("strang", "Steigstrang setzen"), ("text", "Beschriftung"), ("mass", "Maßkette"), ("raum", "Raum"), ("schacht", "Schacht setzen …"))):
             b = QPushButton(text); b.setCheckable(True); b.setObjectName("werkzeug_" + n); b.clicked.connect(lambda _=0, n=n: self._los(n)); r.addWidget(b, i // 2, i % 2); self.knoepfe[(n, None)] = b
+        b.setToolTip("Leitungen und Nennweiten wählen: Schachtgröße, Steigstränge und Deckendurchbrüche entstehen in einem Schritt")
         l.addStretch(1)
         self._medium(werkzeuge.optionen["medium"])
         return w

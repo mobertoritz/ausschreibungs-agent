@@ -89,8 +89,8 @@ fang_laden()
 class _TabFang(QObject):
     """Qt nimmt sich die Tab-Taste zum Wechseln zwischen Fenstern, in der Zeichnung käme sie sonst nie an."""
     def eventFilter(self, _, ev):
-        if ev.type() == QEvent.Type.ShortcutOverride and aktiv and aktiv.punkte and ev.text() and ev.text() in "0123456789,.":
-            ev.accept()  # sonst dreht FreeCAD die Ansicht (Tasten 0 bis 6), statt das Maß anzunehmen
+        if ev.type() == QEvent.Type.ShortcutOverride and aktiv and ev.text().isprintable() and ev.text() and not ev.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier):
+            ev.accept()  # sonst dreht FreeCAD bei 0 bis 6 die Ansicht und blendet mit der Leertaste aus, statt das Werkzeug zu bedienen
             return True
         if ev.type() in (QEvent.Type.KeyPress, QEvent.Type.ShortcutOverride) and ev.key() == Qt.Key.Key_F3 and aktiv:  # wie in AutoCAD: Objektfang an und aus
             ev.accept()

@@ -6,11 +6,11 @@ import zeichnen as Z
 from zeichnen import Gui, App, Maus, QtCore, QtWidgets, foto, pruefe, ruhe
 
 
-def dialog(fn, ms=350):
-    """Bedient den nächsten Dialog, sobald er offen ist."""
+def dialog(fn, ms=350, rest=60):
+    """Bedient den nächsten Dialog, sobald er offen ist (wartet auf langsamen Rechnern bis zu 20 Sekunden)."""
     def los():
         d = QtWidgets.QApplication.activeModalWidget()
-        fn(d) if d else pruefe("Dialog ist aufgegangen", False)
+        fn(d) if d else dialog(fn, ms, rest - 1) if rest else pruefe("Dialog ist aufgegangen", False)
     QtCore.QTimer.singleShot(ms, los)
 
 
@@ -63,6 +63,19 @@ def los():
         m.hin(*ms); foto("h_schlitz"); m.klick(*ms); m.rechts(3, 3); k = [x for x in el("durchbruch") if x["art"] == "waagerecht"]
         pruefe("Schlitz liegt auf der angeklickten Seite der Wand", len(k) == 1 and abs(sum((k[0]["p"][i] - w["a"][i]) * n[i] / lg for i in (0, 1)) - (w["dicke"] / 2 - 0.04)) < 1e-3 and s.nachId[k[0]["id"]].Label.startswith("SL-") and s.nachId[k[0]["id"]].Shape.Volume > 0, k)
         werkzeuge.starten("durchbruch", {**sl, "tiefe": 0.9}); m.klick(*ms); pruefe("zu tiefer Schlitz wird abgelehnt", "cm dick" in t.hinweis.text(), t.hinweis.text()); m.rechts(3, 3)
+        # Schacht: Leitungen wählen, Größe ergibt sich, ein Klick setzt alles
+        gs = [g["id"] for g in s.projekt["geschosse"]]; vorher = {e["id"] for e in s.projekt["elemente"]}; gesehen = {}
+        def waehlen(d):
+            z = lambda n: d.findChild(QtWidgets.QWidget, n); eins = z("groesse").text(); ok = d.findChild(QtWidgets.QDialogButtonBox).button(QtWidgets.QDialogButtonBox.StandardButton.Ok)
+            for m in ("sw", "twk", "tww"): z("anzahl_" + m).setValue(0)
+            gesehen["leer"] = (ok.isEnabled(), z("groesse").text()); z("anzahl_sw").setValue(1); z("anzahl_twk").setValue(1); z("anzahl_hvl").setValue(1); z("anzahl_hrl").setValue(1); drei = z("groesse").text()
+            z("reihen").setCurrentIndex(1); gesehen["texte"] = (eins, drei, z("groesse").text()); ruhe(200); d.grab().save("/tmp/tga-bilder/h_schacht_dialog.png"); ok.click()
+        dialog(waehlen); werkzeuge.starten("schacht"); ruhe(1500); W = werkzeuge.aktiv; pruefe("ohne Leitung kein Schacht", not gesehen["leer"][0] and "mindestens eine" in gesehen["leer"][1], gesehen); pruefe("Schachtgröße rechnet mit", len(set(gesehen["texte"])) == 3 and "cm groß" in gesehen["texte"][2], gesehen)
+        w = next(e for e in el("wand") if abs(e["a"][1] - e["b"][1]) < 0.01 and abs(e["a"][0] - e["b"][0]) > 3 and e["geschoss"] == s.geschoss); f1 = w["a"][1] + w["dicke"] / 2; mx = (w["a"][0] + w["b"][0]) / 2; g0 = dict(W.g)
+        m.hin(mx, f1 + g0["tiefe"] / 2 + 0.03); foto("h_schacht"); q = W._lage()[0]; pruefe("Schacht rastet bündig an der Wand ein", abs(q[1] - g0["tiefe"] / 2 - f1) < 0.003, (q, f1, g0))
+        m.taste("Space"); pruefe("Leertaste dreht den Schacht", W.g["breite"] == g0["tiefe"]); m.taste("Space"); m.klick(mx, f1 + g0["tiefe"] / 2 + 0.03); m.rechts(3, 3); neu = [e for e in s.projekt["elemente"] if e["id"] not in vorher]
+        pruefe("Schacht, Stränge und Deckendurchbrüche in allen Geschossen", len([e for e in neu if e["typ"] == "bereich"]) == len(gs) and len([e for e in neu if e["typ"] == "strang"]) == 4 * len(gs) and any(e["typ"] == "durchbruch" and [e["breite"], e["hoehe"]] == [g0["breite"], g0["tiefe"]] for e in neu), [e["typ"] for e in neu]); foto("h_schacht_fertig")
+        s.doc.undo(); s.doc.recompute(); ruhe(300); pruefe("Schacht mit einem Schritt rückgängig", not [e for e in s.projekt["elemente"] if e["id"] not in vorher], len(s.projekt["elemente"]))
         # Schnitt
         Gui.SendMsgToActiveView("ViewFit"); ruhe(200); x = [q for w in el("wand") for q in (w["a"], w["b"])]; x0, x1, y0, y1 = min(q[0] for q in x), max(q[0] for q in x), min(q[1] for q in x), max(q[1] for q in x); erg = []
         werkzeuge.starten("schnitt", {}, erg.append); m.klick(x0 - 0.5, 3); m.klick(x0 - 0.5, 3.05); pruefe("zu kurze Schnittlinie wird abgelehnt", "30 cm" in t.hinweis.text(), t.hinweis.text())

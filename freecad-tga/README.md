@@ -21,7 +21,7 @@ Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftrag
   Beim Zeichnen eine Länge eintippen und mit Eingabe bestätigen.
 - **Gegenstände** (WC, Waschtisch, Heizkörper …) drehen sich an der Wand von selbst richtig.
 - **Steigstrang setzen** fragt, was der Strang in den anderen Geschossen macht, und legt ihn dort gleich mit an.
-- **Layer**: ein- und ausschalten, Farbe, Linienstärke, Druck. **Geschosse**: anlegen, Höhe ändern, wechseln (Bild auf / Bild ab).
+- **Layer**: ein- und ausschalten, Farbe, Linienstärke, Druck, Reihenfolge (siehe unten). **Geschosse**: anlegen, Höhe ändern, wechseln (Bild auf / Bild ab).
 - Element anklicken, dann verschieben, drehen, kopieren oder Punkte ziehen. Angeschlossene Leitungen kommen mit.
 - Oben: automatisch beschriften, Maßketten, 3D-Ansicht.
 - **Geschoss übertragen**: Gleiche Geschosse nur einmal planen und dann in die anderen übernehmen, auf Wunsch nur einzelne Teile
@@ -40,7 +40,18 @@ Reiter **Rohre** in der Tafel:
   und ist auf Wunsch auch in neuen Projekten da.
 - Beim Zeichnen stehen unter der Rohrart nur Nennweiten, die es gibt, mit echtem Maß.
 
+### Fangen, ziehen, nach vorn legen
+- **Objektfang** (Taste F3): rastet an Ecken, Mitten, Schnittpunkten, Mittelpunkten und Kanten ein, senkrecht auf Linien (Lot) und auf gleicher Höhe mit einem anderen Punkt (Flucht: kurz auf dem Punkt stehen bleiben).
+  Gilt für Wände, Gegenstände, Leitungen und den hinterlegten Plan. Über den Pfeil am Knopf „Objektfang“ einzeln wählen. Anschlüsse und Leitungen rasten immer.
+- **Leitung verschieben**: Leitung doppelt anklicken. Grüne Balken ziehen eine ganze Strecke, blaue Punkte eine Ecke. Bögen und Abzweige kommen mit. Statt zu ziehen: anklicken und den Abstand eintippen.
+  Mit gedrückter Strg-Taste löst sich nur dieser Punkt.
+- **Reihenfolge** (Reiter „Layer“): Layer in der Liste oder ein Teil in der Zeichnung anklicken, dann „Ganz nach vorne“, „Weiter vor“, „Weiter hinten“ oder „Ganz nach hinten“. Was vorn liegt, verdeckt das dahinter,
+  zum Beispiel der Warmwasserspeicher die Abwasserleitung. Gilt auch für PDF. In der DXF-Datei stimmt die Reihenfolge, Gegenstände sind dort aber durchsichtig.
+
 ### Durchbrüche, Schnitte und Zeichenhilfen
+- **Schacht setzen …** (Reiter „Zeichnen“): Leitungen und Nennweiten wählen, die Schachtgröße steht sofort da. Ein Klick in den Grundriss setzt Schacht, Steigstränge und Deckendurchbrüche in allen gewählten Geschossen. An Wänden rastet er bündig ein, die Leertaste dreht ihn.
+- **Durchbruchsplan erstellen** (Fenster „Durchbrüche“): je Geschoss ein Plan nur mit Gebäude und Durchbrüchen, mit Größe, Leitungen und Maßen bis zur nächsten Wand, als PDF und DXF. Geht auch ohne Gebäude, nur aus den Pfeilen der Steigstränge: Dann stehen die Maße zwischen den Durchbrüchen.
+  Das Gebäude kommt aus dem eingelesenen Grundriss (DWG, DXF, PDF). Ein Gebäude aus einer IFC-Datei kann noch nicht geladen werden.
 - **Durchbrüche** sucht alle Stellen, an denen Leitungen durch Wände und Decken gehen, nummeriert sie und schreibt sie in den Plan. In der Liste den Stand setzen (geplant, angefragt, freigegeben) und als Excel-Datei ausgeben. Ändern sich die Leitungen, „Neu abgleichen“: Nummern und Notizen bleiben, freigegebene fallen als „geändert, neu prüfen“ auf. Brandschutz prüft das Programm nicht. Liegt eine Leitung in der Wand, wird daraus ein **Wandschlitz** mit Tiefe und der Angabe, wie viel Wand übrig bleibt. Schlitze lassen sich auch von Hand setzen.
 - **Wandansichten** zeigt die Wände eines Bads oder einer Küche von vorn: Gegenstände, Leitungen in und vor der Wand, Achsmaße und die Höhe jedes Anschlusses. Als PDF (auch alle Räume auf einmal) und DXF.
 - **Mengen** macht aus der Zeichnung ein Leistungsverzeichnis ohne Preise: Rohre, Formstücke, Dämmung, Gegenstände, Durchbrüche und Schlitze. Positionen abwählen, Texte ändern, eigene ergänzen, dann als GAEB-Datei (X83 für Angebote, X81 nur Leistungen) oder Excel speichern. Die GAEB-Datei bitte einmal im eigenen Ausschreibungsprogramm probieren, bevor sie verschickt wird.

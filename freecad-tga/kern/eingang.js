@@ -17,12 +17,13 @@ import * as beispiel from "../../web-app/public/cad/beispiel.js";
 import * as hoehen from "../../web-app/public/cad/hoehen.js";
 import * as hilfen from "../../web-app/public/cad/hilfen.js";
 import * as faerbung from "../../web-app/public/cad/faerbung.js";
+import * as schacht from "../../web-app/public/cad/schacht.js";
 import * as durchbrueche from "../../web-app/public/cad/durchbrueche.js";
 import * as schnitt from "../../web-app/public/cad/schnitt.js";
 import * as ifc from "../../web-app/public/cad/ifc-tga.js";
 import { ERWEITERUNGEN } from "../../web-app/public/cad/erweiterungen.js";
 
-const MODULE = { modell, katalog, szene, bearbeiten, reihenfolge, ausgabe, material, rohre, beispiel, hoehen, hilfen, faerbung, durchbrueche, schnitt, ifc, massstab, stile };
+const MODULE = { modell, katalog, szene, bearbeiten, reihenfolge, ausgabe, material, rohre, beispiel, hoehen, hilfen, faerbung, durchbrueche, schacht, schnitt, ifc, massstab, stile };
 const text = (x) => JSON.stringify(x === undefined ? null : x, (k, v) => (ArrayBuffer.isView(v) ? { bytes: Array.from(v) } : v)); // PDF kommt als Bytes
 const mitFehler = (fn) => { try { return text({ ok: fn() }); } catch (e) { return text({ fehler: String((e && e.message) || e), stapel: String((e && e.stack) || "") }); } };
 

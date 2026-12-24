@@ -96,7 +96,7 @@ export function textInhalt(p, e, nachId) {
     rechnung: (absch && absch.text) || (b.berechnet && b.berechnet.text) || "DN " + dn, strang: b.strang || m.kurz, pfeil: (PFEILE[b.pfeil] || {}).name,
     name: b.name || k.name || "", nr: b.nr, leistung: w.leistung ? Math.round(w.leistung) + " W" : "", du: w.du != null ? zahlDe(w.du, 1) : "",
     flaeche: b.umriss ? zahlDe(flaeche(b.umriss)) : "", temperatur: b.temperatur != null ? b.temperatur + " °C" : "", heizlast: b.heizlast ? Math.round(b.heizlast) + " W" : "", dicke: b.dicke ? zahlDe(b.dicke * 100, 1).replace(/,0$/, "") : "",
-    ...(b.typ === "durchbruch" ? { masse: dbMasse(b), lage: dbLage(b) } : {}),
+    ...(b.typ === "durchbruch" ? { masse: dbMasse(b), lage: dbLage(b), leitungen: b.leitungen || "" } : {}),
   };
   if (b.typ === "leitung" || b.typ === "strang") { f.material = b.material || rohrName(p, b); f.rohr = rohrMass(rohrartVon(p, b), dn, (absch && absch.rohr) || (!b.dnFest && b.berechnet && b.berechnet.rohr) || "").bez.replace("x", " × ") || "DN " + dn; }
   return e.vorlage.replace(/\{(\w+)\}/g, (_, x) => f[x] ?? "").split("\n").map((z) => z.trim()).filter(Boolean).join("\n");

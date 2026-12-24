@@ -2,6 +2,7 @@
 //  TGA-CAD – Fenster „Pläne“: Layouts mit Blatt und Maßstab, Beschriftungsstile
 //  Hier steht nur die Bedienung. Gerechnet wird in layout.js (Blatt, PDF, Vorschau), stile.js und massstab.js.
 // =====================================================================
+import { istPlan } from "./durchbruchsplan.js";
 import { FORMATE, PLANARTEN, SEITEN, aufteilen, auswege, freierName, layoutDxf, layoutSeite, layoutsPdf, neuesLayout, planNummer, seiteSvg, stilZu } from "./layout.js";
 import { massstabWechseln, stilAnwenden } from "./massstab.js";
 import { geschosseSortiert, neueId } from "./modell.js";
@@ -81,7 +82,7 @@ function plaeneSeite() {
       ${sz.passend ? "" : `<p class="leise">${sz.fest ? `„${esc(sz.stil.name)}“ ist nicht für 1:${l.massstab} gedacht.` : `Für 1:${l.massstab} gibt es noch keinen Stil. Genommen wird „${esc(sz.stil.name)}“.`}</p>${stilFuer(p, l.massstab).passend ? "" : `<button data-tu="stilNeu" data-w="${l.massstab}">Stil für 1:${l.massstab} anlegen</button>`}`}
       ${feld("Blatt", "f-format", `<select id="f-format" name="format">${opt([["auto", "Kleinstes passendes"], ...Object.entries(FORMATE).map(([f, [b, h]]) => [f, `${f} (${b} × ${h} mm)`])], l.format)}</select>`)}
       ${feld("Ausrichtung", "f-ausrichtung", `<select id="f-ausrichtung" name="ausrichtung">${opt([["", "Automatisch"], ["quer", "Querformat"], ["hoch", "Hochformat"]], l.ausrichtung)}</select>`)}
-      <h3>Inhalt</h3>${Object.entries(GEWERKE).map(([g, n]) => haken("gewerke", g, n, !l.gewerke || l.gewerke.includes(g))).join("")}
+      <h3>Inhalt</h3>${haken("nurdb", "1", "Durchbruchsplan: nur Gebäude und Durchbrüche", istPlan(l.gewerke))}${istPlan(l.gewerke) ? "" : Object.entries(GEWERKE).map(([g, n]) => haken("gewerke", g, n, !l.gewerke || l.gewerke.includes(g))).join("")}
       ${haken("ergaenzen", "1", "Fehlende Beschriftungen ergänzen", l.ergaenzen !== false)}
       ${hg ? feld("Hinterlegter Grundriss", "f-plan", `<select id="f-plan" name="plan">${opt(Object.entries(PLANARTEN), l.plan)}</select>`) : ""}
       <p class="leise" style="margin:8px 0 0">Maßketten</p><div class="paar">${Object.entries(SEITEN).map(([s, n]) => haken("masse", s, n, (l.masse || []).includes(s))).join("")}</div>
@@ -230,6 +231,7 @@ function geaendert(e) {
   }
   if (t.name.startsWith("kopf.")) { const f = t.name.slice(5), w = t.value.trim(); aendern("Plankopf", (p) => { p.plankopf = { ...p.plankopf, [f]: w }; }); return vorschau(); }
   const alle = (n) => [...W.querySelectorAll(`[name="${n}"]:checked`)].map((x) => x.value);
+  if (t.name === "nurdb") return setze(t.checked ? { gewerke: ["durchbruch"], inhalt: layout().inhalt || "Durchbruchsplan" } : { gewerke: null, inhalt: layout().inhalt === "Durchbruchsplan" ? "" : layout().inhalt });
   if (t.name === "gewerke") { const g = alle("gewerke"); return setze({ gewerke: g.length === 3 ? null : g }); }
   if (t.name === "masse") return setze({ masse: alle("masse") });
   if (t.name === "ergaenzen") return setze({ ergaenzen: t.checked });

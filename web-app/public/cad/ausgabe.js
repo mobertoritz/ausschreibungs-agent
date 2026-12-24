@@ -12,6 +12,7 @@ import { MEDIEN, geschoss, geschosseSortiert } from "./modell.js";
 import { ROHRARTEN, darstellung, rohrProbe, rohrartVon, stilVon } from "./rohre.js";
 import { gegenstandFormen, grenzen, hintergrundEcken, szene } from "./szene.js";
 import { massstabWechseln } from "./massstab.js";
+import { durchbruchLegende, durchbruchTexte, istPlan, nurDurchbrueche } from "./durchbruchsplan.js";
 import { breite as textBreite, codes } from "./schrift.js";
 
 export const LINIEN = { voll: [], strich: [4, 2], strichpunkt: [8, 1.5, 0.8, 1.5], punkt: [0.6, 1.4] }; // mm auf dem Papier
@@ -226,6 +227,7 @@ function kuerzen(t, b, h) { t = String(t || ""); const br = (x) => textBreite(x,
 
 // Nur bestimmte Gewerke zeigen: Leitungen und Stränge der Gewerke, dazu alles, was daran angeschlossen wird. Gebäude, freie Texte und Maße bleiben.
 export function nurGewerke(p, gewerke) {
+  if (istPlan(gewerke)) return nurDurchbrueche(p);
   const g = new Set(gewerke), layer = new Map(p.layer.map((l) => [l.id, l.gewerk])), weg = new Set();
   for (const e of p.elemente) {
     if ((e.typ === "leitung" || e.typ === "strang") && !g.has(MEDIEN[e.medium].gewerk)) weg.add(e.id);
@@ -237,6 +239,7 @@ export const BLATTARTEN = {
   alles: { name: "Alles in einem Plan", blaetter: [["", null]] },
   zwei: { name: "Sanitär und Heizung getrennt", blaetter: [["Sanitär", ["abwasser", "trinkwasser"], "S"], ["Heizung", ["heizung"], "H"]] },
   gewerk: { name: "Jedes Gewerk für sich", blaetter: [["Entwässerung", ["abwasser"], "E"], ["Trinkwasser", ["trinkwasser"], "T"], ["Heizung", ["heizung"], "H"]] },
+  durchbruch: { name: "Durchbruchsplan", blaetter: [["Durchbruchsplan", ["durchbruch"], "D"]] },
 };
 
 // Hinterlegten Grundriss ohne dessen eigene Texte und Maße: Die Zeichnung hat eigene, die zum Maßstab passen.
@@ -265,17 +268,20 @@ export function blattInhalt(p, gid, { plaene = {}, bilder = {}, plan = "ganz" } 
     const l = p.layer.find((x) => x.id === m), da = new Map(); for (const e of p.elemente) if ((e.typ === "leitung" || e.typ === "strang") && e.medium === m && e.geschoss === gid && sicht.has(e.layer)) { const a = rohrartVon(p, e), st = stilVon(p, e), k = a + "|" + st.id; if (!da.has(k)) da.set(k, [a, st]); }
     return [...da.values()].map(([a, st]) => ({ text: `${MEDIEN[m].kurz}  ${MEDIEN[m].name}, ${(ROHRARTEN[a] || { kurz: a }).kurz}`, farbe: l.farbe, linie: l.linie, staerke: l.staerke, bild: rohrProbe(st, a, { modus: darstellung(p).modus, farbe: l.farbe, linie: l.linie, staerke: l.staerke }) }));
   });
+  if (p.durchbruchsplan) legende.push(...durchbruchLegende(p, gid));
   return { teile, legende, bilder: hg.filter((h) => bilder[h.id]).map((h) => ({ ...bilder[h.id], h })) };
 }
 // massstab: anderer Maßstab als in der Zeichnung, die Beschriftung wird dafür passend gesetzt (die Zeichnung bleibt, wie sie ist)
 // Projekt → PDF, eine Seite je Geschoss (und je Gewerk, siehe BLATTARTEN). Blätter ohne Inhalt des Gewerks entfallen. plaene wie bei dxfProjekt, bilder = { [hintergrund.id]: { jpeg, pxB, pxH } }
 export function pdfProjekt(p, { geschosse, format = "auto", firma = "", plaene = {}, bilder = {}, blattart = "alles", massstab = p.massstab } = {}) {
-  const ids = geschosse || geschosseSortiert(p).map((g) => g.id), seiten = [], ganz = p, art = BLATTARTEN[blattart] || BLATTARTEN.alles, tga = (q, gid) => q.elemente.some((e) => e.geschoss === gid && ["leitung", "strang", "gegenstand"].includes(e.typ));
+  const ids = geschosse || geschosseSortiert(p).map((g) => g.id), seiten = [], ganz = p, art = BLATTARTEN[blattart] || BLATTARTEN.alles, tga = (q, gid) => q.elemente.some((e) => e.geschoss === gid && (blattart === "durchbruch" ? ["durchbruch"] : ["leitung", "strang", "gegenstand"]).includes(e.typ));
   const alle = ids.flatMap((gid) => art.blaetter.map(([titel, gewerke, kurz]) => ({ gid, titel, kurz, p: gewerke ? nurGewerke(ganz, gewerke) : ganz })));
-  const blaetter = alle.filter((b) => !b.titel || tga(b.p, b.gid)), mehrere = blaetter.length > 1;
+  const blaetter = alle.filter((b) => !b.titel || tga(b.p, b.gid)), mehrere = blaetter.length > 1, dbPlan = blattart === "durchbruch";
+  if (dbPlan && !blaetter.length) throw new Error("In den gewählten Geschossen gibt es noch keine Durchbrüche. Bitte zuerst im Fenster „Durchbrüche“ suchen lassen.");
   for (const { gid, titel, kurz, p: roh } of blaetter.length ? blaetter : ids.map((gid) => ({ gid, titel: "", p: ganz }))) {
-    const p = massstab === roh.massstab ? roh : massstabWechseln(JSON.parse(JSON.stringify(roh)), massstab, { geschosse: [gid] }), g = geschoss(p, gid);
-    try { seiten.push(planSeite({ layer: p.layer, massstab, format, ...blattInhalt(p, gid, { plaene, bilder }), plankopf: { ...p.plankopf, bauvorhaben: (p.plankopf || {}).bauvorhaben || p.name, plan: titel || (p.plankopf || {}).plan, geschoss: g.name, firma: firma || (p.plankopf || {}).firma,
+    const p = massstab === roh.massstab && !dbPlan ? roh : massstabWechseln(JSON.parse(JSON.stringify(roh)), massstab, { geschosse: [gid] }), g = geschoss(p, gid);
+    if (dbPlan) durchbruchTexte(p, gid);
+    try { seiten.push(planSeite({ layer: p.layer, massstab, format, ...blattInhalt(p, gid, { plaene, bilder, plan: dbPlan && p.elemente.some((e) => e.typ === "wand" && e.geschoss === gid) ? "ohne_masse" : "ganz" }), plankopf: { ...p.plankopf, bauvorhaben: (p.plankopf || {}).bauvorhaben || p.name, plan: titel || (p.plankopf || {}).plan, geschoss: g.name, firma: firma || (p.plankopf || {}).firma,
       nummer: (p.plankopf || {}).nummer ? [p.plankopf.nummer, kurz, mehrere ? String(g.kurz || "").replace(/\W/g, "") : ""].filter(Boolean).join("-") : "" } })); }
     catch (e) { throw new Error(`${g.name}: ${e.message}`); }
   }

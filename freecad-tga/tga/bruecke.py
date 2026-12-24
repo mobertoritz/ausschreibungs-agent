@@ -72,6 +72,8 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(lambda: _datei(daten), 900)
     if pfad == "/tga/tabelle":
         return srv.gui(lambda: _tabelle(daten), 900)
+    if pfad == "/tga/fenster":
+        return srv.gui(lambda: _fenster(str(daten.get("id"))))
     if pfad == "/tga/werkzeug":
         return srv.gui(lambda: _werkzeug(daten, srv))
     if pfad == "/tga/vorschau":
@@ -185,7 +187,7 @@ def _tabelle(d):
 def _werkzeug(d, srv):
     if not App.GuiUp:
         raise ApiFehler("Zeichnen geht nur mit offener FreeCAD-Oberfläche.")
-    from . import hilfen, werkzeuge  # hilfen meldet seine Werkzeuge an
+    from . import hilfen, schacht, werkzeuge  # die ersten beiden melden ihre Werkzeuge an
     nr = next(_auftrag)
     werkzeuge.starten(d["name"], d.get("opt") or {}, lambda ergebnis: srv.melden("werkzeug", fenster=d.get("fenster", ""), auftrag=nr, ergebnis=ergebnis))
     return {"auftrag": nr}
@@ -245,6 +247,14 @@ def _hintergrund(d):
 
 def _hintergrund_lesen(i):
     return sitzung().hintergrund_lesen(i)
+
+
+def _fenster(i):
+    e = next((e for e in kern.erweiterungen() if e["id"] == i), None)
+    if not e:
+        raise ApiFehler("Dieses Fenster gibt es nicht.", 404)
+    fenster(i, *(e.get("groesse") or [560, 860]))
+    return {}
 
 
 # --- Fenster öffnen ---------------------------------------------------------------------
