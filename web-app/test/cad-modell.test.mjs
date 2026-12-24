@@ -147,3 +147,10 @@ test("Materialliste: Meter, Bögen und Stückzahlen stimmen mit dem Plan überei
   assert.ok(summe(m.formstuecke, (x) => /Bogen/.test(x.art)) > 5 && summe(m.formstuecke, (x) => /Abzweig/.test(x.art)) > 0);
   for (const x of [...m.rohre, ...m.formstuecke, ...m.gegenstaende]) assert.ok(Math.abs(x.je.reduce((a, b) => a + b, 0) - x.gesamt) < 0.05);
 });
+
+test("Unsicher erkannte Wand: am Bildschirm markiert, im Druck wie jede andere", () => {
+  const p = M.neuesProjekt("Druck"), g = p.geschosse[0].id;
+  p.elemente.push({ ...M.neuesElement("wand", { geschoss: g, a: [0, 0], b: [4, 0], dicke: 0.115, art: "innen" }), unsicher: "Wand unsicher erkannt" });
+  const farbe = (opt) => szene(p, g, opt).find((t) => t.wand).fuell;
+  assert.equal(farbe({}), "#fcd9a5"); assert.equal(farbe({ druck: true }), "#e5e7eb");
+});

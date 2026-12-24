@@ -168,3 +168,14 @@ test("Regenwasser aus dem Grundriss: eigene Einleitung, gleiche Rechnung wie „
   const imNetz = Object.values(netzErg).filter((x) => x.art === "fallstrang" && x.regen > 0);
   assert.ok(imNetz.length); for (const x of imNetz) { assert.equal(x.dn, dnSchema.dn); assert.ok(Math.abs(x.regen - dnSchema.regen) < 1e-9); }
 });
+
+test("Waschküche vor dem ersten Strang: im Schema dieselbe Weite wie im Grundriss", () => {
+  const { schema } = S.schemaAusProjekt(beispielhaus()), teile = S.rechenTeile(schema);
+  const strangIds = new Set(S.straenge(schema).map((s) => s.id)); let nachStrang = false;
+  for (const t of schema.teile) {
+    if (strangIds.has(t.id)) nachStrang = true;
+    const stueck = teile.find((x) => x.id === t.id + ":s");
+    if (stueck) assert.equal(stueck.art, nachStrang ? "grundleitung" : "sammelanschluss");
+  }
+  assert.ok(nachStrang);
+});

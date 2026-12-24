@@ -120,7 +120,7 @@ function teile(p, e, x) {
       zeilen.forEach((t, i) => T({ t, x: m[0], y: m[1] - (i - (zeilen.length - 1) / 2) * 3.4 * mm, h: (i ? 2 : 2.5) * mm, w: 0, anker: "m" }));
     }
   } else if (e.typ === "wand") {
-    T({ p: wandUmriss(e, x.waende), zu: true, fuell: e.unsicher ? "#fcd9a5" : e.art === "innen" ? "#e5e7eb" : "#d1d5db", wand: true });
+    T({ p: wandUmriss(e, x.waende), zu: true, fuell: e.unsicher && !x.druck ? "#fcd9a5" : e.art === "innen" ? "#e5e7eb" : "#d1d5db", wand: true });
   } else if (e.typ === "oeffnung") {
     const w = x.nachId.get(e.wand); if (!w) return aus;
     const { auf, s0, s1, d, winkel } = oeffnungLage(e, w);
@@ -184,7 +184,7 @@ function teile(p, e, x) {
 
 // Alle Teile eines Geschosses in Zeichenreihenfolge. opt.alleLayer: auch ausgeblendete; opt.druck: nur Druckbares
 export function szene(p, gid, opt = {}) {
-  const x = { waende: p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid), nachId: new Map(p.elemente.map((e) => [e.id, e])),
+  const x = { druck: !!opt.druck, waende: p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid), nachId: new Map(p.elemente.map((e) => [e.id, e])),
     texteZu: new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug)), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) };
   const an = new Set(p.layer.filter((l) => opt.alleLayer || (l.sichtbar && (!opt.druck || l.drucken))).map((l) => l.id));
   return p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])

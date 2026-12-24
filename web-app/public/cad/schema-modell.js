@@ -223,26 +223,27 @@ export function rechenTeile(schema, werte = WERTE_STANDARD, r = null) {
   const out = [];
   const G = werte.gegenstaende;
   const eins = (key, nach, art, st, mehr = {}) => out.push({ id: key, nach, art, laenge: st.laenge, gefaelle: st.gefaelle, dnFest: st.dnFest || null, ...mehr });
-  const kette = (teile, ziel, liegend) => {
+  const kette = (teile, ziel) => {
     let weiter = ziel;
     for (let i = teile.length - 1; i >= 0; i--) {
       const t = teile[i], vorher = teile.slice(0, i + 1);
       if (hatStrecke(teile, i)) {
-        eins(t.id + ":s", weiter, liegend || hatStrang(vorher) || nurRegen(vorher) ? "grundleitung" : "sammelanschluss", i || t.typ !== "strang" ? t.strecke : zusammen(t.leitung, t.strecke));
+        eins(t.id + ":s", weiter, hatStrang(vorher) || nurRegen(vorher) ? "grundleitung" : "sammelanschluss", // wie beim Rechnen im Grundriss: erst ab dem ersten Strang
+          i || t.typ !== "strang" ? t.strecke : zusammen(t.leitung, t.strecke));
         weiter = t.id + ":s";
       }
       if (t.typ === "gegenstand") eins(t.id + ":a", weiter, istRegen(t.art) ? "grundleitung" : "einzelanschluss", i ? t.leitung : zusammen(t.leitung, t.strecke), { gegenstaende: [{ name: nameVon(t), du: istRegen(t.art) ? 0 : duVon(t), regen: regenVon(t, spende, werte), dn: (G[t.art] || {}).dn || 0, wc: !!(G[t.art] || {}).wc, kueche: !!(G[t.art] || {}).kueche }] });
-      if (t.typ === "zweig") kette(t.teile, weiter, liegend && hatStrang(t.teile));
+      if (t.typ === "zweig") kette(t.teile, weiter);
       if (t.typ === "strang") {
         if (i > 0) { eins(t.id + ":a", weiter, "grundleitung", t.leitung); }
         eins(t.id + ":f", i > 0 ? t.id + ":a" : weiter, "fallstrang", { dnFest: t.dnFest }, { name: t.name });
-        for (const a of t.anschluesse) kette(a.teile, t.id + ":f", false);
+        for (const a of t.anschluesse) kette(a.teile, t.id + ":f");
       }
     }
   };
   // Teile mit eigenem Ende (nicht verbunden oder eigener Kanal) fließen nicht mit in die Grundleitung
-  kette(schema.teile.filter((t) => !t.ende), null, true);
-  for (const t of schema.teile.filter((x) => x.ende)) kette(t.typ === "zweig" ? t.teile : [t], null, true);
+  kette(schema.teile.filter((t) => !t.ende), null);
+  for (const t of schema.teile.filter((x) => x.ende)) kette(t.typ === "zweig" ? t.teile : [t], null);
   return out;
 }
 export function schemaRechnen(schema, opt = {}) {
