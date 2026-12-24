@@ -5,6 +5,7 @@ Zahl tippen und Eingabetaste: genaue Länge in Metern in der Richtung, in die de
 """
 import json
 import math
+import time
 import traceback
 
 import FreeCAD as App
@@ -13,12 +14,12 @@ from pivy import coin
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import QInputDialog
 
-from . import ansicht, kern, start
+from . import ansicht, fangen, kern, start
 
 M = 1000.0
 FANG = 14  # Pixel
 aktiv = None
-optionen = {"medium": "sw", "dn": {}, "z": {}, "rohrart": {}, "gefaelle": 1.0, "winkel": True, "beschriften": True, "pfeil": "durch_ab", "art": "wc"}  # merkt sich die Tafel „Zeichnen“
+optionen = {"medium": "sw", "dn": {}, "z": {}, "rohrart": {}, "gefaelle": 1.0, "winkel": True, "beschriften": True, "fang_an": True, "fang": dict.fromkeys(fangen.ARTEN, True), "pfeil": "durch_ab", "art": "wc"}  # merkt sich die Tafel „Zeichnen“
 hoerer = []  # Tafel: neuer Hinweis oder anderes Werkzeug
 
 
@@ -59,18 +60,45 @@ def _lot(a, b, p):
     return (a[0] + dx * t, a[1] + dy * t)
 
 
-def _kreuz(a, b, c, d):
-    """Schnittpunkt zweier Strecken oder None."""
-    n = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0])
-    if abs(n) < 1e-9:
-        return None
-    t, u = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / n, ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / n
-    return (round(a[0] + t * (b[0] - a[0]), 4), round(a[1] + t * (b[1] - a[1]), 4)) if -1e-6 <= t <= 1.000001 and -1e-6 <= u <= 1.000001 else None
+P = lambda: App.ParamGet("User parameter:BaseApp/Preferences/Mod/TGA")
+
+
+def fang_laden():
+    try:
+        w = json.loads(P().GetString("Fang", "") or "{}")
+        optionen["fang_an"] = bool(w.get("an", True))
+        optionen["fang"].update({k: bool(v) for k, v in w.items() if k in fangen.ARTEN})
+    except (ValueError, AttributeError):
+        pass  # unlesbar: Vorgaben gelten
+
+
+def fang_setzen(**neu):
+    """Fangarten oder an=True/False. Bleibt auf diesem PC gemerkt."""
+    if "an" in neu:
+        optionen["fang_an"] = bool(neu.pop("an"))
+    optionen["fang"].update(neu)
+    P().SetString("Fang", json.dumps({"an": optionen["fang_an"], **optionen["fang"]}))
+    for h in fang_hoerer:
+        h()
+
+
+fang_hoerer = []  # Tafel: Schalter nachziehen
+fang_laden()
 
 
 class _TabFang(QObject):
     """Qt nimmt sich die Tab-Taste zum Wechseln zwischen Fenstern, in der Zeichnung käme sie sonst nie an."""
     def eventFilter(self, _, ev):
+        if ev.type() == QEvent.Type.ShortcutOverride and aktiv and aktiv.punkte and ev.text() and ev.text() in "0123456789,.":
+            ev.accept()  # sonst dreht FreeCAD die Ansicht (Tasten 0 bis 6), statt das Maß anzunehmen
+            return True
+        if ev.type() in (QEvent.Type.KeyPress, QEvent.Type.ShortcutOverride) and ev.key() == Qt.Key.Key_F3 and aktiv:  # wie in AutoCAD: Objektfang an und aus
+            ev.accept()
+            if ev.type() == QEvent.Type.KeyPress and not ev.isAutoRepeat():
+                fang_setzen(an=not optionen["fang_an"])
+                aktiv.sag("Objektfang ist " + ("an." if optionen["fang_an"] else "aus. Anschlüsse und Leitungen fangen weiter."))
+                aktiv.bewegen()
+            return True
         if ev.type() == QEvent.Type.KeyPress and ev.key() in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab) and aktiv:
             aktiv.tab(ev.key() == Qt.Key.Key_Backtab)
             return True
@@ -87,6 +115,22 @@ def _auswaehlbar(view, an):
             f.setValue(an)
 
 
+_plaene = {}  # Raster der hinterlegten Pläne: Aufbau dauert bei großen Plänen, sie ändern sich aber selten
+
+
+def _plan_raster(s, h):
+    schl = (s.doc.Name, h["id"])
+    stand = json.dumps([s.hintergrund[h["id"]].Datei, h.get("drehung"), h.get("faktor"), h.get("p")])
+    if _plaene.get(schl, ("",))[0] != stand:
+        w, f = math.radians(h.get("drehung") or 0), h.get("faktor") or 1
+        c, si, (x0, y0), x = math.cos(w) * f, math.sin(w) * f, h.get("p") or (0, 0), fangen.Raster()
+        o = lambda a, b: (x0 + a * c - b * si, y0 + a * si + b * c)
+        for l in s.hintergrund_lesen(h["id"]).get("linien", [])[:60000]:
+            x.strecke(o(l[0], l[1]), o(l[2], l[3]))
+        _plaene[schl] = (stand, x)
+    return _plaene[schl][1]
+
+
 class Werkzeug:
     name = ""
     hinweis = ""
@@ -96,6 +140,7 @@ class Werkzeug:
         self.s, self.opt, self.fertig = s, opt, fertig
         self.punkte, self.zahl, self.zeiger, self.roh = [], "", None, None
         self.ergebnis = None
+        self.ohne, self.spuren, self.zuletzt, self.hilfslinien, self.fname = set(), [], None, [], ""
         self.view = Gui.getDocument(s.doc.Name).activeView()
         self.bild = coin.SoSeparator()
         self.rueck = None
@@ -157,44 +202,81 @@ class Werkzeug:
         self.rohre = [e for e in hier if e["typ"] == "leitung"]
         self.waende = [(e, self.s.planbild[e["id"]][0]["p"]) for e in hier if e["typ"] == "wand" and self.s.planbild.get(e["id"])]
         self.oeffnungen = [e for e in hier if e["typ"] == "oeffnung"]
-        self.ecken = [q for _, u in self.waende for q in u] + [q for e in hier if e["typ"] in ("bereich", "linie", "raum") for q in e.get("umriss", e.get("punkte", []))]
-        self.ecken += [q for e in self.oeffnungen for t in self.s.planbild.get(e["id"], [])[:1] for q in t["p"]]
-        if len(self.waende) <= 80:  # Innenecken: wo sich Wandkanten kreuzen
-            kanten = [(a, b) for _, u in self.waende for a, b in zip(u, u[1:] + u[:1])]
-            self.ecken += [q for i, k in enumerate(kanten) for l in kanten[i + 1:] for q in [_kreuz(*k, *l)] if q]
-        for h in p.get("hintergrund", []):
-            if h["geschoss"] == g and h["art"] == "vektor" and h["id"] in self.s.hintergrund and h.get("sichtbar", True):
-                w, f = math.radians(h.get("drehung") or 0), h.get("faktor") or 1
-                c, si, (x0, y0) = math.cos(w) * f, math.sin(w) * f, h.get("p") or (0, 0)
-                for l in self.s.hintergrund_lesen(h["id"]).get("linien", [])[:60000]:
-                    for x, y in ((l[0], l[1]), (l[2], l[3])):
-                        self.ecken.append((x0 + x * c - y * si, y0 + x * si + y * c))
+        sicht, x = {l["id"] for l in p["layer"] if l["sichtbar"]}, fangen.Raster()
+        for e in hier:
+            if e["layer"] not in sicht or e["typ"] in ("leitung", "strang", "text", "mass"):
+                continue
+            if e["typ"] in ("bereich", "linie", "raum"):
+                x.zug(e.get("umriss") or e.get("punkte") or [], "umriss" in e or e.get("geschlossen"), e["id"])
+                continue
+            teile = [k for k in self.s.planbild.get(e["id"], []) if k.get("p") and not k.get("anschluss")]
+            for k in teile[:1] if e["typ"] == "wand" else teile:
+                x.zug(k["p"], k.get("zu"), e["id"])
+            if e["typ"] == "durchbruch":
+                x.punkt(e["p"], "zentrum", e["id"])
+        self.raster = [x] + [_plan_raster(self.s, h) for h in p.get("hintergrund", []) if h["geschoss"] == g and h["art"] == "vektor" and h["id"] in self.s.hintergrund and h.get("sichtbar", True) and "plan" in sicht]
 
     def r(self):
         """Fangabstand in Metern beim jetzigen Zoom."""
         return FANG * self.view.getCameraNode().height.getValue() / max(self.view.getSize()[1], 1) / M
 
     def fang(self, p, medium=None, rohr=True, alle=False):
-        """Liefert (Punkt, Art, Bezug). Art: anschluss | ende | rohr | ecke | frei."""
-        r = self.r()
+        """Liefert (Punkt, Art, Bezug). Art: anschluss | ende | rohr | ecke | mitte | schnitt | zentrum | lot | kante | flucht | frei."""
+        erg = self._fang(p, medium, rohr, alle)
+        q, art, _ = erg
+        if art in ("anschluss", "ende", "ecke", "mitte", "schnitt", "zentrum"):  # hier kurz stehen bleiben merkt den Punkt für die Flucht
+            if not self.zuletzt or _a(self.zuletzt[0], q) > 1e-6:
+                self._spur()
+                self.zuletzt = (q, time.monotonic())
+        else:
+            self._spur()
+        return erg
+
+    def _spur(self):
+        if self.zuletzt and time.monotonic() - self.zuletzt[1] > 0.5:
+            self.spuren = [self.zuletzt[0]] + [s for s in self.spuren if _a(s, self.zuletzt[0]) > 0.01][:2]
+        self.zuletzt = None
+
+    def _fang(self, p, medium, rohr, alle):
+        r, self.hilfslinien, self.fname = self.r(), [], ""
+        an = {k for k, v in optionen["fang"].items() if v} if optionen["fang_an"] else set()
         def best(l):
             l = [(d, x) for d, x in l if d <= r]
             return min(l, key=lambda x: x[0])[1] if l else None
-        x = best([(_a(a["p"], p), a) for a in self.anschl if alle or medium is None or passt(a["medium"], medium)])
+        x = best([(_a(a["p"], p), a) for a in self.anschl if a["el"] not in self.ohne and (alle or medium is None or passt(a["medium"], medium))])
         if x:
             return (x["p"][0], x["p"][1]), "anschluss", x
+        nah = []
         if rohr:
-            rohre = [e for e in self.rohre if medium is None or passt(e["medium"], medium)]
+            rohre = [e for e in self.rohre if e["id"] not in self.ohne and (medium is None or passt(e["medium"], medium))]
             x = best([(_a(q, p), (q, e)) for e in rohre for q in e["punkte"]])
             if x:
                 return (x[0][0], x[0][1]), "ende", x[1]
-            x = best([(_a(q, p), (q, e)) for e in rohre for a, b in zip(e["punkte"], e["punkte"][1:]) for q in [self._auf(a, b, p)]])
+            nah = [(d, e, a, b) for e in rohre for a, b in zip(e["punkte"], e["punkte"][1:]) for d in [_a(_lot(a, b, p), p)] if d <= r]
+        andere = [(a[:2], b[:2]) for e in self.rohre if e["id"] not in self.ohne for a, b in zip(e["punkte"], e["punkte"][1:]) if _a(_lot(a, b, p), p) <= r]
+        if nah:
+            linien = [(u, v) for x in self.raster for u, v, el in x.nahe(p, min(r, 3))[1] if el not in self.ohne] if "schnitt" in an else []
+            besonders = [(_a(q, p), (q, e, "mitte")) for _, e, a, b in nah if "mitte" in an and _a(a, b) > 0.08 for q in [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)]]
+            besonders += [(_a(q, p) * 0.9, (q, e, "schnitt")) for _, e, a, b in nah if "schnitt" in an for u, v in linien + andere for q in [fangen.kreuz(a, b, u, v)] if q]
+            x = best([(d * 1.6, k) for d, k in besonders])  # nur aus der Nähe, sonst käme man auf der Leitung kaum an andere Stellen
             if x:
-                return x[0], "rohr", x[1]
-        x = best([(_a(q, p), q) for q in self.ecken])
+                self.fname = fangen.NAMEN[x[2]]
+                return (round(x[0][0], 4), round(x[0][1], 4)), "rohr", x[1]
+            q, e = best([(_a(q, p), (q, e)) for _, e, a, b in nah for q in [self._auf(a, b, p)]]) or (None, None)
+            if q:
+                return q, "rohr", e
+        von, w = self.punkte[-1] if self.punkte else None, None
+        if von and optionen["winkel"]:
+            w = round(math.atan2(p[1] - von[1], p[0] - von[0]) / (math.pi / 4)) * math.pi / 4
+        if self.umschalt:  # frei zeichnen: nur feste Punkte
+            an -= {"lot", "kante", "flucht"}
+        x = fangen.suche(self.raster, p, r, an, self.ohne, von, w, andere, self.spuren) if an else None
         if x:
-            return (x[0], x[1]), "ecke", None
+            q, art, self.hilfslinien = x
+            return (round(q[0], 4), round(q[1], 4)), art, None
         return (round(p[0], 3), round(p[1], 3)), "frei", None
+
+    umschalt = strg = False
 
     def _auf(self, a, b, p):
         """Punkt auf der Strecke. Vom letzten Punkt aus bevorzugt rechtwinklig oder unter 45°."""
@@ -249,15 +331,20 @@ class Werkzeug:
             self.bild.addChild(s)
 
     def marke(self, q, art):
-        """Fangzeichen: Quadrat = Anschluss oder Ende, Kreuz = auf der Leitung, Dreieck = Ecke."""
-        d = self.r() / FANG * 7
-        x, y = q[0], q[1]
-        f = {"anschluss": "#16a34a", "ende": "#16a34a", "rohr": "#16a34a", "ecke": "#d97706"}.get(art)
-        if not f:
-            return []
-        if art == "rohr":
-            return [{"p": [(x - d, y - d), (x + d, y + d)], "farbe": f}, {"p": [(x - d, y + d), (x + d, y - d)], "farbe": f}]
-        return [{"p": [(x - d, y - d), (x + d, y - d), (x + d, y + d), (x - d, y + d)] if art != "ecke" else [(x - d, y - d), (x + d, y - d), (x, y + d)], "zu": True, "farbe": f}]
+        """Fangzeichen wie in AutoCAD: Quadrat = Ende oder Ecke, Dreieck = Mitte, Kreuz = Schnittpunkt, Kreis = Mittelpunkt, Winkel = Lot, Sanduhr = Kante. Grün = verbindet."""
+        px = self.r() / FANG
+        d, (x, y) = px * 7, q[:2]
+        spur = [{"p": [(s[0] + k * px * 5, s[1] + l * px * 5), (s[0] - k * px * 5, s[1] - l * px * 5)], "farbe": "#0891b2"} for s in self.spuren for k, l in ((1, 0), (0, 1))]
+        if art not in fangen.NAMEN:
+            return spur
+        name = self.fname or fangen.NAMEN[art]
+        zeichen = {"Mitte": "mitte", "Schnittpunkt": "schnitt"}.get(name, art)
+        f = "#16a34a" if art in ("anschluss", "ende", "rohr") else "#d97706"
+        v = lambda *k: [(x + a * d, y + b * d) for a, b in k]
+        kreuz = [v((-1, -1), (1, 1)), v((-1, 1), (1, -1))]
+        formen = {"mitte": [v((-1, -0.8), (1, -0.8), (0, 1), (-1, -0.8))], "schnitt": kreuz, "rohr": kreuz, "flucht": kreuz, "zentrum": [v(*[(math.cos(i * math.pi / 8), math.sin(i * math.pi / 8)) for i in range(17)])],
+                  "lot": [v((-1, 1), (-1, -1), (1, -1)), v((-1, 0), (0, 0), (0, -1))], "kante": [v((-1, -1), (1, -1), (-1, 1), (1, 1), (-1, -1))]}.get(zeichen, [v((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))])
+        return spur + [{"p": [a, b], "farbe": "#0891b2", "b": 1} for a, b in self.hilfslinien] + [{"p": k, "farbe": f} for k in formen] + [{"t": name, "x": x, "y": y - 40 * px, "farbe": f, "h": 9}]
 
     # --- Ereignisse
     def _ereignis(self, ruf):
@@ -300,7 +387,7 @@ class Werkzeug:
         x, y = ev.getPosition().getValue()
         q = self.view.getPoint(int(x), int(y))
         self.roh = (q.x / M, q.y / M)
-        self.umschalt = bool(ev.wasShiftDown())
+        self.umschalt, self.strg = bool(ev.wasShiftDown()), bool(ev.wasCtrlDown())
 
     def _taste(self, ev):
         k, z = ev.getKey(), ev.getPrintableCharacter()
@@ -744,7 +831,7 @@ class Verschieben(Werkzeug):
     def klick(self):
         if not self.punkte:
             self.punkte = [self.fang(self.roh)[0]]
-            return self.sag("Ziel anklicken oder Länge tippen. Umschalttaste hebt die 45°-Führung auf.")
+            return self.sag("Ziel anklicken oder Länge tippen. Umschalttaste hebt die 45°-Führung auf, mit Strg löst sich die Auswahl von ihren Anschlüssen.")
         self.setzen(self.ziel()[0], "", None)
 
     def setzen(self, q, art, x):
@@ -754,15 +841,17 @@ class Verschieben(Werkzeug):
             el = [e for e in self.s.projekt["elemente"] if e["id"] in ids or e.get("bezug") in ids or e.get("wand") in ids]
             self.ergebnis = self.s.kern_aendern("Kopieren", "bearbeiten", "kopieren", el, dx, dy)
             return self.sag("Weitere Kopie setzen oder Rechtsklick zum Beenden.")
-        self.s.kern_aendern("Verschieben", "bearbeiten", "verschieben", ids, dx, dy)
+        self.s.kern_aendern("Verschieben", "bearbeiten", "verschieben", ids, dx, dy, *([{"loesen": True}] if self.strg else []))
         self.ergebnis = ids
         self.aus()
 
 
 class Griffe(Werkzeug):
-    """Punkte eines Elements mit der Maus ziehen. opt: id"""
+    """Punkte eines Elements mit der Maus ziehen, bei Leitungen auch ganze Strecken. opt: id"""
     name = "griffe"
-    hinweis = "Blaue Punkte ziehen. Rechtsklick oder Esc beendet."
+    hinweis = "Punkte ziehen oder anklicken und neu setzen. Rechtsklick oder Esc beendet."
+    zug = None  # (Feld, Index, alter Punkt) in Arbeit, Feld „strecke“ = Punkt i bis i + 1
+    klebt = False  # nur angeklickt: hängt am Zeiger bis zum nächsten Klick
 
     def e(self):
         return next((e for e in self.s.projekt["elemente"] if e["id"] == self.opt["id"]), None)
@@ -776,11 +865,19 @@ class Griffe(Werkzeug):
             aus += [(f, i, q) for i, q in enumerate((e or {}).get(f) or [])]
         return aus
 
-    zug = None
+    def strecken(self):
+        e = self.e()
+        return [(i, a, b) for i, (a, b) in enumerate(zip(e["punkte"], e["punkte"][1:])) if _a(a, b) > 0.01] if e and e["typ"] == "leitung" else []
 
     def _bild(self, zusatz=()):
         d = self.r() / FANG * 6
-        self.zeige([{"p": [(q[0] - d, q[1] - d), (q[0] + d, q[1] - d), (q[0] + d, q[1] + d), (q[0] - d, q[1] + d)], "zu": True, "fuell": True} for _, _, q in self.griffe()] + list(zusatz))
+        teile = [{"p": [(q[0] - d, q[1] - d), (q[0] + d, q[1] - d), (q[0] + d, q[1] + d), (q[0] - d, q[1] + d)], "zu": True, "fuell": True} for _, _, q in self.griffe()]
+        for _, a, b in self.strecken():  # Balken längs der Leitung: ganze Strecke ziehen
+            l = _a(a, b)
+            if l > 5 * d:
+                x, y, u, v = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / l * d, (b[1] - a[1]) / l * d
+                teile.append({"p": [(x + k * 1.8 * u - m * 0.6 * v, y + k * 1.8 * v + m * 0.6 * u) for k, m in ((-1, -1), (1, -1), (1, 1), (-1, 1))], "zu": True, "fuell": True, "farbe": "#16a34a"})
+        self.zeige(teile + list(zusatz))
 
     def _geaendert(self, *_):
         super()._geaendert()
@@ -788,13 +885,28 @@ class Griffe(Werkzeug):
 
     def an(self):
         super().an()
+        self.ohne = {self.opt["id"]}
+        if self.strecken():
+            self.hinweis = "Blaue Punkte oder grüne Balken ziehen, Abzweige kommen mit. Mit Strg nur diesen Punkt. Rechtsklick oder Esc beendet."
+            self.sag()
         self._bild()
+
+    def _schub(self):
+        """Strecke quer verschieben: (dx, dy, Art, Fangpunkt)."""
+        _, i, start = self.zug
+        a, b = self.e()["punkte"][i:i + 2]
+        l = _a(a, b)
+        n = (-(b[1] - a[1]) / l, (b[0] - a[0]) / l)
+        q, art, _ = self.fang(self.roh, self.e()["medium"])
+        von = a if art != "frei" else start  # gefangen: die Strecke läuft genau durch den Punkt
+        w = (q[0] - von[0]) * n[0] + (q[1] - von[1]) * n[1]
+        if art == "frei" and not self.umschalt:
+            w = round(w, 2)
+        return n[0] * w, n[1] * w, art, q
 
     def _ziel(self):
         e = self.e()
-        q, art, x = self.fang(self.roh, e.get("medium"))
-        if x is not None and (x.get("id") == e["id"] or x.get("el") == e["id"]):
-            q, art = self.roh, "frei"
+        q, art, _ = self.fang(self.roh, e.get("medium"))
         f, i, alt = self.zug
         nachbarn = [e[f][j] for j in (i - 1, i + 1) if 0 <= j < len(e[f])] if i is not None else [alt]
         if art == "frei" and not self.umschalt:  # auf gleiche Flucht wie die Nachbarpunkte ziehen
@@ -805,28 +917,92 @@ class Griffe(Werkzeug):
                         q[a] = n[a]
         return (round(q[0], 4), round(q[1], 4)), art, nachbarn if i is not None else []
 
+    def _auftrag(self, q=None):
+        """(Titel, Funktion im Rechenkern, Argumente) für die Stelle unter dem Zeiger oder für q."""
+        (f, i, alt), e = self.zug, self.e()
+        if f == "strecke":
+            dx, dy = (q[0] - alt[0], q[1] - alt[1]) if q else self._schub()[:2]
+            return "Leitung verschieben", "streckeSchieben", (e["id"], i, dx, dy), math.hypot(dx, dy)
+        q = q or self._ziel()[0]
+        lose = [{"loesen": True}] if self.strg else []
+        if f == "p" and e["typ"] in ("gegenstand", "strang"):
+            return "Verschieben", "verschieben", ([e["id"]], q[0] - alt[0], q[1] - alt[1], *lose), _a(q, alt)
+        return "Punkt verschieben", "punktSetzen", (e["id"], f, i, list(q), *lose), _a(q, alt)
+
+    def _vorschau(self, auftrag):
+        """So sehen die Leitungen danach aus, auch die mitgezogenen."""
+        if self.klein is None:
+            return []
+        neu = kern.aendern(self.klein, "bearbeiten", auftrag[1], *auftrag[2])[0]["elemente"]
+        alt = {e["id"]: e for e in self.klein["elemente"]}
+        return [{"p": e["punkte"], "b": 3, "farbe": self.farben.get(e["medium"])} for e in neu if e["typ"] == "leitung" and e["punkte"] != alt[e["id"]]["punkte"]]
+
+    klein = None
+
     def bewegen(self):
-        if self.zug is None:
+        if self.zug is None or self.roh is None:
             return self._bild()
+        if self.zug[0] == "strecke":
+            dx, dy, art, q = self._schub()
+            a = self.zug[2]
+            return self._bild(self._vorschau(self._auftrag()) + [{"t": f"{math.hypot(dx, dy):.2f} m".replace(".", ","), "x": a[0] + dx, "y": a[1] + dy}] + self.marke(q, art))
         q, art, n = self._ziel()
-        self._bild([{"p": [k, q], "b": 3} for k in n] + self.marke(q, art))
+        self._bild((self._vorschau(self._auftrag()) or [{"p": [k, q], "b": 3} for k in n]) + self.marke(q, art))
 
     def klick(self):
-        l = [(_a(q, self.roh), (f, i, q)) for f, i, q in self.griffe()]
-        d, g = min(l, key=lambda x: x[0])
+        if self.klebt:
+            return self._fertig()
+        d, g = min([(_a(q, self.roh), (f, i, q)) for f, i, q in self.griffe()], key=lambda x: x[0])
+        if d >= self.r():
+            d, g = min([(_a(q, self.roh), ("strecke", i, q)) for i, a, b in self.strecken() for q in [_lot(a, b, self.roh)]], key=lambda x: x[0], default=(9e9, None))
         self.zug = g if d < self.r() else None
+        self.ab = self.roh
+        if self.zug:
+            self.punkte = [tuple(self.zug[2][:2])]
+            p, hier = self.s.projekt, self.e()
+            self.farben = {l["id"]: l["farbe"] for l in p["layer"]}
+            self.klein = {**p, "hintergrund": [], "layouts": [], "elemente": [e for e in p["elemente"] if e["typ"] in ("leitung", "strang", "gegenstand") and (e["geschoss"] == hier["geschoss"] or e["typ"] == "strang")]} if hier["typ"] in ("leitung", "strang", "gegenstand") else None
 
     def los(self):
+        if self.zug and not self.klebt:
+            if _a(self.ab, self.roh) < self.r() / FANG * 3:  # nur geklickt, nicht gezogen
+                self.klebt = True
+                return self.sag("Neue Stelle anklicken oder Abstand tippen. Esc bricht ab.")
+            self._fertig()
+
+    def laenge(self, l):
+        """Getippter Abstand in Zeigerrichtung."""
+        a, q = self.zug[2], self.roh
+        if self.zug[0] == "strecke":
+            dx, dy, _, _ = self._schub()
+            q = (a[0] + dx, a[1] + dy)
+        d = _a(a, q)
+        if d > 1e-6:
+            if self.zug[0] != "strecke" and not self.umschalt and optionen["winkel"]:
+                w = round(math.atan2(q[1] - a[1], q[0] - a[0]) / (math.pi / 4)) * math.pi / 4
+                q, d = (a[0] + math.cos(w), a[1] + math.sin(w)), 1
+            self._fertig((a[0] + (q[0] - a[0]) / d * l, a[1] + (q[1] - a[1]) / d * l))
+
+    def _fertig(self, q=None):
+        titel, fn, werte, weit = self._auftrag(q)
+        self._ruhe()
+        if weit > 0.0005:
+            self.s.kern_aendern(titel, "bearbeiten", fn, *werte)
+        self.sag()
+        self._bild()
+
+    def _ruhe(self):
+        self.zug, self.klebt, self.punkte, self.zahl = None, False, [], ""
+
+    def abschluss(self):
+        self.abbruch()
+
+    def abbruch(self):
         if self.zug:
-            q, _, _ = self._ziel()
-            f, i, alt = self.zug
-            self.zug = None
-            if _a(q, alt) > 0.0005:
-                e = self.e()
-                if f == "p" and e["typ"] in ("gegenstand", "strang"):
-                    self.s.kern_aendern("Verschieben", "bearbeiten", "verschieben", [e["id"]], q[0] - alt[0], q[1] - alt[1])
-                else:
-                    self.s.kern_aendern("Punkt verschieben", "bearbeiten", "punktSetzen", e["id"], f, i, list(q))
+            self._ruhe()
+            self.sag()
+            return self._bild()
+        self.aus()
 
 
 ALLE = {w.name: w for w in (Leitung, Gegenstand, Strang, Bereich, Raum, Text, Mass, Verschieben, Griffe)}

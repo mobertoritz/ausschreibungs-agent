@@ -33,9 +33,9 @@ class Paket(werkzeuge.Leitung):
     def m(self):
         return self.medien[0]
 
-    def fang(self, p, medium=None, rohr=True, alle=False):  # das Paket hängt sich nirgends an, nur Ecken fangen
+    def fang(self, p, medium=None, rohr=True, alle=False):  # das Paket hängt sich nirgends an, fängt aber Ecken, Mitten und Kanten
         q, art, x = super().fang(p, medium, False, alle)
-        return (q, art, x) if art == "ecke" else ((round(p[0], 3), round(p[1], 3)), "frei", None)
+        return (q, art, x) if art not in ("anschluss", "ende", "rohr", "frei") else ((round(p[0], 3), round(p[1], 3)), "frei", None)
 
     def bewegen(self):
         if self.roh is None:

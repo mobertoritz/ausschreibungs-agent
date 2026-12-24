@@ -65,7 +65,7 @@ def los():
         werkzeuge.starten("durchbruch", {**sl, "tiefe": 0.9}); m.klick(*ms); pruefe("zu tiefer Schlitz wird abgelehnt", "cm dick" in t.hinweis.text(), t.hinweis.text()); m.rechts(3, 3)
         # Schnitt
         Gui.SendMsgToActiveView("ViewFit"); ruhe(200); x = [q for w in el("wand") for q in (w["a"], w["b"])]; x0, x1, y0, y1 = min(q[0] for q in x), max(q[0] for q in x), min(q[1] for q in x), max(q[1] for q in x); erg = []
-        werkzeuge.starten("schnitt", {}, erg.append); m.klick(x0 - 0.5, 3); m.klick(x0 - 0.45, 3); pruefe("zu kurze Schnittlinie wird abgelehnt", "30 cm" in t.hinweis.text(), t.hinweis.text())
+        werkzeuge.starten("schnitt", {}, erg.append); m.klick(x0 - 0.5, 3); m.klick(x0 - 0.5, 3.05); pruefe("zu kurze Schnittlinie wird abgelehnt", "30 cm" in t.hinweis.text(), t.hinweis.text())
         m.klick(x1 + 0.5, 3); m.hin(4, y1 + 0.5); foto("h_schnitt"); m.klick(4, y1 + 0.5); sch = el("schnitt"); pruefe("Schnittlinie gespeichert", len(sch) == 1 and erg == [sch[0]["id"]] and sch[0]["seite"] == 1 and sch[0]["name"] == "A", (sch, erg))
         # die abgelehnte Eingabe darf nichts zurücklassen
         werkzeuge.starten("schnitt", {}, erg.append); m.klick(1, 1); m.taste("Escape"); pruefe("Schnitt abgebrochen", erg[-1] is None and len(el("schnitt")) == 1)

@@ -5,9 +5,9 @@ import FreeCADGui as Gui
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF, QRegion
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QDoubleSpinBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
-                               QLineEdit, QListView, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout, QWidget)
+                               QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
-from . import ansicht, hilfen, kern, rohrtafel, start, werkzeuge
+from . import ansicht, fangen, hilfen, kern, rohrtafel, start, werkzeuge
 from .dokument import Sitzung
 
 _tafel = None
@@ -124,6 +124,12 @@ class Tafel(QDockWidget):
         self.f_gef.setValue(werkzeuge.optionen["gefaelle"])
         for t, k in (("Nur 45°- und 90°-Bögen", "winkel"), ("Neue Leitungen beschriften", "beschriften")):
             c = QCheckBox(t); c.setChecked(werkzeuge.optionen[k]); c.toggled.connect(lambda v, k=k: werkzeuge.optionen.update({k: v})); l.addWidget(c)
+        self.b_fang = QToolButton(); self.b_fang.setObjectName("objektfang"); self.b_fang.setText("Objektfang (F3)"); self.b_fang.setCheckable(True); self.b_fang.setMinimumHeight(30); self.b_fang.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        self.b_fang.setSizePolicy(self.b_fang.sizePolicy().Policy.Expanding, self.b_fang.sizePolicy().Policy.Fixed); self.b_fang.setToolTip("Beim Zeichnen an Ecken, Mitten, Kanten … einrasten. Über den Pfeil einzeln wählen. Anschlüsse und Leitungen rasten immer ein.")
+        self.b_fang.clicked.connect(lambda an: werkzeuge.fang_setzen(an=an)); m = QMenu(self.b_fang); self.b_fang.setMenu(m); self.fangarten = {}
+        for k, n in fangen.ARTEN.items():
+            a = m.addAction(n); a.setCheckable(True); a.toggled.connect(lambda v, k=k: werkzeuge.optionen["fang"][k] == v or werkzeuge.fang_setzen(**{k: v})); self.fangarten[k] = a
+        l.addWidget(self.b_fang); werkzeuge.fang_hoerer.append(self._fang); self._fang()
         l.addWidget(QLabel("<b>Steigstrang</b>"))
         self.f_pfeil = QComboBox()
         for k, x in kern.pfeile().items():
@@ -138,6 +144,11 @@ class Tafel(QDockWidget):
         l.addStretch(1)
         self._medium(werkzeuge.optionen["medium"])
         return w
+
+    def _fang(self):
+        self.b_fang.setChecked(werkzeuge.optionen["fang_an"])
+        for k, a in self.fangarten.items():
+            a.setChecked(werkzeuge.optionen["fang"][k])
 
     @staticmethod
     def _zahl(von, bis, schritt, einheit):

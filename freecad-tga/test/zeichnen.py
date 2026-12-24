@@ -82,6 +82,33 @@ def los():
         ruhe(400)  # direkt nach einem Klick (unter 0,1 s) verschluckt FreeCAD den nächsten Tastendruck der Maus
         m.ziehe(b[:2], (b[0], 2)); m.taste("Escape")
         pruefe("Leitungsende mit der Maus gezogen", abs(next(e for e in s.projekt["elemente"] if e["id"] == w["id"])["punkte"][-1][1] - 2) < 0.03, (w, next(e for e in s.projekt["elemente"] if e["id"] == w["id"])))
+        # Objektfang: Lage und Art unter dem Zeiger
+        s0 = s.projekt; leer = lambda: s.aendern("leer", lambda p: p.update(elemente=[e for e in p["elemente"] if e["typ"] in ("wand", "oeffnung", "raum")]))
+        leer(); ruhe(300); werkzeuge.starten("mass"); w = werkzeuge.aktiv
+        def fang(x, y): m.hin(x, y); q, art, _ = w.fang(w.roh); return [round(q[0], 3), round(q[1], 3)], art
+        r = w.r(); rund = lambda q, z: abs(q[0] - z[0]) < 0.003 and abs(q[1] - z[1]) < 0.003
+        for name, ort, soll, art in (("Innenecke", (0.15 + r / 3, 0.15 + r / 3), (0.15, 0.15), "ecke"), ("Wandmitte", (0.15 + r / 4, 3 + r / 4), (0.15, 3), "mitte"), ("Wandkante", (0.15 + r / 4, 4.4), (0.15, 4.4), "kante")):
+            q, da = fang(*ort); pruefe("fängt " + name, da == art and (rund(q, soll) if art != "kante" else abs(q[0] - soll[0]) < 0.003), (q, da))
+        foto("fang"); m.klick(3, 3); q, da = fang(3 + r / 4, 5.85 + r / 4); pruefe("fängt das Lot vom letzten Punkt auf die Wand", da == "lot" and abs(q[0] - 3) < 0.02 and abs(q[1] - 5.85) < 0.003, (q, da)); foto("fang_lot")
+        w.punkte = []; fang(0.15 + r / 4, 0.15 + r / 4); ruhe(650); fang(1.5, 1.2); pruefe("eine halbe Sekunde stehen bleiben merkt den Punkt", w.spuren and rund(w.spuren[0], (0.15, 0.15)), w.spuren); w.spuren = [(2.0, 2.0)]; q, da = fang(4.5, 2.0 + r / 3)
+        pruefe("Flucht zu einem gemerkten Punkt", da == "flucht" and abs(q[1] - 2) < 0.003, (q, da, w.spuren)); foto("fang_flucht")
+        w.spuren = []; m.taste("F3"); an = werkzeuge.optionen["fang_an"]; q, da = fang(0.15 + r / 4, 3 + r / 4); knopf = tafel._tafel.b_fang.isChecked(); m.taste("F3")
+        pruefe("F3 schaltet den Objektfang aus und wieder an, der Knopf zieht nach", not an and da == "frei" and not knopf and werkzeuge.optionen["fang_an"] and tafel._tafel.b_fang.isChecked(), (an, da, knopf))
+        werkzeuge.beenden()
+        # Strecke ziehen: Abzweig, Anschluss
+        def rohr(i, *pk): return kern.ruf("modell", "neuesElement", "leitung", {"id": i, "geschoss": "eg", "medium": "twk", "dn": 20, "punkte": [list(q) for q in pk]})
+        st = kern.ruf("modell", "neuesElement", "strang", {"id": "st", "geschoss": "eg", "medium": "twk", "strang": "TWK 1", "p": [1, 3]})
+        s.aendern("Rohre", lambda p: p["elemente"].extend([st, rohr("h", (1, 3), (6, 3), (6, 5)), rohr("z", (3, 5), (3, 3))])); ruhe(400)
+        P = lambda i: next(e for e in s.projekt["elemente"] if e["id"] == i)["punkte"]; naeh = lambda a, b: len(a) == len(b) and all(abs(x - y) < 0.03 for q, k in zip(a, b) for x, y in zip(q, k))
+        werkzeuge.starten("griffe", {"id": "h"}); foto("griffe"); m.ziehe((4.2, 3), (4.4, 2))
+        pruefe("Strecke gezogen: Bogen am Strang, Abzweig kommt mit", naeh(P("h"), [[1, 3], [1, 2], [6, 2], [6, 5]]) and naeh(P("z"), [[3, 5], [3, 2]]), (P("h"), P("z")))
+        ruhe(400); m.klick(4.2, 2); m.hin(4.2, 1.6); foto("griffe_vorschau"); m.taste("0", ",", "5", "Return"); ruhe(400)
+        pruefe("Strecke anklicken und Abstand tippen", naeh(P("h"), [[1, 3], [1, 1.5], [6, 1.5], [6, 5]]), P("h"))
+        ruhe(400); m.klick(4.2, 1.5); m.hin(4.2, 2.6); m.taste("Escape"); pruefe("Esc bricht nur das Ziehen ab", werkzeuge.aktiv is not None and naeh(P("h"), [[1, 3], [1, 1.5], [6, 1.5], [6, 5]]), P("h")); m.taste("Escape")
+        pruefe("zweites Esc beendet", werkzeuge.aktiv is None)
+        ruhe(400); Gui.Selection.addSelection(s.nachId["z"]); Gui.runCommand("TGA_Verschieben"); m.klick(3, 4); m.klick(4, 4)
+        pruefe("Abzweig verschoben: rutscht auf der Hauptleitung entlang", naeh(P("z"), [[4, 5], [4, 1.5]]), P("z"))
+        s.aendern("zurück", {**s0}); ruhe(400)
         # Tab wechselt den Knick, statt in ein anderes Fenster zu springen
         werkzeuge.starten("leitung", {"medium": "twk"}); m.klick(1, 1); v = werkzeuge.aktiv.variante; m.taste("Tab")
         pruefe("Tab kommt beim Leitungswerkzeug an", werkzeuge.aktiv.variante != v, v)
