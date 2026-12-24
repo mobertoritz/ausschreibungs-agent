@@ -31,6 +31,10 @@ ERWEITERUNGEN.push({ id: "durchbrueche", name: "Durchbrüche", titel: "Durchbrü
 ERWEITERUNGEN.push({ id: "mengen", name: "Mengen", titel: "Leistungsverzeichnis aus der Zeichnung: Positionen mit Menge und Text, als GAEB-Datei oder Excel", datei: "/cad/mengen-fenster.js", groesse: [1080, 880] });
 
 
+// --- Wandansichten ---
+ERWEITERUNGEN.push({ id: "wandansicht", name: "Wandansichten", titel: "Wände eines Bads oder einer Küche von vorn, mit Achsmaßen und Anschlusshöhen, als PDF oder DXF", datei: "/cad/wandansicht-fenster.js", groesse: [1320, 900] });
+
+
 // --- Schnitt ---
 ERWEITERUNGEN.push({ id: "schnitt", name: "Schnitt", titel: "Schnitt durchs Haus mit Leitungen auf ihrer echten Höhe, als PDF oder DXF", datei: "/cad/schnitt-fenster.js", groesse: [1320, 900] });
 
