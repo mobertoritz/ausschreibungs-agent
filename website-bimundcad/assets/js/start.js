@@ -41,7 +41,7 @@ try {
   if (!k) { buehne.classList.add('kein-webgl'); document.getElementById('regler').style.display = 'none'; document.getElementById('legende').style.display = 'none'; aufdecken(); }
   else { modell = k; if (offen) k.los(); aufdecken();
     // Klick auf eine Leistung: Kamerafahrt zur Unterseite. Ohne WebGL oder bei „Bewegung reduzieren“ bleiben es normale Links.
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) import('./fahrt.js?v=1').then(m => m.richteFahrtEin(k)).catch(e => console.warn(e)); }
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) import('./fahrt.js?v=2').then(m => m.richteFahrtEin(k)).catch(e => console.warn(e)); }
 } catch (e) {
   console.warn(e);
   buehne.classList.add('kein-webgl');
