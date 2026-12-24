@@ -13,8 +13,8 @@ V = App.Vector
 # Höhen der Gegenstände für die 3D-Ansicht (Unterkante, Oberkante in m über Fußboden), nur zur Anschauung
 KOERPER = {"wc": (0, 0.42), "waschtisch": (0.7, 0.86), "doppelwaschtisch": (0.7, 0.86), "handwaschbecken": (0.72, 0.86), "dusche": (0, 0.04), "wanne": (0, 0.58), "bidet": (0, 0.42), "urinal": (0.6, 1.2),
            "spuele": (0, 0.9), "geschirrspueler": (0, 0.85), "waschmaschine": (0, 0.85), "ausguss": (0.5, 0.85), "bodenablauf": (-0.05, 0.01), "schacht": (-0.8, 0.0), "hebeanlage": (0, 0.7),
-           "hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitzer": (1.2, 1.7), "aussenzapfstelle": (0.55, 0.65), "heizkoerper": (0.12, 0.72), "badheizkoerper": (0.3, 1.8),
-           "fbh_verteiler": (0.3, 0.9), "waermepumpe": (0.1, 1.2), "waermeerzeuger": (0.5, 1.6)}
+           "hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitzer": (1.2, 1.7), "aussenzapfstelle": (0.55, 0.65), "heizkoerper": (0.12, 0.72), "badheizkoerper": (0.12, 1.8),
+           "fbh_verteiler": (0.3, 0.9), "waermepumpe": (0.1, 1.2), "waermeerzeuger": (0.5, 1.7)}
 
 
 def stand(e, g, teile, oeffnungen, wand, senkrecht=()):

@@ -40,7 +40,7 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
     ${absturz()}<div aria-live="polite">${D.erg ? ergebnis(D.erg) : ""}</div>
     <h3>Prüfung</h3>${D.pruef ? pruefung() : `<p class="leise">Sucht Zusammenstöße, fehlendes Gefälle und Durchbrüche an falscher Stelle, auch bei selbst gezeichneten Leitungen.</p>`}
     <div class="reihe"><button data-d3-pruefen ${sperre()}>${D.pruef ? "Noch einmal prüfen" : "Jetzt prüfen"}</button>${auto ? `<button data-d3-hoehen ${sperre()} title="Die Wege im Grundriss bleiben, nur die Höhen werden neu abgestimmt. Sinnvoll nach dem Berechnen.">Höhen neu ordnen</button>` : ""}</div>
-    <p class="leise">Höhen, Platzbedarf und Abstände sind Erfahrungswerte und nicht mit der Norm geprüft. Möbel, Heizkörper und Formstücke zählen nicht als Hindernis. Ändern unter <button class="link" data-tab="regeln">Einstellungen</button>.</p>`;
+    <p class="leise">Höhen, Platzbedarf und Abstände sind Erfahrungswerte und nicht mit der Norm geprüft. Um Heizkörper und Heizgeräte laufen die Leitungen herum, andere Möbel und Formstücke zählen nicht als Hindernis. Ändern unter <button class="link" data-tab="regeln">Einstellungen</button>.</p>`;
   }
   function ergebnis(e) {
     const m = Object.keys(e.bilanz), farbe = (x) => (P().layer.find((l) => l.id === x) || {}).farbe || "#888", lagen = (x) => [...new Set(Object.values(e.lagen).map((g) => g[x]).filter(Boolean))].map((l) => ({ auto: "Fußboden, Vorwand", boden: "Fußboden", vorwand: "Vorwand", decke: "unter der Decke", darunter: "unter dem Geschoss" }[l])).join("; ");
