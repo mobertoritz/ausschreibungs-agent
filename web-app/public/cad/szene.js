@@ -177,6 +177,9 @@ function teile(p, e, x) {
       const c = x.farbe[a.medium] || "#888";
       T({ p: [...a.stutzen, [a.p[0], a.p[1]]], linie: "voll", farbe: c, anschluss: true });
       T({ p: bogen(a.p[0], a.p[1], Math.min(punkt, 0.028), 0, 360).slice(0, -1), zu: true, linie: "voll", farbe: c, fuell: c, anschluss: true });
+    } else if (a.scheibe) { // Wandscheibe: Platte an der Wand, davor der Anschluss. Auf dem Plan mindestens 1,6 mm breit, nie breiter als der Platz bis zum Nachbarn
+      const c = x.farbe[a.medium] || "#888", b = Math.min(Math.max(0.05, 1.6 * mm), ...an.filter((y) => y !== a && y.scheibe).map((y) => abstand(y.p, a.p) * 0.75)) / 2, w = (e.drehung || 0) * RAD, q = ([u, v]) => [a.p[0] + u * b * Math.cos(w) - v * b * Math.sin(w), a.p[1] + u * b * Math.sin(w) + v * b * Math.cos(w)];
+      T({ p: [[-1, 0], [1, 0], [1, 0.45], [0.42, 0.45], [0.42, 1.3], [-0.42, 1.3], [-0.42, 0.45], [-1, 0.45]].map(q), zu: true, linie: "voll", farbe: c, fuell: c, staerke: 0.13, anschluss: true, scheibe: true });
     } else T({ p: bogen(a.p[0], a.p[1], punkt, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true });
   } else if (e.typ === "leitung") rohrTeile(p, e, x, T);
   else if (e.typ === "strang") {
@@ -232,8 +235,12 @@ export function szene(p, gid, opt = {}) {
   // Rohre mit Breite verdecken sich: höhere liegen oben, Abzweige unter ihrer Hauptleitung
   x.zweig = abzweige(p, gid); const reihe = rohrReihe(p, gid, x.zweig), stelle = (e, i) => (e.typ === "leitung" ? reihe.get(e.id) : i);
   const an = new Set(p.layer.filter((l) => opt.alleLayer || (l.sichtbar && (!opt.druck || l.drucken))).map((l) => l.id));
-  return p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), stelle(e, i), e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const alle = p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), stelle(e, i), e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
     .flatMap(([, i, e]) => { const t = teile(p, e, x); if (e.typ === "leitung") for (const y of t) y.o = i; return t; }).filter((t) => an.has(t.l) && !(opt.druck && t.nurSchirm));
+  // Wandscheiben und runde Anschlüsse liegen auf den Leitungen, sonst verdeckt sie das Rohr, das dort endet
+  const obenauf = (t) => t.anschluss && !t.nurSchirm; if (!alle.some(obenauf)) return alle;
+  const i = alle.findIndex((t) => { const e = x.nachId.get(t.e); return e && REIHE[e.typ] >= REIHE.strang; }), rest = (l) => l.filter((t) => !obenauf(t)), cut = i < 0 ? alle.length : i;
+  return [...rest(alle.slice(0, cut)), ...alle.filter(obenauf), ...rest(alle.slice(cut))];
 }
 export const einzelTeile = (p, e) => { const q = { ...p, elemente: p.elemente.some((y) => y.id === e.id) ? p.elemente : [...p.elemente, e] };
   return teile(q, e, { stil: stilVon(p), waende: q.elemente.filter((w) => w.typ === "wand"), nachId: new Map(q.elemente.map((y) => [y.id, y])), texteZu: new Set(), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) }); };

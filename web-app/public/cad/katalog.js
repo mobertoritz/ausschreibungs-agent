@@ -8,6 +8,7 @@
 //    ["b",x,y,r,von°,bis°] Bogen · ["p",[x,y,…],zu?] Linienzug · ["t",x,y,Text,Höhe] Text. Großer Buchstabe = gefüllt.
 //  anschluesse: p = [x,y,z] (z ab Fußboden), richtung = Grad, in die die Leitung weggeht (90 = in den Raum, 270 = zur Wand)
 //    stutzen = [[x,y]…]: Der Anschluss sitzt mit Abstand neben dem Gerät. Über diese Punkte führt ein kurzes Stück vom Gerät zum runden Anschluss, beides wird mitgezeichnet.
+//    scheibe = true: Trinkwasseranschluss mit Wandscheibe (Liste MIT_SCHEIBE ganz unten). Am Gegenstand mit ohneScheiben abschaltbar.
 //  hindernis: true → Leitungen laufen beim Verlegen nicht durch den Gegenstand; "rund" → runder Grundriss; [x,y,b,h] → abweichendes Rechteck
 //  werte: Vorgaben, je Gegenstand im Programm änderbar:
 //    du = Anschlusswert l/s (DIN EN 12056-2, System I) · vr_k / vr_w = Berechnungsdurchfluss kalt/warm l/s (DIN 1988-300) · leistung = W
@@ -78,3 +79,6 @@ const NACH_GRUPPE = Object.keys(KATALOG_GRUPPEN);
 for (const [art, x] of Object.entries(DAZU)) Object.assign(EINTRAEGE[art], x);
 export const KATALOG = Object.fromEntries(Object.entries({ ...EINTRAEGE, ...NEU }).sort((a, b) => NACH_GRUPPE.indexOf(a[1].gruppe) - NACH_GRUPPE.indexOf(b[1].gruppe) || a[1].name.localeCompare(b[1].name, "de")));
 for (const [art, x] of Object.entries(KATALOG)) { x.art = art; x.werte = x.werte || {}; }
+// Hier endet die Trinkwasserleitung an einer Wandscheibe. WC und Urinal haben ihren Anschluss am Spülkasten oder Montageelement.
+export const MIT_SCHEIBE = ["dusche", "wanne", "waschtisch", "doppelwaschtisch", "handwaschbecken", "bidet", "spuele", "geschirrspueler", "waschmaschine", "ausguss", "aussenzapfstelle"];
+for (const art of MIT_SCHEIBE) for (const a of KATALOG[art].anschluesse) if (a.medium === "twk" || a.medium === "tww") a.scheibe = true;
