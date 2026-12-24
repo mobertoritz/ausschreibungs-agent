@@ -147,6 +147,11 @@ export function stilLoeschen(p, id) {
   schreibe(p, { stile: stileNeu, zuordnung: id.startsWith("rohr:") ? d.zuordnung : Object.fromEntries(Object.entries(d.zuordnung).filter(([, s]) => s !== id)) });
   if (!id.startsWith("rohr:")) for (const e of p.elemente) if (e.stil === id) delete e.stil;
 }
+/** Eigene Strichstärken der Stile umrechnen (Plan in anderem Maßstab, siehe layout.js) */
+export function rohrLinien(p, dick) {
+  const s = darstellung(p).stile;
+  if (Object.keys(s).length) schreibe(p, { stile: Object.fromEntries(Object.entries(s).map(([id, x]) => [id, x && Number(x.staerke) > 0 ? { ...x, staerke: dick(Number(x.staerke)) } : x])) });
+}
 /** Diese Rohrarten bekommen den Stil, andere geben ihn ab */
 export function stilZuordnen(p, id, rohrartenNeu) {
   const z = Object.fromEntries(Object.entries(darstellung(p).zuordnung).filter(([, s]) => s !== id));

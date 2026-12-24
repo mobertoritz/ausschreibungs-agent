@@ -4,7 +4,7 @@ import json
 import FreeCADGui as Gui
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF, QRegion
-from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QDoubleSpinBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QDoubleSpinBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                QLineEdit, QListView, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
 from . import ansicht, kern, rohrtafel, start, werkzeuge
@@ -54,6 +54,10 @@ class Tafel(QDockWidget):
         self.hinweis = QLabel(); self.hinweis.setWordWrap(True); self.hinweis.setMinimumHeight(52); self.hinweis.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.hinweis.setStyleSheet("QLabel{background:#e8f0fe;color:#1e3a5f;border-radius:6px;padding:7px}")
         l.addWidget(self.hinweis)
+        self.mzeile = QWidget(); r = QHBoxLayout(self.mzeile); r.setContentsMargins(0, 0, 0, 0)
+        self.massstab = QComboBox(); self.massstab.setObjectName("massstab"); self.massstab.setToolTip("Beschriftung und Maßketten passen sich an. Welcher Stil für welchen Maßstab gilt, steht unter „Pläne“ → „Beschriftungsstile“.")
+        self.massstab.activated.connect(self._massstab_gewaehlt)
+        r.addWidget(QLabel("Zeichnung im Maßstab")); r.addWidget(self.massstab, 1); l.addWidget(self.mzeile)
         self.reiter = QTabWidget(); l.addWidget(self.reiter)
         self.reiter.addTab(self._zeichnen(), "Zeichnen")
         self.reiter.addTab(self._katalog(), "Gegenstände")
@@ -71,7 +75,7 @@ class Tafel(QDockWidget):
 
     def _vom_werkzeug(self, werkzeug, text):
         s = Sitzung.von()
-        self.reiter.setVisible(bool(s)); self.start.setVisible(not s)
+        self.reiter.setVisible(bool(s)); self.mzeile.setVisible(bool(s)); self.start.setVisible(not s)
         self.hinweis.setText(text or not s and "Noch kein TGA-Projekt offen. Neu anfangen, das Beispielhaus ausprobieren oder oben über „Öffnen“ eine Datei laden." or "Medium wählen und losklicken, oder unter „Gegenstände“ etwas in den Plan setzen.")
         an = werkzeug.name if werkzeug and text else ""
         for (n, m), b in self.knoepfe.items():
@@ -80,6 +84,15 @@ class Tafel(QDockWidget):
             self._medium(werkzeuge.optionen["medium"])
         if an != "gegenstand":
             self.liste.clearSelection()
+
+    def _massstab_gewaehlt(self, i):
+        s, m = Sitzung.von(), self.massstab.itemData(i)
+        if s and m != s.projekt["massstab"]:
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)  # große Häuser brauchen ein paar Sekunden
+            try:
+                s.kern_aendern(f"Maßstab 1:{m:g}", "massstab", "massstabWechseln", m)
+            finally:
+                QApplication.restoreOverrideCursor()
 
     # --- Zeichnen
     def _zeichnen(self):
@@ -327,6 +340,11 @@ class Tafel(QDockWidget):
         s = Sitzung.von()
         self._fuellt = True
         try:
+            if s:
+                self.massstab.clear()
+                for m in sorted({*kern.ruf("stile", "MASSSTAEBE"), s.projekt["massstab"]}):
+                    self.massstab.addItem(f"1:{m:g}", m)
+                self.massstab.setCurrentIndex(self.massstab.findData(s.projekt["massstab"]))
             layer = s.projekt["layer"] if s else []
             self.t_layer.setRowCount(len(layer))
             for i, l in enumerate(layer):

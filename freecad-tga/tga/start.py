@@ -3,7 +3,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6.QtCore import QTimer
 
-from . import ansicht, bruecke
+from . import ansicht, bruecke, kern
 from .dokument import Sitzung
 
 _faellig = set()
@@ -125,6 +125,8 @@ def anmelden():
 
 def neues_projekt(projekt=None, name="TGA-Projekt"):
     anmelden()
+    if projekt is None:
+        projekt = {**kern.ruf("modell", "neuesProjekt", name), **bruecke.vorgaben()}
     s = bereit(Sitzung.neu(projekt, name))
     from . import rohrtafel, tafel
     rohrtafel.gemerkte_stile(s)

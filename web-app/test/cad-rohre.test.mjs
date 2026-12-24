@@ -150,3 +150,16 @@ test("Körper für 3D: gerade Stücke und Bögen schließen aneinander an", () =
 test("Festgelegte Nennweite, die es nicht gibt, wird gemeldet", () => {
   const p = mit(L("sw", [[0, 0], [3, 0]], { dn: 70, dnFest: true, rohrart: "kg" })); assert.match(berechne(p).abwasser.meldungen.map((m) => m.text).join(), /DN 70 ist festgelegt, das gibt es als KG-Rohr nicht/);
 });
+
+test("Plan in 1:100: Rohrstil, Legende und Vorschau passen, die Zeichnung bleibt gleich", async () => {
+  const { layoutSeite, neuesLayout, seiteSvg } = await import("../public/cad/layout.js"), { beispielProjekt } = await import("../public/cad/beispiel.js"), R = await import("../public/cad/rohre.js");
+  const p = beispielProjekt(), id = R.stilSpeichern(p, { name: "Dick", farbe: "#dc2626", staerke: 1, art: "einstrich" }), gid = p.geschosse[0].id;
+  R.stilZuordnen(p, id, [R.rohrVorgabe(p, "trinkwasser")]); R.darstellungSetzen(p, { modus: "dreid" });
+  const vorher = JSON.stringify(p), rot = (M) => layoutSeite(p, neuesLayout(p, { geschoss: gid, massstab: M }), { trotzdem: true });
+  const [a, b] = [rot(50), rot(100)], dick = (s) => Math.max(...s.teile.filter((t) => t.farbe === "#dc2626" && t.staerke).map((t) => t.staerke));
+  assert.equal(dick(a), 1); assert.equal(dick(b), 0.7);
+  assert.ok(b.papier.some((t) => /HT$/.test(t.t || "")), "Legende nennt die Rohrart");
+  assert.ok(b.papier.some((t) => t.ohneRand), "Legende zeigt das 3D-Rohr");
+  assert.ok(!/undefined|NaN|layer"/.test(seiteSvg(b)));
+  assert.equal(JSON.stringify(p), vorher);
+});

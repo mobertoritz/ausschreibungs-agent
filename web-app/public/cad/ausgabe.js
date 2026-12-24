@@ -11,6 +11,7 @@ import { KATALOG } from "./katalog.js";
 import { MEDIEN, geschoss, geschosseSortiert } from "./modell.js";
 import { ROHRARTEN, darstellung, rohrProbe, rohrartVon, stilVon } from "./rohre.js";
 import { gegenstandFormen, grenzen, hintergrundEcken, szene } from "./szene.js";
+import { massstabWechseln } from "./massstab.js";
 import { breite as textBreite, codes } from "./schrift.js";
 
 export const LINIEN = { voll: [], strich: [4, 2], strichpunkt: [8, 1.5, 0.8, 1.5], punkt: [0.6, 1.4] }; // mm auf dem Papier
@@ -100,7 +101,8 @@ export function dxfProjekt(p, { geschosse, einheit = "m", plaene = {} } = {}) {
     const g = geschoss(p, gid), vor = viele ? g.id + "|" : "", z = viele ? g.z : 0;
     for (const l of p.layer) layer.push({ ...l, id: vor + l.id, name: (viele ? g.kurz + "_" : "") + l.name });
     for (const h of p.hintergrund) {
-      const v = plaene[h.id]; if (h.geschoss !== gid || !v || !v.linien) continue;
+      if (h.geschoss !== gid || !plaene[h.id] || !plaene[h.id].linien) continue;
+      const v = h.ohneMasse ? planOhneMasse(p, h, plaene[h.id]) : plaene[h.id];
       const farb = new Map(); (v.layer || ["Plan"]).forEach((nm, i) => { const id = vor + h.id + i; farb.set(i, id); layer.push({ id, name: (viele ? g.kurz + "_" : "") + "PLAN_" + nm, aci: 8, farbe: "#8a94a3", staerke: 0.13, linie: "voll" }); });
       const abb = planPunkt(h);
       for (const s of v.linien) teile.push({ l: farb.get(s[4]) || farb.get(0) || vor + "plan", p: [abb(s[0], s[1]), abb(s[2], s[3])], z });
@@ -149,6 +151,8 @@ export function pdfDatei({ titel = "Plan", autor = "", seiten }) {
     for (const b of s.bilder || []) { const id = add(`<< /Type /XObject /Subtype /Image /Width ${b.pxB} /Height ${b.pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.jpeg.length} >>`, b.jpeg), h = b.h, e = hintergrundEcken(h); bild.push(id);
       const v = (q, r) => [num((q[0] - r[0]) * mm * PT), num((q[1] - r[1]) * mm * PT)]; aus.push(`q ${v(e[1], e[0]).join(" ")} ${v(e[3], e[0]).join(" ")} ${X(e[0][0])} ${Y(e[0][1])} cm /Im${id} Do Q`); }
     const zeichne = (t, l, art) => {
+      if (t.t && t.maske) { const w = ((t.w || 0) * Math.PI) / 180, c = Math.cos(w), si = Math.sin(w), b = textBreite(t.t, t.h / 0.72) / 2 + t.h * 0.15, h = t.h * 0.62; // weiß hinterlegt, damit Linien nicht durch den Text laufen
+        aus.push(`1 1 1 rg ${P([[-b, -h], [b, -h], [b, h], [-b, h]].map(([x, y]) => [t.x + x * c - y * si, t.y + x * si + y * c]))} h f`); }
       if (t.t != null) { if (t.t) aus.push(text(t.t, +X(t.x), +Y(t.y), t.h * mm, t.w || 0, t.anker, t.farbe || l.farbe, t.fett)); return; }
       const li = LINIEN[t.linie || l.linie] || [], fuell = t.fuell && art !== "rand" ? (t.fuell === "layer" ? t.farbe || l.farbe : t.fuell === "papier" ? "#ffffff" : t.fuell) : null, rand = !t.ohneRand && art !== "fuell";
       aus.push(`${rand ? `${num((t.staerke || l.staerke) * PT)} w [${li.map((x) => num(x * PT)).join(" ")}] 0 d ${rgb(t.farbe || l.farbe)} RG ` : ""}${fuell ? rgb(fuell) + " rg " : ""}${P(t.p)}${t.zu ? " h" : ""} ${fuell ? (rand ? "B" : "f") : rand ? "S" : "n"}`);
@@ -168,7 +172,8 @@ export function pdfDatei({ titel = "Plan", autor = "", seiten }) {
     kinder.push(add(`<< /Type /Page /Parent ${baum} 0 R /MediaBox [0 0 ${num(s.breite * PT)} ${num(s.hoehe * PT)}] /Contents ${c} 0 R /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> /XObject << ${bild.map((b) => `/Im${b} ${b} 0 R`).join(" ")} >> /Properties << ${[...ocg.values()].map((o) => `/L${o.nr} ${o.id} 0 R`).join(" ")} >> >> >>`));
   }
   const alle = [...ocg.values()], ref = (l) => l.map((o) => o.id + " 0 R").join(" ");
-  obj[kat - 1][0] = `<< /Type /Catalog /Pages ${baum} 0 R /OCProperties << /OCGs [${ref(alle)}] /D << /Order [${ref(alle)}] /OFF [${ref(alle.filter((o) => !o.an))}] >> >> >>`;
+  // PrintScaling None: Druckprogramme sollen den Plan nicht auf die Seite schrumpfen, sonst stimmt der Maßstab nicht
+  obj[kat - 1][0] = `<< /Type /Catalog /Pages ${baum} 0 R /ViewerPreferences << /PrintScaling /None >> /OCProperties << /OCGs [${ref(alle)}] /D << /Order [${ref(alle)}] /OFF [${ref(alle.filter((o) => !o.an))}] >> >> >>`;
   obj[baum - 1][0] = `<< /Type /Pages /Kids [${kinder.map((x) => x + " 0 R").join(" ")}] /Count ${kinder.length} >>`;
   const info = add(`<< /Title (${pt(titel)}) /Author (${pt(autor)}) /Producer (Auftragsmanager TGA-CAD) >>`);
   const st = []; let len = 0; const rein = (t) => { const u = typeof t === "string" ? Uint8Array.from(t, (c) => c.charCodeAt(0) & 255) : t; st.push(u); len += u.length; };
@@ -179,29 +184,43 @@ export function pdfDatei({ titel = "Plan", autor = "", seiten }) {
 }
 
 // Seite mit Rahmen, Plankopf und Legende. plankopf = { bauvorhaben, bauherr, plan, nummer, datum, geschoss, firma, masstabText? }
-// Wirft einen Fehler mit verständlichem Text, wenn die Zeichnung auf das gewählte Blatt nicht passt.
+// ausrichtung: "" (automatisch) | "quer" | "hoch". ausschnitt: [x0, y0, x1, y1] in m, nur dieser Teil kommt aufs Blatt.
+// Wirft einen Fehler mit verständlichem Text, wenn die Zeichnung auf das gewählte Blatt nicht passt. trotzdem: Seite trotzdem liefern, mit passt: false (Vorschau).
 const KOPF_B = 180, KOPF_H = 50;
-export function planSeite({ layer, teile, massstab, format = "auto", plankopf = {}, legende = [], bilder = [] }) {
-  const b = grenzen(teile, bilder.map((x) => x.h)) || [0, 0, 1, 1], w = ((b[2] - b[0]) * 1000) / massstab, h = ((b[3] - b[1]) * 1000) / massstab;
-  const passtAuf = (f) => { const [B, HH] = FORMATE[f], ib = B - 30, ih = HH - 20; return w <= ib - 8 && h <= ih - KOPF_H - 8 ? "oben" : w <= ib - KOPF_B - 8 && h <= ih - 8 ? "links" : null; };
-  let fo = format, lage = null;
-  if (format === "auto") { fo = Object.keys(FORMATE).find(passtAuf); if (!fo) throw new Error(`Die Zeichnung ist im Maßstab 1:${massstab} größer als A0. Bitte einen kleineren Maßstab wählen, z. B. 1:${massstab * 2}.`); }
-  lage = passtAuf(fo);
-  if (!lage) { const besser = Object.keys(FORMATE).find(passtAuf); throw new Error(`Die Zeichnung passt im Maßstab 1:${massstab} nicht auf ${fo}.` + (besser ? ` Bitte ${besser} wählen.` : " Bitte einen kleineren Maßstab wählen.")); }
-  const [B, HH] = FORMATE[fo], x1 = B - 10, y1 = HH - 10, frei = lage === "oben" ? [20, 10 + KOPF_H, x1, y1] : [20, 10, x1 - KOPF_B, y1];
+const BLAETTER = Object.keys(FORMATE).flatMap((f) => [[f, "quer"], [f, "hoch"]]), blattMasse = ([f, a]) => (a === "hoch" ? [...FORMATE[f]].reverse() : FORMATE[f]);
+// Nutzbare Fläche in mm: Zeichnung über dem Plankopf oder links daneben
+export function blattFlaechen(blatt) { const [B, H] = blattMasse(blatt); return { oben: [B - 38, H - 28 - KOPF_H], links: [B - 38 - KOPF_B, H - 28] }; }
+export function blattFuer(w, h, { format = "auto", ausrichtung = "" } = {}) {
+  for (const b of BLAETTER) if ((format === "auto" || b[0] === format) && (!ausrichtung || b[1] === ausrichtung)) { const f = blattFlaechen(b), lage = ["oben", "links"].find((k) => w <= f[k][0] + 1e-6 && h <= f[k][1] + 1e-6); if (lage) return { blatt: b, lage }; }
+  return null;
+}
+export function planSeite({ layer, teile, massstab, format = "auto", ausrichtung = "", ausschnitt = null, trotzdem = false, plankopf = {}, legende = [], bilder = [] }) {
+  const b = ausschnitt || grenzen(teile, bilder.map((x) => x.h)) || [0, 0, 1, 1], w = ((b[2] - b[0]) * 1000) / massstab, h = ((b[3] - b[1]) * 1000) / massstab;
+  const gewaehlt = blattFuer(w, h, { format, ausrichtung }), passt = !!gewaehlt, [blatt, lage] = gewaehlt ? [gewaehlt.blatt, gewaehlt.lage] : [[format === "auto" ? "A0" : format, ausrichtung || "quer"], "oben"], fo = blatt[0];
+  if (!passt && !trotzdem) {
+    if (format === "auto") throw new Error(`Die Zeichnung ist im Maßstab 1:${massstab} größer als A0. Bitte einen kleineren Maßstab wählen, z. B. 1:${massstab * 2}.`);
+    const besser = (blattFuer(w, h) || { blatt: [] }).blatt[0]; throw new Error(`Die Zeichnung passt im Maßstab 1:${massstab} nicht auf ${fo}.` + (besser ? ` Bitte ${besser} wählen.` : " Bitte einen kleineren Maßstab wählen.")); }
+  const [B, HH] = blattMasse(blatt), x1 = B - 10, y1 = HH - 10, frei = lage === "oben" ? [20, 10 + KOPF_H, x1, y1] : [20, 10, x1 - KOPF_B, y1];
   const mx = (frei[0] + frei[2]) / 2, my = (frei[1] + frei[3]) / 2, x0 = (b[0] + b[2]) / 2 - (mx * massstab) / 1000, y0 = (b[1] + b[3]) / 2 - (my * massstab) / 1000;
   const pap = [{ p: [[20, 10], [x1, 10], [x1, y1], [20, y1]], zu: true, staerke: 0.5 }], kx = x1 - KOPF_B, r = (x, y, bb, hh) => pap.push({ p: [[x, y], [x + bb, y], [x + bb, y + hh], [x, y + hh]], zu: true, staerke: 0.25, fuell: "#ffffff" });
   const feld = (x, y, bb, hh, titel, wert, gross) => { r(x, y, bb, hh); pap.push({ t: titel, x: x + 2, y: y + hh - 3.6, h: 1.6, farbe: "#6b7280" }); const s = kuerzen(wert, bb - 4, gross || 2.6); pap.push({ t: s, x: x + 2, y: y + 2.6, h: gross || 2.6, fett: !!gross }); };
   feld(kx, 48, 130, 12, "Bauvorhaben", plankopf.bauvorhaben, 3.2); feld(kx + 130, 48, 50, 12, "Bauherr", plankopf.bauherr);
   feld(kx, 34, 130, 14, "Planinhalt", [plankopf.plan, plankopf.geschoss].filter(Boolean).join(" · "), 3.8); feld(kx + 130, 34, 50, 14, "Plan-Nr.", plankopf.nummer, 3.2);
   feld(kx, 22, 60, 12, "Datum", plankopf.datum); feld(kx + 60, 22, 70, 12, "Blattgröße", fo + " (" + B + " × " + HH + " mm)"); feld(kx + 130, 22, 50, 12, "Maßstab", plankopf.masstabText || "1:" + massstab, 3.2);
-  feld(kx, 10, 180, 12, "Planverfasser", plankopf.firma);
+  feld(kx, 10, plankopf.masstabText ? 180 : 130, 12, "Planverfasser", plankopf.firma);
+  if (!plankopf.masstabText) { // Maßstabsleiste: zeigt auch nach einem verkleinerten Ausdruck oder einer Kopie die richtige Länge
+    const m = [20, 15, 10, 8, 5, 4, 3, 2, 1, 0.5, 0.2].find((x) => (x * 1000) / massstab <= 40) || 0.1, l = (m * 1000) / massstab, x = kx + 134, y = 12.5; r(kx + 130, 10, 50, 12);
+    for (let i = 0; i < 4; i++) pap.push({ p: [[x + (l * i) / 4, y], [x + (l * (i + 1)) / 4, y], [x + (l * (i + 1)) / 4, y + 1.6], [x + (l * i) / 4, y + 1.6]], zu: true, staerke: 0.18, fuell: i % 2 ? "#ffffff" : "#111827" });
+    pap.push({ t: "0", x, y: y + 3, h: 1.8 }, { t: String(m).replace(".", ",") + " m", x: x + l, y: y + 3, h: 1.8, anker: "r" });
+  }
   if (legende.length) {
     const spalten = lage === "oben" ? Math.max(1, Math.floor((kx - 24) / 62)) : 3, je = Math.max(1, Math.ceil(legende.length / spalten)), lx = lage === "oben" ? 24 : kx + 3, oben = lage === "oben" ? 10 + KOPF_H - 4 : 10 + KOPF_H + je * 5.4 + 6;
     pap.push({ t: "Legende", x: lx, y: oben - 2.5, h: 2.2, fett: true });
     legende.forEach((l, i) => { const x = lx + Math.floor(i / je) * (lage === "oben" ? 62 : 59), y = oben - 8 - (i % je) * 5.4; pap.push(...(l.bild ? l.bild.map((t) => ({ ...t, ...(t.p ? { p: t.p.map((q) => [x + q[0], y + 1 + q[1]]) } : { x: x + t.x, y: y + 1 + t.y - t.h / 2 }), fuell: t.fuell === "papier" ? "#ffffff" : t.fuell === "layer" ? t.farbe : t.fuell })) : [{ p: [[x, y + 1], [x + 14, y + 1]], staerke: l.staerke, farbe: l.farbe, linie: l.linie }]), { t: l.text, x: x + 17, y, h: 1.9 }); });
   }
-  return { layer, teile, massstab, breite: B, hoehe: HH, x0, y0, papier: pap, rahmen: [20, 10, B - 30, HH - 20], bilder, format: fo };
+  let rahmen = [20, 10, B - 30, HH - 20];
+  if (ausschnitt) { const mm = 1000 / massstab, a = Math.max(20, (b[0] - x0) * mm), c = Math.max(10, (b[1] - y0) * mm); rahmen = [a, c, Math.min(x1, (b[2] - x0) * mm) - a, Math.min(y1, (b[3] - y0) * mm) - c]; }
+  return { layer, teile, massstab, breite: B, hoehe: HH, x0, y0, papier: pap, rahmen, bilder, format: fo, ausrichtung: blatt[1], passt, groesse: [w, h], grenzen: b };
 }
 function kuerzen(t, b, h) { t = String(t || ""); const br = (x) => textBreite(x, h / 0.72); if (br(t) <= b) return t; while (t.length > 1 && br(t + "…") > b) t = t.slice(0, -1); return t + "…"; }
 
@@ -220,22 +239,43 @@ export const BLATTARTEN = {
   gewerk: { name: "Jedes Gewerk für sich", blaetter: [["Entwässerung", ["abwasser"], "E"], ["Trinkwasser", ["trinkwasser"], "T"], ["Heizung", ["heizung"], "H"]] },
 };
 
+// Hinterlegten Grundriss ohne dessen eigene Texte und Maße: Die Zeichnung hat eigene, die zum Maßstab passen.
+// Mit Layern zählt der Name, ohne (PDF) fällt weg, was außerhalb des erkannten Gebäudes liegt.
+export function planOhneMasse(p, h, v) {
+  const weg = (v.layer || []).map((n) => /ma(ß|ss)|bem|dim|plankopf|text|txt|beschr|schrift/i.test(n));
+  const aus = { ...v, texte: [] };
+  if (weg.some(Boolean)) { aus.linien = v.linien.filter((l) => !weg[l[4]]); return aus; }
+  const q = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === h.geschoss).flatMap((e) => [e.a, e.b]); if (!q.length) return v;
+  const R = 0.6, x0 = Math.min(...q.map((a) => a[0])) - R, x1 = Math.max(...q.map((a) => a[0])) + R, y0 = Math.min(...q.map((a) => a[1])) - R, y1 = Math.max(...q.map((a) => a[1])) + R, abb = planPunkt(h), drin = (a) => a[0] >= x0 && a[0] <= x1 && a[1] >= y0 && a[1] <= y1;
+  aus.linien = v.linien.filter((l) => drin(abb(l[0], l[1])) && drin(abb(l[2], l[3]))); return aus;
+}
+// Zeichenteile eines Geschosses samt Hinterlegung, dazu Legende und Bilder. plan: "ganz" | "ohne_masse" | "aus"
+export function blattInhalt(p, gid, { plaene = {}, bilder = {}, plan = "ganz" } = {}) {
+  const sicht = new Set(p.layer.filter((l) => l.sichtbar && l.drucken).map((l) => l.id)), teile = [], hg = sicht.has("plan") && plan !== "aus" ? p.hintergrund.filter((h) => h.geschoss === gid && h.sichtbar !== false) : [];
+  for (const h of hg) {
+    if (!plaene[h.id] || !plaene[h.id].linien) continue;
+    const v = plan === "ohne_masse" || h.ohneMasse ? planOhneMasse(p, h, plaene[h.id]) : plaene[h.id], abb = planPunkt(h);
+    for (const s of v.linien) teile.push({ l: "plan", p: [abb(s[0], s[1]), abb(s[2], s[3])] });
+    for (const t of v.texte || []) { const q = abb(t.x, t.y); teile.push({ l: "plan", t: String(t.text), x: q[0], y: q[1], h: t.h || 0.1, w: (t.winkel || 0) + (h.drehung || 0) }); }
+  }
+  teile.push(...szene(p, gid, { druck: true }));
+  const med = Object.keys(MEDIEN).filter((m) => p.elemente.some((e) => (e.typ === "leitung" || e.typ === "strang") && e.medium === m && e.geschoss === gid && sicht.has(e.layer)));
+  // Je Medium und Rohrart eine Zeile, gezeichnet wie im Plan
+  const legende = med.flatMap((m) => {
+    const l = p.layer.find((x) => x.id === m), da = new Map(); for (const e of p.elemente) if ((e.typ === "leitung" || e.typ === "strang") && e.medium === m && e.geschoss === gid && sicht.has(e.layer)) { const a = rohrartVon(p, e), st = stilVon(p, e), k = a + "|" + st.id; if (!da.has(k)) da.set(k, [a, st]); }
+    return [...da.values()].map(([a, st]) => ({ text: `${MEDIEN[m].kurz}  ${MEDIEN[m].name}, ${(ROHRARTEN[a] || { kurz: a }).kurz}`, farbe: l.farbe, linie: l.linie, staerke: l.staerke, bild: rohrProbe(st, a, { modus: darstellung(p).modus, farbe: l.farbe, linie: l.linie, staerke: l.staerke }) }));
+  });
+  return { teile, legende, bilder: hg.filter((h) => bilder[h.id]).map((h) => ({ ...bilder[h.id], h })) };
+}
+// massstab: anderer Maßstab als in der Zeichnung, die Beschriftung wird dafür passend gesetzt (die Zeichnung bleibt, wie sie ist)
 // Projekt → PDF, eine Seite je Geschoss (und je Gewerk, siehe BLATTARTEN). Blätter ohne Inhalt des Gewerks entfallen. plaene wie bei dxfProjekt, bilder = { [hintergrund.id]: { jpeg, pxB, pxH } }
-export function pdfProjekt(p, { geschosse, format = "auto", firma = "", plaene = {}, bilder = {}, blattart = "alles" } = {}) {
+export function pdfProjekt(p, { geschosse, format = "auto", firma = "", plaene = {}, bilder = {}, blattart = "alles", massstab = p.massstab } = {}) {
   const ids = geschosse || geschosseSortiert(p).map((g) => g.id), seiten = [], ganz = p, art = BLATTARTEN[blattart] || BLATTARTEN.alles, tga = (q, gid) => q.elemente.some((e) => e.geschoss === gid && ["leitung", "strang", "gegenstand"].includes(e.typ));
   const alle = ids.flatMap((gid) => art.blaetter.map(([titel, gewerke, kurz]) => ({ gid, titel, kurz, p: gewerke ? nurGewerke(ganz, gewerke) : ganz })));
   const blaetter = alle.filter((b) => !b.titel || tga(b.p, b.gid)), mehrere = blaetter.length > 1;
-  for (const { gid, titel, kurz, p } of blaetter.length ? blaetter : ids.map((gid) => ({ gid, titel: "", p: ganz }))) {
-    const g = geschoss(p, gid), sicht = new Set(p.layer.filter((l) => l.sichtbar && l.drucken).map((l) => l.id)), teile = [], hg = sicht.has("plan") ? p.hintergrund.filter((h) => h.geschoss === gid && h.sichtbar !== false) : [];
-    for (const h of hg) { const v = plaene[h.id]; if (!v || !v.linien) continue; const abb = planPunkt(h); for (const s of v.linien) teile.push({ l: "plan", p: [abb(s[0], s[1]), abb(s[2], s[3])] }); for (const t of v.texte || []) { const q = abb(t.x, t.y); teile.push({ l: "plan", t: String(t.text), x: q[0], y: q[1], h: t.h || 0.1, w: (t.winkel || 0) + (h.drehung || 0) }); } }
-    teile.push(...szene(p, gid, { druck: true }));
-    const med = Object.keys(MEDIEN).filter((m) => p.elemente.some((e) => (e.typ === "leitung" || e.typ === "strang") && e.medium === m && e.geschoss === gid && sicht.has(e.layer)) );
-    // Je Medium und Rohrart eine Zeile, gezeichnet wie im Plan
-    const legende = med.flatMap((m) => {
-      const l = p.layer.find((x) => x.id === m), da = new Map(); for (const e of p.elemente) if ((e.typ === "leitung" || e.typ === "strang") && e.medium === m && e.geschoss === gid && sicht.has(e.layer)) { const a = rohrartVon(p, e), st = stilVon(p, e), k = a + "|" + st.id; if (!da.has(k)) da.set(k, [a, st]); }
-      return [...da.values()].map(([a, st]) => ({ text: `${MEDIEN[m].kurz}  ${MEDIEN[m].name}, ${(ROHRARTEN[a] || { kurz: a }).kurz}`, farbe: l.farbe, linie: l.linie, staerke: l.staerke, bild: rohrProbe(st, a, { modus: darstellung(p).modus, farbe: l.farbe, linie: l.linie, staerke: l.staerke }) }));
-    });
-    try { seiten.push(planSeite({ layer: p.layer, teile, massstab: p.massstab, format, legende, bilder: hg.filter((h) => bilder[h.id]).map((h) => ({ ...bilder[h.id], h })), plankopf: { ...p.plankopf, bauvorhaben: (p.plankopf || {}).bauvorhaben || p.name, plan: titel || (p.plankopf || {}).plan, geschoss: g.name, firma: firma || (p.plankopf || {}).firma,
+  for (const { gid, titel, kurz, p: roh } of blaetter.length ? blaetter : ids.map((gid) => ({ gid, titel: "", p: ganz }))) {
+    const p = massstab === roh.massstab ? roh : massstabWechseln(JSON.parse(JSON.stringify(roh)), massstab, { geschosse: [gid] }), g = geschoss(p, gid);
+    try { seiten.push(planSeite({ layer: p.layer, massstab, format, ...blattInhalt(p, gid, { plaene, bilder }), plankopf: { ...p.plankopf, bauvorhaben: (p.plankopf || {}).bauvorhaben || p.name, plan: titel || (p.plankopf || {}).plan, geschoss: g.name, firma: firma || (p.plankopf || {}).firma,
       nummer: (p.plankopf || {}).nummer ? [p.plankopf.nummer, kurz, mehrere ? String(g.kurz || "").replace(/\W/g, "") : ""].filter(Boolean).join("-") : "" } })); }
     catch (e) { throw new Error(`${g.name}: ${e.message}`); }
   }
