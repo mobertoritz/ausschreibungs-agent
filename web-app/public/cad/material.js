@@ -1,5 +1,5 @@
 // Materialliste aus dem Plan: Rohrmeter je Medium und Nennweite, Formstücke, Gegenstände. Je Geschoss und als Summe.
-import { MEDIEN, netz, geschosseSortiert, rund } from "./modell.js";
+import { MEDIEN, anschluesse, netz, geschosseSortiert, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
 import { rohrMass, rohrName, rohrartVon } from "./rohre.js";
 
@@ -36,6 +36,11 @@ export function materialliste(p) {
   const kn = new Map(n.knoten.map((k) => [k.id, k])), el = new Map(p.elemente.map((e) => [e.id, e]));
   for (const k of n.kanten) if (k.strang) { const [a, b] = [kn.get(k.von), kn.get(k.nach)], u = a.p[2] < b.p[2] ? a : b, e = el.get(k.el) || {}; dazu(rohre, { medium: k.medium, dn: k.dn, rohr: mass({ ...e, medium: e.medium || k.medium }, k.dn, !e.dnFest && (e.berechnet || {}).rohr), material: stoff(e) }, u.geschoss, k.laenge); }
   for (const k of n.knoten) if (k.grad >= 3 && nr.has(k.geschoss)) { const an = kante.get(k.id).slice().sort((a, b) => b.dn - a.dn), dn = an.map((x) => x.dn), medium = kante.get(k.id)[0]?.medium || k.medium; if (dn.length) for (let i = 2; i < k.grad; i++) dazu(form, { medium, dn: dn[0], material: stoff(el.get(an[0].el)), art: MEDIEN[medium].gewerk === "abwasser" ? "Abzweig" : "T-Stück" }, k.geschoss, 1); }
+  // Wandscheiben: je Trinkwasseranschluss eine. Läuft die Leitung am Anschluss weiter, ist es eine doppelte zum Durchschleifen.
+  for (const k of n.knoten) if (nr.has(k.geschoss)) for (const y of k.an) {
+    const e = el.get(y.el), a = e.typ === "gegenstand" && anschluesse(e, p.massstab).find((x) => x.id === y.anschluss); if (!a || !a.scheibe) continue;
+    const rohr = kante.get(k.id)[0], l = rohr && el.get(rohr.el); dazu(form, { medium: a.medium, dn: rohr ? rohr.dn : a.dn, material: l ? stoff(l) : rohrName(p, { medium: a.medium }), art: k.grad > 1 ? "Doppelwandscheibe" : "Wandscheibe" }, k.geschoss, 1);
+  }
   const reihe = Object.keys(MEDIEN), nach = (a, b) => reihe.indexOf(a.medium) - reihe.indexOf(b.medium) || String(a.art || "").localeCompare(String(b.art || ""), "de", { numeric: true }) || a.dn - b.dn;
   const aus = (m) => [...m.values()].map((z) => ({ ...z, ...(z.medium ? { name: MEDIEN[z.medium].name } : {}), je: z.je.map((x) => rund(x, 2)), gesamt: rund(z.gesamt, 2) }));
   return { projekt: p.name, geschosse: gs.map((g) => g.name), rohre: aus(rohre).sort(nach), formstuecke: aus(form).sort(nach), gegenstaende: aus(gegen).sort((a, b) => a.gruppe.localeCompare(b.gruppe) || a.name.localeCompare(b.name, "de")) };

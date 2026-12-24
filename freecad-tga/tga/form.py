@@ -20,7 +20,7 @@ KOERPER = {"hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitze
 
 def stand(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
     """Kennung der Eingaben. Gleich = Form muss nicht neu gebaut werden."""
-    kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "dnBerechnet", "dnFest", "form", "tiefe", "winkel")}
+    kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "ohneScheiben", "dnBerechnet", "dnFest", "form", "tiefe", "winkel")}
     umriss = teile[0].get("p") if teile and e["typ"] in ("wand", "gegenstand", "raum") else None
     stutzen = [x["p"] for x in teile if x.get("anschluss") and not x.get("zu")] if e["typ"] == "gegenstand" else []
     return hashlib.md5(json.dumps([kern_, *([stutzen] if stutzen else []), g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht, {k: v for k, v in (rohr or {}).items() if k != "farbe"}, *([bau["aufbau"], bau["decke"]] if e["typ"] == "durchbruch" else [])], sort_keys=True).encode()).hexdigest()
@@ -72,6 +72,41 @@ def form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
         return Part.Shape()
 
 
+def _gegenstand(e, g, teile):
+    gz = g["z"]
+    k = kern.katalog().get(e["art"], {})
+    if k.get("koerper"):
+        return koerper(e, k, gz + (e.get("z") or 0))
+    if k.get("papier"):
+        return Part.makeSphere(40, V(e["p"][0] * M, e["p"][1] * M, (gz + (e.get("z") or 0)) * M))
+    z0, z1 = KOERPER.get(e["art"], (0, 0.5))
+    flaechen = [x["p"] for x in teile if x.get("p") and x.get("zu") and not x.get("anschluss") and len(x["p"]) > 2]
+    if not flaechen:
+        return Part.Shape()
+    gross = max(flaechen, key=lambda p: (max(q[0] for q in p) - min(q[0] for q in p)) * (max(q[1] for q in p) - min(q[1] for q in p)))
+    k3 = _prisma(gross, gz + z0, gz + z1)
+    # Kurzes Stück vom Gerät bis zum runden Anschluss, auf der Höhe des Anschlusses
+    an = [a for a in k.get("anschluesse", []) if a.get("stutzen")]
+    for a, x in zip(an, [x for x in teile if x.get("anschluss") and not x.get("zu")]):
+        p = [V(q[0] * M, q[1] * M, (gz + (e.get("z") or 0) + (a["p"][2] or 0)) * M) for q in x["p"]]
+        k3 = Part.makeCompound([k3, *_stutzen(p, (a.get("dn") or 15) / 2), Part.makeSphere((a.get("dn") or 15) * 0.8, p[-1])])
+    return k3
+
+
+def _scheiben(e, g):
+    """Wandscheiben an den Trinkwasseranschlüssen: Platte an der Wand, davor das Gewindestück."""
+    if e.get("ohneScheiben"):
+        return []
+    w, aus = math.radians(e.get("drehung") or 0), []
+    raus = V(-math.sin(w), math.cos(w), 0)
+    for a in kern.katalog().get(e["art"], {}).get("anschluesse") or []:
+        if a.get("scheibe"):
+            x, y = a["p"][0] * (-1 if e.get("spiegel") else 1), a["p"][1]
+            q = V((e["p"][0] + x * math.cos(w) - y * math.sin(w)) * M, (e["p"][1] + x * math.sin(w) + y * math.cos(w)) * M, (g["z"] + (e.get("z") or 0) + a["p"][2]) * M)
+            aus += [Part.makeCylinder(26, 6, q, raus), Part.makeCylinder(14, 34, q, raus).cut(Part.makeCylinder(9, 20, q + raus * 20, raus))]
+    return aus
+
+
 def _form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
     t, gz = e["typ"], g["z"]
     if t == "wand":
@@ -98,23 +133,8 @@ def _form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
         z0, z1 = (0 if f["unten"] else 0.0), g["hoehe"] if f["oben"] else 0.3
         return Part.makeCylinder(rohr["r"] * M, (z1 - z0) * M, V(e["p"][0] * M, e["p"][1] * M, (gz + z0) * M))
     if t == "gegenstand":
-        k = kern.katalog().get(e["art"], {})
-        if k.get("koerper"):
-            return koerper(e, k, gz + (e.get("z") or 0))
-        if k.get("papier"):
-            return Part.makeSphere(40, V(e["p"][0] * M, e["p"][1] * M, (gz + (e.get("z") or 0)) * M))
-        z0, z1 = KOERPER.get(e["art"], (0, 0.5))
-        flaechen = [x["p"] for x in teile if x.get("p") and x.get("zu") and not x.get("anschluss") and len(x["p"]) > 2]
-        if not flaechen:
-            return Part.Shape()
-        gross = max(flaechen, key=lambda p: (max(q[0] for q in p) - min(q[0] for q in p)) * (max(q[1] for q in p) - min(q[1] for q in p)))
-        k3 = _prisma(gross, gz + z0, gz + z1)
-        # Kurzes Stück vom Gerät bis zum runden Anschluss, auf der Höhe des Anschlusses
-        an = [a for a in k.get("anschluesse", []) if a.get("stutzen")]
-        for a, x in zip(an, [x for x in teile if x.get("anschluss") and not x.get("zu")]):
-            p = [V(q[0] * M, q[1] * M, (gz + (e.get("z") or 0) + (a["p"][2] or 0)) * M) for q in x["p"]]
-            k3 = Part.makeCompound([k3, *_stutzen(p, (a.get("dn") or 15) / 2), Part.makeSphere((a.get("dn") or 15) * 0.8, p[-1])])
-        return k3
+        k3, an = _gegenstand(e, g, teile), _scheiben(e, g)
+        return Part.makeCompound([x for x in [k3, *an] if not x.isNull()]) if an else k3
     if t == "durchbruch":
         return _durchbruch(e, g)
     if t == "linie":

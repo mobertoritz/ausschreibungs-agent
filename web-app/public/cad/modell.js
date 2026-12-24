@@ -182,6 +182,7 @@ export function anschluesse(e, massstab = 50) {
   const f = k && k.papier ? massstab / 1000 : 1;
   const x = (v) => (f === 1 ? laengs(e, k, v) : v * f);
   return ((e.anschluesse || (k && k.anschluesse)) || []).map((a) => ({ id: a.id, medium: a.medium, dn: a.dn,
+    ...(a.scheibe && !e.ohneScheiben ? { scheibe: true } : {}),
     ...(a.stutzen ? { stutzen: a.stutzen.map((q) => insWelt(e, [x(q[0]), q[1] * f])) } : {}),
     p: insWelt(e, [x(a.p[0]), a.p[1] * f, (a.p[2] || 0) + (e.z || 0)]),
     richtung: a.richtung == null ? null : ((((e.spiegel ? 180 - a.richtung : a.richtung) + (e.drehung || 0)) % 360) + 360) % 360 }));
