@@ -1,5 +1,5 @@
 """Läuft in freecadcmd: Projekt → FreeCAD-Dokument → Projekt, Rückgängig, Speichern und Laden."""
-import os, sys, tempfile, time, traceback
+import json, os, sys, tempfile, time, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import FreeCAD as App
 from tga import kern
@@ -40,6 +40,12 @@ try:
     o.Placement = App.Placement(App.Vector(500, 0, 0), App.Rotation()); s.nachziehen()
     e = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])
     pruefe("Verschieben in FreeCAD landet in den Daten", abs(e["punkte"][0][0] - x - 0.5) < 1e-6 and o.Placement.isIdentity())
+    # Leitung mit echten Höhen (in 3D verlegt): Hoehe hebt sie, das senkrechte Stück behält seinen Anschluss
+    neu3 = json.loads(json.dumps(s.projekt)); e3 = next(e for e in neu3["elemente"] if e["id"] == l["id"])
+    e3.update({"punkte": [[1, 1, 0.5], [1, 1, -0.08], [3, 1, -0.08]], "z": -0.08}); e3.pop("abschnitte", None); s.aendern("3D", neu3)
+    o = s.nachId[l["id"]]; b = o.Shape.BoundBox; pruefe("senkrechtes Stück ist als Körper da", b.ZLength > 550)
+    o.Hoehe = -0.03; s.nachziehen(); e = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])
+    pruefe("Hoehe hebt eine Leitung mit echten Höhen", [q[2] for q in e["punkte"]] == [0.5, -0.03, -0.03] and e["z"] == -0.03)
     w = next(e for e in s.projekt["elemente"] if e["typ"] == "oeffnung")["wand"]
     s.doc.removeObject(s.nachId[w].Name); s.lesen()
     pruefe("mit der Wand verschwinden ihre Fenster und Türen", not any(e.get("wand") == w for e in s.projekt["elemente"]))

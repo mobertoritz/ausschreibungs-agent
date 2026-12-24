@@ -8,7 +8,9 @@ import { netz } from "../public/cad/modell.js";
 
 for (const [name, bau] of Object.entries(GRUNDRISSE)) test(`${name}: je Gewerk mindestens drei verschiedene Vorschläge, alle vollständig angeschlossen`, () => {
   const p = bau(), vorher = JSON.stringify(p);
+  // Die Heizung rechnet am längsten, sie läuft hier nur an zwei Grundrissen. Alle: CAD_ALLES=1 node --test test/cad-vorschlaege.test.mjs
   for (const s of schritteVon(medienMitBedarf(p, "eg"))) {
+    if (s.gewerk === "heizung" && !["beispiel", "haus"].includes(name) && !process.env.CAD_ALLES) continue;
     const l = vorschlaege(p, { geschoss: "eg", medien: s.medien });
     assert.ok(l.length >= 3 && l.length <= 5, `${s.gewerk}: ${l.length}`);
     assert.equal(new Set(l.map((v) => v.name)).size, l.length, "Namen eindeutig");

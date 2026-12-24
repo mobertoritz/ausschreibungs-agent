@@ -8,6 +8,7 @@ import { MEDIEN, GEWERKE, geschoss as geschossVon } from "./modell.js";
 import { REGELN, REIHENFOLGE, regelnAus, standardRegeln, verlegen, anwenden, anschlussListe, istAuto, vonHandGeaendert } from "./routing.js";
 import { verlegenMitKi } from "./routing-ki.js";
 import { vorschlaegeLangsam, schritteVon } from "./vorschlaege.js";
+import { reiter3d } from "./verlegen-3d.js";
 import { platzieren, straengeSetzen, straengeAnwenden, ausstattungFuer } from "./platzieren.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -34,8 +35,9 @@ const CSS = `.cv{font-size:14px;line-height:1.45;color:var(--text,#0f172a);paddi
 .cv .einheit{display:flex;gap:6px;align-items:center}.cv .einheit span{white-space:nowrap;color:var(--text2,#56657c)}.cv .geaendert label{font-weight:650}
 @media(max-width:430px){.cv .regel>div{grid-template-columns:1fr;gap:4px}}`;
 
+let D3 = null; // Reiter „In 3D“ (verlegen-3d.js)
 export async function oeffnen(cad) {
-  Z.cad = cad; Z.erg = Z.ergPlatz = null; Z.raeume = null; Z.laeuft = ""; Z.wahl = null;
+  Z.cad = cad; D3 = reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfText, absturz, kiText, frage }); Z.erg = Z.ergPlatz = null; Z.raeume = null; Z.laeuft = ""; Z.wahl = null;
   try { Z.ki = localStorage.getItem("cad-verlegen-ki") !== "aus"; Z.mehrere = localStorage.getItem("cad-verlegen-mehrere") !== "aus"; } catch { /* Speicher gesperrt */ }
   await cad.seite(`<style>${CSS}</style><div class="cv"></div>`, (el) => {
     Z.el = (el && el.querySelector ? el : document).querySelector(".cv");
@@ -44,9 +46,10 @@ export async function oeffnen(cad) {
   tasten();
   // In FreeCAD gezeichnet, gewählt oder Geschoss gewechselt: neu anzeigen, aber nicht mitten in einer Eingabe
   for (const was of ["projekt", "auswahl", "geschoss"]) cad.bei(was, () => {
-    if (was === "geschoss") { Z.erg = Z.ergPlatz = Z.raeume = null; Z.stand = ""; } // immer neu zeichnen: „auswahl“ kam schon mit dem neuen Geschoss
+    if (was === "geschoss") { Z.erg = Z.ergPlatz = Z.raeume = null; Z.stand = ""; D3.geschossNeu(); } // immer neu zeichnen: „auswahl“ kam schon mit dem neuen Geschoss
     // Wurde das Verlegen in FreeCAD rückgängig gemacht, passt das alte Ergebnis nicht mehr
     if (was === "projekt" && !Z.laeuft && Z.erg && Z.erg.neu.length && !Z.cad.projekt.elemente.some((e) => e.id === Z.erg.neu[0].id)) { Z.erg = null; Z.stand = ""; }
+    if (was === "projekt" && !Z.laeuft) { D3.projektNeu(); if (Z.tab === "dreid" && !["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) Z.stand = ""; }
     if (!Z.laeuft && stand() !== Z.stand) zeichnen();
   });
 }
@@ -65,11 +68,12 @@ function zeichnen() {
   const g = geschossVon(Z.cad.projekt, Z.cad.geschoss) || {};
   if (Z.wahl) { const f = document.activeElement && Z.el.contains(document.activeElement) ? document.activeElement.dataset.f : "nehmen"; Z.el.innerHTML = seiteWahl(g); bindeWahl(); const n = Z.el.querySelector(`[data-f="${f || "nehmen"}"]`); if (n) n.focus(); return; }
   Z.el.innerHTML = `<h2>Leitungen verlegen</h2><p class="leise">${esc(g.name || "Kein Geschoss gewählt")}</p>
-    <div class="tabs" role="tablist">${[["verlegen", "Verlegen"], ["platzieren", "Gegenstände setzen"], ["regeln", "Einstellungen"]].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${Z.tab === k}">${t}</button>`).join("")}</div>
-    ${Z.tab === "verlegen" ? seiteVerlegen() : Z.tab === "platzieren" ? seitePlatzieren() : seiteRegeln()}`;
+    <div class="tabs" role="tablist">${[["verlegen", "Verlegen"], ["dreid", "In 3D"], ["platzieren", "Gegenstände setzen"], ["regeln", "Einstellungen"]].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${Z.tab === k}">${t}</button>`).join("")}</div>
+    ${Z.tab === "verlegen" ? seiteVerlegen() : Z.tab === "dreid" ? D3.seite() : Z.tab === "platzieren" ? seitePlatzieren() : seiteRegeln()}`;
   auf("[data-tab]", "click", (b) => { Z.tab = b.dataset.tab; zeichnen(); });
   auf("[data-zeig]", "click", (b) => Z.cad.zeigen(b.dataset.zeig.split(",")));
-  ({ verlegen: bindeVerlegen, platzieren: bindePlatzieren, regeln: bindeRegeln })[Z.tab]();
+  bindeGemeinsam();
+  ({ verlegen: bindeVerlegen, dreid: D3.binde, platzieren: bindePlatzieren, regeln: bindeRegeln })[Z.tab]();
   if (marke != null) { const n = Z.el.querySelector("[data-hinweis]"); if (n) { n.focus(); n.setSelectionRange(marke, marke); } }
   document.scrollingElement.scrollTop = oben;
 }
@@ -109,30 +113,35 @@ function seiteVerlegen() {
     ${absturz()}${Z.abbruch ? `<ul role="status"><li class="warn">${esc(Z.abbruch)}</li></ul>` : ""}<div aria-live="polite">${Z.erg ? ergebnis(Z.erg) : ""}</div>`;
 }
 const gewaehlt = () => TG.filter((g) => Z.gewerke.has(g)).flatMap(bedarf);
-function ergebnis(e) {
-  const m = Object.keys(e.bilanz), zeig = (f) => { const ids = f.els || (f.el ? [f.el] : []); return ids.length ? ` <button class="link" data-zeig="${esc(ids.join())}">In der Zeichnung zeigen</button>` : ""; }, k = e.ki;
+// Was die KI beigetragen hat (auch für „In 3D“)
+function kiText(k) {
+  if (!k) return "";
   const ki = [];
-  if (k) {
-    if (k.fehler) ki.push(`Ohne KI verlegt: ${k.fehler}`);
-    else if (k.benutzt.length) ki.push(`Die KI hat ${k.benutzt.map((x) => MEDIEN[x].name).join(", ")} geplant.`, ...Object.entries(k.gruende).map(([x, t]) => `${MEDIEN[x].name}: ${t}`));
-    else if (k.nichtGewaehlt) ki.push("Den Vorschlag der KI hast du nicht genommen.");
-    else if (k.gefragt) ki.push(k.verworfen ? "Der Vorschlag der KI war schlechter als der Weg nach den Regeln und wurde nicht übernommen." : "Die KI hatte am Weg nach den Regeln nichts zu ändern.");
-    ki.push(...k.hinweise.map((h) => "Hinweis der KI: " + h));
-  }
+  if (k.fehler) ki.push(`Ohne KI verlegt: ${k.fehler}`);
+  else if (k.benutzt.length) ki.push(`Die KI hat ${k.benutzt.map((x) => MEDIEN[x].name).join(", ")} geplant.`, ...Object.entries(k.gruende).map(([x, t]) => `${MEDIEN[x].name}: ${t}`));
+  else if (k.nichtGewaehlt) ki.push("Den Vorschlag der KI hast du nicht genommen.");
+  else if (k.gefragt) ki.push(k.verworfen ? "Der Vorschlag der KI war schlechter als der Weg nach den Regeln und wurde nicht übernommen." : "Die KI hatte am Weg nach den Regeln nichts zu ändern.");
+  ki.push(...k.hinweise.map((h) => "Hinweis der KI: " + h));
+  return ki.length ? `<ul>${ki.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${k.kosten != null ? `<p class="leise">Kosten der Anfrage: etwa ${komma(k.kosten * 100)} US-Cent</p>` : ""}` : "";
+}
+function ergebnis(e) {
+  const m = Object.keys(e.bilanz), zeig = (f) => { const ids = f.els || (f.el ? [f.el] : []); return ids.length ? ` <button class="link" data-zeig="${esc(ids.join())}">In der Zeichnung zeigen</button>` : ""; };
   return `<h3>Ergebnis</h3>${e.fehler.length ? `<ul role="alert">${e.fehler.map((f) => `<li class="fehler">${esc(f.text)}${zeig(f)}</li>`).join("")}</ul>` : ""}
     ${m.length ? `<table><tr><th>Leitung</th><th class="r">angeschlossen</th><th class="r">Länge</th><th class="r">Bögen</th></tr>${m.map((x) => { const b = e.bilanz[x]; return `<tr><td><span class="punkt" style="background:${esc(farbe(x))}"></span>${MEDIEN[x].name}</td><td class="r">${b.angeschlossen}${b.schon ? ` (${b.schon} schon vorher)` : ""}</td><td class="r">${komma(b.laenge)} m</td><td class="r">${b.boegen}</td></tr>`; }).join("")}</table>` : e.fehler.length ? "" : `<p>Es war nichts neu anzuschließen.</p>`}
     ${e.neu.length ? `<p class="leise">Passt etwas nicht, zieh die Leitung in der Zeichnung um. Sie bleibt dann beim nächsten Verlegen stehen.</p>` : ""}
-    ${ki.length ? `<ul>${ki.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${k.kosten != null ? `<p class="leise">Kosten der Anfrage: etwa ${komma(k.kosten * 100)} US-Cent</p>` : ""}` : ""}
+    ${kiText(e.ki)}
     ${e.hinweise.length ? `<h3>Bitte prüfen</h3><ul>${e.hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f)}</li>`).join("")}</ul>` : ""}`;
 }
 const frage = (text) => Z.cad.holen("/cad/routing-ki", "POST", { text });
+function bindeGemeinsam() {
+  auf("[data-ki]", "change", (x) => { Z.ki = x.checked; try { localStorage.setItem("cad-verlegen-ki", Z.ki ? "an" : "aus"); } catch { /* egal */ } zeichnen(); });
+  auf("[data-hinweis]", "input", (x) => { Z.hinweis = x.value; });
+}
 function bindeVerlegen() {
   auf("[data-gewerk]", "change", (x) => { Z.gewerke[x.checked ? "add" : "delete"](x.dataset.gewerk); zeichnen(); });
   auf("[name=cv-modus]", "change", (x) => { Z.modus = x.value; zeichnen(); });
   auf("[data-nur]", "change", (x) => { Z.nurAuswahl = x.checked; }); auf("[data-alles]", "change", (x) => { Z.alles = x.checked; });
-  auf("[data-ki]", "change", (x) => { Z.ki = x.checked; try { localStorage.setItem("cad-verlegen-ki", Z.ki ? "an" : "aus"); } catch { /* egal */ } zeichnen(); });
   auf("[data-mehrere]", "change", (x) => { Z.mehrere = x.checked; try { localStorage.setItem("cad-verlegen-mehrere", Z.mehrere ? "an" : "aus"); } catch { /* egal */ } });
-  auf("[data-hinweis]", "input", (x) => { Z.hinweis = x.value; });
   auf("[data-bereich]", "click", (x) => laeuft("In der Zeichnung einzeichnen …", async () => { if (await Z.cad.werkzeug("bereich", { art: x.dataset.bereich, medien: [] }) && x.dataset.bereich === "trasse") Z.modus = "bereiche"; }));
   auf("[data-weg]", "click", (x) => laeuft("Lösche …", () => Z.cad.aendern("Bereich gelöscht", (p) => { p.elemente = p.elemente.filter((e) => e.id !== x.dataset.weg); })));
   auf("[data-loeschen]", "click", () => laeuft("Lösche …", async () => {
@@ -251,24 +260,27 @@ function bindePlatzieren() {
 
 // --- Einstellungen (baut sich aus REGELN auf) -------------------------------------------------------------
 function seiteRegeln() {
+  const reiter = `<p class="leise">Gilt für dieses Projekt und wirkt beim nächsten Verlegen. Geänderte Regeln sind fett.</p>
+    <div class="tabs" role="tablist">${[...TG.map((g) => [g, GEWERKE[g]]), ["bau", "Maße für 3D"]].map(([g, t]) => `<button role="tab" data-rg="${g}" aria-selected="${g === Z.tabGewerk}">${t}</button>`).join("")}</div>${absturz()}`;
+  if (Z.tabGewerk === "bau") return reiter + D3.bauSeite();
   const R = regeln()[Z.tabGewerk], S = standardRegeln()[Z.tabGewerk], l = REGELN.filter((r) => !r.gewerke || r.gewerke.includes(Z.tabGewerk));
   const anders = l.some((r) => R[r.id] !== S[r.id]);
   const feld = (r) => {
     const v = R[r.id], id = "cv-" + r.id;
     if (r.art === "zahl") return `<div class="einheit"><input type="number" id="${id}" data-regel="${r.id}" min="${r.min}" max="${r.max}" step="${r.schritt}" value="${Math.round(v * (r.faktor || 1) * 100) / 100}"><span>${r.einheit}</span></div>`;
     if (r.art === "janein") return `<div><input type="checkbox" id="${id}" data-regel="${r.id}" ${v ? "checked" : ""}></div>`;
-    if (r.art === "wahl") return `<select id="${id}" data-regel="${r.id}">${r.wahl.map(([w, t], i) => `<option value="${i}" ${w === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+    if (r.art === "wahl") return `<select id="${id}" data-regel="${r.id}">${r.wahl.map(([w, t, nurFuer], i) => (nurFuer && !nurFuer.includes(Z.tabGewerk) ? "" : `<option value="${i}" ${w === v ? "selected" : ""}>${esc(t)}</option>`)).join("")}</select>`;
     return `<input type="text" id="${id}" data-regel="${r.id}" maxlength="300" value="${esc(v)}" placeholder="${esc(r.platzhalter || "")}">`;
   };
-  return `<p class="leise">Gilt für dieses Projekt und wirkt beim nächsten Verlegen. Geänderte Regeln sind fett.</p>
-    <div class="tabs" role="tablist">${TG.map((g) => `<button role="tab" data-rg="${g}" aria-selected="${g === Z.tabGewerk}">${GEWERKE[g]}</button>`).join("")}</div>
-    ${absturz()}${l.map((r) => `<div class="regel ${R[r.id] !== S[r.id] ? "geaendert" : ""}"><div><label for="cv-${r.id}">${esc(r.name)}</label>${feld(r)}</div><small>${esc(r.hilfe)}</small></div>`).join("")}
+  const zeile = (r) => `<div class="regel ${R[r.id] !== S[r.id] ? "geaendert" : ""}"><div><label for="cv-${r.id}">${esc(r.name)}</label>${feld(r)}</div><small>${esc(r.hilfe)}</small></div>`;
+  return `${reiter}${l.filter((r) => !r.drei).map(zeile).join("")}<h3>Nur beim Verlegen in 3D</h3>${l.filter((r) => r.drei).map(zeile).join("")}
     <div class="reihe"><button class="haupt" data-tab="verlegen">Zum Verlegen</button><button data-vorgabe ${anders ? "" : "disabled"}>Vorgaben für ${GEWERKE[Z.tabGewerk]} wiederherstellen</button></div>`;
 }
 function bindeRegeln() {
   const speichern = (titel, fn) => Promise.resolve(Z.cad.aendern(titel, (p) => { p.einstellungen = p.einstellungen || {}; const r = (p.einstellungen.routing = p.einstellungen.routing || {}); fn(r); })).catch((e) => { console.error(e); Z.absturz = "Die Einstellung wurde nicht gespeichert: " + e.message; }).then(() => {
     const f = document.activeElement && document.activeElement.id; zeichnen(); Z.absturz = ""; const x = f && document.getElementById(f); if (x) x.focus();
   });
+  if (Z.tabGewerk === "bau") D3.bauBinde(speichern);
   auf("[data-rg]", "click", (b) => { Z.tabGewerk = b.dataset.rg; zeichnen(); });
   auf("[data-vorgabe]", "click", () => speichern("Routing-Vorgaben wiederhergestellt", (r) => { delete r[Z.tabGewerk]; }));
   auf("[data-regel]", "change", (x) => {

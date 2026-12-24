@@ -14,6 +14,7 @@ export const ROUTING_SCHEMA = obj({
     verlegeart: { type: "string", enum: ["wie_regel", "baum", "reihe", "einzel"] },
     reihenfolge: { type: "array", items: { type: "string" } },
     wege: { type: "array", items: { type: "array", items: obj({ x: { type: "integer" }, y: { type: "integer" } }) } },
+    lage: { type: "string", enum: ["wie_regel", "boden", "vorwand", "decke", "darunter"] },
     grund: { type: "string" },
   }) },
   hinweise: { type: "array", items: { type: "string" } },
@@ -29,6 +30,7 @@ Je Medium:
 - wege: Achsen der Hauptleitungen als Linienzüge vom Ziel zu den Gegenständen, waagerecht und senkrecht. Kurze Stiche zu einzelnen Anschlüssen lässt du weg, das Programm ergänzt sie, hält Abstände ein und zeichnet Bögen.
 - verlegeart: baum (Abzweige), reihe (von Gegenstand zu Gegenstand), einzel (jeder einzeln zum Ziel) oder wie_regel.
 - reihenfolge: nur bei reihe die Kürzel der Gegenstände ab dem Ziel, sonst leer.
+- lage: nur wenn der Text einen Abschnitt HÖHEN (3D) hat, sonst wie_regel. boden = im Fußbodenaufbau, vorwand = in der Installationswand, decke = unter der eigenen Decke, darunter = unter der Decke des Geschosses darunter. Entwässerung hat durchgehend Gefälle und liegt nie unter der eigenen Decke. Decken werden außerhalb des Schachts nur durchbohrt, wenn es erlaubt ist.
 - grund: ein kurzer Satz.
 Regeln, verbotene Bereiche und ein Wunsch des Planers gehen vor. Außenwände sind tabu, wenn die Regel es sagt.
 hinweise: höchstens drei kurze Sätze zu echten Problemen, die der Planer entscheiden muss, sonst leer. Keine Normwerte nennen, die du nicht sicher weißt.

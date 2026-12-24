@@ -4,7 +4,7 @@
   var d = document, w = window, nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
   if (!d.documentElement.animate || (nav && nav.type !== 'navigate') || w.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   try { var von = new URL(d.referrer); if (von.origin !== location.origin || von.pathname.replace(/index\.html$/, '') !== location.pathname.replace(/[^/]*$/, '')) return; } catch (e) { return; }
-  var name = location.hash.slice(1) || location.pathname.split('/').pop().replace(/\.html$/, '');
+  var name = location.pathname.split('/').pop().replace(/\.html$/, '');
   if (['tga-planung', 'bim-datenarbeit', 'bim-bauteile', 'revit-plugins', 'entwaesserungsgesuche', 'lueftungskonzept'].indexOf(name) < 0) return;
   var box = d.createElement('div'), bild = new Image(), weg = false; box.className = 'landung'; box.setAttribute('aria-hidden', 'true'); bild.alt = ''; bild.decoding = 'sync';
   function raus() { if (!weg) { weg = true; box.remove(); } }

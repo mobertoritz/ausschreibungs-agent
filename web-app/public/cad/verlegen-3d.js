@@ -1,0 +1,111 @@
+// =====================================================================
+//  TGA-CAD – Reiter „In 3D“ im Fenster „Leitungen verlegen“ (nur Bedienung)
+//  Gerechnet wird in routing-3d.js, geprüft in pruefen-3d.js. reiter3d(f) bekommt die Helfer aus verlegen.js und
+//  liefert { seite, binde, bauSeite, bauBinde, projektNeu }.
+// =====================================================================
+import { MEDIEN, GEWERKE, geschoss as geschossVon, geschosseSortiert } from "./modell.js";
+import { REIHENFOLGE, anschlussListe, istAuto, regelnAus, vonHandGeaendert } from "./routing.js";
+import { anwenden3d, hoehenNeu, verlegen3d, vorschlaege3d } from "./routing-3d.js";
+import { verlegen3dMitKi } from "./routing-ki.js";
+import { pruefen3d } from "./pruefen-3d.js";
+import { BAUREGELN, bauAus } from "./hoehen.js";
+
+const TG = ["abwasser", "trinkwasser", "heizung"], ART = { stoss: "Zusammenstoß", gefaelle: "Gefälle", lage: "Lage", oeffnung: "Tür oder Fenster", durchbruch: "Durchbruch" };
+
+export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfText, absturz, kiText, frage }) {
+  const D = { haus: true, gewerke: new Set(TG), ersetzen: false, erg: null, pruef: null, loesungen: null, wahl: {} };
+  const P = () => Z.cad.projekt, gids = () => (D.haus || !Z.cad.geschoss ? geschosseSortiert(P()).map((g) => g.id) : [Z.cad.geschoss]);
+  const routing = () => (P().einstellungen || {}).routing;
+  const enden = (g) => { const s = new Set(); for (const m of REIHENFOLGE) if (m !== "mw" && MEDIEN[m].gewerk === g) for (const gid of gids()) for (const x of anschlussListe(P(), gid, m).enden) s.add(x.el.id); return s.size; };
+  const leitungen = () => P().elemente.filter((e) => e.typ === "leitung" && gids().includes(e.geschoss) && D.gewerke.has(MEDIEN[e.medium].gewerk));
+  const dreid = (e) => istAuto(e) && e.auto.dreid;
+  const medien = () => REIHENFOLGE.filter((m) => m !== "mw" && D.gewerke.has(MEDIEN[m].gewerk) && gids().some((gid) => anschlussListe(P(), gid, m).enden.length));
+  const pruefen = () => { D.pruef = pruefen3d(P(), { geschosse: gids() }); };
+  // Gewählte Lösung = andere Höhenlage für dieses Gewerk, die Einstellungen bleiben, wie sie sind
+  const regeln = () => { const r = regelnAus(routing()); for (const [g, lage] of Object.entries(D.wahl)) r[g] = { ...r[g], lage }; return r; };
+  const zeig = (ids) => (ids && ids.length ? ` <button class="link" data-zeig="${esc(ids.join())}">In der Zeichnung zeigen</button>` : "");
+
+  function seite() {
+    const viele = P().geschosse.length > 1, zahl = Object.fromEntries(TG.map((g) => [g, enden(g)])), leer = !TG.some((g) => zahl[g]);
+    const alle = leitungen(), hand = alle.filter((e) => !istAuto(e) || vonHandGeaendert(e)).length, auto = alle.filter(dreid).length;
+    return `<p class="leise">Legt Leitungen mit echten Höhen: im Fußboden, in der Vorwand, unter der Decke, Abwasser mit durchgehendem Gefälle. Kreuzende Leitungen weichen sich aus. Der Grundriss bleibt ein normaler Plan.</p>
+    ${leer ? `<ul><li class="warn">Es gibt noch nichts anzuschließen. Setze zuerst Gegenstände. <button class="link" data-tab="platzieren">Gegenstände setzen</button></li></ul>` : ""}
+    ${viele ? `<h3>Wo</h3><label class="z"><input type="radio" name="d3-wo" value="haus" ${D.haus ? "checked" : ""}><span>Ganzes Haus, alle ${P().geschosse.length} Geschosse</span></label>
+    <label class="z"><input type="radio" name="d3-wo" value="geschoss" ${D.haus ? "" : "checked"}><span>Nur ${esc((geschossVon(P(), Z.cad.geschoss) || {}).name || "dieses Geschoss")}</span></label>` : ""}
+    <h3>Was</h3>${TG.map((g) => `<label class="z"><input type="checkbox" data-d3-gewerk="${g}" ${D.gewerke.has(g) && zahl[g] ? "checked" : ""} ${zahl[g] ? "" : "disabled"}><span>${GEWERKE[g]}</span><span class="leise" style="flex:none">${zahl[g] ? zahl[g] + (zahl[g] === 1 ? " Anschluss" : " Anschlüsse") : "nichts anzuschließen"}</span></label>`).join("")}
+    ${hand ? `<label class="z"><input type="checkbox" data-d3-ersetzen ${D.ersetzen ? "checked" : ""}><span>${hand === 1 ? "Die eine von Hand gezeichnete Leitung" : `Die ${hand} von Hand gezeichneten Leitungen`} ersetzen<br><span class="leise">Ohne Haken bleiben sie stehen und behalten ihre Höhe.</span></span></label>` : ""}
+    <label class="z"><input type="checkbox" data-ki ${Z.ki ? "checked" : ""}><span>KI mitdenken lassen<br><span class="leise">Eine Anfrage je Geschoss, kostet Tokens. Gezeichnet und geprüft wird immer mit festen Regeln.</span></span></label>
+    ${Z.ki ? `<label class="leise">Was soll die KI beachten? (freiwillig)<textarea data-hinweis rows="2" maxlength="1000" placeholder="z. B. Heizung unter der Decke im Flur">${esc(Z.hinweis)}</textarea></label>` : ""}
+    <div class="reihe"><button class="haupt" data-d3-los ${leer || !medien().length || Z.laeuft ? "disabled" : ""}>${knopfText(auto ? "Neu in 3D verlegen" : "In 3D verlegen")}</button>
+      <button data-d3-loesungen ${leer || !medien().length || Z.laeuft ? "disabled" : ""}>Lösungen vergleichen</button></div>
+    ${alle.length ? `<div class="reihe"><button data-ansicht="dreid">3D ansehen</button><button data-ansicht="plan">Grundriss ansehen</button></div>` : ""}
+    ${absturz()}<div aria-live="polite">${D.loesungen ? loesungen() : ""}${D.erg ? ergebnis(D.erg) : ""}</div>
+    <h3>Prüfung</h3>${D.pruef ? pruefung() : `<p class="leise">Sucht Zusammenstöße, fehlendes Gefälle und Durchbrüche an falscher Stelle, auch bei selbst gezeichneten Leitungen.</p>`}
+    <div class="reihe"><button data-d3-pruefen ${sperre()}>${D.pruef ? "Noch einmal prüfen" : "Jetzt prüfen"}</button>${auto ? `<button data-d3-hoehen ${sperre()} title="Die Wege im Grundriss bleiben, nur die Höhen werden neu abgestimmt. Sinnvoll nach dem Berechnen.">Höhen neu ordnen</button>` : ""}</div>
+    <p class="leise">Höhen, Platzbedarf und Abstände sind Erfahrungswerte und nicht mit der Norm geprüft. Möbel, Heizkörper und Formstücke zählen nicht als Hindernis. Ändern unter <button class="link" data-tab="regeln">Einstellungen</button>.</p>`;
+  }
+  function ergebnis(e) {
+    const m = Object.keys(e.bilanz), farbe = (x) => (P().layer.find((l) => l.id === x) || {}).farbe || "#888", lagen = (x) => [...new Set(Object.values(e.lagen).map((g) => g[x]).filter(Boolean))].map((l) => ({ auto: "Fußboden, Vorwand", boden: "Fußboden", vorwand: "Vorwand", decke: "unter der Decke", darunter: "unter dem Geschoss" }[l])).join("; ");
+    return `<h3>Ergebnis</h3>${e.text ? `<p>${esc(e.text)}</p>` : ""}${e.fehler.length ? `<ul role="alert">${e.fehler.map((f) => `<li class="fehler">${esc(f.text)}${zeig(f.els || (f.el ? [f.el] : []))}</li>`).join("")}</ul>` : ""}
+      ${m.length ? `<table><tr><th>Leitung</th><th class="r">angeschlossen</th><th class="r">Länge</th><th>Lage</th></tr>${m.map((x) => `<tr><td><span class="punkt" style="background:${esc(farbe(x))}"></span>${MEDIEN[x].name}</td><td class="r">${e.bilanz[x].angeschlossen}</td><td class="r" style="white-space:nowrap">${komma(e.bilanz[x].laenge)} m</td><td>${lagen(x)}</td></tr>`).join("")}</table>` : e.text || e.fehler.length ? "" : `<p>Es war nichts neu anzuschließen.</p>`}
+      ${kiText(e.ki)}${e.hinweise.length ? `<ul>${e.hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f.els || (f.el ? [f.el] : []))}</li>`).join("")}</ul>` : ""}`;
+  }
+  function loesungen() {
+    return `<h3>Lösungen</h3>${TG.filter((g) => D.loesungen[g]).map((g) => `<fieldset style="border:0;padding:0;margin:0 0 10px"><legend style="font-weight:600;padding:0">${GEWERKE[g]}</legend>${D.loesungen[g].map((x, i) => { const k = x.kennwerte; return `<label class="z"><input type="radio" name="d3-l-${g}" data-d3-l="${g}" value="${esc(x.lage)}" ${D.wahl[g] === x.lage ? "checked" : ""} ${sperre()}><span>${esc(x.name)}${i ? "" : " (Vorschlag)"}<br><span class="leise">${komma(k.laenge)} m, ${k.durchbrueche} ${k.durchbrueche === 1 ? "Durchbruch" : "Durchbrüche"}, ${k.boegen} Bögen${x.fehlt ? `, ${x.fehlt} nicht angeschlossen` : ""}${k.maengel ? `, ${k.maengel} ${k.maengel === 1 ? "Mangel" : "Mängel"}` : ""}</span></span></label>`; }).join("")}</fieldset>`).join("")}
+      <p class="leise">Ein Klick verlegt die Lösung gleich in der Zeichnung, Rückgängig holt die vorige zurück.</p>`;
+  }
+  function pruefung() {
+    const f = D.pruef.meldungen.filter((m) => m.stufe === "fehler"), h = D.pruef.meldungen.filter((m) => m.stufe !== "fehler"), d = D.pruef.durchbrueche, viele = P().geschosse.length > 1;
+    const zeile = (m) => `<li class="${m.stufe === "fehler" ? "fehler" : "warn"}">${ART[m.art]}${viele ? `, ${esc((geschossVon(P(), m.geschoss) || {}).name || "")}` : ""}: ${esc(m.text)}${zeig(m.els)}</li>`;
+    const wand = d.filter((x) => x.art === "wand"), decke = d.filter((x) => x.art === "decke"), ids = (l) => [...new Set(l.map((x) => x.el))];
+    return `${!D.pruef.leitungen ? `<p>Hier gibt es noch keine Leitungen.</p>` : f.length ? `<p>${f.length === 1 ? "Ein Mangel" : f.length + " Mängel"} an ${D.pruef.leitungen} Leitungen.</p>` : `<p>Keine Zusammenstöße, Gefälle und Lage in Ordnung (${D.pruef.leitungen} Leitungen geprüft).</p>`}
+      ${f.length || h.length ? `<ul>${[...f, ...h].map(zeile).join("")}</ul>` : ""}
+      ${d.length ? `<p class="leise">Durchbrüche: ${wand.length} in Wänden${wand.some((x) => x.fuss) ? ` (davon ${wand.filter((x) => x.fuss).length} am Wandfuß im Fußbodenaufbau)` : ""}${wand.length ? zeig(ids(wand)) : ""}, ${decke.length} in Decken und Bodenplatte${decke.length ? zeig(ids(decke)) : ""}</p>` : ""}`;
+  }
+  const uebernehmen = async (titel, e) => { if (e.neu.length || e.entfernt.length || e.geaendert.length) await Z.cad.aendern(titel, (p) => { anwenden3d(p, e); }); D.erg = e; pruefen(); };
+  const opt = () => ({ geschosse: gids(), medien: medien(), ersetzen: D.ersetzen, regeln: regeln(), hinweis: Z.hinweis });
+  function binde() {
+    const neu = () => { D.erg = D.pruef = D.loesungen = null; D.wahl = {}; zeichnen(); };
+    auf("[name=d3-wo]", "change", (x) => { D.haus = x.value === "haus"; neu(); });
+    auf("[data-d3-gewerk]", "change", (x) => { D.gewerke[x.checked ? "add" : "delete"](x.dataset.d3Gewerk); neu(); });
+    auf("[data-d3-ersetzen]", "change", (x) => { D.ersetzen = x.checked; D.loesungen = null; D.wahl = {}; zeichnen(); });
+    auf("[data-d3-los]", "click", () => laeuft(Z.ki ? "KI plant, das dauert etwas …" : "Suche Wege und Höhen …", async () => {
+      let gefragt = false;
+      const e = Z.ki ? await verlegen3dMitKi(P(), opt(), (t) => { gefragt = true; return frage(t); }) : verlegen3d(P(), opt());
+      if (e.ki) e.ki.gefragt = gefragt;
+      D.loesungen = null; await uebernehmen("In 3D verlegt", e); D.ersetzen = false;
+    }));
+    auf("[data-d3-loesungen]", "click", () => laeuft("Rechne Lösungen …", async () => {
+      const l = vorschlaege3d(P(), opt()); D.loesungen = {}; D.wahl = {}; D.erg = null;
+      for (const g of TG) if (l[g]) { D.loesungen[g] = l[g].map((x) => ({ lage: x.lage, name: x.name, kennwerte: x.kennwerte, fehlt: x.erg.fehler.reduce((s, f) => s + (f.els ? f.els.length : 1), 0) })); D.wahl[g] = l[g][0].lage; }
+      await uebernehmen("In 3D verlegt", verlegen3d(P(), opt()));
+    }));
+    auf("[data-d3-l]", "change", (x) => laeuft("Verlege …", async () => { D.wahl[x.dataset.d3L] = x.value; await uebernehmen("Andere Lösung in 3D", verlegen3d(P(), opt())); }));
+    auf("[data-d3-pruefen]", "click", () => laeuft("Prüfe …", async () => { pruefen(); }));
+    auf("[data-d3-hoehen]", "click", () => laeuft("Ordne Höhen …", async () => { const e = hoehenNeu(P(), { geschosse: gids() }); await uebernehmen("Höhen neu geordnet", { ...e, text: "Höhen neu abgestimmt, die Wege im Grundriss sind gleich geblieben." }); }));
+    auf("[data-ansicht]", "click", (x) => Z.cad.ansicht(x.dataset.ansicht === "dreid"));
+  }
+
+  // Maße des Gebäudes, eigener Unterreiter in den Einstellungen
+  const bauSeite = () => {
+    const w = bauAus(routing()), anders = BAUREGELN.some((r) => w[r.id] !== r.standard);
+    return `${BAUREGELN.map((r) => `<div class="regel ${w[r.id] !== r.standard ? "geaendert" : ""}"><div><label for="d3-${r.id}">${esc(r.name)}</label><div class="einheit"><input type="number" id="d3-${r.id}" data-d3-bau="${r.id}" min="${r.min}" max="${r.max}" step="0.5" value="${Math.round(w[r.id] * 1000) / 10}"><span>cm</span></div></div><small>${esc(r.hilfe)}</small></div>`).join("")}
+      <p class="leise">Gilt nur beim Verlegen und Prüfen in 3D. Vorgaben sind übliche Maße, nicht mit der Norm geprüft.</p>
+      <div class="reihe"><button class="haupt" data-tab="dreid">Zum Verlegen in 3D</button><button data-d3-vorgabe ${anders ? "" : "disabled"}>Vorgaben wiederherstellen</button></div>`;
+  };
+  const bauBinde = (speichern) => {
+    auf("[data-d3-vorgabe]", "click", () => speichern("Maße für 3D wiederhergestellt", (r) => { delete r.bau; }));
+    auf("[data-d3-bau]", "change", (x) => {
+      const r = BAUREGELN.find((q) => q.id === x.dataset.d3Bau); if (x.value === "" || !Number.isFinite(x.valueAsNumber)) return zeichnen();
+      const v = Math.min(r.max, Math.max(r.min, x.valueAsNumber)) / 100, b = { ...bauAus(routing()), [r.id]: v };
+      if (b.estrich >= b.aufbau && (r.id === "estrich" || r.id === "aufbau") && b.aufbau > 0) { Z.absturz = "Estrich und Belag müssen dünner sein als der ganze Fußbodenaufbau."; zeichnen(); Z.absturz = ""; return; }
+      speichern("Maß für 3D", (s) => { s.bau = { ...(s.bau || {}), [r.id]: v }; });
+    });
+  };
+  // Zeichnung oder Einstellung geändert: Die Mängelliste zeigt immer den jetzigen Stand
+  const projektNeu = () => {
+    if (D.erg && D.erg.neu.length && !P().elemente.some((e) => e.id === D.erg.neu[0].id)) { D.erg = D.loesungen = null; D.wahl = {}; }
+    if (D.pruef) pruefen();
+  };
+  return { seite, binde, bauSeite, bauBinde, projektNeu, geschossNeu: () => { if (!D.haus) { D.erg = D.pruef = D.loesungen = null; D.wahl = {}; } } };
+}

@@ -132,6 +132,16 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 - **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt oder die Länge mehr als verdoppelt, wird verworfen. Der echte Aufruf ist noch nicht getestet (Schlüssel fehlt), geprüft ist er mit nachgestellten Antworten.
 - **Grenzen:** nur 2D und nur ein Geschoss je Lauf; keine Prüfung von Deckenbalken oder Statik; Zahlen in den Regeln sind Erfahrungswerte und nicht mit der Norm abgeglichen.
 
+## Leitungen in 3D verlegen
+Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der Weg im Grundriss kommt weiter aus `routing.js`, dazu kommen echte Höhen.
+- `routing-3d.js`: Ablauf. `verlegen3d(p, { geschosse, medien, ersetzen })` arbeitet von oben nach unten und legt die Gewerke nacheinander. Bleiben Mängel, kommen die Druckleitungen in anderer Reihenfolge noch einmal dran. `vorschlaege3d()` liefert mehrere Lösungen je Gewerk mit Kennwerten, `hoehenNeu()` ordnet nur die Höhen (zum Beispiel nach dem Berechnen). Übernehmen mit `anwenden3d()`, das beschriftet auch neu.
+- `hoehen.js`: vergibt die Höhen. Jedes Netz ist ein Baum zum Strang oder Kanal; von den Enden zur Wurzel wird je Stelle die günstigste Höhe gerechnet. Abwasser rechnet „ohne Gefälle“, das Gefälle stimmt dadurch immer.
+- `pruefen-3d.js`: `pruefen3d(p)` findet Zusammenstöße, fehlendes Gefälle, falsche Lage und listet Durchbrüche. Prüft auch von Hand gezeichnete Leitungen.
+- Daten: Punkte sind `[x, y, z]`, z über dem Fußboden des Geschosses. Senkrechtes Stück = zwei Punkte mit gleichem x, y. `auto.dreid` und `auto.lage` merken sich, wie die Leitung entstanden ist. In 2D verlegte Leitungen haben weiter nur `[x, y]`.
+- Einstellungen: je Gewerk Höhenlage, Decke durchbohren und Dämmung (`REGELN` mit `drei`), Maße des Gebäudes in `einstellungen.routing.bau` (`BAUREGELN`).
+- KI: `verlegen3dMitKi()` fragt je Geschoss einmal und übernimmt nur, was nicht mehr Mängel macht. Der echte Aufruf ist ungetestet (kein Schlüssel), geprüft sind nur nachgestellte Antworten.
+- Grenzen: Alle Vorgaben sind Erfahrungs- und Internetwerte, nicht mit der Norm abgeglichen. Möbel, Heizkörper, Unterzüge und die Maße von Formstücken zählen nicht als Hindernis. Bei wenig Platz bleiben Mängel, die Liste zeigt sie.
+
 ## Erweiterungen (eigenes Fenster in FreeCAD)
 
 Eintragen in `public/cad/erweiterungen.js` unter der eigenen Überschrift, mehr ist nicht nötig. FreeCAD macht daraus einen Knopf und öffnet das Fenster als Seite.
