@@ -57,7 +57,7 @@ Beim ersten Mal wird FreeCAD geladen (rund 1 GB). Die Adresse aus der Datei mit 
 | `oeffnung` | `wand` (Id), `art: "fenster"/"tuer"`, `abstand` (Mitte ab `a`), `breite, hoehe, bruestung` |
 | `raum` | `umriss: [[x,y]…]`, `name, nr, nutzung, temperatur` (°C), `heizlast` (W), `heizflaeche: { art: ""/"fbh"/"heizkoerper", vorlauf, ruecklauf, … }`, `beheizt?`, `hoehe?` |
 | `gegenstand` | `art` (Schlüssel im Katalog), `p, drehung, spiegel, breite?`, `werte: { du, vr_k, vr_w, leistung, … }` (je Gegenstand änderbar), `anschluesse?` (überschreibt Katalog) |
-| `leitung` | `medium`, `punkte`, `z`, `dn`, `dnFest?` (von Hand festgelegt), `gefaelle?` (%), `material?`, `abschnitte?` (Rechenergebnis) |
+| `leitung` | `medium`, `punkte`, `z`, `dn`, `dnFest?` (von Hand festgelegt), `gefaelle?` (%), `rohrart?`, `stil?` (siehe „Rohre: Arten und Darstellung“), `material?` (Freitext aus alten Dateien), `abschnitte?` (Rechenergebnis) |
 | `strang` | `medium`, `p`, `strang` (gleicher Schlüssel in allen Geschossen, z. B. „SW 1“), `pfeil`, `dn`, `dnFest?`, `dnBerechnet?`, `berechnet?` |
 | `text` | `p`, `text` oder `vorlage` + `bezug` (Element-Id, Text aktualisiert sich), `hoehe` (mm), `drehung`, `ziel?` (Hinweislinie), `rahmen?` |
 | `mass` | `punkte`, `lage` (Punkt auf der Maßlinie), `winkel`, `hoehe` (mm) |
@@ -176,6 +176,20 @@ Symbol: `freecad-tga/bilder/x_<id>.svg` (sonst ein allgemeines). Das Modul expor
 | `cad.speichern()` | FreeCAD-Datei speichern |
 
 Ausgeliefert werden `/cad/`, `/style.css`, `/heizlast-kern/heizflaechen.js`, `/cad-kern/pdf.js`, `/cad-bausteine/`. Nichts aus dem Internet laden.
+
+## Rohre: Arten und Darstellung
+`public/cad/rohre.js`, reines JS. Zeichnung, Berechnung, Materialliste und 3D holen sich Rohrart und Maße alle von dort.
+
+- **Rohrart** (woraus das Rohr ist): `e.rohrart` an Leitung oder Strang. Fehlt sie, gilt die Vorgabe des Gewerks in
+  `einstellungen.berechnung` (`rohr_aw`, `rohr_tw`, `rohr_hz`), dieselbe wie im Fenster „Berechnen“. Maße stehen in `rechnen/werte.js`
+  unter `rohre` (`[DN, "Außen x Wand", innen]`), Farbe, Bogen und Muffen in `ROHRARTEN`. Neue Rohrart = Eintrag an beiden Stellen.
+- **Stil** (wie es aussieht): `e.stil`, sonst `einstellungen.rohrdarstellung.zuordnung[rohrart]`, sonst der mitgelieferte `rohr:<rohrart>`.
+- **Schalter** `rohrdarstellung.modus`: `einstrich`, `mehrstrich`, `dreid`. Ein Stil mit leerem `art` folgt ihm.
+- Immer über `rohrartSetzen`, `rohrVorgabeSetzen` ändern: Sie nehmen die nächste lieferbare Nennweite und verwerfen alte Rechenwerte.
+- `rohrTeile` liefert das Planbild, `rohrReihe` die Reihenfolge übereinander (Teil-Feld `o`), `rohrkoerper` die 3D-Körper, `rohrProbe` Muster für Legende und Vorschau.
+- Auf dem Plan ist ein Rohr mindestens 0,8 mm breit (`mindest`), damit dünne Rohre erkennbar bleiben. In 3D gilt das echte Maß.
+- Bedienung in FreeCAD: `freecad-tga/tga/rohrtafel.py`. Eigene Stile stehen im Projekt und zusätzlich in den FreeCAD-Einstellungen (`Mod/TGA/Rohrstile`).
+- Maße stammen aus Herstellerangaben und freien Quellen, nicht mit Normen abgeglichen.
 
 ## Schema (Strangschema Abwasser)
 

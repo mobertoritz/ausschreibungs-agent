@@ -25,6 +25,16 @@ So lassen sich neue FreeCAD-Versionen einfach übernehmen.
 - **PDF-Plan** fragt Plankopf, Maßstab, Blatt und Geschosse ab. Alles in einem Plan, Sanitär und Heizung getrennt oder je Gewerk.
 - **DXF für AutoCAD** schreibt je Geschoss eine Datei. **Materialliste** schreibt Rohrmeter, Formstücke und Gegenstände je Geschoss nach Excel.
 
+### Rohre
+Reiter **Rohre** in der Tafel:
+- **Einstrich, Mehrstrich oder 3D-Rohr**: ein Klick stellt den ganzen Plan um, auch PDF, DXF und Legende.
+- **Rohrart im ganzen Projekt**: je Gewerk wählen, z. B. HT, KG, SML, Kupfer, Edelstahl oder Verbundrohr. Durchmesser, Berechnung und Materialliste richten sich danach.
+  Hatte das Projekt schon Rechenwerte, danach neu berechnen.
+- **Ausgewählte Leitungen**: einzelne Leitungen oder Steigstränge bekommen eine andere Rohrart oder einen anderen Stil. Die Rohrart steht auch im Eigenschaften-Fenster.
+- **Darstellungsstile …**: mitgelieferte Stile anpassen oder eigene anlegen (Farbe, Strich, Zeichen, Füllung, Muffen, Dämmung). Ein eigener Stil kann von selbst für bestimmte Rohrarten gelten
+  und ist auf Wunsch auch in neuen Projekten da.
+- Beim Zeichnen stehen unter der Rohrart nur Nennweiten, die es gibt, mit echtem Maß.
+
 ### Leitungen in 3D
 Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Geschoss wählen, „In 3D verlegen“ klicken.
 - „Lösungen durchschalten“ zeigt je Gewerk mehrere Wege in der Zeichnung, im Grundriss und in 3D. Umschalttaste oder Tab: nächste Lösung, Eingabe übernimmt, Esc bricht ab. Danach kommt das nächste Gewerk.
@@ -44,6 +54,6 @@ Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Gesch
 
 ## Aufbau und Prüfen
 Wie Daten, Rechenteile und Fenster zusammenhängen, steht in [web-app/CAD.md](../web-app/CAD.md).
-Geprüft wird mit `test/freecad.sh pruefen`, `zeichnen` und `durchlauf` (lädt FreeCAD beim ersten Mal selbst herunter).
+Geprüft wird mit `test/freecad.sh pruefen`, `zeichnen`, `rohre` und `durchlauf` (lädt FreeCAD beim ersten Mal selbst herunter).
 
 FreeCAD steht unter der LGPL-2.1. Die Erweiterung enthält keinen Code aus FreeCAD.

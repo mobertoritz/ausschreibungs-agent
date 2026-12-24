@@ -240,7 +240,7 @@ def darstellen(s):
             t = e["typ"]
             _setze(o.ViewObject, "ShapeColor", {"wand": (0.86, 0.87, 0.89), "gegenstand": (0.97, 0.97, 0.98), "oeffnung": (0.62, 0.78, 0.92)}.get(t) or rgb(rohrfarbe or l.get("farbe", "#666666")))
             if t in ("leitung", "strang"):  # farbige Kanten: auch dünne Rohre bleiben in 3D im ganzen Haus sichtbar
-                _setze(o.ViewObject, "LineColor", rgb(l.get("farbe", "#666666"))); _setze(o.ViewObject, "LineWidth", 2.5)
+                _setze(o.ViewObject, "LineColor", tuple(0.6 * x for x in rgb(rohrfarbe)) if rohrfarbe else rgb(l.get("farbe", "#666666"))); _setze(o.ViewObject, "LineWidth", 1.0 if rohrfarbe else 2.5)
             _setze(o.ViewObject, "Transparency", {"wand": 90, "oeffnung": 82}.get(t, 0))
     for h in s.projekt.get("hintergrund", []):
         o = s.hintergrund.get(h["id"])

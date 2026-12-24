@@ -239,7 +239,7 @@ function einstrich(p2, st, art, mm, T, marken = true) {
   const f = { farbe: st.farbe || undefined, staerke: st.staerke || undefined, linie: st.linie || undefined }, zeichen = [], luecken = []; let s = 0;
   if (st.marke && marken) for (let i = 1; i < p2.length; i++) {
     const a = p2[i - 1], b = p2[i], l = abstand(a, b), u = richtung(a, b), n = [-u[1], u[0]], text = st.marke === "kurz" ? ansehen(art).kurz : "", br = text ? text.length * 1.35 + 1.6 : 3;
-    if (l > (br + 7) * mm) { const z = Math.max(1, Math.round(l / (st.abstand * mm))); for (let k = 0; k < z; k++) { const t = (l * (k + (z === 1 ? 0.28 : 0.5))) / z, m = auf(a, u, t);
+    if (l > (br + 7) * mm) { const z = Math.max(1, Math.round(l / (st.abstand * mm))); for (let k = 0; k < z; k++) { const t = z === 1 ? Math.max(l * 0.28, (br / 2 + 2) * mm) : (l * (k + 0.5)) / z, m = auf(a, u, t);
       const xy = (q, r) => [m[0] + (u[0] * q + n[0] * r) * mm, m[1] + (u[1] * q + n[1] * r) * mm], strich = (q, schief) => zeichen.push({ p: [xy(q - schief, -1.1), xy(q + schief, 1.1)], linie: "voll" });
       if (text) { luecken.push([s + t - (br / 2) * mm, s + t + (br / 2) * mm]); let w = (Math.atan2(u[1], u[0]) * 180) / Math.PI; w = ((w % 360) + 360) % 360; zeichen.push({ t: text, x: m[0], y: m[1], h: 1.8 * mm, w: w > 90.5 && w <= 270.5 ? (w + 180) % 360 : w, anker: "m" }); }
       else if (st.marke === "kreis" || st.marke === "punkt") zeichen.push({ p: kreis(m[0], m[1], (st.marke === "kreis" ? 0.85 : 0.65) * mm, 14), zu: true, fuell: st.marke === "kreis" ? "papier" : "layer", linie: "voll" });

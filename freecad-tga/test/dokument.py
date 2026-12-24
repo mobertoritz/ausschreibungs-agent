@@ -36,6 +36,11 @@ try:
     o.Nennweite = 125; s.nachziehen()
     e = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])
     pruefe("Nennweite im Eigenschaften-Fenster ändert die Daten und gilt als fest", e["dn"] == 125 and e["dnFest"] and "125" in o.Label)
+    pruefe("Rohrart steht im Eigenschaften-Fenster auf Vorgabe", o.Rohrart == "Vorgabe" and "HT-Rohr" in o.getEnumerationsOfProperty("Rohrart"))
+    o.Rohrart = "KG-Rohr"; s.nachziehen(); e = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])
+    pruefe("Rohrart im Eigenschaften-Fenster landet in den Daten", e["rohrart"] == "kg" and o.Rohrart == "KG-Rohr")
+    o.removeProperty("Rohrart"); o.addProperty("App::PropertyString", "Material"); s.lesen()
+    pruefe("Datei aus der Zeit vor den Rohrarten bekommt das Feld nach", o.Rohrart == "KG-Rohr" and not hasattr(o, "Material"))
     x = e["punkte"][0][0]
     o.Placement = App.Placement(App.Vector(500, 0, 0), App.Rotation()); s.nachziehen()
     e = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])
