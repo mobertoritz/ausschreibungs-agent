@@ -13,6 +13,7 @@
 //   - Papiermaße (Schrift, Strichstärke, Symbole) in mm auf dem ausgedruckten Plan.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { stilPruefen } from "./stile.js";
 
 export const FORMAT = "tga-cad";
 export const VERSION = 1;
@@ -342,6 +343,8 @@ export function pruefen(roh) {
   const ohne = p.elemente.length;
   p.elemente = p.elemente.filter((e) => e.typ !== "oeffnung" || ids.has(e.wand));
   kaputt += ohne - p.elemente.length;
+  if (Array.isArray(p.layouts)) p.layouts = p.layouts.filter((l) => l && l.id && geschoss(p, l.geschoss)); else delete p.layouts;
+  if (Array.isArray(p.beschriftungsstile)) p.beschriftungsstile = p.beschriftungsstile.map(stilPruefen);
   if (kaputt) probleme.push(`${kaputt} unvollständige${kaputt === 1 ? "s Element wurde" : " Elemente wurden"} weggelassen.`);
   if (doppelt) probleme.push(`${doppelt} doppelte Kennungen wurden neu vergeben.`);
   return { projekt: p, probleme };

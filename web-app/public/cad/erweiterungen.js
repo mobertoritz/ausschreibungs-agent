@@ -29,3 +29,7 @@ ERWEITERUNGEN.push({ id: "durchbrueche", name: "Durchbrüche", titel: "Wand- und
 
 // --- Schnitt ---
 ERWEITERUNGEN.push({ id: "schnitt", name: "Schnitt", titel: "Schnitt durchs Haus mit Leitungen auf ihrer echten Höhe, als PDF oder DXF", datei: "/cad/schnitt-fenster.js", groesse: [1320, 900] });
+
+
+// --- Pläne und Beschriftungsstile ---
+ERWEITERUNGEN.push({ id: "plaene", name: "Pläne", titel: "Pläne mit Blatt und Maßstab anlegen, Beschriftungsstile je Maßstab, PDF und DXF", datei: "/cad/plaene.js", groesse: [1320, 880] });

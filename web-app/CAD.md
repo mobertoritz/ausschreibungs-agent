@@ -30,6 +30,18 @@ node freecad-tga/bauen.mjs --paket                  # dist/TGA.zip für den PC
 
 Beim ersten Mal wird FreeCAD geladen (rund 1 GB). Die Adresse aus der Datei mit Playwright öffnen, dort läuft das Fenster gegen das echte FreeCAD. Bild der Zeichnung: Datei `/tmp/tga-foto` anlegen, kurz darauf liegt `/tmp/tga-foto.png` da. Mit `cad.datei` Gespeichertes landet dabei in `/tmp/tga-ausgabe/`.
 
+## Fassung für andere Büros
+
+Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node freecad-tga/bauen.mjs --buero`) und trägt unter „KI-Zugang“ seinen Code ein. Claude Code oder ein eigener Anthropic-Schlüssel sind nicht nötig.
+
+- **Weg der KI:** Fenster → Erweiterung (`verbindung.py`) → `/api/cad-buero/…` (`src/cad-zugang.js`) → Claude. Der Schlüssel `ANTHROPIC_API_KEY` bleibt im Worker.
+- **Der Code** (`tga1.<Adresse>.<Schlüssel>`) enthält die Serveradresse. Er öffnet nur die Wege in `BUERO_WEGE`. Ein neuer KI-Aufruf für Büros braucht einen Eintrag dort und in `KI` (`verbindung.py`). Der Test in `cad-zugang.test.mjs` erinnert daran.
+- **Grenze** je Kalendermonat in US-Dollar. Vor jedem Aufruf wird ein Schätzpreis gebucht (`SCHAETZUNG`), danach der echte. Überzogen wird höchstens um den letzten Aufruf. Das Büro sieht nur Prozent.
+- **Gespeichert** werden Zeit, Art und Preis eines Aufrufs, nie Plan, Frage oder Antwort.
+- **`cad.buero`** ist in den Fenstern wahr, wenn die Büro-Fassung läuft (Datei `buero.txt`). Alles, was den Auftragsmanager braucht, wird dann nicht angezeigt. Eigene Rechenwerte liegen im FreeCAD-Profil.
+- **Prüfen:** `freecad-tga/test/freecad.sh ki`. Zum Durchklicken: `node web-app/test/hilfe/ki-server.mjs` (echter Worker, Claude nachgestellt).
+- Ungetestet: echter Claude-Aufruf, `TGA einrichten.cmd` und FreeCAD unter Windows.
+
 ## Grundregeln
 
 - Meter, x nach rechts, y nach oben, Winkel in Grad gegen den Uhrzeigersinn.
@@ -44,6 +56,8 @@ Beim ersten Mal wird FreeCAD geladen (rund 1 GB). Die Adresse aus der Datei mit 
   geschosse: [{ id, name, kurz, z, hoehe }],           // z = Oberkante Fußboden über ±0, hoehe = Geschosshöhe
   layer: [{ id, name, farbe, aci, staerke, linie, gewerk, sichtbar, gesperrt, drucken }],
   hintergrund: [{ id, geschoss, art: "bild"|"vektor", name, datei, p: [x, y], breite, hoehe, drehung, deckkraft, sichtbar }],
+  layouts: [{ id, name, geschoss, massstab, stil, format, ausrichtung, gewerke, ausschnitt, plan, masse, ergaenzen, inhalt, nummer }],
+  beschriftungsstile: [ … ], stil: "",                 // leer = Vorgaben aus stile.js, stil leer = nach Maßstab
   elemente: [ … ], einstellungen: {} }
 ```
 
@@ -214,6 +228,22 @@ Entsteht aus dem Grundriss (`schemaAusProjekt(projekt)`, nutzt `netz()`) oder di
 | `dxfProjekt(p, { geschosse: [id] })` | ein Geschoss, mehrere Ids legen sie auf ihrer Höhe übereinander |
 | `materialliste(p)` in `material.js` | Rohrmeter, Formstücke, Gegenstände je Geschoss; `freecad-tga/tga/tabelle.py` schreibt daraus Excel |
 | `geschossWahl(projekt, dateiname, texte)` in `einlesen/geschoss.js` | erkennt das Geschoss eines Plans |
+
+## Pläne und Beschriftungsstile
+
+| Datei | Aufgabe |
+|---|---|
+| `stile.js` | Vorgaben und Verwaltung der Stile. Ein Maßstab gehört nur zu einem Stil. `stilFuer(p, M)` → passender, sonst nächstgelegener |
+| `massstab.js` | `massstabWechseln(p, M)`: automatische Texte und Maßketten neu setzen, Verschobenes je Maßstab merken. `stilAnwenden(p, alt)` nach Stiländerung |
+| `layout.js` | Plan → Blatt: `layoutSeite`, `layoutsPdf`, `layoutDxf`, Vorschau `seiteSvg`, `auswege` und `aufteilen`, wenn es nicht passt |
+| `plaene.js`, `plaene.css` | Fenster „Pläne“ |
+
+- Ein Plan ändert die Zeichnung nie: `fuerLayout` arbeitet auf einer Kopie und stellt dort den Maßstab um.
+- Schrifthöhen und Abstände immer in mm auf dem Papier, im Raum also × `massstab / 1000`.
+- Gemerkte Lagen: automatische Texte am Bauteil (`textLagen[Maßstab]`), eigene Texte und Maße an sich selbst (`lagen[Maßstab]`). `auto` am Text hält die automatisch gesetzte Lage fest, eine andere heißt „von Hand verschoben“.
+- `ohneText` am Bauteil: Beschriftung wurde gelöscht und wird nicht von selbst ergänzt.
+- `planOhneMasse` blendet Maße und Texte im hinterlegten Grundriss aus, damit neben den eigenen Maßketten nichts doppelt steht.
+- Die Vorgabe für neue Projekte liegt als `TGA-Vorgaben.json` im FreeCAD-Benutzerordner.
 
 ## Rechenkern (`public/cad/rechnen/`)
 

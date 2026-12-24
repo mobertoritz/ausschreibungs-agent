@@ -34,7 +34,7 @@ export function projektIfc(p, opt = {}) {
       for (let i = 1; i < pts.length; i++) {
         const l = Math.hypot(abstand(pts[i - 1], pts[i]), pts[i][2] - pts[i - 1][2]), ab = !x.dnFest && (x.abschnitte || []).find((y) => s + l / 2 >= y.von && s + l / 2 <= y.bis), dn = dnBei(x, s + l / 2), r = radius(x.medium, dn), n = `${x.id}/${i}`;
         const t = rein(x.medium, bauteil("IFCPIPESEGMENT", n, `${MEDIEN[x.medium].kurz} DN ${dn}`, MEDIEN[x.medium].name, rohr(pts[i - 1], pts[i], r), "RIGIDSEGMENT")); zahl.rohre++;
-        eigenschaften(n, "BIMundCAD_Leitung", werte(x, dn, r, { Rohr: (ab && ab.rohr) || null, Laenge: Math.round(l * 1000) / 1000, Gefaelle_Prozent: x.gefaelle || null }), t);
+        eigenschaften(n, "TGA_Leitung", werte(x, dn, r, { Rohr: (ab && ab.rohr) || null, Laenge: Math.round(l * 1000) / 1000, Gefaelle_Prozent: x.gefaelle || null }), t);
         if (i < pts.length - 1) { // Bogen: kurzes gebogenes Stück über den Stoß
           const a = pts[i - 1], b = pts[i], c = pts[i + 1], lc = Math.hypot(abstand(b, c), c[2] - b[2]), k = Math.min(r * 1.5, l / 2, lc / 2), m = [0, 1, 2].map((j) => b[j] + ((a[j] - b[j]) / l) * k), o = [0, 1, 2].map((j) => b[j] + ((c[j] - b[j]) / lc) * k);
           rein(x.medium, bauteil("IFCPIPEFITTING", `${n}/bogen`, `Bogen ${MEDIEN[x.medium].kurz} DN ${dn}`, "Bogen", darst(BODY, "Body", "AdvancedSweptSolid", [e(`IFCSWEPTDISKSOLID(${zug([m, b, o])},${f(r * 1.05)},$,$,$)`)]), "BEND"));
@@ -45,14 +45,14 @@ export function projektIfc(p, opt = {}) {
     for (const x of von(g, "strang")) {
       const l = strangVerlauf(p, x.strang), i = l.findIndex((y) => y.id === x.id), darueber = l[i + 1], dn = x.dnFest ? x.dn : x.dnBerechnet || x.dn, r = radius(x.medium, dn), hoch = darueber ? geschosse.find((y) => y.id === darueber.geschoss).z - g.z : p.elemente.length && ["ab_lueftung", "ende_lueftung", "durch_lueftung"].includes(x.pfeil) ? g.hoehe : 0.3;
       const t = rein(x.medium, bauteil("IFCPIPESEGMENT", x.id, `Strang ${x.strang} DN ${dn}`, "Steigstrang", rohr([x.p[0], x.p[1], 0], [x.p[0], x.p[1], hoch], r), "RIGIDSEGMENT")); zahl.rohre++;
-      eigenschaften(x.id, "BIMundCAD_Leitung", werte(x, dn, r, { Strang: x.strang, Laenge: Math.round(hoch * 1000) / 1000 }), t);
+      eigenschaften(x.id, "TGA_Leitung", werte(x, dn, r, { Strang: x.strang, Laenge: Math.round(hoch * 1000) / 1000 }), t);
     }
     // Körper als Quader: Mitte (x, y), Drehung, Maße, Unterkante
     const quader = (q, grad, b, t, z0, h, mx = 0, my = 0) => { const w = (grad * Math.PI) / 180; return [ort(oG, lage(P(q[0], q[1], z0), D(Math.cos(w), Math.sin(w), 0))), form([darst(BODY, "Body", "SweptSolid", [rechteck(mx, my, b, t, 0, h)])])]; };
     for (const x of von(g, "gegenstand")) {
       const k = KATALOG[x.art] || {}, [z0, z1] = k.papier ? [-0.04, 0.04] : HOEHEN[x.art] || [0, 0.5], b = k.papier ? 0.12 : x.breite || k.breite || 0.3, t = k.papier ? 0.08 : k.tiefe || 0.3, [klasse, typ] = KLASSE[x.art] || ["IFCBUILDINGELEMENTPROXY", "NOTDEFINED"];
       const [o, koerper] = quader(x.p, x.drehung || 0, b, t, (x.z || 0) + z0, z1 - z0, 0, k.mittig || k.papier ? 0 : t / 2), n = e(`${klasse}(${id(x.id)},$,${ifcText(x.name || k.name || x.art)},$,${ifcText(k.name || "")},${o},${koerper},$,.${typ}.)`); drin.push(n); zahl.gegenstaende++;
-      const w = Object.fromEntries(Object.entries({ Leistung_W: x.werte && x.werte.leistung, Anschlusswert_DU: x.werte && x.werte.du, Durchfluss_kalt_l_s: x.werte && x.werte.vr_k, Durchfluss_warm_l_s: x.werte && x.werte.vr_w }).filter(([, y]) => typeof y === "number")); eigenschaften(x.id, "BIMundCAD_Gegenstand", w, n);
+      const w = Object.fromEntries(Object.entries({ Leistung_W: x.werte && x.werte.leistung, Anschlusswert_DU: x.werte && x.werte.du, Durchfluss_kalt_l_s: x.werte && x.werte.vr_k, Durchfluss_warm_l_s: x.werte && x.werte.vr_w }).filter(([, y]) => typeof y === "number")); eigenschaften(x.id, "TGA_Gegenstand", w, n);
     }
     for (const x of von(g, "durchbruch")) if (!x.entfallen) {
       const h = x.form === "rund" ? x.breite : x.hoehe, wand = x.art === "wand", luft = 0.02, dicke = x.tiefe + 2 * luft, unten = wand ? x.z - h / 2 : (x.art === "boden" ? -bau.aufbau - bau.decke : g.hoehe - bau.aufbau - bau.decke) - luft;
@@ -61,7 +61,7 @@ export function projektIfc(p, opt = {}) {
       else [o, koerper] = quader(x.p, x.winkel || 0, x.breite, wand ? dicke : h, unten, wand ? h : dicke);
       const n = e(`IFCBUILDINGELEMENTPROXY(${id(x.id)},$,${ifcText(x.nr)},${ifcText(x.notiz)},${ifcText(ARTEN[x.art].name)},${o},${koerper},$,.PROVISIONFORVOID.)`); drin.push(n); zahl.durchbrueche++;
       eigenschaften(x.id, "Pset_ProvisionForVoid", { Shape: x.form === "rund" ? "Round" : "Rectangle", ...(x.form === "rund" ? { Diameter: x.breite } : { Width: x.breite, Height: h }), Depth: x.tiefe, System: [...new Set((x.medien || []).map((m) => MEDIEN[m].name))].join(", ") || null }, n);
-      eigenschaften(x.id + "/s", "BIMundCAD_Durchbruch", { Stand: STATUS[x.status] || x.status }, n);
+      eigenschaften(x.id + "/s", "TGA_Durchbruch", { Stand: STATUS[x.status] || x.status }, n);
     }
     return drin;
   };

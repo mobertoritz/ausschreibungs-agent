@@ -6,6 +6,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { breite } from "./schrift.js";
+import { stilVon } from "./stile.js";
 import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, insWelt, leitungLaenge, lot, mitte, punktZ, strangVerlauf } from "./modell.js";
 
 const RAD = Math.PI / 180;
@@ -16,7 +17,11 @@ export const dbMasse = (e) => (e.form === "rund" ? `Ø ${dbCm(e.breite)} cm` : `
 export const dbLage = (e) => (e.art === "wand" ? "UK " + hoehenText(e.z - (e.form === "rund" ? e.breite : e.hoehe) / 2) : e.art === "boden" ? "Bodenplatte" : "Decke");
 export const zahlDe = (x, n = 2) => (x == null || !Number.isFinite(+x) ? "" : (+x).toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n }));
 // Maßzahl in Metern, Millimeter nur wenn nötig
-export const massText = (m) => { const mm = Math.round(m * 1000); return zahlDe(mm / 1000, mm % 10 ? 3 : 2); };
+export const massText = (m, einheit = "m") => {
+  const mm = Math.round(m * 1000);
+  if (einheit === "mm") return String(mm);
+  if (einheit === "cm" || (einheit === "m_cm" && mm < 1000)) return zahlDe(mm / 10, mm % 10 ? 1 : 0);
+  return zahlDe(mm / 1000, mm % 10 ? 3 : 2); };
 const REIHE = { bereich: 0, raum: 1, wand: 2, oeffnung: 3, linie: 4, durchbruch: 4.5, gegenstand: 5, leitung: 6, strang: 8, mass: 9, text: 10, schnitt: 11 };
 const rang = (e) => (e.typ === "gegenstand" && (KATALOG[e.art] || {}).inLeitung ? 7 : REIHE[e.typ]);
 
@@ -85,7 +90,7 @@ export function textInhalt(p, e, nachId) {
   let dn = b.dnFest ? b.dn : b.dnBerechnet || b.dn, absch = null;
   if (b.typ === "leitung") { const s = stationBei(b, e.ziel || e.p); dn = dnBei(b, s); absch = (b.abschnitte || []).find((x) => s >= x.von - 1e-6 && s <= x.bis + 1e-6); }
   const f = {
-    dn, kurz: m.kurz, medium: m.name, gefaelle: b.gefaelle ? zahlDe(b.gefaelle, 1).replace(/,0$/, "") + " %" : "", laenge: b.typ === "leitung" ? zahlDe(leitungLaenge(b)) : "",
+    dn, kurz: m.kurz, medium: m.name, gefaelle: b.gefaelle && b.medium !== "lu" ? zahlDe(b.gefaelle, 1).replace(/,0$/, "") + " %" : "", laenge: b.typ === "leitung" ? zahlDe(leitungLaenge(b)) : "",
     rechnung: (absch && absch.text) || (b.berechnet && b.berechnet.text) || "DN " + dn, strang: b.strang || m.kurz, pfeil: (PFEILE[b.pfeil] || {}).name,
     name: b.name || k.name || "", nr: b.nr, leistung: w.leistung ? Math.round(w.leistung) + " W" : "", du: w.du != null ? zahlDe(w.du, 1) : "",
     flaeche: b.umriss ? zahlDe(flaeche(b.umriss)) : "", temperatur: b.temperatur != null ? b.temperatur + " °C" : "", heizlast: b.heizlast ? Math.round(b.heizlast) + " W" : "", dicke: b.dicke ? zahlDe(b.dicke * 100, 1).replace(/,0$/, "") : "",
@@ -119,14 +124,18 @@ const pfeilspitze = (p, r, l, b) => { const s = [-r[1], r[0]]; return [p, [p[0] 
 // Im Grundriss sind senkrechte Stücke nur ein Punkt
 const imPlan = (l) => { const r = l.filter((q, i) => !i || q[2] == null || abstand(q, l[i - 1]) > 1e-4); return r.length > 1 ? r : l; };
 function teile(p, e, x) {
-  const mm = p.massstab / 1000, aus = [], T = (o) => aus.push({ e: e.id, l: e.layer, ...o });
+  const mm = p.massstab / 1000, st = x.stil, aus = [], T = (o) => aus.push({ e: e.id, l: e.layer, ...o });
   if (e.typ === "bereich") {
     T({ p: e.umriss, zu: true, fuell: { trasse: "#f59e0b22", sperre: "#ef444426", schacht: "#6366f12b" }[e.art], farbe: e.art === "sperre" ? "#dc2626" : e.art === "schacht" ? "#4f46e5" : null });
   } else if (e.typ === "raum") {
     T({ p: e.umriss, zu: true, fuell: e.unsicher ? "#f59e0b18" : null, nurSchirm: x.waende.some((w) => w.geschoss === e.geschoss) });
-    if (!x.texteZu.has(e.id)) {
-      const m = e.textLage || mitte(e.umriss), zeilen = [[e.nr, e.name].filter(Boolean).join(" "), zahlDe(flaeche(e.umriss)) + " m²", [e.temperatur != null ? e.temperatur + " °C" : "", e.heizlast ? Math.round(e.heizlast) + " W" : ""].filter(Boolean).join(" · ")].filter(Boolean);
-      zeilen.forEach((t, i) => T({ t, x: m[0], y: m[1] - (i - (zeilen.length - 1) / 2) * 3.4 * mm, h: (i ? 2 : 2.5) * mm, w: 0, anker: "m" }));
+    if (st.raum.an && !x.texteZu.has(e.id)) {
+      const m = e.textLage || mitte(e.umriss), alle = { name: [e.nr, e.name].filter(Boolean).join(" "), flaeche: zahlDe(flaeche(e.umriss)) + " m²", werte: [e.temperatur != null ? e.temperatur + " °C" : "", e.heizlast ? Math.round(e.heizlast) + " W" : ""].filter(Boolean).join(" · ") };
+      // In kleinen Räumen: Zeilen weglassen und bis 1,8 mm verkleinern, statt über die Wände zu schreiben
+      const X = e.umriss.map((q) => q[0]), Y = e.umriss.map((q) => q[1]), bw = Math.max(...X) - Math.min(...X) - mm, bh = Math.max(...Y) - Math.min(...Y), hoch = st.raum.hoehe, klein = Math.min(hoch, Math.max(1.8, hoch - 0.5)), schritt = hoch * 1.36;
+      const h = (t, i) => { const soll = i ? klein : hoch, br = breite(t, (soll * mm) / 0.72); return br > bw ? Math.min(soll, Math.max(1.8, (soll * bw) / br)) : soll; };
+      const zeilen = st.raum.zeilen.map((z) => alle[z]).filter(Boolean).filter((t, i) => !i || ((i + 1) * schritt * mm <= bh && breite(t, (h(t, i) * mm) / 0.72) <= bw));
+      zeilen.forEach((t, i) => T({ t, x: m[0], y: m[1] - (i - (zeilen.length - 1) / 2) * schritt * mm, h: h(t, i) * mm, w: 0, anker: "m", maske: st.freistellen }));
     }
   } else if (e.typ === "wand") {
     T({ p: wandUmriss(e, x.waende), zu: true, fuell: e.unsicher && !x.druck ? "#fcd9a5" : e.art === "innen" ? "#e5e7eb" : "#d1d5db", wand: true });
@@ -164,7 +173,7 @@ function teile(p, e, x) {
     for (const a of anschluesse(e, p.massstab)) T({ p: bogen(a.p[0], a.p[1], 0.7 * mm, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true });
   } else if (e.typ === "leitung") T({ p: imPlan(e.punkte), dn: e.dn });
   else if (e.typ === "strang") {
-    const [cx, cy] = e.p, r = 1.6 * mm, P = PFEILE[e.pfeil], q = Math.SQRT1_2, auf = (d) => [cx + q * d * mm, cy + q * d * mm];
+    const mm = (p.massstab / 1000) * st.symbol, [cx, cy] = e.p, r = 1.6 * mm, P = PFEILE[e.pfeil], q = Math.SQRT1_2, auf = (d) => [cx + q * d * mm, cy + q * d * mm];
     const zweig = (vz, art, weg) => { // vz: 1 = nach oben (rechts oben), -1 = nach unten (links unten); weg: Pfeil zeigt vom Kreis weg
       const lage = art === "lueftung" ? "lu" : e.layer, A = auf(vz * 1.6), B = auf(vz * 7.5);
       T({ p: [A, B], l: lage, linie: art === "lueftung" ? "strich" : "voll" });
@@ -180,25 +189,30 @@ function teile(p, e, x) {
     if (m.punkte.length < 2) return aus;
     const A = m.punkte[0].p, B = m.punkte[m.punkte.length - 1].p, u = m.u;
     T({ p: [[A[0] - u[0] * 1.5 * mm, A[1] - u[1] * 1.5 * mm], [B[0] + u[0] * 1.5 * mm, B[1] + u[1] * 1.5 * mm]] });
-    let vorher = 0;
+    // Maßzahlen: breite Felder zuerst über die Linie, enge weichen darunter oder in eine zweite Reihe aus
+    const felder = m.punkte.slice(1).map((k, i) => { const v = m.punkte[i], t = massText(k.s - v.s, st.mass.einheit), br = breite(t, h / 0.72); return { t, c: (k.s + v.s) / 2, br, eng: k.s - v.s < br + 0.4 * h }; }), n = felder.length, reihen = [[], [], [], []];
+    // am Ende der Kette ist außen Platz: enge Randmaße stehen neben der letzten Maßhilfslinie
+    if (n > 1) for (const [f, vz, s] of [[felder[0], -1, m.punkte[0].s], [felder[n - 1], 1, m.punkte[n].s]]) if (f.eng) { f.c = s + vz * (f.br / 2 + 0.75 * h); f.eng = false; f.aussen = true; }
+    for (const f of [...felder].sort((a, b) => a.eng - b.eng || a.c - b.c)) {
+      const frei = (r) => reihen[r].every((g) => Math.abs(g.c - f.c) >= (g.br + f.br) / 2 + 0.25 * h); // reihen: über, unter, weit über, weit unter der Linie
+      f.r = (f.eng ? [1, 0, 3, 2] : [0, 1, 2, 3]).find(frei) ?? (f.eng ? 3 : 0); reihen[f.r].push(f);
+    }
     m.punkte.forEach((k, i) => {
       const d = (k.p[0] - k.q[0]) * m.n[0] + (k.p[1] - k.q[1]) * m.n[1], vz = Math.sign(d) || 1;
       if (Math.abs(d) > 2 * mm) T({ p: [[k.q[0] + m.n[0] * vz * mm, k.q[1] + m.n[1] * vz * mm], [k.p[0] + m.n[0] * vz * 1.5 * mm, k.p[1] + m.n[1] * vz * 1.5 * mm]] });
       const s = [(u[0] + m.n[0]) * 1.1 * mm, (u[1] + m.n[1]) * 1.1 * mm];
       T({ p: [[k.p[0] - s[0], k.p[1] - s[1]], [k.p[0] + s[0], k.p[1] + s[1]]], staerke: 0.35 });
       if (!i) return;
-      const v = m.punkte[i - 1], l = k.s - v.s, t = massText(l), eng = l < t.length * h * 0.62, mi = [(k.p[0] + v.p[0]) / 2, (k.p[1] + v.p[1]) / 2];
-      vorher = eng ? (vorher === 1 ? 2 : 1) : 0; // enge Maße abwechselnd über und unter die Linie
-      const hoch = (vorher === 2 ? -0.85 : 0.85) * h;
-      T({ t, x: mi[0] + dreh[0] * hoch, y: mi[1] + dreh[1] * hoch, h, w, anker: "m" });
+      const v = m.punkte[i - 1], ds = felder[i - 1].c - k.s, mi = [k.p[0] + u[0] * ds, k.p[1] + u[1] * ds], hoch = [0.85, -0.85, 2.15, -2.15][felder[i - 1].r] * h;
+      T({ t: felder[i - 1].t, x: mi[0] + dreh[0] * hoch, y: mi[1] + dreh[1] * hoch, h, w, anker: "m" });
     });
   } else if (e.typ === "text") {
     const h = e.hoehe * mm, zeilen = textInhalt(p, e, x.nachId).split("\n"), w = e.drehung || 0, o = [-Math.sin(w * RAD), Math.cos(w * RAD)], b = x.nachId.get(e.bezug);
-    const farbe = e.farbe || (b && (b.typ === "leitung" || b.typ === "strang") ? x.farbe[b.layer] : null);
+    const farbe = e.farbe || (st.farbe === "layer" && b && (b.typ === "leitung" || b.typ === "strang") ? x.farbe[b.layer] : null);
     if (e.ziel) { // Hinweislinie bis an den Rand des Textes
       const br = Math.max(...zeilen.map((t) => breite(t, h / 0.72))) / 2 + h * 0.2, ho = zeilen.length * h * 0.72, c = Math.cos(w * RAD), s = Math.sin(w * RAD), d = [e.ziel[0] - e.p[0], e.ziel[1] - e.p[1]], u = d[0] * c + d[1] * s, v = d[1] * c - d[0] * s, f = Math.min(1, br / (Math.abs(u) || 1e-9), ho / (Math.abs(v) || 1e-9));
       T({ p: [e.ziel, [e.p[0] + d[0] * f, e.p[1] + d[1] * f]], farbe }); T({ p: bogen(e.ziel[0], e.ziel[1], 0.5 * mm, 0, 360).slice(0, -1), zu: true, fuell: farbe || "layer", farbe }); }
-    zeilen.forEach((t, i) => { const v = ((zeilen.length - 1) / 2 - i) * h * 1.45; T({ t, x: e.p[0] + o[0] * v, y: e.p[1] + o[1] * v, h, w, anker: "m", farbe, maske: true }); });
+    zeilen.forEach((t, i) => { const v = ((zeilen.length - 1) / 2 - i) * h * 1.45; T({ t, x: e.p[0] + o[0] * v, y: e.p[1] + o[1] * v, h, w, anker: "m", farbe, maske: st.freistellen }); });
     if (e.rahmen) { const br = Math.max(...zeilen.map((t) => t.length)) * h * 0.31 + h * 0.6, ho = (zeilen.length * 1.45 * h) / 2 + h * 0.25, c = Math.cos(w * RAD), s = Math.sin(w * RAD); T({ p: [[-br, -ho], [br, -ho], [br, ho], [-br, ho]].map(([a, d]) => [e.p[0] + a * c - d * s, e.p[1] + a * s + d * c]), zu: true, farbe }); }
   }
   return aus;
@@ -206,14 +220,14 @@ function teile(p, e, x) {
 
 // Alle Teile eines Geschosses in Zeichenreihenfolge. opt.alleLayer: auch ausgeblendete; opt.druck: nur Druckbares
 export function szene(p, gid, opt = {}) {
-  const x = { druck: !!opt.druck, waende: p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid), nachId: new Map(p.elemente.map((e) => [e.id, e])),
+  const x = { druck: !!opt.druck, stil: stilVon(p), waende: p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid), nachId: new Map(p.elemente.map((e) => [e.id, e])),
     texteZu: new Set(p.elemente.filter((e) => e.typ === "text" && e.bezug).map((e) => e.bezug)), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) };
   const an = new Set(p.layer.filter((l) => opt.alleLayer || (l.sichtbar && (!opt.druck || l.drucken))).map((l) => l.id));
   return p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
     .flatMap(([, , e]) => teile(p, e, x)).filter((t) => an.has(t.l) && !(opt.druck && t.nurSchirm));
 }
 export const einzelTeile = (p, e) => { const q = { ...p, elemente: p.elemente.some((y) => y.id === e.id) ? p.elemente : [...p.elemente, e] };
-  return teile(q, e, { waende: q.elemente.filter((w) => w.typ === "wand"), nachId: new Map(q.elemente.map((y) => [y.id, y])), texteZu: new Set(), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) }); };
+  return teile(q, e, { stil: stilVon(p), waende: q.elemente.filter((w) => w.typ === "wand"), nachId: new Map(q.elemente.map((y) => [y.id, y])), texteZu: new Set(), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) }); };
 // Umgrenzung [x0, y0, x1, y1] oder null
 export function grenzen(teileListe, hinter = []) {
   let b = [Infinity, Infinity, -Infinity, -Infinity];

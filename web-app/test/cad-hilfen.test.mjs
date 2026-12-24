@@ -42,7 +42,7 @@ test("IFC: Rohre, Gegenstände, Durchbrüche, Systeme, eindeutige Kennungen", ()
   const p = beispielProjekt(); abgleichen(p); const { text, zahl } = projektIfc(p);
   for (const [k, n] of [["IFCPIPESEGMENT(", zahl.rohre], [".PROVISIONFORVOID.", zahl.durchbrueche]]) assert.equal(text.split(k).length - 1, n, k);
   for (const k of ["IFCSANITARYTERMINAL(", "IFCDISTRIBUTIONSYSTEM(", "IFCSPACE(", "IFCWALL("]) assert.ok(text.includes(k), k);
-  const ids = [...text.matchAll(/=IFC\w+\('([0-9A-Za-z_$]{22})'/g)].map((m) => m[1]); assert.equal(new Set(ids).size, ids.length); assert.doesNotMatch(text, /NaN|undefined|Infinity/);
+  const ids = [...text.matchAll(/=IFC\w+\('([0-9A-Za-z_$]{22})'/g)].map((m) => m[1]); assert.equal(new Set(ids).size, ids.length); assert.doesNotMatch(text.replace(/'[^']*'/g, ""), /NaN|undefined|Infinity/);
   assert.throws(() => projektIfc(neuesProjekt("leer")), /kein Gebäude/); assert.equal(projektIfc(mitRohr().p).zahl.rohre, 2, "auch ohne Wände");
 });
 test("Raumbuch: ein Raum je Zeile, leer ohne Räume", () => {

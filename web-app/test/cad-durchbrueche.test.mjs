@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { beispielProjekt } from "../public/cad/beispiel.js";
 import { neuesElement, neuesProjekt, pruefen } from "../public/cad/modell.js";
 import { autoBeschriften } from "../public/cad/bearbeiten.js";
+import { massstabWechseln } from "../public/cad/massstab.js";
 import { abgleichen, ermitteln, geplante, liste, tabelle, vonHand } from "../public/cad/durchbrueche.js";
 
 function haus() {
@@ -53,3 +54,7 @@ test("Beispielhaus: Decken, Beschriftung, Excel-Liste, Speichern", () => {
   const q = pruefen(JSON.parse(JSON.stringify(p))); assert.deepEqual(q.projekt.elemente.filter((e) => e.typ === "durchbruch"), geplante(p));
 });
 test("leeres Projekt: keine Durchbrüche, kein Fehler", () => { const p = neuesProjekt("leer"); assert.deepEqual(abgleichen(p), { neu: [], geaendert: [], gleich: [], entfernt: [], entfallen: [] }); assert.deepEqual(liste(p), []); });
+test("Maßstab wechseln: Beschriftung der Durchbrüche wird mit angepasst und nicht doppelt", () => {
+  const p = beispielProjekt(); abgleichen(p); const ids = geplante(p).filter((e) => e.geschoss === "eg").map((e) => e.id); autoBeschriften(p, "eg", { ids });
+  massstabWechseln(p, 100); const t = p.elemente.filter((e) => e.typ === "text" && ids.includes(e.bezug)); assert.equal(t.length, ids.length); assert.ok(t.every((e) => e.hoehe === 1.8));
+});

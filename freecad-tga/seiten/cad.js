@@ -22,7 +22,7 @@ async function ruf(pfad, daten, methode = daten ? "POST" : "GET") {
 const melde = (art, x) => { for (const f of hoerer[art] || []) try { f(x); } catch (e) { console.error(e); } };
 function uebernehmen(s) {
   stand = { ...stand, ...s };
-  cad.projekt = stand.projekt; cad.geschoss = stand.geschoss; cad.verbunden = !!stand.verbunden;
+  cad.projekt = stand.projekt; cad.geschoss = stand.geschoss; cad.verbunden = !!stand.verbunden; cad.buero = !!stand.buero;
   if (s.auswahl) cad.auswahl = new Set(s.auswahl);
 }
 const laden = async () => uebernehmen(await ruf("/tga/stand"));
@@ -31,7 +31,7 @@ const alsBlob = (x) => (x instanceof Blob ? x : new Blob([typeof x === "object" 
 
 let meldeUhr;
 const cad = {
-  projekt: null, geschoss: "", auswahl: new Set(), verbunden: false,
+  projekt: null, geschoss: "", auswahl: new Set(), verbunden: false, buero: false,
   // Ändert sofort das Projekt im Fenster und schreibt es als EINEN Rückgängig-Schritt nach FreeCAD.
   // Liefert ein Promise mit dem Rückgabewert von fn. Wurde inzwischen in FreeCAD gezeichnet, läuft fn auf dem neuen Stand noch einmal.
   aendern(titel, fn) {

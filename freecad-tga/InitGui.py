@@ -11,18 +11,20 @@ class TGA(Gui.Workbench):
         self.__class__.Icon = os.path.join(tga.ORDNER, "bilder", "projekt.svg")
 
     def Initialize(self):
+        import tga
         from tga import befehle, start
         start.anmelden()
         t = lambda *n: ["TGA_" + x for x in n]
         x = befehle.erweiterungen()
-        self.appendToolbar("TGA Projekt", t("Neu", "Beispiel", "Verbinden"))
+        anfang = t("Neu", "Beispiel", *([] if tga.BUERO else ["Verbinden"]), "KiZugang")
+        self.appendToolbar("TGA Projekt", anfang)
         self.appendToolbar("TGA Ansicht", t("Plan", "DreiD", "Tiefer", "Hoeher"))
         self.appendToolbar("TGA Bearbeiten", t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Teilen", "Umgehen", "Gleiche", "Uebertragen"))
         self.appendToolbar("TGA Beschriftung", t("Beschriften", "Massketten", "MassWand"))
         if x:
             self.appendToolbar("TGA Berechnung", x)
         self.appendToolbar("TGA Ausgabe", t("PDF", "DXF", "IFC", "Material", "Raumbuch"))
-        self.appendMenu("TGA", t("Neu", "Beispiel", "Verbinden") + ["Separator"] + t("Plan", "DreiD", "Tiefer", "Hoeher") + ["Separator"] + t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Teilen", "Umgehen", "Gleiche", "Uebertragen") + ["Separator"] + t("Beschriften", "Massketten", "MassWand") + ["Separator"] + x + ["Separator"] + t("PDF", "DXF", "IFC", "Material", "Raumbuch"))
+        self.appendMenu("TGA", anfang + ["Separator"] + t("Plan", "DreiD", "Tiefer", "Hoeher") + ["Separator"] + t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Teilen", "Umgehen", "Gleiche", "Uebertragen") + ["Separator"] + t("Beschriften", "Massketten", "MassWand") + ["Separator"] + x + ["Separator"] + t("PDF", "DXF", "IFC", "Material", "Raumbuch"))
 
     def Activated(self):
         from tga import start, tafel

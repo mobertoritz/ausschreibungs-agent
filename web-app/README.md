@@ -73,6 +73,7 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 - **Datenschutz (Menü ⋮ → Datenschutz):** nach Mail oder Name suchen, Auskunft als Datei (Art. 15 DSGVO), Einträge löschen. Rechnungen und Buchungen werden nur gesperrt (10 Jahre Aufbewahrung). Anfragen ohne Auftrag, die älter als 3 Jahre sind, erscheinen unter Freigaben als Löschvorschlag. Ein Protokoll ohne Personendaten hält fest, was gelöscht wurde.
 - **Mit Claude verbinden (Menü ⋮):** Claude im Chat fragen „Kunde Muster ist da, was ist der Stand?“. Claude liest dafür direkt aus der App, nur lesen. Ab Werk aus, jederzeit trennbar. Siehe unten.
 - Filter nach Fachgebiet, Bundesland, Umkreis um deine PLZ, Sortierung nach PLZ, Entfernung, Frist usw.
+- **KI-Zugänge für Büros (Menü ⋮):** Andere Büros nutzen die KI im TGA-CAD über deinen Claude-Schlüssel, ohne ihn zu sehen. Je Büro ein Code mit Monatsgrenze in US-Dollar und Ablaufdatum, jederzeit sperrbar. Sie kommen damit nicht an Daten aus dem Auftragsmanager. Der Code wird nur einmal angezeigt. Zugänge stehen nicht in der Datensicherung.
 - Kalender-Export (.ics), Excel-Export (CSV), „Feedback für Claude kopieren“.
 - Neue Treffer holt sie Mo–Fr morgens automatisch (nach dem Agenten), sonst Knopf **⟳**.
 

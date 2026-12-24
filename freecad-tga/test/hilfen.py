@@ -1,6 +1,7 @@
 """Läuft in FreeCAD mit Oberfläche: Leitungspaket, Teilen, Kreuzen, Durchbruch, Schnitt, Gleiche, Einfärben, IFC, Raumbuch, auch mit leeren Eingaben."""
 import json, os, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+os.environ["TGA_NUR_MAUS"] = "1"
 import zeichnen as Z
 from zeichnen import Gui, App, Maus, QtCore, QtWidgets, foto, pruefe, ruhe
 
