@@ -3,9 +3,10 @@
 //
 //  netz = { vorlauf: { knoten, strecken, wurzel }, ruecklauf?: { … } }
 //    knoten: { id, name?, abnehmer?, lh?, dp? }   abnehmer = gemeinsame Kennung in Vor- und Rücklauf,
-//            lh Wassermenge in l/h, dp eigener Druckverlust in mbar (z. B. Fußbodenheizkreis)
+//            lh Wassermenge in l/h, dp eigener Druckverlust in mbar (z. B. Fußbodenheizkreis), haupt: Speicher
 //    strecken: { id, a, b, laenge, senkrecht?, fest? }
-//  Kleinstes Rohr mit R ≤ Grenzwert und v ≤ Grenze (Anbindung, Verteilung, Strang).
+//  Kleinstes Rohr mit R ≤ Grenzwert und v ≤ Grenze (Anbindung, Verteilung, Strang und
+//  Hauptleitung zum Speicher). Vor- und Rücklauf bekommen dieselbe Dimension.
 //  Danach Druckverlust bis zu jedem Abnehmer, Förderhöhe der Pumpe und der
 //  Druck, den das Ventil am Abnehmer für den Abgleich wegnehmen muss.
 // =====================================================================
@@ -29,11 +30,18 @@ export function heizungRechnen(netz, opt = {}) {
       s.lh = s.verbraucher.reduce((x, k) => x + (zahl(t.b.knoten.get(k).lh) || 0), 0);
       s.ls = s.lh / 3600;
       // Wassermenge gilt bei der Temperatur des Netzes; 1,163 Wh/(l·K) enthält bereits die übliche Rundung
-      s.vGrenze = s.senkrecht ? H.v_strang : s.verbraucher.length <= 1 ? H.v_anbindung : H.v_verteilung;
-      s.grund = s.senkrecht ? "Strang" : s.verbraucher.length <= 1 ? "Anbindung" : "Verteilung";
+      s.haupt = s.verbraucher.some((k) => t.b.knoten.get(k).haupt); // führt zum Speicher, keine Leitung in der Wohnung
+      s.vGrenze = s.senkrecht || s.haupt ? H.v_strang : s.verbraucher.length <= 1 ? H.v_anbindung : H.v_verteilung;
+      s.grund = s.senkrecht ? "Strang" : s.haupt ? "Hauptleitung" : s.verbraucher.length <= 1 ? "Anbindung" : "Verteilung";
       s.i = reihe.findIndex((r) => { const x = rohr(s.ls, r[2], R.k, t.temp); return x.r <= H.r_max + 1e-9 && x.v <= s.vGrenze + 1e-9; });
       if (s.i < 0) { s.i = reihe.length - 1; meldungen.push(meldung("fehler", `${kz(s.lh, 0)} l/h sind für die größte Dimension (${reihe[s.i][1]}) zu viel. Bitte ein anderes Rohr wählen oder das Netz teilen.`, { strecke: id })); }
     }
+  }
+  // Vor- und Rücklauf zu denselben Heizflächen bekommen dieselbe Dimension (die größere), auch wenn das kühlere Wasser im Rücklauf etwas mehr Reibung hat
+  const satz = (t, s) => (s.senkrecht ? "|" : "-") + s.verbraucher.map((k) => t.b.knoten.get(k).abnehmer).sort().join(), groesste = new Map();
+  for (const t of teile) for (const s of t.b.s.values()) groesste.set(satz(t, s), Math.max(s.i, groesste.get(satz(t, s)) ?? 0));
+  for (const t of teile) {
+    for (const s of t.b.s.values()) if (s.verbraucher.length) s.i = groesste.get(satz(t, s));
     for (const id of [...t.b.ordnung].reverse()) { const s = t.b.s.get(id), e = s.eltern && t.b.s.get(s.eltern); if (e && e.i < s.i) e.i = s.i; }
     for (const id of t.b.ordnung) {
       const s = t.b.s.get(id); if (!s.verbraucher.length) continue;

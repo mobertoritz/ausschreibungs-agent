@@ -265,7 +265,7 @@ function heizung(p, W, E, F, hf) {
       const phi = y.hand > 0 ? y.hand : rest * (y.norm || y.br * 1000) / (ges || 1), name = fuerAnzeige(y.e) + (r ? ` (${r.name})` : "");
       last.set(y.e.id, { phi, name });
       const kann = hf && y.norm ? hf.leistungBei(y.norm, 1.3, vl, vl - sp, ti) : null;
-      const z = { el: y.e.id, name, raum: r ? r.name : "", phi, hand: y.hand > 0, norm: y.norm, kann, ok: kann == null ? null : kann >= phi * 0.995 };
+      const z = { el: y.e.id, name, raum: r ? r.name : "", phi, hand: y.hand > 0, norm: y.norm, kann, ok: kann == null ? null : kann >= phi * 0.99 };
       if (z.ok === false) {
         const v = hf.tauschVorschlag(phi * y.norm / (kann || 1e-9), { typ: y.w.typ, hoehe: (zahl(y.w.hoehe) || 0.6) * 1000, laenge: y.br * 1000 });
         z.vorschlag = v.text; meldungen.push(meldung("warnung", `${name} schafft bei ${kz(vl, 0)}/${kz(vl - sp, 0)} °C nur ${kz(kann, 0)} W, gebraucht werden ${kz(phi, 0)} W.${kann > 0 ? ` Passen würde ${v.text}.` : ""}`, { el: y.e.id }));
@@ -289,7 +289,7 @@ function heizung(p, W, E, F, hf) {
       if (misch && seite === "v") meldungen.push(meldung("info", `Verteiler: Netz ${kz(vl, 0)} °C, Fußbodenheizung ${kz(fvl, 0)} °C. Gerechnet mit Mischer und eigener Pumpe am Verteiler.`, { el: e.id }));
       return { abnehmer: e.id, name: "Verteiler Fußbodenheizung", lh: misch ? lhF * (fvl - rl) / (vl - rl) : lhF, dp: misch ? 0 : Math.max(...l.map((r) => r.dp)) };
     }
-    if (e.art === "speicher") { const phi = zahl(e.werte.leistung) || 0; if (!phi && seite === "v") meldungen.push(meldung("fehler", "Warmwasserspeicher: Bitte die Ladeleistung in W eintragen.", { el: e.id })); return { abnehmer: e.id, name: "Warmwasserspeicher", lh: literProStunde(phi, sp), schon: !phi }; }
+    if (e.art === "speicher") { const phi = zahl(e.werte.leistung) || 0; if (!phi && seite === "v") meldungen.push(meldung("fehler", "Warmwasserspeicher: Bitte die Ladeleistung in W eintragen.", { el: e.id })); return { abnehmer: e.id, name: "Warmwasserspeicher", haupt: true, lh: literProStunde(phi, sp), schon: !phi }; }
     return null;
   };
   const puffer = new Map();
@@ -299,7 +299,7 @@ function heizung(p, W, E, F, hf) {
     const o = { wurzel: start, knoten: t.knoten.map((id) => {
       const l = A.an(A.kn.get(id)), pu = l.find((a) => a.e.art === "pufferspeicher" && /_e$/.test(a.anschluss)), g = l.map((a) => abnehmer(a, seite)).find(Boolean);
       if (g && g.schon) schon.add(g.name);
-      return pu ? { id, abnehmer: pu.el, name: "Pufferspeicher", lh: puffer.get(pu.el) || 0 } : { id, ...(g || {}) };
+      return pu ? { id, abnehmer: pu.el, name: "Pufferspeicher", haupt: true, lh: puffer.get(pu.el) || 0 } : { id, ...(g || {}) };
     }), strecken: [...t.kanten].map((id) => { const k = A.kante.get(id); return { id, a: k.von, b: k.nach, laenge: A.laenge(k), senkrecht: !!k.strang, fest: festVon(A, k, (W.rohre[E.rohr_hz || W.heizung.rohr] || W.rohre.kupfer).reihe) }; }) };
     return { o, schon };
   };

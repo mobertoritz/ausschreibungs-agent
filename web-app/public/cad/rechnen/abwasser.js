@@ -24,6 +24,9 @@ import { komma as kz, meldung, zahl } from "./netz.js";
 
 export const ABWASSER_ARTEN = { einzelanschluss: "Einzelanschluss", sammelanschluss: "Sammelanschluss", fallstrang: "Fallleitung", grundleitung: "Sammel- oder Grundleitung" };
 
+// Längen und Höhen auf 10 cm genau vergleichen, so wie sie in der Meldung stehen (sonst „1,0 m statt höchstens 1,0 m“)
+const mehr = (x, grenze) => Math.round(x * 10) > Math.round(grenze * 10);
+
 export function abwasserRechnen(teile, opt = {}) {
   const W = (opt.werte || WERTE_STANDARD).abwasser, RW = (opt.werte || WERTE_STANDARD).regen, K = zahl(opt.k) || W.k.wohnen, meldungen = [], aus = {};
   const dns = [...W.dn_auswahl].sort((a, b) => a - b), naechste = (dn) => dns.find((d) => d >= dn) ?? null;
@@ -93,9 +96,9 @@ export function abwasserRechnen(teile, opt = {}) {
 
     if (x.art === "einzelanschluss") {
       const E = W.einzel, zuviel = [];
-      if (x.weg > E.laenge + 1e-6) zuviel.push(`${kz(x.weg, 1)} m lang statt höchstens ${kz(E.laenge, 1)} m`);
+      if (mehr(x.weg, E.laenge)) zuviel.push(`${kz(x.weg, 1)} m lang statt höchstens ${kz(E.laenge, 1)} m`);
       if (x.bogen > E.boegen) zuviel.push(`${x.bogen} Bögen statt höchstens ${E.boegen}`);
-      if ((zahl(x.hoehe) || 0) > E.hoehe + 1e-6) zuviel.push(`${kz(x.hoehe, 1)} m Höhenunterschied statt höchstens ${kz(E.hoehe, 1)} m`);
+      if (mehr(zahl(x.hoehe) || 0, E.hoehe)) zuviel.push(`${kz(x.hoehe, 1)} m Höhenunterschied statt höchstens ${kz(E.hoehe, 1)} m`);
       if (zuviel.length && !x.belueftet) warn.push(`Belüftung nötig: ${zuviel.join(", ")}.`);
       if (zahl(x.gefaelle) != null && x.gefaelle < (x.belueftet ? W.liegend.gefaelle_min : E.gefaelle)) warn.push(`Gefälle ${kz(x.gefaelle, 1)} cm/m ist zu klein, nötig ist ${kz(x.belueftet ? W.liegend.gefaelle_min : E.gefaelle, 1)} cm/m.`);
       if (dn == null) { warn.push("Kein passender Durchmesser in der Auswahl."); dn = dns[dns.length - 1]; }
@@ -106,8 +109,8 @@ export function abwasserRechnen(teile, opt = {}) {
         dn = s; const S = W.sammel[s];
         weg.push(`DN ${s} darf als unbelüfteter Sammelanschluss ΣDU bis ${kz(S.du[kIdx], 1)} l/s${S.wc && S.wc < 99 ? ` und ${S.wc} WC` : ""} aufnehmen`);
         qMax = Math.max(K * Math.sqrt(S.du[kIdx]), q);
-        if (x.weg > S.laenge + 1e-6 && !x.belueftet) {
-          const s2 = hoch((d) => passt(d) && x.weg <= W.sammel[d].laenge + 1e-6);
+        if (mehr(x.weg, S.laenge) && !x.belueftet) {
+          const s2 = hoch((d) => passt(d) && !mehr(x.weg, W.sammel[d].laenge));
           if (s2 != null) { weg.push(`${kz(x.weg, 1)} m sind für DN ${s} zu lang (höchstens ${S.laenge} m), daher DN ${s2}`); dn = s2; }
           else warn.push(`Belüftung nötig: ${kz(x.weg, 1)} m lang statt höchstens ${S.laenge} m.`);
         }

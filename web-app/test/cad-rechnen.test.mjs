@@ -189,3 +189,16 @@ test("Regenwasser und Mischwasser: Dach 200 m², 300 l/(s·ha) → 6,0 l/s", () 
   assert.equal(r.rf.dn, 100); nah(r.g.durchfluss, 8, 0.1); assert.equal(r.g.dn, 150); assert.match(r.g.rechenweg.join(), /zusammen 8,00 l\/s Mischwasser/);
   assert.match(abwasserRechnen([{ id: "a", nach: null, art: "fallstrang", du: 2, regen: 3 }]).teile.a.warnung, /getrennte Fallleitungen/);
 });
+test("Heizung: Vor- und Rücklauf bekommen dieselbe Weite, die Speicherleitung ist eine Hauptleitung", () => {
+  // 63,3 l/h: im 55er Vorlauf reicht 12x1 mit 96 Pa/m, im 45er Rücklauf läge es knapp über 100 Pa/m
+  const n = (v) => ({ knoten: [{ id: v + "0" }, { id: v + "x" }, { id: v + "1", abnehmer: "A", lh: 63.28 }, { id: v + "2", abnehmer: "S", lh: 2580, haupt: true }],
+    strecken: [{ id: v + "a", a: v + "0", b: v + "x", laenge: 2 }, { id: v + "b", a: v + "x", b: v + "1", laenge: 5 }, { id: v + "c", a: v + "x", b: v + "2", laenge: 1 }], wurzel: v + "0" });
+  const { strecken: s } = heizungRechnen({ vorlauf: n("v"), ruecklauf: n("r") });
+  for (const k of "abc") assert.equal(s["v" + k].rohr, s["r" + k].rohr);
+  assert.equal(s.vb.rohr, "15x1");
+  assert.match(s.vc.rechenweg.join(), /Hauptleitung/); assert.equal(s.vc.dn, 50); // mit der Grenze für Anbindungen wäre es DN 65
+});
+test("Abwasser: 1,04 m Höhenunterschied gilt noch als 1,0 m, 1,06 m nicht mehr", () => {
+  const warn = (hoehe) => abwasserRechnen([{ id: "a", nach: null, art: "einzelanschluss", laenge: 1, hoehe, gegenstaende: [{ du: 0.8, dn: 50 }] }]).teile.a.warnung;
+  assert.equal(warn(1.04), ""); assert.match(warn(1.06), /1,1 m Höhenunterschied statt höchstens 1,0 m/);
+});

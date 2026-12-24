@@ -36,7 +36,9 @@ Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Gesch
 1. Neues Projekt, unter „Einlesen“ die Grundrisse nacheinander übernehmen (das Geschoss wird aus Dateiname oder Plankopf erkannt).
 2. Grundriss an die Heizlast geben, dort rechnen, unter „Berechnen“ die Raumwerte übernehmen.
 3. In einem Wohngeschoss Gegenstände setzen und Schächte zeichnen, dann übertragen. Technik im Keller setzen.
-4. Steigstränge setzen, Leitungen verlegen, übertragen, berechnen, beschriften.
+4. Erst „Fehlende Steigstränge setzen“ (mit Zirkulation), dann unter „Leitungen verlegen → In 3D“ das ganze Haus verlegen.
+   Wer lieber je Geschoss auswählt, nimmt „Verlegen“ und schaltet die Vorschläge mit der Tab-Taste durch.
+   Danach berechnen und beschriften.
 5. Schema erzeugen, Pläne, DXF und Materialliste ausgeben.
 - Gespeichert wird wie in FreeCAD üblich mit Strg+S als `.FCStd`.
 
