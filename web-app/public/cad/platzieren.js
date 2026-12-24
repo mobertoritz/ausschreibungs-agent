@@ -7,7 +7,7 @@
 // =====================================================================
 import { MEDIEN, PFEILE, neuesElement, geschoss as geschossVon, geschosseSortiert, abstand, imUmriss, insWelt, mitte, flaeche, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
-import { REIHENFOLGE, anschlussListe } from "./routing.js";
+import { REIHENFOLGE, anschlussListe, wohnungen } from "./routing.js";
 
 // Wort im Raumnamen oder in der Nutzung → Gegenstände. Reihenfolge = Reihenfolge beim Setzen (große zuerst).
 // ["a", "b"] = a, wenn Platz ist, sonst b. Erster Treffer gilt.
@@ -154,7 +154,6 @@ export function platzieren(p, opt) {
 // opt: { geschoss: hier wird der Schacht zuerst gesucht, medien?:[…] }. Ändert p nicht. Liefert
 // { neu:[Stränge], geaendert:[{ id, pfeil }], offen:[{ medium, geschosse:[Ids] }] = kein Schacht gefunden, hinweise:[Text] }
 const WEIT = { abwasser: 4, trinkwasser: 6, heizung: 9 }; // ab dieser Entfernung (m) lohnt ein zweiter Strang im näheren Schacht
-const TREPPE = /treppe/i;
 export function straengeSetzen(p, opt = {}) {
   const erg = { neu: [], geaendert: [], offen: [], hinweise: [] }, G = geschosseSortiert(p), nr = new Map(G.map((g, i) => [g.id, i]));
   const reihe = [];
@@ -165,8 +164,12 @@ export function straengeSetzen(p, opt = {}) {
     const q = flaeche(e.umriss) ? mitte(e.umriss) : e.umriss[0];
     if (!schaechte.some((x) => abstand(x.p, q) < 1 || imUmriss(x.umriss, q))) schaechte.push({ p: q, umriss: e.umriss });
   }
-  const treppen = p.elemente.filter((e) => e.typ === "raum" && TREPPE.test(e.name || ""));
-  const weit = (gid, a, b) => { const T = treppen.filter((t) => t.geschoss === gid); let quer = false; for (let i = 1; i < 20 && !quer; i++) { const q = [a[0] + ((b[0] - a[0]) * i) / 20, a[1] + ((b[1] - a[1]) * i) / 20]; quer = T.some((t) => imUmriss(t.umriss, q)); } return abstand(a, b) + (quer ? 10 : 0); };
+  const wohnung = new Map(G.map((g) => [g.id, wohnungen(p, g.id)]));
+  const weit = (gid, a, b) => { // Strang in einer anderen Wohnung oder hinter dem Treppenhaus: wie 10 m weiter weg
+    const w = wohnung.get(gid), x = w && w(a); let quer = false;
+    for (let i = 1; w && i <= 20 && !quer; i++) { const y = w([a[0] + ((b[0] - a[0]) * i) / 20, a[1] + ((b[1] - a[1]) * i) / 20]); quer = y === 0 || (x != null && y != null && y !== x); }
+    return abstand(a, b) + (quer ? 10 : 0);
+  };
   for (const m of REIHENFOLGE) {
     if (m === "mw" || m === "lu" || m === "twz" || (opt.medien && !opt.medien.includes(m))) continue;
     const abw = MEDIEN[m].gewerk === "abwasser", hin = m !== "hrl"; // hin = fließt von der Quelle weg

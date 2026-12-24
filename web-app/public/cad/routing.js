@@ -120,6 +120,24 @@ export function hauptwinkel(p, gid) {
   return best ? (best.s / best.l) * (Math.PI / 180) : 0;
 }
 
+// --- Wohnungen -------------------------------------------------------------------------------------
+// Räume, die über Türen zusammenhängen, ohne durchs Treppenhaus zu gehen. Ab drei Räumen gilt das als Wohnung.
+// Liefert eine Funktion Punkt → Nummer der Wohnung, 0 = Treppenhaus, null = weder noch. Ohne Treppenhaus auf dem Geschoss: null statt Funktion.
+export function wohnungen(p, gid) {
+  const raeume = p.elemente.filter((e) => e.typ === "raum" && e.geschoss === gid), treppe = (r) => /treppe/i.test(r.name || "");
+  if (!raeume.some(treppe)) return null;
+  const waende = new Map(p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid).map((w) => [w.id, w])), gruppe = raeume.map((_, i) => i);
+  const bei = (q) => raeume.findIndex((r) => imUmriss(r.umriss, q));
+  for (const o of p.elemente) {
+    const w = o.typ === "oeffnung" && o.art !== "fenster" && waende.get(o.wand); if (!w) continue;
+    const l = abstand(w.a, w.b) || 1, u = [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l], m = [w.a[0] + u[0] * o.abstand, w.a[1] + u[1] * o.abstand], d = w.dicke / 2 + 0.08;
+    const [a, b] = [1, -1].map((s) => bei([m[0] - u[1] * d * s, m[1] + u[0] * d * s]));
+    if (a < 0 || b < 0 || treppe(raeume[a]) || treppe(raeume[b]) || gruppe[a] === gruppe[b]) continue;
+    const alt = gruppe[b]; gruppe.forEach((g, i) => { if (g === alt) gruppe[i] = gruppe[a]; });
+  }
+  return (q) => { const i = bei(q); return i < 0 ? null : treppe(raeume[i]) ? 0 : gruppe.filter((g) => g === gruppe[i]).length >= 3 ? gruppe[i] + 1 : null; };
+}
+
 // --- Umgebung eines Geschosses im gedrehten System --------------------------------------------------
 function umgebung(p, gid) {
   const w = hauptwinkel(p, gid), c = Math.cos(w), s = Math.sin(w);
@@ -144,7 +162,15 @@ function umgebung(p, gid) {
     const j = 1 - i, d = b[j] - a[j], t = (q[j] - a[j]) / d;
     return Math.abs(d) > 1e-6 && t >= -1e-6 && t <= 1 + 1e-6 && (a[i] + (b[i] - a[i]) * t - q[i]) * v > 0;
   })));
-  return { hin, her, waende, raeume, bereiche, draussen };
+  // Trennt die Wand an dieser Stelle zwei Wohnungen oder eine Wohnung vom Treppenhaus?
+  const wohnung = wohnungen(p, gid), merke = new Map();
+  const trennt = (x, t) => {
+    if (!wohnung) return false;
+    const s = waende.indexOf(x) + "|" + Math.round(t * 5);
+    if (!merke.has(s)) { const m = plus(x.a, x.u, t), d = x.h + 0.08, [a, b] = [1, -1].map((v) => wohnung(her([m[0] - x.u[1] * d * v, m[1] + x.u[0] * d * v]))); merke.set(s, a != null && b != null && a !== b); }
+    return merke.get(s);
+  };
+  return { hin, her, waende, raeume, bereiche, draussen, trennt };
 }
 
 // --- Halde für die Wegsuche ---------------------------------------------------------------------
@@ -191,6 +217,7 @@ class Raster {
     [this.X, this.Y] = this.linien; this.nx = this.X.length; this.ny = this.Y.length;
     const n = this.nx * this.ny;
     this.kx = new Float64Array(n).fill(-1); this.ky = new Float64Array(n).fill(-1); this.kn = new Float64Array(n).fill(-1);
+    this.nb = new Map(); this.DD = new Float64Array(n * 2); this.VV = new Int32Array(n * 2); this.FF = new Uint8Array(n * 2); this.ZZ = new Uint8Array(n);
     this.eigen = new Set(); // Knoten der eigenen Anschlüsse: hier kein Aufschlag für „fremder Anschluss“
     this.mit = u.bereiche.filter((b) => b.art === "sperre" ? (!b.medien.length || b.medien.includes(o.medium)) : true);
   }
@@ -208,7 +235,7 @@ class Raster {
   // Preis je Meter an einer Stelle, Infinity = verboten
   kostenAn(q) {
     const { u, R, o } = this;
-    let f = 1, wand = Infinity, drin = null, tuer = false;
+    let f = 1, wand = Infinity, drin = null, tuer = false, stelle = 0;
     if (!o.ohneSperren) for (const b of this.mit) if (b.art === "sperre" && (imUmriss(b.umriss, q) || b.umriss.some((a, i) => lot(a, b.umriss[(i + 1) % b.umriss.length], q).d < 0.012))) return Infinity; // Rand zählt mit
     for (const w of u.waende) {
       const B = w.box;
@@ -216,7 +243,7 @@ class Raster {
       const dx = q[0] - w.a[0], dy = q[1] - w.a[1], t = dx * w.u[0] + dy * w.u[1], s = Math.abs(dy * w.u[0] - dx * w.u[1]);
       const ds = s - w.h, dt = Math.max(-w.v - t, t - w.l - w.v);
       if (ds < -1e-3 && dt < -1e-3) {
-        if (!drin || (w.aussen && !drin.aussen)) { drin = w; tuer = w.tueren.some((x) => t > x[0] && t < x[1]); }
+        if (!drin || (w.aussen && !drin.aussen)) { drin = w; stelle = t; tuer = w.tueren.some((x) => t > x[0] && t < x[1]); }
       } else wand = Math.min(wand, Math.hypot(Math.max(0, ds), Math.max(0, dt)));
     }
     if (drin) {
@@ -226,7 +253,8 @@ class Raster {
       if (drin.aussen && !R.aussenwand && !o.mitAussen) { if (!nah) return Infinity; f = 6; }
       else if (tuer && R.tueren === "gern" && !drin.aussen) f = 1;
       else f = nah ? 2 : 1 + ((drin.aussen ? 2 : 1) * R.durchbruch) / drin.dicke;
-    } else if (o.kanalDraussen && u.draussen(q)) return 1; // draußen zählt nur der kurze Weg, Bereiche gelten im Haus
+      if (!nah && !drin.aussen && u.trennt(drin, stelle)) f += 10 / drin.dicke; // jede Wohnung bleibt möglichst für sich
+    } else if (o.kanalDraussen && u.draussen(q)) return 2.5; // drinnen zusammenführen, draußen kurz; Bereiche gelten im Haus
     else {
       f = 1 + R.wandnah * Math.min(1, Math.max(0, wand - R.wandabstand) / 0.5);
       if (wand < R.wandabstand - 0.005) f += 3;
@@ -261,21 +289,30 @@ class Raster {
     let s = this.laengsInWand([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], achse) ? Infinity : 0;
     for (let i = 0; i < n && s < Infinity; i++) { const t = (i + 0.5) / n; s += (this.kostenAn([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) * l) / n; }
     if (s < Infinity) {
-      const { fremd, partner } = this.o, D = this.R.abstand, q = 1 - achse; // q = Achse quer zur Kante
-      for (const f of fremd) {
-        const lo = Math.max(a[achse], Math.min(f.a[achse], f.b[achse])), hi = Math.min(b[achse], Math.max(f.a[achse], f.b[achse]));
-        if (Math.abs(f.a[q] - f.b[q]) < 1e-3) {
-          if (hi - lo < 1e-4) continue;
-          const d = Math.abs(f.a[q] - a[q]);
-          if (d < D - 0.005) s += (hi - lo) * 8;
-          else if (f.medium === partner && d < D * 1.5) s *= 1 - (0.35 * (hi - lo)) / l;
-        } else if (Math.abs(f.a[achse] - f.b[achse]) < 1e-3) {
-          const x = f.a[achse];
-          if (x > a[achse] + 1e-6 && x <= b[achse] + 1e-6 && a[q] > Math.min(f.a[q], f.b[q]) - 1e-6 && a[q] < Math.max(f.a[q], f.b[q]) + 1e-6) s += this.R.kreuzung;
-        } else if (schneidet(a, b, f.a, f.b)) s += this.R.kreuzung;
+      const D = this.R.abstand, { entlang, quer, schief } = this.nachbarn(achse ? k % this.nx : (k / this.nx) | 0, achse);
+      for (const f of entlang) {
+        const lang = Math.min(b[achse], f.hi) - Math.max(a[achse], f.lo);
+        if (lang < 1e-4) continue;
+        if (f.d < D - 0.005) s += lang * 8;
+        else s *= 1 - (0.35 * lang) / l; // Partner
       }
+      for (const x of quer) if (x > a[achse] + 1e-6 && x <= b[achse] + 1e-6) s += this.R.kreuzung;
+      for (const f of schief) if (schneidet(a, b, f.a, f.b)) s += this.R.kreuzung;
     }
     return (F[k] = s);
+  }
+  // Fremde Leitungen, die eine Rasterlinie angehen: dicht daneben, quer darüber oder schräg
+  nachbarn(nr, achse) {
+    const s = achse * 1e6 + nr; let x = this.nb.get(s);
+    if (x) return x;
+    const q = 1 - achse, v = this.linien[q][nr], D = this.R.abstand; x = { entlang: [], quer: [], schief: [] };
+    for (const f of this.o.fremd) {
+      if (Math.abs(f.a[q] - f.b[q]) < 1e-3) { const d = Math.abs(f.a[q] - v); if (d < D - 0.005 || (f.medium === this.o.partner && d < D * 1.5)) x.entlang.push({ d, lo: Math.min(f.a[achse], f.b[achse]), hi: Math.max(f.a[achse], f.b[achse]) }); }
+      else if (v < Math.min(f.a[q], f.b[q]) - 1e-6 || v > Math.max(f.a[q], f.b[q]) + 1e-6) continue;
+      else if (Math.abs(f.a[achse] - f.b[achse]) < 1e-3) x.quer.push(f.a[achse]);
+      else x.schief.push(f);
+    }
+    this.nb.set(s, x); return x;
   }
   // Aufschlag, wenn ein Weg genau über fremde Anschlüsse oder Stränge läuft
   aufschlag(k) {
@@ -287,7 +324,8 @@ class Raster {
   // Günstigster Weg von einem der Startknoten zu einem der Zielknoten: { kosten, ziel, weg:[Knoten Start→Ziel] }
   // grenze: teurere Wege interessieren nicht, dann null
   suche(start, ziel, grenze = Infinity) {
-    const { nx, ny } = this, n = nx * ny, D = new Float64Array(n * 2).fill(Infinity), V = new Int32Array(n * 2).fill(-1), H = new Halde(), fertig = new Uint8Array(n * 2);
+    const { nx, ny } = this, D = this.DD.fill(Infinity), V = this.VV.fill(-1), fertig = this.FF.fill(0), Z = this.ZZ.fill(0), H = new Halde(), bogen = this.R.bogen;
+    for (const k of ziel.keys()) Z[k] = 1;
     for (const k of start) for (const r of [0, 1]) { D[k * 2 + r] = 0; H.rein(0, k * 2 + r); }
     while (!H.leer) {
       const [d, z] = H.raus();
@@ -295,21 +333,21 @@ class Raster {
       if (fertig[z]) continue;
       fertig[z] = 1;
       const k = z >> 1, r = z & 1;
-      if (ziel.has(k)) {
+      if (Z[k]) {
         const weg = [k]; let y = z;
         while (V[y] >= 0) { y = V[y]; if ((y >> 1) !== weg[weg.length - 1]) weg.push(y >> 1); }
         return { kosten: d, ziel: k, weg: weg.reverse() };
       }
       const x = k % nx, y = (k / nx) | 0;
-      const geh = (k2, achse, ek) => {
-        if (ek === Infinity) return;
-        const d2 = d + ek + (achse !== r ? this.R.bogen : 0) + (ziel.has(k2) ? 0 : this.aufschlag(k2)) + 1e-6, z2 = k2 * 2 + achse;
+      for (let i = 0; i < 4; i++) { // rechts, links, oben, unten
+        if (i === 0 ? x + 1 >= nx : i === 1 ? !x : i === 2 ? y + 1 >= ny : !y) continue;
+        const achse = i >> 1, k2 = i === 0 ? k + 1 : i === 1 ? k - 1 : i === 2 ? k + nx : k - nx, z2 = k2 * 2 + achse;
+        if (fertig[z2]) continue;
+        const ek = this.kante(i & 1 ? k2 : k, achse);
+        if (ek === Infinity) continue;
+        const d2 = d + ek + (achse !== r ? bogen : 0) + (Z[k2] ? 0 : this.aufschlag(k2)) + 1e-6;
         if (d2 < D[z2]) { D[z2] = d2; V[z2] = z; H.rein(d2, z2); }
-      };
-      if (x + 1 < nx) geh(k + 1, 0, this.kante(k, 0));
-      if (x) geh(k - 1, 0, this.kante(k - 1, 0));
-      if (y + 1 < ny) geh(k + nx, 1, this.kante(k, 1));
-      if (y) geh(k - nx, 1, this.kante(k - nx, 1));
+      }
     }
     return null;
   }
