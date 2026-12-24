@@ -19,6 +19,7 @@ import { KATALOG } from "./katalog.js";
 
 export const REIHENFOLGE = ["sw", "mw", "rw", "lu", "tww", "twk", "twz", "hvl", "hrl"]; // große, unflexible Leitungen zuerst
 const PARTNER = { hvl: "hrl", hrl: "hvl", twk: "tww", tww: "twk", twz: "tww" };
+const NAH = { abwasser: 0.1, trinkwasser: 0.15, heizung: 0.05, tww: 0.3 }; // so viel Rohr ist ein Meter kürzerer Weg zu einem Gegenstand wert, bei Warmwasser mehr (Wartezeit)
 const ZUM_VERBRAUCHER = new Set(["twk", "tww", "hvl"]); // Zeichenrichtung = Fließrichtung
 
 // --- Routing-Einstellungen ---------------------------------------------------------------------
@@ -36,7 +37,7 @@ export const REGELN = [
   { id: "winkel", name: "Richtungswechsel", art: "wahl", wahl: [[45, "45° in Fließrichtung"], [90, "90°"]], standard: je(45, 90, 90), hilfe: "45° zeichnet Abzweige und Bögen schräg in Fließrichtung." },
   { id: "schraege", name: "Länge der 45°-Schräge", art: "zahl", einheit: "cm", min: 5, max: 100, schritt: 1, faktor: 100, standard: je(0.15, 0.1, 0.1), hilfe: "Maß in x- und y-Richtung, nur bei 45°." },
   { id: "stich", name: "Anschluss außerhalb des Bereichs", art: "zahl", einheit: "m", min: 0, max: 10, schritt: 0.1, standard: je(1, 1, 1), hilfe: "Nur bei „in meinen Bereichen“: So weit darf die Leitung zwischen Gegenstand und Bereich frei laufen." },
-  { id: "meiden", name: "Räume meiden", art: "text", platzhalter: "z. B. Schlafen, Wohnen", standard: je("Schlaf, Treppe", "Treppe", "Treppe"), hilfe: "Raumnamen oder Wortteile, mit Komma getrennt. Die Leitung geht dort nur durch, wenn der Umweg sehr lang wäre." },
+  { id: "meiden", name: "Räume meiden", art: "text", platzhalter: "z. B. Schlafen, Wohnen", standard: je("Schlaf, Kind, Treppe", "Schlaf, Kind, Treppe", "Treppe"), hilfe: "Raumnamen oder Wortteile, mit Komma getrennt. Die Leitung geht dort nur durch, wenn der Umweg sehr lang wäre." },
   { id: "bevorzugen", name: "Räume bevorzugen", art: "text", platzhalter: "z. B. Flur, Diele", standard: je("", "", ""), hilfe: "Raumnamen oder Wortteile, mit Komma getrennt. Dort läuft die Leitung lieber, zum Beispiel gebündelt durch den Flur." },
   { id: "hoehe", name: "Höhe über Fußboden", art: "zahl", einheit: "cm", min: -300, max: 400, schritt: 1, faktor: 100, standard: je(-0.1, -0.05, -0.05), hilfe: "Minus = im Fußbodenaufbau. Wird an der Leitung gespeichert." },
   { id: "gefaelle", name: "Gefälle", art: "zahl", einheit: "%", min: 0, max: 10, schritt: 0.1, gewerke: ["abwasser"], standard: je(1, 0, 0), hilfe: "Steht an der Leitung und geht in den Hinweis zur nötigen Höhe ein." },
@@ -330,21 +331,25 @@ class Raster {
     return (this.kn[k] = s);
   }
   // Günstigster Weg von einem der Startknoten zu einem der Zielknoten: { kosten, ziel, weg:[Knoten Start→Ziel] }
-  // grenze: teurere Wege interessieren nicht, dann null
-  suche(start, ziel, grenze = Infinity) {
+  // grenze: teurere Wege interessieren nicht, dann null. vor/nach: Aufpreis je Start- und Zielknoten (Map)
+  suche(start, ziel, grenze = Infinity, vor = null, nach = null) {
     const { nx, ny } = this, D = this.DD.fill(Infinity), V = this.VV.fill(-1), fertig = this.FF.fill(0), Z = this.ZZ.fill(0), H = new Halde(), bogen = this.R.bogen;
     for (const k of ziel.keys()) Z[k] = 1;
-    for (const k of start) for (const r of [0, 1]) { D[k * 2 + r] = 0; H.rein(0, k * 2 + r); }
+    let best = null;
+    for (const k of start) for (const r of [0, 1]) { const v = vor ? vor.get(k) : 0; D[k * 2 + r] = v; H.rein(v, k * 2 + r); }
     while (!H.leer) {
       const [d, z] = H.raus();
-      if (d > grenze) return null;
+      if (d > grenze) return best;
       if (fertig[z]) continue;
       fertig[z] = 1;
       const k = z >> 1, r = z & 1;
       if (Z[k]) {
         const weg = [k]; let y = z;
         while (V[y] >= 0) { y = V[y]; if ((y >> 1) !== weg[weg.length - 1]) weg.push(y >> 1); }
-        return { kosten: d, ziel: k, weg: weg.reverse() };
+        const fund = { kosten: d + (nach ? nach.get(k) : 0), ziel: k, weg: weg.reverse() };
+        if (!nach) return fund;
+        if (fund.kosten <= grenze) { best = fund; grenze = fund.kosten; }
+        continue;
       }
       const x = k % nx, y = (k / nx) | 0;
       for (let i = 0; i < 4; i++) { // rechts, links, oben, unten
@@ -357,7 +362,7 @@ class Raster {
         if (d2 < D[z2]) { D[z2] = d2; V[z2] = z; H.rein(d2, z2); }
       }
     }
-    return null;
+    return best;
   }
 }
 function schneidet(a, b, c, d) {
@@ -428,8 +433,10 @@ export function schraegen(pfade, c, fest, frei) {
 }
 
 // Baum nachbessern: Jedes Teilstück zwischen zwei Abzweigen wird probeweise herausgenommen und neu gesucht. Bleibt, was günstiger ist.
+// nah: Preis je Meter Weg vom Ziel bis zu jedem Gegenstand. Ohne ihn liefe die Leitung für einen Gegenstand neben dem Strang
+// auch einmal um das ganze Zimmer, nur weil das ein paar Zentimeter Rohr spart.
 // Liefert wieder Linienzüge vom Gegenstand zum Ziel, spätere enden auf früheren.
-function nachbessern(r, wege, wurzel, enden) {
+function nachbessern(r, wege, wurzel, enden, nah) {
   const nb = new Map(), an = (a, b) => { if (!nb.has(a)) nb.set(a, new Set()); nb.get(a).add(b); };
   const verbinde = (w) => { for (let i = 1; i < w.length; i++) { an(w[i - 1], w[i]); an(w[i], w[i - 1]); } };
   const kante = (a, b) => (Math.abs(a - b) === 1 ? r.kante(Math.min(a, b), 0) : r.kante(Math.min(a, b), 1));
@@ -437,6 +444,9 @@ function nachbessern(r, wege, wurzel, enden) {
   wege.forEach(verbinde);
   const fest = new Set(enden), wichtig = (k) => fest.has(k) || wurzel.has(k) || nb.get(k).size !== 2;
   const teil = (k) => { const da = new Set([k]), l = [k]; const dazu = (x) => { if (!da.has(x)) { da.add(x); l.push(x); } }; while (l.length) { const x = l.pop(); (nb.get(x) || []).forEach(dazu); if (wurzel.has(x)) wurzel.forEach(dazu); } return da; };
+  // Entfernung (m) jedes Knotens eines Teilbaums von den Knoten in `von`
+  const fern = (von) => { const m = new Map(von.map((k) => [k, 0])), l = [...von]; for (let i = 0; i < l.length; i++) for (const x of nb.get(l[i]) || []) if (!m.has(x)) { m.set(x, m.get(l[i]) + abstand(r.punkt(x), r.punkt(l[i]))); l.push(x); } return m; };
+  const wurzelIn = (T) => [...wurzel].some((k) => T.has(k));
   let besser = true;
   for (let runde = 0; besser && runde < 4; runde++) {
     besser = false;
@@ -445,7 +455,14 @@ function nachbessern(r, wege, wurzel, enden) {
     for (const w of stuecke.sort((a, b) => b.length - a.length)) {
       if (w.some((k, i) => i && !(nb.get(w[i - 1]) || new Set()).has(k)) || w.slice(1, -1).some(wichtig)) continue; // hat sich inzwischen geändert
       for (let i = 1; i < w.length; i++) { nb.get(w[i - 1]).delete(w[i]); nb.get(w[i]).delete(w[i - 1]); }
-      const A = teil(w[0]), B = teil(w[w.length - 1]), neu = A.has(w[w.length - 1]) ? null : r.suche(A, B, preis(w) - 0.01);
+      if (!wurzelIn(teil(w[0]))) w.reverse(); // w beginnt auf der Seite des Ziels
+      const A = teil(w[0]), B = teil(w[w.length - 1]); let neu = null;
+      if (!A.has(w[w.length - 1])) {
+        const hier = [...fest].filter((k) => B.has(k)), vor = fern([...A].filter((k) => wurzel.has(k))), nach = new Map([...B].map((k) => [k, 0]));
+        for (const t of hier) for (const [k, d] of fern([t])) nach.set(k, nach.get(k) + d * nah);
+        for (const k of A) vor.set(k, (vor.get(k) || 0) * nah * hier.length);
+        neu = r.suche(A, B, preis(w) + vor.get(w[0]) + nach.get(w[w.length - 1]) - 0.01, vor, nach);
+      }
       if (neu) { verbinde(neu.weg); besser = true; } else verbinde(w);
     }
   }
@@ -608,7 +625,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   }
   if (verlegeart === "baum" && best.pfade.length > 1 && !wurzelLeitungen.length && V0.g.every((g) => new Set(g.k).size === 1)) {
     const erreicht = V0.g.filter((_, i) => !best.fehlt.includes(i)).map((g) => g.k[0]);
-    best.pfade = nachbessern(V0.r, best.knoten, new Set(V0.start), erreicht);
+    best.pfade = nachbessern(V0.r, best.knoten, new Set(V0.start), erreicht, o0.wege.length ? 0 : NAH[medium] || NAH[M.gewerk]);
   }
   // Nicht erreicht: Grund suchen, indem Einschränkungen einzeln gelockert werden. Gleicher Grund = eine Meldung.
   const gruende = new Map();
