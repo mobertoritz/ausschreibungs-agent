@@ -203,12 +203,15 @@ class Werkzeug:
 
     # --- Vorschau
     def zeige(self, teile, farbe="#2563eb"):
-        """teile: [{p, zu?, fuell?, farbe?, b? (Linienbreite), raum? (p hat eine Höhe, sie gilt in 3D)} | {t, x, y}]"""
+        """teile: [{p, zu?, fuell?, farbe?, b? (Linienbreite), raum? (p hat eine Höhe, sie gilt in 3D), geschoss? (Grundriss zeigt nur das gewählte)} | {t, x, y}]"""
         self.bild.removeAllChildren()
         b = coin.SoLightModel(); b.model = coin.SoLightModel.BASE_COLOR
         self.bild.addChild(b)
         z = max(g["z"] + g["hoehe"] for g in self.s.projekt["geschosse"]) * M + 100
+        dreid = getattr(self.s, "dreid", False)
         for t in teile:
+            if not dreid and t.get("geschoss", self.s.geschoss) != self.s.geschoss:
+                continue  # im Grundriss nur das eigene Geschoss
             f = ansicht.rgb(t.get("farbe") or farbe)
             if "t" in t:
                 px = self.r() / FANG
@@ -221,7 +224,7 @@ class Werkzeug:
                 self.bild.addChild(ansicht.ElementAnsicht._flaeche(t["p"], f, 0.75, z))
             s, c, d, l = coin.SoSeparator(), coin.SoBaseColor(), coin.SoDrawStyle(), coin.SoLineSet()
             c.rgb.setValue(f); d.lineWidth = t.get("b") or 2; l.numVertices.setValue(len(p))
-            for n in (c, d, ansicht._koord(p, z, t.get("raum") and getattr(self.s, "dreid", False)), l):
+            for n in (c, d, ansicht._koord(p, z, t.get("raum") and dreid), l):
                 s.addChild(n)
             self.bild.addChild(s)
 

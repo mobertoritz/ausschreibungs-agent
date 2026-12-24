@@ -93,6 +93,13 @@ export function verlegen3d(p, opt) {
   erg.pruefung = pruefen3d({ ...arbeit, einstellungen: { ...p.einstellungen, routing: { ...regeln, bau } } }, { geschosse: gids });
   return erg;
 }
+// Unterschied zweier Stände als ein Ergebnis zum Übernehmen, nach mehreren Schritten hintereinander
+export function unterschied3d(vorher, nachher) {
+  const l = (p) => new Map(p.elemente.filter((e) => e.typ === "leitung").map((e) => [e.id, e])), a = l(vorher), b = l(nachher), z = new Map(vorher.elemente.map((e) => [e.id, e.z]));
+  const gleich = (i) => a.has(i) && b.has(i) && JSON.stringify(a.get(i)) === JSON.stringify(b.get(i));
+  return { neu: [...b.values()].filter((e) => !gleich(e.id)), entfernt: [...a.keys()].filter((i) => !gleich(i)),
+    geaendert: nachher.elemente.filter((e) => kanalOhneHoehe({ ...e, z: null }) && e.z !== z.get(e.id)).map((e) => ({ id: e.id, z: e.z })) };
+}
 // Ergebnis ins Projekt übernehmen. Beschriftungen ersetzter Leitungen verschwinden mit ihnen, dafür werden die neuen beschriftet.
 export function anwenden3d(p, erg) {
   const bleibt = new Set(erg.neu.map((e) => e.id)), weg = new Set(erg.entfernt.filter((i) => !bleibt.has(i))), texte = p.elemente.filter((e) => e.typ === "text" && weg.has(e.bezug));
@@ -160,14 +167,14 @@ const VARIANTEN = {
 };
 // Liste je Gewerk: { abwasser: [{ id, name, text, kennwerte: { laenge, boegen, durchbrueche, kreuzungen, maengel }, erg }], … }, beste zuerst.
 // Die Gewerke bauen aufeinander auf: Trinkwasser rechnet mit der besten Lösung fürs Abwasser, Heizung mit beiden. Wählt der Nutzer
-// eine andere, die Funktion für die übrigen Gewerke auf dem neuen Stand noch einmal aufrufen. Gleiche Lösungen erscheinen nur einmal.
+// eine andere, die Funktion für das nächste Gewerk auf dem neuen Stand aufrufen (fuer: Gewerk). Gleiche Lösungen erscheinen nur einmal.
 export function vorschlaege3d(p, opt) {
   const regeln = opt.regeln || regelnAus(p.einstellungen && p.einstellungen.routing), aus = {}, gids = opt.geschosse || [opt.geschoss], gewerkVon = (m) => MEDIEN[m].gewerk;
   const alleMedien = opt.medien || [...new Set(gids.flatMap((x) => medienMitBedarf(p, x)))];
   // Was gleich neu verlegt wird, darf den früheren Gewerken nicht im Weg liegen
   const ersetzbar = (e) => !(opt.nur && new Set(opt.nur).size) && e.typ === "leitung" && gids.includes(e.geschoss) && alleMedien.includes(e.medium) && (opt.ersetzen || (istAuto(e) && (opt.alles || !vonHandGeaendert(e))));
   let stand = p;
-  for (const g of TG) {
+  for (const g of opt.fuer ? [opt.fuer] : TG) {
     const medien = alleMedien.filter((m) => gewerkVon(m) === g); if (!medien.length) continue;
     const spaeter = TG.slice(TG.indexOf(g) + 1), q = { ...stand, elemente: stand.elemente.filter((e) => !(ersetzbar(e) && spaeter.includes(gewerkVon(e.medium)))) };
     const liste = [], gesehen = new Set();

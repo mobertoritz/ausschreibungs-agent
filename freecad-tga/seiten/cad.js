@@ -80,9 +80,10 @@ const cad = {
   // Liefert { fertig: Promise mit { i } oder { grund } oder null (abgebrochen), zeige(i), uebernehmen(i), abbrechen(), bei(fn) }, fn(i) läuft bei jedem Umschalten.
   async vorschlaege(liste, opt = {}) {
     await kette;
-    const p = cad.projekt, z0 = (p.geschosse.find((g) => g.id === cad.geschoss) || {}).z || 0;
-    const teile = (l) => l.filter((e) => e.typ === "leitung").map((e) => ({ p: e.punkte.map((q) => [q[0], q[1], z0 + (q[2] ?? e.z ?? 0)]), raum: true, farbe: (p.layer.find((x) => x.id === (e.layer || e.medium)) || {}).farbe }));
-    const daten = { titel: opt.titel || "", i: opt.i || 0, fest: teile(opt.fest || []), weg: [...new Set(liste.flatMap((v) => v.erg.entfernt || []))], liste: liste.map((v) => ({ name: v.name, text: v.text, teile: teile(v.erg.neu) })) };
+    const p = cad.projekt, z0 = Object.fromEntries(p.geschosse.map((g) => [g.id, g.z]));
+    const teile = (l) => l.filter((e) => e.typ === "leitung").map((e) => ({ p: e.punkte.map((q) => [q[0], q[1], (z0[e.geschoss] || 0) + (q[2] ?? e.z ?? 0)]), raum: true, geschoss: e.geschoss, farbe: (p.layer.find((x) => x.id === (e.layer || e.medium)) || {}).farbe }));
+    const alt = new Set(liste.flatMap((v) => v.erg.entfernt || [])), weg = [...alt, ...p.elemente.filter((e) => e.typ === "text" && alt.has(e.bezug)).map((e) => e.id)]; // samt Beschriftung
+    const daten = { titel: opt.titel || "", i: opt.i || 0, haus: !!opt.haus, fest: teile(opt.fest || []), weg, liste: liste.map((v) => ({ name: v.name, text: v.text, teile: teile(v.erg.neu) })) };
     const { auftrag } = await ruf("/tga/vorschau", { opt: daten, fenster: ICH, doc: stand.doc, nr: stand.nr, geschoss: cad.geschoss }), an = [];
     const ab = cad.bei("vorschau", (e) => { if (e.auftrag === auftrag) an.forEach((f) => f(e.i)); }), sende = (d) => ruf("/tga/vorschau", { auftrag, ...d });
     const fertig = (frueh.has(auftrag) ? Promise.resolve(frueh.get(auftrag)) : new Promise((ok) => auftraege.set(auftrag, ok))).then((x) => { frueh.delete(auftrag); ab(); return x; });

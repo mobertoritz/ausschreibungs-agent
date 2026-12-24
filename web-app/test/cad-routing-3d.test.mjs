@@ -9,8 +9,8 @@ import { hoeheAendern, punktSetzen, verschieben } from "../public/cad/bearbeiten
 import { szene } from "../public/cad/szene.js";
 import { bauAus } from "../public/cad/hoehen.js";
 import { pruefen3d } from "../public/cad/pruefen-3d.js";
-import { regelnAus, verlegen } from "../public/cad/routing.js";
-import { anwenden3d, hoehenNeu, verlegen3d, vorschlaege3d } from "../public/cad/routing-3d.js";
+import { anwenden, regelnAus, verlegen } from "../public/cad/routing.js";
+import { anwenden3d, hoehenNeu, unterschied3d, verlegen3d, vorschlaege3d } from "../public/cad/routing-3d.js";
 import { anfrageBauen, verlegen3dMitKi } from "../public/cad/routing-ki.js";
 
 const HAUS = ["eg", "og"], klon = (x) => JSON.parse(JSON.stringify(x)), schwer = (p) => pruefen3d(p).meldungen.filter((m) => m.stufe === "fehler");
@@ -87,6 +87,14 @@ test("3D: mehrere Lösungen je Gewerk, beste zuerst", () => {
   const p = beispielProjekt(), l = vorschlaege3d(p, { geschosse: HAUS, ersetzen: true });
   for (const g of ["abwasser", "trinkwasser", "heizung"]) { assert.ok(l[g].length >= 2, g); assert.equal(l[g][0].kennwerte.maengel, 0, g); assert.equal(new Set(l[g].map((x) => x.id)).size, l[g].length); assert.ok(l[g].every((x) => x.text && x.erg.neu.length && x.kennwerte.laenge > 0)); }
   for (const g of ["abwasser", "trinkwasser", "heizung"]) anwenden3d(p, l[g][0].erg); assert.deepEqual(schwer(p), []);
+});
+
+test("3D: Gewerk für Gewerk wählen, am Ende ein Ergebnis zum Übernehmen", () => {
+  const vor = beispielProjekt(), p = klon(vor), alt = JSON.stringify(vor);
+  for (const [g, i] of [["abwasser", 0], ["trinkwasser", 1], ["heizung", 0]]) { const l = vorschlaege3d(p, { geschosse: HAUS, ersetzen: true, fuer: g }); assert.deepEqual(Object.keys(l), [g]); assert.ok(l[g].length > i); anwenden(p, l[g][i].erg); }
+  const u = unterschied3d(vor, p); assert.equal(new Set(u.neu.map((e) => e.id)).size, u.neu.length, "nichts doppelt"); assert.equal(JSON.stringify(vor), alt, "bis dahin unverändert");
+  const q = anwenden3d(klon(vor), u), sig = (x) => rohre(x).map((e) => e.id + JSON.stringify(e.punkte)).sort(); assert.deepEqual(sig(q), sig(p)); assert.deepEqual(schwer(q), []);
+  assert.ok(q.elemente.find((e) => e.art === "kanal").z < 0, "Kanaltiefe geht mit");
 });
 
 test("3D: Beschriftungen gehen mit, Bearbeiten hält senkrechte Stücke zusammen", () => {

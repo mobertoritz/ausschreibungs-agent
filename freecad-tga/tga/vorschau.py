@@ -9,7 +9,7 @@ from . import ansicht, werkzeuge
 
 
 class Vorschau(werkzeuge.Werkzeug):
-    """opt: { titel, liste:[{ name, text, teile:[{ p, farbe, b }] }], fest:[Teile], weg:[Ids], i }. Ergebnis: { i } oder { grund } oder None."""
+    """opt: { titel, liste:[{ name, text, teile:[{ p, farbe, b }] }], fest:[Teile], weg:[Ids], i, haus? (Vorschlag gilt für mehrere Geschosse) }. Ergebnis: { i } oder { grund } oder None."""
     name = "vorschau"
     dreid = True  # geht auch in der 3D-Ansicht
 
@@ -40,6 +40,8 @@ class Vorschau(werkzeuge.Werkzeug):
     def _geaendert(self, *_):
         if self.beendet:
             return
+        if self.opt.get("haus"):  # gilt für alle Geschosse, blättern ist erlaubt
+            self.geschoss = self.s.geschoss
         if self.s.nr != self.nr or self.s.geschoss != self.geschoss:
             self.ergebnis = {"grund": "Die Zeichnung wurde inzwischen geändert." if self.s.nr != self.nr else "Das Geschoss wurde gewechselt."}
             self.aus()
