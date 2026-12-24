@@ -9,12 +9,12 @@ import { raeumeErgaenzen, wandRichtung, wandUmriss, innenpunkt, nutzungAusName, 
 import { MASSSTAEBE, ausschnitt } from "./einlesen/plan.js";
 import { bildGroesse, kiInPlan } from "./einlesen/ki.js";
 import { erfassungAusGebaeude } from "./einlesen/heizlast.js";
+import { geschossWahl, neuesGeschoss } from "./einlesen/geschoss.js";
 import { gebaeudeIfc } from "./einlesen/ifc.js";
 import { planZuDwg } from "./dwg.js";
 import { abstand, runden, grenzen, punktInPoly, abstandStrecke } from "./einlesen/geometrie.js";
 
 const BEISPIELE = [["beispiel-eg.dwg", "DWG"], ["beispiel-og.pdf", "PDF"], ["beispiel-eg-scan.pdf", "Scan"]];
-const GESCHOSSE = [["Kellergeschoss", "KG", -2.6], ["Erdgeschoss", "EG", 0], ["Obergeschoss", "OG", 2.8], ["Dachgeschoss", "DG", 5.6]];
 const NUTZUNGEN = { wohnen: "Wohnen", schlafen: "Schlafen", kind: "Kind", kueche: "Küche", essen: "Essen", arbeiten: "Arbeiten", flur: "Flur", bad: "Bad", wc: "WC", hauswirtschaft: "Hauswirtschaft", treppenhaus: "Treppenhaus", nebenraum: "Nebenraum", sonstiges: "Sonstiges" };
 const h = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const zahl = (t) => { const z = parseFloat(String(t).trim().replace(",", ".")); return Number.isFinite(z) ? z : null; };
@@ -42,7 +42,7 @@ const STIL = `<style>
 </style>`;
 
 export function oeffnen(cad) {
-  const S = { plan: null, stand: null, geb: null, name: "", bytes: null, seite: 1, bild: null, sel: null, werkzeug: "waehlen", ok: new Set(), rueck: [], vor: [], hand: false, layer: null, ki: null, kiFrage: false, geschoss: { ...vorschlagGeschoss(cad) }, nord: "", punkte: [], fertig: null };
+  const S = { plan: null, stand: null, geb: null, name: "", bytes: null, seite: 1, bild: null, sel: null, werkzeug: "waehlen", ok: new Set(), rueck: [], vor: [], hand: false, layer: null, ki: null, kiFrage: false, geschoss: neuesGeschoss(cad.projekt), nord: "", punkte: [], fertig: null };
   const api = cad.holen || (async (pfad, m = "GET", body) => { const r = await fetch("/api" + pfad, { method: m, headers: body ? { "content-type": "application/json" } : {}, body: body && JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.fehler || "Der Auftragsmanager antwortet nicht."); return d; });
   let el = null, aufraeumen = () => {};
   api("/cad-ki").then((k) => { S.kiBereit = !!k.bereit; if (el && S.plan) rand(); }).catch(() => { S.kiBereit = null; });
@@ -78,7 +78,7 @@ export function oeffnen(cad) {
         plan = { ...planAusBild(original.getContext("2d").getImageData(0, 0, original.width, original.height), { dpi }), seiten: alt.seiten };
       } else if (plan.doc) original = plan.doc;
       Object.assign(S, { plan, voll: plan, original, datei, seite, name: datei.name, sel: null, ok: new Set(), rueck: [], vor: [], hand: false, layer: null, ki: null, kiFrage: false, faktor: null, punkte: [], fertig: null, werkzeug: "waehlen" });
-      const g = geschossAusText([datei.name, ...plan.texte.map((t) => t.text)].join(" ")); if (g) { const da = geschosse().find((x) => x.kurz === g.kurz || x.name === g.name); S.geschoss = da ? { name: da.name, kurz: da.kurz, z: da.z, hoehe: null, ziel: da.id } : { ...g, hoehe: null }; }
+      S.geschoss = geschossWahl(cad.projekt, datei.name, plan.texte);
       neuErkennen(); pruefen();
     } catch (e) { console.warn(e); start(e && e.constructor === Error ? e.message : "Diese Datei konnte nicht gelesen werden. Bitte neu exportieren und noch einmal versuchen."); }
   }
@@ -87,8 +87,7 @@ export function oeffnen(cad) {
     const neu = k ? ausschnitt(S.voll, k) : S.voll;
     if (k && neu.linien.length < 20) return cad.meldung("In diesem Rahmen ist kein Grundriss.");
     Object.assign(S, { plan: neu, werkzeug: "waehlen", punkte: [], fertig: null, rot: null, rahmenFrage: null });
-    const g = k && geschossAusText(neu.texte.map((t) => t.text).join(" ")); S.geschoss = g ? { ...g, hoehe: null } : S.geschoss.ziel ? { ...vorschlagGeschoss(cad) } : S.geschoss;
-    const da = geschosse().find((x) => x.kurz === S.geschoss.kurz); if (da && g) S.geschoss = { name: da.name, kurz: da.kurz, z: da.z, hoehe: null, ziel: da.id };
+    S.geschoss = geschossWahl(cad.projekt, k ? "" : S.name, neu.texte);
     neuErkennen(); sicht = null; leiste(); rand(); malen();
   }
   async function drehen() {
@@ -201,7 +200,7 @@ export function oeffnen(cad) {
     auf("[data-ebene]", "onchange", () => { const n = [...r.querySelectorAll("[data-ebene]:checked")].map((x) => S.plan.layer[x.dataset.ebene].name); S.layer = n.length ? n : null; neuErkennen(); leiste(); rand(); malen(); });
     auf("[data-drehen]", "onclick", () => { if (S.hand && !S.drehFrage) { S.drehFrage = true; cad.meldung("Deine Korrekturen gehen beim Drehen verloren. Zum Drehen noch einmal klicken."); return; } S.drehFrage = false; drehen(); }); auf("[data-ganz]", "onclick", () => schneiden(null));
     auf("[data-g]", "onchange", (x) => { const k = x.dataset.g; if (k === "z" || k === "hoehe") { const z = zahl(x.value); S.geschoss[k] = k === "z" ? z ?? 0 : z > 1.5 && z < 15 ? z : null; } else S.geschoss[k] = x.value.trim() || S.geschoss[k]; S.fertig = null; rand(); });
-    auf("[data-ziel]", "onchange", (x) => { const g = geschosse().find((y) => y.id === x.value); S.geschoss = g ? { name: g.name, kurz: g.kurz, z: g.z, hoehe: g.hoehe, ziel: g.id } : { ...vorschlagGeschoss(cad) }; rand(); });
+    auf("[data-ziel]", "onchange", (x) => { const g = geschosse().find((y) => y.id === x.value); S.geschoss = g ? { name: g.name, kurz: g.kurz, z: g.z, hoehe: g.hoehe, ziel: g.id } : neuesGeschoss(cad.projekt); rand(); });
     auf("[data-nord]", "onchange", (x) => { S.nord = x.value; });
     auf("[data-f]", "onchange", (x) => feldSetzen(x)); auf("[data-weg]", "onclick", () => loeschen()); auf("[data-ki]", "onclick", () => kiLesen());
     auf("[data-aus]", "onclick", (x) => ausgeben(x.dataset.aus)); auf("[data-heizlast]", "onclick", () => heizlast()); auf("[data-rein]", "onclick", () => uebernehmen());
@@ -419,17 +418,6 @@ export function oeffnen(cad) {
   }
 }
 
-function geschossAusText(t) {
-  for (const [r, i] of [[/kellergeschoss|untergeschoss|(^|[\W_])(kg|ug)([\W_]|$)/i, 0], [/dachgeschoss|(^|[\W_])dg([\W_]|$)/i, 3], [/obergeschoss|(^|[\W_\d])og([\W_]|$)/i, 2], [/erdgeschoss|(^|[\W_])eg([\W_]|$)/i, 1]]) if (r.test(t)) return { name: GESCHOSSE[i][0], kurz: GESCHOSSE[i][1], z: GESCHOSSE[i][2] };
-  return null;
-}
-function vorschlagGeschoss(cad) {
-  const l = (cad.projekt && cad.projekt.geschosse) || [], leer = l.find((g) => !cad.projekt.elemente.some((e) => e.typ === "wand" && e.geschoss === g.id));
-  if (leer) return { name: leer.name, kurz: leer.kurz, z: leer.z, hoehe: null, ziel: leer.id };
-  if (!l.length) return { name: "Erdgeschoss", kurz: "EG", z: 0, hoehe: null };
-  const o = [...l].sort((a, b) => b.z - a.z)[0], [name, kurz] = GESCHOSSE[l.length === 1 ? 2 : 3];
-  return { name, kurz, z: runden(o.z + (o.hoehe || 2.5) + 0.3, 2), hoehe: null };
-}
 async function seiteMalen(doc, nr, massstab) {
   const s = await doc.getPage(nr), v = s.getViewport({ scale: massstab }), c = document.createElement("canvas"); c.width = Math.round(v.width); c.height = Math.round(v.height);
   const x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); await s.render({ canvasContext: x, viewport: v }).promise; return c;

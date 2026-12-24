@@ -6,7 +6,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6.QtWidgets import QInputDialog, QFileDialog, QMessageBox, QLineEdit
 
-from . import ansicht, bruecke, kern, start, tafel, verbindung, werkzeuge
+from . import ansicht, bruecke, dialoge, kern, start, tabelle, tafel, verbindung, werkzeuge
 
 _liste = {}
 
@@ -88,23 +88,66 @@ def _hintergruende(s, art):
     return aus
 
 
-def _ausgeben(s, endung, art, inhalt):
-    ziel = _speicherort(s, endung, art)
-    if not ziel:
-        return
-    daten = inhalt()
+def _schreiben(ziel, daten):
     try:
         with open(ziel, "wb") as f:
             f.write(daten)
     except OSError:
         raise ValueError(f"„{os.path.basename(ziel)}“ konnte nicht gespeichert werden. Ist die Datei noch in einem anderen Programm offen, oder fehlt der Ordner?")
+
+
+@befehl("DXF", "DXF für AutoCAD", "Je Geschoss eine DXF mit Layern, Farben und Linienstärken", "dxf")
+def _dxf(s):
+    ziel = _speicherort(s, ".dxf", "DXF")
+    if not ziel:
+        return
+    stamm, gs, plaene = os.path.splitext(ziel)[0], sorted(s.projekt["geschosse"], key=lambda g: g["z"]), _hintergruende(s, "vektor")
+    for g in gs:  # ein Geschoss: genau der gewählte Name, sonst mit Kürzel dahinter
+        name = ziel if len(gs) == 1 else f"{stamm}_{''.join(c for c in g['kurz'] if c.isalnum()) or g['id']}.dxf"
+        _schreiben(name, kern.ruf("ausgabe", "dxfProjekt", s.projekt, {"geschosse": [g["id"]], "plaene": plaene}).encode("utf-8"))
+    bruecke._meldung("Gespeichert: " + (ziel if len(gs) == 1 else f"{len(gs)} DXF-Dateien, je Geschoss eine, in {os.path.dirname(ziel)}"))
+
+
+@befehl("PDF", "PDF-Plan", "Maßstäbliche Pläne mit Plankopf und Legende, auch je Gewerk getrennt", "pdf")
+def _pdf(s):
+    w = dialoge.plan(s)
+    if not w:
+        return
+    if w["massstab"] != s.projekt["massstab"] or any(w["plankopf"].get(k, "") != s.projekt.get("plankopf", {}).get(k, "") for k in w["plankopf"]):
+        s.aendern("Plankopf", lambda p: p.update(massstab=w["massstab"], plankopf={**p.get("plankopf", {}), **w["plankopf"]}))
+    ziel = _speicherort(s, ".pdf", "PDF")
+    if ziel:
+        _schreiben(ziel, kern.ruf("ausgabe", "pdfProjekt", s.projekt, {"plaene": _hintergruende(s, "vektor"), **{k: w[k] for k in ("geschosse", "blattart", "format")}}))
+        bruecke._meldung("Gespeichert: " + ziel)
+
+
+@befehl("Material", "Materialliste", "Rohrmeter, Formstücke und Gegenstände je Geschoss als Excel-Datei", "material")
+def _material(s):
+    m = kern.ruf("material", "materialliste", s.projekt)
+    if not (m["rohre"] or m["gegenstaende"]):
+        raise ValueError("Es ist noch nichts geplant. Erst Gegenstände und Leitungen setzen, dann gibt es eine Materialliste.")
+    ziel = _speicherort(s, " Material.xlsx", "Excel")
+    if not ziel:
+        return
+    g = [*m["geschosse"], "Gesamt"]
+    zahl = lambda x, k: [*(k(v) if v else None for v in x["je"]), k(x["gesamt"])]
+    _schreiben(ziel, tabelle.xlsx([
+        ("Rohre", [["Leitung", "Nennweite", "Material", *(x + " (m)" for x in g)]] + [[x["name"], "DN " + str(x["dn"]), x["material"], *zahl(x, float)] for x in m["rohre"]]),
+        ("Formstücke", [["Leitung", "Nennweite", "Teil", *g]] + [[x["name"], "DN " + str(x["dn"]), x["art"], *zahl(x, round)] for x in m["formstuecke"]]),
+        ("Gegenstände", [["Gegenstand", *g]] + [[x["name"], *zahl(x, round)] for x in m["gegenstaende"]])]))
     bruecke._meldung("Gespeichert: " + ziel)
 
 
-befehl("DXF", "DXF für AutoCAD", "Alle Geschosse als DXF mit Layern, Farben und Linienstärken", "dxf", fn=lambda s: _ausgeben(
-    s, ".dxf", "DXF", lambda: kern.ruf("ausgabe", "dxfProjekt", s.projekt, {"plaene": _hintergruende(s, "vektor")}).encode("utf-8")))
-befehl("PDF", "PDF-Plan", "Alle Geschosse als maßstäblicher Plan mit Plankopf und Legende", "pdf", fn=lambda s: _ausgeben(
-    s, ".pdf", "PDF", lambda: kern.ruf("ausgabe", "pdfProjekt", s.projekt, {"plaene": _hintergruende(s, "vektor")})))
+@befehl("Uebertragen", "Geschoss übertragen", "Planung dieses Geschosses in andere Geschosse übernehmen", "uebertragen")
+def _uebertragen(s):
+    if len(s.projekt["geschosse"]) < 2:
+        raise ValueError("Dafür braucht es mindestens zwei Geschosse. Rechts unter „Geschosse“ ein weiteres anlegen.")
+    if not any(e["geschoss"] == s.geschoss and e["typ"] in kern.ruf("bearbeiten", "UEBERTRAGEN") for e in s.projekt["elemente"]):
+        raise ValueError("In diesem Geschoss ist noch nichts geplant.")
+    w = dialoge.uebertragen(s)
+    if w:
+        n = s.kern_aendern("Geschoss übertragen", "bearbeiten", "geschossUebertragen", s.geschoss, w["nach"], w["was"], {"ersetzen": w["ersetzen"]})
+        bruecke._meldung(f"{n['neu']} Teile übertragen" + (f", {n['doppelt']} waren schon da" if n["doppelt"] else "") + ".")
 
 
 @befehl("Beschriften", "Automatisch beschriften", "Alle Leitungen und Stränge dieses Geschosses beschriften", "beschriften")

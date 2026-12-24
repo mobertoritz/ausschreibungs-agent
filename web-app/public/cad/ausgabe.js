@@ -195,16 +195,34 @@ export function planSeite({ layer, teile, massstab, format = "auto", plankopf = 
 }
 function kuerzen(t, b, h) { t = String(t || ""); const br = (x) => textBreite(x, h / 0.72); if (br(t) <= b) return t; while (t.length > 1 && br(t + "…") > b) t = t.slice(0, -1); return t + "…"; }
 
-// Projekt → PDF, eine Seite je Geschoss. plaene wie bei dxfProjekt, bilder = { [hintergrund.id]: { jpeg, pxB, pxH } }
-export function pdfProjekt(p, { geschosse, format = "auto", firma = "", plaene = {}, bilder = {} } = {}) {
-  const ids = geschosse || geschosseSortiert(p).map((g) => g.id), seiten = [];
-  for (const gid of ids) {
+// Nur bestimmte Gewerke zeigen: Leitungen und Stränge der Gewerke, dazu alles, was daran angeschlossen wird. Gebäude, freie Texte und Maße bleiben.
+export function nurGewerke(p, gewerke) {
+  const g = new Set(gewerke), layer = new Map(p.layer.map((l) => [l.id, l.gewerk])), weg = new Set();
+  for (const e of p.elemente) {
+    if ((e.typ === "leitung" || e.typ === "strang") && !g.has(MEDIEN[e.medium].gewerk)) weg.add(e.id);
+    if (e.typ === "gegenstand") { const a = e.anschluesse || (KATALOG[e.art] || {}).anschluesse || []; if (!(a.length ? a.some((x) => g.has(MEDIEN[x.medium].gewerk)) : g.has(layer.get(e.layer)))) weg.add(e.id); }
+  }
+  return { ...p, elemente: p.elemente.filter((e) => !weg.has(e.id) && !weg.has(e.bezug)) };
+}
+export const BLATTARTEN = {
+  alles: { name: "Alles in einem Plan", blaetter: [["", null]] },
+  zwei: { name: "Sanitär und Heizung getrennt", blaetter: [["Sanitär", ["abwasser", "trinkwasser"], "S"], ["Heizung", ["heizung"], "H"]] },
+  gewerk: { name: "Jedes Gewerk für sich", blaetter: [["Entwässerung", ["abwasser"], "E"], ["Trinkwasser", ["trinkwasser"], "T"], ["Heizung", ["heizung"], "H"]] },
+};
+
+// Projekt → PDF, eine Seite je Geschoss (und je Gewerk, siehe BLATTARTEN). Blätter ohne Inhalt des Gewerks entfallen. plaene wie bei dxfProjekt, bilder = { [hintergrund.id]: { jpeg, pxB, pxH } }
+export function pdfProjekt(p, { geschosse, format = "auto", firma = "", plaene = {}, bilder = {}, blattart = "alles" } = {}) {
+  const ids = geschosse || geschosseSortiert(p).map((g) => g.id), seiten = [], ganz = p, art = BLATTARTEN[blattart] || BLATTARTEN.alles, tga = (q, gid) => q.elemente.some((e) => e.geschoss === gid && ["leitung", "strang", "gegenstand"].includes(e.typ));
+  const alle = ids.flatMap((gid) => art.blaetter.map(([titel, gewerke, kurz]) => ({ gid, titel, kurz, p: gewerke ? nurGewerke(ganz, gewerke) : ganz })));
+  const blaetter = alle.filter((b) => !b.titel || tga(b.p, b.gid)), mehrere = blaetter.length > 1;
+  for (const { gid, titel, kurz, p } of blaetter.length ? blaetter : ids.map((gid) => ({ gid, titel: "", p: ganz }))) {
     const g = geschoss(p, gid), sicht = new Set(p.layer.filter((l) => l.sichtbar && l.drucken).map((l) => l.id)), teile = [], hg = sicht.has("plan") ? p.hintergrund.filter((h) => h.geschoss === gid && h.sichtbar !== false) : [];
     for (const h of hg) { const v = plaene[h.id]; if (!v || !v.linien) continue; const abb = planPunkt(h); for (const s of v.linien) teile.push({ l: "plan", p: [abb(s[0], s[1]), abb(s[2], s[3])] }); for (const t of v.texte || []) { const q = abb(t.x, t.y); teile.push({ l: "plan", t: String(t.text), x: q[0], y: q[1], h: t.h || 0.1, w: (t.winkel || 0) + (h.drehung || 0) }); } }
     teile.push(...szene(p, gid, { druck: true }));
     const med = Object.keys(MEDIEN).filter((m) => p.elemente.some((e) => (e.typ === "leitung" || e.typ === "strang") && e.medium === m && e.geschoss === gid && sicht.has(e.layer)) );
     const legende = med.map((m) => { const l = p.layer.find((x) => x.id === m); return { text: `${MEDIEN[m].kurz}  ${MEDIEN[m].name}`, farbe: l.farbe, linie: l.linie, staerke: l.staerke }; });
-    try { seiten.push(planSeite({ layer: p.layer, teile, massstab: p.massstab, format, legende, bilder: hg.filter((h) => bilder[h.id]).map((h) => ({ ...bilder[h.id], h })), plankopf: { bauvorhaben: p.name, ...p.plankopf, geschoss: g.name, firma } })); }
+    try { seiten.push(planSeite({ layer: p.layer, teile, massstab: p.massstab, format, legende, bilder: hg.filter((h) => bilder[h.id]).map((h) => ({ ...bilder[h.id], h })), plankopf: { ...p.plankopf, bauvorhaben: (p.plankopf || {}).bauvorhaben || p.name, plan: titel || (p.plankopf || {}).plan, geschoss: g.name, firma: firma || (p.plankopf || {}).firma,
+      nummer: (p.plankopf || {}).nummer ? [p.plankopf.nummer, kurz, mehrere ? String(g.kurz || "").replace(/\W/g, "") : ""].filter(Boolean).join("-") : "" } })); }
     catch (e) { throw new Error(`${g.name}: ${e.message}`); }
   }
   return pdfDatei({ titel: p.name, autor: firma, seiten });

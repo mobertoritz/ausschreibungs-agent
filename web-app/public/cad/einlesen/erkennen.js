@@ -27,10 +27,10 @@ const NUTZUNGEN = [
   [/bad|dusch|wellness|sauna/i, "bad"], [/(^|\W)wc|toilette|g(ä|ae)ste-?wc/i, "wc"], [/k(ü|ue)che|koch|kochen/i, "kueche"],
   [/treppe|stiege/i, "treppenhaus"], [/schlaf|eltern/i, "schlafen"], [/kind/i, "kind"], [/wohn|stube|salon/i, "wohnen"], [/ess/i, "essen"],
   [/arbeit|b(ü|ue)ro/i, "arbeiten"], [/flur|diele|gang|garderobe|windfang|eingang|galerie/i, "flur"],
-  [/hwr|hauswirt|hausan|waschk|wasch/i, "hauswirtschaft"], [/abstell|keller|garage|lager|heizung|technik|speicher|dachboden|vorrat|carport|(^|\W)hobby/i, "nebenraum"],
+  [/hwr|hauswirt|hausan|waschk|wasch/i, "hauswirtschaft"], [/abstell|keller|garage|lager|heizung|heizraum|trockenraum|fahrrad|müll|technik|speicher|dachboden|vorrat|carport|(^|\W)hobby/i, "nebenraum"],
 ];
 export const nutzungAusName = (name) => (NUTZUNGEN.find(([r]) => r.test(name || "")) || [0, "sonstiges"])[1];
-const UNBEHEIZT = /garage|carport|treppenhaus|keller|heizung|technik|abstell|lager|dachboden|speicher|vorrat|terrasse|balkon|loggia/i;
+const UNBEHEIZT = /garage|carport|treppenhaus|keller|heizung|heizraum|trockenraum|fahrrad|müll|technik|abstell|lager|dachboden|speicher|vorrat|terrasse|balkon|loggia/i;
 export const beheiztAusName = (name) => !UNBEHEIZT.test(name || "");
 const AUSSENRAUM = /terrasse|balkon|loggia|carport/i;
 

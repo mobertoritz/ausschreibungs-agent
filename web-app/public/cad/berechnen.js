@@ -31,7 +31,7 @@ const CSS = `
 .cr-gitter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; gap: 8px; } .cr-gitter label { font-size: 12.5px; color: var(--text2); display: block; }
 .cr input, .cr select { width: 100%; min-height: 36px; border: 1px solid var(--rand); border-radius: 8px; padding: 5px 8px; color: var(--text); }
 .cr-m { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; } .cr-m li { border-radius: 8px; padding: 7px 10px; border: 1px solid var(--rand); font-size: 13px; }
-.cr-m .fehler { background: var(--rot-hell); border-color: var(--rot-rand); } .cr-m .warnung { border-color: var(--gelb); } .cr-m .info { color: var(--text2); }
+.cr-m .fehler { background: var(--rot-hell); border-color: var(--rot-rand); } .cr-m .warnung { border-color: var(--gelb); } .cr-m .info { color: var(--text2); } .cr-m summary { cursor: pointer; } .cr-m .cr-viele { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; } .cr-m .cr-viele li { border: 0; padding: 0; list-style: disc; display: list-item; }
 .cr-summe { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 12px 0 4px; } .cr-summe div { background: var(--hell); border-radius: 10px; padding: 8px 10px; } .cr-summe b { display: block; font-size: 16px; } .cr-summe span { font-size: 12px; color: var(--text2); }
 .cr-t { border-bottom: 1px solid var(--linie); } .cr-t summary { display: flex; gap: 8px; padding: 8px 0; cursor: pointer; align-items: baseline; list-style: none; } .cr-t summary::-webkit-details-marker { display: none; }
 .cr-t summary::before { content: "›"; color: var(--text2); transition: transform .15s; } .cr-t[open] summary::before { transform: rotate(90deg); }
@@ -98,7 +98,14 @@ function zeichnen() {
   binden();
 }
 const anzahl = (x) => (Z.tab === "fbh" ? x.raeume.filter((r) => r.lh).length : x.netze.reduce((s, [, g]) => s + Object.keys(g).length, 0));
-const meldungen = (l) => (l.length ? `<ul class="cr-m">${[...l].sort((a, b) => "fwi".indexOf(a.stufe[0]) - "fwi".indexOf(b.stufe[0])).map((m) => `<li class="${m.stufe}">${m.name ? `<b>${esc(m.name)}:</b> ` : ""}${esc(m.text)}${m.el ? ` <button class="cr-link" data-zeig="${esc(m.el)}">Zeigen</button>` : ""}</li>`).join("")}</ul>` : "");
+const meldung1 = (m) => `${m.name ? `<b>${esc(m.name)}:</b> ` : ""}${esc(m.text)}${m.el ? ` <button class="cr-link" data-zeig="${esc(m.el)}">Zeigen</button>` : ""}`;
+// Dieselbe Meldung an vielen Stellen (z. B. fehlende Zirkulation an jeder Zapfstelle) steht einmal da und lässt sich aufklappen
+export function gruppiert(l) {
+  const g = new Map();
+  for (const m of l) { const k = m.stufe + "|" + m.text.replace(/^[^:]*: /, "").replace(/\d+([.,]\d+)?/g, "#"); if (!g.has(k)) g.set(k, []); g.get(k).push(m); }
+  return [...g.values()].flatMap((x) => (x.length > 2 ? [x] : x.map((m) => [m]))).sort((a, b) => "fwi".indexOf(a[0].stufe[0]) - "fwi".indexOf(b[0].stufe[0]));
+}
+const meldungen = (l) => (l.length ? `<ul class="cr-m">${gruppiert(l).map((g) => `<li class="${g[0].stufe}">${g.length > 1 ? `<details><summary><b>An ${g.length} Stellen</b>, zum Beispiel ${meldung1(g[0])}</summary><ul class="cr-viele">${g.slice(1).map((m) => `<li>${meldung1(m)}</li>`).join("")}</ul></details>` : meldung1(g[0])}</li>`).join("")}</ul>` : "");
 const summe = (l) => `<div class="cr-summe">${l.map(([t, w, u]) => `<div><span>${esc(t)}</span><b>${esc(w)}</b>${u ? `<span>${esc(u)}</span>` : ""}</div>`).join("")}</div>`;
 
 const ART = { einzelanschluss: "Einzelanschluss", sammelanschluss: "Sammelanschluss", fallstrang: "Fallleitung", grundleitung: "Sammel-/Grundleitung", lueftung: "Entlüftung" };

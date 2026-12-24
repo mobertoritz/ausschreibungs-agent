@@ -355,12 +355,14 @@ export function eintragen(p, e, nur = ["abwasser", "trinkwasser", "heizung", "fb
   return zahlTeile;
 }
 
-// Räume eines Heizlast-Projekts den gezeichneten Räumen zuordnen: gleiche Kennung, sonst Name und Geschoss, sonst eindeutiger Name.
+// Räume eines Heizlast-Projekts den gezeichneten Räumen zuordnen: gleiche Kennung, sonst Name (mit Nummer bei gleichen Namen) und Geschoss, sonst eindeutiger Name.
 // liste = [{ id, name, geschoss, heizlast, temperatur }] → { zu: [{ raum, quelle }], offen: [Raum], uebrig: [Quelle] }
 export function raeumeZuordnen(p, liste) {
   const nrm = (t) => String(t || "").toLowerCase().replace(/[^a-zäöüß0-9]/g, ""), raeume = p.elemente.filter((e) => e.typ === "raum"), frei = new Set(liste), zu = [];
   const gn = (r) => { const g = geschoss(p, r.geschoss) || {}; return [nrm(g.name), nrm(g.kurz)]; };
-  const passt = [(r, q) => q.id === r.id, (r, q) => nrm(q.name) === nrm(r.name) && nrm(r.name) && gn(r).includes(nrm(q.geschoss)),
+  // Mehrere Wohnungen je Geschoss: Die Heizlast nummeriert gleiche Namen in derselben Reihenfolge durch („Bad“, „Bad (2)“)
+  const zahl = new Map(), nr = new Map(raeume.map((r) => { const k = r.geschoss + "|" + nrm(r.name), n = (zahl.get(k) || 0) + 1; zahl.set(k, n); return [r, n > 1 ? nrm(r.name) + n : nrm(r.name)]; }));
+  const passt = [(r, q) => q.id === r.id, (r, q) => nrm(q.name) === nr.get(r) && nrm(r.name) && gn(r).includes(nrm(q.geschoss)),
     (r, q) => nrm(r.name) && nrm(q.name) === nrm(r.name) && raeume.filter((x) => nrm(x.name) === nrm(r.name)).length === 1 && liste.filter((x) => nrm(x.name) === nrm(r.name)).length === 1];
   const offen = new Set(raeume);
   for (const f of passt) for (const r of [...offen]) { const q = [...frei].find((x) => f(r, x)); if (q) { zu.push({ raum: r, quelle: q }); frei.delete(q); offen.delete(r); } }

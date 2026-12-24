@@ -1,6 +1,7 @@
 // TGA-CAD: gezeichnetes Musterhaus durchrechnen (Zeichnung → Netz → Dimensionen → zurück in die Zeichnung)
 import test from "node:test";
 import assert from "node:assert/strict";
+import { gruppiert } from "../public/cad/berechnen.js";
 import { berechne, eintragen, wertVon, raeumeZuordnen, heizlastLesen } from "../public/cad/rechnen/netz-cad.js";
 import { WERTE_STANDARD, werteMischen } from "../public/cad/rechnen/werte.js";
 import { netz, dnBei, neuesElement } from "../public/cad/modell.js";
@@ -103,4 +104,14 @@ test("Heizlast übernehmen: unvollständig gerechnete Räume sind gesperrt, Lüc
   const leer = haus(-10, 0.3); leer.raeume[1].bauteile = []; const l = heizlastLesen(heizlast(leer));
   assert.deepEqual([l.raeume.map((x) => x.gesperrt), l.luecken], [[false, true], ["Küche: Wände, Fenster und Decken fehlen"]]);
   assert.deepEqual(heizlastLesen(null), { raeume: [], luecken: [] });
+});
+test("Heizlast zuordnen: zwei Wohnungen je Geschoss mit gleichen Raumnamen", () => {
+  const raum = (id, name) => ({ id, typ: "raum", geschoss: "eg", name }), p = { geschosse: [{ id: "eg", name: "Erdgeschoss", kurz: "EG" }], elemente: [raum("a", "Bad"), raum("b", "Küche"), raum("c", "Bad")] };
+  const z = raeumeZuordnen(p, [["1", "Bad (2)"], ["2", "Bad"], ["3", "Küche"]].map(([id, name]) => ({ id, name, geschoss: "Erdgeschoss" })));
+  assert.deepEqual(z.zu.map((x) => [x.raum.id, x.quelle.id]).sort(), [["a", "2"], ["b", "3"], ["c", "1"]]);
+  assert.equal(z.offen.length + z.uebrig.length, 0);
+});
+test("Gleiche Meldung an vielen Stellen wird zusammengefasst, Fehler stehen oben", () => {
+  const z = (n) => ({ stufe: "warnung", text: `Waschtisch (Bad ${n}): ${n},5 l Wasser, Zirkulation nötig.` }), g = gruppiert([z(1), z(2), z(3), { stufe: "fehler", text: "Kein Kanal." }, { stufe: "warnung", text: "WC: zu lang" }]);
+  assert.deepEqual(g.map((x) => x.length), [1, 3, 1]); assert.equal(g[0][0].stufe, "fehler");
 });

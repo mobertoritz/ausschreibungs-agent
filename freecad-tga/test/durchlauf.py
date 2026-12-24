@@ -32,6 +32,10 @@ def los():
         befehle.QMessageBox = type("M", (), {"warning": staticmethod(lambda w, t, x: hinweise.append(x)), "information": staticmethod(lambda w, t, x: hinweise.append(x))})
         befehle.QFileDialog = type("F", (), {"getSaveFileName": staticmethod(lambda *a: (antwort["datei"], ""))})
         befehle.QInputDialog = type("I", (), {"getText": staticmethod(lambda *a: antwort["name"])})
+        plan = {"weg": False}
+        def plan_ja(s):
+            return None if plan["weg"] else {"geschosse": [g["id"] for g in s.projekt["geschosse"]], "blattart": plan.get("art", "alles"), "format": "auto", "massstab": 50, "plankopf": {"nummer": "TGA-07", "bauherr": "Müller"}}
+        echt, befehle.dialoge.plan = befehle.dialoge.plan, plan_ja
         an = lambda n: Gui.Command.get("TGA_" + n).isActive()
         # leer
         foto("leer")
@@ -61,9 +65,20 @@ def los():
         for art in ("dxf", "pdf"):
             antwort["datei"] = ""; Gui.runCommand("TGA_" + art.upper())
             antwort["datei"] = f"{ZIEL}/plan.{art}"; Gui.runCommand("TGA_" + art.upper())
-            pruefe(f"{art.upper()} in Ordner mit Umlauten", os.path.getsize(antwort["datei"]) > 20000)
+            for datei in ([f"{ZIEL}/plan_{g}.dxf" for g in ("EG", "OG")] if art == "dxf" else [antwort["datei"]]):
+                pruefe(f"{os.path.basename(datei)} in Ordner mit Umlauten", os.path.exists(datei) and os.path.getsize(datei) > 20000)
             hinweise.clear(); antwort["datei"] = f"/tmp/gibt-es-nicht/plan.{art}"; Gui.runCommand("TGA_" + art.upper())
             pruefe(f"{art.upper()}: Ordner fehlt, verständlicher Hinweis", len(hinweise) == 1 and "gespeichert" in hinweise[0], hinweise)
+        pruefe("Plankopf bleibt im Projekt", s.projekt["plankopf"]["nummer"] == "TGA-07" and s.projekt["plankopf"]["bauherr"] == "Müller", s.projekt["plankopf"])
+        antwort["datei"] = f"{ZIEL}/material.xlsx"; Gui.runCommand("TGA_Material")
+        import zipfile
+        with zipfile.ZipFile(antwort["datei"]) as z: pruefe("Materialliste als Excel", "Schmutzwasser" in z.read("xl/worksheets/sheet1.xml").decode() and "WC" in z.read("xl/worksheets/sheet3.xml").decode())
+        # Geschoss übertragen: Haus bekommt ein zweites Obergeschoss
+        def drauf(p): p["geschosse"].append({"id": "og2", "name": "2. Obergeschoss", "kurz": "2. OG", "z": 5.6, "hoehe": 2.75})
+        s.aendern("Geschoss", drauf); bruecke._geschoss("og"); zahl = lambda g: sum(e["geschoss"] == g and e["typ"] in ("gegenstand", "leitung", "strang") for e in s.projekt["elemente"])
+        befehle.dialoge.uebertragen = lambda s: {"nach": ["og2"], "was": ["gegenstand", "leitung", "strang", "text"], "ersetzen": False}
+        Gui.runCommand("TGA_Uebertragen"); pruefe("Geschoss übertragen", zahl("og2") == zahl("og") > 5, (zahl("og"), zahl("og2")))
+        s.doc.undo(); s.doc.undo(); ruhe(200); pruefe("Übertragen rückgängig", len(s.projekt["geschosse"]) == 2 and not zahl("og2"))
         # Speichern, schließen, öffnen, weiterarbeiten
         import json
         vorher = json.dumps(s.projekt, sort_keys=True); datei = ZIEL + "/Haus.FCStd"
