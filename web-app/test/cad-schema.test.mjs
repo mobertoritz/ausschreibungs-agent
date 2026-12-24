@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as S from "../public/cad/schema-modell.js";
-import { schemaZeichnen, bildSvg, zielBei } from "../public/cad/schema-bild.js";
+import { schemaZeichnen, bildSvg, zielBei, textBreite } from "../public/cad/schema-bild.js";
 import { schemaDxf, schemaPdf } from "../public/cad/schema-ausgabe.js";
 import { neuesProjekt, neuesElement } from "../public/cad/modell.js";
 import { abwasserAusNetz } from "../public/cad/rechnen/netz-cad.js";
@@ -178,4 +178,33 @@ test("Waschküche vor dem ersten Strang: im Schema dieselbe Weite wie im Grundri
     if (stueck) assert.equal(stueck.art, nachStrang ? "grundleitung" : "sammelanschluss");
   }
   assert.ok(nachStrang);
+});
+
+// Prüft die fertige Zeichnung auf Überdeckungen: Text auf Text, Leitung durch Text, Text außerhalb des Blatts
+function ueberdeckungen(bild) {
+  const T = bild.teile.filter((f) => f.t === "t" && f.layer !== "sanitaer").map((f) => { const b = textBreite(f.text, f.h, f.fett), x = f.x - { l: 0, m: b / 2, r: b }[f.anker]; return { text: f.text, k: f.dreh ? [f.x - f.h, f.y - b / 2, f.x, f.y + b / 2] : [x, f.y, x + b, f.y + f.h] }; });
+  const L = bild.teile.filter((f) => f.t === "l" && ["sw", "rw", "mw", "lu"].includes(f.layer) && !f.rse).flatMap((f) => f.p.slice(0, -2).map((_, i) => i).filter((i) => i % 2 === 0).map((i) => [Math.min(f.p[i], f.p[i + 2]), Math.min(f.p[i + 1], f.p[i + 3]), Math.max(f.p[i], f.p[i + 2]), Math.max(f.p[i + 1], f.p[i + 3])]));
+  const trifft = (a, b) => a[0] < b[2] - 0.05 && b[0] < a[2] - 0.05 && a[1] < b[3] - 0.05 && b[1] < a[3] - 0.05, dick = (l) => [l[0] - 0.1, l[1] - 0.1, l[2] + 0.1, l[3] + 0.1], r = [];
+  T.forEach((a, i) => { for (const b of T.slice(i + 1)) if (trifft(a.k, b.k)) r.push(`${a.text} auf ${b.text}`); for (const l of L) if (trifft(a.k, dick(l))) r.push(`Leitung durch ${a.text}`); if (a.k[0] < 0 || a.k[1] < 0 || a.k[2] > bild.breite || a.k[3] > bild.hoehe) r.push(`${a.text} neben dem Blatt`); });
+  return r;
+}
+const zeichne = (s) => schemaZeichnen(s, S.schemaRechnen(s), { untertitel: "Test" });
+test("Zeichnung ohne Überdeckungen: Beispielhaus, Kanal links, ohne Keller, Zweige, Einbauteile, alle Gegenstände", () => {
+  for (const p of [{}, { kanalX: 0 }, { kanal: false, rueckstau: false }]) assert.deepEqual(ueberdeckungen(zeichne(S.schemaAusProjekt(beispielhaus(p)).schema)), []);
+  const klein = S.neuesSchema(neuesProjekt("Bungalow")), g = klein.geschosse[0].id, st = S.strangSetzen(klein); assert.deepEqual(ueberdeckungen(zeichne(klein)), []);
+  for (const x of ["wc", "waschtisch", "dusche"]) S.gegenstandSetzen(klein, { strang: st.id, geschoss: g, seite: "r", i: 0 }, x);
+  for (const x of ["bodenablauf", "waschmaschine"]) S.gegenstandSetzen(klein, { grund: true, geschoss: g, i: 0 }, x);
+  for (const seite of ["r", "l"]) { S.kanalSetzen(klein, seite); assert.deepEqual(ueberdeckungen(zeichne(klein)), []); }
+  const { s, a, og } = frei(), rw = S.strangSetzen(s, 0, { medium: "rw" }); S.kanalSetzen(s, "r"); let n = 0;
+  for (const k of S.schemaArten()) { const t = S.gegenstandSetzen(s, { strang: (k.regen ? rw : a).id, geschoss: og, seite: n++ % 2 ? "l" : "r", i: 0 }, k.art); if (k.regen) t.werte.flaeche = 40; if (n % 7 === 0) t.leitung.einbau = ["rueckstau"]; if (n % 5 === 0) t.name = "Bad Eltern links"; }
+  const an = a.anschluesse[0], rest = an.teile.splice(0, 3); an.teile.unshift({ id: "zw", typ: "zweig", leitung: { einbau: [], els: [] }, strecke: { einbau: [], els: [] }, teile: rest });
+  assert.deepEqual(ueberdeckungen(zeichne(s)), []);
+});
+
+test("Gegenstände stehen auf dem Fußboden, ihre Sammelleitung liegt unter der Decke darunter", () => {
+  const { schema } = S.schemaAusProjekt(beispielhaus()), b = zeichne(schema), wc = S.finden(schema, strang(schema, "SW 1").anschluesse.find((a) => a.geschoss === "og1").teile.find((t) => t.art === "wc").id).teil;
+  const boden = b.y0 + 2 * b.band, tief = (id) => Math.min(...b.teile.filter((f) => f.id === id && f.t === "l").flatMap((f) => f.p.filter((_, i) => i % 2)));
+  assert.ok(Math.abs(tief(wc.id) - boden) < 1e-6); assert.ok(tief(wc.id + ":s") < boden - 5); assert.ok(tief(wc.id + ":s") > b.y0 + b.band + 15);
+  assert.equal(b.teile.filter((f) => f.wand).length, 5); // 3 Decken, Bodenplatte, Dach
+  for (const x of ["Rückstauverschluss", "Waschtisch", "Entlüftung"]) assert.ok(b.teile.some((f) => f.text === x), x); // Legende
 });

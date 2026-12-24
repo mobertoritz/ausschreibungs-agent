@@ -16,7 +16,7 @@ function teile(bild, mitteY) {
       return { l: f.layer, t: f.text, x: f.x - Math.sin(a) * h, y: f.y + Math.cos(a) * h, h: f.h, w, anker: f.anker, fett: f.fett, ...farbe };
     }
     const p = []; if (f.t === "l") for (let i = 0; i < f.p.length; i += 2) p.push([f.p[i], f.p[i + 1]]);
-    return { l: f.layer, p: f.t === "k" ? kreis(f.x, f.y, f.r) : p, zu: f.t === "k" || !!f.zu, fuell: f.voll === "weiss" ? "papier" : f.voll ? "layer" : null, linie: f.s || "voll", staerke: f.b, ...farbe };
+    return { l: f.layer, p: f.t === "k" ? kreis(f.x, f.y, f.r) : p, zu: f.t === "k" || !!f.zu, fuell: f.voll === "weiss" ? "papier" : typeof f.voll === "string" ? f.voll : f.voll ? "layer" : null, wand: f.wand, linie: f.s || "voll", staerke: f.b, ...farbe };
   });
 }
 // Nur Layer, die vorkommen, und immer sichtbar. Rot für Warnungen bekommt einen eigenen Layer, damit es auch im DXF rot ist.

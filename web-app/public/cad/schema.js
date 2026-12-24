@@ -259,9 +259,9 @@ export function oeffnen(cad) {
       const z = zielFuer(e, "gegenstand", teil);
       if (!z.fehler) {
         const i = bild.geschosse.indexOf(z.geschoss), yu = bild.y0 + i * bild.band;
-        h = kasten(x - 7, x + 7, yu + 4, yu + bild.band - 2, "feld");
-        if (z.achse != null) h += kasten(z.achse, x, yu + 6.5, yu + 7.5, "strich");
-        else h += kasten(x - 0.4, x + 0.4, bild.yGrund, yu + 4, "strich");
+        h = kasten(x - 8, x + 8, yu, yu + 15, "feld");
+        if (z.achse != null) h += kasten(z.achse, x, yu - bild.tief - 0.5, yu - bild.tief + 0.5, "strich") + kasten(x - 0.4, x + 0.4, yu - bild.tief, yu, "strich");
+        else h += kasten(x - 0.4, x + 0.4, bild.yGrund, yu, "strich");
       }
     }
     v.innerHTML = h; v.hidden = !h;
