@@ -191,6 +191,26 @@ function ordnen(p, gids, ids, regeln, bau, alle = false) {
   return best.x;
 }
 
+// Höhen wie beim ersten Verlegen aufbauen: Geschoss für Geschoss von oben nach unten, je Geschoss erst das Abwasser, dann die
+// Druckleitungen. Was noch nicht an der Reihe war, zählt nicht als Hindernis. Sonst weicht das Abwasser Leitungen im Geschoss
+// darunter aus, die gleich selbst eine neue Höhe bekommen, und der neue Absturz trifft sie dann doch.
+function vonVorn(p, gids, ids, regeln, bau) {
+  const eigene = new Set(ids), da = new Set(p.elemente.map((e) => e.id)), warten = p.elemente.filter((e) => eigene.has(e.id));
+  let q = { ...p, elemente: p.elemente.filter((e) => !eigene.has(e.id)) };
+  const merken = () => { for (const e of q.elemente) if (!da.has(e.id)) eigene.add(e.id); };
+  for (const gid of gids) {
+    const hier = warten.filter((e) => e.geschoss === gid), ab = hier.filter((e) => MEDIEN[e.medium].gewerk === "abwasser" && e.medium !== "lu");
+    for (const m of REIHENFOLGE) {
+      const l = ab.filter((e) => e.medium === m); if (!l.length) continue;
+      const neu = hoehenVergeben({ ...q, elemente: [...q.elemente, ...l] }, { geschoss: gid, medium: m, ids: l.map((e) => e.id), lage: l[0].auto.lage || "auto", regeln, bau });
+      q = { ...q, elemente: [...q.elemente, ...neu] };
+    }
+    merken();
+    q = ordnen({ ...q, elemente: [...q.elemente, ...hier.filter((e) => !ab.includes(e))] }, [gid], eigene, regeln, bau); merken();
+  }
+  return q;
+}
+
 // Wege behalten, nur Höhen neu vergeben, zum Beispiel nach dem Berechnen (andere Durchmesser) oder nach geänderten Maßen.
 // Liefert erg wie verlegen3d; Leitungen behalten ihre Id.
 export function hoehenNeu(p, opt = {}) {
@@ -198,7 +218,9 @@ export function hoehenNeu(p, opt = {}) {
   const q = klon(p), geaendert = []; for (const e of q.elemente) if (kanalOhneHoehe(e) && gids.includes(e.geschoss)) { e.z = -bau.kanal; geaendert.push({ id: e.id, z: e.z }); }
   const l = q.elemente.filter((e) => istAuto(e) && !vonHandGeaendert(e) && gids.includes(e.geschoss));
   for (const e of l) if (!e.auto.lage) { const L = lagenVon(q, e.geschoss, bau); e.auto = { ...e.auto, lage: lagenFuer(e.medium, regeln[MEDIEN[e.medium].gewerk], L, istKeller(q, e.geschoss))[0] }; }
-  const ids = new Set(l.map((e) => e.id)), r = ordnen(q, gids, ids, regeln, bau, true), alt = new Set(p.elemente.map((e) => e.id));
+  const ids = new Set(l.map((e) => e.id)), alt = new Set(p.elemente.map((e) => e.id)), schwer = (x) => pruefen3d(x, { geschosse: gids }).meldungen.filter((m) => m.stufe === "fehler").length;
+  let r = ordnen(q, gids, ids, regeln, bau, true), offen = schwer(r);
+  if (offen) { const x = vonVorn(q, gids, ids, regeln, bau), n = schwer(x); if (n < offen) { r = x; offen = n; } }
   const neu = r.elemente.filter((e) => ids.has(e.id) || !alt.has(e.id));
   return { neu, entfernt: [...ids], geaendert, fehler: [], hinweise: [], bilanz: {}, lagen: {}, pruefung: pruefen3d(r, { geschosse: gids }) };
 }
