@@ -20,11 +20,11 @@ function teile(bild, mitteY) {
   });
 }
 // Nur Layer, die vorkommen, und immer sichtbar. Rot für Warnungen bekommt einen eigenen Layer, damit es auch im DXF rot ist.
-function layerFuer(bild, layer) {
+function layerFuer(bild, layer, warnung = "ABW_Schema_Warnung") {
   const da = new Set(bild.teile.map((f) => f.layer));
-  return [...layer.filter((l) => da.has(l.id)).map((l) => ({ ...l, sichtbar: true, drucken: true })), { id: "schema_warnung", name: "ABW_Schema_Warnung", farbe: ROT, aci: 1, staerke: 0.5, linie: "voll" }];
+  return [...layer.filter((l) => da.has(l.id)).map((l) => ({ ...l, sichtbar: true, drucken: true })), { id: "schema_warnung", name: warnung, farbe: ROT, aci: 1, staerke: 0.5, linie: "voll" }];
 }
-export const schemaDxf = (bild, layer) => dxfText({ layer: layerFuer(bild, layer), massstab: 1000, einheit: "m", teile: teile(bild, () => true).map((t) => (t.farbe ? { ...t, l: "schema_warnung" } : t)) }).replace("$INSUNITS\r\n70\r\n6", "$INSUNITS\r\n70\r\n4");
+export const schemaDxf = (bild, layer, warnung) => dxfText({ layer: layerFuer(bild, layer, warnung), massstab: 1000, einheit: "m", teile: teile(bild, () => true).map((t) => (t.farbe ? { ...t, l: "schema_warnung" } : t)) }).replace("$INSUNITS\r\n70\r\n6", "$INSUNITS\r\n70\r\n4");
 export function schemaPdf(bild, layer, projekt, titel = "Strangschema Abwasser") {
   const daten = { layer: layerFuer(bild, layer), teile: teile(bild, (f) => f.anker === "m"), plankopf: { bauvorhaben: projekt.name, ...projekt.plankopf, plan: titel, masstabText: "ohne" } };
   // Kleinstes Blatt, auf dem das Schema höchstens um ein Viertel verkleinert wird (auf A0 so weit wie nötig)

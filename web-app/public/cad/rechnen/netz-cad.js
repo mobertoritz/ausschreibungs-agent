@@ -190,8 +190,12 @@ function zirkulationsnetz(p, W, H, meldungen) {
 }
 
 // --- Trinkwasser ---------------------------------------------------------------
-function trinkwasser(p, W, E) {
-  const K = aufbereiten(p, ["twk"]), H = aufbereiten(p, ["tww"]), meldungen = [], ek = {}, eh = {}, stellen = [];
+/**
+ * Netze für trinkwasserLoesen aus der Zeichnung: { kalt:[Netz], warm:[Netz + speicher, dp_geraet], zirk, meldungen, K, H, Z }.
+ * alles = true: auch Teile ohne Quelle, mit ohneQuelle gekennzeichnet (fürs Schema, das sie trotzdem zeigt)
+ */
+export function trinkwasserAusNetz(p, W = WERTE_STANDARD, alles = false) {
+  const K = aufbereiten(p, ["twk"]), H = aufbereiten(p, ["tww"]), meldungen = [];
   const zapf = (feld) => (a) => (KATALOG[a.e.art] || {}).quelle == null && wertVon(a.e, feld, W) > 0;
   const erw = (a) => ["speicher", "durchlauferhitzer"].includes(a.e.art);
   const bauen = (A, t, feld, start) => ({ wurzel: start,
@@ -201,40 +205,56 @@ function trinkwasser(p, W, E) {
     }),
     strecken: [...t.kanten].map((id) => { const k = A.kante.get(id); return { id, a: k.von, b: k.nach, laenge: A.laenge(k), rohr: artVon(p, A, k, W), fest: festVon(A, k, reiheZu(p, A, k, W)) }; }) });
   for (const [A, feld, was] of [[K, "vr_k", "Kaltwasser"], [H, "vr_w", "Warmwasser"]]) for (const a of A.einzeln) if (zapf(feld)(a)) meldungen.push(meldung("fehler", `${fuerAnzeige(a.e)} hat keinen Anschluss an ${was}.`, { el: a.el }));
-  const Z = zirkulationsnetz(p, W, H, meldungen), warm = [];
+  const Z = zirkulationsnetz(p, W, H, meldungen), warm = [], kalt = [];
+  const ohne = (A, t, feld) => { if (alles) (feld === "vr_k" ? kalt : warm).push({ ...bauen(A, t, feld, null), ohneQuelle: true }); };
   for (const t of H.teile) {
     if (!t.knoten.some((id) => H.an(H.kn.get(id)).some(zapf("vr_w")))) continue;
-    const start = anfang(H, t, erw, "Warmwasserspeicher oder Durchlauferhitzer", meldungen); if (!start) continue;
+    const start = anfang(H, t, erw, "Warmwasserspeicher oder Durchlauferhitzer", meldungen); if (!start) { ohne(H, t, "vr_w"); continue; }
     const g = H.an(H.kn.get(start)).find(erw);
     const nz = bauen(H, t, "vr_w", start); for (const x of nz.strecken) x.umlauf = Z ? Z.umlauf.get(x.id) || 0 : 0;
     warm.push({ ...nz, speicher: g ? g.el : null, dp_geraet: g && g.e.art === "durchlauferhitzer" ? W.trinkwasser.dp_durchlauferhitzer : undefined });
   }
-  const opt = { werte: W, nutzung: E.nutzung, rohr: rohrVorgabe(p, "trinkwasser", W), versorgungsdruck: E.versorgungsdruck }; let kritisch = null, basis = null;
-  const rein = (r) => {
-    basis = r;
-    for (const [id, x] of Object.entries(r.strecken)) (id.startsWith("w|") ? eh : ek)[id.slice(2)] = x;
-    stellen.push(...r.stellen.map((s) => ({ ...s, el: ersterEl(s.art === "warm" ? H : K, s.knoten.slice(2)) })));
-    if (r.kritisch && (!kritisch || r.kritisch.reserve < kritisch.reserve)) kritisch = r.kritisch;
-    for (const m of r.meldungen) { const i = m.strecke || m.knoten || "", A = i.startsWith("w|") ? H : K, o = { ...m }; if (o.strecke) o.strecke = o.strecke.slice(2); if (o.knoten) o.knoten = o.knoten.slice(2); meldungen.push(...zuEl(A, [o])); }
-  };
-  const mark = (x, v) => ({ ...x, wurzel: v + x.wurzel, knoten: x.knoten.map((k) => ({ ...k, id: v + k.id })), strecken: x.strecken.map((s) => ({ ...s, id: v + s.id, a: v + s.a, b: v + s.b })) });
-  const benutzt = new Set();
   for (const t of K.teile) {
     if (!t.knoten.some((id) => K.an(K.kn.get(id)).some((a) => zapf("vr_k")(a) || erw(a)))) continue;
-    const start = anfang(K, t, (a) => a.e.art === "hausanschluss", "Hausanschluss", meldungen); if (!start) continue;
-    const kalt = bauen(K, t, "vr_k", start), w = warm.filter((x) => x.speicher && kalt.knoten.some((k) => k.speicher === x.speicher));
-    w.forEach((x) => benutzt.add(x)); rein(trinkwasserRechnen({ kalt: mark(kalt, "k|"), warm: w.map((x) => mark(x, "w|")) }, opt));
+    const start = anfang(K, t, (a) => a.e.art === "hausanschluss", "Hausanschluss", meldungen); if (!start) { ohne(K, t, "vr_k"); continue; }
+    kalt.push(bauen(K, t, "vr_k", start));
   }
-  const rest = warm.filter((x) => !benutzt.has(x));
+  return { kalt, warm, zirk: Z && Z.netz, meldungen, K, H, Z };
+}
+/**
+ * Bemisst alle Trinkwassernetze zusammen, für die Zeichnung und für das Schema.
+ * opt = { werte, nutzung, rohr, versorgungsdruck }. Ergebnis: { twk, tww, twz (Strecken-id → Ergebnis), stellen, kritisch, basis, zirkulation, meldungen:[{ …, m: Medium }] }
+ */
+export function trinkwasserLoesen({ kalt, warm, zirk }, opt) {
+  const twk = {}, tww = {}, twz = {}, stellen = [], meldungen = []; let kritisch = null, basis = null, zirkulation = null;
+  const rein = (r) => {
+    basis = r;
+    for (const [id, x] of Object.entries(r.strecken)) (id.startsWith("w|") ? tww : twk)[id.slice(2)] = x;
+    stellen.push(...r.stellen.map((s) => ({ ...s, knoten: s.knoten.slice(2) })));
+    if (r.kritisch && (!kritisch || r.kritisch.reserve < kritisch.reserve)) kritisch = r.kritisch;
+    for (const m of r.meldungen) { const o = { ...m, m: (m.strecke || m.knoten || "").startsWith("w|") ? "tww" : "twk" }; if (o.strecke) o.strecke = o.strecke.slice(2); if (o.knoten) o.knoten = o.knoten.slice(2); meldungen.push(o); }
+  };
+  const mark = (x, v) => ({ ...x, wurzel: v + x.wurzel, knoten: x.knoten.map((k) => ({ ...k, id: v + k.id })), strecken: x.strecken.map((s) => ({ ...s, id: v + s.id, a: v + s.a, b: v + s.b })) });
+  const mitQuelle = (l) => l.filter((x) => !x.ohneQuelle), benutzt = new Set();
+  for (const k of mitQuelle(kalt)) {
+    const w = mitQuelle(warm).filter((x) => x.speicher && k.knoten.some((q) => q.speicher === x.speicher));
+    w.forEach((x) => benutzt.add(x)); rein(trinkwasserRechnen({ kalt: mark(k, "k|"), warm: w.map((x) => mark(x, "w|")) }, opt));
+  }
+  const rest = mitQuelle(warm).filter((x) => !benutzt.has(x));
   if (rest.length) { meldungen.push(meldung("warnung", "Das Warmwassernetz hängt nicht am Kaltwasser. Der Druckverlust bis zum Erwärmer fehlt in der Rechnung.", { el: rest[0].speicher || undefined })); rein(trinkwasserRechnen({ warm: rest.map((x) => mark(x, "w|")) }, opt)); }
-  let zirkulation = null; const ez = {};
-  if (Z) {
-    for (const s of Z.netz.warm.strecken) s.di = (eh[s.kante] || {}).di;
-    zirkulation = zirkulationRechnen(Z.netz, { werte: W, rohr: rohrVorgabe(p, "trinkwasser", W) });
-    Object.assign(ez, zirkulation.strecken); meldungen.push(...zuEl(Z.A, zirkulation.meldungen));
+  if (zirk) {
+    for (const s of zirk.warm.strecken) s.di = (tww[s.kante] || {}).di;
+    zirkulation = zirkulationRechnen(zirk, opt); Object.assign(twz, zirkulation.strecken); meldungen.push(...zirkulation.meldungen.map((m) => ({ ...m, m: "twz" })));
   }
+  return { twk, tww, twz, stellen, kritisch, basis, zirkulation, meldungen };
+}
+export const trinkwasserVorgaben = (p, W = WERTE_STANDARD, E = einstellung(p)) => ({ werte: W, nutzung: E.nutzung, rohr: rohrVorgabe(p, "trinkwasser", W), versorgungsdruck: E.versorgungsdruck });
+function trinkwasser(p, W, E) {
+  const N = trinkwasserAusNetz(p, W), { K, H, Z, meldungen } = N, r = trinkwasserLoesen(N, trinkwasserVorgaben(p, W, E)), { basis, kritisch, zirkulation } = r, wo = { twk: K, tww: H, twz: Z && Z.A };
+  meldungen.push(...r.meldungen.flatMap(({ m, ...x }) => (m ? zuEl(wo[m], [x]) : [x])));
+  const stellen = r.stellen.map((s) => ({ ...s, el: ersterEl(s.art === "warm" ? H : K, s.knoten) }));
   if (!basis && !meldungen.some((m) => m.stufe === "fehler")) meldungen.push(meldung("info", "Noch kein Trinkwassernetz gezeichnet."));
-  return { netze: [[K.n, ek], [H.n, eh], ...(Z ? [[Z.A.n, ez]] : [])], zirkulation, n: K.n, ergebnis: ek, meldungen, stellen, kritisch, versorgungsdruck: basis && basis.versorgungsdruck, dp_fest: basis && basis.dp_fest, rohr: basis && basis.rohr };
+  return { netze: [[K.n, r.twk], [H.n, r.tww], ...(Z ? [[Z.A.n, r.twz]] : [])], zirkulation, n: K.n, ergebnis: r.twk, meldungen, stellen, kritisch, versorgungsdruck: basis && basis.versorgungsdruck, dp_fest: basis && basis.dp_fest, rohr: basis && basis.rohr };
 }
 
 // --- Fußbodenheizung -------------------------------------------------------------

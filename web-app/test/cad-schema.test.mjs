@@ -1,7 +1,8 @@
 import test from "node:test";
+import { ueberdeckungen } from "./hilfe/ueberdeckung.mjs";
 import assert from "node:assert/strict";
 import * as S from "../public/cad/schema-modell.js";
-import { schemaZeichnen, bildSvg, zielBei, textBreite } from "../public/cad/schema-bild.js";
+import { schemaZeichnen, bildSvg, zielBei } from "../public/cad/schema-bild.js";
 import { schemaDxf, schemaPdf } from "../public/cad/schema-ausgabe.js";
 import { neuesProjekt, neuesElement } from "../public/cad/modell.js";
 import { abwasserAusNetz } from "../public/cad/rechnen/netz-cad.js";
@@ -180,14 +181,6 @@ test("Waschküche vor dem ersten Strang: im Schema dieselbe Weite wie im Grundri
   assert.ok(nachStrang);
 });
 
-// Prüft die fertige Zeichnung auf Überdeckungen: Text auf Text, Leitung durch Text, Text außerhalb des Blatts
-function ueberdeckungen(bild) {
-  const T = bild.teile.filter((f) => f.t === "t" && f.layer !== "sanitaer").map((f) => { const b = textBreite(f.text, f.h, f.fett), x = f.x - { l: 0, m: b / 2, r: b }[f.anker]; return { text: f.text, k: f.dreh ? [f.x - f.h, f.y - b / 2, f.x, f.y + b / 2] : [x, f.y, x + b, f.y + f.h] }; });
-  const L = bild.teile.filter((f) => f.t === "l" && ["sw", "rw", "mw", "lu"].includes(f.layer) && !f.rse).flatMap((f) => f.p.slice(0, -2).map((_, i) => i).filter((i) => i % 2 === 0).map((i) => [Math.min(f.p[i], f.p[i + 2]), Math.min(f.p[i + 1], f.p[i + 3]), Math.max(f.p[i], f.p[i + 2]), Math.max(f.p[i + 1], f.p[i + 3])]));
-  const trifft = (a, b) => a[0] < b[2] - 0.05 && b[0] < a[2] - 0.05 && a[1] < b[3] - 0.05 && b[1] < a[3] - 0.05, dick = (l) => [l[0] - 0.1, l[1] - 0.1, l[2] + 0.1, l[3] + 0.1], r = [];
-  T.forEach((a, i) => { for (const b of T.slice(i + 1)) if (trifft(a.k, b.k)) r.push(`${a.text} auf ${b.text}`); for (const l of L) if (trifft(a.k, dick(l))) r.push(`Leitung durch ${a.text}`); if (a.k[0] < 0 || a.k[1] < 0 || a.k[2] > bild.breite || a.k[3] > bild.hoehe) r.push(`${a.text} neben dem Blatt`); });
-  return r;
-}
 const zeichne = (s) => schemaZeichnen(s, S.schemaRechnen(s), { untertitel: "Test" });
 test("Zeichnung ohne Überdeckungen: Beispielhaus, Kanal links, ohne Keller, Zweige, Einbauteile, alle Gegenstände", () => {
   for (const p of [{}, { kanalX: 0 }, { kanal: false, rueckstau: false }]) assert.deepEqual(ueberdeckungen(zeichne(S.schemaAusProjekt(beispielhaus(p)).schema)), []);

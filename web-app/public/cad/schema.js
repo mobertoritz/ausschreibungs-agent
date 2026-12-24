@@ -8,27 +8,12 @@ import * as S from "./schema-modell.js";
 import { schemaZeichnen, bildSvg, zielBei, symbolSvg, einbauSvg } from "./schema-bild.js";
 import { WERTE_STANDARD } from "./rechnen/werte.js";
 import { KATALOG_GRUPPEN } from "./katalog.js";
+import { klon, esc, kommaZahl, zeig, ic, stil, feld, zahlFeld, wahl, ausgeben as dateiAusgeben } from "./schema-fenster.js";
 
-const klon = (x) => JSON.parse(JSON.stringify(x));
-const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const kommaZahl = (t) => { const s = String(t).trim().replace(",", "."); if (!s) return null; const v = Number(s); return Number.isFinite(v) ? v : NaN; };
-const zeig = (v) => (v == null ? "" : String(v).replace(".", ","));
 const UNGEPRUEFT = "Dimensionen: noch nicht mit der Norm geprüft.";
 const K_WERTE = [[0.5, "Wohnen, Büro (0,5)"], [0.7, "Schule, Hotel, Krankenhaus (0,7)"], [1, "Öffentliche Anlagen (1,0)"]];
 
 const C = WERTE_STANDARD.regen.c, OBERFLAECHEN = [[C.dach, "Dach oder Asphalt"], [C.pflaster, "Pflaster"], [C.kiesdach, "Kiesdach"], [C.kies, "Kies, Pflaster mit Fugen"], [C.gruendach, "Gründach"], [C.rasen, "Rasen, dickes Gründach"]].map(([c, n]) => [c, `${n} (${String(c).replace(".", ",")})`]);
-
-const IC = {
-  zurueck: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', vor: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
-  zu: '<path d="M6 6l12 12M18 6 6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', ganz: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-  zeiger: '<path d="m5 3 6 17 2.5-7L20 10.5z"/>', einst: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
-};
-const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
-
-function stil() {
-  if (document.getElementById("schemaStil")) return;
-  const l = document.createElement("link"); l.id = "schemaStil"; l.rel = "stylesheet"; l.href = "/cad/schema.css"; document.head.appendChild(l);
-}
 
 export function oeffnen(cad) {
   document.querySelector(".schemafenster")?.remove();
@@ -309,9 +294,6 @@ export function oeffnen(cad) {
   // =====================================================================
   //  Seite rechts (Handy: von unten)
   // =====================================================================
-  const feld = (name, wert, n, mehr = "") => `<label>${n}<input name="${name}" value="${esc(wert)}" autocomplete="off" ${mehr}></label>`;
-  const zahlFeld = (name, wert, n) => feld(name, zeig(wert), n, 'inputmode="decimal"');
-  const wahl = (name, wert, n, liste) => `<label>${n}<select name="${name}">${liste.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(wert ?? "") ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
   const dnFeld = (fest, r) => wahl("dnFest", fest || "", "Dimension", [["", r ? `Berechnet (DN ${r.dn_noetig})` : "Berechnet"], ...WERTE_STANDARD.abwasser.dn_auswahl.map((d) => [d, `DN ${d} festlegen`])]);
   const einbauFeld = (st) => {
     const da = (st.einbau || []).filter((k) => S.EINBAU[k]);
@@ -428,18 +410,10 @@ export function oeffnen(cad) {
   }
 
   // --- Ausgabe ---
-  async function ausgeben(art) {
-    const k = W.querySelector(`[data-tu="${art}"]`); k.disabled = true;
-    try {
-      const m = await import("./schema-ausgabe.js");
-      const b = schemaZeichnen(schema, erg, { untertitel: cad.projekt.name });
-      const name = (cad.projekt.name || "Projekt").replace(/[^\wäöüÄÖÜß-]+/g, "_") + "_Schema_Abwasser." + art;
-      const inhalt = art === "dxf" ? m.schemaDxf(b, cad.projekt.layer) : m.schemaPdf(b, cad.projekt.layer, cad.projekt, schema.titel);
-      if (cad.datei) { await cad.datei(name, inhalt); return; } // fragt nach dem Ort und meldet ihn
-      const datei = new Blob([inhalt], { type: art === "dxf" ? "application/dxf" : "application/pdf" }), a = document.createElement("a"); a.href = URL.createObjectURL(datei); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-      melden(name + " gespeichert.");
-    } catch (e) { melden("Die Ausgabe hat nicht geklappt: " + e.message); } finally { k.disabled = false; }
-  }
+  const ausgeben = (art) => dateiAusgeben(cad, W.querySelector(`[data-tu="${art}"]`), melden, "Schema_Abwasser." + art, async () => {
+    const m = await import("./schema-ausgabe.js"), b = schemaZeichnen(schema, erg, { untertitel: cad.projekt.name });
+    return art === "dxf" ? m.schemaDxf(b, cad.projekt.layer) : m.schemaPdf(b, cad.projekt.layer, cad.projekt, schema.titel);
+  });
 
   // --- Bedienung ---
   const TUN = {

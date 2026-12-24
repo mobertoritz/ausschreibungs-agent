@@ -239,6 +239,23 @@ Entsteht aus dem Grundriss (`schemaAusProjekt(projekt)`, nutzt `netz()`) oder di
 - Nebenlüftungen, Notüberläufe und Druckleitungen hinter Hebeanlagen werden nicht bemessen.
 - Aufbau der Zeichnung wie ein Schnitt durchs Haus: Decken als Balken, Gegenstände stehen auf dem Fußboden, ihre Sammelleitung hängt unter der Decke darunter (Dachabläufe: unter dem Dach). Strichdicke: Fallstrang und Grundleitung, Sammelleitung, einzelner Anschluss. Unter der Zeichnung stehen Tabelle und Legende. Maße oben in `schema-bild.js` (`M`). Der Test „Zeichnung ohne Überdeckungen“ findet Text auf Text und Leitungen durch Text.
 
+## Schema Trinkwasser
+
+Eigenes Fenster (`schema_tw`), gleiche Bedienung und gleiches Aussehen wie beim Abwasser. Gespeichert unter `projekt.einstellungen.schemaTrinkwasser`.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `public/cad/schema-tw-modell.js` | Daten, Ableitung aus dem Grundriss (`twAusProjekt`), freies Zeichnen (`twNeu`), Bearbeiten, Prüfen, Rechnen (`twRechnen`) |
+| `public/cad/schema-tw-bild.js` | Anordnung und Zeichnung (`twZeichnen`), Ziel unter der Maus (`twZielBei`) |
+| `public/cad/schema-tw.js` | Fenster `oeffnen(cad)` |
+| `public/cad/schema-zeichen.js`, `schema-fenster.js` | Bausteine für beide Schemata: Decken, Gegenstände, Tabelle, Legende; Eingabefelder, Datei ausgeben |
+
+- Die Leitungen bleiben das echte Netz aus dem Grundriss: `knoten` und `strecken` je Medium (`twk`, `tww`, `twz`), von der Quelle weg gerichtet. Gerechnet wird mit demselben Kern wie im Fenster „Berechnen“ (`trinkwasserLoesen` in `netz-cad.js`), die Nennweiten sind deshalb gleich.
+- `straenge` fassen kalt, warm und Zirkulation zusammen, die nebeneinander stehen. `gegenstaende` hängen an einem Strang (`an`, `seite`) oder direkt an der Verteilung.
+- Wandscheiben kommen aus dem Katalog (Feld `scheibe` am Anschluss). Läuft die Leitung weiter, wird eine Doppelwandscheibe gezeichnet, ohne Wandscheibe ein kleiner Kreis. `ohneScheiben` schaltet sie je Gegenstand ab.
+- Von Hand gesetzte Leitungen haben angenommene Längen (`angenommen`), das Fenster weist darauf hin. „Übliche Armaturen ergänzen“ ist ein Vorschlag ohne Normabgleich.
+- „Neu erzeugen“ ersetzt Änderungen von Hand; Rückgängig holt sie zurück.
+
 ## Entwässerungsgegenstände
 
 `katalog-abwasser.js` enthält alles, was Abwasser oder Regenwasser liefert, führt oder aufnimmt (70 mit den älteren aus `katalog.js`). Neuer Gegenstand = ein Eintrag dort (Zeichen, Seitenansicht fürs Schema, Kürzel, 3D-Körper, Anschlüsse) plus Rechenwert in `rechnen/werte.js`. Was er tut, sagen Merkmale statt fester Listen im Code: `regen`, `einbau`, `schacht`, `pumpe`, `ende`, `schutz`, `belueftet`, `abscheider` (Erklärung am Dateianfang).

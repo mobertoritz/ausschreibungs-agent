@@ -73,7 +73,7 @@ Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Gesch
 4. Erst „Fehlende Steigstränge setzen“ (mit Zirkulation), dann unter „Leitungen verlegen → In 3D“ das ganze Haus verlegen.
    Wer lieber je Geschoss auswählt, nimmt „Verlegen“ und schaltet die Vorschläge mit der Tab-Taste durch.
    Danach berechnen und beschriften.
-5. Schema erzeugen, Pläne, DXF und Materialliste ausgeben.
+5. Schema Abwasser und Schema Trinkwasser erzeugen, Pläne, DXF und Materialliste ausgeben.
 - Gespeichert wird wie in FreeCAD üblich mit Strg+S als `.FCStd`.
 
 ## Aufbau und Prüfen

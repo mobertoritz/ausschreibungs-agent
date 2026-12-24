@@ -20,7 +20,8 @@ ERWEITERUNGEN.push({ id: "routing", name: "Leitungen verlegen", titel: "Leitunge
 
 
 // --- Schema erzeugen ---
-ERWEITERUNGEN.push({ id: "schema", name: "Schema", titel: "Strangschema Abwasser erzeugen oder zeichnen", datei: "/cad/schema.js", groesse: [1500, 900] });
+ERWEITERUNGEN.push({ id: "schema", name: "Schema Abwasser", titel: "Strangschema Abwasser erzeugen oder zeichnen", datei: "/cad/schema.js", groesse: [1500, 900] });
+ERWEITERUNGEN.push({ id: "schema_tw", name: "Schema Trinkwasser", titel: "Strangschema Trinkwasser aus dem Grundriss: kalt, warm, Zirkulation, Nennweiten und Wandscheiben", datei: "/cad/schema-tw.js", groesse: [1500, 900] });
 
 
 // --- Durchbrüche ---

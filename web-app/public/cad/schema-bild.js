@@ -7,41 +7,20 @@
 //    { t:"t", x, y, text, h, anker:"l"|"m"|"r", dreh?, fett?, warnung?, layer, id? }   Text, y = Grundlinie
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { zeichenFormen } from "./szene.js";
-import { breite as schriftBreite } from "./schrift.js";
-import { EINBAU, finden, hatStrecke, durchlaufen, straenge, hatStrang, nameVon, regenStrang, fuehrt, hauptkette } from "./schema-modell.js";
+import { textBreite, einbauBreite, halbeBreite, einbauZeichnen, symbolTeile, geschosseTeile, tabelleTeile, legendeTeile, legendeEintraege, schieben, zeichenDa } from "./schema-zeichen.js";
+import { finden, hatStrecke, durchlaufen, straenge, hatStrang, regenStrang, fuehrt, hauptkette } from "./schema-modell.js";
 import { WERTE_STANDARD } from "./rechnen/werte.js";
 
+export { einbauSvg, symbolSvg, textBreite } from "./schema-zeichen.js";
+
 // Papiermaße in mm
-// decke, sohle = Dicke der Decken und der Bodenplatte · text = Platz für „DN 100“ neben einer senkrechten Leitung · gross = Vergrößerung der Seitenansichten
-const M = { platz: 16, neben: 14, ebene: 6, dach: 20, links: 36, rand: 6, strangLuecke: 6, schraeg: 2.5, decke: 2.4, sohle: 3.4, text: 10, gross: 1.35 };
+// decke, sohle = Dicke der Decken und der Bodenplatte · text = Platz für „DN 100“ neben einer senkrechten Leitung
+const M = { platz: 16, neben: 14, ebene: 6, dach: 20, links: 36, rand: 6, strangLuecke: 6, schraeg: 2.5, decke: 2.4, sohle: 3.4, text: 10 };
 const STRICHDICKE = { strang: 0.8, sammel: 0.6, einzel: 0.5 };
-export const KURZ = Object.fromEntries(Object.values(KATALOG).filter((k) => k.kurz).map((k) => [k.art, k.kurz]));
 const zahl = (v, n = 1) => Number(v).toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n });
 
-// Seitenansicht der Gegenstände: Mitte unten = Abfluss, mm
-const B = (x, y, b, h) => [x, y, x + b, y, x + b, y + h, x, y + h];
-const SYMBOL = Object.fromEntries(Object.values(KATALOG).filter((k) => k.seite).map((k) => [k.art, k.seite]));
-// Höhe jeder Seitenansicht. „flur“ = so tief steckt der Gegenstand im Boden (Bodenablauf, Rinne, Hofablauf)
-const HOCH = Object.fromEntries(Object.entries(SYMBOL).map(([a, f]) => [a, Math.max(...f.map((q) => (q[0] === "k" ? q[2] + q[3] : Math.max(...q[1].filter((_, i) => i % 2)))))]));
-const flur = (art) => (KATALOG[art] || {}).flur || 0;
-export const textBreite = (t, h, fett) => schriftBreite(t, h / 0.72, fett);
-// Einbauteile in mm, Mitte auf der Leitung: [{ p:[[x,y]…], zu, voll } | { t, x, y, h }]
-const EINBAUBILD = Object.fromEntries(Object.keys(EINBAU).map((a) => [a, zeichenFormen(KATALOG[a].einbauZeichen || KATALOG[a].zeichen)]));
-const halbeBreite = (art) => Math.max(...EINBAUBILD[art].flatMap((f) => (f.p ? f.p.map((q) => Math.abs(q[0])) : [0])));
-const einbauBreite = (st) => (st.einbau || []).filter((e) => EINBAUBILD[e]).reduce((s, e, i) => s + 2 * halbeBreite(e) + (i ? 0.8 : 0), 0);
 // Mehr als ein, zwei Einbauteile brauchen ein längeres Leitungsstück
 const mehrPlatz = (st) => Math.max(0, einbauBreite(st || {}) - 8);
-export function einbauSvg(art) {
-  const d = EINBAUBILD[art].map((f) => (f.t ? `<text x="${f.x}" y="${-f.y + f.h * 0.36}" font-size="${f.h * 1.15}" text-anchor="middle" fill="currentColor" stroke="none">${f.t}</text>` : `<path d="M${f.p.map((q) => `${q[0]} ${-q[1]}`).join("L")}${f.zu ? "Z" : ""}"${f.voll ? ' fill="currentColor"' : ""}/>`)).join("");
-  return `<svg viewBox="-4 -4 8 7" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".35" stroke-linejoin="round">${d}</g></svg>`;
-}
-export function symbolSvg(art) {
-  const f = SYMBOL[art] || SYMBOL.bodenablauf;
-  const d = f.map((q) => (q[0] === "k" ? `<circle cx="${q[1]}" cy="${-q[2]}" r="${q[3]}"/>` : `<path d="M${q[1].map((v, i) => (i % 2 ? -v : v)).join(" ")}${q[0] === "z" ? "Z" : ""}"/>`)).join("");
-  return `<svg viewBox="-6 -9 12 10" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".55" stroke-linejoin="round">${d}</g></svg>`;
-}
-
 // Breite einer Kette ohne Stränge darin
 const breite = (kette) => kette.reduce((s, t) => s + (t.typ === "zweig" ? breite(t.teile) + 5 : t.typ === "strang" ? 0 : M.platz) + mehrPlatz(t.strecke), 0);
 const tiefe = (kette) => Math.max(0, ...kette.map((t) => (t.typ === "zweig" ? 1 + tiefe(t.teile) : 0)));
@@ -80,46 +59,10 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
   const art = new Map(), merke = (key, kette) => { const f = fuehrt(kette); art.set(key, f.regen ? (f.schmutz ? "mw" : "rw") : "sw"); };
   durchlaufen(schema.teile, (t, k) => { merke(t.id + ":s", k.kette.slice(0, k.i + 1)); merke(t.id + ":a", [t]); if (t.typ === "strang") merke(t.id + ":f", [t]); });
   const dick = new Map(); durchlaufen(schema.teile, (t, k) => { dick.set(t.id + ":f", STRICHDICKE.strang); dick.set(t.id + ":a", STRICHDICKE.einzel); dick.set(t.id + ":s", k.strang ? STRICHDICKE.sammel : STRICHDICKE.strang); });
+  const symbol = (t, x, yBoden) => { const s = symbolTeile(t, x, yBoden, M.platz - 1); aus.push(...s.teile); return s.y; };
+  const einbau = (st, x, y, key, senkrecht, rueck) => einbauZeichnen(aus, st, x, y, key, senkrecht, rueck);
   const leitung = (p, key) => linie(p, art.get(key) || "sw", { id: key, warnung: warnt(key), b: dick.get(key) || STRICHDICKE.sammel });
   const dn = (x, y, key, mehr = {}) => { const d = dnText(key); if (d) text(x, y, d, 2, { id: key, warnung: warnt(key), ...mehr }); };
-  // Schneidet die Leitung unter einem Kasten aus. Im DXF gibt es keine weiße Füllung, dort liefe sie sonst quer durch das Zeichen.
-  function ausschneiden(key, x, y, senkrecht, von, bis) {
-    const a = senkrecht ? 1 : 0, quer = senkrecht ? x : y;
-    for (const f of [...aus]) if (f.t === "l" && f.id === key && f.layer !== "sanitaer" && f.layer !== "lu") for (let i = 0; i + 3 < f.p.length; i += 2) {
-      const p = f.p[i + a], q = f.p[i + 2 + a]; if (Math.abs(f.p[i + 1 - a] - quer) > 1e-6 || Math.abs(f.p[i + 3 - a] - quer) > 1e-6 || Math.min(p, q) > von || Math.max(p, q) < bis) continue;
-      const punkt = (v) => (senkrecht ? [x, v] : [v, y]), [nah, fern] = p < q ? [von, bis] : [bis, von];
-      aus.splice(aus.indexOf(f), 1, { ...f, p: [...f.p.slice(0, i + 2), ...punkt(nah)] }, { ...f, p: [...punkt(fern), ...f.p.slice(i + 2)] }); return;
-    }
-  }
-  function einbau(st, x, y, key, senkrecht, rueck) {
-    // In Fließrichtung: liegend mittig um x (rueck = fließt nach links), senkrecht von y nach unten
-    const l = { layer: "sanitaer", id: key, b: 0.25 }; let d = senkrecht ? 0 : -einbauBreite(st) / 2;
-    const folge = (st.einbau || []).filter((e) => EINBAUBILD[e]); if (rueck) folge.reverse();
-    folge.forEach((e, i) => {
-      const w = halbeBreite(e); if (i || !senkrecht) d += w; if (i) d += 0.8;
-      const X = senkrecht ? x : x + d, Y = senkrecht ? y - d : y, ort = (q) => (senkrecht ? [X - q[1], Y + q[0]] : [X + q[0], Y + q[1]]);
-      for (const f of EINBAUBILD[e]) {
-        if (f.zu && !f.voll) { // wo schneidet die Leitung den Rand des Kastens?
-          const s = f.p.flatMap((q, n) => { const p = f.p[(n + 1) % f.p.length]; return q[1] * p[1] > 0 || q[1] === p[1] ? [] : [q[0] + ((p[0] - q[0]) * q[1]) / (q[1] - p[1])]; });
-          if (s.length > 1) { const m = senkrecht ? Y : X; ausschneiden(key, x, y, senkrecht, m + Math.min(...s), m + Math.max(...s)); }
-        }
-        if (f.t) aus.push({ t: "t", x: X + (senkrecht ? 0 : f.x), y: Y + (senkrecht ? f.x : f.y) - f.h * 0.36, text: f.t, h: f.h, anker: "m", fett: true, ...l });
-        else linie(f.p.flatMap(ort), l.layer, { ...l, zu: f.zu, voll: f.voll || (f.zu ? "weiss" : undefined) });
-      }
-      d += w;
-    });
-  }
-  function symbol(t, x, yBoden) {
-    const g = M.gross, y = yBoden - flur(t.art) * g, l = { b: 0.35, id: t.id };
-    for (const q of SYMBOL[t.art] || SYMBOL.bodenablauf) {
-      if (q[0] === "k") aus.push({ t: "k", x: x + q[1] * g, y: y + q[2] * g, r: q[3] * g, layer: "sanitaer", ...l });
-      else linie(q[1].map((v, i) => (i % 2 ? y : x) + v * g), "sanitaer", { ...l, zu: q[0] === "z", voll: q[0] === "z" ? "weiss" : undefined });
-    }
-    const oben = y + (flur(t.art) ? HOCH[t.art] : 8) * g + 1.3; // Kürzel stehen in einer Reihe
-    text(x, oben, KURZ[t.art] || nameVon(t).slice(0, 4), 2.4, { id: t.id, fett: true });
-    if (t.name) { let n = t.name; while (n.length > 3 && textBreite(n, 1.7) > M.platz - 1) n = n.replace(/.…?$/, "") + "…"; text(x, oben + 3.4, n, 1.7, { id: t.id }); }
-    return y;
-  }
   // Fallleitung vom Gegenstand auf die Kette: erst senkrecht, dann schräg in Fließrichtung
   const einlauf = (x, yOben, yUnten, dir, key) => leitung([x, yOben, x, yUnten + M.schraeg, x - dir * M.schraeg, yUnten], key);
 
@@ -135,7 +78,7 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
         einlauf(X, yS, y, dir, key);
         // Unter der Decke: erst die Einbauteile, darunter die Weite
         const unterDecke = yB - (!aufDach(t) && nr.get(t.geschoss) === 0 ? M.sohle : M.decke);
-        if (ein) einbau(t.leitung, X, unterDecke - 1 - halbeBreite(t.leitung.einbau.find((e) => EINBAUBILD[e])), key, true);
+        if (ein) einbau(t.leitung, X, unterDecke - 1 - halbeBreite(t.leitung.einbau.find((e) => zeichenDa(e))), key, true);
         dn(X - 1, unterDecke - (ein ? ein + 1.5 : 0) - M.text / 2, key, { dreh: 90, ab: 1 });
         stoss.push({ i, t, x: X - dir * M.schraeg, key: hatStrecke(teile, i) ? t.id + ":s" : t.id + ":a", st: erstes ? null : t.strecke });
         stellen.push({ kette: teile, i, x: X, ...ctx.ort, geschoss: t.geschoss, dir });
@@ -269,15 +212,7 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
   const x1 = minX - M.links, x2 = maxX + M.rand, bau = [];
   // Das Haus endet vor dem Kanal, links steht die Spalte mit Geschossnamen und Höhen
   const kanalSeite = ende > 0, h1 = kanalSeite && spiegel < 0 ? 3 : x1 + M.links - 2, h2 = kanalSeite && spiegel > 0 ? -3 : x2 - 2;
-  const decke = (y, dicke, p) => bau.push({ t: "l", p: [h1, y, h2, y, h2, y - dicke, h1, y - dicke], zu: true, voll: "#d9dde3", wand: true, b: 0.35, s: "voll", layer: "wand", ...p });
-  const hoehe = (y, p) => { bau.push({ t: "l", p: [x1, y, h1, y], b: 0.18, s: "voll", layer: "wand", ...p }); };
-  const kote = (y, z, p) => { bau.push({ t: "l", p: [x1 + 2.6, y, x1 + 1, y + 2, x1 + 4.2, y + 2], zu: true, b: 0.18, s: "voll", layer: "wand", ...p }); bau.push({ t: "t", x: x1 + 5.4, y: y + 0.9, text: (z > 0 ? "+" : z < 0 ? "−" : "±") + zahl(Math.abs(z), 2), h: 2, anker: "l", layer: "text", ...p }); };
-  G.forEach((g, i) => {
-    const y = y0 + i * band, p = { geschoss: g.id }; hoehe(y, p); decke(y, i ? M.decke : M.sohle, p); kote(y, g.z, p);
-    let h = 3; while (h > 2 && textBreite(g.name, h, true) > M.links - 4) h -= 0.2;
-    bau.push({ t: "t", x: x1 + 1, y: y + 9, text: g.name, h, anker: "l", layer: "text", fett: true, geschoss: g.id });
-  });
-  hoehe(yDach); decke(yDach, M.decke); bau.push({ t: "t", x: x1 + 1, y: yDach + 1.4, text: "Dach", h: 2, anker: "l", layer: "text" });
+  bau.push(...geschosseTeile({ geschosse: G, yVon: (i) => y0 + i * band, yDach, x1, h1, h2, breite: M.links, decke: M.decke, sohle: M.sohle }));
   if (haupt.length) bau.push({ t: "t", x: x1 + 1, y: yGrund - 1, text: "Grundleitung", h: 2, anker: "l", layer: "text" });
   const zr = schema.rueckstauebene;
   if (G[0].z < zr - 0.01) {
@@ -292,28 +227,12 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
   const xt = x1, titelY = yDach + M.dach + 6;
   let yu = yGrund - 14;
   const yOben = yu;
-  // Erklärt Linien, Einbauteile und Kürzel, die vorkommen. Neben der Tabelle, wenn dort Platz ist, sonst darunter.
+  // Neben der Tabelle, wenn dort Platz ist, sonst darunter
   function legende(xNeben, yNeben, hNeben) {
-    const da = new Set(aus.filter((f) => f.t === "l").map((f) => f.layer)), e = [], reihe = 4.4;
-    for (const [id, n] of [["sw", "Schmutzwasser"], ["rw", "Regenwasser"], ["mw", "Mischwasser"], ["lu", "Entlüftung"]]) if (da.has(id)) e.push({ n, linie: id });
-    const teile = new Set(); durchlaufen(schema.teile, (t) => { for (const st of [t.leitung, t.strecke]) for (const a of (st && st.einbau) || []) if (EINBAUBILD[a]) teile.add(a); });
-    for (const a of teile) e.push({ n: EINBAU[a], einbau: a });
-    const kurz = new Map(); for (const t of alleG) { const k = KATALOG[t.art]; if (k.kurz && k.name !== k.kurz) kurz.set(t.art, k); }
-    for (const k of [...kurz.values()].sort((a, b) => a.kurz.localeCompare(b.kurz, "de"))) e.push({ n: k.name, kurz: k.kurz });
-    const spalten = (zeilen) => { const l = []; for (let i = 0; i < e.length; i += zeilen) l.push(e.slice(i, i + zeilen)); return l; };
-    const breit = (l) => l.reduce((s, sp) => s + 11 + Math.max(...sp.map((x) => textBreite(x.n, 2))) + 5, 0), rechts = Math.max(x2, maxX + M.rand);
-    let l = spalten(Math.max(4, Math.floor(hNeben / reihe))), x = xNeben, y = yNeben;
-    if (x + breit(l) - 5 > rechts) { x = xt + 1; y = yu; let n = 4; while (n < e.length && x + breit(spalten(n)) - 5 > rechts) n++; l = spalten(n); yu = y - Math.max(...l.map((sp) => sp.length)) * reihe - 4; }
-    for (const sp of l) {
-      sp.forEach((z, i) => {
-        const Y = y - 3.2 - i * reihe, m = Y + 1;
-        if (z.linie) alle.push({ t: "l", p: [x, m, x + 8, m], b: 0.6, s: z.linie === "lu" ? "strich" : "voll", layer: z.linie });
-        else if (z.einbau) { for (const f of EINBAUBILD[z.einbau]) alle.push(f.t ? { t: "t", x: x + 4 + f.x, y: m + f.y - f.h * 0.36, text: f.t, h: f.h, anker: "m", fett: true, layer: "sanitaer" } : { t: "l", p: f.p.flatMap((q) => [x + 4 + q[0], m + q[1]]), zu: f.zu, voll: f.voll || undefined, b: 0.25, s: "voll", layer: "sanitaer" }); }
-        else alle.push({ t: "t", x, y: Y, text: z.kurz, h: 2, anker: "l", fett: true, layer: "text" });
-        alle.push({ t: "t", x: x + 11, y: Y, text: z.n, h: 2, anker: "l", layer: "text" });
-      });
-      x += 16 + Math.max(...sp.map((q) => textBreite(q.n, 2)));
-    }
+    const da = new Set(aus.filter((f) => f.t === "l").map((f) => f.layer)), e = [["sw", "Schmutzwasser"], ["rw", "Regenwasser"], ["mw", "Mischwasser"], ["lu", "Entlüftung"]].filter(([l]) => da.has(l)).map(([l, n]) => ({ n, linie: l, s: l === "lu" ? "strich" : "voll" }));
+    const teile = new Set(); durchlaufen(schema.teile, (t) => { for (const st of [t.leitung, t.strecke]) for (const a of (st && st.einbau) || []) teile.add(a); });
+    const l = legendeTeile([...e, ...legendeEintraege(teile, alleG)], { xNeben, yNeben, hNeben, xUnten: xt + 1, yUnten: yu, rechts: Math.max(x2, maxX + M.rand) });
+    alle.push(...l.teile); yu = l.y;
   }
   if (opt.tabelle !== false) {
     const mitRegen = Object.values(R).some((r) => r.regen > 0), regenText = (r) => (r.regen > 0 ? zahl(r.regen, 2) : "");
@@ -323,11 +242,9 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
     if (letzt && (letzt.summeDu > 0 || letzt.regen > 0)) zeilen.push(["Zum Kanal", zahl(letzt.summeDu), zahl(letzt.durchfluss, 2), "DN " + letzt.dn, "", regenText(letzt), haupt[haupt.length - 1].id + ":s"]);
     if (zeilen.length) {
       const sp = [0, 24, 45, 63, 76, 95], kopf = ["Leitung", "Summe DU l/s", "Abfluss l/s", "Weite", "Entlüftung", ...(mitRegen ? ["Regen l/s"] : [])], hoch = 4.4;
-      const T = (x, y, t, m = {}) => alle.push({ t: "t", x: xt + x + 1, y, text: t, h: 2, anker: "l", layer: "text", ...m });
-      kopf.forEach((k, i) => T(sp[i], yu - 3.2, k, { fett: true }));
-      zeilen.forEach((z, n) => z.slice(0, mitRegen ? 6 : 5).forEach((v, i) => T(sp[i], yu - 3.2 - (n + 1) * hoch, v, { id: z[6] })));
       const unten = yu - (zeilen.length + 1) * hoch;
-      for (let n = 0; n <= zeilen.length + 1; n++) alle.push({ t: "l", p: [xt, yu - n * hoch, xt + (mitRegen ? 112 : 94), yu - n * hoch], b: n < 2 || n > zeilen.length ? 0.25 : 0.13, s: "voll", layer: "text" });
+      alle.push(...tabelleTeile(xt, yu, sp, kopf, zeilen.map((z) => ({ id: z[6], felder: z.slice(0, kopf.length) })), mitRegen ? 112 : 94));
+      const T = (x, y, t, m = {}) => alle.push({ t: "t", x: xt + x + 1, y, text: t, h: 2, anker: "l", layer: "text", ...m });
       T(0, unten - 4, "Dimensionen: noch nicht mit der Norm geprüft." + (mitRegen ? ` Regenspende ${zahl(schema.regen_r || WERTE_STANDARD.regen.r, 0)} l/(s·ha)${schema.regen_r ? "" : " angenommen"}.` : ""), { fett: true, h: 2.2 });
       yu = unten - 8; maxX = Math.max(maxX, xt + 112 - M.rand);
       legende(xt + (mitRegen ? 120 : 102), yOben, yOben - unten);
@@ -337,7 +254,7 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
   if (opt.untertitel) alle.push({ t: "t", x: xt + 1, y: titelY + 1, text: opt.untertitel, h: 2.5, anker: "l", layer: "text" });
   // in den positiven Bereich schieben
   const RAND = 5, dx = RAND - x1, dy = RAND - yu;
-  for (const f of alle) { if (f.t === "l") f.p = f.p.map((v, i) => v + (i % 2 ? dy : dx)); else { f.x += dx; f.y += dy; } }
+  schieben(alle, dx, dy);
   for (const s of stellen) s.x += dx;
   return { teile: alle, haupt, regenKette, breite: Math.max(x2, maxX + M.rand) + dx + RAND, hoehe: titelY + 11 + RAND + dy, stellen, band, y0: y0 + dy, yGrund: yGrund + dy, yDach: yDach + dy, geschosse: G.map((g) => g.id), spiegel, xNull: dx, tief: D };
 }
