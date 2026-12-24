@@ -22,6 +22,9 @@ const SYMBOL = Object.fromEntries(Object.values(KATALOG).filter((k) => k.seite).
 // Einbauteile in mm, Mitte auf der Leitung: [{ p:[[x,y]…], zu, voll } | { t, x, y, h }]
 const EINBAUBILD = Object.fromEntries(Object.keys(EINBAU).map((a) => [a, zeichenFormen(KATALOG[a].einbauZeichen || KATALOG[a].zeichen)]));
 const halbeBreite = (art) => Math.max(...EINBAUBILD[art].flatMap((f) => (f.p ? f.p.map((q) => Math.abs(q[0])) : [0])));
+const einbauBreite = (st) => (st.einbau || []).filter((e) => EINBAUBILD[e]).reduce((s, e, i) => s + 2 * halbeBreite(e) + (i ? 0.8 : 0), 0);
+// Mehr als ein, zwei Einbauteile brauchen ein längeres Leitungsstück
+const mehrPlatz = (st) => Math.max(0, einbauBreite(st || {}) - 8);
 export function einbauSvg(art) {
   const d = EINBAUBILD[art].map((f) => (f.t ? `<text x="${f.x}" y="${-f.y + f.h * 0.36}" font-size="${f.h * 1.15}" text-anchor="middle" fill="currentColor" stroke="none">${f.t}</text>` : `<path d="M${f.p.map((q) => `${q[0]} ${-q[1]}`).join("L")}${f.zu ? "Z" : ""}"${f.voll ? ' fill="currentColor"' : ""}/>`)).join("");
   return `<svg viewBox="-4 -4 8 7" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".35" stroke-linejoin="round">${d}</g></svg>`;
@@ -33,7 +36,7 @@ export function symbolSvg(art) {
 }
 
 // Breite einer Kette ohne Stränge darin
-const breite = (kette) => kette.reduce((s, t) => s + (t.typ === "zweig" ? breite(t.teile) + 3 : t.typ === "strang" ? 0 : M.platz), 0);
+const breite = (kette) => kette.reduce((s, t) => s + (t.typ === "zweig" ? breite(t.teile) + 3 : t.typ === "strang" ? 0 : M.platz) + mehrPlatz(t.strecke), 0);
 const tiefe = (kette) => Math.max(0, ...kette.map((t) => (t.typ === "zweig" ? 1 + tiefe(t.teile) : 0)));
 const nurEtage = (t) => { let g = null, ok = !hatStrang(t.teile); durchlaufen(t.teile, (x) => { if (x.typ === "gegenstand") { if (g && g !== x.geschoss) ok = false; g = x.geschoss; } }); return ok ? g : null; };
 
@@ -60,11 +63,13 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
   durchlaufen(schema.teile, (t, k) => { merke(t.id + ":s", k.kette.slice(0, k.i + 1)); merke(t.id + ":a", [t]); if (t.typ === "strang") merke(t.id + ":f", [t]); });
   const leitung = (p, key) => linie(p, art.get(key) || "sw", { id: key, warnung: warnt(key) });
   const dn = (x, y, key, mehr = {}) => { const d = dnText(key); if (d) text(x, y, d, 2, { id: key, warnung: warnt(key), ...mehr }); };
-  function einbau(st, x, y, key, senkrecht) {
-    const l = { layer: "sanitaer", id: key, b: 0.25 }; let d = 0;
-    (st.einbau || []).filter((e) => EINBAUBILD[e]).forEach((e, i) => {
-      const w = halbeBreite(e); if (i) d += w + 0.8;
-      const X = senkrecht ? x : x + d, Y = senkrecht ? y + d : y, ort = (q) => (senkrecht ? [X - q[1], Y + q[0]] : [X + q[0], Y + q[1]]);
+  function einbau(st, x, y, key, senkrecht, rueck) {
+    // In Fließrichtung: liegend mittig um x (rueck = fließt nach links), senkrecht von y nach unten
+    const l = { layer: "sanitaer", id: key, b: 0.25 }; let d = senkrecht ? 0 : -einbauBreite(st) / 2;
+    const folge = (st.einbau || []).filter((e) => EINBAUBILD[e]); if (rueck) folge.reverse();
+    folge.forEach((e, i) => {
+      const w = halbeBreite(e); if (i || !senkrecht) d += w; if (i) d += 0.8;
+      const X = senkrecht ? x : x + d, Y = senkrecht ? y - d : y, ort = (q) => (senkrecht ? [X - q[1], Y + q[0]] : [X + q[0], Y + q[1]]);
       for (const f of EINBAUBILD[e]) {
         if (f.t) aus.push({ t: "t", x: X + (senkrecht ? 0 : f.x), y: Y + (senkrecht ? f.x : f.y) - f.h * 0.36, text: f.t, h: f.h, anker: "m", fett: true, ...l });
         else linie(f.p.flatMap(ort), l.layer, { ...l, zu: f.zu, voll: f.voll || (f.zu ? "weiss" : undefined) });
@@ -89,6 +94,7 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
     let x = xAb; const stoss = [];
     for (let i = teile.length - 1; i >= 0; i--) {
       const t = teile[i], erstes = i === 0;
+      x += dir * mehrPlatz(t.strecke);
       if (t.typ === "gegenstand") {
         // Dachabläufe im obersten Geschoss sitzen auf der Dachlinie
         const X = x + dir * M.platz / 2, yS = KATALOG[t.art].dachlinie && nr.get(t.geschoss) === G.length - 1 ? yDach - 1.8 : ctx.grund ? yG(t.geschoss) + symbolY : ctx.yS;
@@ -128,12 +134,12 @@ export function schemaZeichnen(schema, ergebnis = { teile: {} }, opt = {}) {
       const m = (s.x + bis) / 2, lang = Math.abs(bis - s.x);
       const platz = n === 0 && ctx.muendung ? m + dir * 0.6 : m;
       if (s.st && lang > 6) {
-        const tiefer = (s.st.einbau || []).length ? 1.4 : 0;
+        const tiefer = (s.st.einbau || []).length ? 1.9 : 0;
         dn(platz, y - 2.8 - tiefer, s.key);
         if (ctx.grund && lang > 9) { const z = [s.st.gefaelle != null && zahl(s.st.gefaelle, s.st.gefaelle % 1 ? 1 : 0) + " %", s.st.laenge ? zahl(s.st.laenge) + " m" : ""].filter(Boolean).join(" · "); if (z) text(m, y - 5.4 - tiefer, z, 1.6, { id: s.key }); }
       }
-      if (s.st) einbau(s.st, m, y, s.key);
-      else if (s.t.typ === "gegenstand" && (s.t.strecke.einbau || []).length) einbau(s.t.strecke, m, y, s.key);
+      if (s.st) einbau(s.st, m, y, s.key, false, dir > 0);
+      else if (s.t.typ === "gegenstand" && (s.t.strecke.einbau || []).length) einbau(s.t.strecke, m, y, s.key, false, dir > 0);
     });
     return x;
   }

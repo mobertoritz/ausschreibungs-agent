@@ -80,7 +80,7 @@ const aendern = async (titel, fn) => { try { return { wert: await Z.cad.aendern(
 const elem = (p, id) => p.elemente.find((e) => e.id === id);
 const setze = (feld, wert) => aendern("Rechenvorgabe", (p) => { p.einstellungen = p.einstellungen || {}; p.einstellungen.berechnung = { ...(p.einstellungen.berechnung || {}), [feld]: wert }; });
 const lies = (i) => { const t = i.value.trim().replace(",", "."); if (t === "") return null; const n = Number(t); return Number.isFinite(n) && n >= 0 ? n : undefined; };
-const feld = (text, attr, wert, platz = "") => `<label>${esc(text)}<input ${attr} inputmode="decimal" value="${esc(wert == null ? "" : String(wert).replace(".", ","))}" placeholder="${esc(String(platz).replace(".", ","))}"></label>`;
+const feld = (text, attr, wert, platz = "") => `<label>${esc(text)}<input ${attr} inputmode="decimal" value="${esc(wert == null ? "" : String(wert).replace(".", ","))}" placeholder="${esc(String(platz ?? "").replace(".", ","))}"></label>`;
 const wahl = (text, attr, liste, wert) => `<label>${esc(text)}<select ${attr}>${liste.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(wert ?? "") ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
 const rohrWahl = (fbh) => Object.entries(Z.W.rohre).filter(([k]) => k.startsWith("fbh") === fbh).map(([k, r]) => [k, r.name]);
 

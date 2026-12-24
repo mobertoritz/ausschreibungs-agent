@@ -125,3 +125,12 @@ test("Belüftungsventil auf der Leitung zählt als Belüftung", () => {
   const f = (m) => abwasserAusNetz(haus("wc", "kanal", m).p).teile.some((t) => t.belueftet);
   assert.equal(f([]), false); assert.equal(f(["belueftungsventil"]), true);
 });
+
+test("Einbauteile stehen im Schema in Fließrichtung, egal wie herum die Leitung gezeichnet ist", () => {
+  for (const drehen of [false, true]) {
+    const { p } = haus("spuele", "kanal"), l = p.elemente.find((e) => e.typ === "leitung"), g = p.geschosse[0].id;
+    if (drehen) l.punkte.reverse();
+    for (const [art, x] of [["probenahme", 10], ["schlammfang", 3], ["fettabscheider", 6]]) p.elemente.push(neuesElement("gegenstand", { geschoss: g, art, p: [x, -3] }));
+    assert.deepEqual(S.schemaAusProjekt(p).schema.teile[0].leitung.einbau, ["schlammfang", "fettabscheider", "probenahme"]);
+  }
+});

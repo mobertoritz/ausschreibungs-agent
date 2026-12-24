@@ -86,7 +86,11 @@ _fest = {}
 
 
 def katalog():
-    return _fest.setdefault("katalog", None) or _fest.update(katalog=ruf("katalog", "KATALOG")) or _fest["katalog"]
+    if "katalog" not in _fest:  # die Qt-Maschine liefert große Listen ungeordnet
+        gruppen = ["sanitaer", "entwaesserung", "regen", "trinkwasser", "heizung"]
+        nach = lambda x: (gruppen.index(x["gruppe"]) if x["gruppe"] in gruppen else 9, x["name"].lower().replace("ä", "a").replace("ö", "o").replace("ü", "u"))
+        _fest["katalog"] = dict(sorted(ruf("katalog", "KATALOG").items(), key=lambda x: nach(x[1])))
+    return _fest["katalog"]
 
 
 def medien():

@@ -69,5 +69,5 @@ const EINTRAEGE = {
 export const KATALOG_GRUPPEN = { sanitaer: "Sanitär", entwaesserung: "Entwässerung", regen: "Regenwasser", trinkwasser: "Trinkwasser", heizung: "Heizung" };
 const NACH_GRUPPE = Object.keys(KATALOG_GRUPPEN);
 for (const [art, x] of Object.entries(DAZU)) Object.assign(EINTRAEGE[art], x);
-export const KATALOG = Object.fromEntries(Object.entries({ ...EINTRAEGE, ...NEU }).sort((a, b) => NACH_GRUPPE.indexOf(a[1].gruppe) - NACH_GRUPPE.indexOf(b[1].gruppe)));
+export const KATALOG = Object.fromEntries(Object.entries({ ...EINTRAEGE, ...NEU }).sort((a, b) => NACH_GRUPPE.indexOf(a[1].gruppe) - NACH_GRUPPE.indexOf(b[1].gruppe) || a[1].name.localeCompare(b[1].name, "de")));
 for (const [art, x] of Object.entries(KATALOG)) { x.art = art; x.werte = x.werte || {}; }

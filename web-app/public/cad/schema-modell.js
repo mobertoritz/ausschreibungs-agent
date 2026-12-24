@@ -349,21 +349,22 @@ export function schemaAusProjekt(p) {
       let s = 0;
       for (let i = 1; i < l.punkte.length; i++) {
         const a = l.punkte[i - 1], b = l.punkte[i], q = lot(a, b, e.p), len = Math.hypot(b[0] - a[0], b[1] - a[1], (b[2] || 0) - (a[2] || 0)), st = s + q.t * len; s += len;
-        if (q.d < 0.1 && st >= k.s0 - 0.01 && st <= k.s1 + 0.01 && (!best || q.d < best.d)) best = { d: q.d, k };
+        if (q.d < 0.1 && st >= k.s0 - 0.01 && st <= k.s1 + 0.01 && (!best || q.d < best.d)) best = { d: q.d, k, st };
       }
     }
-    if (best) (best.k.einbau = best.k.einbau || []).push(e.art);
+    if (best) { const l = (best.k.sitzt = best.k.sitzt || []); l.push([best.st, e.art]); l.sort((a, b) => a[0] - b[0]); best.k.einbau = l.map((x) => x[1]); }
     else hinweise.push({ stufe: "warnung", text: `${KATALOG[e.art].name} sitzt auf keiner Abwasserleitung und fehlt deshalb im Schema.`, els: [e.id] });
   }
   const strangEl = (k) => k.an.map((a) => el.get(a.el)).find((e) => e && e.typ === "strang");
   const gegen = (k) => k.an.map((a) => el.get(a.el)).filter((e) => e && e.typ === "gegenstand");
   const besucht = new Set(), drin = new Set(); let ring = false;
   const einbauKnoten = (k) => gegen(k).filter((e) => kat(e.art).schacht).map((e) => e.art);
-  const dran = (st, k, geschossId) => {
+  // von = Knoten flussaufwärts: Einbauteile stehen in Fließrichtung
+  const dran = (st, k, von) => {
     const l = el.get(k.el), g = l && Number.isFinite(l.gefaelle) ? l.gefaelle : undefined;
-    return zusammen(st, { laenge: k.laenge, gefaelle: g, dnFest: l && l.dnFest ? l.dn : undefined, einbau: k.einbau || [], els: k.el ? [k.el] : [] });
+    return zusammen(st, { laenge: k.laenge, gefaelle: g, dnFest: l && l.dnFest ? l.dn : undefined, einbau: von != null && von === k.nach ? [...(k.einbau || [])].reverse() : k.einbau || [], els: k.el ? [k.el] : [] });
   };
-  const verlaengern = (kette, k) => { const t = kette[kette.length - 1]; if (kette.length === 1 && t.typ === "gegenstand") t.leitung = dran(t.leitung, k); else t.strecke = dran(t.strecke, k); return kette; };
+  const verlaengern = (kette, k, von) => { const t = kette[kette.length - 1]; if (kette.length === 1 && t.typ === "gegenstand") t.leitung = dran(t.leitung, k, von); else t.strecke = dran(t.strecke, k, von); return kette; };
   const alsTeil = (kette) => {
     if (kette.length > 1) return mitStuecken({ id: id(), typ: "zweig", geschoss: null, teile: kette });
     const t = kette[0]; if (t.typ !== "gegenstand") { t.leitung = zusammen(t.leitung, t.strecke); t.strecke = stueck(); }
@@ -383,7 +384,7 @@ export function schemaAusProjekt(p) {
       besucht.add(ka.id);
       if (drin.has(zu)) { ring = true; continue; }
       const kette = sammeln(K.get(zu));
-      if (kette.length) l.push(verlaengern(kette, ka));
+      if (kette.length) l.push(verlaengern(kette, ka, zu));
     }
     return l;
   };
