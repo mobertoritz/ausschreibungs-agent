@@ -56,6 +56,8 @@ Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node free
   geschosse: [{ id, name, kurz, z, hoehe }],           // z = Oberkante Fußboden über ±0, hoehe = Geschosshöhe
   layer: [{ id, name, farbe, aci, staerke, linie, gewerk, sichtbar, gesperrt, drucken }],
   hintergrund: [{ id, geschoss, art: "bild"|"vektor", name, datei, p: [x, y], breite, hoehe, drehung, deckkraft, sichtbar }],
+  layouts: [{ id, name, geschoss, massstab, stil, format, ausrichtung, gewerke, ausschnitt, plan, masse, ergaenzen, inhalt, nummer }],
+  beschriftungsstile: [ … ], stil: "",                 // leer = Vorgaben aus stile.js, stil leer = nach Maßstab
   elemente: [ … ], einstellungen: {} }
 ```
 
@@ -216,6 +218,22 @@ Entsteht aus dem Grundriss (`schemaAusProjekt(projekt)`, nutzt `netz()`) oder di
 | `dxfProjekt(p, { geschosse: [id] })` | ein Geschoss, mehrere Ids legen sie auf ihrer Höhe übereinander |
 | `materialliste(p)` in `material.js` | Rohrmeter, Formstücke, Gegenstände je Geschoss; `freecad-tga/tga/tabelle.py` schreibt daraus Excel |
 | `geschossWahl(projekt, dateiname, texte)` in `einlesen/geschoss.js` | erkennt das Geschoss eines Plans |
+
+## Pläne und Beschriftungsstile
+
+| Datei | Aufgabe |
+|---|---|
+| `stile.js` | Vorgaben und Verwaltung der Stile. Ein Maßstab gehört nur zu einem Stil. `stilFuer(p, M)` → passender, sonst nächstgelegener |
+| `massstab.js` | `massstabWechseln(p, M)`: automatische Texte und Maßketten neu setzen, Verschobenes je Maßstab merken. `stilAnwenden(p, alt)` nach Stiländerung |
+| `layout.js` | Plan → Blatt: `layoutSeite`, `layoutsPdf`, `layoutDxf`, Vorschau `seiteSvg`, `auswege` und `aufteilen`, wenn es nicht passt |
+| `plaene.js`, `plaene.css` | Fenster „Pläne“ |
+
+- Ein Plan ändert die Zeichnung nie: `fuerLayout` arbeitet auf einer Kopie und stellt dort den Maßstab um.
+- Schrifthöhen und Abstände immer in mm auf dem Papier, im Raum also × `massstab / 1000`.
+- Gemerkte Lagen: automatische Texte am Bauteil (`textLagen[Maßstab]`), eigene Texte und Maße an sich selbst (`lagen[Maßstab]`). `auto` am Text hält die automatisch gesetzte Lage fest, eine andere heißt „von Hand verschoben“.
+- `ohneText` am Bauteil: Beschriftung wurde gelöscht und wird nicht von selbst ergänzt.
+- `planOhneMasse` blendet Maße und Texte im hinterlegten Grundriss aus, damit neben den eigenen Maßketten nichts doppelt steht.
+- Die Vorgabe für neue Projekte liegt als `TGA-Vorgaben.json` im FreeCAD-Benutzerordner.
 
 ## Rechenkern (`public/cad/rechnen/`)
 

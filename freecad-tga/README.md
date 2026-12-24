@@ -27,7 +27,17 @@ Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftrag
 - **Geschoss übertragen**: Gleiche Geschosse nur einmal planen und dann in die anderen übernehmen, auf Wunsch nur einzelne Teile
   (z. B. nur die Schächte in den Keller).
 - **PDF-Plan** fragt Plankopf, Maßstab, Blatt und Geschosse ab. Alles in einem Plan, Sanitär und Heizung getrennt oder je Gewerk.
+- **Pläne** und Beschriftung je Maßstab: siehe unten.
 - **DXF für AutoCAD** schreibt je Geschoss eine Datei. **Materialliste** schreibt Rohrmeter, Formstücke und Gegenstände je Geschoss nach Excel.
+
+### Pläne mit Maßstab und Beschriftungsstil
+Fenster „Pläne“: Maßstab wählen, Pläne für alle Geschosse anlegen, links einen Plan anklicken, rechts einstellen.
+- Dasselbe Geschoss kann es mehrmals geben, zum Beispiel in 1:50 und 1:100 („Duplizieren“, dann Maßstab ändern). Schriftgröße, Kürzel und Maßketten passen sich an, die Zeichnung bleibt gleich.
+- Der **Beschriftungsstil** legt fest, für welche Maßstäbe er gedacht ist, und wird danach automatisch genommen. Im Reiter „Beschriftungsstile“ ändern oder neue anlegen. „Als Vorgabe für neue Projekte“ merkt sie sich auf diesem PC.
+- Passt ein Plan nicht aufs Blatt, steht das über der Vorschau, mit Vorschlägen: größeres Blatt, anderer Maßstab, auf mehrere Blätter aufteilen oder Ausschnitt.
+- Einen Text verschieben: „In der Zeichnung anpassen“ klicken und den Text in FreeCAD ziehen. Die Lage wird je Maßstab gemerkt.
+- Maßstab der Zeichnung selbst: rechts in der Tafel „Zeichnung im Maßstab“.
+- Beim Drucken „Tatsächliche Größe“ (100 %) wählen, sonst stimmt der Maßstab nicht. Zum Nachmessen ist unten rechts ein Maßstabsbalken.
 
 ### Leitungen in 3D
 Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Geschoss wählen, „In 3D verlegen“ klicken.
