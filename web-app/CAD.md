@@ -236,6 +236,16 @@ Entsteht aus dem Grundriss (`schemaAusProjekt(projekt)`, nutzt `netz()`) oder di
 - Regenwasser: Regenstränge haben `medium: "rw"`. Getrennt fließen sie in ein Teil mit `ende: "regen"`, als Mischwasser (`schema.misch`) in die Grundleitung zum Kanal. Dach- und Hofabläufe brauchen eine Fläche. `schema.regen_r` ist die Regenspende, sonst gilt der angenommene Startwert.
 - Nebenlüftungen, Notüberläufe und Druckleitungen hinter Hebeanlagen werden nicht bemessen.
 
+## Entwässerungsgegenstände
+
+`katalog-abwasser.js` enthält alles, was Abwasser oder Regenwasser liefert, führt oder aufnimmt (70 mit den älteren aus `katalog.js`). Neuer Gegenstand = ein Eintrag dort (Zeichen, Seitenansicht fürs Schema, Kürzel, 3D-Körper, Anschlüsse) plus Rechenwert in `rechnen/werte.js`. Was er tut, sagen Merkmale statt fester Listen im Code: `regen`, `einbau`, `schacht`, `pumpe`, `ende`, `schutz`, `belueftet`, `abscheider` (Erklärung am Dateianfang).
+
+- 3D: `freecad-tga/tga/koerper.py` baut die Körper aus Quadern, Zylindern und Wannen. Einbauteile liegen auf der Höhe ihrer Leitung.
+- Einbauteile stehen im Schema in Fließrichtung. Kanal, Schächte und andere Ziele rasten beim Setzen auf der Leitung ein.
+- `annahme` am Rechenwert: In den Tabellen gibt es keinen eigenen Wert, die App sagt das beim Rechnen.
+- Nicht berechnet: Größe von Abscheidern, Rigole, Sickerschacht, Zisterne, Grube, Druckleitung hinter Pumpen.
+- Prüfen: `test/cad-abwasser-gegenstaende.test.mjs` und in FreeCAD `freecad-tga/test/freecad.sh gegenstaende` (setzt jeden Gegenstand mit der Maus).
+
 ## Mehrere Geschosse, Pläne, Material
 
 | Aufruf | Aufgabe |

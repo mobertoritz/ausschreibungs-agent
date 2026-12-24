@@ -7,6 +7,7 @@
 //  Blickrichtung: seite 1 = links der Linie von a nach b, tiefe = so weit reicht der Blick.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { koerperHoehe } from "./katalog-abwasser.js";
 import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, inWand, insWelt } from "./modell.js";
 import { breite as textBreite } from "./schrift.js";
 import { bogen, hoehenText, oeffnungLage, wandUmriss, zahlDe } from "./szene.js";
@@ -17,7 +18,10 @@ import { bauAus, koerper } from "./hoehen.js";
 // Unter- und Oberkante der Gegenstände über dem Fußboden, nur zur Anschauung (wie KOERPER in freecad-tga/tga/form.py)
 export const HOEHEN = { wc: [0, 0.95], waschtisch: [0.7, 0.86], doppelwaschtisch: [0.7, 0.86], handwaschbecken: [0.72, 0.86], dusche: [0, 0.04], wanne: [0, 0.58], bidet: [0, 0.42], urinal: [0.6, 1.2], spuele: [0, 0.9], geschirrspueler: [0, 0.85], waschmaschine: [0, 0.85],
   ausguss: [0.5, 0.85], bodenablauf: [-0.05, 0.01], schacht: [-0.8, 0], hebeanlage: [0, 0.7], hausanschluss: [0.9, 1.1], speicher: [0, 1.75], durchlauferhitzer: [1.2, 1.7], aussenzapfstelle: [0.55, 0.65], heizkoerper: [0.12, 0.72], badheizkoerper: [0.3, 1.8],
-  fbh_verteiler: [0.3, 0.9], waermepumpe: [0.1, 1.2], waermeerzeuger: [0.5, 1.6], pufferspeicher: [0, 1.75], hz_mag: [0.6, 1.2] };
+  fbh_verteiler: [0.3, 0.9], waermepumpe: [0.1, 1.2], waermeerzeuger: [0.5, 1.6], pufferspeicher: [0, 1.75], hz_mag: [0.6, 1.2],
+  dusche_rinne: [-0.09, 0.02], dusche_stoepsel: [0, 0.15] };
+// Alle übrigen Entwässerungsgegenstände: Höhe aus ihrem 3D-Körper
+for (const k of Object.values(KATALOG)) if (k.koerper && !HOEHEN[k.art]) HOEHEN[k.art] = koerperHoehe(k.koerper);
 const EIGENE = [
   { id: "s_decke", name: "SCHN_Decken", farbe: "#4b5563", aci: 252, staerke: 0.5, linie: "voll", gewerk: "bau", sichtbar: true, drucken: true },
   { id: "s_ansicht", name: "SCHN_Ansicht", farbe: "#9ca3af", aci: 9, staerke: 0.18, linie: "voll", gewerk: "bau", sichtbar: true, drucken: true },

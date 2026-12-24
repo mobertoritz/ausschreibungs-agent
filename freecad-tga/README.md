@@ -77,6 +77,6 @@ Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Gesch
 
 ## Aufbau und Prüfen
 Wie Daten, Rechenteile und Fenster zusammenhängen, steht in [web-app/CAD.md](../web-app/CAD.md).
-Geprüft wird mit `test/freecad.sh pruefen`, `zeichnen`, `rohre` und `durchlauf` (lädt FreeCAD beim ersten Mal selbst herunter).
+Geprüft wird mit `test/freecad.sh pruefen`, `zeichnen`, `hilfen`, `rohre`, `durchlauf` und `gegenstaende` (lädt FreeCAD beim ersten Mal selbst herunter).
 
 FreeCAD steht unter der LGPL-2.1. Die Erweiterung enthält keinen Code aus FreeCAD.

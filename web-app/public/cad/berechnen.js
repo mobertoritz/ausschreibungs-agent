@@ -81,7 +81,7 @@ const aendern = async (titel, fn) => { try { return { wert: await Z.cad.aendern(
 const elem = (p, id) => p.elemente.find((e) => e.id === id);
 const setze = (feld, wert) => aendern("Rechenvorgabe", (p) => { p.einstellungen = p.einstellungen || {}; p.einstellungen.berechnung = { ...(p.einstellungen.berechnung || {}), [feld]: wert }; });
 const lies = (i) => { const t = i.value.trim().replace(",", "."); if (t === "") return null; const n = Number(t); return Number.isFinite(n) && n >= 0 ? n : undefined; };
-const feld = (text, attr, wert, platz = "") => `<label>${esc(text)}<input ${attr} inputmode="decimal" value="${esc(wert == null ? "" : String(wert).replace(".", ","))}" placeholder="${esc(String(platz).replace(".", ","))}"></label>`;
+const feld = (text, attr, wert, platz = "") => `<label>${esc(text)}<input ${attr} inputmode="decimal" value="${esc(wert == null ? "" : String(wert).replace(".", ","))}" placeholder="${esc(String(platz ?? "").replace(".", ","))}"></label>`;
 const wahl = (text, attr, liste, wert) => `<label>${esc(text)}<select ${attr}>${liste.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(wert ?? "") ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
 const rohrWahl = (gewerk) => (gewerk === "fbh" ? Object.keys(Z.W.rohre).filter((k) => k.startsWith("fbh")) : rohrIds(gewerk, Z.W)).map((k) => [k, Z.W.rohre[k].name]);
 // Leitungen mit eigener Rohrart, gewählt in der Zeichnung unter „Rohre“
@@ -132,7 +132,7 @@ function teilstrecken(x) {
 }
 const vorgabe = (e, f) => (KATALOG[e.art] || {}).werte?.[f] ?? (Z.W.gegenstaende[e.art] || {})[f] ?? ((LEER[f] || []).includes(e.art) ? 0 : null);
 // Felder ohne Vorgabewert: leer anzeigen, bis jemand etwas einträgt
-const LEER = { flaeche: ["dachablauf", "hofablauf"], leistung: ["speicher", "heizkoerper", "badheizkoerper"] };
+const LEER = { flaeche: Object.keys(KATALOG).filter((a) => KATALOG[a].regen), leistung: ["speicher", "heizkoerper", "badheizkoerper"] };
 function gegenstaende(felder, titel = "Werte je Gegenstand", hinweis = "Leeres Feld = Vorgabewert. Eigene Werte gelten nur für diesen Gegenstand.") {
   const p = Z.cad.projekt, l = p.elemente.filter((e) => e.typ === "gegenstand" && felder.some(([f]) => (e.werte || {})[f] > 0 || vorgabe(e, f) != null));
   if (!l.length) return "";
@@ -156,7 +156,7 @@ function raumliste() {
 
 function inhalt(x) {
   const E = einstellung(Z.cad.projekt), W = Z.W, nutz = (n) => wahl("Nutzung", 'data-e="nutzung"', Object.entries(NUTZUNG).filter(([k]) => n[k] != null || k === "wohnen"), n[E.nutzung] != null ? E.nutzung : "wohnen");
-  const regen = Z.cad.projekt.elemente.some((e) => e.typ === "gegenstand" && ["dachablauf", "hofablauf"].includes(e.art)), zp = x.zirkulation && x.zirkulation.pumpe;
+  const regen = Z.cad.projekt.elemente.some((e) => e.typ === "gegenstand" && (KATALOG[e.art] || {}).regen), zp = x.zirkulation && x.zirkulation.pumpe;
   if (Z.tab === "abwasser") return `<div class="cr-gitter">${nutz(W.abwasser.k)}${wahl("Rohr", 'data-e="rohr_aw"', rohrWahl("abwasser"), rohrVorgabe(Z.cad.projekt, "abwasser", W))}${regen ? feld("Regenspende in l/(s·ha)", 'data-e="regen_r"', E.regen_r, W.regen.r) + feld("Jahrhundertregen in l/(s·ha), für den Notüberlauf", 'data-e="regen_r_not"', E.regen_r_not, W.regen.r_not) : ""}</div>${eigeneRohre("abwasser")}${meldungenOben(x)}${x.regen ? summe([["Regenfläche", kz(x.regen.flaeche, 0) + " m²"], ["Regenwasser", kz(x.regen.q, 1) + " l/s"], ...(x.regen.not != null ? [["Notüberlauf Dach", kz(x.regen.not, 1) + " l/s"]] : [])]) : ""}${teilstrecken(x)}${regen ? gegenstaende([["flaeche", "Fläche m²"], ["c", "Beiwert"]], "Regenflächen", "Beiwert = Anteil des Regens, der abläuft: Dach und Asphalt 1,0 · Kiesdach 0,8 · Pflaster 0,7 bis 0,9 · Gründach 0,2 bis 0,5.") : ""}${gegenstaende([["du", "Abfluss l/s"]])}`;
   if (Z.tab === "trinkwasser") return `<div class="cr-gitter">${nutz(W.trinkwasser.spitze)}${feld("Mindestdruck am Hausanschluss in bar", 'data-e="versorgungsdruck"', E.versorgungsdruck, W.trinkwasser.versorgungsdruck)}${wahl("Rohr", 'data-e="rohr_tw"', rohrWahl("trinkwasser"), rohrVorgabe(Z.cad.projekt, "trinkwasser", W))}</div>${eigeneRohre("trinkwasser")}
     ${meldungenOben(x)}${x.kritisch ? summe([["Ungünstigste Stelle", x.kritisch.name || "–", x.kritisch.art === "warm" ? "Warmwasser" : "Kaltwasser"], ["Druck dort", kz(x.kritisch.druck, 1) + " bar", `nötig ${kz(x.kritisch.noetig, 1)} bar`], ["Weg", `${kz(x.kritisch.hoehe, 1)} bar Höhe`, `${kz(x.kritisch.dp_rohr, 1)} bar Rohre, ${kz(x.dp_fest + x.kritisch.geraet, 1)} bar Geräte`]]) : ""}${x.kritisch && E.versorgungsdruck == null ? `<p class="meta">Der Versorgungsdruck von ${kz(x.versorgungsdruck, 1)} bar ist angenommen. Bitte beim Wasserversorger erfragen.</p>` : ""}

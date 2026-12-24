@@ -7,14 +7,14 @@ import FreeCAD as App
 import Part
 
 from . import kern
+from .koerper import koerper
 
 M = 1000.0
 V = App.Vector
 # Höhen der Gegenstände für die 3D-Ansicht (Unterkante, Oberkante in m über Fußboden), nur zur Anschauung
 bau = {"aufbau": 0.15, "decke": 0.2}  # Fußbodenaufbau und Rohdecke des Projekts in m, setzt die Sitzung
-KOERPER = {"wc": (0, 0.42), "waschtisch": (0.7, 0.86), "doppelwaschtisch": (0.7, 0.86), "handwaschbecken": (0.72, 0.86), "dusche": (0, 0.04), "wanne": (0, 0.58), "bidet": (0, 0.42), "urinal": (0.6, 1.2),
-           "spuele": (0, 0.9), "geschirrspueler": (0, 0.85), "waschmaschine": (0, 0.85), "ausguss": (0.5, 0.85), "bodenablauf": (-0.05, 0.01), "schacht": (-0.8, 0.0), "hebeanlage": (0, 0.7),
-           "hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitzer": (1.2, 1.7), "aussenzapfstelle": (0.55, 0.65), "heizkoerper": (0.12, 0.72), "badheizkoerper": (0.12, 1.8),
+# Entwässerung: genauere Körper stehen im Katalog (Feld „koerper“), gebaut in koerper.py
+KOERPER = {"hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitzer": (1.2, 1.7), "aussenzapfstelle": (0.55, 0.65), "heizkoerper": (0.12, 0.72), "badheizkoerper": (0.12, 1.8),
            "fbh_verteiler": (0.3, 0.9), "waermepumpe": (0.1, 1.2), "waermeerzeuger": (0.5, 1.7)}
 
 
@@ -99,6 +99,8 @@ def _form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
         return Part.makeCylinder(rohr["r"] * M, (z1 - z0) * M, V(e["p"][0] * M, e["p"][1] * M, (gz + z0) * M))
     if t == "gegenstand":
         k = kern.katalog().get(e["art"], {})
+        if k.get("koerper"):
+            return koerper(e, k, gz + (e.get("z") or 0))
         if k.get("papier"):
             return Part.makeSphere(40, V(e["p"][0] * M, e["p"][1] * M, (gz + (e.get("z") or 0)) * M))
         z0, z1 = KOERPER.get(e["art"], (0, 0.5))
@@ -106,8 +108,6 @@ def _form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
         if not flaechen:
             return Part.Shape()
         gross = max(flaechen, key=lambda p: (max(q[0] for q in p) - min(q[0] for q in p)) * (max(q[1] for q in p) - min(q[1] for q in p)))
-        if e["art"] == "wc":  # Spülkasten höher als die Schüssel
-            return Part.makeCompound([_prisma(flaechen[0], gz + 0.4, gz + 0.95), _prisma(flaechen[1], gz, gz + 0.42)])
         k3 = _prisma(gross, gz + z0, gz + z1)
         # Kurzes Stück vom Gerät bis zum runden Anschluss, auf der Höhe des Anschlusses
         an = [a for a in k.get("anschluesse", []) if a.get("stutzen")]

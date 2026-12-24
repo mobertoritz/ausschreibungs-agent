@@ -5,8 +5,9 @@
 //  Daten: schema-modell.js · Zeichnung: schema-bild.js · Dimensionen: rechnen/abwasser.js
 // =====================================================================
 import * as S from "./schema-modell.js";
-import { schemaZeichnen, bildSvg, zielBei, symbolSvg } from "./schema-bild.js";
+import { schemaZeichnen, bildSvg, zielBei, symbolSvg, einbauSvg } from "./schema-bild.js";
 import { WERTE_STANDARD } from "./rechnen/werte.js";
+import { KATALOG_GRUPPEN } from "./katalog.js";
 
 const klon = (x) => JSON.parse(JSON.stringify(x));
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -124,7 +125,9 @@ export function oeffnen(cad) {
   // =====================================================================
   function rahmen() {
     if (!schema) return start();
-    const arten = S.schemaArten();
+    const arten = S.schemaArten().map((k) => [k.gruppe, k.art, k.name, symbolSvg(k.art)]);
+    const gruppen = [...new Set(arten.map((k) => k[0]))].map((g) => [KATALOG_GRUPPEN[g], arten.filter((k) => k[0] === g).map((k) => k.slice(1))]);
+    gruppen.push(["Einbauteile", Object.entries(S.EINBAU).map(([k, n]) => ["einbau:" + k, n, einbauSvg(k)])]);
     W.innerHTML = `<header class="sc-kopf"><h2>Schema Abwasser</h2>
         <button class="sc-ikon" data-tu="zurueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">${ic("zurueck")}</button><button class="sc-ikon" data-tu="vor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">${ic("vor")}</button>
         <span class="sc-weit"></span>
@@ -137,7 +140,9 @@ export function oeffnen(cad) {
           <button data-werkzeug="strang"><svg viewBox="-6 -9 12 10" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".7"><path d="M0 1V-5"/><path d="M0-5V-9" stroke-dasharray="1 .7"/></g></svg><span>Fallstrang</span></button>
           <button data-werkzeug="regenstrang"><svg viewBox="-6 -9 12 10" aria-hidden="true"><g fill="none" stroke="#0b7fc7" stroke-width=".7"><path d="M0 1V-7M-4-9L-1-7H1L4-9"/></g></svg><span>Regenstrang</span></button>
           <button data-werkzeug="kanal"><svg viewBox="-6 -9 12 10" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".7"><circle cx="2" cy="-4" r="3"/><path d="M-6-4h5"/></g></svg><span>Kanal</span></button>
-          <hr>${arten.map((k) => `<button data-werkzeug="${k.art}" title="${esc(k.name)}">${symbolSvg(k.art)}<span>${esc(k.name.replace(/ \d.*$/, ""))}</span></button>`).join("")}
+          <input type="search" class="sc-suche" data-suche placeholder="Gegenstand suchen" aria-label="Gegenstand suchen" autocomplete="off">
+          ${gruppen.map(([name, liste], i) => `<details${i ? "" : " open"}><summary>${name}</summary>${liste.map(([w, n, bild]) => `<button data-werkzeug="${w}" title="${esc(n)}">${bild}<span>${esc(n.replace(/ \d+ ×.*$/, ""))}</span></button>`).join("")}</details>`).join("")}
+          <p class="sc-klein" data-nichts hidden>Nichts gefunden.</p>
           <label class="sc-haken sc-grund"><input type="checkbox" data-grund${amGrund ? " checked" : ""}> Direkt an die Grundleitung</label>
         </nav>
         <div class="sc-flaeche"><div class="sc-blatt"></div><div class="sc-vorschau" hidden></div><div class="sc-banner"></div><div class="sc-leer" hidden></div>
@@ -226,7 +231,7 @@ export function oeffnen(cad) {
       if (e.type === "pointercancel") return;
       if (z) return ablegenZug(e, z);
       if (l.bewegt) return;
-      if (werkzeug) return setzen(e);
+      if (werkzeug) return setzen(e, l.id);
       waehlen(l.id || (l.geschoss ? "geschoss=" + l.geschoss : l.rse ? "blatt" : null));
     };
     F.addEventListener("pointerup", ende); F.addEventListener("pointercancel", ende);
@@ -243,7 +248,7 @@ export function oeffnen(cad) {
   const imStrangBereich = (x) => bild.stellen.some((s) => s.anschluss && Math.abs(s.x - x) < 8);
   // Zeigt, wo das Teil landen würde
   function vorschau(e, teil) {
-    const v = q(".sc-vorschau"); if (!e) { v.hidden = true; return; }
+    const v = q(".sc-vorschau"); if (!e || einbauArt()) { v.hidden = true; return; }
     const was = teil ? (teil.typ === "strang" ? "strang" : "gegenstand") : /strang$/.test(werkzeug) ? "strang" : werkzeug === "kanal" ? "kanal" : "gegenstand";
     const [x] = blattPunkt(e); let h = "";
     const X = (mm) => px + mm * zoom, Y = (mm) => py + (bild.hoehe - mm) * zoom;
@@ -261,7 +266,21 @@ export function oeffnen(cad) {
     }
     v.innerHTML = h; v.hidden = !h;
   }
-  function setzen(e) {
+  const einbauArt = () => (werkzeug && werkzeug.startsWith("einbau:") ? werkzeug.slice(7) : null);
+  // Leitungsstück unter dem Zeiger, auf das ein Einbauteil passt. Ein Gegenstand steht für seine Anschlussleitung.
+  function leitungUnter(id) {
+    const f = id && id !== "kanal?" && S.stueckVon(schema, id.includes(":") ? id : id + ":a");
+    if (!f || f.art === "f" || !f.stueck || (f.teil.typ !== "gegenstand" && !id.includes(":"))) return null;
+    return id.includes(":") ? id : id + ":a";
+  }
+  function einbauSetzen(id) {
+    const art = einbauArt(), key = leitungUnter(id);
+    if (!key) return melden("Bitte auf eine waagerechte Leitung oder auf einen Gegenstand klicken.");
+    if ((S.stueckVon(schema, key).stueck.einbau || []).includes(art)) return melden(`${S.EINBAU[art]} sitzt dort schon.`);
+    aendern("Einbauteil gesetzt", (s) => { const st = S.stueckVon(s, key).stueck; st.einbau = [...(st.einbau || []), art]; auswahl = key; });
+  }
+  function setzen(e, id) {
+    if (einbauArt()) return einbauSetzen(id);
     if (werkzeug === "kanal") { const [x] = blattPunkt(e); return kanalSetzen(x > bild.breite / 2 ? "r" : "l"); }
     if (/strang$/.test(werkzeug)) { const medium = werkzeug === "regenstrang" ? { medium: "rw" } : {}; const z = zielFuer(e, "strang"); return void aendern("Fallstrang gesetzt", (s) => { auswahl = S.strangSetzen(s, z.ziel.i, medium).id + ":f"; }); }
     const z = zielFuer(e, "gegenstand"); if (z.fehler) return melden(z.fehler);
@@ -280,7 +299,7 @@ export function oeffnen(cad) {
     W.classList.toggle("setzt", !!werkzeug); vorschau(null);
     if (q(".sc-leer")) q(".sc-leer").hidden = !!schema.teile.length || !!werkzeug;
     q(".sc-meldung").classList.remove("an");
-    if (werkzeug) melden({ strang: "Klicke dorthin, wo der Fallstrang stehen soll.", regenstrang: "Klicke dorthin, wo der Regenfallstrang stehen soll.", kanal: "Klicke links oder rechts neben das Gebäude." }[werkzeug] || (amGrund ? "Klicke in das Geschoss. Der Gegenstand hängt direkt an der Grundleitung." : "Klicke in das Geschoss, links oder rechts vom Fallstrang."));
+    if (werkzeug) melden({ strang: "Klicke dorthin, wo der Fallstrang stehen soll.", regenstrang: "Klicke dorthin, wo der Regenfallstrang stehen soll.", kanal: "Klicke links oder rechts neben das Gebäude." }[werkzeug] || (einbauArt() ? "Klicke auf die Leitung, in der das Bauteil sitzen soll." : amGrund ? "Klicke in das Geschoss. Der Gegenstand hängt direkt an der Grundleitung." : "Klicke in das Geschoss, links oder rechts vom Fallstrang."));
     if (bild) { malen(); lage(); seite(); }
   }
   function waehlen(id) { auswahl = id || null; malen(); lage(); seite(); }
@@ -292,10 +311,15 @@ export function oeffnen(cad) {
   const zahlFeld = (name, wert, n) => feld(name, zeig(wert), n, 'inputmode="decimal"');
   const wahl = (name, wert, n, liste) => `<label>${n}<select name="${name}">${liste.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(wert ?? "") ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
   const dnFeld = (fest, r) => wahl("dnFest", fest || "", "Dimension", [["", r ? `Berechnet (DN ${r.dn_noetig})` : "Berechnet"], ...WERTE_STANDARD.abwasser.dn_auswahl.map((d) => [d, `DN ${d} festlegen`])]);
-  const einbauFeld = (st) => `<fieldset><legend>Einbauteile</legend>${Object.entries(S.EINBAU).map(([k, n]) => `<label class="sc-haken"><input type="checkbox" name="einbau" value="${k}"${(st.einbau || []).includes(k) ? " checked" : ""}> ${n}</label>`).join("")}</fieldset>`;
+  const einbauFeld = (st) => {
+    const da = (st.einbau || []).filter((k) => S.EINBAU[k]);
+    return `<fieldset><legend>Einbauteile</legend>${da.map((k) => `<div class="sc-einbau">${einbauSvg(k)}<span>${esc(S.EINBAU[k])}</span><button class="sc-ikon" data-einbauweg="${k}" title="Entfernen" aria-label="${esc(S.EINBAU[k])} entfernen">${ic("zu")}</button></div>`).join("")}${wahl("einbau", "", da.length ? "Weiteres einbauen" : "Einbauen", [["", "Auswählen …"], ...Object.entries(S.EINBAU).filter(([k]) => !da.includes(k))])}</fieldset>`;
+  };
   const rechnung = (r) => (r && (r.summeDu || r.regen) ? `${r.warnung ? `<p class="sc-rot">${esc(r.warnung)}</p>` : ""}<details><summary>Rechenweg</summary><ul>${r.rechenweg.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details><p class="sc-klein">${UNGEPRUEFT}</p>` : "");
   const loeschen = (n) => `<button class="sc-weg" data-tu="loeschen">${n} löschen</button>`;
   const zeigen = (els) => (els && els.some((i) => cad.projekt.elemente.some((e) => e.id === i)) ? `<button data-tu="imPlan">Im Grundriss zeigen</button>` : "");
+
+  const zielName = (art) => (S.zieleFuer("kanal").concat(S.zieleFuer("regen")).find((z) => z[0] === art) || [0, "Kanalanschluss"])[1];
 
   function hinweise() {
     const l = [...S.schemaPruefen(schema)];
@@ -320,8 +344,12 @@ export function oeffnen(cad) {
       return `<h3>${esc(g.name)}</h3>${feld("g_name", g.name, "Name")}<div class="sc-reihe">${feld("g_kurz", g.kurz, "Kurz")}${zahlFeld("g_z", g.z, "Höhe (m)")}</div>
         <div class="sc-knoepfe"><button data-tu="gOben">Geschoss oben dazu</button><button data-tu="gUnten">Geschoss unten dazu</button></div>${schema.geschosse.length > 1 ? loeschen("Geschoss") : ""}`;
     }
-    if (schema.kanal && auswahl === schema.kanal.id) return `<h3>Kanalanschluss</h3>${wahl("k_seite", schema.kanal.seite, "Lage", [["l", "Links"], ["r", "Rechts"]])}${wahl("k_dn", schema.kanal.dn || 150, "Anschluss am Kanal", [100, 125, 150, 200].map((d) => [d, "DN " + d]))}${zeigen([schema.kanal.el])}${loeschen("Kanalanschluss")}`;
+    if (schema.kanal && auswahl === schema.kanal.id) return `<h3>${esc(zielName(schema.kanal.art || "kanal"))}</h3>${wahl("k_art", schema.kanal.art || "kanal", "Wohin fließt das Abwasser?", S.zieleFuer("kanal"))}${wahl("k_seite", schema.kanal.seite, "Lage", [["l", "Links"], ["r", "Rechts"]])}${wahl("k_dn", schema.kanal.dn || 150, "Größe des Anschlusses", [100, 125, 150, 200].map((d) => [d, "DN " + d]))}${zeigen([schema.kanal.el])}${loeschen("Anschluss")}`;
     const f = auswahl && S.stueckVon(schema, auswahl.includes(":") ? auswahl : auswahl + ":a");
+    if (f && !auswahl.includes(":") && f.teil.typ === "zweig" && f.teil.ende) {
+      const regen = f.teil.ende === "regen", standard = regen ? "kanal_rw" : "kanal";
+      return `<h3>${esc(zielName(f.teil.ziel || standard))}</h3>${wahl("ziel", f.teil.ziel || standard, regen ? "Wohin fließt das Regenwasser?" : "Wohin fließt das Abwasser?", S.zieleFuer(f.teil.ende))}${regen ? '<p class="sc-klein">Die Größe von Rigole, Sickerschacht oder Zisterne wird nicht berechnet.</p>' : ""}`;
+    }
     if (f && f.teil.typ === "strang" && f.art === "f") {
       const t = f.teil, r = erg.teile[auswahl], voll = schema.geschosse.filter((g) => t.anschluesse.some((a) => a.geschoss === g.id && !S.hatStrang(a.teile)));
       return `<h3>Fallstrang ${esc(t.name)}</h3>${feld("name", t.name, "Name")}${S.regenStrang(t) ? "" : wahl("lueftung", t.lueftung, "Entlüftung", Object.entries(S.LUEFTUNG))}${dnFeld(t.dnFest, r)}
@@ -362,6 +390,8 @@ export function oeffnen(cad) {
         } else if (w) g[n.slice(2)] = w;
       } else if (n === "k_seite") s.kanal.seite = w;
       else if (n === "k_dn") s.kanal.dn = Number(w);
+      else if (n === "k_art") s.kanal.art = w === "kanal" ? undefined : w;
+      else if (n === "ziel") S.finden(s, auswahl).teil.ziel = w === "kanal" || w === "kanal_rw" ? undefined : w;
       else {
         const f = S.stueckVon(s, auswahl.includes(":") ? auswahl : auswahl + ":a"), t = f.teil;
         if (n === "name") { if (t.typ === "strang") { if (!w) throw new Error("Der Fallstrang braucht einen Namen."); if (S.straenge(s).some((x) => x !== t && x.name === w)) throw new Error("Diesen Namen hat schon ein anderer Fallstrang."); t.name = w; } else t.name = w || undefined; }
@@ -371,7 +401,7 @@ export function oeffnen(cad) {
         else if (n === "c") t.werte = { ...t.werte, c: Number(w) };
         else if (n === "du") t.werte = { ...t.werte, du: w };
         else if (n === "dnFest") f.stueck.dnFest = Number(w) || undefined;
-        else if (n === "einbau") f.stueck.einbau = [...W.querySelectorAll('.sc-seite [name="einbau"]:checked')].map((x) => x.value);
+        else if (n === "einbau") { if (w) f.stueck.einbau = [...(f.stueck.einbau || []), w]; }
         else f.stueck[n] = w == null ? undefined : w;
       }
     });
@@ -429,6 +459,7 @@ export function oeffnen(cad) {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
     if (b.dataset.tu) TUN[b.dataset.tu]();
     else if (b.dataset.werkzeug != null) werkzeugWaehlen(b.dataset.werkzeug === werkzeug ? null : b.dataset.werkzeug);
+    else if (b.dataset.einbauweg) aendern("Einbauteil entfernt", (s) => { const st = S.stueckVon(s, auswahl.includes(":") ? auswahl : auswahl + ":a").stueck; st.einbau = st.einbau.filter((x) => x !== b.dataset.einbauweg); });
     else if (b.dataset.geschosswahl) waehlen("geschoss=" + b.dataset.geschosswahl);
     else if (b.dataset.hinweis) {
       const h = hinweise()[Number(b.dataset.hinweis)];
@@ -438,6 +469,16 @@ export function oeffnen(cad) {
     }
   });
   W.addEventListener("change", (e) => { if (e.target.dataset.grund != null) { amGrund = e.target.checked; return; } if (e.target.closest(".sc-seite")) eingabe(e.target); });
+  // Suche in der Liste: Gruppen mit Treffern klappen auf
+  W.addEventListener("input", (e) => {
+    if (e.target.dataset.suche == null) return;
+    const t = e.target.value.trim().toLowerCase(); let n = 0;
+    W.querySelectorAll(".sc-palette details").forEach((d, i) => {
+      let da = 0; for (const b of d.querySelectorAll("button")) { b.hidden = !!t && !b.title.toLowerCase().includes(t); da += !b.hidden; }
+      d.hidden = !da; d.open = t ? da > 0 : !i; n += da;
+    });
+    q("[data-nichts]").hidden = n > 0;
+  });
   // Tasten gehören dem Schema, solange es offen ist (die Zeichenfläche darunter soll nicht mitlöschen)
   function taste(e) {
     if (!document.body.contains(W)) return window.removeEventListener("keydown", taste, true);

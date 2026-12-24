@@ -461,12 +461,16 @@ class Gegenstand(Werkzeug):
     def lage(self):
         """(Punkt, Drehung, Art): an der Wand, in der Leitung oder frei."""
         p = self.roh
-        if self.k.get("inLeitung"):
+        if self.k.get("inLeitung") or self.k.get("schacht"):
             q, art, x = self.fang(p, None)
             if art in ("rohr", "ende"):
                 a, b = min(zip(x["punkte"], x["punkte"][1:]), key=lambda s: _a(_lot(s[0], s[1], q), q))
                 return q, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) + self.dreh, "rohr"
             return q, self.dreh, "frei"
+        if self.k.get("ende"):  # Kanal, Rigole und andere Ziele rasten am Leitungsende ein
+            q, art, _ = self.fang(p, None)
+            if art in ("rohr", "ende"):
+                return q, self.dreh, "rohr"
         if not self.k.get("mittig") and not self.umschalt:
             best = None
             for w, u in self.waende:

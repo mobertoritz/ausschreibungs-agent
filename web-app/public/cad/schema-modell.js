@@ -10,7 +10,7 @@
 //  Jedes Teil hat  leitung (Stück vom Teil bis zur Kette) und  strecke (Stück der Kette danach, bis zum nächsten Teil).
 //  Teile der obersten Kette mit  ende  fließen nicht in den Kanal: "regen" = eigene Regenwasser-Einleitung,
 //  "kanal" = eigener zweiter Kanalanschluss, "offen" = im Grundriss nicht verbunden.
-//  Leitungsstück = { laenge?, gefaelle?, dnFest?, einbau?:["revision","rueckstau","hebeanlage","schacht"], els?:[Ids im Grundriss] }
+//  Leitungsstück = { laenge?, gefaelle?, dnFest?, einbau?:[Arten aus EINBAU], els?:[Ids im Grundriss] }
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { netz, PFEILE, geschosseSortiert, neueId, anschluesse, lot, rund } from "./modell.js";
@@ -18,10 +18,15 @@ import { abwasserRechnen } from "./rechnen/abwasser.js";
 import { WERTE_STANDARD } from "./rechnen/werte.js";
 
 export const SCHEMA_VERSION = 1;
-export const EINBAU = { revision: "Reinigungsöffnung", rueckstau: "Rückstauverschluss", hebeanlage: "Hebeanlage", schacht: "Kontrollschacht" };
+// Was im Schema auf einer Leitung sitzt: { art: Name }
+export const EINBAU = Object.fromEntries(Object.values(KATALOG).filter((k) => k.einbau || k.schacht || k.pumpe).map((k) => [k.art, k.name]));
+const kat = (art) => KATALOG[art] || {};
+const mitFlagge = (st, was) => (st.einbau || []).some((e) => kat(e)[was]);
+// Wohin das Wasser läuft: { art: Name } für den Kanalanschluss und für die Einleitung von Regenwasser
+export const zieleFuer = (ende) => Object.values(KATALOG).filter((k) => k.ende === ende).map((k) => [k.art, k.name]);
 export const LUEFTUNG = { dach: "Über Dach", ventil: "Belüftungsventil", keine: "Keine" };
 // Gegenstände, die Abwasser liefern
-export const istRegen = (art) => art === "dachablauf" || art === "hofablauf";
+export const istRegen = (art) => !!(KATALOG[art] || {}).regen;
 const istAblauf = (art) => istRegen(art) || ((KATALOG[art] || { werte: {} }).werte.du != null && KATALOG[art].anschluesse.some((a) => a.medium === "sw"));
 export const schemaArten = () => Object.values(KATALOG).filter((k) => istAblauf(k.art));
 export const regenStrang = (s) => s.medium === "rw";
@@ -222,7 +227,7 @@ export function rechenTeile(schema, werte = WERTE_STANDARD, r = null) {
   const spende = r || schema.regen_r || werte.regen.r;
   const out = [];
   const G = werte.gegenstaende;
-  const eins = (key, nach, art, st, mehr = {}) => out.push({ id: key, nach, art, laenge: st.laenge, gefaelle: st.gefaelle, dnFest: st.dnFest || null, ...mehr });
+  const eins = (key, nach, art, st, mehr = {}) => out.push({ id: key, nach, art, laenge: st.laenge, gefaelle: st.gefaelle, dnFest: st.dnFest || null, belueftet: mitFlagge(st, "belueftet"), ...mehr });
   const kette = (teile, ziel) => {
     let weiter = ziel;
     for (let i = teile.length - 1; i >= 0; i--) {
@@ -270,18 +275,36 @@ export function schemaPruefen(schema) {
   if (ohne.length) h.push({ stufe: "warnung", text: `Ohne Entlüftung nach oben: ${ohne.map((s) => s.name).join(", ")}.`, ids: ohne.map((s) => s.id) });
   // Rückstau: was tiefer als die Rückstauebene liegt, braucht einen Schutz; was höher liegt, soll nicht darüber laufen
   const z = new Map(schema.geschosse.map((g) => [g.id, g.z])), tief = [], hoch = [];
-  const schutz = (st) => (st.einbau || []).some((e) => e === "rueckstau" || e === "hebeanlage");
+  const schutz = (st) => mitFlagge(st, "schutz");
   const lauf = (kette, ab) => {
     let s = ab;
     for (let i = kette.length - 1; i >= 0; i--) {
       const t = kette[i]; s = s || schutz(t.strecke);
-      const e = s || schutz(t.leitung);
-      if (t.typ === "gegenstand") { const unten = z.get(t.geschoss) < schema.rueckstauebene - 0.01; if (unten && !e) tief.push(t); if (!unten && e) hoch.push(t); }
+      const e = s || schutz(t.leitung) || !!kat(t.art).schutz;
+      if (t.typ === "gegenstand") { const unten = z.get(t.geschoss) < schema.rueckstauebene - 0.01; if (unten && !e) tief.push(t); if (!unten && (s || schutz(t.leitung))) hoch.push(t); }
       if (t.typ === "zweig") lauf(t.teile, e);
       if (t.typ === "strang") for (const a of t.anschluesse) lauf(a.teile, e);
     }
   };
   lauf(schema.teile, false);
+  // Fäkalien und Regen dürfen nicht in Abscheider für Fett, Stärke oder Öl
+  const falsch = new Map(), abscheider = (st) => (st.einbau || []).map((e) => kat(e).abscheider).find(Boolean);
+  const durch = (kette, ab) => {
+    let a = ab;
+    for (let i = kette.length - 1; i >= 0; i--) {
+      const t = kette[i]; a = a || abscheider(t.strecke);
+      const e = a || abscheider(t.leitung);
+      if (t.typ === "gegenstand" && e && ((WERTE_STANDARD.gegenstaende[t.art] || {}).wc || (istRegen(t.art) && !/Öl/.test(e)))) falsch.set(e, [...(falsch.get(e) || []), t]);
+      if (t.typ === "zweig") durch(t.teile, e);
+      if (t.typ === "strang") for (const x of t.anschluesse) durch(x.teile, e);
+    }
+  };
+  durch(schema.teile, null);
+  for (const [name, l] of falsch) h.push({ stufe: "fehler", art: "abscheider", text: `Darf nicht über den ${name} laufen: ${aufzaehlen(l)}. Bitte dahinter anschließen.`, ids: l.map((t) => t.id) });
+  const verwendet = new Set(); durchlaufen(schema.teile, (t) => { for (const st of [t.leitung, t.strecke]) for (const e of st.einbau || []) if (kat(e).abscheider) verwendet.add(kat(e).name); });
+  if (verwendet.size) h.push({ stufe: "info", art: "nenngroesse", text: `Die Größe wird nicht berechnet: ${[...verwendet].join(", ")}. Bitte nach Angaben des Herstellers wählen.`, ids: [] });
+  const ang = alle.filter((g) => (WERTE_STANDARD.gegenstaende[g.art] || {}).annahme && duVon(g) === kat(g.art).werte.du);
+  if (ang.length) h.push({ stufe: "info", art: "annahme", text: `Anschlusswert angenommen, in den Tabellen gibt es keinen eigenen: ${[...new Set(ang.map((g) => `${kat(g.art).name} (${WERTE_STANDARD.gegenstaende[g.art].annahme})`))].join(", ")}.`, ids: ang.map((g) => g.id) });
   if (tief.length) h.push({ stufe: "warnung", art: "rueckstau", text: `Unter der Rückstauebene und ohne Schutz: ${aufzaehlen(tief)}. Rückstauverschluss oder Hebeanlage vorsehen.`, ids: tief.map((t) => t.id) });
   if (hoch.length) h.push({ stufe: "warnung", art: "rueckstau_oben", text: `Liegt über der Rückstauebene, läuft aber über einen Rückstauschutz: ${aufzaehlen(hoch)}. Besser mit freiem Gefälle daran vorbei führen.`, ids: hoch.map((t) => t.id) });
   return h;
@@ -302,7 +325,7 @@ export function planStempel(p) {
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
   return h.toString(36);
 }
-const istAbwasser = (e) => { const k = KATALOG[e.art]; return !!k && ((e.anschluesse || k.anschluesse).some((a) => ["sw", "mw", "rw"].includes(a.medium)) || e.art === "revision" || e.art === "rueckstau"); };
+const istAbwasser = (e) => { const k = KATALOG[e.art]; return !!k && ((e.anschluesse || k.anschluesse).some((a) => ["sw", "mw", "rw"].includes(a.medium)) || !!k.einbau); };
 
 // Liefert { schema, hinweise:[{ stufe, text, els }] }; schema = null, wenn es nichts zu zeigen gibt
 export function schemaAusProjekt(p) {
@@ -314,33 +337,34 @@ export function schemaAusProjekt(p) {
   for (const k of n.kanten) if (k.medium !== "lu") kante(k);
   const kn = (elId, ansch) => n.knoten.find((k) => k.an.some((a) => a.el === elId && a.anschluss === ansch));
   // Hebeanlage: Zulauf und Druckleitung gehören zusammen
-  for (const e of p.elemente) if (e.typ === "gegenstand" && e.art === "hebeanlage") {
+  for (const e of p.elemente) if (e.typ === "gegenstand" && kat(e.art).pumpe) {
     const a = kn(e.id, "sw"), b = kn(e.id, "druck");
-    if (a && b && a !== b) kante({ id: "hebe" + e.id, el: e.id, medium: "sw", von: a.id, nach: b.id, laenge: 0, einbau: ["hebeanlage"] });
+    if (a && b && a !== b) kante({ id: "hebe" + e.id, el: e.id, medium: "sw", von: a.id, nach: b.id, laenge: 0, einbau: [e.art] });
   }
   // Einbauteile, die auf einer Leitung sitzen
-  for (const e of p.elemente) if (e.typ === "gegenstand" && (e.art === "revision" || e.art === "rueckstau")) {
+  for (const e of p.elemente) if (e.typ === "gegenstand" && kat(e.art).einbau) {
     let best = null;
     for (const k of n.kanten) {
       const l = el.get(k.el); if (k.strang || !l || l.geschoss !== e.geschoss || k.medium === "lu") continue;
       let s = 0;
       for (let i = 1; i < l.punkte.length; i++) {
         const a = l.punkte[i - 1], b = l.punkte[i], q = lot(a, b, e.p), len = Math.hypot(b[0] - a[0], b[1] - a[1], (b[2] || 0) - (a[2] || 0)), st = s + q.t * len; s += len;
-        if (q.d < 0.1 && st >= k.s0 - 0.01 && st <= k.s1 + 0.01 && (!best || q.d < best.d)) best = { d: q.d, k };
+        if (q.d < 0.1 && st >= k.s0 - 0.01 && st <= k.s1 + 0.01 && (!best || q.d < best.d)) best = { d: q.d, k, st };
       }
     }
-    if (best) (best.k.einbau = best.k.einbau || []).push(e.art);
+    if (best) { const l = (best.k.sitzt = best.k.sitzt || []); l.push([best.st, e.art]); l.sort((a, b) => a[0] - b[0]); best.k.einbau = l.map((x) => x[1]); }
     else hinweise.push({ stufe: "warnung", text: `${KATALOG[e.art].name} sitzt auf keiner Abwasserleitung und fehlt deshalb im Schema.`, els: [e.id] });
   }
   const strangEl = (k) => k.an.map((a) => el.get(a.el)).find((e) => e && e.typ === "strang");
   const gegen = (k) => k.an.map((a) => el.get(a.el)).filter((e) => e && e.typ === "gegenstand");
   const besucht = new Set(), drin = new Set(); let ring = false;
-  const einbauKnoten = (k) => (gegen(k).some((e) => e.art === "schacht") ? ["schacht"] : []);
-  const dran = (st, k, geschossId) => {
+  const einbauKnoten = (k) => gegen(k).filter((e) => kat(e.art).schacht).map((e) => e.art);
+  // von = Knoten flussaufwärts: Einbauteile stehen in Fließrichtung
+  const dran = (st, k, von) => {
     const l = el.get(k.el), g = l && Number.isFinite(l.gefaelle) ? l.gefaelle : undefined;
-    return zusammen(st, { laenge: k.laenge, gefaelle: g, dnFest: l && l.dnFest ? l.dn : undefined, einbau: k.einbau || [], els: k.el ? [k.el] : [] });
+    return zusammen(st, { laenge: k.laenge, gefaelle: g, dnFest: l && l.dnFest ? l.dn : undefined, einbau: von != null && von === k.nach ? [...(k.einbau || [])].reverse() : k.einbau || [], els: k.el ? [k.el] : [] });
   };
-  const verlaengern = (kette, k) => { const t = kette[kette.length - 1]; if (kette.length === 1 && t.typ === "gegenstand") t.leitung = dran(t.leitung, k); else t.strecke = dran(t.strecke, k); return kette; };
+  const verlaengern = (kette, k, von) => { const t = kette[kette.length - 1]; if (kette.length === 1 && t.typ === "gegenstand") t.leitung = dran(t.leitung, k, von); else t.strecke = dran(t.strecke, k, von); return kette; };
   const alsTeil = (kette) => {
     if (kette.length > 1) return mitStuecken({ id: id(), typ: "zweig", geschoss: null, teile: kette });
     const t = kette[0]; if (t.typ !== "gegenstand") { t.leitung = zusammen(t.leitung, t.strecke); t.strecke = stueck(); }
@@ -360,7 +384,7 @@ export function schemaAusProjekt(p) {
       besucht.add(ka.id);
       if (drin.has(zu)) { ring = true; continue; }
       const kette = sammeln(K.get(zu));
-      if (kette.length) l.push(verlaengern(kette, ka));
+      if (kette.length) l.push(verlaengern(kette, ka, zu));
     }
     return l;
   };
@@ -409,26 +433,26 @@ export function schemaAusProjekt(p) {
     return [...verketten(grund), teil];
   }
 
-  const kanaele = p.elemente.filter((e) => e.typ === "gegenstand" && e.art === "kanal");
-  const regenEnden = p.elemente.filter((e) => e.typ === "gegenstand" && e.art === "kanal_rw");
+  const kanaele = p.elemente.filter((e) => e.typ === "gegenstand" && kat(e.art).ende === "kanal");
+  const regenEnden = p.elemente.filter((e) => e.typ === "gegenstand" && kat(e.art).ende === "regen");
   const schema = neuesSchema(p, { quelle: "grundriss", stempel: planStempel(p) });
   let seite = "r";
   const wurzeln = kanaele.map((e) => kn(e.id, "sw")).filter(Boolean).map((k) => { drin.add(k.id); return { k, kette: verketten(zufluss(k)) }; });
   wurzeln.sort((a, b) => gegenstaende(b.kette).length - gegenstaende(a.kette).length);
-  const kanalEl = wurzeln.length ? gegen(wurzeln[0].k).find((e) => e.art === "kanal") : null;
+  const kanalEl = wurzeln.length ? gegen(wurzeln[0].k).find((e) => kat(e.art).ende === "kanal") : null;
   if (kanalEl) {
-    schema.kanal = { id: id(), el: kanalEl.id, dn: (anschluesse(kanalEl, p.massstab)[0] || {}).dn };
+    schema.kanal = { id: id(), el: kanalEl.id, ...(kanalEl.art === "kanal" ? {} : { art: kanalEl.art }), dn: (anschluesse(kanalEl, p.massstab)[0] || {}).dn };
     schema.teile = wurzeln[0].kette;
     if (!schema.teile.length) hinweise.push({ stufe: "fehler", text: "Am Kanalanschluss endet keine Leitung.", els: [kanalEl.id] });
   }
-  const dazu = (kette, ende) => { schema.teile.push(mitStuecken({ id: id(), typ: "zweig", geschoss: null, teile: kette, ende })); };
-  for (const w of wurzeln.slice(1)) if (w.kette.length) dazu(w.kette, "kanal");
-  for (const e of regenEnden) { const k = kn(e.id, "rw"); if (!k || drin.has(k.id)) continue; drin.add(k.id); const kette = verketten(zufluss(k)); if (kette.length) dazu(kette, "regen"); }
+  const dazu = (kette, ende, ziel, standard) => { schema.teile.push(mitStuecken({ id: id(), typ: "zweig", geschoss: null, teile: kette, ende, ...(ziel && ziel.art !== standard ? { ziel: ziel.art } : {}) })); };
+  for (const w of wurzeln.slice(1)) if (w.kette.length) dazu(w.kette, "kanal", gegen(w.k).find((e) => kat(e.art).ende === "kanal"), "kanal");
+  for (const e of regenEnden) { const k = kn(e.id, "rw"); if (!k || drin.has(k.id)) continue; drin.add(k.id); const kette = verketten(zufluss(k)); if (kette.length) dazu(kette, "regen", e, "kanal_rw"); }
   // Netze ohne Verbindung zum Kanal: vom tiefsten losen Ende bzw. Strangfuß aus lesen
   const frei = [];
   for (const t of n.netze) {
     const kk = t.knoten.map((i) => K.get(i)).filter((k) => !drin.has(k.id) && an.get(k.id).length);
-    if (!kk.length || kk.some((k) => gegen(k).some((e) => e.art === "kanal" || e.art === "kanal_rw"))) continue;
+    if (!kk.length || kk.some((k) => gegen(k).some((e) => kat(e.art).ende))) continue;
     const rang = (k) => (n.offen.includes(k.id) ? 0 : strangEl(k) ? 1 : 2);
     kk.sort((a, b) => a.p[2] - b.p[2] || rang(a) - rang(b));
     const tiefste = kk.filter((k) => k.p[2] < kk[0].p[2] + 1.5).sort((a, b) => rang(a) - rang(b) || a.p[2] - b.p[2]);

@@ -169,7 +169,7 @@ function teile(p, e, x) {
     const k = KATALOG[e.art] || {}, f = k.papier ? mm : 1, fx = masstabX(e, k);
     for (const s of gegenstandFormen(e)) {
       if (s.t) { const q = insWelt(e, [s.x * f * fx, s.y * f]); T({ t: s.t, x: q[0], y: q[1], h: s.h * f, w: leseWinkel(e.drehung || 0), anker: "m" }); }
-      else T({ p: s.p.map((q) => insWelt(e, [(s.m ? q[0] + s.m[0] * (fx - 1) : q[0] * fx) * f, q[1] * f])), zu: s.zu, fuell: s.voll ? "layer" : k.papier && s.zu ? "papier" : null });
+      else T({ p: s.p.map((q) => insWelt(e, [(s.m ? q[0] + s.m[0] * (fx - 1) : q[0] * fx) * f, q[1] * f])), zu: s.zu, fuell: s.voll ? "layer" : (k.papier || k.inLeitung) && s.zu ? "papier" : null });
     }
     const an = anschluesse(e, p.massstab), punkt = Math.min(0.7 * mm, ...an.flatMap((a, i) => an.slice(i + 1).map((b) => Math.max(0.012, abstand(a.p, b.p) * 0.35)))); // Punkte berühren sich nie
     // Anschluss mit Abstand zum Gerät: kurzes Stück und runder Anschluss gehören zum Zeichen und werden mitgedruckt
