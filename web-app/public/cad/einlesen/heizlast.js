@@ -35,7 +35,7 @@ export function erfassungAusGebaeude(geschosse, { nord = null, massstab = null }
     const namen = new Map(); // gleiche Namen eindeutig machen: „Kind“, „Kind (2)“
     for (const x of raeume) { const n = (x.r.name || "Raum").trim(), k = n.toLowerCase(), z = (namen.get(k) || 0) + 1; namen.set(k, z); x.name = z > 1 ? `${n} (${z})` : n; }
     const lage = lageAusName(g.name, g.z);
-    aus.push({ name: g.name, lage, raumhoehe: m(g.hoehe) ?? null, raeume: raeume.map((x) => raumErfassen(x, raeume, g, nord)) });
+    aus.push({ name: g.name, lage, raumhoehe: m(Math.max(0, ...raeume.map((x) => x.r.hoehe || 0)) || g.hoehe) ?? null, raeume: raeume.map((x) => raumErfassen(x, raeume, g, nord)) });
     if (!raeume.length) unklar.push(`${g.name}: Es gibt noch keine Räume.`);
   }
   if (nord == null) unklar.push("Die Nordrichtung ist nicht angegeben, deshalb fehlen die Himmelsrichtungen der Außenwände.");

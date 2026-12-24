@@ -399,6 +399,8 @@ export const kurz = (p) => ({ geschosse: p.geschosse.length, elemente: p.element
 // g = { name, kurz?, z, hoehe, waende:[{ id?, a, b, dicke, hoehe?, art, unsicher? }], oeffnungen:[{ id?, wand, art, abstand, breite, hoehe, bruestung }],
 //       raeume:[{ id?, name, nr?, nutzung?, umriss, hoehe?, beheizt?, temperatur?, unsicher? }] }
 // opt.geschoss = vorhandenes Geschoss füllen (dessen Wände, Öffnungen und Räume werden ersetzt, Leitungen und Gegenstände bleiben).
+// opt.decke = Fußbodenaufbau + Rohdecke in m: g.hoehe ist dann die Raumhöhe aus dem Plan. Als Geschosshöhe zählt der Abstand zum Fußboden
+// darüber, ohne Geschoss darüber Raumhöhe + decke. Das Geschoss darunter wird genauso angeglichen.
 // Ändert p direkt, liefert die Id des Geschosses.
 export function geschossUebernehmen(p, g, opt = {}) {
   let ziel = opt.geschoss && geschoss(p, opt.geschoss);
@@ -410,6 +412,11 @@ export function geschossUebernehmen(p, g, opt = {}) {
     p.geschosse.push(ziel);
   }
   p.geschosse.sort((a, b) => a.z - b.z);
+  if (opt.decke) {
+    ziel.hoehe = rund(ziel.hoehe + opt.decke, 3);
+    const i = p.geschosse.indexOf(ziel);
+    for (const [u, o] of [[p.geschosse[i - 1], ziel], [ziel, p.geschosse[i + 1]]]) if (u && o) { const d = rund(o.z - u.z, 3); if (d >= 1.8 && d <= u.hoehe + 1.2) u.hoehe = d; } // größer: dazwischen fehlt noch ein Geschoss
+  }
   const ids = new Set(p.elemente.map((e) => e.id)), neu = new Map();
   const rein = (typ, x) => {
     const e = neuesElement(typ, { ...x, geschoss: ziel.id });

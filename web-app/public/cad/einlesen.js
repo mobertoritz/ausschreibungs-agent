@@ -10,6 +10,7 @@ import { MASSSTAEBE, ausschnitt } from "./einlesen/plan.js";
 import { bildGroesse, kiInPlan } from "./einlesen/ki.js";
 import { erfassungAusGebaeude } from "./einlesen/heizlast.js";
 import { geschossWahl, neuesGeschoss } from "./einlesen/geschoss.js";
+import { bauAus } from "./hoehen.js";
 import { gebaeudeIfc } from "./einlesen/ifc.js";
 import { planZuDwg } from "./dwg.js";
 import { abstand, runden, grenzen, punktInPoly, abstandStrecke } from "./einlesen/geometrie.js";
@@ -201,7 +202,7 @@ export function oeffnen(cad) {
     auf("[data-ebene]", "onchange", () => { const n = [...r.querySelectorAll("[data-ebene]:checked")].map((x) => S.plan.layer[x.dataset.ebene].name); S.layer = n.length ? n : null; neuErkennen(); leiste(); rand(); malen(); });
     auf("[data-drehen]", "onclick", () => { if (S.hand && !S.drehFrage) { S.drehFrage = true; cad.meldung("Deine Korrekturen gehen beim Drehen verloren. Zum Drehen noch einmal klicken."); return; } S.drehFrage = false; drehen(); }); auf("[data-ganz]", "onclick", () => schneiden(null));
     auf("[data-g]", "onchange", (x) => { const k = x.dataset.g; if (k === "z" || k === "hoehe") { const z = zahl(x.value); S.geschoss[k] = k === "z" ? z ?? 0 : z > 1.5 && z < 15 ? z : null; } else S.geschoss[k] = x.value.trim() || S.geschoss[k]; S.fertig = null; rand(); });
-    auf("[data-ziel]", "onchange", (x) => { const g = geschosse().find((y) => y.id === x.value); S.geschoss = g ? { name: g.name, kurz: g.kurz, z: g.z, hoehe: g.hoehe, ziel: g.id } : neuesGeschoss(cad.projekt); rand(); });
+    auf("[data-ziel]", "onchange", (x) => { const g = geschosse().find((y) => y.id === x.value); S.geschoss = g ? { name: g.name, kurz: g.kurz, z: g.z, hoehe: null, ziel: g.id } : neuesGeschoss(cad.projekt); rand(); });
     auf("[data-nord]", "onchange", (x) => { S.nord = x.value; });
     auf("[data-f]", "onchange", (x) => feldSetzen(x)); auf("[data-weg]", "onclick", () => loeschen()); auf("[data-ki]", "onclick", () => kiLesen());
     auf("[data-aus]", "onclick", (x) => ausgeben(x.dataset.aus)); auf("[data-heizlast]", "onclick", () => heizlast()); auf("[data-kineu]", "onclick", () => { S.kiGrund = ""; rand(); kiFragen(); }); auf("[data-rein]", "onclick", () => uebernehmen());
@@ -393,7 +394,7 @@ export function oeffnen(cad) {
   async function uebernehmen() {
     S.laeuft = true; S.rot = null; rand();
     try {
-      const { g, versatz, nah } = ergebnis(), ziel = S.geschoss.ziel, id = await cad.geschossUebernehmen(g, ziel ? { geschoss: ziel } : {});
+      const bau = bauAus(((cad.projekt || {}).einstellungen || {}).routing), { g, versatz, nah } = ergebnis(), ziel = S.geschoss.ziel, id = await cad.geschossUebernehmen(g, { decke: bau.aufbau + bau.decke, ...(ziel ? { geschoss: ziel } : {}) });
       const r = S.m.raster; if (id) S.geschoss.ziel = id; // schlägt der Hintergrund fehl, ersetzt ein zweiter Versuch dasselbe Geschoss
       if (r) await cad.hintergrundSetzen({ art: "bild", name: S.name, geschoss: id || ziel, p: [runden(r.x0 + versatz.dx), runden(r.y0 + versatz.dy)], breite: runden(r.b * r.je), hoehe: runden(r.h * r.je) }, await new Promise((ok) => S.scanBild.toBlob(ok, "image/png")));
       else await cad.hintergrundSetzen({ art: "vektor", name: S.name, geschoss: id || ziel, p: [0, 0], breite: 0, hoehe: 0 }, hintergrund(S.m, versatz, S.geb.raeume));
