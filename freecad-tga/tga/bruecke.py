@@ -70,6 +70,8 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(_speichern, 900)
     if pfad == "/tga/datei":
         return srv.gui(lambda: _datei(daten), 900)
+    if pfad == "/tga/tabelle":
+        return srv.gui(lambda: _tabelle(daten), 900)
     if pfad == "/tga/werkzeug":
         return srv.gui(lambda: _werkzeug(daten, srv))
     if pfad == "/tga/vorschau":
@@ -172,10 +174,16 @@ def _datei(d):
     raise ApiFehler("Speichern geht nur mit offener FreeCAD-Oberfläche.")
 
 
+def _tabelle(d):
+    """Excel-Datei aus [[Blattname, [Zeile, …]], …], erste Zeile = Überschriften."""
+    from . import tabelle
+    return _datei({"name": d["name"], "base64": base64.b64encode(tabelle.xlsx([(str(n), z) for n, z in d["blaetter"]]))})
+
+
 def _werkzeug(d, srv):
     if not App.GuiUp:
         raise ApiFehler("Zeichnen geht nur mit offener FreeCAD-Oberfläche.")
-    from . import werkzeuge
+    from . import hilfen, werkzeuge  # hilfen meldet seine Werkzeuge an
     nr = next(_auftrag)
     werkzeuge.starten(d["name"], d.get("opt") or {}, lambda ergebnis: srv.melden("werkzeug", fenster=d.get("fenster", ""), auftrag=nr, ergebnis=ergebnis))
     return {"auftrag": nr}

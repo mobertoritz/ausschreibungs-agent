@@ -17,12 +17,12 @@ class TGA(Gui.Workbench):
         x = befehle.erweiterungen()
         self.appendToolbar("TGA Projekt", t("Neu", "Beispiel", "Verbinden"))
         self.appendToolbar("TGA Ansicht", t("Plan", "DreiD", "Tiefer", "Hoeher"))
-        self.appendToolbar("TGA Bearbeiten", t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Uebertragen"))
+        self.appendToolbar("TGA Bearbeiten", t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Teilen", "Umgehen", "Gleiche", "Uebertragen"))
         self.appendToolbar("TGA Beschriftung", t("Beschriften", "Massketten", "MassWand"))
         if x:
             self.appendToolbar("TGA Berechnung", x)
-        self.appendToolbar("TGA Ausgabe", t("PDF", "DXF", "Material"))
-        self.appendMenu("TGA", t("Neu", "Beispiel", "Verbinden") + ["Separator"] + t("Plan", "DreiD", "Tiefer", "Hoeher") + ["Separator"] + t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Uebertragen") + ["Separator"] + t("Beschriften", "Massketten", "MassWand") + ["Separator"] + x + ["Separator"] + t("PDF", "DXF", "Material"))
+        self.appendToolbar("TGA Ausgabe", t("PDF", "DXF", "IFC", "Material", "Raumbuch"))
+        self.appendMenu("TGA", t("Neu", "Beispiel", "Verbinden") + ["Separator"] + t("Plan", "DreiD", "Tiefer", "Hoeher") + ["Separator"] + t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Teilen", "Umgehen", "Gleiche", "Uebertragen") + ["Separator"] + t("Beschriften", "Massketten", "MassWand") + ["Separator"] + x + ["Separator"] + t("PDF", "DXF", "IFC", "Material", "Raumbuch"))
 
     def Activated(self):
         from tga import start, tafel

@@ -21,3 +21,11 @@ ERWEITERUNGEN.push({ id: "routing", name: "Leitungen verlegen", titel: "Leitunge
 
 // --- Schema erzeugen ---
 ERWEITERUNGEN.push({ id: "schema", name: "Schema", titel: "Strangschema Abwasser erzeugen oder zeichnen", datei: "/cad/schema.js", groesse: [1500, 900] });
+
+
+// --- Durchbrüche ---
+ERWEITERUNGEN.push({ id: "durchbrueche", name: "Durchbrüche", titel: "Wand- und Deckendurchbrüche finden, Stand führen und als Liste ausgeben", datei: "/cad/durchbrueche-fenster.js", groesse: [980, 860] });
+
+
+// --- Schnitt ---
+ERWEITERUNGEN.push({ id: "schnitt", name: "Schnitt", titel: "Schnitt durchs Haus mit Leitungen auf ihrer echten Höhe, als PDF oder DXF", datei: "/cad/schnitt-fenster.js", groesse: [1320, 900] });

@@ -13,9 +13,9 @@ from . import ORDNER, kern
 
 M = 1000.0
 # Reihenfolge übereinander im Plan (mm Höhenversatz, von oben nicht zu sehen)
-RANG = {"hintergrund": 0, "raum": 2, "bereich": 4, "wand": 6, "oeffnung": 8, "linie": 10, "gegenstand": 12, "leitung": 14, "strang": 18, "mass": 20, "text": 22}
+RANG = {"hintergrund": 0, "raum": 2, "bereich": 4, "wand": 6, "oeffnung": 8, "linie": 10, "gegenstand": 12, "leitung": 14, "durchbruch": 16, "strang": 18, "schnitt": 19, "mass": 20, "text": 22}
 MUSTER = {"strich": 0xFF0F, "strichpunkt": 0xFF18, "punkt": 0x3333}
-NUR_PLAN = {"text", "mass", "bereich", "linie", "raum"}
+NUR_PLAN = {"text", "mass", "bereich", "linie", "raum", "schnitt"}
 bild = lambda name: os.path.join(ORDNER, "bilder", name + ".svg")
 
 
@@ -233,18 +233,20 @@ def darstellen(s):
         alt, s._layerstand = {}, ls
     z = {g["id"]: g["z"] for g in s.projekt["geschosse"]}
     neu = {}
+    from .hilfen import faerbung
+    bunt = faerbung(s)  # Leitungen nach Nennweite, Geschwindigkeit … einfärben, sonst leer
     for e in s.projekt["elemente"]:
         i, o = e["id"], s.nachId[e["id"]]
-        teile = s.planbild.get(i, [])
-        neu[i] = (o.Name, json.dumps([teile, e.get("dn"), z[e["geschoss"]]]))
+        teile = bunt["teile"].get(i) or s.planbild.get(i, [])
+        neu[i] = (o.Name, json.dumps([teile, e.get("dn"), z[e["geschoss"]], bunt["farben"].get(i)]))
         if alt.get(i) != neu[i]:
             o.ViewObject.Proxy.zeichnen(teile, layer, z[e["geschoss"]], (1, 1, 1))
             l = layer.get(e["layer"], {})
             t = e["typ"]
-            _setze(o.ViewObject, "ShapeColor", {"wand": (0.86, 0.87, 0.89), "gegenstand": (0.97, 0.97, 0.98), "oeffnung": (0.62, 0.78, 0.92)}.get(t) or rgb(l.get("farbe", "#666666")))
+            _setze(o.ViewObject, "ShapeColor", {"wand": (0.86, 0.87, 0.89), "gegenstand": (0.97, 0.97, 0.98), "oeffnung": (0.62, 0.78, 0.92)}.get(t) or rgb(bunt["farben"].get(i) or l.get("farbe", "#666666")))
             if t in ("leitung", "strang"):  # farbige Kanten: auch dünne Rohre bleiben in 3D im ganzen Haus sichtbar
-                _setze(o.ViewObject, "LineColor", rgb(l.get("farbe", "#666666"))); _setze(o.ViewObject, "LineWidth", 2.5)
-            _setze(o.ViewObject, "Transparency", {"wand": 90, "oeffnung": 82}.get(t, 0))
+                _setze(o.ViewObject, "LineColor", rgb(bunt["farben"].get(i) or l.get("farbe", "#666666"))); _setze(o.ViewObject, "LineWidth", 2.5)
+            _setze(o.ViewObject, "Transparency", {"wand": 90, "oeffnung": 82, "durchbruch": 35}.get(t, 0))
     for h in s.projekt.get("hintergrund", []):
         o = s.hintergrund.get(h["id"])
         if o:

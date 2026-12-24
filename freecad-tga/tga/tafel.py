@@ -7,7 +7,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF, QRe
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QDoubleSpinBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                QLineEdit, QListView, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
-from . import ansicht, kern, start, werkzeuge
+from . import ansicht, hilfen, kern, start, werkzeuge
 from .dokument import Sitzung
 
 _tafel = None
@@ -93,6 +93,13 @@ class Tafel(QDockWidget):
                 b.setSizePolicy(b.sizePolicy().Policy.Expanding, b.sizePolicy().Policy.Fixed); b.setMinimumHeight(30)
                 b.clicked.connect(lambda _=0, m=m: self._leitung(m))
                 r.addWidget(b, i // 2, i % 2); self.knoepfe[("leitung", m)] = b
+        l.addWidget(QLabel("<b>Mehrere nebeneinander</b>"))
+        r = QHBoxLayout(); l.addLayout(r); self.f_paket = QComboBox(); self.f_paket.setObjectName("paket")
+        for k, x in kern.ruf("hilfen", "PAKETE").items():
+            self.f_paket.addItem(x["name"], k)
+        b = QPushButton("Zeichnen"); b.setCheckable(True); b.setObjectName("werkzeug_paket"); b.clicked.connect(lambda _=0: self._los("paket", paket=self.f_paket.currentData())); self.knoepfe[("paket", None)] = b
+        a = self._zahl(2, 100, 1, " cm"); a.setDecimals(0); a.setValue(werkzeuge.optionen["abstand"] * 100); a.setToolTip("Abstand der Leitungen von Mitte zu Mitte"); a.setObjectName("paket_abstand"); a.valueChanged.connect(lambda v: werkzeuge.optionen.update(abstand=v / 100))
+        r.addWidget(self.f_paket, 1); r.addWidget(a); r.addWidget(b)
         f = QFormLayout(); l.addLayout(f)
         self.f_dn = QComboBox(); self.f_dn.setEditable(True); self.f_dn.currentTextChanged.connect(self._dn); f.addRow("Nennweite DN", self.f_dn)
         self.f_z = self._zahl(-10, 20, 0.05, " m"); self.f_z.valueChanged.connect(lambda v: self._merke("z", v)); f.addRow("Höhe über Boden", self.f_z)
@@ -185,7 +192,19 @@ class Tafel(QDockWidget):
         self.t_layer.itemChanged.connect(self._layer_geaendert); self.t_layer.cellClicked.connect(self._layer_farbe)
         l.addWidget(QLabel("Haken = sichtbar. Farbe anklicken zum Ändern, Linienstärke in mm auf dem Plan.")); l.itemAt(0).widget().setWordWrap(True)
         l.addWidget(self.t_layer)
+        l.addWidget(QLabel("<b>Leitungen einfärben nach</b>"))
+        self.f_farbe = QComboBox(); self.f_farbe.setObjectName("einfaerben")
+        for k, n in kern.ruf("faerbung", "NACH").items():
+            self.f_farbe.addItem(n, k)
+        self.f_farbe.currentIndexChanged.connect(self._einfaerben); l.addWidget(self.f_farbe)
+        self.legende = QLabel(); self.legende.setWordWrap(True); self.legende.setObjectName("legende"); l.addWidget(self.legende)
         return w
+
+    def _einfaerben(self, *_):
+        s = Sitzung.von()
+        if s and not getattr(self, "_fuellt", False):
+            hilfen.einfaerben(s, self.f_farbe.currentData())
+            self.legende.setText(hilfen.legende_html(s))
 
     def _layer_geaendert(self, i):
         s = Sitzung.von()
@@ -301,6 +320,8 @@ class Tafel(QDockWidget):
                 d = QTableWidgetItem(); d.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable); d.setCheckState(Qt.CheckState.Checked if l.get("drucken", True) else Qt.CheckState.Unchecked)
                 for j, x in enumerate((a, b, c, d)):
                     self.t_layer.setItem(i, j, x)
+            self.f_farbe.setCurrentIndex(max(0, self.f_farbe.findData(getattr(s, "faerben", ""))))
+            self.legende.setText(hilfen.legende_html(s))
             g = self._reihen(s) if s else []
             self.t_g.setRowCount(len(g))
             for i, x in enumerate(g):

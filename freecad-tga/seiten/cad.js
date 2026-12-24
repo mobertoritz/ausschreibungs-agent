@@ -105,6 +105,8 @@ const cad = {
   // Inhalt des Fensters. binden(element) bekommt das Element mit dem HTML.
   seite(html, binden) { const s = $("#seite"); s.innerHTML = html; if (binden) binden(s); return s; },
   async datei(name, inhalt) { const a = await ruf("/tga/datei", { name, base64: await zuBase64(alsBlob(inhalt)) }); if (a.datei) cad.meldung("Gespeichert: " + a.datei); return a.datei; },
+  // Excel-Datei: blaetter = [[Blattname, [Überschriften, Zeile, …]], …]
+  async tabelle(name, blaetter) { const a = await ruf("/tga/tabelle", { name, blaetter }); if (a.datei) cad.meldung("Gespeichert: " + a.datei); return a.datei; },
   speichern: async () => { await kette; return ruf("/tga/speichern", {}); },
   // Auftragsmanager: holen("/heizlast"), holen("/einstellungen", "PUT", {…})
   holen: (pfad, methode = "GET", daten) => ruf(pfad, daten, methode),

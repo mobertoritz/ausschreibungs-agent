@@ -27,6 +27,7 @@ const EIGENE = [
 export function naechsterName(p) { const da = new Set(p.elemente.filter((e) => e.typ === "schnitt").map((e) => e.name)); for (let i = 0; ; i++) { const n = String.fromCharCode(65 + (i % 26)) + (i > 25 ? Math.floor(i / 26) + 1 : ""); if (!da.has(n)) return n; } }
 
 export function schnittBild(p, sch, opt = {}) {
+  if (opt.massstab) p = { ...p, massstab: opt.massstab }; // Schriftgrößen gelten auf dem Papier
   const L = abstand(sch.a, sch.b), u = [(sch.b[0] - sch.a[0]) / L, (sch.b[1] - sch.a[1]) / L], v = sch.seite < 0 ? -1 : 1, n = [-u[1] * v, u[0] * v], tief = sch.tiefe, mm = p.massstab / 1000;
   const S = (q) => (q[0] - sch.a[0]) * u[0] + (q[1] - sch.a[1]) * u[1], D = (q) => (q[0] - sch.a[0]) * n[0] + (q[1] - sch.a[1]) * n[1]; // Weg entlang, Entfernung vom Schnitt
   // Wer nach links schaut (seite 1), hat b rechts von sich, sonst a. Die Zeichnung zeigt, was man von dort sieht.
@@ -159,4 +160,4 @@ export function schnittPdf(p, schnitte, opt = {}) {
     catch (e) { throw new Error(`${titel(s)}: ${e.message}`); } });
   return pdfDatei({ titel: `${p.name}, ${schnitte.map(titel).join(", ")}`, seiten });
 }
-export const schnittDxf = (p, s, opt = {}) => { const b = schnittBild(p, s, opt); return dxfText({ layer: b.layer, teile: b.teile, massstab: p.massstab }); };
+export const schnittDxf = (p, s, opt = {}) => { const b = schnittBild(p, s, opt); return dxfText({ layer: b.layer, teile: b.teile, massstab: opt.massstab || p.massstab }); };
