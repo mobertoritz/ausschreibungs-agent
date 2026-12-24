@@ -71,7 +71,10 @@ class ElementAnsicht:
         elif e["typ"] == "gegenstand" and kern.katalog().get(e.get("art"), {}).get("inLeitung"):
             z = z0 * M + RANG["strang"] - 4  # Ventil, Reinigungsöffnung …: liegt auf dem Rohr
         schritt = min(0.02, stufe * 0.9 / max(1, len(teile)))
+        oben = z0 * M + RANG["strang"] - 1  # Wandscheiben und runde Anschlüsse liegen auf dem Rohr, das dort endet
         for i, t in enumerate(teile):
+            if t.get("anschluss") and not t.get("nurSchirm") and z < oben:
+                z = oben
             l = layer.get(t["l"]) or {}
             farbe = rgb(t.get("farbe") or l.get("farbe") or "#111827")
             z += schritt

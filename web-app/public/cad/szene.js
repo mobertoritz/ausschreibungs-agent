@@ -235,8 +235,12 @@ export function szene(p, gid, opt = {}) {
   // Rohre mit Breite verdecken sich: höhere liegen oben, Abzweige unter ihrer Hauptleitung
   x.zweig = abzweige(p, gid); const reihe = rohrReihe(p, gid, x.zweig), stelle = (e, i) => (e.typ === "leitung" ? reihe.get(e.id) : i);
   const an = new Set(p.layer.filter((l) => opt.alleLayer || (l.sichtbar && (!opt.druck || l.drucken))).map((l) => l.id));
-  return p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), stelle(e, i), e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const alle = p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)).map((e, i) => [rang(e), stelle(e, i), e]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
     .flatMap(([, i, e]) => { const t = teile(p, e, x); if (e.typ === "leitung") for (const y of t) y.o = i; return t; }).filter((t) => an.has(t.l) && !(opt.druck && t.nurSchirm));
+  // Wandscheiben und runde Anschlüsse liegen auf den Leitungen, sonst verdeckt sie das Rohr, das dort endet
+  const obenauf = (t) => t.anschluss && !t.nurSchirm; if (!alle.some(obenauf)) return alle;
+  const i = alle.findIndex((t) => { const e = x.nachId.get(t.e); return e && REIHE[e.typ] >= REIHE.strang; }), rest = (l) => l.filter((t) => !obenauf(t)), cut = i < 0 ? alle.length : i;
+  return [...rest(alle.slice(0, cut)), ...alle.filter(obenauf), ...rest(alle.slice(cut))];
 }
 export const einzelTeile = (p, e) => { const q = { ...p, elemente: p.elemente.some((y) => y.id === e.id) ? p.elemente : [...p.elemente, e] };
   return teile(q, e, { stil: stilVon(p), waende: q.elemente.filter((w) => w.typ === "wand"), nachId: new Map(q.elemente.map((y) => [y.id, y])), texteZu: new Set(), farbe: Object.fromEntries(p.layer.map((l) => [l.id, l.farbe])) }); };

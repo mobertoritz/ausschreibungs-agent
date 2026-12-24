@@ -394,6 +394,8 @@ class Sitzung:
         if o.Label != name:
             o.Label = name
         for p, art, feld, hilfe in FELDER.get(e["typ"], []):
+            if feld == "ohneScheiben" and not any(a.get("scheibe") for a in kern.katalog().get(e["art"], {}).get("anschluesse") or []):
+                continue
             v = e.get(feld)
             if art == "App::PropertyEnumeration":
                 liste = [VORGABE, *(r["name"] for r in self._rohrarten(e))] if feld == "rohrart" else list(kern.pfeile())
