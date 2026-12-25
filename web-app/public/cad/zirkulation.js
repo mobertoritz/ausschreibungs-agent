@@ -7,7 +7,7 @@
 import { PFEILE, anschluesse, abstand, imUmriss, insWelt, lot, netz, geschoss as geschossVon } from "./modell.js";
 import { anschlussListe, regelnAus, wohnungen } from "./routing.js";
 
-const LITER = 3, JE_METER = 0.31; // Liter im Rohr bis zur Zapfstelle, ab dann vorschlagen; Inhalt einer Leitung mit rund 20 mm innen
+export const LITER = 3, JE_METER = 0.31; // Liter im Rohr bis zur Zapfstelle, ab dann vorschlagen; Inhalt einer Leitung mit rund 20 mm innen
 const zapf = (p, gid) => anschlussListe(p, gid, "tww").enden.filter((x) => x.el.typ === "gegenstand");
 const weg = (e) => e.punkte.slice(1).map((q, i) => [e.punkte[i], q]);
 

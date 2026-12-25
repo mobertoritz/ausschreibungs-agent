@@ -16,7 +16,7 @@ import FreeCAD as App
 from . import BUERO
 from .server import ApiFehler
 
-KI = ("/cad-ki", "/cad-ki/lesen", "/cad/routing-ki")  # die einzigen Wege, die über den Büro-Code laufen
+KI = ("/cad-ki", "/cad-ki/lesen", "/cad/routing-ki", "/cad/chat-ki")  # die einzigen Wege, die über den Büro-Code laufen
 WEITER = "Zeichnen und Rechnen gehen ohne KI weiter."
 P = lambda: App.ParamGet("User parameter:BaseApp/Preferences/Mod/TGA")
 adresse = lambda: P().GetString("Adresse", "").rstrip("/")

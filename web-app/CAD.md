@@ -67,7 +67,7 @@ Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node free
 
 | typ | Felder |
 |---|---|
-| `wand` | `a, b` (Mittellinie), `dicke`, `hoehe?`, `art: "aussen"/"innen"`, `unsicher?` |
+| `wand` | `a, b` (Mittellinie), `dicke`, `hoehe?`, `oben?` (unter dem Dach: Verlauf der Oberkante `[[Weg ab a, Höhe], …]`, Höhe an einer Stelle: `wandHoeheBei`), `art: "aussen"/"innen"`, `unsicher?` |
 | `oeffnung` | `wand` (Id), `art: "fenster"/"tuer"`, `abstand` (Mitte ab `a`), `breite, hoehe, bruestung` |
 | `raum` | `umriss: [[x,y]…]`, `name, nr, nutzung, temperatur` (°C), `heizlast` (W), `heizflaeche: { art: ""/"fbh"/"heizkoerper", vorlauf, ruecklauf, … }`, `beheizt?`, `hoehe?` |
 | `gegenstand` | `art` (Schlüssel im Katalog), `p, drehung, spiegel, breite?`, `werte: { du, vr_k, vr_w, leistung, … }` (je Gegenstand änderbar), `anschluesse?` (überschreibt Katalog) |
@@ -118,6 +118,19 @@ Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenste
 - `node cad-bausteine.mjs [ordner]` legt acad-ts (MIT) und pdf.js (Apache-2.0) samt Lizenzen ab. Das Fenster lädt sie von `/cad-bausteine/`.
 - `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/einlesen-haus.mjs`.
 - Grenzen: Alte, möblierte Scans werden nur teilweise erkannt. Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.
+
+## IFC-Gebäude laden
+
+Aus dem Architekturmodell (IFC2x3 bis IFC4.3) entsteht dasselbe Gebäude wie beim Grundriss. Fenster `public/cad/ifc-fenster.js`, gerechnet wird in `einlesen/ifc-gebaeude.js`, bei großen Dateien im Hintergrund (`einlesen/ifc-arbeiter.js`). Gelesen wird mit dem eigenen Leser `public/ifc/ifc-lesen.js`, ohne fremde Bausteine.
+
+- `gebaeudeAusIfc(text, { gebaeude, drehen, lage })` → `{ geschosse, lage, nord, decke, hinweise, … }`. Wände entstehen aus den Dreiecken der Körper (Paare gegenüberliegender Flächen), nicht aus Achsen. So geht jede Schreibweise. Fehler sind `IfcFehler` mit fertigem deutschen Text.
+- Geschosse: Die Höhe des Fußbodens kommt aus Räumen und Platten, erst danach aus der Angabe am Geschoss. Durchlaufende Wände werden je Geschoss geteilt, Lücken an Fenstern geschlossen, fehlende Räume mit `erkennen.js` ergänzt.
+- `lage { x, y, z, drehung }` sagt, wo der Nullpunkt des Plans im Modell des Architekten liegt. Sie steht in `einstellungen.ifc`. Die nächste Fassung wird damit gelesen, `ifc-tga.js` gibt das Haus damit wieder an derselben Stelle aus.
+- `ifcUebernehmen(p, haus, { geschosse: [{ i, ziel, name, kurz }], aufbau, decke })` ersetzt nur Wände, Öffnungen und Räume. Temperatur, Heizlast und Kennungen gleicher Räume bleiben.
+- Hintergründe kommen im selben Rückgängig-Schritt mit: `cad.aendern(titel, fn, { anhang: (wert) => [{ h, inhalt }] })`.
+- Grenzen: Runde Wände werden Stücke. Treppen, Stützen und Sanitär liegen nur als Linien im Hintergrund, Dachflächen fehlen. `oben` kennen 3D, Schnitt und IFC-Ausgabe, Leitungen unter der Schräge werden nicht geprüft.
+- Prüfen: `test/cad-ifc.test.mjs` und `freecad-tga/test/freecad.sh ifc`. Fremde Beispieldateien nicht ins Repo legen, ihre Lizenz ist oft unklar.
+
 ## Leitungen automatisch verlegen
 
 Die KI darf den Verlauf vorschlagen, gezeichnet und geprüft wird immer mit festem Code. Alles hier läuft ohne Oberfläche und braucht nur ein Projekt im Format von `modell.js`.
@@ -157,6 +170,71 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 - **Ziele:** Steigstränge, Kanalanschluss und Quellen (Hausanschluss, Speicher, Wärmeerzeuger). Steht eine Quelle im Geschoss, werden die Stränge von dort versorgt.
 - **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt oder die Länge mehr als verdoppelt, wird verworfen. Der echte Aufruf ist noch nicht getestet (Schlüssel fehlt), geprüft ist er mit nachgestellten Antworten.
 - **Grenzen:** nur ein Geschoss je Lauf; Pumpe, Rückflussverhinderer und Regulierventile der Zirkulation werden berechnet, aber nicht gezeichnet; keine Prüfung von Deckenbalken oder Statik; Zahlen in den Regeln sind Erfahrungswerte und nicht mit der Norm abgeglichen.
+
+## Chat, Sprache und Gedächtnis
+| Datei | Inhalt |
+|---|---|
+| `public/cad/chat-verstehen.js` | deutsche Sätze (auch mit Hörfehlern) in Befehle übersetzen, Rückfragen. `null` = nicht verstanden, dann KI |
+| `public/cad/chat-befehle.js` | feste Liste `BEFEHLE`, ausführen auf einer Kopie. **Neuer Befehl:** hier in `T` und `BEFEHLE`, Satzmuster in `chat-verstehen.js`, Felder in `public/cad/chat-ki.js`, Schema und Anweisung in `src/cad/chat-ki.js` |
+| `public/cad/verbinden.js` | rechnet die Chat-Befehle `verlegen` (`neu`, `ziel`, `weg` = der wievielte andere Weg) und `festhalten` |
+| `public/cad/chat-rand.js` | Leitungen in einem Raum an die Wand schieben, Anschlüsse bleiben |
+| `public/cad/chat-ki.js`, `src/cad/chat-ki.js` | Kurztext und strenge Prüfung, Claude-Aufruf (`POST /api/cad/chat-ki`) |
+| `public/cad/gedaechtnis.js` | Vorlieben: prüfen, als Satz zeigen, aus Verbesserungen lernen |
+| `public/cad/chat.js` | Eingang für FreeCAD: `verstehen`, `rechnen` (mit Vorschau-Bild) |
+| `freecad-tga/tga/chat.py`, `gedaechtnis.py` | Fenster, Speichern in `TGA-Gedaechtnis.json` im FreeCAD-Benutzerprofil |
+| `freecad-tga/tga/rechnen.py`, `seiten/rechnen.html` | Rechenhilfe: unsichtbarer Edge oder Chrome, dort läuft die Wegsuche rund 25-mal schneller als in FreeCADs eigener Maschine. Ohne Browser rechnet FreeCAD selbst |
+| `freecad-tga/tga/sprache.py`, `hoeren.py` | Spracherkennung laden (geprüfte Prüfsummen) und in eigenem Prozess aufnehmen |
+
+- Gemerktes kommt über `vorliebenSetzen(liste)` in `routing.js`. Reihenfolge in `regelnAus`: Vorgabe, dann Vorliebe, dann Einstellung im Projekt. Je Raum: `regeln[gewerk].raeume`.
+- Bausteine der Sprache, erst beim Anwender geladen: sherpa-onnx (Apache 2.0), sounddevice/PortAudio und cffi (MIT), pycparser (BSD), Modell Parakeet TDT 0.6B v3 von NVIDIA (CC BY 4.0, Nennung im Fenster und in `fertig.txt`).
+- Prüfen: `node --test test/cad-chat.test.mjs`, `freecad-tga/test/freecad.sh chat`. Mit Ton: `TGA_SPRACHE` (Ordner mit `pakete/`, `modell/`, `fertig.txt`) und `TGA_TON` (Ordner mit WAV-Dateien).
+
+## Automatisch verbinden
+
+Knopf „Automatisch verbinden“ in der Zeichentafel. In der Zeichnung anklicken: Gegenstand, freier Platz im Raum (= ganzer Raum) oder erst eine Leitung
+und dann den Gegenstand, der daran soll. Strg nimmt weitere dazu. Tab = anderer Weg, Eingabe oder Rechtsklick übernimmt, Esc verwirft, Strg+Z macht rückgängig.
+Oben in der Zeichnung steht immer der nächste Schritt. Geht ohne KI; die KI ist ein zusätzlicher Vorschlag (mit echtem Schlüssel noch nicht getestet).
+
+Rechenkern `public/cad/verbinden.js`, reines JS, auch für das Chatfenster:
+
+```js
+const erg = verbinden(p, { geschoss, ids?, raum?, medien?, ziel?, neu? }); // ändert nichts; ohne ids/raum die ganze Etage; ziel = Leitung oder Strang; neu = Vorhandenes neu legen
+erg.text; erg.naechstes; erg.fehler; erg.hinweise; erg.angeschlossen; erg.fehltZiel; erg.offenDanach;
+for (const weg of loesungen(p, opt, erg)) {}   // weitere Wege (null = Versuch ohne neuen Weg)
+await mitKi(p, opt, erg, frage, wunsch);        // { erg?, text, kosten }, wirft nicht wegen der KI
+verbindenAnwenden(p, erg);                      // übernimmt samt Wandschlitzen
+festhalten(p, ids, true | false);               // Feld `fest`, Eigenschaft „Festgehalten“: bleibt beim Neuverlegen liegen
+offen(p, { geschoss, ids?, raum? });            // [{ el, name, medium, p }]
+```
+
+Aufteilung: `verbinden-fenster.js` entscheidet, was ein Klick bedeutet, `verbinden-rechnen.js` rechnet im Hintergrund, `freecad-tga/tga/verbinden.py` zeigt Ringe,
+Vorschau und Leiste und meldet Klicks (`cad.verbinden()`). Gerechnet wird im Browser-Fenster, weil der Kern in FreeCAD dafür rund 20-mal langsamer ist.
+Prüfen: `freecad-tga/test/freecad.sh verbinden [projekt.json]`.
+
+## Ganzes Haus
+
+Knopf „Ganzes Haus“: Aus dem geladenen Gebäude entsteht in zehn Schritten ein Vorschlag, vom Gegenstand bis zum Plan. Höchstens vier Fragen vorab, alle mit Vorgabe.
+
+| Datei in `public/cad/` | Aufgabe |
+|---|---|
+| `ganzes-haus.js` | Ablauf: `fragen`, `pruefenVorher`, `schritt` (ändert p nicht), `uebernehmen`, `stand`, `pruefliste`, `zuruecknehmen` |
+| `ganzes-haus-platz.js` | sucht Plätze: Technik, Schächte durch alle Geschosse, Kanalanschluss, Verteiler, Größe der Heizkörper |
+| `ganzes-haus-spur.js` | erkennt, ob ein Element noch dem Ablauf gehört |
+| `ganzes-haus-fenster.js`, `ganzes-haus-rechnen.js` | Bedienung und Rechnen im Hintergrund. Beim Verlegen rechnen mehrere Wege nebeneinander |
+
+```js
+const erg = await schritt(p, "abwasser", wahl, { hf, werte, frage, melde, verlegen }); // { aenderung, text, punkte }
+uebernehmen(p, erg.aenderung); // liefert, wie viele Teile inzwischen von Hand geändert und deshalb gelassen wurden
+```
+
+- **Von Hand Gezeichnetes bleibt.** Jedes Ergebnis trägt `haus: { s: Schritt, spur }`. Passt die Spur nicht mehr, hat es jemand geändert, dann fasst der Ablauf es nicht mehr an. Leitungen, die beim Schieben nur mitgezogen wurden, bekommen eine neue Spur (`mitgezogen` in `bearbeiten.js`).
+- Annahmen an fremden Elementen (vorläufige Heizlast, Fußbodenheizung am Raum) stehen mit dem alten Wert in `einstellungen.ganzesHaus.schritte[id].geaendert` und lassen sich zurücknehmen.
+- Jeder Schritt ist ein Rückgängig-Schritt. Ein neuer Lauf ab einem Schritt entfernt vorher dessen Ergebnisse und alles danach.
+- Verlegen: Mehrere Regelsätze (`ANDERS`) werden gerechnet. Es gewinnt der mit den wenigsten offenen Anschlüssen und Zusammenstößen, dann der kürzeste. Eigene Vorgaben aus „Leitungen verlegen“ gehen vor.
+- KI ist freiwillig (`wahl.ki`) und erscheint nur mit Verbindung zum Auftragsmanager. Ihr Weg gilt nur, wenn die Prüfung ihn besser findet. Mit echtem Schlüssel noch nicht ausprobiert.
+- Alle Vorgaben (Speicherladung, Schachtgrößen, W/m², Tiefe des Kanals) sind Erfahrungswerte ohne Normabgleich und stehen so in der Prüfliste.
+- Dauer: Einfamilienhaus unter 30 Sekunden, Mehrfamilienhaus mit sechs Wohnungen rund zwei Minuten (Prüfrechner mit vier Kernen).
+- Prüfen: `node --test test/cad-ganzes-haus.test.mjs`, `freecad-tga/test/freecad.sh ganzeshaus [projekt.json]`, für große Häuser mit `TGA_KURZ=1`.
 
 ## Leitungen in 3D verlegen
 Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der Weg im Grundriss kommt weiter aus `routing.js`, dazu kommen echte Höhen.

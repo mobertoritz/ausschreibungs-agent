@@ -9,6 +9,14 @@ let claude = "gut";
 const ROUTING = { medien: [{ medium: "twk", verlegeart: "einzel", reihenfolge: [], wege: [], lage: "wie_regel", grund: "Jeder Anschluss einzeln, damit das Wasser nirgends steht." }], hinweise: ["Bitte die Schachtgröße prüfen."] };
 const LESEN = (b, h) => ({ massstab: "1:100", raeume: [["Wohnen", 0.3, 0.35], ["Küche", 0.7, 0.35], ["Bad", 0.7, 0.7]].map(([name, x, y]) => ({ name, x: b * x, y: h * y, flaeche_m2: null, hoehe_m: 2.5 })), masse: [], oeffnungen: [], fehlende_waende: [], hinweise: ["Nachgestellte Antwort zum Testen."] });
 
+// Sätze aus dem Chat im CAD: ein paar feste Antworten, wie sie die KI geben würde
+const CHAT = (t) => {
+  const satz = t.split("SATZ DES ANWENDERS:\n").pop(), a = (x) => ({ befehle: [], frage: "", antwort: "", ...x });
+  if (/stolper/.test(satz)) return a({ befehle: [{ tun: "rand", raum: "Flur", cm: 5 }] });
+  if (/wetter/i.test(satz)) return a({ antwort: "Das weiß ich nicht. Ich helfe dir beim Zeichnen." });
+  if (/unsinn/i.test(satz)) return a({ befehle: [{ tun: "rand", raum: "Ballsaal" }] });
+  return a({ frage: "Welchen Raum meinst du?" });
+};
 // Nachgestellte Schnittstelle von Anthropic. Das echte SDK im Worker spricht damit (ANTHROPIC_BASE_URL).
 const falsch = http.createServer(async (q, r) => {
   let t = ""; for await (const c of q) t += c;
@@ -16,7 +24,7 @@ const falsch = http.createServer(async (q, r) => {
   if (claude === "ueberlastet") return fehler(529, "overloaded_error", "Overloaded");
   if (claude === "guthaben") return fehler(400, "invalid_request_error", "Your credit balance is too low to access the Anthropic API.");
   const b = JSON.parse(t), bild = JSON.stringify(b.messages).match(/ist (\d+) Bildpunkte breit und (\d+)/);
-  const text = claude === "kaputt" ? "{ kaputt" : JSON.stringify(bild ? LESEN(+bild[1], +bild[2]) : ROUTING);
+  const text = claude === "kaputt" ? "{ kaputt" : JSON.stringify(/SATZ DES ANWENDERS/.test(t) ? CHAT(b.messages[0].content) : bild ? LESEN(+bild[1], +bild[2]) : ROUTING);
   r.writeHead(200, { "content-type": "text/event-stream" });
   const s = (type, x) => r.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...x })}\n\n`);
   s("message_start", { message: { id: "msg_1", type: "message", role: "assistant", model: b.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 6000, output_tokens: 1 } } });

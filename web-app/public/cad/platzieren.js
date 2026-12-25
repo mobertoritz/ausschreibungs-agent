@@ -6,9 +6,10 @@
 //  Bewegungsflächen sind übliche Planungsmaße aus frei zugänglichen Quellen, nicht mit einer Norm abgeglichen.
 // =====================================================================
 import { einbauFuer } from "./einbau.js";
-import { MEDIEN, PFEILE, neuesElement, geschoss as geschossVon, geschosseSortiert, abstand, imUmriss, insWelt, mitte, flaeche, rund } from "./modell.js";
+import { MEDIEN, PFEILE, neuesElement, geschoss as geschossVon, geschosseSortiert, abstand, imUmriss, insWelt, lot, mitte, flaeche, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
-import { REIHENFOLGE, anschlussListe, wohnungen } from "./routing.js";
+import { REIHENFOLGE, anschlussListe, vorliebenVon, wohnungen } from "./routing.js";
+import { gleicheArt } from "./gedaechtnis.js";
 import { zirkulationNoetig } from "./zirkulation.js";
 
 // Wort im Raumnamen oder in der Nutzung → Gegenstände. Reihenfolge = Reihenfolge beim Setzen (große zuerst).
@@ -23,6 +24,11 @@ export const AUSSTATTUNG = [
 ];
 export const ausstattungFuer = (raum) => AUSSTATTUNG.find((a) => a.wort.test(raum.name || "")) || AUSSTATTUNG.find((a) => a.wort.test(raum.nutzung || "")) || null;
 
+// Was der Anwender in diesem Raum lieber setzt (Gedächtnis), kommt zuerst dran: ["wanne", "dusche"] → ["dusche", "wanne"]
+const nachVorliebe = (raum, arten) => arten.map((a) => {
+  const l = [a].flat(), v = vorliebenVon("ausstattung").find((x) => String(raum.name || "").toLowerCase().includes(x.raum) && l.some((b) => gleicheArt(b, x.wert)));
+  return v ? [v.wert, ...l.filter((b) => b !== v.wert)] : a;
+});
 // seite = freier Platz links und rechts, vorn = freie Tiefe davor (Meter)
 const PLATZ = { wc: [0.2, 0.55], waschtisch: [0.15, 0.55], doppelwaschtisch: [0.15, 0.55], handwaschbecken: [0.15, 0.45], dusche: [0, 0.5], wanne: [0, 0.5], bidet: [0.2, 0.55], urinal: [0.2, 0.5],
   spuele: [0, 0.8], geschirrspueler: [0, 0.8], waschmaschine: [0.02, 0.7], ausguss: [0.1, 0.55], heizkoerper: [0.1, 0.1], badheizkoerper: [0.1, 0.3] };
@@ -31,14 +37,14 @@ const familie = (art) => GLEICH.find((g) => g.includes(art)) || [art];
 
 const ecken = (e, x1, y1, x2, y2) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]].map((q) => insWelt(e, q));
 // Überlappen sich zwei Rechtecke (Trennachsen, 5 mm Spiel)?
-function deckt(A, B) {
+export function deckt(A, B) {
   for (const P of [A, B]) for (const i of [0, 1]) {
     const n = [P[i + 1][1] - P[i][1], P[i][0] - P[i + 1][0]], l = Math.hypot(n[0], n[1]) || 1, pr = (Q) => Q.map((q) => (q[0] * n[0] + q[1] * n[1]) / l), a = pr(A), b = pr(B);
     if (Math.max(...a) <= Math.min(...b) + 0.005 || Math.max(...b) <= Math.min(...a) + 0.005) return false;
   }
   return true;
 }
-const drin = (umriss, R) => {
+export const drin = (umriss, R) => {
   const m = [(R[0][0] + R[2][0]) / 2, (R[0][1] + R[2][1]) / 2], z = (q) => { const l = abstand(q, m) || 1; return [q[0] + ((m[0] - q[0]) * 0.006) / l, q[1] + ((m[1] - q[1]) * 0.006) / l]; };
   for (let i = 0; i < 4; i++) { const a = R[i], b = R[(i + 1) % 4], n = Math.max(2, Math.ceil(abstand(a, b) / 0.1)); for (let k = 0; k < n; k++) if (!imUmriss(umriss, z([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]))) return false; }
   return true;
@@ -46,7 +52,7 @@ const drin = (umriss, R) => {
 const koerper = (e) => { const k = KATALOG[e.art], b = (e.breite || k.breite) / 2; return k.mittig ? ecken(e, -b, -k.tiefe / 2, b, k.tiefe / 2) : ecken(e, -b, 0, b, k.tiefe); };
 
 // Öffnungen, die einen Raum berühren: { art, m:Mitte, breite, u:Richtung der Wand, dicke, bruestung }
-function oeffnungenAn(p, raum) {
+export function oeffnungenAn(p, raum) {
   const r = [];
   for (const o of p.elemente) {
     if (o.typ !== "oeffnung" || o.geschoss !== raum.geschoss) continue;
@@ -58,7 +64,17 @@ function oeffnungenAn(p, raum) {
   return r;
 }
 
-// Gegenstände für einen Raum: { neu:[Elemente], fehlt:[Namen] }
+// Wände, die mitten durch den Raum laufen (kommt bei IFC-Dateien vor, wenn Raum und Wand nicht zusammenpassen): als Rechtecke
+export function querwaende(p, raum) {
+  const U = raum.umriss, innen = (q) => imUmriss(U, q) && U.every((a, i) => lot(a, U[(i + 1) % U.length], q).d > 0.3);
+  return p.elemente.filter((e) => e.typ === "wand" && e.geschoss === raum.geschoss).flatMap((w) => {
+    const l = abstand(w.a, w.b), n = Math.max(2, Math.ceil(l / 0.2)); if (l < 0.3) return [];
+    const u = [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l], h = Math.max(0.01, w.dicke / 2 - 0.02); let drin = 0; for (let i = 0; i <= n; i++) if (innen([w.a[0] + (u[0] * l * i) / n, w.a[1] + (u[1] * l * i) / n])) drin++;
+    return drin > 2 ? [[[0, -h], [l, -h], [l, h], [0, h]].map(([x, y]) => [w.a[0] + u[0] * x - u[1] * y, w.a[1] + u[1] * x + u[0] * y])] : [];
+  });
+}
+
+// Gegenstände für einen Raum, opt.platz: { art: [seite, vorn] } statt PLATZ, opt.nochEins: auch wenn es so etwas dort schon gibt. { neu:[Elemente], fehlt:[Namen] }
 export function raumAusstatten(p, raum, arten, opt = {}) {
   const f = raum.umriss, ccw = f.reduce((s, q, i) => { const n = f[(i + 1) % f.length]; return s + q[0] * n[1] - n[0] * q[1]; }, 0) > 0, umriss = ccw ? f : [...f].reverse();
   const kanten = umriss.map((a, i) => ({ a, b: umriss[(i + 1) % umriss.length] })).map((k) => ({ ...k, l: abstand(k.a, k.b) })).filter((k) => k.l > 0.3);
@@ -68,11 +84,12 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
   const da = hier.filter((e) => e.typ === "gegenstand" && KATALOG[e.art] && !KATALOG[e.art].papier && imUmriss(raum.umriss, insWelt(e, [0, 0.1])));
   // Türen: Breite frei, Schwenk frei. Sperren und Schächte: nichts hineinstellen
   const zu = oeff.filter((o) => o.art === "tuer").map((o) => { const t = o.dicke / 2 + Math.min(1, o.breite), h = o.breite / 2 + 0.05, n = [-o.u[1], o.u[0]]; return [[-h, -t], [h, -t], [h, t], [-h, t]].map((q) => [o.m[0] + o.u[0] * q[0] + n[0] * q[1], o.m[1] + o.u[1] * q[0] + n[1] * q[1]]); });
+  zu.push(...querwaende(p, raum));
   const schacht = hier.filter((e) => e.typ === "bereich" && e.art === "schacht").map((e) => { const x = e.umriss.map((q) => q[0]), y = e.umriss.map((q) => q[1]); return [[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)], [Math.min(...x), Math.max(...y)]]; });
   // Stellen, die unabhängig von anderen Gegenständen möglich sind (je Art nur einmal gerechnet)
   const merke = new Map(), stellenFuer = (art) => {
     if (merke.has(art)) return merke.get(art);
-    const k = KATALOG[art], [seite, vorn] = PLATZ[art] || [0.1, 0.5], r = [];
+    const k = KATALOG[art], [seite, vorn] = (opt.platz || {})[art] || PLATZ[art] || [0.1, 0.5], r = [];
     for (const [ki, w] of kanten.entries()) {
       const u = [(w.b[0] - w.a[0]) / w.l, (w.b[1] - w.a[1]) / w.l], drehung = rund((Math.atan2(u[1], u[0]) * 180) / Math.PI, 3);
       const stellen = new Set(); for (let s = k.breite / 2 + 0.005; s <= w.l - k.breite / 2 - 0.004; s += 0.05) stellen.add(rund(s, 3)); stellen.add(rund(w.l - k.breite / 2 - 0.005, 3));
@@ -97,7 +114,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
   const mitEinbau = (e) => Object.assign(e, einbauFuer(p, e)); // in der Vorwand rückt der Gegenstand vor, das zählt beim Platz mit
   const kandidaten = (art, gesetzt) => {
     const k = KATALOG[art], r = [], G0 = gesetzt.map((g) => {
-      const [gs, gv] = PLATZ[g.art] || [0, 0], gk = KATALOG[g.art], b = (g.breite || gk.breite) / 2;
+      const [gs, gv] = (opt.platz || {})[g.art] || PLATZ[g.art] || [0, 0], gk = KATALOG[g.art], b = (g.breite || gk.breite) / 2;
       return { G: koerper(g), zonen: gk.mittig ? [] : [ecken(g, -b - gs, 0, b + gs, gk.tiefe), ecken(g, -b, gk.tiefe, b, gk.tiefe + gv)] };
     });
     for (const { e, K, breit, davor, fenster, w, u, s, ki } of stellenFuer(art)) {
@@ -122,7 +139,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
     // je Wand die besten behalten, damit die Suche Auswahl hat
     const n = new Map(); return r.filter((x) => { const z = n.get(x.ki) || 0; n.set(x.ki, z + 1); return z < 8; }).slice(0, 20);
   };
-  const will = arten.map((a) => (Array.isArray(a) ? a : [a])).filter((a) => !da.some((e) => familie(a[0]).includes(e.art)));
+  const will = arten.map((a) => (Array.isArray(a) ? a : [a])).filter((a) => opt.nochEins || !da.some((e) => familie(a[0]).includes(e.art)));
   let best = { n: -1, c: Infinity, l: [] }, schritte = 0;
   const geh = (i, l, c) => {
     if (schritte++ > 1500) return;
@@ -150,7 +167,7 @@ export function platzieren(p, opt) {
     const a = ausstattungFuer(r);
     if (!a) { ohne.push(r.name || "ohne Namen"); continue; }
     const hz = opt.heizkoerper !== false && r.beheizt !== false && (r.heizflaeche || {}).art !== "fbh";
-    const x = raumAusstatten({ ...p, elemente: [...p.elemente, ...erg.neu] }, r, a.art.filter((b) => hz || !/heizk/.test(String(b))), opt);
+    const x = raumAusstatten({ ...p, elemente: [...p.elemente, ...erg.neu] }, r, nachVorliebe(r, a.art).filter((b) => hz || !/heizk/.test(String(b))), opt);
     erg.neu.push(...x.neu);
     if (x.fehlt.length) erg.hinweise.push(`${r.name || a.name}: kein freier Platz für ${x.fehlt.join(" und ")}. Bitte von Hand setzen.`);
   }

@@ -34,7 +34,7 @@ export const REGELN = [
   { id: "abstand", name: "Abstand zwischen Leitungen", art: "zahl", einheit: "cm", min: 2, max: 50, schritt: 1, faktor: 100, standard: je(0.15, 0.08, 0.08), hilfe: "Von Mitte zu Mitte, auch zu anderen Gewerken." },
   { id: "bogen", name: "Bögen vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 5, schritt: 0.1, standard: je(1, 0.6, 0.6), hilfe: "So viel Umweg ist ein eingesparter Bogen wert." },
   { id: "durchbruch", name: "Wanddurchbrüche vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 20, schritt: 0.5, standard: je(2, 1.5, 2), hilfe: "So viel Umweg ist ein eingesparter Durchbruch wert." },
-  { id: "aussenwand", name: "Durch Außenwände führen", art: "janein", standard: je(false, false, false), hilfe: "Aus: Außenwände sind tabu. Nur zum Kanalanschluss draußen geht es trotzdem einmal gerade hindurch. Einschalten zum Beispiel für die Wärmepumpe draußen." },
+  { id: "aussenwand", name: "Durch Außenwände führen", art: "janein", standard: je(false, false, false), hilfe: "Aus: Außenwände sind tabu. Nur zum Kanalanschluss und zur Wärmepumpe draußen geht es trotzdem einmal gerade hindurch." },
   { id: "tueren", name: "Durch Türöffnungen", art: "wahl", wahl: [["gern", "gern, spart den Durchbruch"], ["wand", "wie eine Wand behandeln"], ["nie", "nie"]], standard: je("wand", "gern", "gern"), hilfe: "Leitungen im Fußbodenaufbau dürfen meist durch die Tür, Leitungen in der Vorwand nicht." },
   { id: "kreuzung", name: "Kreuzungen vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 10, schritt: 0.1, standard: je(0.5, 0.4, 0.4), hilfe: "So viel Umweg ist eine eingesparte Kreuzung mit einer anderen Leitung wert." },
   { id: "verlegeart", name: "Anschlussart", art: "wahl", wahl: [["baum", "mit Abzweigen (T-Stücke)"], ["reihe", "Reihe, von Gegenstand zu Gegenstand"], ["einzel", "jeder Gegenstand einzeln zum Strang"]], standard: je("baum", "baum", "baum"), hilfe: "Reihe durchströmt alle Anschlüsse, Einzelleitungen sparen verdeckte Verbinder." },
@@ -53,22 +53,41 @@ export const REGELN = [
   { id: "daemmung", drei: true, name: "Dicke der Dämmung", art: "zahl", einheit: "cm", min: 0, max: 10, schritt: 0.1, faktor: 100, standard: je(0, 0.009, 0.009), hilfe: "Zählt beim Platzbedarf und bei den Zusammenstößen mit." },
 ];
 export const standardRegeln = () => Object.fromEntries(["abwasser", "trinkwasser", "heizung"].map((g) => [g, Object.fromEntries(REGELN.map((r) => [r.id, r.standard[g]]))]));
+// Wert einer Regel prüfen: gibt ihn in erlaubten Grenzen zurück, undefined = Unsinn
+export function regelWert(gewerk, id, v) {
+  const r = REGELN.find((x) => x.id === id); if (!r || v == null) return undefined;
+  if (r.art === "zahl") { const f = r.faktor || 1; return Number.isFinite(v) ? Math.min(r.max / f, Math.max(r.min / f, v)) : undefined; }
+  if (r.art === "janein") return v === true;
+  if (r.art === "wahl") return r.wahl.some((w) => w[0] === v && (!w[2] || w[2].includes(gewerk))) ? v : undefined;
+  return String(v).slice(0, 300);
+}
+// Gemerkte Vorlieben des Anwenders (gedaechtnis.js): gelten in jedem Projekt, bis im Projekt selbst etwas anderes eingestellt ist.
+// Vorlieben für einen Raum („im Flur an der Wand“) stehen in regeln[gewerk].raeume = [{ raum, wandnah?, wandabstand? }].
+let vorlieben = [];
+export const vorliebenSetzen = (liste) => { vorlieben = (Array.isArray(liste) ? liste : []).filter((v) => v && v.aktiv !== false); };
+export const vorliebenVon = (art) => vorlieben.filter((v) => v.art === art);
 // Gespeicherte Werte über die Vorgaben legen; Unsinn fällt auf die Vorgabe zurück
 export function regelnAus(gespeichert) {
   const s = standardRegeln();
+  for (const v of vorliebenVon("routing")) for (const g of v.gewerk ? [v.gewerk] : Object.keys(s)) {
+    if (!s[g] || v.regel === "raeume") continue;
+    const w = regelWert(g, v.regel, v.wert); if (w === undefined) continue;
+    if (!v.raum) s[g][v.regel] = v.dazu && s[g][v.regel] ? s[g][v.regel] + ", " + w : w;
+    else if (v.regel === "wandnah" || v.regel === "wandabstand") {
+      const l = (s[g].raeume = s[g].raeume || []), x = l.find((y) => y.raum === v.raum);
+      if (x) x[v.regel] = w; else l.push({ raum: v.raum, [v.regel]: w });
+    }
+  }
   for (const g of Object.keys(s)) for (const r of REGELN) {
-    const v = gespeichert && gespeichert[g] && gespeichert[g][r.id];
-    if (v == null) continue;
-    if (r.art === "zahl") { const f = r.faktor || 1; if (Number.isFinite(v)) s[g][r.id] = Math.min(r.max / f, Math.max(r.min / f, v)); }
-    else if (r.art === "janein") s[g][r.id] = v === true;
-    else if (r.art === "wahl") { if (r.wahl.some((w) => w[0] === v && (!w[2] || w[2].includes(g)))) s[g][r.id] = v; }
-    else s[g][r.id] = String(v).slice(0, 300);
+    const w = regelWert(g, r.id, gespeichert && gespeichert[g] && gespeichert[g][r.id]);
+    if (w !== undefined) s[g][r.id] = w;
   }
   return s;
 }
 
 // --- Was muss wohin? -------------------------------------------------------------------------
 export const spur = (punkte) => punkte.map((q) => rund(q[0], 3) + "," + rund(q[1], 3) + (q[2] != null ? "," + rund(q[2], 3) : "")).join(";");
+// Festgehaltene Leitungen (fest: true) fasst kein automatischer Schritt an, auch nicht mit „alles ersetzen“
 export const istAuto = (e) => e.typ === "leitung" && !!e.auto;
 export const vonHandGeaendert = (e) => istAuto(e) && e.auto.spur !== spur(e.punkte);
 export function nameVon(p, e) {
@@ -112,6 +131,13 @@ export function anschlussListe(p, gid, medium) {
   // Quelle auf diesem Geschoss: Stränge müssen versorgt werden. Abwasser: nur Stränge, die hier enden; die anderen gehen weiter nach unten.
   for (const x of xs) if (abw && medium !== "lu" && PFEILE[x.el.pfeil].unten === "leitung") ziele.push(x); else enden.push(x);
   return { ziele, enden };
+}
+// Welcher Anschluss eines Mediums hängt schon an einem Ziel? Liefert { ziele, enden: [{ …, verbunden }] }
+export function anschlussStand(p, gid, medium) {
+  const l = anschlussListe(p, gid, medium), nz = netz(p, { medien: MEDIEN[medium].gewerk === "abwasser" ? ["sw", "mw", "rw", "lu"] : [medium] }), nr = new Map(), teil = new Map();
+  nz.netze.forEach((t, i) => t.knoten.forEach((k) => teil.set(k, i))); for (const k of nz.knoten) for (const a of k.an) nr.set(a.el + "|" + a.anschluss, teil.get(k.id));
+  const von = (x) => nr.get(x.el.id + "|" + x.a.id), w = new Set(l.ziele.map(von).filter((t) => t != null));
+  return { ziele: l.ziele, enden: l.enden.map((x) => ({ ...x, verbunden: von(x) != null && w.has(von(x)) })) };
 }
 export function medienMitBedarf(p, gid) {
   const liste = REIHENFOLGE.filter((m) => m !== "mw" && anschlussListe(p, gid, m).enden.length);
@@ -213,7 +239,7 @@ class Raster {
     for (const q of o.punkte) for (const i of [0, 1]) fest[i].push(q[i]);
     for (const w of u.waende) {
       const i = Math.abs(w.u[0]) > 0.9999 ? 1 : Math.abs(w.u[1]) > 0.9999 ? 0 : -1;
-      if (i >= 0) for (const s of [-1, 1]) for (const n of [0, 1, 2, 3]) weich[i].push(w.a[i] + s * (w.h + R.wandabstand + n * R.abstand));
+      if (i >= 0) for (const s of [-1, 1]) for (const n of [0, 1, 2, 3]) for (const d of new Set([R.wandabstand, ...(R.raeume || []).map((x) => x.wandabstand ?? R.wandabstand)])) weich[i].push(w.a[i] + s * (w.h + d + n * R.abstand));
     }
     for (const b of u.bereiche) if (b.art !== "sperre") for (const i of [0, 1]) {
       const v = b.umriss.map((q) => q[i]), lo = Math.min(...v), hi = Math.max(...v);
@@ -269,15 +295,16 @@ class Raster {
     if (drin) {
       const nah = o.punkte.some((x) => abstand(x, q) < Math.min(0.12, drin.dicke * 0.6)); // Gegenstand sitzt etwas in der Wand
       if (tuer && R.tueren === "nie") return Infinity;
-      if (drin.aussen && o.kanalDraussen) return 1 + 20 / drin.dicke; // teuer, damit alles drinnen zusammenläuft und nur einmal hinausgeht
+      if (drin.aussen && o.zielDraussen) return 1 + 20 / drin.dicke; // teuer, damit alles drinnen zusammenläuft und nur einmal hinausgeht
       if (drin.aussen && !R.aussenwand && !o.mitAussen) { if (!nah) return Infinity; f = 6; }
       else if (tuer && R.tueren === "gern" && !drin.aussen) f = 1;
       else f = nah ? 2 : 1 + ((drin.aussen ? 2 : 1) * R.durchbruch) / drin.dicke;
       if (!nah && !drin.aussen && u.trennt(drin, stelle)) f += 10 / drin.dicke; // jede Wohnung bleibt möglichst für sich
-    } else if (o.kanalDraussen && u.draussen(q)) return 2.5; // drinnen zusammenführen, draußen kurz; Bereiche gelten im Haus
+    } else if (o.zielDraussen && u.draussen(q)) return 2.5; // drinnen zusammenführen, draußen kurz; Bereiche gelten im Haus
     else {
-      f = 1 + R.wandnah * Math.min(1, Math.max(0, wand - R.wandabstand - (o.medium === "hvl" || o.medium === "hrl" ? R.abstand : 0)) / 0.5) /* Vor- und Rücklauf liegen nebeneinander: beide Spuren gelten als „an der Wand“ */;
-      if (wand < R.wandabstand - 0.005) f += 3;
+      const eigen = R.raeume && u.raeume.find((r) => R.raeume.some((x) => r.name.includes(x.raum)) && imUmriss(r.umriss, q)), V = eigen ? { ...R, ...R.raeume.find((x) => eigen.name.includes(x.raum)) } : R; // Vorliebe für diesen Raum
+      f = 1 + V.wandnah * Math.min(1, Math.max(0, wand - V.wandabstand - (o.medium === "hvl" || o.medium === "hrl" ? R.abstand : 0)) / 0.5) /* Vor- und Rücklauf liegen nebeneinander: beide Spuren gelten als „an der Wand“ */;
+      if (wand < V.wandabstand - 0.005) f += 3;
       if (o.nurWand && !o.ohneWand && wand > o.nurWand && !u.bereiche.some((b) => b.art === "schacht" && imUmriss(b.umriss, q)) && !o.stichPunkte.some((x) => abstand(x, q) < 0.3)) return Infinity;
     }
     if (o.meiden.length) for (const r of u.raeume) if (o.meiden.some((m) => r.name.includes(m)) && imUmriss(r.umriss, q)) { f += 4; break; }
@@ -495,6 +522,7 @@ function nachbessern(r, wege, wurzel, enden, nah) {
 
 // --- Verlegen ------------------------------------------------------------------------------------
 // opt: { geschoss, medien?:[…], modus:"frei"|"bereiche", regeln?, nur?:Set/Array Element-Ids, alles?:auch von Hand geänderte ersetzen,
+//        ziele?:{ [medium]: Id } dorthin führen (Leitung oder Strang) statt zum günstigsten Ziel,
 //        schnell?:weniger Reihenfolgen probieren, anders?:[Leitungen, deren Wege gemieden werden sollen],
 //        plan?:{ [medium]: { wege:[[[x,y]…]…], verlegeart?, reihenfolge?:[Ids] } } }
 // Ändert p nicht. Liefert { neu:[Leitungen], entfernt:[Ids], fehler:[{ medium, el, els?, text }], hinweise:[{ medium, el?, text }], bilanz:{ [medium]: {…} } }
@@ -510,19 +538,22 @@ export function verlegen(p, opt) {
     return erg;
   }
   // Alte automatische Leitungen dieser Medien ersetzen; was von Hand geändert wurde, bleibt
-  let behalten = 0;
+  let behalten = 0, fest = 0;
   const arbeit = { ...p, elemente: p.elemente.filter((e) => {
     if (nur || e.geschoss !== gid || !istAuto(e) || !medien.includes(e.medium)) return true;
+    if (e.fest) { fest++; return true; }
     if (!opt.alles && vonHandGeaendert(e)) { behalten++; return true; }
     erg.entfernt.push(e.id); return false;
   }) };
   for (const x of seitenRichten(arbeit, gid)) (erg.geaendert = erg.geaendert || []).push(x);
   for (const x of einbauen(arbeit, gid)) (erg.geaendert = erg.geaendert || []).push(x);
   if (behalten) erg.hinweise.push({ text: behalten === 1 ? "Eine von Hand geänderte Leitung bleibt so stehen." : `${behalten} von Hand geänderte Leitungen bleiben so stehen.` });
+  if (fest) erg.hinweise.push({ text: festText(fest) });
   const plaene = opt.plan || {}, planFuer = (m) => plaene[m] || (MEDIEN[m].gewerk === "heizung" && plaene[PARTNER[m]]) || (PAAR[m] && { wege: (m === "twz" ? [...arbeit.elemente, ...erg.neu] : erg.neu).filter((e) => e.typ === "leitung" && e.geschoss === gid && e.medium === PAAR[m]).map((e) => e.punkte) }) || {}; // Vor- und Rücklauf gehen denselben Weg, Warmwasser und Zirkulation auch
   for (const m of medien) mediumVerlegen(arbeit, gid, m, { u, modus, R: regeln[MEDIEN[m].gewerk], plan: planFuer(m), nur, lauf, erg, opt, nurWand: opt.nurWand, abstandStrang: opt.abstandStrang });
   return erg;
 }
+export const festText = (n) => (n === 1 ? "Eine festgehaltene Leitung bleibt liegen." : `${n} festgehaltene Leitungen bleiben liegen.`);
 // Mit KI-Plan verlegen und gegen den Weg nur nach Regeln halten: Ein Plan, der schlechter anschließt oder
 // die Leitungen eines Mediums mehr als verdoppelt, wird für dieses Medium verworfen.
 export function verlegenMitPlan(p, opt) {
@@ -566,13 +597,13 @@ export function anwenden(p, erg) {
 const worte = (t) => String(t || "").toLowerCase().split(",").map((s) => s.trim()).filter((s) => s.length > 1);
 
 function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt, nurWand, abstandStrang }) {
-  const M = MEDIEN[medium], abw = M.gewerk === "abwasser", { ziele, enden } = anschlussListe(p, gid, medium);
+  const M = MEDIEN[medium], abw = M.gewerk === "abwasser", { ziele, enden } = anschlussListe(p, gid, medium), wunsch = opt.ziele && p.elemente.find((e) => e.id === opt.ziele[medium]);
   if (medium === "twz") enden.push(...zirkulationsEnden(p, gid, [...p.elemente, ...erg.neu], zirkulationNoetig(p, opt.regeln).noetig));
   if (medium === "twz" && !enden.length && ziele.some((x) => x.el.typ === "gegenstand") && zirkulationNoetig(p, opt.regeln).noetig) erg.hinweise.push({ medium, text: "Für die Zirkulation fehlt noch der Steigstrang. Setze ihn unter „Gegenstände setzen“ mit „Fehlende Steigstränge setzen“ und verlege danach noch einmal." });
   const nachId = new Map(p.elemente.map((e) => [e.id, e])), wer = (x) => nameVon(p, x.el);
   if (!enden.length) return;
   const melde = (x, text) => erg.fehler.push({ medium, el: x && x.el ? x.el.id : undefined, text });
-  if (!ziele.length) {
+  if (!ziele.length && !wunsch) {
     const was = abw ? (medium === "lu" ? "eine Entlüftung" : "ein Fallstrang oder Kanalanschluss") : M.gewerk === "heizung" ? "ein Heizungsstrang oder Wärmeerzeuger" : medium === "tww" ? "ein Strang, Speicher oder Durchlauferhitzer" : medium === "twk" ? "ein Strang oder Hausanschluss" : "ein Zirkulationsstrang";
     if (medium === "twz" || medium === "lu") return void erg.hinweise.push({ medium, text: `${M.name}: Auf diesem Geschoss fehlt ${was}, deshalb bleibt der Anschluss offen.` });
     return melde(null, `${M.name}: Auf diesem Geschoss fehlt ${was}. Setze zuerst ein Ziel, dann noch einmal verlegen.`);
@@ -584,6 +615,11 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   const leitungenVon = (i) => [...new Set(nz.netze[i].kanten.map((k) => elVonKante.get(k)))].map((id) => nachId.get(id)).filter((e) => e && e.typ === "leitung" && e.geschoss === gid && passt(e.medium, medium) && (e.medium !== "lu" || medium === "lu"));
   const teil = (x) => teilVon.get(x.el.id + "|" + x.a.id);
   const wurzelTeile = new Set(ziele.map(teil).filter((t) => t != null));
+  let lose = false; // das gewünschte Ziel hängt selbst noch nirgends
+  if (wunsch && !ziele.some((x) => x.el.id === wunsch.id)) {
+    const t = wunsch.typ === "leitung" ? nz.netze.findIndex((n) => n.kanten.some((k) => elVonKante.get(k) === wunsch.id)) : teilVon.get(wunsch.id + "|strang") ?? -1;
+    if (!wurzelTeile.has(t)) { lose = true; if (t >= 0) wurzelTeile.add(t); }
+  }
   // Gruppen: jede muss einmal angeschlossen werden. Schon verbundene Gegenstände bilden zusammen eine Gruppe.
   const gruppen = new Map(); let schon = 0;
   for (const x of enden) {
@@ -603,7 +639,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   if (!alle.length) { if (schon) erg.bilanz[medium] = { angeschlossen: 0, schon, laenge: 0, boegen: 0, neu: 0 }; return; }
 
   const { hin, her } = u, strecken = (e) => e.punkte.slice(1).map((q, i) => ({ a: hin(e.punkte[i]), b: hin(q), medium: e.medium, el: e.id }));
-  const wurzelLeitungen = [...wurzelTeile].flatMap(leitungenVon), eigen = new Set([...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].map((e) => e.id));
+  const wurzelLeitungen = wunsch ? (wunsch.typ === "leitung" ? [wunsch] : []) : [...wurzelTeile].flatMap(leitungenVon), eigen = new Set([...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].map((e) => e.id));
   const fremd0 = [...p.elemente, ...erg.neu].filter((e) => e.typ === "leitung" && e.geschoss === gid && !eigen.has(e.id)).flatMap(strecken);
   const fremdPunkte = [];
   for (const e of p.elemente) if (e.geschoss === gid && (e.typ === "strang" || e.typ === "gegenstand")) for (const a of anschluesse(e, p.massstab))
@@ -621,11 +657,11 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
     return [{ umriss: aussen, innen, box: kasten(aussen) }, ...stutzen];
   });
   const verlegeart = ["baum", "reihe", "einzel"].includes(plan.verlegeart) ? plan.verlegeart : R.verlegeart;
-  const zp = ziele.map((x) => hin(x.p)), gp = alle.flatMap((g) => g.x.map((x) => hin(x.p)));
+  const zp = wunsch ? (wunsch.typ === "strang" ? [hin(wunsch.p)] : []) : ziele.map((x) => hin(x.p)), gp = alle.flatMap((g) => g.x.map((x) => hin(x.p)));
   const ecken = [...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].flatMap((e) => e.punkte.map(hin));
   const o0 = { drei: !!abstandStrang, medium, modus, nurWand, saeulen, geraete, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
     meiden: worte(R.meiden), bevorzugen: worte(R.bevorzugen), anders: (opt.anders || []).filter((e) => e.medium === medium).flatMap(strecken), wege: (plan.wege || []).map((l) => l.map(hin)).filter((l) => l.length > 1) };
-  o0.kanalDraussen = abw && ziele.some((x) => x.el.typ === "gegenstand" && u.draussen(hin(x.p)));
+  o0.zielDraussen = ziele.some((x) => x.el.typ === "gegenstand" && u.draussen(hin(x.p)));
   const vorbereiten = (o) => {
     const r = new Raster(u, R, o), nehme = (q) => { const k = r.knoten(q); r.eigen.add(k); return k; };
     const auf = (l) => l.flatMap(strecken).flatMap((s) => r.aufStrecke(s.a, s.b));
@@ -667,7 +703,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   }
   if (verlegeart === "baum" && best.pfade.length > 1 && !wurzelLeitungen.length && V0.g.every((g) => new Set(g.k).size === 1)) {
     const erreicht = V0.g.filter((_, i) => !best.fehlt.includes(i)).map((g) => g.k[0]);
-    best.pfade = nachbessern(V0.r, best.knoten, new Set(V0.start), erreicht, o0.wege.length ? 0 : o0.kanalDraussen ? 0.1 : NAH[medium] || NAH[M.gewerk]);
+    best.pfade = nachbessern(V0.r, best.knoten, new Set(V0.start), erreicht, o0.wege.length ? 0 : o0.zielDraussen ? 0.1 : NAH[medium] || NAH[M.gewerk]);
   }
   // Nicht erreicht: Grund suchen, indem Einschränkungen einzeln gelockert werden. Gleicher Grund = eine Meldung.
   const gruende = new Map();
@@ -714,7 +750,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
     }
   }
   // Rasterpunkte treffen Anschlüsse auf 0,1 mm; exakte Koordinaten übernehmen
-  const genau = [...ziele, ...alle.flatMap((g) => g.x)].map((x) => x.p);
+  const genau = [...ziele, ...(wunsch && wunsch.typ === "strang" ? [{ p: [wunsch.p[0], wunsch.p[1]] }] : []), ...alle.flatMap((g) => g.x)].map((x) => x.p);
   for (const { pts, dn } of stuecke.reverse()) {
     let punkte = pts.map(her).map((q) => genau.find((g) => abstand(g, q) < 0.003) || q).map((q) => [q[0], q[1]]);
     if (ZUM_VERBRAUCHER.has(medium)) punkte = punkte.reverse();
@@ -728,10 +764,12 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   const weit = [];
   alle.forEach((g, i) => { if (fehltIds.has(i)) return; for (const x of g.x) {
     const d = x.a.id ? weite(x) : 0;
+    if (lose) { angeschlossen++; continue; }
     if (d == null || (x.a.id && amZiel(x) == null)) { melde(x, `${M.name}: ${wer(x)} ist trotz gezeichneter Leitung nicht verbunden. Bitte von Hand prüfen.`); continue; }
     angeschlossen++;
     if (abw && medium !== "lu" && R.laengeMax && d > R.laengeMax + 0.005) weit.push({ x, d });
   } });
+  if (lose && angeschlossen) erg.hinweise.push({ medium, el: wunsch.id, text: `${M.name}: ${wunsch.typ === "leitung" ? "Die angeklickte Leitung" : "Der angeklickte Strang"} ist selbst noch nicht angeschlossen. Verbinde ${wunsch.typ === "leitung" ? "sie" : "ihn"} als Nächstes weiter.` });
   const quer = durchGeraete(p, gid, erg.neu.filter((e) => e.medium === medium)), namen = [...new Set(quer.map((x) => nameVon(p, x.geraet)))];
   if (quer.length) erg.hinweise.push({ medium, el: quer[0].geraet.id, els: quer.map((x) => x.geraet.id), text: `${M.name}: Neben ${namen.join(", ")} ist kein Platz, die Leitung läuft hindurch. Gegenstand versetzen oder den Weg von Hand ändern.` });
   if (weit.length) {

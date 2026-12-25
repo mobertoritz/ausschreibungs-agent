@@ -22,9 +22,13 @@ import * as durchbrueche from "../../web-app/public/cad/durchbrueche.js";
 import * as schnitt from "../../web-app/public/cad/schnitt.js";
 import * as einbau from "../../web-app/public/cad/einbau.js";
 import * as ifc from "../../web-app/public/cad/ifc-tga.js";
+import * as routing from "../../web-app/public/cad/routing.js";
+import * as platzieren from "../../web-app/public/cad/platzieren.js";
+import * as gedaechtnis from "../../web-app/public/cad/gedaechtnis.js";
+import * as chat from "../../web-app/public/cad/chat.js";
 import { ERWEITERUNGEN } from "../../web-app/public/cad/erweiterungen.js";
 
-const MODULE = { modell, katalog, szene, bearbeiten, reihenfolge, ausgabe, material, rohre, beispiel, hoehen, hilfen, faerbung, durchbrueche, schacht, schnitt, ifc, massstab, stile, einbau };
+const MODULE = { modell, katalog, szene, bearbeiten, reihenfolge, ausgabe, material, rohre, beispiel, hoehen, hilfen, faerbung, durchbrueche, schacht, schnitt, ifc, massstab, stile, einbau, routing, platzieren, gedaechtnis, chat };
 const text = (x) => JSON.stringify(x === undefined ? null : x, (k, v) => (ArrayBuffer.isView(v) ? { bytes: Array.from(v) } : v)); // PDF kommt als Bytes
 const mitFehler = (fn) => { try { return text({ ok: fn() }); } catch (e) { return text({ fehler: String((e && e.message) || e), stapel: String((e && e.stack) || "") }); } };
 

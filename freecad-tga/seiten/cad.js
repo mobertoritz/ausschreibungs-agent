@@ -5,6 +5,7 @@
 // =====================================================================
 import { ERWEITERUNGEN } from "/cad/erweiterungen.js";
 import { geschossUebernehmen } from "/cad/modell.js";
+import { vorliebenSetzen } from "/cad/routing.js";
 
 const SCHLUESSEL = location.hash.slice(1), ICH = new URLSearchParams(location.search).get("fenster") || "";
 const $ = (s) => document.querySelector(s), klon = (x) => JSON.parse(JSON.stringify(x));
@@ -23,6 +24,7 @@ const melde = (art, x) => { for (const f of hoerer[art] || []) try { f(x); } cat
 function uebernehmen(s) {
   stand = { ...stand, ...s };
   cad.projekt = stand.projekt; cad.geschoss = stand.geschoss; cad.verbunden = !!stand.verbunden; cad.buero = !!stand.buero;
+  if (s.vorlieben) vorliebenSetzen(s.vorlieben); // was sich das Programm gemerkt hat, gilt auch hier beim Verlegen
   if (s.auswahl) cad.auswahl = new Set(s.auswahl);
   schriftfeld();
 }
@@ -41,7 +43,8 @@ const cad = {
   projekt: null, geschoss: "", auswahl: new Set(), verbunden: false, buero: false,
   // Ändert sofort das Projekt im Fenster und schreibt es als EINEN Rückgängig-Schritt nach FreeCAD.
   // Liefert ein Promise mit dem Rückgabewert von fn. Wurde inzwischen in FreeCAD gezeichnet, läuft fn auf dem neuen Stand noch einmal.
-  aendern(titel, fn) {
+  // opt.anhang(wert) → [{ h, inhalt }]: hinterlegte Grundrisse, die im selben Schritt mitkommen (h wie bei hintergrundSetzen)
+  aendern(titel, fn, opt = {}) {
     const p = klon(cad.projekt);
     let wert;
     try { wert = fn(p); } catch (e) { return Promise.reject(e); }
@@ -51,7 +54,7 @@ const cad = {
       try {
         for (let versuch = 0; ; versuch++) {
           if (nachholen) { q = klon(stand.projekt); wert = fn(q); }
-          try { const a = await ruf("/tga/aendern", { titel, projekt: q, nr: stand.nr, doc: stand.doc }); stand = { ...stand, ...a }; break; }
+          try { const a = await ruf("/tga/aendern", { titel, projekt: q, nr: stand.nr, doc: stand.doc, ...(opt.anhang ? { hintergrund: await Promise.all(opt.anhang(wert).map(async (x) => ({ h: x.h, base64: await zuBase64(alsBlob(x.inhalt)) }))) } : {}) }); stand = { ...stand, ...a }; break; }
           catch (e) { if (e.status !== 409 || versuch > 2) throw e;
             const frisch = await ruf("/tga/stand");
             if (frisch.doc !== stand.doc) throw new Error("In FreeCAD ist inzwischen ein anderes Projekt offen. Die Änderung wurde nicht übernommen.");
@@ -82,13 +85,26 @@ const cad = {
     const erg = frueh.has(auftrag) ? frueh.get(auftrag) : await new Promise((ok) => auftraege.set(auftrag, ok));
     frueh.delete(auftrag); await laden(); return erg;
   },
+  nr: () => stand.nr, // Stand der Zeichnung, zählt bei jeder Änderung hoch
+  // Leitungen als farbige Linien mit echter Höhe für die Vorschau
+  teile(l) {
+    const p = cad.projekt, z0 = Object.fromEntries(p.geschosse.map((g) => [g.id, g.z]));
+    return l.filter((e) => e.typ === "leitung").map((e) => ({ p: e.punkte.map((q) => [q[0], q[1], (z0[e.geschoss] || 0) + (q[2] ?? e.z ?? 0)]), raum: true, geschoss: e.geschoss, farbe: (p.layer.find((x) => x.id === (e.layer || e.medium)) || {}).farbe }));
+  },
+  // „Automatisch verbinden“ in der Zeichnung (freecad-tga/tga/verbinden.py). Liefert { bild(b): anzeigen, bei(fn): Klicks und Tasten, ende(), fertig: Promise }
+  async verbinden() {
+    await kette;
+    const { auftrag } = await ruf("/tga/verbinden", { start: true, fenster: ICH, doc: stand.doc }), an = [], sende = (d) => ruf("/tga/verbinden", { auftrag, ...d });
+    const ab = cad.bei("verbinden", (e) => { if (e.auftrag === auftrag) an.forEach((f) => f(e)); });
+    const fertig = (frueh.has(auftrag) ? Promise.resolve(frueh.get(auftrag)) : new Promise((ok) => auftraege.set(auftrag, ok))).then((x) => { frueh.delete(auftrag); ab(); return x; });
+    return { fertig, bild: (b) => sende({ bild: b }), ende: () => sende({ ende: true }).catch(() => {}), bei: (f) => { an.push(f); } };
+  },
   // Mehrere Lösungen in der Zeichnung durchschalten: Tab oder Umschalt = nächste, Eingabetaste übernimmt, Esc bricht ab.
   // liste: [{ name, text, erg }], erg wie bei verlegen(); opt: { titel, fest:[Leitungen, die schon gewählt sind], i }. Das Projekt bleibt unverändert.
   // Liefert { fertig: Promise mit { i } oder { grund } oder null (abgebrochen), zeige(i), uebernehmen(i), abbrechen(), bei(fn) }, fn(i) läuft bei jedem Umschalten.
   async vorschlaege(liste, opt = {}) {
     await kette;
-    const p = cad.projekt, z0 = Object.fromEntries(p.geschosse.map((g) => [g.id, g.z]));
-    const teile = (l) => l.filter((e) => e.typ === "leitung").map((e) => ({ p: e.punkte.map((q) => [q[0], q[1], (z0[e.geschoss] || 0) + (q[2] ?? e.z ?? 0)]), raum: true, geschoss: e.geschoss, farbe: (p.layer.find((x) => x.id === (e.layer || e.medium)) || {}).farbe }));
+    const p = cad.projekt, teile = cad.teile;
     const alt = new Set(liste.flatMap((v) => v.erg.entfernt || [])), weg = [...alt, ...p.elemente.filter((e) => e.typ === "text" && alt.has(e.bezug)).map((e) => e.id)]; // samt Beschriftung
     const daten = { titel: opt.titel || "", i: opt.i || 0, haus: !!opt.haus, fest: teile(opt.fest || []), weg, liste: liste.map((v) => ({ name: v.name, text: v.text, teile: teile(v.erg.neu) })) };
     const { auftrag } = await ruf("/tga/vorschau", { opt: daten, fenster: ICH, doc: stand.doc, nr: stand.nr, geschoss: cad.geschoss }), an = [];
@@ -132,7 +148,8 @@ async function lauschen() {
       $("#verbindung").hidden = true; nr = a.nr;
       for (const e of a.ereignisse) {
         if (e.art === "werkzeug") { const ok = auftraege.get(e.auftrag); auftraege.delete(e.auftrag); ok ? ok(e.ergebnis) : frueh.set(e.auftrag, e.ergebnis); }
-        if (e.art === "vorschau") melde("vorschau", e);
+        if (e.art === "vorlieben") { vorliebenSetzen(stand.vorlieben = e.liste); melde("projekt", cad.projekt); }
+        if (e.art === "vorschau" || e.art === "verbinden") melde(e.art, e);
         if (e.art === "auswahl") { const g = cad.geschoss; cad.auswahl = new Set(stand.auswahl = e.auswahl); cad.geschoss = stand.geschoss = e.geschoss; schriftfeld(); melde("auswahl", cad.auswahl); if (g !== e.geschoss) melde("geschoss", e.geschoss); }
       }
       if (a.ereignisse.some((e) => e.art === "projekt" && (e.nr !== stand.nr || e.doc !== stand.doc))) {

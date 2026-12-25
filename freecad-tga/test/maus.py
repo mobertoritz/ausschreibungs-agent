@@ -15,7 +15,9 @@ class Maus:
         self.f = self.w.devicePixelRatio()
 
     def ort(self, x, y):
-        q = self.v.getPointOnViewport(App.Vector(x * 1000, y * 1000, 0))
+        # umgekehrt aus getPoint: getPointOnViewport rechnet falsch, wenn die Zeichenfläche höher als breit ist
+        o, r = self.v.getPoint(0, 0), self.v.getPoint(1000, 1000)
+        q = ((x * 1000 - o.x) / (r.x - o.x) * 1000, (y * 1000 - o.y) / (r.y - o.y) * 1000)
         return QtCore.QPointF(q[0] / self.f, self.w.height() - 1 - q[1] / self.f)
 
     def _e(self, art, o, knopf, knoepfe, tasten=Qt.KeyboardModifier.NoModifier):

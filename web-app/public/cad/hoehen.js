@@ -192,9 +192,9 @@ export function hoehenVergeben(p, opt) {
   const hoehe = (k, i) => anker + (n0 + i) * STUFE + gef * k.d;
   const sprung = freispiegel ? P.absturz : P.sprung;
   const nurWand = zonen.some((z) => z.wand), wandNah = (q) => waende.some((w) => lot(w.a, w.b, q).d - w.dicke / 2 <= bau.vorwandtiefe + 1e-6) || schaechte.some((s) => imUmriss(s.umriss, q));
-  const zaehle = (l, a, b) => l.filter((x) => x[0] < Math.max(a, b) && x[1] > Math.min(a, b)).length;
+  const zaehle = (l, a, b) => { let n = 0; const u = Math.min(a, b), o = Math.max(a, b); for (const x of l) if (x[0] < o && x[1] > u) n++; return n; };
   for (let j = reihe.length - 1; j >= 0; j--) {
-    const k = reihe[j], D = (k.D = new Float64Array(N)), sperren = sperrenBei(k), w = Math.max(0.005, k.l || SCHRITT), nah = nurWand && wandNah(k.p), imSchacht = schaechte.some((s) => imUmriss(s.umriss, k.p));
+    const k = reihe[j], D = (k.D = new Float64Array(N)), belegt = (k.belegt = new Uint8Array(N)), sperren = sperrenBei(k), w = Math.max(0.005, k.l || SCHRITT), nah = nurWand && wandNah(k.p), imSchacht = schaechte.some((s) => imUmriss(s.umriss, k.p));
     const zu = nah ? oeffnungen.filter((o) => { const dx = k.p[0] - o.w.a[0], dy = k.p[1] - o.w.a[1], t = dx * o.u[0] + dy * o.u[1]; return t > o.s0 - k.r && t < o.s1 + k.r && Math.abs(dy * o.u[0] - dx * o.u[1]) < o.w.dicke / 2 + bau.vorwandtiefe; }) : [];
     for (let i = 0; i < N; i++) {
       const z = hoehe(k, i); let c = Infinity;
@@ -206,7 +206,7 @@ export function hoehenVergeben(p, opt) {
         if (y.wand && (!nah || zu.some((o) => z + k.r > o.z0 && z - k.r < o.z1))) v = Math.max(v, 1);
         c = Math.min(c, y.preis * w + (knapp ? 2 * w : v ? (P.ausserhalb + 100 * v) * w : 0));
       }
-      if (sperren.some((s) => z > s[0] && z < s[1])) c += P.stoss * w;
+      for (const s of sperren) if (z > s[0] && z < s[1]) { belegt[i] = 1; c += P.stoss * w; break; }
       c += 0.03 * w * (lage === "decke" || lage === "darunter" ? (L.unten && lage === "darunter" ? z - start : Math.abs(oben - z - k.r)) : Math.abs(z - k.r - tief)); // dicht an die Decke bzw. unten auf die Rohdecke
       for (const a of k.an) {
         const t = Math.min(a.z1, Math.max(a.z0, z)), d = z - t;
@@ -216,12 +216,11 @@ export function hoehenVergeben(p, opt) {
       }
       D[i] = c;
     }
-    k.sperren = sperren;
   }
   // 6) Von den Enden zum Ziel, dann zurück
   for (let j = reihe.length - 1; j >= 0; j--) {
     const c = reihe[j], k = c.eltern; if (!k) continue;
-    const W = (c.W = new Int32Array(N)), D = c.D, frei = (i) => { const z = hoehe(k, i); return !k.sperren.some((s) => z > s[0] && z < s[1]); };
+    const W = (c.W = new Int32Array(N)), D = c.D, frei = (i) => !k.belegt[i];
     const M = new Float64Array(N); for (let i = 0; i < N; i++) { M[i] = D[i]; W[i] = i; }
     const nimm = (i, v, w) => { if (v < M[i] - 1e-9) { M[i] = v; W[i] = w; } };
     if (freispiegel) {
@@ -240,7 +239,7 @@ export function hoehenVergeben(p, opt) {
   for (const k of reihe) {
     if (!k.eltern) { let m = 0; for (let i = 1; i < N; i++) if (k.D[i] < k.D[m] - 1e-9) m = i; k.i = m; } else k.i = k.W[k.eltern.i];
     k.z = hoehe(k, k.i);
-    k.D = k.W = k.sperren = null;
+    k.D = k.W = k.belegt = null;
   }
 
   // 7) Leitungen mit Höhen schreiben. Am Anschluss unterwegs wird geteilt, damit das senkrechte Stück an einem Ende sitzt.

@@ -30,6 +30,21 @@ Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftrag
 - **Pläne** und Beschriftung je Maßstab: siehe unten.
 - **DXF für AutoCAD** schreibt je Geschoss eine Datei. **Materialliste** schreibt Rohrmeter, Formstücke und Gegenstände je Geschoss nach Excel.
 
+### Chat, Sprache und Gedächtnis
+Knopf „Chat“ in der Leiste „TGA Ansicht“ (oder nacheinander C und H). Schreib einfach, was du willst, zum Beispiel:
+- „Mach im Flur die Leitungen an den Rand“, „Heizung im Schlafen an die linke Wand, 8 cm Abstand“
+- „Verleg das Abwasser im Erdgeschoss neu“, „Setz noch ein Waschbecken ins Bad“, „Dreh das WC im linken Bad um 90 Grad“
+- „Verbinde das Waschbecken im Bad mit dem Schacht“, „Schließ im Bad alles an“, „Halt die Heizung im Flur fest“ (bleibt beim Neuverlegen liegen). In der Vorschau zeigt „Anderer Weg“ weitere Verläufe
+- Teil anklicken, dann „Schieb das 10 cm nach links“, „noch mal“, „Kaltwasser im Bad DN 20“
+- „Blende die Heizung aus“, „Zeig mir das Obergeschoss in 3D“, „Wie viele Meter Trinkwasser gibt es?“, „rückgängig“
+
+Änderungen kommen erst als Vorschau in die Zeichnung. „Übernehmen“ oder „ja“ setzt sie ein, „Verwerfen“, „nein“ oder Esc nicht. Jede Übernahme ist ein Schritt in „Rückgängig“. Fehlt etwas oder gibt es den Raum mehrmals, fragt der Chat nach.
+Diese Sätze gehen ohne Internet. Was so nicht verstanden wird, liest die KI, wenn ein KI-Zugang eingetragen ist. Sie sucht nur den passenden Befehl aus, gezeichnet und geprüft wird hier. Dabei gehen dein Satz, die letzten Sätze im Chat, Raum- und Gegenstandsnamen und deine gemerkten Regeln hinaus, kein Projektname und keine Zeichnung.
+
+**Sprechen:** Knopf mit dem Mikrofon (oder C und M). Beim ersten Mal lädt das Programm nach Rückfrage eine Spracherkennung (rund 510 MB, danach 0,7 GB auf der Platte). Sie läuft auf dem PC, kein Ton geht hinaus. Eine kurze Pause beendet den Satz. Nur Windows. Löschen: Ordner `%LOCALAPPDATA%\TGA-Sprache`.
+
+**Gedächtnis** (zweiter Reiter im Chat): Sag „immer“ oder „nie“, zum Beispiel „Heizungsleitungen immer mit 5 cm Abstand zur Wand“, „Im Bad immer Dusche“, „Trinkwasser immer Edelstahl“. Verbesserst du automatisch verlegte Leitungen zweimal gleich, merkt sich das Programm die Regel von selbst und sagt es dir. Es wirkt beim nächsten automatischen Verlegen und Einrichten, auch im Fenster „Leitungen verlegen“. Was du dort für ein Projekt einstellst, geht vor. Jede Regel lässt sich ändern, löschen oder abschalten, auch alle zusammen. Gespeichert wird nur auf diesem PC, ohne Projektnamen.
+
 ### Rohre
 Reiter **Rohre** in der Tafel:
 - **Einstrich, Mehrstrich oder 3D-Rohr**: ein Klick stellt den ganzen Plan um, auch PDF, DXF und Legende.
@@ -48,10 +63,17 @@ Reiter **Rohre** in der Tafel:
 - **Reihenfolge** (Reiter „Layer“): Layer in der Liste oder ein Teil in der Zeichnung anklicken, dann „Ganz nach vorne“, „Weiter vor“, „Weiter hinten“ oder „Ganz nach hinten“. Was vorn liegt, verdeckt das dahinter,
   zum Beispiel der Warmwasserspeicher die Abwasserleitung. Gilt auch für PDF. In der DXF-Datei stimmt die Reihenfolge, Gegenstände sind dort aber durchsichtig.
 
+### Gebäude aus einer IFC-Datei
+- **IFC-Gebäude laden**: Datei des Architekten wählen oder ins Fenster ziehen (*.ifc, *.ifczip, zum Beispiel aus Revit, ArchiCAD oder Allplan). Vor dem Übernehmen siehst du jedes Geschoss mit Wänden, Fenstern, Türen und Räumen.
+- Geschosse, die du nicht brauchst, abwählen. Raumhöhe, Rohdecke und Fußbodenaufbau liest das Programm aus dem Modell. Die beiden Deckenmaße kannst du ändern.
+- Liegt das Haus schräg oder in Landeskoordinaten, wird es gerade auf den Plan gelegt. **IFC für Revit und Co.** gibt es wieder genau an der Stelle des Architekten aus.
+- Kommt eine neue Fassung, die Datei einfach noch einmal laden: Die Geschosse werden ersetzt, Leitungen, Gegenstände und Durchbrüche bleiben liegen. Danach „Durchbrüche“ neu abgleichen.
+- Fehlen Räume in der Datei, erkennt das Programm sie aus den Wänden. Runde Wände werden in gerade Stücke geteilt. Treppen, Stützen und Sanitärgegenstände des Architekten liegen als Linien im Hintergrund, Dachflächen kommen nicht mit. Gebraucht wird das Architekturmodell, eine IFC-Datei nur mit Haustechnik reicht nicht.
+
 ### Durchbrüche, Schnitte und Zeichenhilfen
 - **Schacht setzen …** (Reiter „Zeichnen“): Leitungen und Nennweiten wählen, die Schachtgröße steht sofort da. Ein Klick in den Grundriss setzt Schacht, Steigstränge und Deckendurchbrüche in allen gewählten Geschossen. An Wänden rastet er bündig ein, die Leertaste dreht ihn.
 - **Durchbruchsplan erstellen** (Fenster „Durchbrüche“): je Geschoss ein Plan nur mit Gebäude und Durchbrüchen, mit Größe, Leitungen und Maßen bis zur nächsten Wand, als PDF und DXF. Geht auch ohne Gebäude, nur aus den Pfeilen der Steigstränge: Dann stehen die Maße zwischen den Durchbrüchen.
-  Das Gebäude kommt aus dem eingelesenen Grundriss (DWG, DXF, PDF). Ein Gebäude aus einer IFC-Datei kann noch nicht geladen werden.
+  Das Gebäude kommt aus dem eingelesenen Grundriss (DWG, DXF, PDF) oder aus der IFC-Datei des Architekten.
 - **Durchbrüche** sucht alle Stellen, an denen Leitungen durch Wände und Decken gehen, nummeriert sie und schreibt sie in den Plan. In der Liste den Stand setzen (geplant, angefragt, freigegeben) und als Excel-Datei ausgeben. Ändern sich die Leitungen, „Neu abgleichen“: Nummern und Notizen bleiben, freigegebene fallen als „geändert, neu prüfen“ auf. Brandschutz prüft das Programm nicht. Liegt eine Leitung in der Wand, wird daraus ein **Wandschlitz** mit Tiefe und der Angabe, wie viel Wand übrig bleibt. Schlitze lassen sich auch von Hand setzen.
 - **Wandansichten** zeigt die Wände eines Bads oder einer Küche von vorn: Gegenstände, Leitungen in und vor der Wand, Achsmaße und die Höhe jedes Anschlusses. Als PDF (auch alle Räume auf einmal) und DXF.
 - **Mengen** macht aus der Zeichnung ein Leistungsverzeichnis ohne Preise: Rohre, Formstücke, Dämmung, Gegenstände, Durchbrüche und Schlitze. Positionen abwählen, Texte ändern, eigene ergänzen, dann als GAEB-Datei (X83 für Angebote, X81 nur Leistungen) oder Excel speichern. Die GAEB-Datei bitte einmal im eigenen Ausschreibungsprogramm probieren, bevor sie verschickt wird.
@@ -77,11 +99,22 @@ Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Gesch
 - Nach „Berechnen“ sind Rohre oft dicker: „Höhen neu ordnen“ klicken.
 - Fußbodenaufbau, Decke, Vorwand und mehr stehen unter „Einstellungen“, „Maße für 3D“. Die Vorgaben sind nicht mit der Norm geprüft.
 
-### Reihenfolge für ein ganzes Haus
+### Ganzes Haus automatisch
+
+Gebäude laden (Grundriss oder IFC-Datei), dann oben „Ganzes Haus“ klicken, zwei bis vier Fragen prüfen und „Ganzes Haus zeichnen“.
+
+- Das Programm stellt die Technik auf, sucht Schächte, richtet Bäder, Küchen und Heizflächen ein, verlegt und berechnet die Leitungen und legt Durchbrüche, Schemas und Pläne an.
+- Danach die Prüfliste durchgehen: „Fehlt“, „Bitte ansehen“, „Angenommen“. Ein Klick zeigt die Stelle.
+- Etwas gefällt dir nicht? Von Hand ändern und beim passenden Schritt „ab hier neu“ klicken. Was du geändert hast, bleibt.
+- Abbrechen geht jederzeit, fertige Schritte bleiben stehen. „Alles zurücknehmen“ entfernt nur, was das Programm gezeichnet hat.
+- Die Räume brauchen Namen (Bad, WC, Küche, Wohnen, Technik). Vorläufige Werte wie die Heizlast sind ungeprüft und müssen ersetzt werden.
+
+### Reihenfolge für ein ganzes Haus Schritt für Schritt
 1. Neues Projekt, unter „Einlesen“ die Grundrisse nacheinander übernehmen (das Geschoss wird aus Dateiname oder Plankopf erkannt).
 2. Grundriss an die Heizlast geben, dort rechnen, unter „Berechnen“ die Raumwerte übernehmen.
 3. In einem Wohngeschoss Gegenstände setzen und Schächte zeichnen, dann übertragen. Technik im Keller setzen.
 4. Erst „Fehlende Steigstränge setzen“ (mit Zirkulation), dann unter „Leitungen verlegen → In 3D“ das ganze Haus verlegen.
+   Schneller Einstieg: rechts „Automatisch verbinden“ klicken, dann Gegenstand, Raum oder „Ganze Etage verbinden“. Oben in der Zeichnung steht, was als Nächstes kommt.
    Wer lieber je Geschoss auswählt, nimmt „Verlegen“ und schaltet die Vorschläge mit der Tab-Taste durch.
    Danach berechnen und beschriften.
 5. Schema Abwasser und Schema Trinkwasser erzeugen, Pläne, DXF und Materialliste ausgeben.

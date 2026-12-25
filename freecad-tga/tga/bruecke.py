@@ -8,7 +8,7 @@ import webbrowser
 
 import FreeCAD as App
 
-from . import kern, verbindung
+from . import gedaechtnis, kern, verbindung
 from .dokument import Sitzung
 from .server import ApiFehler, Server
 
@@ -78,8 +78,16 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(lambda: _werkzeug(daten, srv))
     if pfad == "/tga/vorschau":
         return srv.gui(lambda: _vorschau(daten, srv))
+    if pfad == "/tga/verbinden":
+        return srv.gui(lambda: _verbinden(daten, srv))
     if pfad == "/tga/hintergrund":
         return srv.gui(lambda: _hintergrund(daten), 300) if methode == "POST" else srv.gui(lambda: _hintergrund_lesen(frage.get("id")))
+    if pfad == "/tga/rechnen/holen":
+        from . import rechnen
+        return rechnen.holen()
+    if pfad == "/tga/rechnen/fertig":
+        from . import rechnen
+        return rechnen.fertig(daten)
     if pfad == "/tga/vorgabe" and methode == "POST":
         return srv.gui(lambda: vorgabe_setzen(daten))
     # alles andere geht an den Auftragsmanager bzw. an den KI-Zugang (läuft hier im Nebenfaden, FreeCAD bleibt bedienbar)
@@ -89,7 +97,7 @@ def api(methode, pfad, frage, daten, srv):
 
 def _stand():
     s = sitzung()
-    return {"projekt": s.projekt, "nr": s.nr, "doc": s.doc.Name, "geschoss": s.geschoss, "auswahl": auswahl(s), "verbunden": verbindung.verbunden(), "buero": verbindung.BUERO}
+    return {"projekt": s.projekt, "nr": s.nr, "doc": s.doc.Name, "geschoss": s.geschoss, "auswahl": auswahl(s), "vorlieben": gedaechtnis.gueltig(), "verbunden": verbindung.verbunden(), "buero": verbindung.BUERO}
 
 
 def _aendern(d):
@@ -97,11 +105,11 @@ def _aendern(d):
     if d.get("doc") != s.doc.Name or d.get("nr") != s.nr:
         raise ApiFehler("Die Zeichnung wurde inzwischen geändert.", 409)
     alt = {e["id"] for e in s.projekt["elemente"] if e["typ"] == "wand"}
-    s.aendern(str(d.get("titel") or "Ändern")[:80], d["projekt"])
+    s.aendern(str(d.get("titel") or "Ändern")[:80], d["projekt"], [(x["h"], base64.b64decode(x["base64"])) for x in d.get("hintergrund") or []])
     neu = {e["geschoss"] for e in s.projekt["elemente"] if e["typ"] == "wand" and e["id"] not in alt}
-    if len(neu) == 1 and App.GuiUp:  # Grundriss eingelesen: gleich ganz ins Bild holen
+    if App.GuiUp and neu:  # Grundriss oder Haus eingelesen: gleich ganz ins Bild holen
         from . import ansicht
-        s.geschoss = neu.pop()
+        s.geschoss = min((g for g in s.projekt["geschosse"] if g["id"] in neu), key=lambda g: abs(g["z"]))["id"]
         ansicht.geschoss_zeigen(s, einpassen=True)
     return {"nr": s.nr, "projekt": s.projekt, "geschoss": s.geschoss}
 
@@ -216,6 +224,35 @@ def _vorschau(d, srv):
     return {}
 
 
+def _verbinden(d, srv):
+    """„Automatisch verbinden“ in der Zeichnung: Werkzeug starten (start), Bild zeigen (bild) oder beenden (ende)."""
+    if not App.GuiUp:
+        raise ApiFehler("Das geht nur mit offener FreeCAD-Oberfläche.")
+    from . import verbinden, werkzeuge
+    if d.get("start"):
+        if d.get("doc") != sitzung().doc.Name:
+            raise ApiFehler("In FreeCAD ist inzwischen ein anderes Projekt offen.", 409)
+        nr, fenster_ = next(_auftrag), d.get("fenster", "")
+        werkzeuge.starten("verbinden", {"auftrag": nr, "still": True, "sende": lambda **x: srv.melden("verbinden", fenster=fenster_, auftrag=nr, **x), "offen": lambda: srv.ist_offen(fenster_)},
+                          lambda ergebnis: srv.melden("werkzeug", fenster=fenster_, auftrag=nr, ergebnis=ergebnis))
+        return {"auftrag": nr}
+    w = werkzeuge.aktiv
+    if isinstance(w, verbinden.Verbinden) and w.opt["auftrag"] == d.get("auftrag"):
+        w.aus() if d.get("ende") else w.bild_setzen(d["bild"])
+    return {}
+
+
+def automatisch_verbinden(s):
+    """Knopf „Automatisch verbinden“: Fenster öffnen, es startet das Werkzeug. Ist es schon offen, reicht eine Nachricht."""
+    ids, offen = auswahl(s), server().ist_offen("routing")
+    e = next(e for e in kern.erweiterungen() if e["id"] == "routing")
+    if offen:
+        server().melden("verbinden", fenster="routing", was="start", ids=ids)
+        return None
+    _meldung("Automatisch verbinden wird vorbereitet …")
+    return fenster("routing", *(e.get("groesse") or [560, 860]))
+
+
 def _vorgabedatei():
     return os.path.join(App.getUserAppDataDir(), "TGA-Vorgaben.json")
 
@@ -279,7 +316,7 @@ def fenster(name, breite=560, hoehe=860):
 
 
 def _browser():
-    orte = []
+    orte = [os.environ["TGA_BROWSER"]] if os.environ.get("TGA_BROWSER") else []  # zum Testen
     for v in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData"):
         if os.environ.get(v):
             orte += [os.path.join(os.environ[v], *t) for t in (("Microsoft", "Edge", "Application", "msedge.exe"), ("Google", "Chrome", "Application", "chrome.exe"))]

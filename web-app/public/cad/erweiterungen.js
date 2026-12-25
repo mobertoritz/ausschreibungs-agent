@@ -11,6 +11,14 @@ export const ERWEITERUNGEN = [];
 ERWEITERUNGEN.push({ id: "einlesen", name: "Grundriss einlesen", titel: "DWG, PDF oder Scan öffnen und daraus das Gebäude erzeugen", datei: "/cad/einlesen.js", groesse: [1280, 860] });
 
 
+// --- IFC-Gebäude laden ---
+ERWEITERUNGEN.push({ id: "ifc_einlesen", name: "IFC-Gebäude laden", titel: "IFC-Datei vom Architekten öffnen: Geschosse, Wände, Fenster, Türen und Räume übernehmen", datei: "/cad/ifc-fenster.js", groesse: [1320, 880] });
+
+
+// --- Ganzes Haus ---
+ERWEITERUNGEN.push({ id: "ganzes_haus", name: "Ganzes Haus", titel: "Aus dem Gebäude die ganze Haustechnik vorschlagen: Gegenstände, Schächte, Leitungen, Berechnung, Schema und Pläne", datei: "/cad/ganzes-haus-fenster.js", groesse: [640, 940] });
+
+
 // --- Berechnen ---
 ERWEITERUNGEN.push({ id: "berechnen", name: "Berechnen", titel: "Rohre, Heizung und Fußbodenheizung berechnen und Dimensionen eintragen", datei: "/cad/berechnen.js", groesse: [900, 860] });
 
