@@ -52,9 +52,11 @@ export function spreizungFuer(vl, ti, dT) {
   return (lo + hi) / 2;
 }
 
+export const LAGEN_UNTEN = { beheizt: "über beheiztem Raum", unbeheizt: "über unbeheiztem Raum", erdreich: "über Erdreich", aussenluft: "über Außenluft" };
+
 /**
  * raum = { id, name, flaeche (beheizbar, m²), heizlast (W), temperatur, bad?, belag? (R_λ,B), anbindung? (m einfacher Weg),
- *          abstand? (mm, von Hand), daemmung?, temp_unten? }
+ *          abstand? (mm, von Hand), daemmung?, temp_unten?, unten? ("beheizt" | "unbeheizt" | "erdreich" | "aussenluft") }
  */
 export function fbhRaum(raum, opt = {}) {
   const alle = opt.werte || WERTE_STANDARD, F = alle.fbh, R = alle.rohre[opt.rohr || F.rohr] || alle.rohre.fbh16, meldungen = [], w = [];
@@ -84,8 +86,11 @@ export function fbhRaum(raum, opt = {}) {
   w.push(`Höchstens ${kz(f.grenz, 0)} W/m², damit der Boden nirgends über ${raum.bad ? F.oberflaeche.bad : F.oberflaeche.wohnen} °C warm wird`);
   w.push(`Heizwasser ${kz(vl, 1)}/${kz(vl - spreizung, 1)} °C, das sind ${kz(uebertemperatur(vl, vl - spreizung, ti), 1)} K über dem Raum, gebraucht werden ${kz(dT, 1)} K`);
   // Wärme nach unten zählt für die Wassermenge mit
-  const rUnten = (zahl(raum.daemmung) ?? F.daemmung) + F.decke + 1 / F.alpha_unten, rOben = 1 / F.alpha + rB + F.ueberdeckung / 1000 / F.lambda_estrich;
-  const qU = Math.max(0, (qIst * rOben + ti - (zahl(raum.temp_unten) ?? F.temp_unten)) / rUnten);
+  const lage = (F.unten || {})[raum.unten], soll = lage ? lage.daemmung : F.daemmung, daemm = zahl(raum.daemmung) ?? soll, tU = zahl(raum.temp_unten) ?? (lage ? lage.temp : F.temp_unten);
+  w.push(`${LAGEN_UNTEN[raum.unten] || LAGEN_UNTEN.beheizt}: Dämmung unter dem Rohr ${kz(daemm)} m²K/W, darunter ${kz(tU, 0)} °C`);
+  if (daemm < soll - 1e-9) meldungen.push(meldung("warnung", `${name}: Die Dämmung unter der Fußbodenheizung ist zu dünn (${kz(daemm)} statt mindestens ${kz(soll)} m²K/W, ${LAGEN_UNTEN[raum.unten] || LAGEN_UNTEN.beheizt}).`, { raum: raum.id }));
+  const rUnten = daemm + F.decke + 1 / F.alpha_unten, rOben = 1 / F.alpha + rB + F.ueberdeckung / 1000 / F.lambda_estrich;
+  const qU = Math.max(0, (qIst * rOben + ti - tU) / rUnten);
   const lh = A * (qIst + qU) / (1.163 * spreizung), anb = zahl(raum.anbindung) ?? F.anbindung, rohrFlaeche = A / (f.T / 1000);
   let n = 1, laenge, dp, x;
   for (; n <= 30; n++) { laenge = rohrFlaeche / n + 2 * anb; x = rohr(lh / n / 3600, R.di, R.k, vl - spreizung / 2); dp = x.r * laenge * 1.1 / 100; if (laenge <= F.kreis_max + 1e-9 && dp <= F.dp_max) break; }
@@ -99,7 +104,7 @@ export function fbhRaum(raum, opt = {}) {
   }
   if (x.v > 0 && x.v < 0.05) w.push("Sehr wenig Durchfluss, am Verteiler schwer einzustellen");
   return { id: raum.id, name, ok: reicht && !meldungen.some((m) => m.stufe === "fehler"), flaeche: A, heizlast: phi, temperatur: ti, abstand: f.T, kh: f.kh, q, q_ist: qIst, q_grenz: f.grenz, q_unten: qU,
-    oberflaeche: ti + (qIst / 8.92) ** (1 / 1.1), vorlauf: vl, ruecklauf: vl - spreizung, spreizung, vorlauf_noetig: Math.min(...faelle.map((y) => y.vorlauf)), kreise: n, laenge_kreis: laenge, rohr_m: laenge * n, rohr: R.name,
+    oberflaeche: ti + (qIst / 8.92) ** (1 / 1.1), vorlauf: vl, ruecklauf: vl - spreizung, spreizung, vorlauf_noetig: Math.min(...faelle.map((y) => y.vorlauf)), unten: raum.unten || "beheizt", daemmung: daemm, kreise: n, laenge_kreis: laenge, rohr_m: laenge * n, rohr: R.name,
     lh, lh_kreis: lh / n, lmin_kreis: lh / n / 60, dp, geschwindigkeit: x.v, leistung: qIst * A, rest, belag: rB, anbindung: anb, meldungen, rechenweg: w, liter: Math.PI * (R.di / 2000) ** 2 * laenge * n * 1000 * (dichte(20) / 1000) };
 }
 export const fbhRechnen = (raeume, opt = {}) => {
