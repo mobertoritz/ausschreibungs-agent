@@ -9,6 +9,7 @@
 import { MEDIEN, PFEILE } from "./modell.js";
 import { KATALOG } from "./katalog.js";
 import { bauAus } from "./hoehen.js";
+import { praxisZahl } from "./praxis-pruefen.js";
 import { verlegen3d } from "./routing-3d.js";
 import { verlegen, verlegenMitPlan, anschlussListe, medienMitBedarf, nameVon, regelnAus } from "./routing.js";
 
@@ -35,7 +36,7 @@ export function anfrageBauen(p, opt) {
   } }
   for (const l of zeilen.values()) z.push(l.join(" "));
   z.push("REGELN");
-  for (const g of [...new Set(medien.map((m) => MEDIEN[m].gewerk))]) z.push(`${g}: Anschlussart ${R[g].verlegeart}, Wandabstand ${cm(R[g].wandabstand)}, Außenwand ${R[g].aussenwand ? "erlaubt" : g === "abwasser" ? "tabu, außer gerade hinaus zum Kanal" : "tabu"}, Türen ${R[g].tueren}${R[g].meiden ? ", meiden: " + R[g].meiden : ""}`);
+  for (const g of [...new Set(medien.map((m) => MEDIEN[m].gewerk))]) z.push(`${g}: Anschlussart ${R[g].verlegeart}, Wandabstand ${cm(R[g].wandabstand)}, im Fußboden ${cm(R[g].bodenabstand)}, Außenwand ${R[g].aussenwand ? "erlaubt" : g === "abwasser" ? "tabu, außer gerade hinaus zum Kanal" : "tabu"}, Türen ${R[g].tueren}${R[g].meiden ? ", meiden: " + R[g].meiden : ""}`);
   if (opt.dreid) {
     const b = opt.bau, g = p.geschosse.find((x) => x.id === gid);
     z.push("HÖHEN (3D)", `Geschosshöhe ${cm(g.hoehe)}, Fußbodenaufbau ${cm(b.aufbau)}, davon Estrich ${cm(b.estrich)}, Rohdecke ${cm(b.decke)}, Platz unter der Decke ${cm(b.abhang)}`);
@@ -97,7 +98,7 @@ export async function verlegen3dMitKi(p, opt, frage) {
   ki.benutzt = [...new Set(ki.benutzt)]; if (!ki.verworfen.length) delete ki.verworfen; if (!ki.fehler) delete ki.fehler;
   return { ...erg, ki };
 }
-const maengel = (e) => e.fehler.reduce((s, f) => s + (f.els ? f.els.length : 1), 0) * 100 + e.pruefung.meldungen.filter((m) => m.stufe === "fehler").length;
+const maengel = (e) => e.fehler.reduce((s, f) => s + (f.els ? f.els.length : 1), 0) * 100 + e.pruefung.meldungen.filter((m) => m.stufe === "fehler").length + praxisZahl(e.pruefung.meldungen.filter((m) => m.art === "praxis")) / 1000; // Praxisregeln entscheiden, wenn sonst alles gleich gut ist
 
 export async function verlegenMitKi(p, opt, frage) {
   const basis = verlegen(p, opt), leer = { benutzt: [], gruende: {}, hinweise: [], kosten: null };

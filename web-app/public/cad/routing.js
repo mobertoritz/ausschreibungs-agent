@@ -15,13 +15,21 @@
 //  Das Einstellungsfenster baut sich aus REGELN selbst auf. Zahlen sind Erfahrungswerte, kein Normtext.
 // =====================================================================
 import { zirkulationNoetig, zirkulationsEnden } from "./zirkulation.js";
-import { MEDIEN, PFEILE, neuesElement, netz, passt, anschluesse, insWelt, abstand, lot, imUmriss, rund, hindernis, durchGeraete, freieSeite, geschoss as geschossVon } from "./modell.js";
+import { MEDIEN, PFEILE, dnBei, punktZ, neuesElement, netz, passt, anschluesse, insWelt, abstand, lot, imUmriss, rund, hindernis, durchGeraete, freieSeite, geschoss as geschossVon } from "./modell.js";
 import { KATALOG } from "./katalog.js";
+import { daemmungVon } from "./daemmung.js";
+import { bauAus, radius } from "./hoehen.js";
 import { einbauen, setzeEinbau } from "./einbau.js";
+import { WERTE, vorwandZonen } from "./praxisregeln.js";
+import { praxisPruefen, praxisZahl } from "./praxis-pruefen.js";
 
 export const REIHENFOLGE = ["sw", "mw", "rw", "lu", "tww", "twk", "twz", "hvl", "hrl"]; // große, unflexible Leitungen zuerst
 const PARTNER = { hvl: "hrl", hrl: "hvl", twk: "tww", tww: "twk", twz: "tww" };
 const KREUZUNG_3D = 1.2; // in 3D braucht jede Kreuzung Platz in der Höhe, im Fußboden ist davon wenig
+// So lang darf eine Anschlussleitung ohne Belüftung sein: große Rohre laufen seltener voll, dort ist mehr erlaubt
+export const laengeOhneLuft = (R, dn) => (dn >= 80 ? Math.max(R.laengeMax, WERTE.anschlussGross) : R.laengeMax);
+const TUERRAND = WERTE.tuerLaibung + 0.03;
+const PARALLEL = 0.8; // Aufpreis je Meter dicht neben der eigenen Leitung
 const NAH = { abwasser: 0.3, trinkwasser: 0.15, heizung: 0.05, tww: 0.3 }; // so viel Rohr ist ein Meter kürzerer Weg zu einem Gegenstand wert, bei Warmwasser mehr (Wartezeit)
 const PAAR = { hrl: "hvl", twz: "tww" };
 const ZUM_VERBRAUCHER = new Set(["twk", "tww", "hvl"]); // Zeichenrichtung = Fließrichtung
@@ -31,6 +39,7 @@ const je = (abwasser, trinkwasser, heizung) => ({ abwasser, trinkwasser, heizung
 export const REGELN = [
   { id: "wandnah", name: "An Wänden entlang", art: "wahl", wahl: [[0, "egal, kurzer Weg zählt"], [1, "lieber an der Wand"], [3, "möglichst immer an der Wand"]], standard: je(3, 3, 1), hilfe: "Je stärker, desto eher nimmt die Leitung einen Umweg an der Wand statt quer durch den Raum." },
   { id: "wandabstand", name: "Abstand zur Wand", art: "zahl", einheit: "cm", min: 0, max: 50, schritt: 1, faktor: 100, standard: je(0.1, 0.06, 0.1), hilfe: "Von Wandoberfläche bis Mitte der ersten Leitung." },
+  { id: "bodenabstand", name: "Abstand zur Wand im Fußboden", art: "zahl", einheit: "cm", min: 0, max: 50, schritt: 1, faktor: 100, standard: je(WERTE.trasseWand, WERTE.trasseWand, WERTE.trasseWand), hilfe: "Von der Wand bis zum Rohr samt Dämmung, damit der Estrich am Rand voll aufliegt. Vor einer Vorwand und am Anschluss gilt das nicht. 0 = nicht beachten." },
   { id: "abstand", name: "Abstand zwischen Leitungen", art: "zahl", einheit: "cm", min: 2, max: 50, schritt: 1, faktor: 100, standard: je(0.15, 0.08, 0.08), hilfe: "Von Mitte zu Mitte, auch zu anderen Gewerken." },
   { id: "bogen", name: "Bögen vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 5, schritt: 0.1, standard: je(1, 0.6, 0.6), hilfe: "So viel Umweg ist ein eingesparter Bogen wert." },
   { id: "durchbruch", name: "Wanddurchbrüche vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 20, schritt: 0.5, standard: je(2, 1.5, 2), hilfe: "So viel Umweg ist ein eingesparter Durchbruch wert." },
@@ -50,7 +59,8 @@ export const REGELN = [
   // Nur beim Verlegen in 3D (hoehen.js, routing-3d.js)
   { id: "lage", drei: true, name: "Höhenlage", art: "wahl", wahl: [["auto", "von selbst wählen"], ["boden", "im Fußbodenaufbau"], ["vorwand", "in der Vorwand"], ["decke", "unter der Decke", ["trinkwasser", "heizung"]], ["darunter", "unter der Decke darunter bzw. Bodenplatte"]], standard: je("auto", "auto", "auto"), hilfe: "Von selbst: im Fußboden und an der Wand in der Vorwand. Im Keller Wasser und Heizung unter der Decke. Abwasser im untersten Geschoss unter der Bodenplatte. Passt Abwasser nicht in den Fußboden, geht es unter die Decke darunter." },
   { id: "deckendurchbruch", drei: true, name: "Decke außerhalb des Schachts durchbohren", art: "janein", standard: je(true, false, false), hilfe: "Aus: Leitungen gehen nur im Schacht oder direkt am Strang durch die Decke." },
-  { id: "daemmung", drei: true, name: "Dicke der Dämmung", art: "zahl", einheit: "cm", min: 0, max: 10, schritt: 0.1, faktor: 100, standard: je(0, 0.009, 0.009), hilfe: "Zählt beim Platzbedarf und bei den Zusammenstößen mit." },
+  { id: "daemmart", drei: true, gewerke: ["trinkwasser", "heizung"], name: "Dämmung der Rohre", art: "wahl", wahl: [["auto", "nach Rohr und Lage"], ["fest", "überall gleich dick"]], standard: je("fest", "auto", "auto"), hilfe: "Von selbst: in Schacht und Keller, unter der Decke und im Fußboden über dem Keller die volle Dicke (warme Rohre 20 mm, ab DN 25 dann 30 mm, ab DN 40 so dick wie das Rohr), im beheizten Bereich 9 mm. Kaltes Wasser 9 bis 13 mm. Werte aus dem Internet, nicht mit der Norm abgeglichen." },
+  { id: "daemmung", drei: true, name: "Dicke, wenn überall gleich", art: "zahl", einheit: "cm", min: 0, max: 10, schritt: 0.1, faktor: 100, standard: je(0, 0.009, 0.009), hilfe: "Gilt nur bei „überall gleich dick“. Zählt beim Platzbedarf und bei den Zusammenstößen mit." },
 ];
 export const standardRegeln = () => Object.fromEntries(["abwasser", "trinkwasser", "heizung"].map((g) => [g, Object.fromEntries(REGELN.map((r) => [r.id, r.standard[g]]))]));
 // Wert einer Regel prüfen: gibt ihn in erlaubten Grenzen zurück, undefined = Unsinn
@@ -82,6 +92,8 @@ export function regelnAus(gespeichert) {
     const w = regelWert(g, r.id, gespeichert && gespeichert[g] && gespeichert[g][r.id]);
     if (w !== undefined) s[g][r.id] = w;
   }
+  // Eine eigene Dicke gilt überall, auch in Projekten von früher ohne die Wahl „nach Rohr und Lage“
+  for (const g of Object.keys(s)) { const e = gespeichert && gespeichert[g]; if (e && Number.isFinite(e.daemmung) && !e.daemmart) s[g].daemmart = "fest"; }
   return s;
 }
 
@@ -214,7 +226,7 @@ function umgebung(p, eigenes, waendeVon) {
     if (!merke.has(s)) { const m = plus(x.a, x.u, t), d = x.h + 0.08, [a, b] = [1, -1].map((v) => wohnung(her([m[0] - x.u[1] * d * v, m[1] + x.u[0] * d * v]))); merke.set(s, a != null && b != null && a !== b); }
     return merke.get(s);
   };
-  return { hin, her, waende, raeume, bereiche, draussen, trennt };
+  return { hin, her, waende, raeume, bereiche, draussen, trennt, zonen: vorwandZonen(p, eigenes).map((z) => z.map(hin)) };
 }
 
 // --- Halde für die Wegsuche ---------------------------------------------------------------------
@@ -239,8 +251,9 @@ class Raster {
     for (const q of o.punkte) for (const i of [0, 1]) fest[i].push(q[i]);
     for (const w of u.waende) {
       const i = Math.abs(w.u[0]) > 0.9999 ? 1 : Math.abs(w.u[1]) > 0.9999 ? 0 : -1;
-      if (i >= 0) for (const s of [-1, 1]) for (const n of [0, 1, 2, 3]) for (const d of new Set([R.wandabstand, ...(R.raeume || []).map((x) => x.wandabstand ?? R.wandabstand)])) weich[i].push(w.a[i] + s * (w.h + d + n * R.abstand));
+      if (i >= 0) for (const s of [-1, 1]) for (const n of [0, 1, 2, 3]) for (const d of new Set([R.wandabstand, ...(o.boden ? [o.boden] : []), ...(R.raeume || []).map((x) => x.wandabstand ?? R.wandabstand)])) weich[i].push(w.a[i] + s * (w.h + d + n * R.abstand));
     }
+    for (const w of u.waende) for (const x of w.tueren) for (const t of [(x[0] + x[1]) / 2, x[0] + TUERRAND, x[1] - TUERRAND]) { const q = plus(w.a, w.u, t); weich[Math.abs(w.u[0]) > 0.7 ? 0 : 1].push(q[Math.abs(w.u[0]) > 0.7 ? 0 : 1]); }
     for (const b of u.bereiche) if (b.art !== "sperre") for (const i of [0, 1]) {
       const v = b.umriss.map((q) => q[i]), lo = Math.min(...v), hi = Math.max(...v);
       weich[i].push((lo + hi) / 2, (lo + hi) / 2 - R.abstand, (lo + hi) / 2 + R.abstand, ...v.flatMap((x) => [x - 0.03, x + 0.03]));
@@ -281,7 +294,9 @@ class Raster {
   // Preis je Meter an einer Stelle, Infinity = verboten
   kostenAn(q) {
     const { u, R, o } = this;
-    let f = 1, wand = Infinity, drin = null, tuer = false, stelle = 0;
+    const rand = o.boden ? TUERRAND - 0.005 : 0; // im Fußboden durch die Tür: Abstand zur Laibung
+    let nahWunsch = Infinity; for (const l of o.wege) for (let i = 1; i < l.length; i++) nahWunsch = Math.min(nahWunsch, lot(l[i - 1], l[i], q).d);
+    let f = 1, wand = Infinity, drin = null, tuer = false, laibung = false, stelle = 0;
     if (!o.ohneSperren) for (const b of this.mit) if (b.art === "sperre" && (imUmriss(b.umriss, q) || b.umriss.some((a, i) => lot(a, b.umriss[(i + 1) % b.umriss.length], q).d < 0.012))) return Infinity; // Rand zählt mit
     for (const w of u.waende) {
       const B = w.box;
@@ -289,7 +304,7 @@ class Raster {
       const dx = q[0] - w.a[0], dy = q[1] - w.a[1], t = dx * w.u[0] + dy * w.u[1], s = Math.abs(dy * w.u[0] - dx * w.u[1]);
       const ds = s - w.h, dt = Math.max(-w.v - t, t - w.l - w.v);
       if (ds < -1e-3 && dt < -1e-3) {
-        if (!drin || (w.aussen && !drin.aussen)) { drin = w; stelle = t; tuer = w.tueren.some((x) => t > x[0] && t < x[1]); }
+        if (!drin || (w.aussen && !drin.aussen)) { drin = w; stelle = t; tuer = w.tueren.some((x) => t > x[0] + rand && t < x[1] - rand); laibung = !tuer && w.tueren.some((x) => t > x[0] - 0.02 && t < x[1] + 0.02); }
       } else wand = Math.min(wand, Math.hypot(Math.max(0, ds), Math.max(0, dt)));
     }
     if (drin) {
@@ -299,12 +314,14 @@ class Raster {
       if (drin.aussen && !R.aussenwand && !o.mitAussen) { if (!nah) return Infinity; f = 6; }
       else if (tuer && R.tueren === "gern" && !drin.aussen) f = 1;
       else f = nah ? 2 : 1 + ((drin.aussen ? 2 : 1) * R.durchbruch) / drin.dicke;
-      if (!nah && !drin.aussen && u.trennt(drin, stelle)) f += 10 / drin.dicke; // jede Wohnung bleibt möglichst für sich
+      if (laibung && !nah) f += 3 / drin.dicke; // dicht an der Zarge: lieber mitten durch die Tür oder durch die Wand
+      if (!nah && !drin.aussen && u.trennt(drin, stelle)) f += 80 / drin.dicke; // jede Wohnung bleibt für sich, auch wenn es am eigenen Strang eng ist
     } else if (o.zielDraussen && u.draussen(q)) return 2.5; // drinnen zusammenführen, draußen kurz; Bereiche gelten im Haus
     else {
-      const eigen = R.raeume && u.raeume.find((r) => R.raeume.some((x) => r.name.includes(x.raum)) && imUmriss(r.umriss, q)), V = eigen ? { ...R, ...R.raeume.find((x) => eigen.name.includes(x.raum)) } : R; // Vorliebe für diesen Raum
-      f = 1 + V.wandnah * Math.min(1, Math.max(0, wand - V.wandabstand - (o.medium === "hvl" || o.medium === "hrl" ? R.abstand : 0)) / 0.5) /* Vor- und Rücklauf liegen nebeneinander: beide Spuren gelten als „an der Wand“ */;
-      if (wand < V.wandabstand - 0.005) f += 3;
+      const eigen = R.raeume && u.raeume.find((r) => R.raeume.some((x) => r.name.includes(x.raum)) && imUmriss(r.umriss, q)), W = eigen ? { ...R, ...R.raeume.find((x) => eigen.name.includes(x.raum)) } : R; // Vorliebe für diesen Raum
+      const V = o.boden && o.boden > W.wandabstand && !(eigen && W.wandabstand !== R.wandabstand) && wand < 1.2 && !u.zonen.some((z) => imUmriss(z, q)) ? { ...W, wandabstand: o.boden } : W; // im Fußboden mehr Abstand, außer wo eine Vorwand steht
+      f = 1 + V.wandnah * Math.min(1, nahWunsch / 0.5) * Math.min(1, Math.max(0, wand - V.wandabstand - (o.medium === "hvl" || o.medium === "hrl" ? R.abstand : 0)) / 0.5) /* Vor- und Rücklauf liegen nebeneinander: beide Spuren gelten als „an der Wand“ */;
+      if (wand < V.wandabstand - 0.005) f += o.wege.length && V !== W ? 8 : 3; // auch ein Wunschweg der KI rückt im Fußboden von der Wand ab
       if (o.nurWand && !o.ohneWand && wand > o.nurWand && !u.bereiche.some((b) => b.art === "schacht" && imUmriss(b.umriss, q)) && !o.stichPunkte.some((x) => abstand(x, q) < 0.3)) return Infinity;
     }
     if (o.meiden.length) for (const r of u.raeume) if (o.meiden.some((m) => r.name.includes(m)) && imUmriss(r.umriss, q)) { f += 4; break; }
@@ -317,11 +334,7 @@ class Raster {
     if (o.saeulen) for (const x of o.saeulen) if (abstand(x.p, q) < x.r) { f += 60; break; }
     // Nicht durch Heizkörper und andere Geräte. Nur der eigene Anschluss am Rand bleibt frei.
     if (o.geraete) for (const g of o.geraete) if (q[0] > g.box[0] && q[0] < g.box[2] && q[1] > g.box[1] && q[1] < g.box[3] && imUmriss(g.umriss, q) && !(o.punkte.some((x) => abstand(x, q) < 0.05) && !imUmriss(g.innen, q))) { f += 60; break; }
-    if (o.wege.length) {
-      let d = Infinity;
-      for (const l of o.wege) for (let i = 1; i < l.length; i++) d = Math.min(d, lot(l[i - 1], l[i], q).d);
-      if (d < 0.5) f *= 0.3 + 1.4 * d;
-    }
+    if (nahWunsch < 0.5) f *= 0.3 + 1.4 * nahWunsch;
     return f;
   }
   // Läuft eine Strecke in einer Wand entlang? Wände werden nur gekreuzt. Ausnahme: kurz am eigenen Anschluss, der in der Wand sitzt.
@@ -346,11 +359,13 @@ class Raster {
         if (f.d < D - 0.005) s += lang * 8;
         else s *= 1 - (0.35 * lang) / l; // Partner
       }
-      for (const x of quer) if (x > a[achse] + 1e-6 && x <= b[achse] + 1e-6) s += (this.R.kreuzung + (this.o.drei ? KREUZUNG_3D : 0));
-      for (const f of schief) if (schneidet(a, b, f.a, f.b)) s += (this.R.kreuzung + (this.o.drei ? KREUZUNG_3D : 0));
+      for (const [x, f] of quer) if (x > a[achse] + 1e-6 && x <= b[achse] + 1e-6) s += this.kreuzt(f, a);
+      for (const f of schief) if (schneidet(a, b, f.a, f.b)) s += this.kreuzt(f, a);
     }
     return (F[k] = s);
   }
+  // Preis einer Kreuzung. War der Platz in der Höhe schon einmal zu knapp, wird das Kreuzen von Abwasser teuer: es füllt den Fußboden fast aus
+  kreuzt(f, q) { return this.R.kreuzung + (this.o.drei ? KREUZUNG_3D * (f.eng ?? (f.medium && MEDIEN[f.medium].gewerk === "abwasser" && this.o.engpass.some((x) => abstand(x, q) < 1.5)) ? 12 : 1) : 0); }
   // Fremde Leitungen, die eine Rasterlinie angehen: dicht daneben, quer darüber oder schräg
   nachbarn(nr, achse) {
     const s = achse * 1e6 + nr; let x = this.nb.get(s);
@@ -359,7 +374,7 @@ class Raster {
     for (const f of this.o.fremd) {
       if (Math.abs(f.a[q] - f.b[q]) < 1e-3) { const d = Math.abs(f.a[q] - v); if (d < D - 0.005 || (f.medium === this.o.partner && d < D * 1.5)) x.entlang.push({ d, lo: Math.min(f.a[achse], f.b[achse]), hi: Math.max(f.a[achse], f.b[achse]) }); }
       else if (v < Math.min(f.a[q], f.b[q]) - 1e-6 || v > Math.max(f.a[q], f.b[q]) + 1e-6) continue;
-      else if (Math.abs(f.a[achse] - f.b[achse]) < 1e-3) x.quer.push(f.a[achse]);
+      else if (Math.abs(f.a[achse] - f.b[achse]) < 1e-3) x.quer.push([f.a[achse], f]);
       else x.schief.push(f);
     }
     this.nb.set(s, x); return x;
@@ -370,6 +385,17 @@ class Raster {
     let s = 0;
     if (!this.eigen.has(k)) { const q = this.punkt(k); for (const x of this.o.fremdPunkte) { const dx = x.p[0] - q[0], dy = x.p[1] - q[1]; if (dx * dx + dy * dy < x.r * x.r) s += x.kosten; } }
     return (this.kn[k] = s);
+  }
+  // Aufpreis für Wege dicht neben der eigenen Leitung: eine gemeinsame Leitung mit Abzweigen ist besser als zwei nebeneinander.
+  // nb: Baum als Map Knoten → Nachbarknoten
+  nebenSetzen(nb) {
+    const { nx, X, Y } = this, m = (this.neben = new Map()), spur = (L, i, n, k, schritt, achse, l) => {
+      for (const v of [-1, 1]) for (let j = i + v; j >= 0 && j < n && Math.abs(L[j] - L[i]) < WERTE.parallel; j += v) m.set((k + (j - i) * schritt) * 2 + achse, PARALLEL * l);
+    };
+    for (const [a, n] of nb) for (const b of n) if (b > a) {
+      const x = a % nx, y = (a / nx) | 0;
+      if (b === a + 1) spur(Y, y, this.ny, a, nx, 0, X[x + 1] - X[x]); else if (b === a + nx) spur(X, x, nx, a, 1, 1, Y[y + 1] - Y[y]);
+    }
   }
   // Günstigster Weg von einem der Startknoten zu einem der Zielknoten: { kosten, ziel, weg:[Knoten Start→Ziel] }
   // grenze: teurere Wege interessieren nicht, dann null. vor/nach: Aufpreis je Start- und Zielknoten (Map)
@@ -397,8 +423,9 @@ class Raster {
         if (i === 0 ? x + 1 >= nx : i === 1 ? !x : i === 2 ? y + 1 >= ny : !y) continue;
         const achse = i >> 1, k2 = i === 0 ? k + 1 : i === 1 ? k - 1 : i === 2 ? k + nx : k - nx, z2 = k2 * 2 + achse;
         if (fertig[z2]) continue;
-        const ek = this.kante(i & 1 ? k2 : k, achse);
+        let ek = this.kante(i & 1 ? k2 : k, achse);
         if (ek === Infinity) continue;
+        if (this.neben) ek += this.neben.get((i & 1 ? k2 : k) * 2 + achse) || 0;
         const d2 = d + ek + (achse !== r ? bogen : 0) + (Z[k2] ? 0 : this.aufschlag(k2)) + 1e-6;
         if (d2 < D[z2]) { D[z2] = d2; V[z2] = z; H.rein(d2, z2); }
       }
@@ -473,6 +500,49 @@ export function schraegen(pfade, c, fest, frei) {
   });
 }
 
+// Läuft ein Zug erst am Ziel vorbei, um dahinter auf eine Leitung zu treffen, die zurückkommt, biegt er gleich zum Ziel ab.
+function direkt(pfade, ziele, fest, frei) {
+  const aus = pfade.map((z) => [...z]);
+  aus.forEach((z, i) => {
+    const n = z.length, E = z[n - 1]; if (n < 2 || ziele.some((q) => abstand(q, E) < 1e-3)) return;
+    for (const q of ziele) {
+      const l = lot(z[n - 2], E, q), F = l.p; if (l.d > 0.4 || l.d < 0.02 || abstand(F, E) < 0.02 || abstand(F, z[n - 2]) < 0.02) continue;
+      if ([...fest, ...aus.flatMap((t, j) => (j === i ? [] : [t[t.length - 1]]))].some((x) => abstand(x, E) > 1e-3 && lot(F, E, x).d < 1e-3) || !frei(F, q)) continue; // unterwegs hängt noch etwas
+      aus[i] = [...z.slice(0, -1), F, [...q]]; return;
+    }
+  });
+  return aus;
+}
+// Doppelabzweige auflösen: Kommen an einem Punkt von beiden Seiten Leitungen an, mündet eine davon etwas später ein.
+// Der Abzweig wandert in Fließrichtung, seine Schräge bleibt bei 45°. Reicht der Platz nicht, bleibt alles, wie es war.
+export function entzerren(pfade, fest, frei) {
+  const aus = pfade.map((z) => [...z]), seite = (u, ab) => { const k = u[0] * ab[1] - u[1] * ab[0]; return Math.abs(k) < 0.34 ? 0 : Math.sign(k); };
+  aus.forEach((z, i) => {
+    const E = z[z.length - 1], n = z.length; if (n < 2) return;
+    let ab = null, platz = 0, zu = [];
+    aus.forEach((t, j) => { if (j === i) return; for (let k = 0; k < t.length - 1; k++) { const l = lot(t[k], t[k + 1], E); if (l.d > 1e-3 || abstand(E, t[k + 1]) < 1e-3) continue; ab = richtung(t[k], t[k + 1]); platz = abstand(E, t[k + 1]); if (abstand(E, t[k]) > 1e-3) zu.push(ab); else if (k) zu.push(richtung(t[k - 1], t[k])); } });
+    if (!ab) return;
+    aus.forEach((t, j) => { if (j !== i && abstand(t[t.length - 1], E) < 1e-3) zu.push(richtung(t[t.length - 2], t[t.length - 1])); });
+    const ein = richtung(z[n - 2], E), s = seite(ein, ab); if (!s || !zu.some((u) => seite(u, ab) === -s)) return;
+    // Bis zum nächsten Abzweig oder Anschluss auf der Leitung
+    for (const q of [...fest, ...aus.flatMap((t, j) => (j === i ? [] : [t[t.length - 1]]))]) { const v = [q[0] - E[0], q[1] - E[1]], w = v[0] * ab[0] + v[1] * ab[1]; if (w > 1e-3 && Math.abs(v[0] * ab[1] - v[1] * ab[0]) < 1e-3) platz = Math.min(platz, w - 0.08); }
+    for (const d of [0.25, 0.2, 0.15, 0.1]) {
+      if (d > platz) continue;
+      const neu = z.slice(0, -1), Z = plus(E, ab, d);
+      if (n > 2) {
+        const B = z[n - 2], v = richtung(z[n - 3], B), par = v[0] * ab[0] + v[1] * ab[1];
+        if (par > 0.99) neu[n - 2] = plus(B, ab, d);
+        else if (Math.abs(par) < 0.02 && abstand(z[n - 3], B) > d + 0.02) neu[n - 2] = plus(B, v, -d);
+        else continue;
+        if (fest.some((q) => abstand(q, B) < 1e-3) || aus.some((t, j) => j !== i && abstand(t[t.length - 1], E) > 1e-3 && (lot(B, E, t[t.length - 1]).d < 1e-3 || (par < 0.99 && lot(neu[n - 2], B, t[t.length - 1]).d < 1e-3)))) continue; // hier hängt selbst etwas
+      } else continue;
+      if (!frei(neu[n - 2], Z) || !frei(neu[n - 3], neu[n - 2])) continue;
+      aus[i] = glatt([...neu, Z]); return;
+    }
+  });
+  return aus;
+}
+
 // Baum nachbessern: Jedes Teilstück zwischen zwei Abzweigen wird probeweise herausgenommen und neu gesucht. Bleibt, was günstiger ist.
 // nah: Preis je Meter Weg vom Ziel bis zu jedem Gegenstand. Ohne ihn liefe die Leitung für einen Gegenstand neben dem Strang
 // auch einmal um das ganze Zimmer, nur weil das ein paar Zentimeter Rohr spart.
@@ -481,7 +551,7 @@ function nachbessern(r, wege, wurzel, enden, nah) {
   const nb = new Map(), an = (a, b) => { if (!nb.has(a)) nb.set(a, new Set()); nb.get(a).add(b); };
   const verbinde = (w) => { for (let i = 1; i < w.length; i++) { an(w[i - 1], w[i]); an(w[i], w[i - 1]); } };
   const kante = (a, b) => (Math.abs(a - b) === 1 ? r.kante(Math.min(a, b), 0) : r.kante(Math.min(a, b), 1));
-  const preis = (w) => { let s = 0; for (let i = 1; i < w.length; i++) { s += kante(w[i - 1], w[i]) + (i < w.length - 1 ? r.aufschlag(w[i]) : 0); if (i > 1 && (Math.abs(w[i] - w[i - 1]) === 1) !== (Math.abs(w[i - 1] - w[i - 2]) === 1)) s += r.R.bogen; } return s; };
+  const preis = (w) => { let s = 0; for (let i = 1; i < w.length; i++) { s += kante(w[i - 1], w[i]) + (r.neben.get(Math.min(w[i - 1], w[i]) * 2 + (Math.abs(w[i] - w[i - 1]) === 1 ? 0 : 1)) || 0) + (i < w.length - 1 ? r.aufschlag(w[i]) : 0); if (i > 1 && (Math.abs(w[i] - w[i - 1]) === 1) !== (Math.abs(w[i - 1] - w[i - 2]) === 1)) s += r.R.bogen; } return s; };
   wege.forEach(verbinde);
   const fest = new Set(enden), wichtig = (k) => fest.has(k) || wurzel.has(k) || nb.get(k).size !== 2;
   const teil = (k) => { const da = new Set([k]), l = [k]; const dazu = (x) => { if (!da.has(x)) { da.add(x); l.push(x); } }; while (l.length) { const x = l.pop(); (nb.get(x) || []).forEach(dazu); if (wurzel.has(x)) wurzel.forEach(dazu); } return da; };
@@ -499,6 +569,7 @@ function nachbessern(r, wege, wurzel, enden, nah) {
       if (!wurzelIn(teil(w[0]))) w.reverse(); // w beginnt auf der Seite des Ziels
       const A = teil(w[0]), B = teil(w[w.length - 1]); let neu = null;
       if (!A.has(w[w.length - 1])) {
+        r.nebenSetzen(nb);
         const hier = [...fest].filter((k) => B.has(k)), vor = fern([...A].filter((k) => wurzel.has(k))), nach = new Map([...B].map((k) => [k, 0]));
         for (const t of hier) for (const [k, d] of fern([t])) nach.set(k, nach.get(k) + d * nah);
         for (const k of A) vor.set(k, (vor.get(k) || 0) * nah * hier.length);
@@ -507,6 +578,7 @@ function nachbessern(r, wege, wurzel, enden, nah) {
       if (neu) { verbinde(neu.weg); besser = true; } else verbinde(w);
     }
   }
+  r.neben = null;
   // vom Ziel aus durch den Baum, die längsten Wege zuerst
   const eltern = new Map(), weit = new Map(), l = [...wurzel].filter((k) => nb.has(k)); l.forEach((k) => { eltern.set(k, null); weit.set(k, 0); });
   for (let i = 0; i < l.length; i++) for (const x of nb.get(l[i])) if (!eltern.has(x)) { eltern.set(x, l[i]); weit.set(x, weit.get(l[i]) + abstand(r.punkt(x), r.punkt(l[i]))); l.push(x); }
@@ -547,6 +619,7 @@ export function verlegen(p, opt) {
   }) };
   for (const x of seitenRichten(arbeit, gid)) (erg.geaendert = erg.geaendert || []).push(x);
   for (const x of einbauen(arbeit, gid)) (erg.geaendert = erg.geaendert || []).push(x);
+  u.zonen = vorwandZonen(arbeit, gid).map((z) => z.map(u.hin)); // erst jetzt steht fest, wo Vorwände stehen
   if (behalten) erg.hinweise.push({ text: behalten === 1 ? "Eine von Hand geänderte Leitung bleibt so stehen." : `${behalten} von Hand geänderte Leitungen bleiben so stehen.` });
   if (fest) erg.hinweise.push({ text: festText(fest) });
   const plaene = opt.plan || {}, planFuer = (m) => plaene[m] || (MEDIEN[m].gewerk === "heizung" && plaene[PARTNER[m]]) || (PAAR[m] && { wege: (m === "twz" ? [...arbeit.elemente, ...erg.neu] : erg.neu).filter((e) => e.typ === "leitung" && e.geschoss === gid && e.medium === PAAR[m]).map((e) => e.punkte) }) || {}; // Vor- und Rücklauf gehen denselben Weg, Warmwasser und Zirkulation auch
@@ -554,15 +627,21 @@ export function verlegen(p, opt) {
   return erg;
 }
 export const festText = (n) => (n === 1 ? "Eine festgehaltene Leitung bleibt liegen." : `${n} festgehaltene Leitungen bleiben liegen.`);
-// Mit KI-Plan verlegen und gegen den Weg nur nach Regeln halten: Ein Plan, der schlechter anschließt oder
-// die Leitungen eines Mediums mehr als verdoppelt, wird für dieses Medium verworfen.
+// Wie oft verstoßen die neuen Leitungen eines Mediums gegen die Praxisregeln?
+function verstoesse(p, gid, erg) {
+  const q = structuredClone(p); anwenden(q, erg);
+  const l = praxisPruefen(q, { geschosse: [gid] }), art = new Map(q.elemente.map((e) => [e.id, e.medium]));
+  return (m) => praxisZahl(l.filter((x) => (x.medium ? x.medium === m : x.els.some((i) => art.get(i) === m))));
+}
+// Mit KI-Plan verlegen und gegen den Weg nur nach Regeln halten: Ein Plan, der schlechter anschließt, öfter gegen
+// die Praxisregeln verstößt oder die Leitungen eines Mediums mehr als verdoppelt, wird für dieses Medium verworfen.
 export function verlegenMitPlan(p, opt) {
   const { plan, ...ohne } = opt, basis = verlegen(p, ohne), verworfen = [];
   let gut = { ...plan }, erg = null;
   for (let runde = 0; runde < 3 && Object.keys(gut).length; runde++) {
     erg = verlegen(p, { ...ohne, plan: gut });
     const zahl = (e) => e.fehler.reduce((s, f) => s + (f.els ? f.els.length : 1), 0), n = (e, m) => zahl({ fehler: e.fehler.filter((f) => f.medium === m) }), l = (e, m) => (e.bilanz[m] || {}).laenge || 0;
-    const alle = Object.keys(gut), schlecht = alle.filter((m) => n(erg, m) > n(basis, m) || (gut[m].verlegeart !== "einzel" && l(erg, m) > 2 * l(basis, m) + 0.5));
+    const alle = Object.keys(gut), bau = verstoesse(p, opt.geschoss, erg), bau0 = verstoesse(p, opt.geschoss, basis), schlecht = alle.filter((m) => n(erg, m) > n(basis, m) || bau(m) > bau0(m) || (gut[m].verlegeart !== "einzel" && l(erg, m) > 2 * l(basis, m) + 0.5));
     if (!schlecht.length) {
       if (zahl(erg) <= zahl(basis)) break;
       schlecht.push(...alle); // Plan stört ein anderes Medium
@@ -638,7 +717,10 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   const alle = [...gruppen.values()];
   if (!alle.length) { if (schon) erg.bilanz[medium] = { angeschlossen: 0, schon, laenge: 0, boegen: 0, neu: 0 }; return; }
 
-  const { hin, her } = u, strecken = (e) => e.punkte.slice(1).map((q, i) => ({ a: hin(e.punkte[i]), b: hin(q), medium: e.medium, el: e.id }));
+  const { hin, her } = u, bau = bauAus((p.einstellungen || {}).routing), dnHier = opt.dn || M.dn, eigenR = radius(medium, dnHier, daemmungVon(opt.regeln || regelnAus((p.einstellungen || {}).routing), medium, dnHier, "boden"));
+  // Ist das Abwasser schon berechnet, steht fest, wo eine Kreuzung im Fußboden passt (eng: false) und wo nie (eng: true)
+  const engAn = (e, i, s) => { const z = (punktZ(e, e.punkte[i]) + punktZ(e, e.punkte[i + 1])) / 2; return z < 0 && z > -bau.aufbau ? 2 * (radius(e.medium, dnBei(e, s)) + eigenR) + bau.luft > bau.aufbau - bau.estrich + 0.001 : false; };
+  const strecken = (e) => { let s = 0; const kennt = MEDIEN[e.medium].gewerk === "abwasser" && (e.abschnitte || []).length; return e.punkte.slice(1).map((q, i) => { const l = Math.hypot(abstand(e.punkte[i], q), punktZ(e, q) - punktZ(e, e.punkte[i])), eng = kennt ? engAn(e, i, s + l / 2) : null; s += l; return { a: hin(e.punkte[i]), b: hin(q), medium: e.medium, el: e.id, eng }; }); };
   const wurzelLeitungen = wunsch ? (wunsch.typ === "leitung" ? [wunsch] : []) : [...wurzelTeile].flatMap(leitungenVon), eigen = new Set([...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].map((e) => e.id));
   const fremd0 = [...p.elemente, ...erg.neu].filter((e) => e.typ === "leitung" && e.geschoss === gid && !eigen.has(e.id)).flatMap(strecken);
   const fremdPunkte = [];
@@ -659,7 +741,9 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   const verlegeart = ["baum", "reihe", "einzel"].includes(plan.verlegeart) ? plan.verlegeart : R.verlegeart;
   const zp = wunsch ? (wunsch.typ === "strang" ? [hin(wunsch.p)] : []) : ziele.map((x) => hin(x.p)), gp = alle.flatMap((g) => g.x.map((x) => hin(x.p)));
   const ecken = [...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].flatMap((e) => e.punkte.map(hin));
-  const o0 = { drei: !!abstandStrang, medium, modus, nurWand, saeulen, geraete, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
+  // Leitungen im Fußboden halten mehr Abstand zur Wand (Praxisregel boden-wand)
+  const boden = (opt.boden ?? (R.hoehe < 0 && !nurWand && !opt.waendeVon)) && R.bodenabstand ? R.bodenabstand + (abw ? 0.045 : radius(medium, M.dn, daemmungVon(opt.regeln || regelnAus((p.einstellungen || {}).routing), medium, M.dn, "boden"))) : 0;
+  const o0 = { boden, engpass: ((opt && opt.enge) || []).map((x) => hin(x.p)), drei: !!abstandStrang, medium, modus, nurWand, saeulen, geraete, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
     meiden: worte(R.meiden), bevorzugen: worte(R.bevorzugen), anders: (opt.anders || []).filter((e) => e.medium === medium).flatMap(strecken), wege: (plan.wege || []).map((l) => l.map(hin)).filter((l) => l.length > 1) };
   o0.zielDraussen = ziele.some((x) => x.el.typ === "gegenstand" && u.draussen(hin(x.p)));
   const vorbereiten = (o) => {
@@ -725,9 +809,10 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   // Schrägen, Dimension je Abschnitt, zurück in den Grundriss
   let pfade = best.pfade;
   if (R.winkel === 45 && verlegeart === "baum") {
-    const inAussenwand = (q) => u.waende.some((w) => { const dx = q[0] - w.a[0], dy = q[1] - w.a[1], t = dx * w.u[0] + dy * w.u[1]; return w.aussen && t > -w.v && t < w.l + w.v && Math.abs(dy * w.u[0] - dx * w.u[1]) < w.h - 1e-3; });
-    const r = best.r, frei = (a, b) => { const n = Math.max(2, Math.ceil(abstand(a, b) / 0.03)); for (let i = 1; i < n; i++) { const q = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]; if (r.kostenAn(q) === Infinity || inAussenwand(q)) return false; } return true; };
-    pfade = schraegen(pfade, R.schraege, [...gp, ...zp], frei);
+    const inDerWand = (q) => u.waende.some((w) => { const dx = q[0] - w.a[0], dy = q[1] - w.a[1], t = dx * w.u[0] + dy * w.u[1]; return (w.aussen || !opt.unterPlatte) && t > -w.v && t < w.l + w.v && Math.abs(dy * w.u[0] - dx * w.u[1]) < w.h - 1e-3; });
+    const r = best.r, frei = (a, b) => { const n = Math.max(2, Math.ceil(abstand(a, b) / 0.03)); for (let i = 1; i < n; i++) { const q = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]; if (r.kostenAn(q) === Infinity || inDerWand(q)) return false; } return true; };
+    if (abw) pfade = direkt(pfade, [...zp], [...gp, ...zp], frei);
+    pfade = entzerren(schraegen(pfade, R.schraege, [...gp, ...zp], frei), [...gp, ...zp], frei);
   }
   const quellen = alle.flatMap((g) => [...g.x.map((x) => ({ p: hin(x.p), dn: x.dn || M.dn })), ...g.leitungen.flatMap((e) => e.punkte.map((q) => ({ p: hin(q), dn: e.dn || M.dn })))]);
   const abgang = []; let boegen = 0, laenge = 0;
@@ -754,7 +839,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   for (const { pts, dn } of stuecke.reverse()) {
     let punkte = pts.map(her).map((q) => genau.find((g) => abstand(g, q) < 0.003) || q).map((q) => [q[0], q[1]]);
     if (ZUM_VERBRAUCHER.has(medium)) punkte = punkte.reverse();
-    erg.neu.push(neuesElement("leitung", { geschoss: gid, medium, punkte, z: R.hoehe, dn, ...(abw && medium !== "lu" ? { gefaelle: R.gefaelle } : {}), auto: { lauf, spur: spur(punkte) } }));
+    erg.neu.push(neuesElement("leitung", { geschoss: gid, medium, punkte, z: R.hoehe, dn, ...(abw && medium !== "lu" ? { gefaelle: R.gefaelle } : {}), auto: { lauf, spur: spur(punkte), ...(verlegeart === "reihe" ? { reihe: true } : {}) } }));
   }
   // Gegenprobe mit dem Netz des Datenmodells: Ist jeder Gegenstand wirklich angeschlossen?
   const probe = { ...p, elemente: [...p.elemente, ...erg.neu] }, pn = netz(probe, { medien: abw ? ["sw", "mw", "rw", "lu"] : [medium] });
@@ -767,14 +852,14 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
     if (lose) { angeschlossen++; continue; }
     if (d == null || (x.a.id && amZiel(x) == null)) { melde(x, `${M.name}: ${wer(x)} ist trotz gezeichneter Leitung nicht verbunden. Bitte von Hand prüfen.`); continue; }
     angeschlossen++;
-    if (abw && medium !== "lu" && R.laengeMax && d > R.laengeMax + 0.005) weit.push({ x, d });
+    if (abw && medium !== "lu" && R.laengeMax && d > laengeOhneLuft(R, x.dn) + 0.005) weit.push({ x, d });
   } });
   if (lose && angeschlossen) erg.hinweise.push({ medium, el: wunsch.id, text: `${M.name}: ${wunsch.typ === "leitung" ? "Die angeklickte Leitung" : "Der angeklickte Strang"} ist selbst noch nicht angeschlossen. Verbinde ${wunsch.typ === "leitung" ? "sie" : "ihn"} als Nächstes weiter.` });
   const quer = durchGeraete(p, gid, erg.neu.filter((e) => e.medium === medium)), namen = [...new Set(quer.map((x) => nameVon(p, x.geraet)))];
   if (quer.length) erg.hinweise.push({ medium, el: quer[0].geraet.id, els: quer.map((x) => x.geraet.id), text: `${M.name}: Neben ${namen.join(", ")} ist kein Platz, die Leitung läuft hindurch. Gegenstand versetzen oder den Weg von Hand ändern.` });
   if (weit.length) {
     weit.sort((a, b) => b.d - a.d);
-    erg.hinweise.push({ medium, el: weit[0].x.el.id, els: weit.map((w) => w.x.el.id), text: `${weit.map((w) => `${wer(w.x)} ${komma(w.d)} m`).join(", ")} bis zum Ziel, mehr als ${komma(R.laengeMax)} m. Belüftung oder größere Leitung prüfen. Bei ${komma(R.gefaelle)} % Gefälle braucht die längste Leitung ${komma(weit[0].d * R.gefaelle)} cm Höhe.` });
+    erg.hinweise.push({ medium, regel: "abwasser-anschluss", el: weit[0].x.el.id, els: weit.map((w) => w.x.el.id), text: `${weit.map((w) => `${wer(w.x)} ${komma(w.d)} m`).join(", ")} bis zum Ziel, mehr als ${komma(R.laengeMax)} m. Belüftung oder größere Leitung prüfen. Bei ${komma(R.gefaelle)} % Gefälle braucht die längste Leitung ${komma(weit[0].d * R.gefaelle)} cm Höhe.` });
   }
   erg.bilanz[medium] = { angeschlossen, schon, laenge: rund(laenge, 2), boegen, neu: stuecke.length };
 }

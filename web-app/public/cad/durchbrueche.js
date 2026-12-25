@@ -14,7 +14,8 @@
 // =====================================================================
 import { MEDIEN, PFEILE, abstand, dnBei, geschoss as geschossVon, geschosseSortiert, inWand, istSchlitz, lot, neuesElement, punktZ, raumBei, rund, strangVerlauf } from "./modell.js";
 import { regelnAus } from "./routing.js";
-import { bauAus, daemmungVon, koerper, radius } from "./hoehen.js";
+import { daemmungEng, daemmungVon } from "./daemmung.js";
+import { bauAus, daemmLage, koerper, lagenVon, radius } from "./hoehen.js";
 import { pruefen3d } from "./pruefen-3d.js";
 import { dbLage, dbMasse } from "./szene.js";
 import { grenzen, schlitzUrteil } from "./schlitz-grenzen.js";
@@ -37,7 +38,8 @@ const auf = (x, s) => rund(Math.ceil(x / s - 1e-6) * s, 3);
 // --- Stellen finden: { art, geschoss, wand?, p, z, s?, bx, by (halbe Größe mit Dämmung), el, medium }
 function stellen(p) {
   const nachId = new Map(p.elemente.map((e) => [e.id, e])), regeln = regelnAus((p.einstellungen || {}).routing), bau = bauAus((p.einstellungen || {}).routing), sort = geschosseSortiert(p), aus = [];
-  const r = (medium, dn) => radius(medium, dn, daemmungVon(regeln, medium)), unter = (gid) => sort[sort.findIndex((g) => g.id === gid) - 1];
+  const lagen = new Map(), L = (gid) => { if (!lagen.has(gid)) lagen.set(gid, lagenVon(p, gid, bau)); return lagen.get(gid); };
+  const r = (medium, dn, lage = "schacht") => { const d = daemmungVon(regeln, medium, dn, lage); return radius(medium, dn, lage === "schacht" ? d : daemmungEng(d)); }, unter = (gid) => sort[sort.findIndex((g) => g.id === gid) - 1];
   const hatHoehen = (e) => e.punkte.some((q) => q.length > 2 && q[2] != null);
   // Trifft die Leitung die Wand schräg, wird das Loch breiter
   const schraeg = (e, w, q) => {
@@ -45,7 +47,7 @@ function stellen(p) {
     for (let i = 1; i < e.punkte.length; i++) { const a = e.punkte[i - 1], b = e.punkte[i], l = abstand(a, b); if (l < 0.002) continue; const d = lot(a, b, q).d; if (d < best.d) best = { d, f: Math.abs(((b[0] - a[0]) * (w.b[1] - w.a[1]) - (b[1] - a[1]) * (w.b[0] - w.a[0])) / (l * wl)), l }; }
     const sin = Math.max(best.f, 0.3); return { quer: 1 / sin, versatz: (w.dicke * Math.sqrt(1 - sin * sin)) / sin / 2 };
   };
-  const wand = (e, w, q, z, dn, gid) => { const x = r(e.medium, dn), k = schraeg(e, w, q); aus.push({ art: "wand", geschoss: gid, wand: w.id, p: [q[0], q[1]], z, bx: x * k.quer + k.versatz, by: x, el: e.id, medium: e.medium }); };
+  const wand = (e, w, q, z, dn, gid) => { const x = r(e.medium, dn, daemmLage(L(gid), z, bau)), k = schraeg(e, w, q); aus.push({ art: "wand", geschoss: gid, wand: w.id, p: [q[0], q[1]], z, bx: x * k.quer + k.versatz, by: x, el: e.id, medium: e.medium }); };
   const decke = (art, gid, e, q, dn) => aus.push({ art, geschoss: gid, p: [q[0], q[1]], z: null, bx: r(e.medium, dn), by: r(e.medium, dn), el: e.id, medium: e.medium });
 
   for (const d of pruefen3d(p).durchbrueche) {
