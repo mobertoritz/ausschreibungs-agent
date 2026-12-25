@@ -101,7 +101,7 @@ def ki_zugang():
         x = QLabel(t); x.setWordWrap(True); x.setObjectName(name); x.setTextFormat(Qt.TextFormat.PlainText); l.addWidget(x); return x
     text("Mit KI kannst du gescannte Grundrisse ablesen und beim Verlegen der Leitungen mitdenken lassen. Im Chat versteht sie auch freie Sätze. Dafür brauchst du den Zugangscode, den dein Büro bekommen hat."
          + ("" if v.BUERO else " Bist du mit deinem Auftragsmanager verbunden, geht die KI auch ohne Code."))
-    stand = text(name="stand"); stand.setStyleSheet("font-weight: 600")
+    stand = text(name="stand"); stand.setStyleSheet(f"font-size: {stil.werte()['fett']}; font-weight: 600")
     feld = QLineEdit(); feld.setPlaceholderText("Zugangscode einfügen (beginnt mit tga1.)"); feld.setObjectName("code"); feld.setClearButtonEnabled(True); l.addWidget(feld)
     fehler = stil.art(text(name="fehler"), "fehler")
     text("Bei „Mit KI ablesen“ geht das Bild des Plans, beim Verlegen gehen Maße, Raum- und Gegenstandsnamen und dein Hinweis, im Chat dein Satz mit Raum- und Gegenstandsnamen und gemerkten Regeln über den Server von BIM und CAD an Anthropic. Dort wird die KI ausgeführt. Alles andere bleibt auf diesem PC.")
