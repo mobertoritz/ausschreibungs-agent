@@ -1,6 +1,298 @@
 {
- "stand": "2026-12-24T05:38:55.408Z",
+ "stand": "2026-12-25T05:40:55.575Z",
  "treffer": [
+  {
+   "id": "bim|job:12951-3c31ff1f-2d35-4a7a--S",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-25",
+   "titel": "CAD-Planer/BIM-Konstrukteur in der Bauplanung (w/m/d)",
+   "auftraggeber": "INGÉROP Deutschland GmbH",
+   "ort": "45131 Essen, Ruhr",
+   "art": "Stellenanzeige",
+   "kategorie": "BIM allgemein",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12951-3c31ff1f-2d35-4a7a--S",
+   "gruende": [
+    "bim",
+    "cad",
+    "NRW (essen)",
+    "Stellensuche „BIM“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
+  {
+   "id": "entwaesserung|oev:1215c640-2541-42b9-b2f8-21d1bec6a4cf",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-25",
+   "titel": "Forschungsprojekt - DZSF - Starkregenresilienz im Schienennetz: Entwicklung eines Leitfadens für Risiko- und Maßnahmenanalysen",
+   "auftraggeber": "Eisenbahn-Bundesamt",
+   "ort": "53175 Bonn",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "Geomer GmbH",
+   "gewinnerStrasse": "Im Breitspiel 11 B",
+   "gewinnerOrt": "69126 Heidelberg",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/1215c640-2541-42b9-b2f8-21d1bec6a4cf",
+   "gruende": [
+    "starkregen",
+    "NRW (bonn)",
+    "CPV 71311230"
+   ],
+   "cpv": [
+    "73000000",
+    "73300000",
+    "73100000",
+    "73110000",
+    "73200000",
+    "73210000",
+    "71318000",
+    "71313410",
+    "90710000",
+    "71350000"
+   ],
+   "beschreibung": "Ziel des Projekts ist die Entwicklung eines wissenschaftlich fundierten Vorgehens zur Bewertung und Verortung von Starkregengefahren und -risiken im Schienennetz sowie damit verbundene mögliche Handlungsoptionen. Gefährdungs-, Risiko- und Maßnahmenanalysen sollen auf diese Weise durch wissenschaftlich fundierte Kriterien, Werkzeuge und Workflows vereinfacht, vereinheitlicht sowie replizierbar werden. Zentrales Ergebnis des Projekts soll ein Leitfaden sein, der das entwickelte Vorgehen inkl. Rahmenbedingungen, Daten, Werkzeuge und Workflows zielgruppengerecht und anwendungsorientiert beschreibt. Gesamtleistung Siehe Angaben unter Punkt 2 \"Verfahren\"",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Forschungsprojekt - DZSF - Starkregenresilienz im Schienennetz: Entwicklung eines Leitfadens für Risiko- und Maßnahmenanalysen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Forschungsprojekt - DZSF - Starkregenresilienz im Schienennetz: Entwicklung eines Leitfadens für Risiko- und Maßnahmenanalysen“ (Eisenbahn-Bundesamt).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/1215c640-2541-42b9-b2f8-21d1bec6a4cf\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:c4ad964f-8eca-4525-9ab5-31c1a4ce048a",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-25",
+   "titel": "251501_KS_DstLg Marbachshöhe_Neubau Betreuungseinrichtung_Fachplanung Technische Ausrüstung 1-8",
+   "auftraggeber": "Bundesanstalt für Immobilienaufgaben, vertreten durch den Landesbetrieb Bau und Immobilien Hessen, Zentrale Vergabe",
+   "ort": "61231 Bad Nauheim",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "Burmester & Partner GmbH",
+   "gewinnerStrasse": "Friedrich-Bergius-Ring 7",
+   "gewinnerOrt": "97076 Würzburg",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/c4ad964f-8eca-4525-9ab5-31c1a4ce048a",
+   "gruende": [
+    "anlagengruppen 1",
+    "Großprojekt (neubau)",
+    "Wunsch-Auftraggeber (bundesanstalt für immobilienaufgaben)"
+   ],
+   "cpv": [
+    "71300000"
+   ],
+   "beschreibung": "Für diese Baumaßnahme wurde im Rahmen eines Offenen Verfahrens gem. § 15 VgV ein Büro gesucht, dass die Fachplanungsleistungen Technische Ausrüstung, Anlagengruppen 1-8 gem. § 53 ff. HOAI 2021 i.V. mit Anlage 15, Leistungsphasen 2 bis 3 und 5 bis 8 sowie die Dokumentation der Leistungsphase 9 für ein zweigeschossiges Gebäude in Massivbauweise mit Teilunterkellerung (Kantine mit 250 Verpflegungsteilnehmern) für die Bundeswehr in der Dienstliegenschaft Kassel Marbachshöhe übernimmt. 251501_KS_DstLg Marbachshöhe_Neubau Betreuungseinrichtung_Fachplanung Technische Ausrüstung 1-8 Fachplanung Technische Ausrüstung, Anlagengruppen 1-8 gem. § 53 ff. HOAI 2021 i.V. mit Anlage 15, LPH 2-3 und 5-8 sowie die Dokumentation der LPH 9 für ein zweigeschossiges Gebäude in Massivbauweise mit Teilunterkellerung, Kantine mit 250 Verpflegungsteilnehmer für die Bundeswehr in der Dienstliegenschaft Kassel Marbachshöhe. Die Bruttogeschossfläche beträgt circa 1.240 m², der Bruttorauminhalt circa 5.728 m³.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: 251501_KS_DstLg Marbachshöhe_Neubau Betreuungseinrichtung_Fachplanung Technische Ausrüstung 1-8",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „251501_KS_DstLg Marbachshöhe_Neubau Betreuungseinrichtung_Fachplanung Technische Ausrüstung 1-8“ (Bundesanstalt für Immobilienaufgaben, vertreten durch den Landesbetrieb Bau und Immobilien Hessen, Zentrale Vergabe).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/c4ad964f-8eca-4525-9ab5-31c1a4ce048a\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "bim|oev:1a19f0ec-054f-41f0-9954-066bfe09c3e8",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-25",
+   "titel": "Erhebung der 4. Welle einer Betriebs- und Beschäftigtenbefragung deutscher Großbetriebe",
+   "auftraggeber": "Universität Bielefeld",
+   "ort": "33615 Bielefeld",
+   "art": "Zuschlag",
+   "kategorie": "BIM-Datenarbeit (Attribute, OKS, Positionen)",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "SOKO Institut GmbH",
+   "gewinnerStrasse": "Voltmannstr. 271",
+   "gewinnerOrt": "33613 Bielefeld",
+   "gewinnerTel": "0521524220",
+   "gewinnerWeb": "http://www.soko-institut.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/1a19f0ec-054f-41f0-9954-066bfe09c3e8",
+   "gruende": [
+    "datenaufbereitung",
+    "NRW (bielefeld)"
+   ],
+   "cpv": [
+    "79311200",
+    "79315000"
+   ],
+   "beschreibung": "Die Universität Bielefeld schreibt im Rahmen des Projekts \"Multidimensionale Dynamiken des organisationalen Policy-Feedbacks\" die vierte Erhebungswelle der Panel-Studie \"Linked-Employer-Employee-B3\" (kurz: LEEP-B3), aus. Gegenstand des Auftrags ist die Vorbereitung, Durchführung und Nachbereitung der vierten Erhebungswelle. Erhebung der 4. Welle einer Betriebs- und Beschäftigtenbefragung deutscher Großbetriebe Die Erhebung der 4. Welle der LEEP-B3 Daten umfasst sowohl die Betriebs- als auch die Beschäftigtenbefragung. Die Befragung der Teilnehmenden erfolgt in deutscher Sprache. Beide Stichproben beruhen auf administrativen Daten der Sozialversicherung. Der in der Erhebungspraxis aufwendige Untersuchungsansatz erfordert die enge Zusammenarbeit mit dem Institut für Arbeitsmarkt- und Berufsforschung (IAB). Daher ist es wichtig, dass der Auftragnehmer bereits Erfahrungen in der Zusammenarbeit mit dem IAB vorweisen kann. Zum benötigten Leistungsumfang gehört die Erstellung und Umsetzung eines DSGVO-konformen Datenschutzkonzepts und die gemeinsame Beantragung (mit der Universität Bielefeld) der Nutzung von Sozialdaten nach §75 SGB X beim Bundesministerium für Arbeit und Soziales (BMAS). Nach erfolgter Genehmigung durch das BMAS wird ein Datenvertrag zwischen dem IAB, Universität Bielefeld und dem Erhebungsinstitut geschlossen. Eine Beauftragung der weiteren Leistungsteile (Erstellung und Programmierung der Erhebungsinstrumente, Durchführung der Erhebung in deutscher Sprache, Daten",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Erhebung der 4. Welle einer Betriebs- und Beschäftigtenbefragung deutscher Großbetriebe",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Erhebung der 4. Welle einer Betriebs- und Beschäftigtenbefragung deutscher Großbetriebe“ (Universität Bielefeld).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/1a19f0ec-054f-41f0-9954-066bfe09c3e8\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|oev:5b1d9128-8ac7-43f9-83f2-1ff30a463ad9",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-25",
+   "titel": "SSC-3F | Neubau Dreifeldsporthalle Karlsruhe",
+   "auftraggeber": "SSC Sport- und Schwimmclub Karlsruhe e.V.",
+   "ort": "76131 Karlsruhe",
+   "art": "Zuschlag",
+   "kategorie": "Generalunternehmer mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "GOLDBECK Nordost GmbH, Niederlassung Bestands- und Schulgebäude Berlin-Brandenburg",
+   "gewinnerStrasse": "Kienberger Allee 4",
+   "gewinnerOrt": "12529 Schönefeld",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/5b1d9128-8ac7-43f9-83f2-1ff30a463ad9",
+   "gruende": [
+    "generalübernehm"
+   ],
+   "cpv": [
+    "45210000",
+    "45212220",
+    "45212225"
+   ],
+   "beschreibung": "Der Sport- und Schwimm Club Karlsruhe e.V. (SSC) beabsichtigt eine neue 3-Feld-Sporthalle im Traugott-Bender-Sportpark in Karlsruhe zu errichten. Die vorliegende Ausschreibung hat den Abschluss eines GÜ-Vertrags für die Erstellung der 3-Feld-Sporthalle inklusive Erstellung der Ausführungsplanung zum Ziel. Generalübernehmer Der Sport- und Schwimm Club Karlsruhe e.V. (SSC) beabsichtigt eine neue 3-Feld-Sporthalle im Traugott-Bender-Sportpark in Karlsruhe zu errichten. Die vorliegende Ausschreibung hat den Abschluss eines GÜ-Vertrags für die Erstellung der 3-Feld-Sporthalle inklusive Erstellung der Ausführungsplanung zum Ziel.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: SSC-3F | Neubau Dreifeldsporthalle Karlsruhe",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „SSC-3F | Neubau Dreifeldsporthalle Karlsruhe“ (SSC Sport- und Schwimmclub Karlsruhe e.V.).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/5b1d9128-8ac7-43f9-83f2-1ff30a463ad9\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:15888d5e-e693-418f-844b-59bfb60ff22f",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-25",
+   "titel": "Planungs- und Überwachungsleistungen für Wohnbaumaßnahmen (Generalplanung) in 4 Losen ZEPM (Vergabenummer 410-26)",
+   "auftraggeber": "Bundesanstalt für Immobilienaufgaben",
+   "ort": "53119 Bonn",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/15888d5e-e693-418f-844b-59bfb60ff22f",
+   "gruende": [
+    "geg",
+    "energieausweis",
+    "bauphysik",
+    "Wunsch-Auftraggeber (bundesanstalt für immobilienaufgaben)",
+    "NRW (bonn)",
+    "minus: Gewinner nicht genannt",
+    "minus: instandhaltung, los \\d+",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000",
+    "71000000",
+    "71200000",
+    "71240000",
+    "71242000",
+    "71244000",
+    "71245000",
+    "71246000",
+    "71247000",
+    "71248000"
+   ],
+   "beschreibung": "Die Auftraggeberin plant Wohnbaumaßnahmen auf bundeseigenen Liegenschaften. Gegenstand des vorliegenden Vergabeverfahrens ist die Vergabe von Generalplanungsleistungen für (I) Instandhaltungs-, Instandsetzungs- und Bauunterhaltungsmaßnahmen an Wohnbestandsimmobilien einschließlich damit im Zusammenhang stehender Erweiterungen bzw. Ersatzneubauten sowie für (II) den Neubau von Mehrfamilienhäusern auf von der Auftraggeberin beigestellten bzw. in ihrem Eigentum stehenden Grundstücken. Die zu vergebenden Leistungen umfassen stufenweise die Leistungsphasen 1 bis 9 und beinhalten insbesondere die folgenden Fachdisziplinen: - Objektplanung für Gebäude nach § 34 HOAI (inkl. LPH 9 Gewährleistungsüberwachung) - Objektplanung Freianlagen nach § 39 HOAI - Fachplanung Tragwerksplanung nach § 51 HOAI - Fachplanung Technischen Ausrüstung nach § 55 HOAI (inkl. LPH 9 für technische Anlagen) - Leistungen für Bauphysik (Wärmeschutz/Energieausweise nach GEG, Bauakustik/Schallschutz) - Erstellung von Brandschutzkonzepten - Geotechnik und Ingenieurvermessung - Gutachterleistungen bei Verdacht auf Schadstoffbelastung - Leistungen der Sicherheits- und Gesundheitsschutzkoordination (SiGeKo) - einschließlich weiterer ggf. im Einzelfall notwendiger städtebaulicher Leistungen sowie Fachplanungs- und Beratungsleistungen wie z. B. die besonderen Leistungen der Anlage 9 im Leistungsbild Umweltverträglichkeitsstudie und weiteren landschaftsplanerischen Leistungen. Je Los ist der Abschluss zweier Rahmenvertr",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Planungs- und Überwachungsleistungen für Wohnbaumaßnahmen (Generalplanung) in 4 Losen ZEPM (Vergabenummer 410-26)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planungs- und Überwachungsleistungen für Wohnbaumaßnahmen (Generalplanung) in 4 Losen ZEPM (Vergabenummer 410-26)“ (Bundesanstalt für Immobilienaufgaben).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/15888d5e-e693-418f-844b-59bfb60ff22f\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:765d4cad-3324-4925-8c09-43c67c8d2f9d",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-25",
+   "titel": "BLB NRW DU / Amtsgericht Duisburg Ruhrort/ Modernisierung Heizungsanlage/ Generalplanung/ (020-26-00213)",
+   "auftraggeber": "Bau- und Liegenschaftsbetrieb NRW Duisburg",
+   "ort": "47057 Duisburg",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/765d4cad-3324-4925-8c09-43c67c8d2f9d",
+   "gruende": [
+    "wärmeversorgung",
+    "bauphysik",
+    "Wunsch-Auftraggeber (bau- und liegenschaftsbetrieb)",
+    "NRW (nrw)",
+    "minus: Gewinner nicht genannt"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "Generalplaner-Leistung für die Leistungsbilder:: - Objektplanung: (LP1-9), - Technische Ausrüstung: (AG: 1,2,4,5,8, LP1-9), - Tragwerksplanung: (LP1-6), - Bauphysik (Bauakustik, Schallschutz): (LP1-8), - Geotechnik - Schadstoffplanerische Begleitung (LST 1-5) - Baulogistik: (LP 1-6,8). Mit Vertragsschluss beauftragt werden zunächst die Leistungsphasen: 1-3 für alle beschriebenen Leistungsbilder. Gegenstand dieser Vergabe ist die Generalplanungsleistung für die Modernisierung der Wärmeversorgung für das Amtsgerichts Duisburg-Ruhrort Ziel der Maßnahme ist der Ersatz der bestehenden Heizungsanlage durch ein zukunftsfähiges, energieeffizientes und wirtschaftliches Heizsystem. Zur Umsetzung der hauptgewerklichen Leistung (Techn. Ausrüstung), werden die o.a. weiteren Leistungsbilder benötigt. Genaueres ist den Vergabeunterlagen zu entnehmen. BLB NRW DU / Amtsgericht Duisburg Ruhrort/ Modernisierung Heizungsanlage/ Generalplanung/ (020-26-00213) Generalplaner-Leistung für die Leistungsbilder:: - Objektplanung: (LP1-9), - Technische Ausrüstung: (AG: 1,2,4,5,8, LP1-9), - Tragwerksplanung: (LP1-6), - Bauphysik (Bauakustik, Schallschutz): (LP1-8), - Geotechnik - Schadstoffplanerische Begleitung (LST 1-5) - Baulogistik: (LP 1-6,8). Mit Vertragsschluss beauftragt werden zunächst die Leistungsphasen: 1-3 für alle beschriebenen Leistungsbilder. Gegenstand dieser Vergabe ist die Generalplanungsleistung für die Modernisierung der Wärmeversorgung für das Amtsgerichts Duisburg-Ruhrort Ziel der ",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: BLB NRW DU / Amtsgericht Duisburg Ruhrort/ Modernisierung Heizungsanlage/ Generalplanung/ (020-26-00213)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „BLB NRW DU / Amtsgericht Duisburg Ruhrort/ Modernisierung Heizungsanlage/ Generalplanung/ (020-26-00213)“ (Bau- und Liegenschaftsbetrieb NRW Duisburg).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/765d4cad-3324-4925-8c09-43c67c8d2f9d\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:40786708-4060-4ec8-bc4d-f68df2faf381",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-25",
+   "titel": "Erbringung von Leistungen der örtlichen Bauüberwachung (Leistungsphase 8 HOAI)",
+   "auftraggeber": "Fraport AG",
+   "ort": "60547 Frankfurt am Main",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "BH Infracon",
+   "gewinnerStrasse": "Im Flachsgraben  18",
+   "gewinnerOrt": "64331 Weiterstadt",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/40786708-4060-4ec8-bc4d-f68df2faf381",
+   "gruende": [
+    "niederschlagswasser",
+    "entwässerung"
+   ],
+   "cpv": [
+    "71330000"
+   ],
+   "beschreibung": "Erbringung von Leistungen der örtlichen Bauüberwachung (Leistungsphase 8 HOAI) Erbringung von Leistungen der örtlichen Bauüberwachung (Leistungsphase 8 HOAI) Der Nordteil der Startbahn 18 West ist qualifiziert zu entwässern. Dafür sind beidseitig der Startbahn 18 West Schlitzrinnen zur Ableitung des anfallenden Niederschlagswassers herzustellen (Primärentwässerung), inkl. notwendiger Arbeiten an Kabelschutzrohrtrassen und Zugschächten, ein Sekundärentwässerungssystem zur Ableitung des gesammelten Niederschlagswassers, ein Speicherbauwerk zum Rückhalt des gefassten und abgeleiteten Niederschlagswassers, eine Hebeanlage sowie eine Kabeltrasse Nordwest unter der Startbahn 18 West. Alle Maßnahmen sind unter laufenden Flugbetrieb zum Teil in Nachtarbeit herzustellen. Dieses Vergabepaket umfasst die örtliche Bauüberwachung für Ingenieurbauwerke exkl. Anlagen der Maschinentechnik, die der Zweckbestimmung des Ingenieurbauwerks dienen und Örtliche Bauüberwachung für Verkehrsanlagen.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Erbringung von Leistungen der örtlichen Bauüberwachung (Leistungsphase 8 HOAI)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Erbringung von Leistungen der örtlichen Bauüberwachung (Leistungsphase 8 HOAI)“ (Fraport AG).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/40786708-4060-4ec8-bc4d-f68df2faf381\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
   {
    "id": "entwaesserung|oev:783f978d-2358-4681-9df2-1e9810ab44a5",
    "bereich": "bim",
