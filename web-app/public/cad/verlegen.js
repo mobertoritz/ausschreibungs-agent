@@ -16,23 +16,13 @@ const komma = (x, n = 1) => (Math.round(x * 10 ** n) / 10 ** n).toString().repla
 const TG = ["abwasser", "trinkwasser", "heizung"], ARTNAME = { trasse: "Leitungsbereich", sperre: "Sperrfläche", schacht: "Schacht" };
 const Z = { cad: null, el: null, tab: "verlegen", gewerke: new Set(TG), modus: "frei", ki: true, mehrere: true, wahl: null, hinweis: "", nurAuswahl: false, alles: false, tabGewerk: "abwasser", raeume: null, laeuft: "", erg: null, ergPlatz: null };
 
-const CSS = `.cv{font-size:14px;line-height:1.45;color:var(--text,#0f172a);padding:12px 14px 20px;max-width:560px}
-.cv h2{font-size:17px;margin:0 0 2px}.cv h3{font-size:14px;margin:18px 0 6px}.cv p{margin:4px 0}.cv .leise{color:var(--text2,#56657c);font-size:13px}
-.cv button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--rand,#cbd5e1);background:var(--weiss,#fff);border-radius:8px;padding:6px 11px;min-height:34px}
-.cv button:hover:not(:disabled){border-color:var(--akzent,#2563eb)}.cv button:disabled{opacity:.5;cursor:default}
-.cv button:focus-visible,.cv input:focus-visible,.cv select:focus-visible,.cv textarea:focus-visible{outline:2px solid var(--akzent,#2563eb);outline-offset:1px}
-.cv button.haupt{background:var(--akzent,#2563eb);border-color:var(--akzent,#2563eb);color:#fff;font-weight:600;min-height:40px;padding:8px 16px}
-.cv button.link{border:0;background:none;padding:0;min-height:0;color:var(--akzent,#2563eb);text-decoration:underline}
-.cv .tabs{display:flex;gap:2px;border-bottom:1px solid var(--rand,#cbd5e1);margin:8px 0 12px}.cv .tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 10px;color:var(--text2,#56657c)}
-.cv .tabs [aria-selected=true]{color:var(--akzent,#2563eb);border-color:var(--akzent,#2563eb);font-weight:600}
-.cv label.z{display:flex;gap:8px;align-items:baseline;padding:4px 0;cursor:pointer}.cv label.z span{flex:1}.cv .reihe{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-.cv input[type=number],.cv input[type=text],.cv select,.cv textarea{font:inherit;color:inherit;background:var(--weiss,#fff);border:1px solid var(--rand,#cbd5e1);border-radius:8px;padding:5px 8px;min-height:34px;width:100%;box-sizing:border-box}
-.cv ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}.cv li{border:1px solid var(--rand,#cbd5e1);border-radius:8px;padding:7px 10px}.cv li.fehler{background:var(--rot-hell,#fef2f2);border-color:var(--rot-rand,#f7caca)}.cv li.warn{border-color:var(--gelb,#b45309)}
-.cv table{width:100%;border-collapse:collapse}.cv td,.cv th{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--rand,#e2e7ef);font-weight:400}.cv th{color:var(--text2,#56657c);font-size:13px}.cv td.r,.cv th.r{text-align:right}
-.cv .punkt{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}.cv .regel{padding:9px 0;border-bottom:1px solid var(--rand,#e2e7ef)}.cv .regel>div{display:grid;grid-template-columns:1fr 245px;gap:12px;align-items:center}.cv .regel small{display:block;color:var(--text2,#56657c);margin-top:3px}
-.cv .wahl{display:grid;gap:6px;margin:10px 0}.cv .wahl button{text-align:left;padding:9px 12px;display:block}.cv .wahl button b{display:block;font-weight:600}.cv .wahl [aria-pressed=true]{border-color:var(--akzent,#2563eb);box-shadow:inset 0 0 0 1px var(--akzent,#2563eb)}
-.cv .wahl small{display:block;color:var(--text2,#56657c);font-size:13px}.cv kbd{font:inherit;font-size:12px;border:1px solid var(--rand,#cbd5e1);border-bottom-width:2px;border-radius:5px;padding:0 5px}
-.cv .einheit{display:flex;gap:6px;align-items:center}.cv .einheit span{white-space:nowrap;color:var(--text2,#56657c)}.cv .geaendert label{font-weight:650}
+const CSS = `.cv{max-width:560px}.cv .tabs{margin:2px 0 14px}.cv .tabs button{flex:1;padding:5px 4px}
+.cv button.haupt{min-height:36px;padding:6px 16px}.cv label.z{display:flex;gap:9px;align-items:flex-start;padding:3px 0}.cv label.z input{position:relative;top:4px}.cv label.z span{flex:1}.cv .reihe{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.cv input[type=number],.cv input[type=text],.cv select,.cv textarea{width:100%}
+.cv ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:5px}.cv li{border:1px solid var(--linie);padding:5px 9px}.cv li.fehler{background:var(--rot-hell);border-color:var(--rot)}.cv li.warn{background:var(--gelb-hell);border-color:var(--gelb)}
+.cv td.r,.cv th.r{text-align:right}.cv .regel{padding:8px 0;border-bottom:1px solid var(--linie)}.cv .regel>div{display:grid;grid-template-columns:1fr 245px;gap:12px;align-items:center}.cv .regel small{display:block;margin-top:3px}
+.cv .wahl{display:grid;gap:5px;margin:10px 0}.cv .wahl button{text-align:left;padding:7px 11px;display:block;font-weight:400}.cv .wahl button b{display:block}.cv .wahl small{display:block}.cv .wahl [aria-pressed=true] small{color:inherit}
+.cv .einheit{display:flex;gap:6px;align-items:center}.cv .einheit span{white-space:nowrap;color:var(--text2)}.cv .geaendert label{font-weight:600}
 @media(max-width:430px){.cv .regel>div{grid-template-columns:1fr;gap:4px}}`;
 
 let D3 = null; // Reiter „In 3D“ (verlegen-3d.js)
@@ -67,8 +57,7 @@ function zeichnen() {
   const w = Z.el.querySelector("[data-hinweis]"), marke = w && w === document.activeElement ? w.selectionStart : null, oben = document.scrollingElement.scrollTop;
   const g = geschossVon(Z.cad.projekt, Z.cad.geschoss) || {};
   if (Z.wahl) { const f = document.activeElement && Z.el.contains(document.activeElement) ? document.activeElement.dataset.f : "nehmen"; Z.el.innerHTML = seiteWahl(g); bindeWahl(); const n = Z.el.querySelector(`[data-f="${f || "nehmen"}"]`); if (n) n.focus(); return; }
-  Z.el.innerHTML = `<h2>Leitungen verlegen</h2><p class="leise">${esc(g.name || "Kein Geschoss gewählt")}</p>
-    <div class="tabs" role="tablist">${[["verlegen", "Verlegen"], ["dreid", "In 3D"], ["platzieren", "Gegenstände setzen"], ["regeln", "Einstellungen"]].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${Z.tab === k}">${t}</button>`).join("")}</div>
+  Z.el.innerHTML = `${g.name ? "" : `<p class="leise">Kein Geschoss gewählt</p>`}<div class="tabs" role="tablist">${[["verlegen", "Verlegen"], ["dreid", "In 3D"], ["platzieren", "Gegenstände setzen"], ["regeln", "Einstellungen"]].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${Z.tab === k}">${t}</button>`).join("")}</div>
     ${Z.tab === "verlegen" ? seiteVerlegen() : Z.tab === "dreid" ? D3.seite() : Z.tab === "platzieren" ? seitePlatzieren() : seiteRegeln()}`;
   auf("[data-tab]", "click", (b) => { Z.tab = b.dataset.tab; zeichnen(); });
   auf("[data-zeig]", "click", (b) => Z.cad.zeigen(b.dataset.zeig.split(",")));

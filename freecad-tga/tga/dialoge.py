@@ -4,14 +4,14 @@ import datetime
 import FreeCADGui as Gui
 from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QLabel, QLineEdit, QVBoxLayout
 
-from . import kern
+from . import kern, stil
 
 MASSSTAEBE = (20, 25, 50, 75, 100, 200, 250)
 gemerkt = {}  # Blattart und Format bleiben für den nächsten Plan stehen
 
 
 def _rahmen(titel, knopf):
-    d = QDialog(Gui.getMainWindow()); d.setWindowTitle(titel); d.setMinimumWidth(430); l = QVBoxLayout(d)
+    d = stil.Dialog(Gui.getMainWindow()); d.setWindowTitle(titel); d.setMinimumWidth(430); l = QVBoxLayout(d)
     k = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
     ok = k.button(QDialogButtonBox.StandardButton.Ok); ok.setText(knopf); k.button(QDialogButtonBox.StandardButton.Cancel).setText("Abbrechen")
     k.accepted.connect(d.accept); k.rejected.connect(d.reject)
@@ -96,14 +96,14 @@ def ki_zugang():
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtWidgets import QPushButton
     from . import verbindung as v
-    d = QDialog(Gui.getMainWindow()); d.setWindowTitle("KI-Zugang"); d.setMinimumWidth(520); d.setObjectName("KiZugang"); l = QVBoxLayout(d)
+    d = stil.Dialog(Gui.getMainWindow()); d.setWindowTitle("KI-Zugang"); d.setMinimumWidth(520); d.setObjectName("KiZugang"); l = QVBoxLayout(d)
     def text(t="", name=""):
         x = QLabel(t); x.setWordWrap(True); x.setObjectName(name); x.setTextFormat(Qt.TextFormat.PlainText); l.addWidget(x); return x
     text("Mit KI kannst du gescannte Grundrisse ablesen und beim Verlegen der Leitungen mitdenken lassen. Dafür brauchst du den Zugangscode, den dein Büro bekommen hat."
          + ("" if v.BUERO else " Bist du mit deinem Auftragsmanager verbunden, geht die KI auch ohne Code."))
     stand = text(name="stand"); stand.setStyleSheet("font-weight: 600")
     feld = QLineEdit(); feld.setPlaceholderText("Zugangscode einfügen (beginnt mit tga1.)"); feld.setObjectName("code"); feld.setClearButtonEnabled(True); l.addWidget(feld)
-    fehler = text(name="fehler"); fehler.setStyleSheet("color: #c62828")
+    fehler = stil.art(text(name="fehler"), "fehler")
     text("Bei „Mit KI ablesen“ geht das Bild des Plans, beim Verlegen gehen Maße, Raum- und Gegenstandsnamen und dein Hinweis über den Server von BIM und CAD an Anthropic. Dort wird die KI ausgeführt. Alles andere bleibt auf diesem PC.")
     k = QDialogButtonBox(); pruefen = QPushButton("Verbinden"); weg = QPushButton("Zugang entfernen"); zu = QPushButton("Schließen")
     pruefen.setObjectName("verbinden"); weg.setObjectName("entfernen"); pruefen.setDefault(True); zu.setAutoDefault(False); weg.setAutoDefault(False)

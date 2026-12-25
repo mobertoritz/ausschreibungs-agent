@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TGA</title>
-<link rel="stylesheet" href="/style.css">
+<script>if (new URLSearchParams(location.search).get("thema") === "dunkel") document.documentElement.dataset.thema = "dunkel";</script>
+<link rel="stylesheet" href="/seiten/werte.css">
 <link rel="stylesheet" href="/seiten/fenster.css">
 </head>
 <body class="tga-fenster">
 <div id="verbindung" role="alert" hidden></div>
+<header id="schriftfeld"><div><span>TGA-CAD</span><h1 id="k-name"></h1></div><div class="weit"><span>Projekt</span><b id="k-projekt"></b></div><div><span>Geschoss</span><b id="k-geschoss"></b></div><div><span>Maßstab</span><b id="k-massstab"></b></div></header>
 <main id="seite" tabindex="-1"><p class="tga-leer">Wird geladen …</p></main>
 <div id="meldung" role="status" aria-live="polite"></div>
 <script type="module" src="/seiten/cad.js"></script>
