@@ -73,6 +73,7 @@ Diese Teile stehen in der Tafel im Reiter „Gegenstände“ bereit.
 - Auslegung der Fußbodenheizung und Leistung der Heizkörper
 - Regeln beim Verlegen: Abstände, Gefälle, längste Anschlussleitung, Höhen
 - Größe von Schächten, Durchbrüchen und Schlitzen
+- Vorgaben bei „Ganzes Haus“, etwa Heizlast je Quadratmeter, Speicher und Kanaltiefe
 - Bewegungsflächen beim automatischen Setzen
 - Hinweise und vorgeschlagene Armaturen in den Schemas
 
@@ -93,7 +94,7 @@ Diese Teile stehen in der Tafel im Reiter „Gegenstände“ bereit.
 
 - GAEB-Dateien in einem Ausschreibungsprogramm
 - ausgegebene IFC-Dateien in Revit
-- KI beim Verbinden und im Chat mit echtem Zugang
+- KI beim Verlegen, Verbinden, bei „Ganzes Haus“ und im Chat mit echtem Zugang
 - Sprechen mit einem echten Mikrofon
 
 # Stichwörter

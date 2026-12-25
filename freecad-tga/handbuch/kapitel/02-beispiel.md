@@ -175,3 +175,5 @@ Den Durchbruchsplan gibst du im Fenster „Pläne“ als PDF aus.
 3. {{icon: x_mengen}} „Mengen“ öffnen und „Excel“ klicken. Du bekommst alle Rohre, Formstücke, Gegenstände und Durchbrüche als Liste.
 
 Damit ist das Haus einmal komplett durchgeplant. Speichern nicht vergessen: [[Strg]] + [[S]].
+
+Zum Vergleich kannst du dasselbe Gebäude noch einmal laden und das Programm alles vorschlagen lassen: {{titel: Ganzes Haus zeichnen lassen}}.

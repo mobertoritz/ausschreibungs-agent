@@ -1,3 +1,74 @@
+# Ganzes Haus zeichnen lassen
+
+{{wo: x_ganzes_haus | Leiste „Berechnung“, Knopf „Ganzes Haus“}}
+
+Aus dem geladenen Gebäude macht das Programm einen Vorschlag für die ganze Haustechnik: Technik und Schächte, Gegenstände, Leitungen, Nennweiten, Durchbrüche, Schemas und Pläne. Du prüfst ihn danach und änderst ihn wie jede andere Zeichnung.
+
+{{bild: gh-3d | Das Beispielhaus, in einem Durchgang gezeichnet | schmal}}
+
+## Zeichnen lassen
+
+1. Gebäude laden: {{titel: Grundriss einlesen}} oder {{titel: IFC-Gebäude laden}}.
+2. Raumnamen prüfen. Am Namen erkennt das Programm, was in den Raum gehört: Bad, WC, Küche, Wohnen, Technik.
+3. „Ganzes Haus“ öffnen und die Fragen durchgehen. Überall ist schon etwas eingetragen.
+
+{{bild: gh-fragen | Höchstens vier Fragen vorab | mittel}}
+
+1. Heizkörper, Fußbodenheizung oder keine Heizung.
+2. Wärmeerzeuger im Haus oder Wärmepumpe draußen.
+3. Der Raum für Speicher, Hausanschluss und Wärmeerzeuger.
+4. Vorläufige Heizlast {{u}}. Die Frage kommt nur, wenn Räume noch keine haben. Übernimm besser vorher die berechneten Werte.
+5. **„Ganzes Haus zeichnen“** startet.
+{: .nr}
+
+Ein Einfamilienhaus dauert meist unter einer Minute, ein großes Haus einige Minuten. Mit „Abbrechen“ hörst du jederzeit auf. Fertige Schritte bleiben stehen, „Weiter mit …“ macht dort weiter.
+
+## Ergebnis prüfen
+
+{{bild: gh-ergebnis | Das Erdgeschoss nach dem Durchlauf | mittel}}
+
+Unten im Fenster steht die **Prüfliste**. Ein Klick auf einen Eintrag zeigt die Stelle in der Zeichnung. Erledigte Punkte verschwinden von selbst.
+
+{{bild: gh-pruefliste | Prüfliste mit gewähltem Eintrag | schmal}}
+
+1. **„Bitte ansehen“:** Stellen, bei denen das Programm unsicher ist.
+2. **„Angenommen“:** Werte, die es selbst gewählt hat, etwa Schachtgröße oder Heizlast.
+{: .nr}
+
+Steht ganz oben „Fehlt oder stimmt nicht“, fang damit an. Dort findest du zum Beispiel Anschlüsse ohne Leitung.
+
+::: ungeprueft
+Alle Vorgaben sind Erfahrungswerte und nicht mit einer Norm abgeglichen. Schächte, Schlitze und Durchbrüche müssen Architekt, Statiker und Brandschutz freigeben. Lage und Tiefe des Kanals erfragst du beim Kanalamt.
+:::
+
+## Ändern und neu rechnen
+
+Verschiebe, lösche oder ergänze in der Zeichnung, was dir nicht passt. Danach:
+
+{{bild: gh-schritte | Alle zehn Schritte sind fertig | schmal}}
+
+1. Das Ergebnis ansehen. Daneben geht es zu Plänen und Schemas.
+2. „Alles zurücknehmen“ entfernt, was dieser Ablauf gezeichnet hat.
+3. **„ab hier neu“** rechnet diesen Schritt und alle danach neu.
+{: .nr}
+
+Was du selbst gezeichnet oder geändert hast, bleibt in jedem Fall stehen. Hast du etwa einen Heizkörper verschoben, klicke bei „Heizung“ auf „ab hier neu“. Die Leitungen laufen dann zum neuen Platz.
+
+Andere Antworten gibst du unter „Angaben“, dann „Mit diesen Angaben neu zeichnen“. Jeder Schritt lässt sich mit [[Strg]] + [[Z]] einzeln zurücknehmen.
+
+Mit einem KI-Zugang erscheint zusätzlich „KI beim Verlegen mitdenken lassen“. Ihr Weg wird nur genommen, wenn er besser ist. Mit der echten KI ist das noch nicht ausprobiert.
+
+::: fehler
+Ein Raum bleibt leer
+: Der Name sagt nichts über die Einrichtung, zum Beispiel „Ankleide“. Raum umbenennen und bei „Gegenstände“ auf „ab hier neu“ klicken, oder von Hand einrichten.
+
+Das Fenster zeigt nur „Grundriss einlesen“ und „IFC-Gebäude laden“
+: Es gibt noch kein Gebäude oder keine Räume. Erst das Gebäude laden.
+
+Der Schacht liegt ungünstig
+: Schacht in jedem Geschoss gleich weit verschieben, dann bei „Steigstränge und Kanal“ auf „ab hier neu“ klicken.
+:::
+
 # Leitungen automatisch verlegen
 
 {{wo: x_routing | Leiste „Berechnung“, Knopf „Leitungen verlegen“}}

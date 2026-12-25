@@ -17,7 +17,9 @@ Du zeichnest im Grundriss, also von oben. Das Programm kennt dabei immer die Hö
 | 7 | Beschriften und bemaßen | Leiste Beschriftung | {{seite: Beschriften und bemaßen}} |
 | 8 | Pläne, Schemas und Mengen ausgeben | Pläne, Schema, Mengen | {{seite: Pläne}} |
 
-Genau diesen Weg gehst du im Kapitel {{titel: Ein Haus von Anfang bis Ende}} einmal komplett durch. Wenn du nur eine Stunde Zeit hast, nimm diese.
+Die Schritte 2 bis 8 kann dir das Programm auch in einem Durchgang vorschlagen, siehe {{titel: Ganzes Haus zeichnen lassen}}. Prüfen musst du den Vorschlag selbst. Deshalb hilft es, jeden Schritt einmal von Hand gemacht zu haben.
+
+Den Weg von Hand gehst du im Kapitel {{titel: Ein Haus von Anfang bis Ende}} einmal komplett. Wenn du nur eine Stunde Zeit hast, nimm diese.
 
 ## So ist das Handbuch aufgebaut
 
