@@ -89,6 +89,8 @@ fang_laden()
 class _TabFang(QObject):
     """Qt nimmt sich die Tab-Taste zum Wechseln zwischen Fenstern, in der Zeichnung käme sie sonst nie an."""
     def eventFilter(self, _, ev):
+        if ev.type() == QEvent.Type.MouseButtonPress and aktiv:
+            _kein_langdruck()
         if ev.type() == QEvent.Type.ShortcutOverride and aktiv and ev.text().isprintable() and ev.text() and not ev.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier):
             ev.accept()  # sonst dreht FreeCAD bei 0 bis 6 die Ansicht und blendet mit der Leertaste aus, statt das Werkzeug zu bedienen
             return True
@@ -103,6 +105,15 @@ class _TabFang(QObject):
             aktiv.tab(ev.key() == Qt.Key.Key_Backtab)
             return True
         return False
+
+
+def _kein_langdruck():
+    """Eine Sekunde gedrückt halten öffnet in FreeCAD ein Auswahlmenü und schluckt das Loslassen. Mitten im Zeichnen stört das.
+    FreeCAD liest die Einstellung nur beim Drücken, also ist sie bloß für diesen einen Moment aus und bleibt sonst, wie sie war."""
+    g = App.ParamGet("User parameter:BaseApp/Preferences/View")
+    if g.GetBool("EnableLongPressClarifySelection", True):
+        g.SetBool("EnableLongPressClarifySelection", False)
+        QTimer.singleShot(0, lambda: g.SetBool("EnableLongPressClarifySelection", True))
 
 
 def _auswaehlbar(view, an):
@@ -175,6 +186,33 @@ class Werkzeug:
             self.fertig(self.ergebnis)
 
     beendet = gedrueckt = False
+    nach_loslassen = False  # True = beim Klick kann ein Dialog aufgehen. Dann zählt erst das Loslassen, siehe _spaeter
+    _meldung = None
+
+    def _spaeter(self, fn):
+        """Dialoge nie öffnen, solange die Maustaste unten ist: Das Loslassen landet sonst im Dialog, FreeCAD hält die Taste
+        für lang gedrückt und startet nach einer Sekunde mitten im Dialog seine eigene Auswahl. Danach hängt das Werkzeug."""
+        def los():
+            if self.beendet:
+                return
+            try:
+                fn()
+            except Exception as x:
+                self._fehler(x)
+        QTimer.singleShot(0, los)
+
+    def _fehler(self, x):
+        App.Console.PrintError(traceback.format_exc())
+        self._meldung = str(x)
+        self.abbruch()
+        if not self.gedrueckt:
+            self._melden()
+
+    def _melden(self):
+        text, self._meldung = self._meldung, None
+        if text:
+            from .befehle import fehler
+            QTimer.singleShot(0, lambda: fehler(text))
 
     def _abmelden(self):
         """Erst nach dem Loslassen der Taste, sonst bekommt FreeCAD ein Loslassen ohne Drücken und wählt etwas aus."""
@@ -356,6 +394,7 @@ class Werkzeug:
                     if ev.getState() == coin.SoButtonEvent.UP and self.gedrueckt:
                         self.gedrueckt = False
                         QTimer.singleShot(0, self._abmelden)
+                        self._melden()
                 return
             if ev.isOfType(coin.SoLocation2Event.getClassTypeId()):
                 self._zeig(ev)
@@ -367,21 +406,24 @@ class Werkzeug:
                     self.gedrueckt = runter
                 if b == coin.SoMouseButtonEvent.BUTTON1:
                     self._zeig(ev)
-                    (self.klick if runter else self.los)()
                     ruf.setHandled()
-                elif b == coin.SoMouseButtonEvent.BUTTON2:
+                    if self.nach_loslassen:
+                        if not runter:
+                            self._spaeter(self.klick)
+                    else:
+                        (self.klick if runter else self.los)()
                     if not runter:
-                        self.abschluss()
+                        self._melden()
+                elif b == coin.SoMouseButtonEvent.BUTTON2:
                     ruf.setHandled()
+                    if not runter:
+                        self._spaeter(self.abschluss) if self.nach_loslassen else self.abschluss()
                 return
             if ev.isOfType(coin.SoKeyboardEvent.getClassTypeId()) and ev.getState() == coin.SoButtonEvent.DOWN:
                 if self._taste(ev):
                     ruf.setHandled()
         except Exception as x:
-            App.Console.PrintError(traceback.format_exc())
-            self.abbruch()
-            from .befehle import fehler
-            fehler(str(x))
+            self._fehler(x)
 
     def _zeig(self, ev):
         x, y = ev.getPosition().getValue()
@@ -618,6 +660,7 @@ class Gegenstand(Werkzeug):
 
 class Strang(Werkzeug):
     name = "strang"
+    nach_loslassen = True
     hinweis = "Stelle für den Steigstrang anklicken. Danach wählst du, wie er in den anderen Geschossen weitergeht."
 
     def _e(self, q):
@@ -709,6 +752,7 @@ class Bereich(Vieleck):
 
 class Raum(Vieleck):
     name = "raum"
+    nach_loslassen = True
     hinweis = "Erste Ecke des Raums anklicken (Innenkante der Wand)."
     farbe = stil.farbe("z-vorschau")
 
@@ -722,6 +766,7 @@ class Raum(Vieleck):
 
 class Text(Werkzeug):
     name = "text"
+    nach_loslassen = True
     hinweis = "Leitung, Strang oder Gegenstand anklicken, um ihn zu beschriften, oder frei in den Plan klicken."
 
     def bewegen(self):
