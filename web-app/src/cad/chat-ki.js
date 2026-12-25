@@ -61,7 +61,8 @@ export async function chatKi(env, body, client) {
     a = await client.beta.messages.stream({
       model: MODELL, max_tokens: 4000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       output_config: { effort: "low", format: { type: "json_schema", schema: CHAT_SCHEMA } },
-      system: CHAT_ANWEISUNG, messages: [{ role: "user", content: t }],
+      // Die feste Anweisung ist fast der ganze Text. Claude merkt sie sich 5 Minuten, jeder weitere Satz in der Zeit kostet nur einen Bruchteil
+      system: [{ type: "text", text: CHAT_ANWEISUNG, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: t }],
     }).finalMessage();
   } catch (e) { throw fehler(fehlerText(e).replace("den Plan nicht auslesen", "den Satz nicht auswerten"), 502, { cause: e }); }
   const kosten = kostenDollar(a.model, a.usage);

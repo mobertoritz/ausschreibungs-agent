@@ -137,6 +137,7 @@ test("Fehler von Claude in einfachen Worten, Kosten je Plan", () => {
   assert.match(fehlerText(api(429, "rate")), /ausgelastet/);
   assert.match(fehlerText(api(529, "overloaded")), /nicht erreichbar/);
   assert.equal(kostenDollar("claude-opus-5-6", { input_tokens: 10000, output_tokens: 5000 }).toFixed(2), "0.14");
+  assert.equal(kostenDollar("claude-opus-5-6", { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 10000, cache_read_input_tokens: 100000 }).toFixed(3), "0.070");
   assert.equal(kostenDollar("unbekannt", {}), null);
 });
 

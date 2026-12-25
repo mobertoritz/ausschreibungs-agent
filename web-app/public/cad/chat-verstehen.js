@@ -128,9 +128,9 @@ export function vorliebeAus(text, p) {
   if (/gefälle/.test(t)) { const v = zahlDavor(t, "(?:%|prozent)"); if (v != null) return [{ art: "routing", gewerk: "abwasser", regel: "gefaelle", wert: v, raum: "" }]; }
   if (/abstand/.test(t) && l != null && /zueinander|untereinander|zwischen|voneinander/.test(t)) R("abstand", l);
   else if (/abstand|weg von der wand|von der wand/.test(t) && l != null) R("wandabstand", l, { raum });
-  if (/\b(?:an|am|entlang)\b.*\b(?:rand|wand|wände|wänden|seite)\b|wandnah|\brand\b/.test(t) && !aus.some((v) => v.regel === "aussenwand" || v.regel === "lage" || v.regel === "wandabstand" && !/entlang|rand|an (?:der|die) wand/.test(t))) { R("wandnah", nein ? 0 : 3, { raum }); if (l != null && !aus.some((v) => v.regel === "wandabstand")) R("wandabstand", l, { raum }); }
+  if (/\b(?:an|am|entlang)\b.*\b(?:rand|wand|wände|wänden|mauer|seite)\b|wandnah|\brand\b/.test(t) && !aus.some((v) => v.regel === "aussenwand" || v.regel === "lage" || v.regel === "wandabstand" && !/entlang|rand|an (?:der|die) wand/.test(t))) { R("wandnah", nein ? 0 : 3, { raum }); if (l != null && !aus.some((v) => v.regel === "wandabstand")) R("wandabstand", l, { raum }); }
   if (/kürzest\S* weg|quer durch/.test(t)) R("wandnah", nein ? 3 : 0, { raum });
-  if (!aus.length && raum && /leitung|rohr/.test(t) || (!aus.length && raum && medien.length)) { if (nein || /meide\S*/.test(t)) R("meiden", raum, { dazu: true }); else if (/durch|über|gern|bevorzug|bündel/.test(t)) R("bevorzugen", raum, { dazu: true }); }
+  if (!aus.length && raum && /leitung|rohr/.test(t) || (!aus.length && raum && medien.length)) { if (nein || /meide\S*/.test(t)) R("meiden", raum, { dazu: true }); else if (/durch|über|gern|bevorzug|bündel/.test(t.replace(/\bhätte? ich\b(.*?)\bgerne?\b/, "$1"))) R("bevorzugen", raum, { dazu: true }); }
   if (!aus.length && art && raum) return [{ art: "ausstattung", raum, wert: art }];
   return aus.length ? aus : null;
 }
@@ -210,6 +210,8 @@ function einzeln(t, p, ctx) {
   }
   if (/\b(?:richte|einrichten|ausstatten|statte|möblier\S*)\b/.test(t)) return B({ tun: "ausstatten", ...(w.raum ? { raum: w.raum } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}) });
   if (/\b(?:setz|setze|setzen|platzier\S*|stell|stelle|füg|füge|brauche?|hinzu|rein|neue[rsn]?|noch (?:ein|eine|einen))\b/.test(t) && (w.art || w.raum)) {
+    const neben = t.match(/\b(?:neben|gegenüber|zwischen)\b(?: (?:de[rmn]|die|das|eine[rmn]?))? \S+/); // „neben der Wanne ein Waschbecken“: gesetzt wird nicht die Wanne
+    if (neben && artAus(neben[0])) { if (ctx.ki) return null; w.art = artAus(t.replace(neben[0], " ")); }
     if (!w.art) return UNFERTIG("Was soll ich setzen?", [{ tun: "setzen", raum: w.raum }], "art", ["WC", "Waschbecken", "Dusche", "Heizkörper"]);
     const b = { tun: "setzen", art: w.art, ...(w.raum ? { raum: w.raum } : {}), ...(w.welcher ? { welcher: w.welcher } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}), ...(/zweite|noch ein|weitere|zusätzlich/.test(t) ? { nochEins: true } : {}) };
     return w.raum ? B(b) : UNFERTIG("In welchen Raum?", [b], "raum");

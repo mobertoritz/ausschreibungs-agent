@@ -178,7 +178,7 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 | `public/cad/chat-befehle.js` | feste Liste `BEFEHLE`, ausführen auf einer Kopie. **Neuer Befehl:** hier in `T` und `BEFEHLE`, Satzmuster in `chat-verstehen.js`, Felder in `public/cad/chat-ki.js`, Schema und Anweisung in `src/cad/chat-ki.js` |
 | `public/cad/verbinden.js` | rechnet die Chat-Befehle `verlegen` (`neu`, `ziel`, `weg` = der wievielte andere Weg) und `festhalten` |
 | `public/cad/chat-rand.js` | Leitungen in einem Raum an die Wand schieben, Anschlüsse bleiben |
-| `public/cad/chat-ki.js`, `src/cad/chat-ki.js` | Kurztext und strenge Prüfung, Claude-Aufruf (`POST /api/cad/chat-ki`) |
+| `public/cad/chat-ki.js`, `src/cad/chat-ki.js` | Kurztext und strenge Prüfung, Claude-Aufruf (`POST /api/cad/chat-ki`). Gemessen am 25.12.2026: rund 2 US-Cent je Satz, fast alles davon die feste Anweisung. Deshalb liegt sie 5 Minuten im Zwischenspeicher von Claude |
 | `public/cad/gedaechtnis.js` | Vorlieben: prüfen, als Satz zeigen, aus Verbesserungen lernen |
 | `public/cad/chat.js` | Eingang für FreeCAD: `verstehen`, `rechnen` (mit Vorschau-Bild) |
 | `freecad-tga/tga/chat.py`, `gedaechtnis.py` | Fenster, Speichern in `TGA-Gedaechtnis.json` im FreeCAD-Benutzerprofil |
