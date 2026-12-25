@@ -22,6 +22,7 @@ Mehr ist nicht nötig. Der Code gilt für euer Büro, bitte nicht weitergeben.
 Mit KI geht:
 - "Grundriss einlesen": Raumnamen, Maße und Öffnungen aus einem Scan oder Foto ablesen ("Mit KI ablesen")
 - "Leitungen verlegen": Die KI denkt beim Verlauf mit, im Grundriss und in 3D
+- "Chat": Die KI versteht auch frei formulierte Sätze. Einfache Sätze gehen ohne KI
 
 Ohne Internet oder ohne Code geht alles andere trotzdem: zeichnen, automatisch verlegen,
 berechnen, Schema, Pläne und Materialliste.
@@ -31,7 +32,12 @@ WAS WOHIN GEHT
 
 Zeichnungen und Projekte bleiben auf eurem PC. Nur wenn ihr die KI benutzt, geht das Bild
 des Plans (beim Ablesen) oder gehen Maße, Raum- und Gegenstandsnamen und euer Hinweis
-(beim Verlegen) über den Server von BIM und CAD an Anthropic, den Anbieter der KI.
+(beim Verlegen) oder geht euer Satz mit Raum- und Gegenstandsnamen und gemerkten Regeln
+(im Chat) über den Server von BIM und CAD an Anthropic, den Anbieter der KI.
+
+
+Zum Sprechen lädt das Programm auf Wunsch einmal eine Spracherkennung (rund 510 MB).
+Sie läuft auf eurem PC, der Ton geht nirgendwohin. Modell: Parakeet TDT 0.6B v3, NVIDIA, CC BY 4.0.
 
 
 AKTUALISIEREN

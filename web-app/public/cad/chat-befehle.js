@@ -210,7 +210,7 @@ const T = {
     const hand = b.neu && !neu.length ? p.elemente.filter((e) => e.typ === "leitung" && !istAuto(e) && (r.gid === "alle" || e.geschoss === r.gid) && (!medien || medien.includes(e.medium)) && (!r.raeume.length || r.raeume.some((q) => inhalt(q, e) >= 0.3))).length : 0;
     if (hand) z.push(H(`${hand === 1 ? "Eine Leitung ist" : `${hand} Leitungen sind`} von Hand gezeichnet. Die ersetze ich nicht von selbst. Lösch sie zuerst, dann verlege ich neu.`));
     if (!neu.length && !weg) return { zeilen: [...(z.some((x) => x.art === "fehler") ? [] : [{ text: `${was ? was + r.wo : r.wo.charAt(0).toUpperCase() + r.wo.slice(1)}: Es ist schon alles angeschlossen.`, art: "" }]), ...z] };
-    return { zeilen: [{ text: `${was}${r.wo || "für die markierten Teile"} ${weg ? "neu " : ""}verlegt: ${zahl(neu.length, "Leitung", "Leitungen")}, ${komma(laenge)} m.`, art: "" }, ...z], zeigen: neu.map((e) => e.id) };
+    return { zeilen: [{ text: `${was}${r.wo || "für die markierten Teile"} ${weg ? "neu " : ""}verlegt: ${zahl(neu.length, "Leitung", "Leitungen")}, ${komma(laenge)} m.`, art: "" }, ...z], zeigen: neu.map((e) => e.id), naechstes: neu.length ? [{ name: "Neue Leitungen beschriften", befehle: [{ tun: "beschriften", wahl: { was: "leitung", geschoss: r.gid, ...(medien ? { medien } : {}) } }] }] : undefined };
   },
   zaehlen(p, b, ctx) {
     const w = b.wahl || {}, haus = !w.geschoss && !w.raum && !w.auswahl, r = waehlen(p, haus ? { ...b, wahl: { ...w, geschoss: "alle" } } : b, ctx); if (r.fehler) return F(r.fehler);

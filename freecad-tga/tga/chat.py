@@ -99,7 +99,7 @@ class Chat(QDockWidget):
         z = QHBoxLayout(); z.setSpacing(5)
         self.feld = QLineEdit(); self.feld.setPlaceholderText("Was soll ich zeichnen?"); self.feld.setObjectName("satz"); self.feld.setMaxLength(1000); self.feld.returnPressed.connect(self.senden); self.feld.installEventFilter(self)
         self.mikro = QToolButton(); self.mikro.setObjectName("mikro"); self.mikro.setIcon(QIcon(stil.bild("mikro"))); self.mikro.setCheckable(True); self.mikro.setToolTip("Sprechen. Eine kurze Pause beendet den Satz."); self.mikro.clicked.connect(lambda: self.sprechen())
-        self.los = _knopf("Senden", self.senden, haupt=True)
+        self.los = _knopf("Senden", self.senden)
         z.addWidget(self.feld, 1); z.addWidget(self.mikro); z.addWidget(self.los); l.addLayout(z)
         return s
 
@@ -261,8 +261,6 @@ class Chat(QDockWidget):
         elif neu:
             s.aendern(r["titel"], neu); self._danach(s, r, auswahl, weiter)
         else:
-            if r.get("zeigen") and not r.get("aktionen"):
-                self._markieren(s, r["zeigen"])
             self.knoepfe(weiter)
         self._aktionen(s, r.get("aktionen") or [])
 

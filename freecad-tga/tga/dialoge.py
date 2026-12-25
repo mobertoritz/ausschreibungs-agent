@@ -104,7 +104,7 @@ def ki_zugang():
     stand = text(name="stand"); stand.setStyleSheet("font-weight: 600")
     feld = QLineEdit(); feld.setPlaceholderText("Zugangscode einfügen (beginnt mit tga1.)"); feld.setObjectName("code"); feld.setClearButtonEnabled(True); l.addWidget(feld)
     fehler = stil.art(text(name="fehler"), "fehler")
-    text("Bei „Mit KI ablesen“ geht das Bild des Plans, beim Verlegen gehen Maße, Raum- und Gegenstandsnamen und dein Hinweis, im Chat dein Satz mit Raum- und Gegenstandsnamen über den Server von BIM und CAD an Anthropic. Dort wird die KI ausgeführt. Alles andere bleibt auf diesem PC.")
+    text("Bei „Mit KI ablesen“ geht das Bild des Plans, beim Verlegen gehen Maße, Raum- und Gegenstandsnamen und dein Hinweis, im Chat dein Satz mit Raum- und Gegenstandsnamen und gemerkten Regeln über den Server von BIM und CAD an Anthropic. Dort wird die KI ausgeführt. Alles andere bleibt auf diesem PC.")
     k = QDialogButtonBox(); pruefen = QPushButton("Verbinden"); weg = QPushButton("Zugang entfernen"); zu = QPushButton("Schließen")
     pruefen.setObjectName("verbinden"); weg.setObjectName("entfernen"); pruefen.setDefault(True); zu.setAutoDefault(False); weg.setAutoDefault(False)
     k.addButton(pruefen, QDialogButtonBox.ButtonRole.ActionRole); k.addButton(weg, QDialogButtonBox.ButtonRole.ActionRole); k.addButton(zu, QDialogButtonBox.ButtonRole.RejectRole); l.addWidget(k)

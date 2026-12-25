@@ -97,7 +97,7 @@ def los():
         a = sag("Mach im Bad im Obergeschoss die Heizung an den Rand"); pruefe("Befehl in anderem Geschoss wechselt dorthin", s.geschoss == "og" or "schon" in a or "keine" in a, a); c.vorschau and klick("Verwerfen")
 
         # lang rechnen, abbrechen, Zeichnung währenddessen geändert
-        s.geschoss = "og"; t0 = time.time(); a = sag("Verleg im Obergeschoss alles neu"); pruefe("von Hand gezeichnete Leitungen bleiben, mit Hinweis", "von Hand" in a, a); sag("Lösch alle Leitungen im Obergeschoss"); foto("loeschen"); klick("Übernehmen"); t0 = time.time(); a = sag("Verleg im Obergeschoss alles neu"); pruefe(f"Verlegen neu: Vorschau nach {time.time() - t0:.1f} s", "verlegt" in a, a); foto("verlegt"); c.vorschau and klick("Übernehmen"); ruhe(300)
+        bruecke._geschoss("og"); a = sag("Verleg im Obergeschoss alles neu"); pruefe("von Hand gezeichnete Leitungen bleiben, mit Hinweis", "von Hand" in a, a); sag("Lösch alle Leitungen im Obergeschoss"); foto("loeschen"); klick("Übernehmen"); t0 = time.time(); a = sag("Verleg im Obergeschoss alles neu"); pruefe(f"Verlegen neu: Vorschau nach {time.time() - t0:.1f} s", "verlegt" in a, a); foto("verlegt"); c.vorschau and klick("Übernehmen"); ruhe(300)
         n = len(finde("og", "leitung")); pruefe("Leitungen liegen im Projekt", n > 5, n)
         sag("Verleg im Obergeschoss alles neu", False); ruhe(30); pruefe("während der Rechnung gesperrt, Abbrechen da", c.lauf.isVisible() and not c.feld.isEnabled()); c.abbrechen(); ruhe(200); pruefe("Abbrechen", c.feld.isEnabled() and "Abgebrochen." in texte(1), texte(2))
         a = sag("Setz noch ein Waschbecken ins Bad"); pruefe("nach dem Abbrechen rechnet es wieder", "gesetzt" in a, a); foto("waschbecken"); klick("Übernehmen"); ruhe(200); pruefe("nächster Schritt angeboten", "Jetzt anschließen" in knoepfe(), knoepfe())
@@ -151,13 +151,22 @@ def los():
         if not sprache.eingerichtet():
             c.sprechen(); pruefe("nicht eingerichtet: verständlich", "Windows" in texte(1)[0] or "Herunterladen" in knoepfe(), texte(1))
         else:
-            Gui.runCommand("TGA_Sprechen"); bis(lambda: not c.hoert, 30); pruefe("kein Mikrofon: verständlich", "Mikrofon" in texte(1)[0], texte(2)); foto("kein-mikrofon")
+            os.environ.update(json.loads(os.environ.get("TGA_HOEREN", "{}")))  # Umgebung für den Prozess, der aufnimmt
+            Gui.runCommand("TGA_Sprechen"); bis(lambda: c.hoert and c.pegel.isVisible(), 20); foto("hoert"); bis(lambda: not c.hoert, 40); bis(lambda: not c.auftrag); ruhe(200); foto("gesprochen")
+            if os.environ.get("TGA_MIKRO"):  # Ton über ein nachgestelltes Mikrofon
+                pruefe("ins Mikrofon gesprochen: Satz geschrieben und ausgeführt", os.environ["TGA_MIKRO"] in " ".join(texte(3)), texte(3)); c.vorschau and klick("Verwerfen")
+                Gui.runCommand("TGA_Sprechen"); bis(lambda: c.pegel.isVisible(), 20); c.abbrechen(); ruhe(500); pruefe("Aufnahme abgebrochen", not c.hoert and texte(1) == ["Abgebrochen."] and c.feld.isEnabled(), texte(2))
+            else:
+                pruefe("kein Mikrofon: verständlich", "Mikrofon" in texte(1)[0], texte(2))
             for d in sorted(glob.glob(os.environ.get("TGA_TON", "/nichts") + "/*.wav")):
                 n = len(texte()); t0 = time.time(); c.hoert = "an"; sprache.sende("datei", pfad=d); bis(lambda: not c.hoert, 30); bis(lambda: not c.auftrag and not c.ki_lauf); ruhe(100)
                 print(f"Ton {os.path.basename(d)} ({time.time() - t0:.1f} s):", texte()[n:], file=LOG)
                 c.vorschau and klick("Verwerfen")
             foto("sprache")
-        # dunkel, schmal
+        c.hoert = "an"; c.mikro.setChecked(True); c._ton({"art": "hoert"}); c._ton({"art": "pegel", "wert": 0.6}); foto("hoert"); c._stumm()
+        da, geht = sprache.eingerichtet, sprache.geht_hier; sprache.eingerichtet = lambda: False; sprache.geht_hier = lambda: True
+        c.sprechen(); pruefe("nicht eingerichtet: Größe und Knopf zum Herunterladen", "MB" in texte(1)[0] and knoepfe() == ["Herunterladen", "Jetzt nicht"], texte(1)); foto("einrichten"); klick("Jetzt nicht")
+        sprache.geht_hier = lambda: False; c.sprechen(); pruefe("anderes System: ehrlicher Hinweis", "Windows" in texte(1)[0] and not c.mikro.isChecked(), texte(1)); sprache.eingerichtet, sprache.geht_hier = da, geht
         rechnen.beenden(); pruefe("Rechenhilfe beendet", rechnen._prozess is None)
         Gui.activateWorkbench("PartDesignWorkbench"); ruhe(200); pruefe("anderer Arbeitsbereich: Chat zu", not c.isVisible())
     except Exception:

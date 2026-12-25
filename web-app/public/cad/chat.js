@@ -32,7 +32,7 @@ export function rechnen(p, befehle, ctx) {
   if (!r.projekt || r.sofort) return { ...r, bild: null };
   const u = unterschiede(p, r.projekt), neu = [...u.neu, ...u.nurWerte], da = new Set(r.projekt.elemente.map((e) => e.id)), fort = u.weg.filter((i) => !da.has(i));
   if (!neu.length && !fort.length) return { ...r, bild: null };
-  return { ...r, bild: { teile: [...bildTeile(p, fort, { farbe: "rot", b: 1 }), ...bildTeile(r.projekt, neu)], weg: u.weg, geschoss: u.geschosse.includes(ctx.geschoss) ? ctx.geschoss : u.geschosse[0], geschosse: u.geschosse } };
+  return { ...r, bild: { teile: [...bildTeile(p, fort.filter((i) => !(p.elemente.find((e) => e.id === i) || {}).bezug), { farbe: "rot", b: 1 }), ...bildTeile(r.projekt, neu)], weg: u.weg, geschoss: u.geschosse.includes(ctx.geschoss) ? ctx.geschoss : u.geschosse[0], geschosse: u.geschosse } };
 }
 /** Satz im Gedächtnis ändern oder von Hand dazuschreiben → [Vorlieben] oder null, wenn keine feste Regel dazu passt */
 export const ausSatz = (text, p) => vorliebeAus(text, p);
