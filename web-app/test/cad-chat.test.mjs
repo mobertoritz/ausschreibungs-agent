@@ -162,9 +162,17 @@ test("KI: Text ohne Projektname, Antwort wird streng geprüft", () => {
 test("KI-Aufruf auf dem Server: sparsam, mit festem Schema, Fehler verständlich", async () => {
   let gesehen; const client = (x) => ({ beta: { messages: { stream: (q) => { gesehen = q; return { finalMessage: async () => { if (x instanceof Error) throw x; return { model: q.model, usage: { input_tokens: 3000, output_tokens: 200 }, stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ befehle: [{ tun: "hilfe" }], frage: "", antwort: "" }) }], ...x }; } }; } } } });
   const r = await chatKi({}, { text: "Satz" }, client({})); assert.deepEqual(r.antwort.befehle, [{ tun: "hilfe" }]); assert.ok(r.kosten > 0 && r.kosten < 0.03, r.kosten);
+  assert.deepEqual(gesehen.system, [{ type: "text", text: CHAT_ANWEISUNG, cache_control: { type: "ephemeral" } }], "feste Anweisung wird zwischengespeichert"); assert.ok(!gesehen.messages[0].content.includes(CHAT_ANWEISUNG));
   assert.equal(gesehen.output_config.effort, "low"); assert.deepEqual(gesehen.output_config.format.schema, CHAT_SCHEMA); assert.ok(gesehen.max_tokens <= 4000);
   assert.deepEqual(CHAT_SCHEMA.properties.befehle.items.properties.tun.enum, BEFEHLE); for (const b of BEFEHLE) assert.ok(CHAT_ANWEISUNG.includes(b), "Anweisung nennt " + b);
   await assert.rejects(chatKi({}, { text: " " }, client({})), { status: 400 }); await assert.rejects(chatKi({}, { text: "x" }), /Schlüssel/); await assert.rejects(chatKi({}, { text: "x".repeat(20001) }, client({})), { status: 400 });
   await assert.rejects(chatKi({}, { text: "x" }, client({ stop_reason: "refusal" })), (e) => e.status === 502 && e.kosten > 0); await assert.rejects(chatKi({}, { text: "x" }, client({ content: [{ type: "text", text: "{" }] })), (e) => e.status === 502 && e.kosten > 0);
   await assert.rejects(chatKi({}, { text: "x" }, client(new Error("weg"))), { status: 502 });
+});
+
+test("Zwei Sätze aus dem ersten echten Test: nicht den falschen Gegenstand, nicht das Falsche merken", () => {
+  const p = beispielProjekt(), t = "Neben der Wanne hätte ich gern noch ein zweites Waschbecken im Bad";
+  assert.equal(verstehen(t, p, C()).befehle[0].art, "waschtisch"); assert.equal(verstehen(t, p, C({ ki: true })), null, "mit KI: die versteht die Lage besser");
+  assert.equal(verstehen("Setz neben dem Waschbecken im Bad ein WC", p, C()).befehle[0].art, "wc");
+  assert.deepEqual(verstehen("Die Heizung im Flur hätt ich künftig gern immer ganz dicht an der Mauer", p, C()).befehle[0].vorlieben.map((v) => [v.gewerk, v.regel, v.wert, v.raum]), [["heizung", "wandnah", 3, "flur"]]);
 });
