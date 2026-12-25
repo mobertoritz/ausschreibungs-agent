@@ -105,7 +105,7 @@ Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenste
 | `ablauf.js` | der Weg als Ganzes: `planOeffnen` → `erkennen` → `pruefliste` → `fuerZeichenflaeche`/`hintergrund` |
 | `pdf.js`, `scan.js`, `plan.js` | Linien und Texte aus PDF und Bild holen, Maßstab finden und an Maßzahlen prüfen |
 | `erkennen.js` | Wände (parallele Linien), Öffnungen, Räume. Feste Regeln, keine KI |
-| `ki.js`, `../../src/cad-ki.js` | nur auf Knopfdruck: Claude liest Texte und Öffnungen aus einem Scan. Der Server prüft die Antwort streng |
+| `ki.js`, `../../src/cad-ki.js` | nur auf Knopfdruck: Claude liest Texte und Öffnungen aus einem Scan. Der Server prüft die Antwort streng. Hinaus geht nur der gewählte Ausschnitt ohne leeren Rand (`kiRahmen`) |
 | `heizlast.js` | macht aus den Geschossen die Eingabe für den Reiter Heizlast. Der Rechenkern bleibt unverändert |
 | `ifc.js`, `../dwg.js` | als IFC, DWG oder DXF speichern |
 
@@ -168,7 +168,7 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 - **Ältere Projekte:** Die Anschlüsse sitzen dort jetzt an anderer Stelle. Einmal neu verlegen, dann passt es wieder. Von Hand gezeichnete Heizungsleitungen müssen von Hand an den neuen Anschluss.
 - **Wände:** werden nur gekreuzt, Leitungen laufen nie darin entlang. Zum Kanalanschluss draußen geht es auch bei „Außenwände tabu“ einmal gerade hinaus, davor läuft das Abwasser drinnen zusammen.
 - **Ziele:** Steigstränge, Kanalanschluss und Quellen (Hausanschluss, Speicher, Wärmeerzeuger). Steht eine Quelle im Geschoss, werden die Stränge von dort versorgt.
-- **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt oder die Länge mehr als verdoppelt, wird verworfen. Der echte Aufruf ist noch nicht getestet (Schlüssel fehlt), geprüft ist er mit nachgestellten Antworten.
+- **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt oder die Länge mehr als verdoppelt, wird verworfen. Echter Aufruf am 25.12.2026 mit dem Beispiel-Erdgeschoss: 23 Sekunden, 5,5 US-Cent, Trinkwasser sinnvoll umgelegt.
 - **Grenzen:** nur ein Geschoss je Lauf; Pumpe, Rückflussverhinderer und Regulierventile der Zirkulation werden berechnet, aber nicht gezeichnet; keine Prüfung von Deckenbalken oder Statik; Zahlen in den Regeln sind Erfahrungswerte und nicht mit der Norm abgeglichen.
 
 ## Chat, Sprache und Gedächtnis

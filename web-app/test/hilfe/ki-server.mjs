@@ -35,7 +35,7 @@ await new Promise((ok) => falsch.listen(0, "127.0.0.1", ok));
 process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${falsch.address().port}`;
 
 const { worker, umgebung } = await import("./worker.mjs");
-const TYP = { html: "text/html", js: "text/javascript", css: "text/css", png: "image/png", json: "application/json", webmanifest: "application/manifest+json" };
+const TYP = { html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css", png: "image/png", json: "application/json", webmanifest: "application/manifest+json" };
 const env = umgebung({ ANTHROPIC_API_KEY: "sk-nur-ein-test", ASSETS: { fetch: async (q) => {
   const p = new URL(q.url).pathname, d = new URL("." + (p === "/" ? "/index.html" : p), hier);
   return d.href.startsWith(hier.href) && fs.existsSync(d) && fs.statSync(d).isFile() ? new Response(fs.readFileSync(d), { headers: { "content-type": (TYP[d.pathname.split(".").pop()] || "application/octet-stream") + "; charset=utf-8" } }) : new Response("Nicht gefunden", { status: 404 });
