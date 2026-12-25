@@ -43,6 +43,7 @@ const FAELLE = {
   "vorwand-noetig"() {
     const bau = (z) => { const r = raum("vorwand-noetig"); r.rohr("twk", [[1, 0.06, z], [5, 0.06, z]]); return r; };
     schlecht(bau(0.3), /keine Vorwand vorgesehen/); gut(bau(B)); const k = bau(0.3); k.p.geschosse[0].name = "Kellergeschoss"; gut(k);
+    const flach = raum("vorwand-noetig"); flach.rohr("twk", [[1, 0.06], [5, 0.06]]); gut(flach); // in 2D gezeichnet: Höhe unbekannt
   },
   "wand-gerade"() {
     const bau = (x) => { const r = raum("wand-gerade"); r.rohr("hvl", [[2, 0.5, B], [x, -0.5, B]]); return r; };

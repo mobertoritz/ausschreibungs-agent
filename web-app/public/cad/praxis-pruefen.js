@@ -100,7 +100,7 @@ export const PRUEFUNGEN = {
   },
   "vorwand-noetig"(P, melde) {
     const f = new Fund(); if (P.keller) return;
-    for (const s of P.strecken) if (s.lage === "wand") for (const { q, w } of proben(s)) {
+    for (const s of P.strecken) if (s.lage === "wand" && s.e.punkte.some((x) => x.length > 2)) for (const { q, w } of proben(s)) { // ohne echte Höhen ist nicht bekannt, ob sie über dem Fußboden läuft
       if (amSchacht(P, q) || P.zonen.some((z) => imUmriss(z, q)) || wandBei(P, q) || P.anschluss.some((x) => abstand(x.p, q) < WERTE.nahAmAnschluss)) continue;
       f.rein(s.e.medium, [s.e.id], q, w);
     }
