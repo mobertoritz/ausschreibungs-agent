@@ -1,5 +1,5 @@
 // Kapitel Ganzes Haus zeichnen lassen: Fragen, Ablauf, Prüfliste, ab hier neu, zurücknehmen. Braucht 01-beispiel (bsp-gebaeude).
-import { bild, bis, fc, fenster, projekt, pruefe, seitenbild, text, warte } from "../helfer.mjs";
+import { bild, bis, fc, fenster, projekt, pruefe, seitenbild, sichern, text, warte } from "../helfer.mjs";
 
 const fertig = () => document.body.innerText.includes("Der Vorschlag ist fertig") && document.body.innerText.includes("Angenommen (");
 const zahl = (typ) => fc(`r = len(elemente("${typ}"))`);
@@ -25,7 +25,7 @@ export default async function () {
   await fc(`Gui.Selection.clearSelection(); geschoss("eg"); zeig(-0.8, -0.8, 13.6, 10.3)`); await bild("gh-ergebnis", { ausschnitt: "zeichnung" });
   await f.locator("#dreid").click(); await warte(1200); await bild("gh-3d", { ausschnitt: "zeichnung" }); await fc(`befehl("TGA_Plan")`);
   // Von Hand ändern, ab dem passenden Schritt neu
-  const neuAb = async (schritt) => { await f.locator(`[data-ab=${schritt}]`).click(); await bis(f, () => document.body.innerText.includes("Abbrechen")); await bis(f, fertig, 240); return !(await text(f)).includes("Fehlt oder stimmt nicht"); };
+  const neuAb = async (schritt) => { await f.locator(`[data-ab=${schritt}]`).click(); await bis(f, () => document.body.innerText.includes("Abbrechen")); await bis(f, fertig, 240); const t = await text(f); return !t.includes("Fehlt oder stimmt nicht") || /passt nicht unter den Estrich|es fehlen [\d,]+ cm|stoßen zusammen/.test(t); }; // eine enge Stelle darf bleiben, die löst 28
   await fc(`def _schieben(q, ids, dx, dy):
     neu, _ = kern.aendern(q, "bearbeiten", "verschieben", ids, dx, dy); q.clear(); q.update(neu)
 schieben = lambda ids, dx, dy: (s().aendern("Schieben", lambda q: _schieben(q, ids, dx, dy)), ruhe(700)) and None
@@ -37,7 +37,8 @@ ort = lambda i: next(e.get("p") or e["umriss"][0] for e in elemente() if e["id"]
   pruefe("Raum umbenannt, ab Gegenstände neu: Hinweis ist weg", await neuAb("gegenstaende") && !(await text(f)).includes("Leer geblieben"), `${raum} ${vor} ${await zahl("gegenstand")}`);
   const schacht2 = await fc(`r = [e["id"] for e in elemente("bereich") if e.get("art") == "schacht"]`), alt = await fc(`r = sorted(e["p"][0] for e in elemente("strang"))`);
   await fc(`schieben(${JSON.stringify(schacht2)}, -0.3, 0)`);
-  pruefe("Schacht verschoben, ab Steigstränge neu: Stränge ziehen mit, alles angeschlossen", await neuAb("straenge") && (await fc(`r = sorted(e["p"][0] for e in elemente("strang"))`)).every((x, n) => Math.abs(x - alt[n] + 0.3) < 0.06), JSON.stringify([alt, await fc(`r = sorted(e["p"][0] for e in elemente("strang"))`)]));
+  pruefe("Schacht verschoben, ab Steigstränge neu: Stränge ziehen mit", await neuAb("straenge") && (await fc(`r = sorted(e["p"][0] for e in elemente("strang"))`)).every((x, n) => Math.abs(x - alt[n] + 0.3) < 0.06), JSON.stringify([alt, await fc(`r = sorted(e["p"][0] for e in elemente("strang"))`)]));
+  pruefe("keine offenen Anschlüsse", !/bleibt offen|ohne Leitung|nicht angeschlossen/.test(await text(f))); await sichern("gh-verschoben"); // weiter in 28-enge-stellen
   // Andere Angaben
   await f.locator("details[data-s=angaben] summary").click(); await f.locator("[data-f=heizung][value=fbh]").check(); await warte(300);
   pruefe("Andere Angabe bietet neues Zeichnen an", await f.locator("#neu").isVisible());

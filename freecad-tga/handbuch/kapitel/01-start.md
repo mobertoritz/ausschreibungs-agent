@@ -36,7 +36,7 @@ Knöpfe und Felder stehen in „Anführungszeichen“, Tasten so: [[Strg]] + [[Z
 **Rechenwerte sind noch nicht mit den Normen abgeglichen.** Nennweiten, Heizkörper, Fußbodenheizung, Schachtgrößen, Schlitztiefen und die Regeln beim Verlegen beruhen auf frei zugänglichen Fachquellen und üblichen Erfahrungswerten. Nimm die Ergebnisse als Vorschlag und prüfe sie, bevor danach gebaut oder ausgeschrieben wird. Stellen, für die das gilt, tragen in diesem Handbuch das Zeichen {{u}}.
 :::
 
-Nicht geprüft werden außerdem Brandschutz, Schallschutz und ob ein Schlitz oder Durchbruch statisch zulässig ist. Was noch fehlt, steht unter {{titel: Grenzen und ungeprüfte Werte}}.
+Nicht geprüft werden außerdem Brandschutz, Schallschutz und ob ein Durchbruch statisch zulässig ist. Zu Schlitzen gibt das Programm eine Auskunft, die den Statiker nicht ersetzt. Was noch fehlt, steht unter {{titel: Grenzen und ungeprüfte Werte}}.
 
 # Einrichten
 

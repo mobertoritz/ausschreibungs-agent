@@ -67,7 +67,7 @@ Alle Leitungen nach oben sollen gemeinsam durch einen Schacht im Technikraum.
 
 1. Heizung Vorlauf und Heizung Rücklauf auf **1** stellen.
 2. „Bis“ steht auf Obergeschoss.
-3. Die nötige Größe steht sofort da: 55 × 20 cm. {{u}}
+3. Die nötige Größe steht sofort da: 70 × 20 cm. {{u}}
 4. „Im Grundriss platzieren“ klicken.
 {: .nr}
 
@@ -82,14 +82,14 @@ Die Steigstränge sind damit in beiden Geschossen da, der Durchbruch in der Deck
 1. „Leitungen verlegen“ öffnen, Reiter **„In 3D“**.
 2. „KI mitdenken lassen“ ausschalten, wenn du keinen Zugang hast.
 
-{{bild: bsp-verlegen | Fertig verlegt und geprüft | schmal}}
+{{bild: bsp-verlegen | Fertig verlegt, unten beginnt die Prüfung | schmal}}
 
 1. „Ganzes Haus“ wählen.
 2. **„In 3D verlegen“** klicken. Das dauert bei diesem Haus wenige Sekunden.
 3. „3D ansehen“ zeigt dir das Ergebnis räumlich, „Grundriss ansehen“ bringt dich zurück.
 {: .nr}
 
-Unter „Prüfung“ muss stehen, dass alles angeschlossen ist und es keine Zusammenstöße gibt. Im Grundriss sieht das Erdgeschoss danach so aus:
+Unter „Prüfung“ muss stehen: „Keine Zusammenstöße“. Gelbe Hinweise mit dem Wort „Baustelle“ sind keine Fehler, sondern Tipps für die Ausführung, siehe {{titel: Ergebnis prüfen und enge Stellen lösen}}. Im Grundriss sieht das Erdgeschoss danach so aus:
 
 {{bild: bsp-leitungen-eg | Erdgeschoss mit Schmutzwasser (braun), Trinkwasser (grün und rot) und Heizung (rot und blau) | mittel}}
 
@@ -141,9 +141,9 @@ Das Programm meldet: Der Heizkörper im Wohnzimmer schafft nur 817 W, gebraucht 
 
 ## Schritt 8: Durchbrüche
 
-{{icon: x_durchbrueche}} „Durchbrüche“ öffnen. Nach dem Verlegen in 3D stehen Durchbrüche und Schlitze schon in der Liste. Weil die Rohre durch das Berechnen dicker geworden sind, gleichst du einmal neu ab.
+{{icon: x_durchbrueche}} „Durchbrüche“ öffnen. Nach dem Verlegen in 3D stehen die Durchbrüche schon in der Liste. Weil die Rohre durch das Berechnen dicker geworden sind, gleichst du einmal neu ab.
 
-{{bild: bsp-durchbrueche | Durchbrüche und Schlitze nach dem Abgleich | breit}}
+{{bild: bsp-durchbrueche | Durchbrüche nach dem Abgleich | breit}}
 
 1. **„Neu abgleichen“** klicken.
 2. „Durchbruchsplan erstellen“ legt je Geschoss einen eigenen Plan an.

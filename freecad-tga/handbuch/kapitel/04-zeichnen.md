@@ -179,20 +179,20 @@ Waschtisch, Dusche, Wanne und Spüle bekommen an den Wasseranschlüssen **Wandsc
 | Einbau | Bedeutung | Wann das Programm es wählt |
 |---|---|---|
 | automatisch | das Programm entscheidet | Vorgabe |
-| in der Wand (Schlitz) | Rohr und Wandscheibe liegen im Schlitz, das Gewinde endet an der Wandfläche | dicke Wand |
-| in der Vorwand | vor der Wand steht ein Ständerwerk, der Gegenstand rückt um dessen Tiefe vor | dünne Wand und immer beim WC |
-| vor der Wand (sichtbar) | Rohr und Scheibe sitzen auf der Wand | Keller |
+| in der Wand (Schlitz) | Rohr und Wandscheibe liegen im Schlitz, das Gewinde endet an der Wandfläche | dicke Innenwand |
+| in der Vorwand | vor der Wand steht ein Ständerwerk, der Gegenstand rückt um dessen Tiefe vor | Außenwand, dünne Wand und immer beim WC |
+| vor der Wand (sichtbar) | Rohr und Scheibe sitzen auf der Wand | Keller, dazu Spüle und Geschirrspüler an der Außenwand: Dort laufen die Rohre hinter den Schränken |
 
 1. Gegenstand anklicken.
 2. Links unten bei „Einbau“ die Art wählen. Angeschlossene Leitungen ziehen mit.
-3. Im Fenster „Durchbrüche“ neu abgleichen. Die Schlitze stehen danach in der Liste.
+3. Im Fenster „Durchbrüche“ neu abgleichen. Schlitze stehen danach in der Liste.
 
-{{bild: ein-bau | Bad mit Vorwand hinter dem WC und Anschlüssen im Schlitz | mittel}}
+{{bild: ein-bau | Bad mit Vorwand hinter WC, Wanne und Waschtisch | mittel}}
 
 Die Wandscheiben erscheinen im Grundriss, im Schema, in den Wandansichten, in 3D und in der Mengenliste. Brauchst du sie bei einem Gegenstand nicht, stell „OhneWandscheiben“ auf „true“.
 
 ::: ungeprueft
-Schlitztiefe und Vorwandtiefe sind übliche Maße von der Baustelle. Ob ein Schlitz in dieser Wand zulässig ist, entscheidet der Statiker.
+Schlitztiefe und Vorwandtiefe sind übliche Maße von der Baustelle. Was das Programm zu einem Schlitz sagt, steht unter {{titel: Darf der Schlitz in diese Wand?}}. Das letzte Wort hat der Statiker.
 :::
 
 # Ändern
