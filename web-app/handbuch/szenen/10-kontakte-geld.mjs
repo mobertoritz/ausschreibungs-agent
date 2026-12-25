@@ -1,0 +1,19 @@
+export default async (h) => {
+  const { schritt: s, bild } = h, L = (t) => ({ in: "#inhalt", text: t });
+  h.titel("Kontakte");
+  await s("Kontakt suchen und öffnen", async () => { await h.neu(); await h.geh("kontakte"); await h.p.locator("#inhalt input").first().fill("Hartwig"); await h.pause(500); await h.p.locator("#inhalt input").first().fill(""); await h.pause(400); await h.klick(L("Sabine Hartwig"), 700); await h.hoch(1200); await bild("kontakt", { nr: ["＋ Kontakt", "Kunden", "＋ Wiedervorlage", "Infoliste aus dem Angebot"] }); await h.hoch(); });
+  await s("📝 Notiz / Anruf festhalten", async () => { await h.klick("📝 Notiz / Anruf", 500); await h.p.locator(".dialog textarea").first().fill("Rückruf am Freitag"); await bild("kontakt-notiz", { um: "css=.dialog" }); await h.klick("Speichern", 900); await h.da("Rückruf am Freitag"); });
+  await s("✎ Bearbeiten: Telefon ergänzen", async () => { await h.klick("✎ Bearbeiten", 500); await h.feld("Telefon", "0221 000 999"); await h.klick("Speichern", 900); await h.da("0221 000 999"); });
+  await s("Neuer Kontakt mit „Neuer Heizlast-Kunde“: Mail mit Fragen liegt bereit", async () => { await h.klick("＋ Kontakt", 500); await h.feld("Name / Ansprechpartner", "Ute Brandt"); await h.feld("E-Mail", "brandt@kunde.example"); await h.p.locator(".dialog input[type=checkbox]").check(); await bild("kontakt-neu", { um: "css=.dialog" }); await h.klick("Speichern", 2000); await h.hoch(1000); await bild("grundinfos-mail", {}); await h.hoch(); });
+  h.titel("Geld");
+  await s("Jahr, Bereich und Zählweise umschalten", async () => { await h.neu(); await h.geh("geld"); await bild("geld", { nr: ["css=#inhalt select >> nth=0", "Beide Bereiche", "css=#inhalt select >> nth=1", "＋ Rechnung", "＋ Ausgabe", "🧾 E-Rechnung einlesen", "css=#inhalt button >> text=\"⋯\""] }); await h.p.locator("#inhalt select").first().selectOption("2025"); await h.pause(500); await h.p.locator("#inhalt select").first().selectOption("2026"); await h.pause(500); });
+  await s("Offene Rechnung mit „offen · bezahlt?“ als bezahlt eintragen", async () => { await h.klick("offen · bezahlt?", 900); const o = h.p.locator(".dialog button.haupt"); if (await o.count()) await o.click(); await h.pause(700); });
+  await s("＋ Rechnung erfassen", async () => { await h.klick("＋ Rechnung", 500); await h.feld("Kunde", "Muster GmbH"); await h.feld("Leistung", "Zuarbeit"); await h.p.locator('.dialog input[placeholder*="450"]').first().fill("450"); await h.klick("Speichern", 900); await h.da("Muster GmbH"); });
+  await s("＋ Ausgabe erfassen", async () => { await h.klick("＋ Ausgabe", 500); await h.feld("Lieferant", "Technikladen"); await h.feld("Wofür", "Maus"); await h.p.locator('.dialog input[placeholder*="450"]').first().fill("39,90"); await bild("geld-ausgabe", { um: "css=.dialog" }); await h.klick("Speichern", 900); });
+  await s("⋯ → Fahrtkosten & Homeoffice", async () => { await h.klick("css=#inhalt button >> text=\"⋯\"", 400); await bild("geld-mehr", { um: "css=.menue", rand: 14 }); await h.klick("Fahrtkosten", 700); await h.da(/Arbeitstag|Homeoffice/); await bild("fahrtkosten", { um: "css=.dialog" }); await h.zu(); });
+  await s("⋯ → EÜR-Übersicht", async () => { await h.klick("css=#inhalt button >> text=\"⋯\"", 400); await h.klick("EÜR-Übersicht", 1000); await h.zu(); });
+  await s("⋯ → Verfahrensdokumentation", async () => { await h.klick("css=#inhalt button >> text=\"⋯\"", 400); await h.klick("Verfahrensdokumentation", 1200); await h.zu(); });
+  await s("⋯ → Alle Buchungen als Excel (CSV)", async () => { await h.klick("css=#inhalt button >> text=\"⋯\"", 400); await Promise.all([h.p.waitForEvent("download"), h.klick("als Excel (CSV)")]); });
+  h.titel("Kennzahlen");
+  await s("Kennzahlen ansehen", async () => { await h.geh("kennzahlen"); await h.pause(600); await bild("kennzahlen", {}); await h.da("Abschlussquote"); });
+};

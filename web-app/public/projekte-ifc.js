@@ -195,12 +195,19 @@ async function pjIfcOeffnen(v, id) {
 // ---------------------------------------------------------------------
 //  Modell-Fenster: 3D, Räume, Bauteile, Eigenschaften
 // ---------------------------------------------------------------------
+// Was beim Öffnen zu sehen ist: alles außer Möbeln und Räumen. Bleibt dann nichts übrig (Modell nur mit Räumen), die Räume.
+function ifcStart(teile) {
+  const alle = new Set(teile.map((t) => t.kat));
+  const kats = [...alle].filter((k) => k !== "raum" && k !== "moebel");
+  return { kats: new Set(kats.length || alle.has("raum") ? kats : alle), raeume: !kats.length && alle.has("raum") };
+}
 async function ifcFenster(m, geo, dateiname) {
   ifcFensterZu();
   const F = { m, geo, ansicht: null, reiter: "raeume", auswahl: null, geschoss: "", kats: null, raeumeZeigen: false };
   IFC.fenster = F;
   const kats = [...new Set((geo ? geo.teile : []).map((t) => t.kat))].filter((k) => k !== "raum");
-  F.kats = new Set(kats.filter((k) => k !== "moebel"));
+  const start = ifcStart(geo ? geo.teile : []);
+  F.kats = start.kats; F.raeumeZeigen = start.raeume;
   const KN = { wand: "Wände", decke: "Decken", dach: "Dach", fenster: "Fenster", tuer: "Türen", tragwerk: "Tragwerk", treppe: "Treppen", tga: "Haustechnik", moebel: "Möbel", sonst: "Sonstiges" };
   const hg = document.createElement("div");
   hg.className = "ifc-hg";
@@ -221,7 +228,7 @@ async function ifcFenster(m, geo, dateiname) {
         ${geo ? `<div class="ifc-werkzeug">
             <select id="ifc-geschoss" aria-label="Geschoss"><option value="">Alle Geschosse</option>${m.geschosse.map((g) => `<option value="${esc(g.name)}">${esc(g.name)}${g.hoehe != null ? ` (${ifcZahl(g.hoehe)} m)` : ""}</option>`).join("")}</select>
             ${kats.map((k) => `<button class="btn klein ${F.kats.has(k) ? "an" : ""}" data-kat="${k}">${KN[k] || k}</button>`).join("")}
-            ${geo.teile.some((t) => t.kat === "raum") ? `<button class="btn klein" data-kat="raum">Räume</button>` : ""}
+            ${geo.teile.some((t) => t.kat === "raum") ? `<button class="btn klein ${F.raeumeZeigen ? "an" : ""}" data-kat="raum">Räume</button>` : ""}
             <button class="btn klein" id="ifc-einpassen" title="Ganzes Modell zeigen">⟲</button>
           </div>
           <canvas id="ifc-canvas"></canvas>

@@ -9,7 +9,7 @@
 //  hf = Modul heizlast/heizflaechen.js (Leistung der Heizkörper), optional.
 // =====================================================================
 import { KATALOG } from "../katalog.js";
-import { netz, abschnitteSetzen, lot, anschluesse, raumBei, flaeche, mitte, geschoss, punktZ, abstand } from "../modell.js";
+import { netz, abschnitteSetzen, lot, anschluesse, raumBei, flaeche, mitte, geschoss, geschosseSortiert, imUmriss, punktZ, abstand } from "../modell.js";
 import { WERTE_STANDARD } from "./werte.js";
 import { rohrPruefen, rohrVorgabe, rohrartVon } from "../rohre.js";
 import { komma as kz, meldung, zahl, baum } from "./netz.js";
@@ -94,6 +94,20 @@ const festVon = (A, k, reihe) => { const e = A.el.get(k.el); if (!e || !e.dnFest
 // Rohrart der gezeichneten Leitung und ihre Reihe
 const artVon = (p, A, k, W) => rohrartVon(p, A.el.get(k.el), W), reiheZu = (p, A, k, W) => (W.rohre[artVon(p, A, k, W)] || {}).reihe;
 
+// Liegt die Leitung außerhalb des Hauses? true = ganz, "teilweise" = mehr als 1 m, sonst false.
+// Haus = alle Räume aller Geschosse plus 0,6 m für die Außenwand. Ohne Räume weiß es niemand: false.
+export function liegtAussen(raeume, e, k) {
+  if (!raeume.length || !e || e.typ !== "leitung") return false;
+  const drin = (q) => raeume.some((r) => imUmriss(r.umriss, q) || r.umriss.some((a, i) => lot(a, r.umriss[(i + 1) % r.umriss.length], q).d < 0.6));
+  let s = 0, da = 0, ges = 0;
+  for (let i = 1; i < e.punkte.length; i++) {
+    const a = e.punkte[i - 1], b = e.punkte[i], l = Math.hypot(abstand(a, b), punktZ(e, b) - punktZ(e, a)), n = Math.max(1, Math.ceil(l / 0.25));
+    for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, x = s + t * l; if (x < k.s0 || x > k.s1) continue; ges += l / n; if (!drin([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) da += l / n; }
+    s += l;
+  }
+  return ges > 0 && da > ges - 0.01 ? true : da > 1 ? "teilweise" : false;
+}
+
 // --- Abwasser ----------------------------------------------------------------
 // Abwasserleitung, auf der ein Einbauteil sitzt
 function leitungBei(p, e) {
@@ -107,6 +121,7 @@ export function abwasserAusNetz(p, W = WERTE_STANDARD) {
   const kat = (e) => KATALOG[e.art] || {}, luftig = new Set(p.elemente.filter((e) => e.typ === "gegenstand" && kat(e).belueftet).map((e) => (leitungBei(p, e) || {}).id));
   const ziel = (a) => !!(kat(a.e).ende || kat(a.e).schacht || (kat(a.e).pumpe && a.anschluss === "sw"));
   const regnet = (a) => !!kat(a.e).regen, regen = (e) => (zahl((e.werte || {}).r) || r) * wertVon(e, "c", W) * (zahl((e.werte || {}).flaeche) || 0) / 10000;
+  const raeume = p.elemente.filter((e) => e.typ === "raum" && e.umriss && e.umriss.length > 2);
   const sanitaer = (a) => regnet(a) || (!ziel(a) && a.m === "sw" && wertVon(a.e, "du", W) > 0);
   for (const e of p.elemente) if (e.typ === "gegenstand" && kat(e).regen) {
     const f = zahl((e.werte || {}).flaeche) || 0, q = regen(e);
@@ -124,7 +139,7 @@ export function abwasserAusNetz(p, W = WERTE_STANDARD) {
     for (const id of b.ordnung) {
       const s = b.s.get(id), k = A.kante.get(id), e = A.el.get(k.el), g = b.knoten.get(s.unten).g;
       if (!s.verbraucher.length) continue;
-      teile.push({ id, rohr: artVon(p, A, k, W), nach: s.eltern, senkrecht: !!k.strang, laenge: s.laenge, boegen: boegen(e, k), gefaelle: e.typ === "leitung" ? zahl(e.gefaelle) : null, belueftet: !!e.belueftet || luftig.has(e.id), aussen: !!e.aussen, name: k.strang ? "Strang " + k.strang : undefined,
+      teile.push({ id, rohr: artVon(p, A, k, W), nach: s.eltern, senkrecht: !!k.strang, laenge: s.laenge, boegen: boegen(e, k), gefaelle: e.typ === "leitung" ? zahl(e.gefaelle) : null, belueftet: !!e.belueftet || luftig.has(e.id), aussen: e.aussen ? true : liegtAussen(raeume, e, k), name: k.strang ? "Strang " + k.strang : undefined,
         hoehe: g.length && !k.strang ? Math.max(0, A.kn.get(s.unten).p[2] - Math.min(...e.punkte.map((q) => ((geschoss(p, e.geschoss) || {}).z || 0) + punktZ(e, q)))) : 0, dnFest: (festVon(A, k) || {}).dn,
         gegenstaende: g.map((a) => { const T = W.gegenstaende[a.e.art] || {}; return { name: fuerAnzeige(a.e), du: regnet(a) ? 0 : wertVon(a.e, "du", W), regen: regnet(a) ? regen(a.e) : 0, dn: T.dn || (anschluesse(a.e, p.massstab).find((x) => x.id === a.anschluss) || {}).dn, wc: !!T.wc, kueche: !!T.kueche }; }) });
     }
@@ -263,13 +278,27 @@ const verteilerVon = (p, r) => {
   const fest = l.find((e) => e.id === hf.verteiler); if (fest) return fest;
   const m = mitte(r.umriss); return l.filter((e) => e.geschoss === r.geschoss).sort((a, b) => abstand(a.p, m) - abstand(b.p, m))[0] || null;
 };
+// Was liegt unter dem Raum? Gewählt am Raum, sonst aus den Geschossen: unterstes = Erdreich, sonst der Raum darunter.
+const KALT = /keller|garage|carport|lager|dachboden|spitzboden/i;
+export function lageUnten(p, r) {
+  const wahl = (r.heizflaeche || {}).unten; if (wahl) return { unten: wahl };
+  const l = geschosseSortiert(p), i = l.findIndex((g) => g.id === r.geschoss); if (i <= 0) return { unten: "erdreich", auto: true };
+  const g = l[i - 1], da = p.elemente.filter((e) => e.typ === "raum" && e.geschoss === g.id);
+  if (!da.length) return { unten: "beheizt", auto: true, offen: g }; // Geschoss noch nicht gezeichnet
+  const u = da.find((e) => imUmriss(e.umriss, mitte(r.umriss))); if (!u) return { unten: "erdreich", auto: true, neben: g };
+  const t = zahl(u.temperatur), kalt = t != null ? t <= 15 : !zahl(u.heizlast) && KALT.test(`${u.nutzung || ""} ${u.name || ""}`);
+  return { unten: kalt ? "unbeheizt" : "beheizt", auto: true, temp: t ?? undefined, raum: u };
+}
 function fussboden(p, W, E) {
   const raeume = p.elemente.filter((e) => e.typ === "raum" && e.heizflaeche && e.heizflaeche.art === "fbh"), l = [], meldungen = [], zuVerteiler = new Map();
   for (const r of raeume) {
     const h = r.heizflaeche, v = verteilerVon(p, r), m = mitte(r.umriss);
     const anb = zahl(h.anbindung) ?? (v ? Math.round((Math.abs(v.p[0] - m[0]) + Math.abs(v.p[1] - m[1])) * 10) / 10 : null);
     if (v) zuVerteiler.set(r.id, v.id);
-    l.push({ id: r.id, name: r.name || "Raum", vorlauf: zahl(h.vorlauf), flaeche: zahl(h.flaeche) ?? Math.round(flaeche(r.umriss) * W.fbh.belegt * 10) / 10, heizlast: zahl(r.heizlast), temperatur: raumTemperatur(r), bad: istBad(r), belag: zahl(h.belag), abstand: zahl(h.abstand), daemmung: zahl(h.daemmung), temp_unten: zahl(h.temp_unten), anbindung: anb });
+    const lage = lageUnten(p, r);
+    if (lage.neben) meldungen.push(meldung("info", `${r.name || "Raum"}: Im Geschoss darunter liegt hier kein Raum. Gerechnet wird über Erdreich. Liegt er über Außenluft, bitte am Raum wählen.`, { el: r.id }));
+    if (lage.offen) meldungen.push(meldung("info", `${r.name || "Raum"}: Im Geschoss darunter sind noch keine Räume. Gerechnet wird über einem beheizten Raum.`, { el: r.id }));
+    l.push({ id: r.id, name: r.name || "Raum", vorlauf: zahl(h.vorlauf), flaeche: zahl(h.flaeche) ?? Math.round(flaeche(r.umriss) * W.fbh.belegt * 10) / 10, heizlast: zahl(r.heizlast), temperatur: raumTemperatur(r), bad: istBad(r), belag: zahl(h.belag), abstand: zahl(h.abstand), daemmung: zahl(h.daemmung), temp_unten: zahl(h.temp_unten) ?? lage.temp, unten: lage.unten, anbindung: anb });
   }
   const erg = l.map((r) => fbhRechnen([r], { werte: W, vorlauf: r.vorlauf ?? E.fbh_vorlauf, rohr: E.fbh_rohr || undefined }).raeume[0]);
   const mitV = p.elemente.some((e) => e.art === "fbh_verteiler");

@@ -14,12 +14,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 export const MODELL = "claude-opus-5-6";
-// Preis in US-Dollar je Million Tokens (Eingabe, Ausgabe), Stand 12/2026
-const PREISE = { "claude-opus-5-6": [4, 20], "claude-opus-5-5": [4, 20] };
+// Preis in US-Dollar je Million Tokens (Eingabe, Ausgabe, aus dem Zwischenspeicher gelesen), Stand 12/2026. Hineinschreiben (5 Minuten) kostet das 1,25-Fache der Eingabe
+const PREISE = { "claude-opus-5-6": [4, 20, 0.2], "claude-opus-5-5": [4, 20, 0.2] };
 export function kostenDollar(modell, verbrauch) {
   const p = PREISE[modell];
   if (!p || !verbrauch) return null;
-  return ((verbrauch.input_tokens || 0) * p[0] + (verbrauch.output_tokens || 0) * p[1]) / 1e6;
+  return ((verbrauch.input_tokens || 0) * p[0] + (verbrauch.output_tokens || 0) * p[1]
+    + (verbrauch.cache_creation_input_tokens || 0) * p[0] * 1.25 + (verbrauch.cache_read_input_tokens || 0) * p[2]) / 1e6;
 }
 
 const NUTZUNG_ENUM = ["wohnen", "schlafen", "kind", "kueche", "essen", "arbeiten", "flur", "bad", "dusche", "wc",

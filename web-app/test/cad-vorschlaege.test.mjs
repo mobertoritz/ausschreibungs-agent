@@ -4,7 +4,7 @@ import { GRUNDRISSE, mehrfamilienhaus } from "./hilfe/grundrisse.mjs";
 import { vorschlaege, vorschlaegeLangsam, kennwerte, kennText, schritteVon } from "../public/cad/vorschlaege.js";
 import { verlegen, anwenden, medienMitBedarf, regelnAus } from "../public/cad/routing.js";
 import { straengeSetzen, ausstattungFuer, platzieren } from "../public/cad/platzieren.js";
-import { netz } from "../public/cad/modell.js";
+import { imUmriss, netz } from "../public/cad/modell.js";
 
 for (const [name, bau] of Object.entries(GRUNDRISSE)) test(`${name}: je Gewerk mindestens drei verschiedene Vorschläge, alle vollständig angeschlossen`, () => {
   const p = bau(), vorher = JSON.stringify(p);
@@ -50,10 +50,10 @@ test("Nichts anzuschließen oder kein Ziel: ein leerer Eintrag mit der Meldung s
 });
 
 test("Bevorzugter Raum zieht die Leitung an", () => {
-  const p = GRUNDRISSE.wohnung(), R = regelnAus({ heizung: { bevorzugen: "flur" } }), flur = p.elemente.find((e) => e.name === "Flur").umriss, ys = flur.map((q) => q[1]);
-  const imFlur = (e) => { let n = 0; for (const x of e.neu) x.punkte.slice(1).forEach((q, i) => { const a = x.punkte[i], l = Math.hypot(q[0] - a[0], q[1] - a[1]); for (let k = 0; k < 100; k++) { const y = a[1] + ((q[1] - a[1]) * (k + 0.5)) / 100; if (y > Math.min(...ys) && y < Math.max(...ys)) n += l / 100; } }); return n; };
+  const p = GRUNDRISSE.wohnung(), R = regelnAus({ heizung: { bevorzugen: "büro" } }), buero = p.elemente.find((e) => e.name === "Büro").umriss;
+  const imBuero = (e) => { let n = 0; for (const x of e.neu) x.punkte.slice(1).forEach((q, i) => { const a = x.punkte[i], l = Math.hypot(q[0] - a[0], q[1] - a[1]); for (let k = 0; k < 100; k++) { const t = (k + 0.5) / 100; if (imUmriss(buero, [a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t])) n += l / 100; } }); return n; };
   const o = { geschoss: "eg", medien: ["hvl"] };
-  assert.ok(imFlur(verlegen(p, { ...o, regeln: R })) > imFlur(verlegen(p, o)) + 2);
+  assert.ok(imBuero(verlegen(p, { ...o, regeln: R })) > imBuero(verlegen(p, o)) + 2);
 });
 
 test("Mehrfamilienhaus: jede Wohnung bekommt ihren Strangsatz, keine Leitung quert das Treppenhaus", () => {

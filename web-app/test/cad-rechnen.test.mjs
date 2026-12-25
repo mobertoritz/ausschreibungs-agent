@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { teilgefuellt, rohr, dichte, zaehigkeit } from "../public/cad/rechnen/hydraulik.js";
 import { abwasserRechnen } from "../public/cad/rechnen/abwasser.js";
-import { WERTE_STANDARD, werteMischen, werteFehler } from "../public/cad/rechnen/werte.js";
+import { WERTE_STANDARD, werteMischen, werteFehler, HERKUNFT, QUELLEN, istGeprueft } from "../public/cad/rechnen/werte.js";
 
 const nah = (ist, soll, proz, was = "") => assert.ok(Math.abs(ist - soll) <= Math.abs(soll) * proz / 100, `${was} ${ist} statt ${soll} (±${proz} %)`);
 const mit80 = werteMischen({ abwasser: { dn_auswahl: [40, 50, 70, 80, 100, 125, 150, 200] } });
@@ -201,4 +201,70 @@ test("Heizung: Vor- und Rücklauf bekommen dieselbe Weite, die Speicherleitung i
 test("Abwasser: 1,04 m Höhenunterschied gilt noch als 1,0 m, 1,06 m nicht mehr", () => {
   const warn = (hoehe) => abwasserRechnen([{ id: "a", nach: null, art: "einzelanschluss", laenge: 1, hoehe, gegenstaende: [{ du: 0.8, dn: 50 }] }]).teile.a.warnung;
   assert.equal(warn(1.04), ""); assert.match(warn(1.06), /1,1 m Höhenunterschied statt höchstens 1,0 m/);
+});
+
+// --- Vier Regeln nach dem Abgleich mit freien Fachquellen (12/2026, noch nicht mit der Norm verglichen) ---
+const versetzt = ({ oben = 4, versatz = 3, unten = 3, seite = {}, extra = [], ...mehr } = {}) => abwasserRechnen([
+  { id: "o3", nach: "o2", art: "fallstrang", gegenstaende: [G.wc, G.dusche], laenge: oben },
+  { id: "o2", nach: "o1", art: "fallstrang", gegenstaende: [G.wc], laenge: oben },
+  { id: "o1", nach: "v", art: "fallstrang", laenge: oben, name: "SW 1", ...mehr.o1 },
+  { id: "v", nach: "u", laenge: versatz, gefaelle: 1, ...seite }, { id: "u", nach: "g", art: "fallstrang", laenge: unten }, { id: "g", nach: null, laenge: 5, gefaelle: 2 }, ...extra], mehr.optionen);
+const wt = (nach, id = "wt") => ({ id, nach, gegenstaende: [G.waschtisch], laenge: 1 });
+
+test("Versetzte Fallleitung: kleiner Versprung bleibt frei von Anschlüssen, bis 10 m Fallleitung gelten keine Regeln", () => {
+  const klein = versetzt({ versatz: 0.8 }); assert.equal(klein.teile.v.warnung, ""); assert.match(klein.teile.v.rechenweg.join(), /springt 0,8 m zur Seite/);
+  assert.match(versetzt({ versatz: 0.8, extra: [wt("v")] }).teile.v.warnung, /darf nichts angeschlossen werden/);
+  const kurz = versetzt({ oben: 3, extra: [wt("v")] }); assert.equal(kurz.teile.v.warnung, ""); assert.match(kurz.teile.v.rechenweg.join(), /9,0 m Fallleitung/);
+});
+
+test("Versetzte Fallleitung über 10 m: Abstand zu den Bögen, Umgehungsleitung, gleiche Nennweite", () => {
+  assert.equal(versetzt().teile.v.warnung, "");
+  assert.match(versetzt({ extra: [wt("v")] }).teile.v.warnung, /weniger als 1,0 m nach dem oberen Bogen/);
+  // Anschluss genau in der Mitte eines 3 m langen Stücks ist erlaubt
+  const mitte = abwasserRechnen([{ id: "o", nach: "v1", art: "fallstrang", gegenstaende: [G.wc], laenge: 12 }, { id: "v1", nach: "v2", laenge: 1.5 }, { id: "v2", nach: "u", laenge: 1.5 }, wt("v2"), { id: "u", nach: null, art: "fallstrang", laenge: 3 }]);
+  assert.doesNotMatch(mitte.meldungen.map((m) => m.text).join(), /Bogen|Umgehung/);
+  assert.match(versetzt({ versatz: 1.8, extra: [wt("v")] }).teile.v.warnung, /1,8 m zu kurz für Anschlüsse/);
+  assert.match(versetzt({ oben: 8 }).teile.v.warnung, /24,0 m Fallleitung, mehr als 22 m.*Umgehungsleitung/);
+  // Zu nah über dem oberen Bogen: unterstes Stück der oberen Fallleitung nur 1,5 m lang
+  assert.match(versetzt({ oben: 6, o1: { laenge: 1.5 }, extra: [wt("o1")] }).teile.v.warnung, /weniger als 2,0 m vor dem oberen Bogen/);
+  // Liegendes Stück braucht mehr als DN 90: obere Fallleitung bekommt dieselbe Nennweite
+  const gross = versetzt({ seite: { gefaelle: 0.5, du: 20, wc: 4 } }), dn = gross.teile.v.dn;
+  assert.ok(dn > 90); for (const i of ["o1", "o2", "o3"]) assert.equal(gross.teile[i].dn, dn, i);
+  assert.match(versetzt({ seite: { gefaelle: 0.5, du: 20, wc: 4 }, o1: { dnFest: 90 } }).teile.o1.warnung, /wegen der versetzten Fallleitung wäre DN/);
+  // Grenzen sind einstellbar
+  assert.equal(versetzt({ extra: [wt("v")], optionen: { werte: werteMischen({ abwasser: { verzug: { lang: 15 } } }) } }).teile.v.warnung, "");
+});
+
+test("Versetzte Fallleitung: seitlich mündender zweiter Strang zählt nicht als Versatz", () => {
+  const r = abwasserRechnen([{ id: "a2", nach: "a1", art: "fallstrang", gegenstaende: [G.wc], laenge: 12 }, { id: "a1", nach: null, art: "fallstrang", laenge: 3 },
+    { id: "b", nach: "s", art: "fallstrang", gegenstaende: [G.wc], laenge: 12 }, { id: "s", nach: "a1", laenge: 3 }]);
+  assert.doesNotMatch(r.teile.s.rechenweg.join(), /versetzt/);
+});
+
+test("Grundleitung außen: darf voller sein, muss aber mindestens 0,7 m/s fließen", () => {
+  const r = (aussen, gefaelle) => abwasserRechnen([{ id: "g", nach: null, art: "grundleitung", du: 40, wc: 8, gefaelle, aussen }]).teile.g;
+  assert.deepEqual([r(false, 1).dn, r(true, 1).dn], [125, 100]); // bei 0,7 Füllung reicht eine Nummer kleiner
+  assert.match(r(true, 0.5).warnung, /Außerhalb des Gebäudes fließt es mit 0,\d+ m\/s zu langsam, nötig sind 0,7 m\/s/);
+  assert.equal(r(true, 1.5).warnung, ""); assert.equal(r("teilweise", 1.5).q_max, r(false, 1.5).q_max);
+});
+
+test("Belüftete Anschlussleitung: höchstens 10 m lang und 3 m Höhenunterschied, einstellbar", () => {
+  const r = (laenge, hoehe, werte) => abwasserRechnen([{ id: "a", nach: null, gegenstaende: [G.waschtisch], laenge, hoehe, belueftet: true }], { werte }).teile.a.warnung;
+  assert.equal(r(9.5, 2.5), ""); assert.match(r(14, 1), /14,0 m lang statt höchstens 10,0 m/); assert.match(r(5, 4), /4,0 m Höhenunterschied statt höchstens 3,0 m/);
+  assert.equal(r(14, 1, werteMischen({ abwasser: { belueftet: { laenge: 15 } } })), "");
+});
+
+test("Fußbodenheizung: Dämmung und Wärmeverlust nach unten richten sich nach der Lage", () => {
+  const r = (unten, mehr = {}) => fbhRaum({ id: "r", name: "Bad", flaeche: 12, heizlast: 500, temperatur: 20, unten, ...mehr });
+  const innen = r(undefined), erde = r("erdreich"), luft = r("aussenluft");
+  assert.deepEqual([innen.daemmung, erde.daemmung, r("unbeheizt").daemmung, luft.daemmung], [0.75, 1.25, 1.25, 2]);
+  assert.match(erde.rechenweg.join(), /über Erdreich: Dämmung unter dem Rohr 1,25 m²K\/W, darunter 10 °C/);
+  assert.match(r("erdreich", { daemmung: 0.75 }).meldungen.map((m) => m.text).join(), /zu dünn \(0,75 statt mindestens 1,25 m²K\/W, über Erdreich\)/);
+  assert.ok(r("erdreich", { daemmung: 0.75 }).q_unten > erde.q_unten);
+});
+
+test("Neue Grenzwerte: jeder mit Quelle, als ungeprüft gekennzeichnet, über die Werte-Datei änderbar", () => {
+  for (const b of ["abwasser.aussen", "abwasser.belueftet", "abwasser.verzug", "fbh.unten"]) assert.ok(HERKUNFT.find((h) => h.block === b)?.quellen.every((q) => QUELLEN[q]), b);
+  assert.equal(istGeprueft(WERTE_STANDARD), false);
+  assert.deepEqual(werteFehler({ abwasser: { aussen: { v_min: 0.6 }, verzug: { frei: [2, 1, 1, 1] } }, fbh: { unten: { erdreich: { daemmung: 1.5 } } } }), []);
 });

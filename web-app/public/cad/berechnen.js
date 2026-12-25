@@ -9,7 +9,7 @@
 import { KATALOG } from "./katalog.js";
 import { MEDIEN, raumBei, geschoss, flaeche } from "./modell.js";
 import { rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartVon } from "./rohre.js";
-import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, raeumeZuordnen, heizlastLesen } from "./rechnen/netz-cad.js";
+import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, raeumeZuordnen, heizlastLesen, lageUnten } from "./rechnen/netz-cad.js";
 import { WERTE_STANDARD, QUELLEN, HERKUNFT, werteMischen, werteFehler, istGeprueft } from "./rechnen/werte.js";
 import { komma as kz, zahl } from "./rechnen/netz.js";
 
@@ -17,6 +17,7 @@ const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const GEWERK = { abwasser: "Abwasser", trinkwasser: "Trinkwasser", heizung: "Heizung", fbh: "Fußboden" };
 const NUTZUNG = { wohnen: "Wohnhaus", buero: "Büro", hotel: "Hotel", schule: "Schule", krankenhaus: "Krankenhaus", oeffentlich: "Öffentlich, häufige Nutzung" };
 const BELAG = [["", "Standard"], ["0.01", "Fliesen, Naturstein"], ["0.05", "Laminat, Parkett dünn"], ["0.1", "Parkett, Teppich dünn"], ["0.15", "Teppich, Dielen (Höchstwert)"]];
+const UNTEN = { beheizt: "beheizter Raum", unbeheizt: "unbeheizter Raum", erdreich: "Erdreich", aussenluft: "Außenluft" };
 const Z = { cad: null, el: null, tab: "abwasser", hf: null, eigene: null, erg: null, stand: "", auf: new Set() };
 
 const CSS = `
@@ -147,7 +148,7 @@ function raumliste() {
     return `<div class="cr-raum"><b><span>${esc(r.name || "Raum")} <span class="meta">${esc(g.kurz || "")} · ${kz(flaeche(r.umriss), 1)} m²</span></span><button class="cr-link" data-zeig="${esc(r.id)}">Zeigen</button></b><div class="cr-gitter">
       ${feld("Heizlast in W", at("heizlast"), r.heizlast)}${feld("Raumtemperatur in °C", at("temperatur"), r.temperatur, raumTemperatur(r))}
       ${wahl("Heizfläche", at("art"), HF_WAHL, h.art)}${h.art === "fbh" ? wahl("Bodenbelag", at("belag"), BELAG.some(([v]) => v === String(h.belag ?? "")) ? BELAG : [...BELAG, [String(h.belag), kz(h.belag) + " m²K/W"]], h.belag) : ""}
-      ${h.art === "fbh" ? feld("Verlegbare Fläche in m²", at("flaeche"), h.flaeche, Math.round(flaeche(r.umriss) * Z.W.fbh.belegt * 10) / 10) + wahl("Verlegeabstand", at("abstand"), [["", "automatisch"], ...[...new Set([...Z.W.fbh.abstaende, ...(h.abstand ? [Number(h.abstand)] : [])])].map((a) => [a, a / 10 + " cm"])], h.abstand) : ""}</div>${t}</div>`; }).join("")}`;
+      ${h.art === "fbh" ? feld("Verlegbare Fläche in m²", at("flaeche"), h.flaeche, Math.round(flaeche(r.umriss) * Z.W.fbh.belegt * 10) / 10) + wahl("Verlegeabstand", at("abstand"), [["", "automatisch"], ...[...new Set([...Z.W.fbh.abstaende, ...(h.abstand ? [Number(h.abstand)] : [])])].map((a) => [a, a / 10 + " cm"])], h.abstand) + wahl("Unter dem Raum", at("unten"), [["", `automatisch (${UNTEN[lageUnten(p, r).unten]})`], ...Object.entries(UNTEN)], h.unten) + feld("Dämmung unter dem Rohr in m²K/W", at("daemmung"), h.daemmung, (Z.W.fbh.unten[lageUnten(p, r).unten] || Z.W.fbh).daemmung) : ""}</div>${t}</div>`; }).join("")}`;
 }
 
 function inhalt(x) {
@@ -182,7 +183,7 @@ function binden() {
   });
   q("[data-raum]", (i) => i.onchange = () => {
     const [id, f] = i.dataset.raum.split("|"), auswahl = i.tagName === "SELECT";
-    const v = auswahl ? (f === "art" ? i.value : i.value === "" ? null : Number(i.value)) : pruefe(i, 0, f === "temperatur" ? 40 : 100000); if (v === undefined) return;
+    const v = auswahl ? (f === "art" ? i.value : f === "unten" ? i.value || null : i.value === "" ? null : Number(i.value)) : pruefe(i, 0, f === "temperatur" ? 40 : 100000); if (v === undefined) return;
     aendern("Raum für Heizung", (p) => { const r = elem(p, id); if (f === "heizlast" || f === "temperatur") r[f] = v; else r.heizflaeche = { ...(r.heizflaeche || {}), [f]: v }; });
   });
   q("[data-frei]", (b) => b.onclick = () => aendern("Heizkörper nach Heizlast des Raums", (p) => { const e = elem(p, b.dataset.frei); e.werte = { ...e.werte, leistung: null }; }));

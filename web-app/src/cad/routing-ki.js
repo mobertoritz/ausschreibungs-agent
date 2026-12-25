@@ -25,6 +25,12 @@ Du bekommst Räume, Wände, Türen, Anschlüsse, Regeln und einen Vorschlag, den
 
 Prüfe den Vorschlag wie ein erfahrener TGA-Planer: Welche Gegenstände gehören an eine gemeinsame Leitung, wo liegt die sinnvolle Installationswand, wo spart man Durchbrüche, welche Wohn- und Schlafräume bleiben frei, passt der Weg in Vorwand oder Fußbodenaufbau, ist der Weg vom WC zum Fallstrang kurz, laufen Vor- und Rücklauf sowie Kalt- und Warmwasser gemeinsam?
 
+So wird gebaut, daran wird dein Vorschlag geprüft:
+- Fußboden: 20 cm Abstand zur Wand, außer unter Vorwänden und am Anschluss. Rohre bündeln, Streifen höchstens 30 cm breit. Türen mittig durchqueren.
+- Je Medium eine Hauptleitung mit Abzweigen, nie mehrere nebeneinander. Wände rechtwinklig kreuzen, wenig Kreuzungen.
+- Wasser und Heizung nie in Außenwänden entlang.
+- Abwasser: höchstens 4 m bis zum Fallstrang, wenig Richtungswechsel, nie zwei Einmündungen gegenüber, nicht durch Schlaf- und Wohnräume.
+
 Antworte nur mit den Medien, die du anders führen würdest. Ist der Vorschlag gut, bleibt "medien" leer.
 Je Medium:
 - wege: Achsen der Hauptleitungen als Linienzüge vom Ziel zu den Gegenständen, waagerecht und senkrecht. Kurze Stiche zu einzelnen Anschlüssen lässt du weg, das Programm ergänzt sie, hält Abstände ein und zeichnet Bögen.

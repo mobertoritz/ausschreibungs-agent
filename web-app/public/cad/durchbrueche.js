@@ -14,9 +14,11 @@
 // =====================================================================
 import { MEDIEN, PFEILE, abstand, dnBei, geschoss as geschossVon, geschosseSortiert, inWand, istSchlitz, lot, neuesElement, punktZ, raumBei, rund, strangVerlauf } from "./modell.js";
 import { regelnAus } from "./routing.js";
-import { bauAus, daemmungVon, koerper, radius } from "./hoehen.js";
+import { daemmungEng, daemmungVon } from "./daemmung.js";
+import { bauAus, daemmLage, koerper, lagenVon, radius } from "./hoehen.js";
 import { pruefen3d } from "./pruefen-3d.js";
 import { dbLage, dbMasse } from "./szene.js";
+import { grenzen, schlitzUrteil } from "./schlitz-grenzen.js";
 
 export const ARTEN = { wand: { name: "Wanddurchbruch", kurz: "WD" }, decke: { name: "Deckendurchbruch", kurz: "DD" }, boden: { name: "Bodendurchbruch", kurz: "BD" }, senkrecht: { name: "Schlitz senkrecht", kurz: "SL" }, waagerecht: { name: "Schlitz waagerecht", kurz: "SL" } };
 export const STATUS = { geplant: "geplant", angefragt: "beim Statiker/Architekten", frei: "freigegeben", abgelehnt: "abgelehnt", pruefen: "geändert, neu prüfen" };
@@ -36,7 +38,8 @@ const auf = (x, s) => rund(Math.ceil(x / s - 1e-6) * s, 3);
 // --- Stellen finden: { art, geschoss, wand?, p, z, s?, bx, by (halbe Größe mit Dämmung), el, medium }
 function stellen(p) {
   const nachId = new Map(p.elemente.map((e) => [e.id, e])), regeln = regelnAus((p.einstellungen || {}).routing), bau = bauAus((p.einstellungen || {}).routing), sort = geschosseSortiert(p), aus = [];
-  const r = (medium, dn) => radius(medium, dn, daemmungVon(regeln, medium)), unter = (gid) => sort[sort.findIndex((g) => g.id === gid) - 1];
+  const lagen = new Map(), L = (gid) => { if (!lagen.has(gid)) lagen.set(gid, lagenVon(p, gid, bau)); return lagen.get(gid); };
+  const r = (medium, dn, lage = "schacht") => { const d = daemmungVon(regeln, medium, dn, lage); return radius(medium, dn, lage === "schacht" ? d : daemmungEng(d)); }, unter = (gid) => sort[sort.findIndex((g) => g.id === gid) - 1];
   const hatHoehen = (e) => e.punkte.some((q) => q.length > 2 && q[2] != null);
   // Trifft die Leitung die Wand schräg, wird das Loch breiter
   const schraeg = (e, w, q) => {
@@ -44,7 +47,7 @@ function stellen(p) {
     for (let i = 1; i < e.punkte.length; i++) { const a = e.punkte[i - 1], b = e.punkte[i], l = abstand(a, b); if (l < 0.002) continue; const d = lot(a, b, q).d; if (d < best.d) best = { d, f: Math.abs(((b[0] - a[0]) * (w.b[1] - w.a[1]) - (b[1] - a[1]) * (w.b[0] - w.a[0])) / (l * wl)), l }; }
     const sin = Math.max(best.f, 0.3); return { quer: 1 / sin, versatz: (w.dicke * Math.sqrt(1 - sin * sin)) / sin / 2 };
   };
-  const wand = (e, w, q, z, dn, gid) => { const x = r(e.medium, dn), k = schraeg(e, w, q); aus.push({ art: "wand", geschoss: gid, wand: w.id, p: [q[0], q[1]], z, bx: x * k.quer + k.versatz, by: x, el: e.id, medium: e.medium }); };
+  const wand = (e, w, q, z, dn, gid) => { const x = r(e.medium, dn, daemmLage(L(gid), z, bau)), k = schraeg(e, w, q); aus.push({ art: "wand", geschoss: gid, wand: w.id, p: [q[0], q[1]], z, bx: x * k.quer + k.versatz, by: x, el: e.id, medium: e.medium }); };
   const decke = (art, gid, e, q, dn) => aus.push({ art, geschoss: gid, p: [q[0], q[1]], z: null, bx: r(e.medium, dn), by: r(e.medium, dn), el: e.id, medium: e.medium });
 
   for (const d of pruefen3d(p).durchbrueche) {
@@ -222,18 +225,18 @@ export const unterkante = (e) => (inWand(e) ? e.z - (e.form === "rund" ? e.breit
 
 // Liste für Fenster und Excel, nach Geschoss und Nummer
 export function liste(p) {
-  const nachId = new Map(p.elemente.map((e) => [e.id, e])), reihe = geschosseSortiert(p).map((g) => g.id), mindest = einstellung(p).rest, bau = bauAus((p.einstellungen || {}).routing);
+  const nachId = new Map(p.elemente.map((e) => [e.id, e])), reihe = geschosseSortiert(p).map((g) => g.id), mindest = einstellung(p).rest, tab = grenzen(p), bau = bauAus((p.einstellungen || {}).routing);
   return geplante(p).sort((a, b) => reihe.indexOf(a.geschoss) - reihe.indexOf(b.geschoss) || String(a.nr).localeCompare(String(b.nr), "de", { numeric: true })).map((e) => {
     const g = geschossVon(p, e.geschoss), w = nachId.get(e.wand), raum = raumBei(p, e.geschoss, e.p) || (w && (e.seite ? [e.seite, -e.seite] : [1, -1]).map((v) => { const a = (e.winkel * Math.PI) / 180, d = ((istSchlitz(e) ? e.tiefe : w.dicke) / 2 + 0.1) * v; return raumBei(p, e.geschoss, [e.p[0] - Math.sin(a) * d, e.p[1] + Math.cos(a) * d]); }).find(Boolean));
     const leitungen = (e.els || []).map((i) => nachId.get(i)).filter(Boolean).map((x) => (x.typ === "strang" ? `Strang ${x.strang} DN ${x.dnFest ? x.dn : x.dnBerechnet || x.dn}` : `${MEDIEN[x.medium].kurz} DN ${dnBei(x, stationNah(x, e.p))}`));
     const uk = unterkante(e), unten = e.art === "decke" ? g.z + g.hoehe - bau.aufbau - bau.decke : e.art === "boden" ? g.z - bau.aufbau - bau.decke : g.z + uk;
-    return { e, id: e.id, nr: e.nr, geschoss: g.name, raum: raum ? [raum.nr, raum.name].filter(Boolean).join(" ") : "", art: ARTEN[e.art].name, bauteil: inWand(e) ? (w ? (w.art === "innen" ? "Innenwand" : "Außenwand") : "Wand fehlt") : e.art === "boden" ? "Bodenplatte" : "Decke", rest: istSchlitz(e) && w ? rund(Math.max(0, w.dicke - e.tiefe), 3) : null, knapp: istSchlitz(e) && !!w && w.dicke - e.tiefe < mindest - 1e-6, masse: dbMasse(e), lage: dbLage(e), uk, ukAbs: rund(unten, 3), leitungen: [...new Set(leitungen)], gewerke: [...new Set((e.medien || []).map((m) => MEDIEN[m].gewerk))], status: e.entfallen ? "entfällt" : STATUS[e.status] || e.status, notiz: e.notiz || "" };
+    return { e, id: e.id, nr: e.nr, geschoss: g.name, raum: raum ? [raum.nr, raum.name].filter(Boolean).join(" ") : "", art: ARTEN[e.art].name, bauteil: inWand(e) ? (w ? (w.art === "innen" ? "Innenwand" : "Außenwand") : "Wand fehlt") : e.art === "boden" ? "Bodenplatte" : "Decke", rest: istSchlitz(e) && w ? rund(Math.max(0, w.dicke - e.tiefe), 3) : null, knapp: istSchlitz(e) && !!w && w.dicke - e.tiefe < mindest - 1e-6, schlitz: e.entfallen ? null : schlitzUrteil(p, e, tab), masse: dbMasse(e), lage: dbLage(e), uk, ukAbs: rund(unten, 3), leitungen: [...new Set(leitungen)], gewerke: [...new Set((e.medien || []).map((m) => MEDIEN[m].gewerk))], status: e.entfallen ? "entfällt" : STATUS[e.status] || e.status, notiz: e.notiz || "" };
   });
 }
 function stationNah(e, q) { let s = 0, best = [Infinity, 0]; for (let i = 1; i < e.punkte.length; i++) { const l = abstand(e.punkte[i - 1], e.punkte[i]), x = lot(e.punkte[i - 1], e.punkte[i], q), lang = Math.hypot(l, punktZ(e, e.punkte[i]) - punktZ(e, e.punkte[i - 1])); if (x.d < best[0]) best = [x.d, s + x.t * lang]; s += lang; } return best[1]; }
 // Tabelle für Excel: [Blattname, Zeilen], Maße in cm und m
 export function tabelle(p) {
   const G = { abwasser: "Entwässerung", trinkwasser: "Trinkwasser", heizung: "Heizung" };
-  return ["Durchbrüche und Schlitze", [["Nr.", "Geschoss", "Raum", "Art", "Bauteil", "Form", "Breite / Ø (cm)", "Höhe / Länge (cm)", "Tiefe (cm)", "Übrige Wand (cm)", "UK über Fußboden (m)", "UK über ±0,00 (m)", "Gewerk", "Leitungen", "Stand", "Bemerkung"],
-    ...liste(p).map((z) => [z.nr, z.geschoss, z.raum, z.art, z.bauteil, z.e.form, rund(z.e.breite * 100, 1), z.e.form === "rund" ? null : rund(z.e.hoehe * 100, 1), rund(z.e.tiefe * 100, 1), z.rest == null ? null : rund(z.rest * 100, 1), z.uk == null ? null : rund(z.uk, 3), z.ukAbs, z.gewerke.map((x) => G[x]).join(", "), z.leitungen.join(", "), z.status, z.notiz])]];
+  return ["Durchbrüche und Schlitze", [["Nr.", "Geschoss", "Raum", "Art", "Bauteil", "Form", "Breite / Ø (cm)", "Höhe / Länge (cm)", "Tiefe (cm)", "Übrige Wand (cm)", "Schlitz in tragender Wand (ungeprüft)", "UK über Fußboden (m)", "UK über ±0,00 (m)", "Gewerk", "Leitungen", "Stand", "Bemerkung"],
+    ...liste(p).map((z) => [z.nr, z.geschoss, z.raum, z.art, z.bauteil, z.e.form, rund(z.e.breite * 100, 1), z.e.form === "rund" ? null : rund(z.e.hoehe * 100, 1), rund(z.e.tiefe * 100, 1), z.rest == null ? null : rund(z.rest * 100, 1), z.schlitz ? z.schlitz.text : "", z.uk == null ? null : rund(z.uk, 3), z.ukAbs, z.gewerke.map((x) => G[x]).join(", "), z.leitungen.join(", "), z.status, z.notiz])]];
 }

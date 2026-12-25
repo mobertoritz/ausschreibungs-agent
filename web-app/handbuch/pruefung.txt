@@ -1,0 +1,265 @@
+Jede Anleitung aus dem Handbuch, in der App nachgeklickt (node handbuch/bilder.mjs).
+
+== 01-start
+
+Anmelden
+  ✓ Passwort eingeben, Anmelden klicken
+
+Aufbau der Oberfläche
+  ✓ ＋ öffnet das Menü zum Anlegen
+  ✓ Strg+K öffnet die Suche, Name eintippen, Treffer öffnen
+  ✓ Telefonnummer in die Suche tippen zeigt, wer anruft
+  ✓ Aufgabe über die Suche anlegen: „Müller anrufen morgen“
+  ✓ Glocke zeigt die Erinnerungen
+  ✓ Dunkel schaltet um, Hell schaltet zurück
+  ✓ Taste ? zeigt die Tastenkürzel
+  ✓ Alt+5 wechselt den Bereich, G dann K geht zum Kalender
+
+Einstellungen
+  ✓ ⋮ → Einstellungen öffnen, Felder ausfüllen, Speichern
+  ✓ Datensicherung herunterladen
+  ✓ ⋮ → So installierst du die App
+
+Handy
+  ✓ Am Handy: Leiste unten, „Mehr“ zeigt alle Bereiche
+  ✓ Am Handy ein To-do anlegen und abhaken
+  ✓ Abmelden
+
+== 02-beispiel
+
+Ein Auftrag von der Anfrage bis zur Zahlung
+  ✓ Die Anfrage kommt per Mail, die App bereitet Antwort und Angebot vor
+  ✓ Freigaben: Mail ansehen, Freigeben und senden, zweiter Klick bestätigt
+  ✓ Der Kunde sagt zu, die App legt „Zusage erkannt“ vor, Zusage bestätigen
+  ✓ Auftrag bestätigen: Freigeben und senden, Ja
+  ✓ Heizlast öffnen: Pläne sind schon ausgelesen
+  ✓ Kurz ergänzen: Außentemperatur eintragen
+  ✓ Kurz ergänzen: U-Werte mit „nach Baujahr“ auswählen
+  ✓ Orangen Wert ansehen und mit „✓ stimmt“ bestätigen
+  ✓ Jeden Raum als „von mir geprüft“ abhaken
+  ✓ Ergebnis senden: Haken „Rechnung gleich mitschicken“, Jetzt senden
+  ✓ Projekt: vier von fünf Schritten erledigt, Zahlung eintragen
+  ✓ Nachfassen: um eine Bewertung bitten
+
+== 03-taeglich
+
+Übersicht
+  ✓ Dein Tag ansehen
+  ✓ Aufgabe eintippen, Hinzufügen
+  ✓ Aufgabe mit „morgen“ verschieben, Rückgängig holt sie zurück
+  ✓ Aufgabe mit dem Kreis abhaken
+  ✓ „▶ Der Reihe nach“ öffnet eine Sache nach der anderen, unten die Leiste
+  ✓ Alle Zahlen und Listen aufklappen
+
+Freigaben
+  ✓ Was die App von selbst macht: aufklappen, Haken setzen
+  ✓ Freigaben-Liste
+  ✓ „Später“ legt eine Karte weg
+  ✓ „[hier antworten]“ sperrt das Senden
+  ✓ „Ist bezahlt“ bei der Zahlungserinnerung
+
+Nachfassen
+  ✓ Entwurf erstellen, Text kopieren
+  ✓ Senden …: erst nach der Rückfrage geht die Mail raus
+
+To-dos
+  ✓ Schnelleingabe: Angebot Müller freitag p1 #Akquise
+  ✓ Taste Q springt von überall in das Eingabefeld der To-dos
+  ✓ ＋ → To-do: Fenster mit allen Feldern, Speichern
+  ✓ Aufgabe anklicken, ändern
+  ✓ Aufgabe abhaken, unter Erledigt nachsehen
+  ✓ Neues Projekt mit ＋
+
+Kalender
+  ✓ Monat blättern, Tag anklicken, Arten an- und ausschalten
+  ✓ To-do auf einen anderen Tag ziehen
+  ✓ Doppelklick auf einen Tag legt ein To-do an
+  ✓ Google Kalender anzeigen
+  ✓ .ics lädt die Fristen als Datei
+
+== 04-projekte
+
+Projekte
+  ✓ Liste filtern
+  ✓ Projekt öffnen
+  ✓ ＋ Neues Angebot: Titel und Kunde eintragen, Anlegen
+  ✓ Kunde ausfüllen
+  ✓ Paket einfügen
+  ✓ Preisrechner öffnen, Eilauftrag anhaken, übernehmen
+  ✓ Zusatzleistung eintragen
+  ✓ Infoliste aufklappen, Punkt abwählen
+  ✓ Angebot im Projekt
+  ✓ HOAI-Honorar TGA: Kosten eintragen
+  ✓ PDF ansehen
+  ✓ Per Mail senden …: Text prüfen, Ja, jetzt senden
+  ✓ Kunde hat zugesagt …: Lieferdatum, Projekt anlegen
+  ✓ Abschlagsrechnung erstellen
+  ✓ Rechnung: Entwurf öffnen und festschreiben
+  ✓ Teilzahlung eintragen und zurücknehmen
+  ✓ Stornieren …: Grund eintragen, Stornorechnung erstellen
+  ✓ E-Rechnung (XML) laden
+  ✓ Projekte → Einstellungen: Preise, Texte, Infoliste
+  ✓ Abgelehnt …: Grund eintragen, wieder öffnen
+
+== 05-heizlast
+
+Heizlast
+  ✓ ＋ Neues Projekt anlegen
+  ✓ Plan hochladen
+  ✓ ✨ Mit KI auslesen: Hinweis eintragen, Auslesen
+  ✓ Beim zweiten Auslesen: über ⋯ die vorherige Raumliste zurückholen
+  ✓ Gebäude und Bauteile: Baujahr, Außentemperatur
+  ✓ U-Werte eintragen
+  ✓ Unsicheren Wert klären: Fenster im Raum HWR nachmessen
+  ✓ Raum aufklappen, Wert ändern, Fenster ergänzen (+F), als geprüft abhaken
+  ✓ ✏️ Im Grundriss: Stempel für jeden Raum setzen
+  ✓ 📏 Maßstab: zwei Punkte anklicken, Länge eingeben
+  ✓ ⬠ Umriss zeichnen, Enter schließt
+  ✓ Heizkörper und Abgleich: je Raum einen Heizkörper, Maße eintragen
+  ✓ Ventile und Stufen
+  ✓ 📄 Bericht erzeugen
+  ✓ Export ▾: Excel, IFC, DXF, CSV
+  ✓ Als geliefert markieren (ohne Mail)
+  ✓ Rechenwerte öffnen
+
+== 06-zeit
+
+Zeiterfassung
+  ✓ Uhr starten: Tätigkeit und Projekt eintragen, ▶
+  ✓ Die Uhr läuft oben auf jeder Seite weiter, dort stoppen
+  ✓ Taste T startet und stoppt
+  ✓ ＋ Nachtragen: Tag, Von und Dauer, Speichern
+  ✓ Eintrag anklicken und ändern
+  ✓ Stundensatz 0: Eintrag steht als „ohne Berechnung“ da
+  ✓ Rechnung aus Stunden: 0-Einträge kosten nichts, Nummer passt zur RE-Reihe
+  ✓ Anderer Bereich nimmt dessen Nummernreihe
+  ✓ Vergebene Nummer wird abgelehnt, danach offene Einnahme anlegen
+  ✓ Projekt nur mit Stundensatz 0: Betrag bleibt leer; nächste Nummer ist RE-2026-004
+  ✓ Projekt, Rechnung „Aus Stunden“: Zeile „ohne Berechnung“ mit 0 €
+  ✓ CSV laden
+
+== 07-anfragen
+
+Anfragen
+  ✓ Anfrage öffnen und lesen
+  ✓ Filter: bimundcad.de, Wartet auf Kunde, Aussortiert, Alle
+  ✓ Punkt der Liste antippen und selbst setzen
+  ✓ Textbaustein einfügen
+  ✓ Entwurf speichern, Neu prüfen
+  ✓ Freigeben und senden
+  ✓ ＋ Anfrage einfügen: Text einfügen, Prüfen lassen
+  ✓ Regeln für Antworten öffnen, zweite Website wählen
+  ✓ Postfächer jetzt prüfen
+  ✓ Aussortieren und Erledigt
+
+== 08-akquise
+
+Akquise heute
+  ✓ Seite ansehen, Leistung umschalten
+  ✓ Als Nächstes: Nummer anklicken, Speichern und anrufen
+  ✓ Ergebnis wählen: Nicht erreicht, der nächste Kontakt kommt von selbst
+  ✓ ＋ Chance eintragen
+  ✓ Zahlen und Gebiet aufklappen
+
+Büros
+  ✓ Planungsbüros in der Nähe laden: Büros übernehmen
+  ✓ Anrufliste, Interesse: Mail-Entwurf entsteht
+  ✓ Büro von Hand anlegen
+  ✓ Brief öffnen, Rückfrage: Status „Brief geschickt“ und Wiedervorlage
+  ✓ Briefe für diese Liste
+
+SHK-Partner
+  ✓ Betriebe finden: Betriebe übernehmen
+  ✓ Einwand-Hilfe öffnen
+  ✓ Status, Wiedervorlage und Notiz ändern
+  ✓ Mehr ▾: Partner-Infoblatt drucken
+
+Karte
+  ✓ Nächste Woche planen
+  ✓ Mein Umkreis, Gebiet anklicken, Status setzen
+
+== 09-ausschreibungen
+
+Ausschreibungen
+  ✓ Treffer öffnen
+  ✓ 👍 Interessant springt zum nächsten Treffer
+  ✓ Wiedervorlage +1 W und Auftragswert eintragen
+  ✓ Anruf protokollieren
+  ✓ 👎 Passt nicht mit Grund
+  ✓ Filter „KI: passt gut (4–5 ★)“
+  ✓ ☆ Ansicht merken, Speichern
+  ✓ ☐ Auswählen: mehrere gemeinsam ändern
+  ✓ ＋ → Eigener Auftrag
+  ✓ ⟳ holt neue Treffer
+
+Pipeline
+  ✓ Karte in die nächste Spalte ziehen
+  ✓ Karte anklicken öffnet den Auftrag
+
+== 10-kontakte-geld
+
+Kontakte
+  ✓ Kontakt suchen und öffnen
+  ✓ 📝 Notiz / Anruf festhalten
+  ✓ ✎ Bearbeiten: Telefon ergänzen
+  ✓ Neuer Kontakt mit „Neuer Heizlast-Kunde“: Mail mit Fragen liegt bereit
+
+Geld
+  ✓ Jahr, Bereich und Zählweise umschalten
+  ✓ Offene Rechnung mit „offen · bezahlt?“ als bezahlt eintragen
+  ✓ ＋ Rechnung erfassen
+  ✓ ＋ Ausgabe erfassen
+  ✓ ⋯ → Fahrtkosten & Homeoffice
+  ✓ ⋯ → EÜR-Übersicht
+  ✓ ⋯ → Verfahrensdokumentation
+  ✓ ⋯ → Alle Buchungen als Excel (CSV)
+
+Kennzahlen
+  ✓ Kennzahlen ansehen
+
+== 11-ki
+
+KI-Funktionen
+  ✓ Ergebnis der KI-Prüfung an der Anfrage
+  ✓ Höchstzahl der Prüfungen steht in den Regeln
+  ✓ KI-Note an der Ausschreibung
+  ✓ ⋮ → KI-Noten nachholen
+  ✓ Bilderkennung wählen, Speichern
+  ✓ Probelauf mit Musterplan
+  ✓ Agent-Einstellungen
+  ✓ Projekt-Agent im Heizlast-Projekt
+  ✓ ⋮ → Mit Claude verbinden: Zugang einschalten, wieder ausschalten
+  ✓ ⋮ → KI-Zugänge für Büros: Neues Büro, Code anlegen
+  ✓ KI-Zugang sperren
+  ✓ ⋮ → Feedback für Claude kopieren
+
+Ohne Claude-Schlüssel
+  ✓ Ohne Schlüssel nimmt „Automatisch“ das kostenlose Modell
+  ✓ Ohne KI: Antwort-Entwurf nach festen Regeln
+
+== 12-menue
+
+Menü ⋮
+  ✓ Liste als Excel (CSV)
+  ✓ Fristen in den Kalender (.ics)
+  ✓ Datenschutz: suchen, Auskunft als Datei
+  ✓ Datenschutz: Löschen fragt noch einmal nach
+
+== 13-dateien
+
+Dateien einlesen
+  ✓ Heizlast-Projekt als IFC ausgeben
+  ✓ Projekte: IFC-Datei wählen, Modell öffnen
+  ✓ Geld: 🧾 E-Rechnung einlesen, als Ausgabe buchen
+  ✓ Dieselbe E-Rechnung noch einmal: Die App erkennt es
+
+== 14-weiteres
+
+Weitere Schritte ohne Bild
+  ✓ Heizlast: „Beispiel laden“, ＋ Raum, ＋ Bauteil, Raum kopieren
+  ✓ Heizkörper: Vorlauf übernehmen, Monteur-Blatt (PDF)
+  ✓ Projekte: „⏱ Zeit starten“, stoppen, Rechnung „Aus Stunden“ füllen
+  ✓ Freigaben: „Nur Antwort, ohne Angebot“ und „Angebot bearbeiten“
+  ✓ Kontakt: „🔥 Heizlast-Anfrage: Grundinfos abfragen“
+  ✓ Pipeline: Wiedervorlage fehlt, Karte öffnen und eintragen
+  ✓ Datensicherung: „Sicherung einspielen …“ ist da

@@ -96,7 +96,8 @@ Fenster „Pläne“: Maßstab wählen, Pläne für alle Geschosse anlegen, link
 Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Geschoss wählen, „In 3D verlegen“ klicken.
 - „Lösungen durchschalten“ zeigt je Gewerk mehrere Wege in der Zeichnung, im Grundriss und in 3D. Umschalttaste oder Tab: nächste Lösung, Eingabe übernimmt, Esc bricht ab. Danach kommt das nächste Gewerk.
 - Die Prüfung darunter listet Zusammenstöße und fehlendes Gefälle. „In der Zeichnung zeigen“ springt hin.
-- Nach „Berechnen“ sind Rohre oft dicker: „Höhen neu ordnen“ klicken.
+- Nach „Berechnen“ sind Rohre oft dicker: „Jetzt prüfen“ klicken. Wird es eng, erscheint „Enge Stellen lösen“. Das sucht neue Höhen und, wo nötig, neue Wege für Wasser und Heizung.
+- Die Dämmung zählt beim Platz mit, je nach Rohr und Lage verschieden dick. Ändern unter „Einstellungen“ beim Gewerk, „Dämmung der Rohre“.
 - Fußbodenaufbau, Decke, Vorwand und mehr stehen unter „Einstellungen“, „Maße für 3D“. Die Vorgaben sind nicht mit der Norm geprüft.
 
 ### Ganzes Haus automatisch

@@ -901,6 +901,8 @@ class Verschieben(Werkzeug):
     def klick(self):
         if not self.punkte:
             self.punkte = [self.fang(self.roh)[0]]
+            if not self.opt.get("kopieren"):
+                self.ohne = set(self.opt["ids"])  # sonst rastet das Ziel bei kurzen Wegen an der eigenen alten Ecke ein
             return self.sag("Ziel anklicken oder Länge tippen. Umschalttaste hebt die 45°-Führung und den Halt an der Wand auf, mit Strg löst sich die Auswahl von ihren Anschlüssen.")
         self.setzen(self.ziel()[0], "", None)
 

@@ -8,9 +8,11 @@ import { REIHENFOLGE, anschlussListe, anwenden, istAuto, regelnAus, vonHandGeaen
 import { anwenden3d, hoehenNeu, unterschied3d, verlegen3d, vorschlaege3d } from "./routing-3d.js";
 import { verlegen3dMitKi } from "./routing-ki.js";
 import { pruefen3d } from "./pruefen-3d.js";
+import { herkunft } from "./praxisregeln.js";
 import { BAUREGELN, bauAus } from "./hoehen.js";
 import { geplante, nachVerlegen } from "./durchbrueche.js";
 import { autoBeschriften } from "./bearbeiten.js";
+import { werteFehler } from "./rechnen/werte.js";
 
 // Schlitze für Rohre in der Wand gleich mit einzeichnen. Sind schon Durchbrüche geplant, ziehen sie mit und werden beschriftet wie die anderen.
 export function schlitzeDazu(p) {
@@ -18,7 +20,7 @@ export function schlitzeDazu(p) {
   if (mitText) for (const g of p.geschosse) { const neu = geplante(p).filter((x) => x.geschoss === g.id && ids.includes(x.id)).map((x) => x.id); if (neu.length) autoBeschriften(p, g.id, { ids: neu }); }
 }
 
-const TG = ["abwasser", "trinkwasser", "heizung"], ART = { stoss: "Zusammenstoß", gefaelle: "Gefälle", lage: "Lage", oeffnung: "Tür oder Fenster", durchbruch: "Durchbruch", schlitz: "Wandschlitz" };
+const TG = ["abwasser", "trinkwasser", "heizung"], ART = { stoss: "Zusammenstoß", gefaelle: "Gefälle", lage: "Lage", oeffnung: "Tür oder Fenster", durchbruch: "Durchbruch", schlitz: "Wandschlitz", praxis: "Baustelle" };
 
 export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfText, absturz, kiText, frage, waehlen }) {
   const D = { haus: true, gewerke: new Set(TG), ersetzen: false, erg: null, pruef: null };
@@ -28,7 +30,7 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
   const leitungen = () => P().elemente.filter((e) => e.typ === "leitung" && gids().includes(e.geschoss) && D.gewerke.has(MEDIEN[e.medium].gewerk));
   const dreid = (e) => istAuto(e) && e.auto.dreid;
   const medien = () => REIHENFOLGE.filter((m) => m !== "mw" && D.gewerke.has(MEDIEN[m].gewerk) && gids().some((gid) => anschlussListe(P(), gid, m).enden.length));
-  const pruefen = () => { D.pruef = pruefen3d(P(), { geschosse: gids() }); };
+  const pruefen = () => { D.pruef = pruefen3d(P(), { geschosse: gids(), praxis: true }); };
   const zeig = (ids) => (ids && ids.length ? ` <button class="link" data-zeig="${esc(ids.join())}">In der Zeichnung zeigen</button>` : "");
 
   function seite() {
@@ -46,23 +48,47 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
       <button data-d3-loesungen ${leer || !medien().length || Z.laeuft ? "disabled" : ""}>Lösungen durchschalten</button></div>
     ${alle.length ? `<div class="reihe"><button data-ansicht="dreid">3D ansehen</button><button data-ansicht="plan">Grundriss ansehen</button></div>` : ""}
     ${absturz()}<div aria-live="polite">${D.erg ? ergebnis(D.erg) : ""}</div>
-    <h3>Prüfung</h3>${D.pruef ? pruefung() : `<p class="leise">Sucht Zusammenstöße, fehlendes Gefälle und Durchbrüche an falscher Stelle, auch bei selbst gezeichneten Leitungen.</p>`}
-    <div class="reihe"><button data-d3-pruefen ${sperre()}>${D.pruef ? "Noch einmal prüfen" : "Jetzt prüfen"}</button>${auto ? `<button data-d3-hoehen ${sperre()} title="Die Wege im Grundriss bleiben, nur die Höhen werden neu abgestimmt. Sinnvoll nach dem Berechnen.">Höhen neu ordnen</button>` : ""}</div>
+    <h3>Prüfung</h3>${D.pruef ? pruefung() : `<p class="leise">Sucht Zusammenstöße, fehlendes Gefälle, Durchbrüche an falscher Stelle und was sich auf der Baustelle so nicht bauen lässt, auch bei selbst gezeichneten Leitungen.</p>`}
+    <div class="reihe"><button data-d3-pruefen ${sperre()}>${D.pruef ? "Noch einmal prüfen" : "Jetzt prüfen"}</button>${auto ? `<button data-d3-hoehen ${sperre()} title="Die Wege im Grundriss bleiben, nur die Höhen werden neu abgestimmt. Sinnvoll nach dem Berechnen.">Höhen neu ordnen</button>` : ""}${eng() ? `<button class="haupt" data-d3-platz ${sperre()} title="Erst neue Höhen, dann neue Wege für die beteiligten Wasser- und Heizungsleitungen. Was du von Hand gezeichnet oder festgehalten hast, bleibt.">Enge Stellen lösen</button>` : ""}</div>${eng() ? `<p class="leise">Nach dem Berechnen sind Rohre oft dicker als beim Verlegen gedacht, dann wird es an Kreuzungen eng. „Enge Stellen lösen“ sucht neue Höhen und, wo nötig, neue Wege. Bei großen Häusern dauert das bis zu einer Minute.</p>` : ""}
     <p class="leise">Höhen, Platzbedarf und Abstände sind Erfahrungswerte und nicht mit der Norm geprüft. Um Heizkörper und Heizgeräte laufen die Leitungen herum, andere Möbel und Formstücke zählen nicht als Hindernis. Ändern unter <button class="link" data-tab="regeln">Einstellungen</button>.</p>`;
   }
   function ergebnis(e) {
+    const hinweise = e.hinweise.filter((h) => !h.regel || !D.pruef || !D.pruef.meldungen.some((x) => x.regel === h.regel)); // steht sonst gleich noch einmal unter „Prüfung“
     const m = Object.keys(e.bilanz), farbe = (x) => (P().layer.find((l) => l.id === x) || {}).farbe || "#888", lagen = (x) => [...new Set(Object.values(e.lagen).map((g) => g[x]).filter(Boolean))].map((l) => ({ auto: "Fußboden, Vorwand", boden: "Fußboden", vorwand: "Vorwand", decke: "unter der Decke", darunter: "unter dem Geschoss" }[l])).join("; ");
     return `<h3>Ergebnis</h3>${e.text ? `<p>${esc(e.text)}</p>` : ""}${e.fehler.length ? `<ul role="alert">${e.fehler.map((f) => `<li class="fehler">${esc(f.text)}${zeig(f.els || (f.el ? [f.el] : []))}</li>`).join("")}</ul>` : ""}
       ${m.length ? `<table><tr><th>Leitung</th><th class="r">angeschlossen</th><th class="r">Länge</th><th>Lage</th></tr>${m.map((x) => `<tr><td><span class="punkt" style="background:${esc(farbe(x))}"></span>${MEDIEN[x].name}</td><td class="r">${e.bilanz[x].angeschlossen}</td><td class="r" style="white-space:nowrap">${komma(e.bilanz[x].laenge)} m</td><td>${lagen(x)}</td></tr>`).join("")}</table>` : e.text || e.fehler.length ? "" : `<p>Es war nichts neu anzuschließen.</p>`}
-      ${kiText(e.ki)}${e.hinweise.length ? `<ul>${e.hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f.els || (f.el ? [f.el] : []))}</li>`).join("")}</ul>` : ""}`;
+      ${kiText(e.ki)}${hinweise.length ? `<ul>${hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f.els || (f.el ? [f.el] : []))}</li>`).join("")}</ul>` : ""}`;
   }
   function pruefung() {
     const f = D.pruef.meldungen.filter((m) => m.stufe === "fehler"), h = D.pruef.meldungen.filter((m) => m.stufe !== "fehler"), d = D.pruef.durchbrueche, viele = P().geschosse.length > 1;
-    const zeile = (m) => `<li class="${m.stufe === "fehler" ? "fehler" : "warn"}">${ART[m.art]}${viele ? `, ${esc((geschossVon(P(), m.geschoss) || {}).name || "")}` : ""}: ${esc(m.text)}${zeig(m.els)}</li>`;
+    const zeile = (m) => `<li class="${m.stufe === "fehler" ? "fehler" : "warn"}">${ART[m.art]}${viele ? `, ${esc((geschossVon(P(), m.geschoss) || {}).name || "")}` : ""}: ${esc(m.text)}${zeig(m.els)}${m.regel ? `<br><span class="leise">${esc(herkunft(m.regel))}</span>` : ""}</li>`;
     const wand = d.filter((x) => x.art === "wand"), decke = d.filter((x) => x.art === "decke"), ids = (l) => [...new Set(l.map((x) => x.el))];
     return `${!D.pruef.leitungen ? `<p>Hier gibt es noch keine Leitungen.</p>` : f.length ? `<p>${f.length === 1 ? "Ein Mangel" : f.length + " Mängel"} an ${D.pruef.leitungen} Leitungen.</p>` : `<p>Keine Zusammenstöße, Gefälle und Lage in Ordnung (${D.pruef.leitungen} Leitungen geprüft).</p>`}
       ${f.length || h.length ? `<ul>${[...f, ...h].map(zeile).join("")}</ul>` : ""}
       ${d.length ? `<p class="leise">Durchbrüche: ${wand.length} in Wänden${wand.some((x) => x.fuss) ? ` (davon ${wand.filter((x) => x.fuss).length} am Wandfuß im Fußbodenaufbau)` : ""}${wand.length ? zeig(ids(wand)) : ""}, ${decke.length} in Decken und Bodenplatte${decke.length ? zeig(ids(decke)) : ""}</p>` : ""}`;
+  }
+  // Gibt es Zusammenstöße oder falsche Höhen an Leitungen, die das Programm selbst verlegt hat?
+  const eng = () => { if (!D.pruef) return false; const auto = new Set(P().elemente.filter((e) => istAuto(e) && !e.fest && !vonHandGeaendert(e)).map((e) => e.id)); return D.pruef.meldungen.some((m) => m.stufe === "fehler" && (m.art === "stoss" || m.art === "lage") && m.els.some((i) => auto.has(i))); };
+  // Eigene Rechenwerte des Büros, wie im Fenster „Berechnen“
+  async function eigeneWerte() {
+    if (!Z.cad.holen || !(Z.cad.verbunden || Z.cad.buero)) return null;
+    const t = ((await Z.cad.holen("/alles")).einstellungen || {}).cad_werte, w = t ? JSON.parse(t) : null;
+    return w && !werteFehler(w).length ? w : null;
+  }
+  async function loesen() {
+    const p = P(), offen = (x) => x.meldungen.filter((m) => m.stufe === "fehler").length, vorher = offen(D.pruef);
+    const berechnet = TG.filter((g) => p.elemente.some((e) => e.typ === "leitung" && MEDIEN[e.medium].gewerk === g && (e.abschnitte || []).length)); // nur was schon berechnet war, wird neu berechnet
+    const werte = berechnet.length ? await eigeneWerte() : null, stand = JSON.stringify(p.elemente);
+    const e = await new Promise((ok, nein) => { // rechnet im Hintergrund, die Zeichnung bleibt bedienbar
+      const w = new Worker(new URL("./ganzes-haus-rechnen.js", import.meta.url), { type: "module" }), ende = (fn, x) => { w.terminate(); fn(x); };
+      w.onmessage = ({ data: d }) => { if (d.melde) { Z.laeuft = d.melde; zeichnen(); } else if ("fehler" in d) ende(nein, new Error(d.fehler)); else if (d.erg) ende(ok, d.erg); };
+      w.onerror = (x) => ende(nein, new Error(x.message || "Rechnen im Hintergrund ging nicht"));
+      w.postMessage({ p, platz: { geschosse: gids(), gewerke: berechnet, werte } });
+    });
+    if (JSON.stringify(P().elemente) !== stand) throw new Error("Die Zeichnung wurde inzwischen geändert. Bitte noch einmal starten.");
+    const rest = offen(e.pruefung), wo = e.umwege.map((u) => `${geschossVon(p, u.geschoss).name}: ${u.medien.map((m) => MEDIEN[m].name).join(", ")}`);
+    const text = (rest ? (rest < vorher ? `Von ${vorher} engen Stellen ${rest === 1 ? "bleibt eine" : `bleiben ${rest}`}. ` : "Dafür hat das Programm keinen besseren Weg gefunden. ") + "Was dort helfen kann, steht unten bei jeder Stelle." : "Alle engen Stellen sind gelöst.") + (wo.length ? ` Neuer Weg in ${wo.join("; ")}.${berechnet.length ? " Die Nennweiten sind dafür neu berechnet." : ""}` : "");
+    await uebernehmen("Enge Stellen gelöst", rest < vorher ? { ...e, text } : { ...e, neu: [], entfernt: [], geaendert: [], text });
   }
   const uebernehmen = async (titel, e) => { if (e.neu.length || e.entfernt.length || e.geaendert.length) await Z.cad.aendern(titel, (p) => { anwenden3d(p, e); schlitzeDazu(p); }); D.erg = e; pruefen(); };
   const opt = () => ({ geschosse: gids(), medien: medien(), ersetzen: D.ersetzen, hinweis: Z.hinweis });
@@ -100,6 +126,7 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
     auf("[data-d3-loesungen]", "click", () => laeuft("Rechne Lösungen …", durchschalten));
     auf("[data-d3-pruefen]", "click", () => laeuft("Prüfe …", async () => { pruefen(); }));
     auf("[data-d3-hoehen]", "click", () => laeuft("Ordne Höhen …", async () => { const e = hoehenNeu(P(), { geschosse: gids() }); await uebernehmen("Höhen neu geordnet", { ...e, text: "Höhen neu abgestimmt, die Wege im Grundriss sind gleich geblieben." }); }));
+    auf("[data-d3-platz]", "click", () => laeuft("Suche Platz …", loesen));
     auf("[data-ansicht]", "click", (x) => Z.cad.ansicht(x.dataset.ansicht === "dreid"));
   }
 

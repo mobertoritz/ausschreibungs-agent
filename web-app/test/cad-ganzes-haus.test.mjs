@@ -44,7 +44,7 @@ test("Prüfliste: Annahmen sind als ungeprüft genannt, jeder Eintrag zeigt auf 
   assert.deepEqual(fragen(fertig).map((f) => f.id), ["heizung", "erzeuger", "technikraum", "watt"]);
   const h = klon(fertig); for (const e of h.elemente) if (e.typ === "raum" && e.heizlast) e.heizlast += 5; assert.doesNotMatch(pruefliste(h).map((x) => x.text).join(), /grob mit/); assert.ok(!fragen(h).some((f) => f.id === "watt"));
   // Eine Leitung gelöscht: Die Liste nennt sofort, was jetzt fehlt
-  const p = klon(fertig), weg = p.elemente.find((e) => e.typ === "leitung" && e.medium === "tww"); p.elemente = p.elemente.filter((e) => e !== weg); assert.ok(fehlt(p).some((x) => /Warmwasser|TWW/.test(x)), fehlt(p).join());
+  const p = klon(fertig), weg = p.elemente.find((e) => e.typ === "leitung" && e.medium === "tww"); p.elemente = p.elemente.filter((e) => e !== weg); assert.ok(fehlt(p).some((x) => /Trinkwasser warm|Warmwasser|TWW/.test(x)), fehlt(p).join());
 });
 
 test("alles zurücknehmen: Gebäude wieder genau wie vorher", () => {

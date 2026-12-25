@@ -1,6 +1,9 @@
 // Tests für den IFC-Leser (public/ifc/ifc-lesen.js) mit der Beispiel-IFC aus test/hilfe/ifc-beispiel.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { farbeFuer, FARBEN } from "../public/ifc/ifc-ansicht.js";
 import { ifcLesen, IfcFehler, textDekodieren, geometriePacken, geometrieEntpacken, zumSpeichern } from "../public/ifc/ifc-lesen.js";
 import { kurzfassung } from "../src/ifc.js";
 import { beispielIfc } from "./hilfe/ifc-beispiel.mjs";
@@ -55,4 +58,17 @@ test("Speichern: Kurzfassung und Kürzen", () => {
   const klein = zumSpeichern(m, 6000);
   assert.ok(klein.gekuerzt);
   assert.ok(JSON.stringify(klein).length < 15450);
+});
+
+test("Modell nur mit Räumen: Räume sind beim Öffnen da und kräftig gezeichnet", () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(fs.readFileSync(new URL("../public/projekte-ifc.js", import.meta.url), "utf8").match(/function ifcStart[\s\S]*?\n}\n/)[0] + "globalThis.f = ifcStart;", ctx);
+  const start = (...k) => { const r = ctx.f(k.map((kat) => ({ kat }))); return [[...r.kats], r.raeume]; };
+  assert.deepEqual(start("raum"), [[], true]);
+  assert.deepEqual(start("raum", "moebel"), [[], true]);
+  assert.deepEqual(start("moebel"), [["moebel"], false]);
+  assert.deepEqual(start("wand", "raum", "moebel"), [["wand"], false]);
+  assert.ok(farbeFuer("raum", false, true)[3] > 0.5);
+  assert.notDeepEqual(farbeFuer("raum", false, true, 0), farbeFuer("raum", false, true, 1));
+  assert.deepEqual(farbeFuer("raum", false, false), FARBEN.raum); // mit Bauteilen bleibt es der Hauch
 });

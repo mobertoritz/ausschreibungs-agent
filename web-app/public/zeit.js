@@ -15,6 +15,40 @@ async function zeitenLaden() {
   Z.laeuft = Z.zeiten.find((z) => !z.ende) || null;
 }
 const zMin = (z) => z.ende ? Number(z.minuten) || 0 : Math.max(0, (Date.now() - new Date(z.beginn)) / 6e4);
+// Stundensatz eines Eintrags: 0 = ohne Berechnung, leer = Standardsatz (null, wenn auch der fehlt)
+const zStandard = () => Number(String(S.einst.stundensatz || "").replace(",", ".")) || null;
+const zSatz = (z, standard = zStandard()) => (z.stundensatz == null || z.stundensatz === "" ? standard : Number(z.stundensatz) || 0);
+const zEuro = (min, satz) => Math.round(min / 60 * satz * 100) / 100;
+// Einträge nach Stundensatz zusammenfassen. „berechnet“ = Minuten, die Geld kosten, „frei“ = Stundensatz 0,
+// „satz“ nur, wenn für alle berechneten Einträge derselbe gilt, „betrag“ nur, wenn jeder einen Satz hat.
+function zAbrechnung(l, standard = zStandard()) {
+  const gruppen = [];
+  for (const z of l) {
+    const satz = zSatz(z, standard);
+    let g = gruppen.find((x) => x.satz === satz);
+    if (!g) gruppen.push(g = { satz, minuten: 0, eintraege: [] });
+    g.minuten += zMin(z); g.eintraege.push(z);
+  }
+  const kostet = gruppen.filter((g) => g.satz !== 0), min = (x) => x.reduce((s, g) => s + g.minuten, 0);
+  return { gruppen, berechnet: min(kostet), frei: min(gruppen) - min(kostet), satz: kostet.length === 1 ? kostet[0].satz : null,
+    betrag: kostet.some((g) => g.satz == null) ? null : Math.round(kostet.reduce((s, g) => s + zEuro(g.minuten, g.satz), 0) * 100) / 100 };
+}
+// Vorschlag für die Rechnungsnummer. Planung: die nächste freie Nummer der RE-Reihe (kommt vom Server, dieselbe wie beim
+// Festschreiben im Projekt). Andere Bereiche: die zuletzt gestellte Nummer dieses Bereichs weiterzählen, im neuen Jahr ab 1.
+function zNummerVorschlag(buchungen, bereich, naechsteRe, jahr) {
+  if (bereich === "planung") return naechsteRe || "";
+  const zahl = (n) => Number(String(n).match(/(\d+)$/)[1]);
+  const l = buchungen.filter((b) => b.art === "einnahme" && b.bereich === bereich && /\d$/.test(b.nummer || "") && !/^RE-/.test(b.nummer))
+    .sort((a, b) => String(b.datum).localeCompare(String(a.datum)) || zahl(b.nummer) - zahl(a.nummer));
+  if (!l.length) return "";
+  const letzte = String(l[0].nummer), altesJahr = (letzte.match(/(20\d\d)(?=\D+\d+$)/) || [])[1];
+  const neuesJahr = altesJahr && altesJahr !== String(jahr);
+  const kopf = letzte.replace(/\d+$/, "").replace(altesJahr || /$^/, String(jahr)), stellen = letzte.match(/\d+$/)[0].length;
+  const vergeben = new Set(buchungen.map((b) => b.nummer));
+  let n = neuesJahr ? 1 : zahl(letzte) + 1;
+  while (vergeben.has(kopf + String(n).padStart(stellen, "0"))) n++;
+  return kopf + String(n).padStart(stellen, "0");
+}
 const zStd = (min) => { const m = Math.round(min); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
 const zStdDez = (min) => (Math.round(min / 6) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1 }) + " h";
 const zUhrzeit = (s) => s ? new Date(s).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "";
@@ -44,7 +78,7 @@ async function zeitStarten(f) {
   if (Z.laeuft) await zeitStoppen(true);
   const r = await speichere("/zeiten", "POST", {
     beginn: new Date().toISOString(), projekt: f.projekt || "", beschreibung: f.beschreibung || "", bezug: f.bezug || "",
-    bereich: f.bereich || "planung", stundensatz: Number(S.einst.stundensatz) || 0,
+    bereich: f.bereich || "planung", stundensatz: zStandard() ?? "",
   });
   zErsetzen(r.zeit);
   toast("⏱ Zeiterfassung läuft" + (f.projekt ? ": " + f.projekt : ""));
@@ -91,7 +125,7 @@ function zeiterfassung(el) {
   const heuteMin = summe(Z.zeiten.filter((z) => zTag(z) === iso(h)));
   const monatMin = summe(Z.zeiten.filter((z) => zTag(z).startsWith(monat)));
   const offen = Z.zeiten.filter((z) => z.ende && !z.abgerechnet);
-  const offenEuro = offen.reduce((s, z) => s + zMin(z) / 60 * (Number(z.stundensatz) || Number(S.einst.stundensatz) || 0), 0);
+  const offenEuro = offen.reduce((s, z) => s + zMin(z) / 60 * (zSatz(z) || 0), 0);
   const tage = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return d; });
   const proTag = tage.map((d) => summe(inWoche.filter((z) => zTag(z) === iso(d))));
   const max = Math.max(60 * 8, ...proTag);
@@ -132,6 +166,7 @@ function zeiterfassung(el) {
             <span class="z-zeit">${zUhrzeit(x.beginn)}–${x.ende ? zUhrzeit(x.ende) : "läuft"}</span>
             <span class="z-text"><b>${esc(x.projekt || "Ohne Projekt")}</b>${x.beschreibung ? ` <span class="meta">${esc(x.beschreibung)}</span>` : ""}</span>
             ${x.abgerechnet ? `<span class="chip gruen">abgerechnet</span>` : ""}
+            ${zSatz(x) === 0 ? `<span class="chip">ohne Berechnung</span>` : ""}
             <span class="z-dauer">${zStd(zMin(x))}</span>
             ${x.ende ? `<button class="btn klein z-weiter" title="Mit diesem Projekt neu starten">${ICON.play}</button>` : ""}</div>`).join("")}</div>`;
       }).join("") || `<div class="a-leer">Keine Einträge in dieser Woche. Starte oben die Uhr oder trage Zeiten nach.</div>`}</div>
@@ -171,8 +206,8 @@ function zProjektTabelle() {
     <table class="g-tab"><tr><th>Projekt</th><th class="z">Einträge</th><th class="z">Stunden</th><th class="z">Betrag</th><th></th></tr>
     ${zeilen.map(([p, l]) => {
       const min = l.reduce((s, z) => s + zMin(z), 0);
-      const satz = Number(l[0].stundensatz) || Number(S.einst.stundensatz) || 0;
-      return `<tr><td>${esc(p || "Ohne Projekt")}</td><td class="z">${l.length}</td><td class="z">${zStdDez(min)}</td><td class="z">${satz ? eur(min / 60 * satz) : "–"}</td>
+      const a = zAbrechnung(l);
+      return `<tr><td>${esc(p || "Ohne Projekt")}</td><td class="z">${l.length}</td><td class="z">${zStdDez(min)}</td><td class="z">${a.betrag == null ? "–" : eur(a.betrag)}${a.frei ? `<div class="meta">${a.berechnet ? `davon ${zStdDez(a.frei)} ` : ""}ohne Berechnung</div>` : ""}</td>
         <td class="z"><button class="btn klein z-rechnung" data-p="${esc(p)}">Rechnung erstellen</button></td></tr>`;
     }).join("")}</table>
     <p class="hinweis">„Rechnung erstellen“ legt im Reiter Geld eine offene Einnahme an und markiert die Zeiten als abgerechnet.</p></div>`;
@@ -198,7 +233,7 @@ function zeitDialog(z) {
     <div class="feld"><label>Was wurde gemacht?</label><input id="zd-was" value="${esc(z.beschreibung || "")}"></div>
     <div class="reihe">
       <div class="feld"><label>Bereich</label><select id="zd-bereich">${Object.entries(BEREICHE).map(([k, x]) => `<option value="${k}" ${k === (z.bereich || "planung") ? "selected" : ""}>${x.name}</option>`).join("")}</select></div>
-      <div class="feld"><label>Stundensatz (€)</label><input id="zd-satz" inputmode="decimal" value="${z.stundensatz || S.einst.stundensatz || ""}" placeholder="optional"></div>
+      <div class="feld"><label>Stundensatz (€)</label><input id="zd-satz" inputmode="decimal" value="${zahlFeld(zSatz(z))}" placeholder="optional"><div class="meta">0 = ohne Berechnung</div></div>
       <div class="feld"><label>Abgerechnet</label><select id="zd-abg"><option value="">nein</option><option value="ja" ${z.abgerechnet ? "selected" : ""}>ja</option></select></div>
     </div>
     <div class="knoepfe"><button class="btn haupt" id="zd-ok">Speichern</button><button class="btn" id="zu">Abbrechen</button>
@@ -208,7 +243,7 @@ function zeitDialog(z) {
       const beginn = new Date(`${t}T${von}`);
       if (isNaN(beginn)) return toast("Bitte Tag und Uhrzeit angeben");
       const f = { beginn: beginn.toISOString(), projekt: $("#zd-prj", hg).value.trim(), beschreibung: $("#zd-was", hg).value.trim(),
-        bereich: $("#zd-bereich", hg).value, stundensatz: alsEuro($("#zd-satz", hg).value) || 0 };
+        bereich: $("#zd-bereich", hg).value, stundensatz: alsEuro($("#zd-satz", hg).value) ?? "" };
       const abg = $("#zd-abg", hg).value;
       if (!abg) f.abgerechnet = ""; else if (!z.abgerechnet) f.abgerechnet = "ja";
       if (!(z.id && !z.ende)) {
@@ -230,6 +265,7 @@ function zeitDialog(z) {
   });
 }
 
+const zahlFeld = (n) => (n == null ? "" : n.toLocaleString("de-DE", { useGrouping: false }));
 // "2:30" → 150, "2,5" / "2.5h" → 150, "45m" → 45, "3" → 180
 function dauerMin(t) {
   t = String(t || "").trim().toLowerCase();
@@ -243,45 +279,51 @@ function dauerMin(t) {
 //  Rechnung aus Stunden
 // ---------------------------------------------------------------------
 async function zRechnung(projekt) {
-  if (!G.buchungen) await geldLaden();
+  // Frisch laden, damit keine Nummer vorgeschlagen wird, die gerade erst vergeben wurde
+  const [, naechsteRe] = await Promise.all([geldLaden(), api("/vorgaenge/rechnungsnummer").then((r) => r.nummer).catch(() => "")]);
   const l = Z.zeiten.filter((z) => z.ende && !z.abgerechnet && (z.projekt || "") === projekt);
   const min = l.reduce((s, z) => s + zMin(z), 0);
   const bereich = l[0] && l[0].bereich || "planung";
-  const satz0 = Number(l[0] && l[0].stundensatz) || Number(S.einst.stundensatz) || 0;
-  const nrListe = G.buchungen.filter((x) => x.art === "einnahme").map((x) => x.nummer).filter(Boolean);
-  const hoechste = nrListe.map((n) => +(String(n).match(/(\d+)$/) || [0, 0])[1]).sort((a, b) => b - a)[0] || 0;
-  const vorlage = nrListe.find((n) => String(n).endsWith(String(hoechste))) || "";
-  const naechste = vorlage ? vorlage.replace(/\d+$/, (x) => String(hoechste + 1).padStart(x.length, "0")) : "";
+  const a = zAbrechnung(l), alleFrei = !a.berechnet, minKostet = alleFrei ? min : a.berechnet;
+  const vorschlag = (b) => zNummerVorschlag(G.buchungen, b, naechsteRe, heute().getFullYear());
+  const betragFeld = (n) => n.toLocaleString("de-DE");
   const zeitraum = (() => { const t = l.map((z) => zTag(z)).sort(); return t.length ? `${de(datum(t[0]))}${t[0] !== t[t.length - 1] ? " – " + de(datum(t[t.length - 1])) : ""}` : ""; })();
   dialog(`<h2>Rechnung aus Stunden</h2>
-    <p><b>${esc(projekt || "Ohne Projekt")}</b>: ${l.length} Einträge, ${zStdDez(min)} (${zeitraum})</p>
+    <p><b>${esc(projekt || "Ohne Projekt")}</b>: ${l.length} Einträge, ${zStdDez(min)} (${zeitraum})${a.frei ? `<br><span class="meta">${alleFrei ? "Alle Einträge haben den Stundensatz 0. Zum Berechnen einen Stundensatz eintragen." : `Davon ${zStdDez(a.frei)} ohne Berechnung (Stundensatz 0).`}</span>` : ""}</p>
     <div class="reihe">
-      <div class="feld"><label>Stundensatz (€)</label><input id="zr-satz" inputmode="decimal" value="${satz0 || ""}"></div>
-      <div class="feld"><label>Betrag (€)</label><input id="zr-betrag" inputmode="decimal" value="${satz0 ? (Math.round(min / 60 * satz0 * 100) / 100).toLocaleString("de-DE") : ""}"></div>
+      <div class="feld"><label>Stundensatz (€)</label><input id="zr-satz" inputmode="decimal" value="${zahlFeld(a.satz)}" placeholder="${!alleFrei && a.betrag != null && a.satz == null ? "verschieden" : ""}"></div>
+      <div class="feld"><label>Betrag (€)</label><input id="zr-betrag" inputmode="decimal" value="${a.betrag ? betragFeld(a.betrag) : ""}"></div>
     </div>
     <div class="reihe">
-      <div class="feld"><label>Rechnungsnummer</label><input id="zr-nr" value="${esc(naechste)}"></div>
+      <div class="feld"><label>Rechnungsnummer</label><input id="zr-nr" value="${esc(vorschlag(bereich))}"></div>
       <div class="feld"><label>Kunde</label><input id="zr-kunde" value="${esc(projekt)}"></div>
       <div class="feld"><label>Bereich</label><select id="zr-bereich">${Object.entries(BEREICHE).map(([k, x]) => `<option value="${k}" ${k === bereich ? "selected" : ""}>${x.name}</option>`).join("")}</select></div>
     </div>
-    <div class="feld"><label>Beschreibung</label><input id="zr-text" value="${esc(`${projekt || "Leistungen"}: ${zStdDez(min).replace(" h", "")} Std.${zeitraum ? " (" + zeitraum + ")" : ""}`)}"></div>
-    <label style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="zr-satzmerken" ${satz0 ? "" : "checked"}> Stundensatz als Standard merken</label>
+    <div class="feld"><label>Beschreibung</label><input id="zr-text" value="${esc(`${projekt || "Leistungen"}: ${zStdDez(minKostet).replace(" h", "")} Std.${zeitraum ? " (" + zeitraum + ")" : ""}`)}"></div>
+    <label style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="zr-satzmerken" ${zStandard() ? "" : "checked"}> Stundensatz als Standard merken</label>
     <div class="knoepfe"><button class="btn haupt" id="zr-ok">Rechnung anlegen</button><button class="btn" id="zu">Abbrechen</button></div>
     <p class="hinweis">Die Rechnung selbst (PDF) schreibst du wie bisher. Hier wird sie als offene Einnahme gebucht, damit du sie im Reiter Geld nachverfolgen kannst.</p>`, (hg) => {
-    $("#zr-satz", hg).oninput = () => { const s = alsEuro($("#zr-satz", hg).value) || 0; $("#zr-betrag", hg).value = s ? (Math.round(min / 60 * s * 100) / 100).toLocaleString("de-DE") : ""; };
+    $("#zr-satz", hg).oninput = () => { const s = alsEuro($("#zr-satz", hg).value) || 0; $("#zr-betrag", hg).value = s ? betragFeld(zEuro(minKostet, s)) : ""; };
+    // Anderer Bereich = andere Nummernreihe, solange die Nummer nicht von Hand geändert wurde
+    let nrVorschlag = $("#zr-nr", hg).value;
+    $("#zr-bereich", hg).onchange = () => { if ($("#zr-nr", hg).value !== nrVorschlag) return; $("#zr-nr", hg).value = nrVorschlag = vorschlag($("#zr-bereich", hg).value); };
     $("#zr-ok", hg).onclick = async () => {
       const betrag = alsEuro($("#zr-betrag", hg).value);
       if (!betrag) return toast("Bitte Stundensatz oder Betrag eingeben");
       const satz = alsEuro($("#zr-satz", hg).value) || 0;
+      // Eine vorhandene Nummer würde die alte Buchung überschreiben: gestellte Rechnungen bleiben, wie sie sind
+      const nummer = $("#zr-nr", hg).value.trim();
+      await geldLaden();
+      if (nummer && G.buchungen.some((b) => b.art === "einnahme" && b.nummer === nummer)) return toast(`Die Rechnungsnummer ${nummer} gibt es schon. Bitte eine andere eintragen.`, 5000);
       const r = await speichere("/buchungen", "POST", { buchungen: [{ art: "einnahme", bereich: $("#zr-bereich", hg).value, datum: iso(heute()),
-        nummer: $("#zr-nr", hg).value.trim(), partner: $("#zr-kunde", hg).value.trim(), beschreibung: $("#zr-text", hg).value.trim(),
+        nummer, partner: $("#zr-kunde", hg).value.trim(), beschreibung: $("#zr-text", hg).value.trim(),
         kategorie: "Honorar", betrag, ust: 0, status: "offen" }] });
       const bid = r.ids && r.ids[0];
-      for (const z of l) { const x = await speichere("/zeit/" + encodeURIComponent(z.id), "PUT", { abgerechnet: bid || "ja", stundensatz: satz }); zErsetzen(x.zeit); }
+      for (const z of l) { const x = await speichere("/zeit/" + encodeURIComponent(z.id), "PUT", { abgerechnet: bid || "ja", stundensatz: (alleFrei || zSatz(z) !== 0) && satz ? satz : zSatz(z) ?? "" }); zErsetzen(x.zeit); }
       if ($("#zr-satzmerken", hg).checked && satz) { S.einst.stundensatz = String(satz); await speichere("/einstellungen", "PUT", { stundensatz: String(satz) }); }
       await geldLaden();
       hg.remove(); zNeu();
-      toast(`Rechnung ${$("#zr-nr", hg).value || ""} über ${eur(betrag)} angelegt (Reiter Geld).`, 5000);
+      toast(`Rechnung ${nummer} über ${eur(betrag)} angelegt (Reiter Geld).`, 5000);
     };
   });
 }
