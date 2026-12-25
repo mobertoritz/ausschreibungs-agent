@@ -131,7 +131,7 @@ Unter der festgeschriebenen Rechnung lädt „🧾 E-Rechnung (XML)“ eine XRec
 {{wo: | im Projekt „Gebäudemodell (IFC)“}}
 
 1. Auf „IFC-Datei wählen“ klicken oder die Datei hineinziehen.
-2. Mit „Öffnen“ das Modell ansehen. Rechts stehen Räume und Bauteile, „Räume“ über dem 3D-Bild blendet die Räume ein.
+2. Mit „Öffnen“ das Modell ansehen. Rechts stehen Räume und Bauteile, „Räume“ über dem 3D-Bild blendet die Räume ein und aus. Enthält das Modell nur Räume, sind sie gleich zu sehen.
 3. „Raumliste als Excel (CSV)“ speichert Flächen und Volumen.
 
 {{bild: ifc | Raumliste und 3D-Ansicht | mittel}}

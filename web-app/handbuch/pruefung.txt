@@ -130,7 +130,12 @@ Zeiterfassung
   ✓ Taste T startet und stoppt
   ✓ ＋ Nachtragen: Tag, Von und Dauer, Speichern
   ✓ Eintrag anklicken und ändern
-  ✓ Aus Stunden eine offene Einnahme anlegen
+  ✓ Stundensatz 0: Eintrag steht als „ohne Berechnung“ da
+  ✓ Rechnung aus Stunden: 0-Einträge kosten nichts, Nummer passt zur RE-Reihe
+  ✓ Anderer Bereich nimmt dessen Nummernreihe
+  ✓ Vergebene Nummer wird abgelehnt, danach offene Einnahme anlegen
+  ✓ Projekt nur mit Stundensatz 0: Betrag bleibt leer; nächste Nummer ist RE-2026-004
+  ✓ Projekt, Rechnung „Aus Stunden“: Zeile „ohne Berechnung“ mit 0 €
   ✓ CSV laden
 
 == 07-anfragen
@@ -249,6 +254,7 @@ Dateien einlesen
   ✓ Dieselbe E-Rechnung noch einmal: Die App erkennt es
 
 == 14-weiteres
+
 Weitere Schritte ohne Bild
   ✓ Heizlast: „Beispiel laden“, ＋ Raum, ＋ Bauteil, Raum kopieren
   ✓ Heizkörper: Vorlauf übernehmen, Monteur-Blatt (PDF)

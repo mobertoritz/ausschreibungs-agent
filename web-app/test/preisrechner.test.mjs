@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
-import { d1, EINSTELLUNGEN } from "./hilfe/d1.mjs";
+import { d1, EINSTELLUNGEN, BUCHUNGEN } from "./hilfe/d1.mjs";
 import { vorgaengeApi, VORGANG_SCHEMA } from "../src/vorgaenge.js";
 
 const ctx = { Math, Number, String, JSON, Object, Array, Set, Date };
@@ -36,7 +36,7 @@ test("Preisliste für die Website: nur Festpreise", () => {
 });
 
 test("Regeln speichern: Grenzen werden eingehalten", async () => {
-  const env = d1([EINSTELLUNGEN, VORGANG_SCHEMA, `CREATE TABLE heizlast_projekte (id TEXT PRIMARY KEY)`]);
+  const env = d1([EINSTELLUNGEN, BUCHUNGEN, VORGANG_SCHEMA, `CREATE TABLE heizlast_projekte (id TEXT PRIMARY KEY)`]);
   const r = await vorgaengeApi(env, null, "/vorgaenge/einstellungen", "PUT", { preisregeln: { eil_prozent: 999, eil_stunden: 0, we_ab: 1, we_aufpreis: 35.5, partner_rabatt: 80 } });
   assert.deepEqual({ ...r.einstellungen.preisregeln }, { eil_prozent: 200, eil_stunden: 24, eil_werktage_bim: 2, we_ab: 2, we_aufpreis: 35.5, partner_rabatt: 50 });
 });

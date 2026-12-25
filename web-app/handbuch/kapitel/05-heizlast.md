@@ -165,6 +165,8 @@ Die Uhr läuft oben auf jeder Seite weiter, auch wenn du den Browser schließt. 
 2. Tag und „Von“ eintragen, dann „Bis“ oder die Dauer, zum Beispiel `2:30`.
 3. Projekt eintragen, „Speichern“.
 
+Zeit, die der Kunde nicht bezahlen soll, bekommt den Stundensatz `0`. Sie steht dann als „ohne Berechnung“ in der Liste und zählt nicht zum Betrag. Ein leeres Feld heißt: Es gilt dein Standardsatz.
+
 ## Stunden abrechnen
 
 {{bild: zeit-rechnung | Rechnung aus Stunden | mittel}}
@@ -175,5 +177,5 @@ Es gibt zwei Wege:
 - **Nur als Buchung:** hier „Rechnung erstellen“ klicken. Das legt unter „Geld“ eine offene Einnahme an und markiert die Stunden als abgerechnet. Eine Rechnung als PDF entsteht dabei nicht.
 
 ::: tipp
-Prüfe beim zweiten Weg die vorgeschlagene Rechnungsnummer. Sie richtet sich nach der höchsten Endziffer aller Buchungen und passt nicht immer zu deiner Reihe.
+Die Rechnungsnummer ist schon ausgefüllt: Bei Planung ist es die nächste freie Nummer deiner RE-Reihe, bei einem anderen Bereich geht dessen letzte Nummer weiter. Eine Nummer, die es schon gibt, nimmt die App nicht an.
 :::

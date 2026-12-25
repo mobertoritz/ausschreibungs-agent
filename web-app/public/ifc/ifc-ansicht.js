@@ -14,6 +14,12 @@ export const FARBEN = {
   moebel: [0.8, 0.74, 0.6, 1], sonst: [0.75, 0.75, 0.75, 1], raum: [0.25, 0.55, 0.95, 0.22],
 };
 const MARKIERT = [1, 0.72, 0.1, 1];
+// Räume liegen sonst nur als Hauch über den Bauteilen. Sind sie allein zu sehen, kräftig und in drei Tönen, damit man sie unterscheidet.
+const RAUM_ALLEIN = [[0.2, 0.46, 0.82, 0.62], [0.3, 0.62, 0.78, 0.62], [0.42, 0.5, 0.85, 0.62]];
+export function farbeFuer(kat, markiert, nurRaeume, i = 0) {
+  if (kat === "raum") return markiert ? [1, 0.72, 0.1, nurRaeume ? 0.9 : 0.5] : nurRaeume ? RAUM_ALLEIN[i % 3] : FARBEN.raum;
+  return markiert ? MARKIERT : FARBEN[kat] || FARBEN.sonst;
+}
 
 const VS = `attribute vec3 p; attribute vec3 n; attribute vec4 c; uniform mat4 mvp; uniform vec3 licht; varying vec4 vc;
 void main(){ float h = 0.5 + 0.5 * abs(dot(normalize(n), licht)); vc = vec4(c.rgb * h, c.a); gl_Position = mvp * vec4(p, 1.0); }`;
@@ -39,7 +45,8 @@ const kreuz3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], 
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 export function ifcAnsicht(canvas, geometrie, opt = {}) {
-  const gl = canvas.getContext("webgl", { antialias: true, preserveDrawingBuffer: true }) || canvas.getContext("experimental-webgl");
+  // alpha: false, sonst scheint das Weiß der Seite durch alles Durchsichtige und macht es blass
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: true, preserveDrawingBuffer: true }) || canvas.getContext("experimental-webgl");
   if (!gl) throw new Error("Dieses Gerät oder dieser Browser kann keine 3D-Grafik (WebGL) anzeigen.");
   const teile = (geometrie && geometrie.teile) || [];
   const pr = programm(gl, VS, FS), pk = programm(gl, VS_PICK, FS_PICK);
@@ -54,11 +61,11 @@ export function ifcAnsicht(canvas, geometrie, opt = {}) {
 
   function aufbauen() {
     const fest = [], durch = [];
+    const sichtbar = (t) => (!stand.kats || stand.kats.has(t.kat)) && (!stand.geschoss || stand.geschoss.has(t.id));
+    const nurRaeume = !teile.some((t) => t.kat !== "raum" && sichtbar(t));
     teile.forEach((t, i) => {
-      if (stand.kats && !stand.kats.has(t.kat)) return;
-      if (stand.geschoss && !stand.geschoss.has(t.id)) return;
-      const mark = stand.markiert.has(t.id);
-      const farbe = mark ? (t.kat === "raum" ? [1, 0.72, 0.1, 0.5] : MARKIERT) : FARBEN[t.kat] || FARBEN.sonst;
+      if (!sichtbar(t)) return;
+      const farbe = farbeFuer(t.kat, stand.markiert.has(t.id), nurRaeume, i);
       (farbe[3] < 1 ? durch : fest).push([t, i + 1, farbe]);
     });
     puffer.fest = fuellen(fest); puffer.durch = fuellen(durch);
