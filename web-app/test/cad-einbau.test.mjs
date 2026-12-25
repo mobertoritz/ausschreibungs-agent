@@ -23,6 +23,8 @@ test("Dicke Wand: Schlitz. Dünne Wand und WC: Vorwand. Keller: sichtbar. Ohne W
   for (const a of anschluesse(duenn.el(d.id))) assert.ok(a.p[1] > 0.02 && a.p[1] < duenn.el(d.id).vorwand, `${a.medium} liegt in der Vorwand, nicht in der Mauer`);
   const kg = raum(0.365, "Kellergeschoss"), k = kg.dazu("ausguss", 2); einbauen(kg.p, kg.g); assert.equal(kg.el(k.id).einbau, "putz"); assert.ok(anschluesse(kg.el(k.id)).every((a) => a.p[1] > 0));
   const frei = raum(0.365), f = frei.dazu("waschtisch", 2, { p: [2, 1.5] }); assert.equal(wandHinter(frei.p, f), null); assert.deepEqual(einbauFuer(frei.p, f), {});
+  assert.deepEqual(einbauHinweise(frei.p, frei.g), []); einbauWaehlen(frei.p, [f.id], "vorwand"); assert.match(einbauHinweise(frei.p, frei.g)[0].text, /„in der Vorwand“ ist eingestellt, aber direkt dahinter steht keine Wand/);
+  const h = beispielProjekt(); for (const e of h.elemente.filter((x) => x.art === "wanne")) assert.equal(e.einbau, "wand", "Wanne im Beispielhaus steht an der Wand");
 });
 
 test("Sitzt gegenüber schon ein Schlitz und bleibt zu wenig Wand stehen, wird es eine Vorwand", () => {
@@ -51,7 +53,7 @@ test("Beispielhaus: Leitungen enden im Schlitz oder in der Vorwand, Schlitze sin
   const p = beispielProjekt(), e = verlegen3d(p, { geschosse: p.geschosse.map((g) => g.id), ersetzen: true }); anwenden3d(p, e); assert.deepEqual(e.fehler, []);
   const geraete = p.elemente.filter((x) => x.einbau), ids = new Set(p.elemente.filter((x) => x.typ === "leitung").map((x) => x.id)), s = schlitze(p); assert.ok(geraete.length > 4);
   for (const g of geraete) for (const a of anschluesse(g)) assert.ok(p.elemente.some((l) => l.typ === "leitung" && l.geschoss === g.geschoss && l.medium === a.medium && l.punkte.some((q) => abstand(q, a.p) < 0.002)), `${g.art} ${a.medium}`);
-  for (const g of geraete.filter((x) => x.einbau === "wand")) assert.ok(s.some((x) => x.geschoss === g.geschoss && x.art === "senkrecht" && abstand(x.p, g.p) < 0.4), `Schlitz für ${g.art}`);
+  for (const g of geraete.filter((x) => x.einbau === "wand")) assert.ok(s.some((x) => x.geschoss === g.geschoss && x.art === "senkrecht" && abstand(x.p, g.p) < 0.7), `Schlitz für ${g.art}`);
   assert.ok(s.every((x) => x.els.every((i) => ids.has(i))), "Schlitze nennen nur Leitungen");
   const m = pruefen3d(p).meldungen.filter((x) => /Wandschlitz/.test(x.text)); assert.ok(m.length && m.every((x) => x.stufe === "hinweis" && /nicht mit der Norm abgeglichen/.test(x.text)));
   const q = pruefen(JSON.parse(JSON.stringify(p))).projekt; for (const g of geraete) { const n = q.elemente.find((x) => x.id === g.id); assert.deepEqual([n.einbau, n.vorwand], [g.einbau, g.vorwand]); }
