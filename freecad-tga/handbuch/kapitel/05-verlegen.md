@@ -293,7 +293,7 @@ Die KI ist ein Helfer, kein Muss. Sie liest gescannte Pläne ab, denkt bei Leitu
 | Wo | Was die KI tut | Eine Anfrage |
 |---|---|---|
 | Grundriss einlesen | liest Raumnamen, Flächen, Maße, Türen und Fenster aus Scan oder Foto | je Klick auf „Mit KI ablesen“ |
-| Leitungen verlegen, „Verlegen“ | schlägt bessere Wege vor | je Klick auf „Leitungen verlegen“ |
+| Leitungen verlegen, „Verlegen“ | schlägt einen eigenen Weg vor | je Klick auf „Leitungen verlegen“ |
 | Leitungen verlegen, „In 3D“ | dasselbe, auch mit Höhenlage | je Geschoss |
 | Automatisch verbinden | sucht einen zusätzlichen Weg nach deinem Wunsch | je Klick auf „KI fragen“ |
 | Ganzes Haus | denkt beim Verlegen mit | je Geschoss und Gewerk |
@@ -311,12 +311,24 @@ Fällt die KI aus, ist die Grenze erreicht oder kommt eine unbrauchbare Antwort,
 
 {{wo: x_einlesen | Fenster „Grundriss einlesen“, Bereich „KI-Hilfe“}}
 
-1. Scan oder Foto öffnen. Liegt das Bild quer, „Bild um 90° drehen“.
-2. Bei mehreren Seiten die richtige Seite wählen. Die KI bekommt immer das ganze Blatt, auch wenn du nur einen Ausschnitt gewählt hast.
-3. **„Mit KI ablesen“** klicken und warten.
-4. Danach steht dort, wie viele Räume und Öffnungen gelesen wurden.
-5. Unter „Bitte prüfen“ alles durchgehen. Was die KI ergänzt hat, trägt den Hinweis „Von der KI ergänzt, bitte Lage prüfen“.
-6. Den Maßstab prüfen. Er gilt nur als sicher, wenn mehrere gelesene Maße zusammenpassen.
+{{bild: ki-lesen-vorher | Ein Scan vor dem Ablesen: Der Maßstab ist noch unbekannt | mittel}}
+
+1. Scan oder Foto öffnen. Liegt das Bild quer, „Bild um 90° drehen“. Dann mit **„Ausschnitt“** einen Rahmen um den Grundriss ziehen. Nur dieser Teil wird verschickt.
+2. **„Mit KI ablesen“** klicken und warten.
+{: .nr}
+
+{{bild: ki-lesen | Derselbe Scan nach dem Ablesen | mittel}}
+
+1. Hier steht, wie viele Räume und Öffnungen gelesen wurden, was es gekostet hat und wo die KI unsicher war.
+{: .nr}
+
+Danach noch prüfen:
+
+- **Maßstab:** Er gilt nur als sicher, wenn mehrere gelesene Maße zusammenpassen.
+- **„Bitte prüfen“:** Was die KI ergänzt hat, trägt den Hinweis „Von der KI ergänzt, bitte Lage prüfen“.
+- **Raumnamen:** Raum anklicken und verbessern, wenn etwas falsch gelesen ist.
+
+In diesem Beispiel hat die KI alle 6 Räume, 10 Fenster und 8 Türen richtig gelesen. Es ist aber ein sauberer Scan. Alte, möblierte oder blasse Pläne haben wir noch nicht ausprobiert, dort ist mehr nachzuarbeiten.
 
 Lies zuerst mit der KI ab und verbessere danach. Beim Ablesen gehen eigene Korrekturen verloren, das Programm fragt vorher.
 
@@ -324,16 +336,27 @@ Lies zuerst mit der KI ab und verbessere danach. Beim Ablesen gehen eigene Korre
 
 {{wo: x_routing | Leiste „Berechnung“, Knopf „Leitungen verlegen“}}
 
-1. Reiter „Verlegen“ oder „In 3D“ öffnen und „KI mitdenken lassen“ ankreuzen.
-2. Auf Wunsch unter „Was soll die KI beachten?“ etwas mitgeben, zum Beispiel „Heizung mittig im Flur führen“ oder „nichts durch das Schlafzimmer“.
-3. „Leitungen verlegen“ oder „In 3D verlegen“ klicken.
-4. Im Ergebnis steht, welche Leitungen die KI geplant hat und warum.
+{{bild: ki-verlegen | Reiter „Verlegen“ mit eingeschalteter KI | schmal}}
 
-Die KI bekommt den Weg des Programms und nennt nur, was sie anders machen würde. Oft ändert sie nichts, dann steht dort „Die KI hatte am Weg nach den Regeln nichts zu ändern“. Ein schlechterer Vorschlag wird nicht übernommen.
+1. Gewerke ankreuzen.
+2. „KI mitdenken lassen“ ankreuzen.
+3. Auf Wunsch etwas mitgeben, zum Beispiel „Heizung mittig im Flur führen“ oder „nichts durch das Schlafzimmer“.
+4. „Leitungen verlegen“ klicken.
+{: .nr}
 
-::: tipp
-Ein klarer Wunsch bringt mehr als ein allgemeiner. Schreib den Raum, die Leitung und die Seite dazu: „Trinkwasser im Flur an der rechten Wand“.
-:::
+Der „Vorschlag der KI“ steht in der Liste neben den Wegen des Programms, mit einer Begründung. Vergleich Länge, Bögen und Durchbrüche und nimm den, der dir am besten passt.
+
+{{bild: ki-vorschlag | Trinkwasser: Vorschlag der KI und vier Wege des Programms | schmal}}
+
+Hier führt die KI Kalt- und Warmwasser gemeinsam durch WC und Bad. Das gibt die wenigsten Kreuzungen. Der kürzeste Weg des Programms ist aber knapp 8 m kürzer. Die KI ist also ein zweiter Blick, nicht automatisch die beste Lösung.
+
+{{bild: ki-vorschlag-plan | Der Vorschlag der KI in der Zeichnung | schmal}}
+
+{{bild: ki-ergebnis | Ergebnis mit Gründen, Hinweisen und Kosten | schmal}}
+
+Am Ende stehen im Ergebnis die Gründe, Hinweise auf Problemstellen und die Kosten. In diesem Beispiel warnt die KI zum Beispiel, dass die Badewanne weit vom Fallstrang entfernt ist. Im Reiter „In 3D“ geht es genauso, dort wählt die KI auch die Höhenlage mit.
+
+Die KI bekommt den Weg des Programms und nennt nur, was sie anders machen würde. Oft ändert sie nichts, dann steht dort „Die KI hatte am Weg nach den Regeln nichts zu ändern“. Ließe sich mit ihrem Weg weniger anschließen, wird er nicht übernommen.
 
 ## Einen Weg erfragen
 
@@ -344,13 +367,15 @@ Ein klarer Wunsch bringt mehr als ein allgemeiner. Schreib den Raum, die Leitung
 3. Aufschreiben, was dir wichtig ist, dann **„KI fragen“**.
 4. Der Weg erscheint als „Vorschlag der KI“ bei den möglichen Wegen. Übernehmen oder einen anderen wählen.
 
+Mit echter KI ist das noch nicht ausprobiert.
+
 ## Freie Sätze im Chat
 
 {{wo: chat | Leiste „Ansicht“, Knopf „Chat“}}
 
 Versteht das Programm deinen Satz nicht selbst, steht dort „Die KI liest den Satz …“. Sie sucht passende Befehle aus, fragt nach oder antwortet kurz. Du siehst jede Änderung zuerst als Vorschau und entscheidest mit „Übernehmen“ oder „Verwerfen“.
 
-Hier kannst du mehrere Dinge in einem Satz sagen oder umschreiben, was du meinst. Sehr lange Sätze gehen gleich an die KI.
+Mit KI kannst du mehrere Dinge in einem Satz sagen oder umschreiben, was du meinst. Sehr lange Sätze gehen gleich an die KI. Mit echter KI ist der Chat noch nicht ausprobiert.
 
 ## Was es kostet
 
@@ -359,24 +384,33 @@ Bezahlt wird je Anfrage. Wo du den Verbrauch siehst, hängt vom Zugang ab:
 | Zugang | Anzeige |
 |---|---|
 | Code für Büros | im Fenster „KI-Zugang“ in Prozent der Monatsgrenze. Am 1. beginnt sie neu |
-| über den Auftragsmanager | nach jeder Anfrage in US-Cent, beim Ablesen und Verlegen direkt im Ergebnis |
+| über den Auftragsmanager | beim Ablesen, Verlegen und Verbinden in US-Cent direkt im Ergebnis. Der Chat zeigt keinen Betrag |
+
+Zur Orientierung, je einmal gemessen im Dezember 2026:
+
+| Anfrage | Dauer | Kosten |
+|---|---|---|
+| Scan eines Erdgeschosses ablesen, ganzes Blatt | 13 Sekunden | 6,5 US-Cent |
+| Ein Erdgeschoss verlegen, alle Gewerke | 23 Sekunden | 5,5 US-Cent |
+
+Größere Geschosse und volle Pläne kosten mehr. Bei „In 3D“ und „Ganzes Haus“ kommt der Betrag mehrmals zusammen, weil je Geschoss gefragt wird.
 
 So bleibt es günstig:
 
 - „KI mitdenken lassen“ nur ankreuzen, wenn der Weg des Programms nicht gefällt. Das Programm merkt sich die Einstellung.
 - Nur die Gewerke ankreuzen, um die es geht.
-- Beim Scan zuerst Seite und Drehung richtig einstellen, dann einmal ablesen.
+- Beim Scan zuerst Seite, Drehung und Ausschnitt richtig einstellen, dann einmal ablesen.
 - Im Chat die einfachen Sätze benutzen, sie kosten nichts.
 
 ## Was an die KI geht
 
 | Funktion | Das wird geschickt |
 |---|---|
-| Ablesen | das ganze Blatt als Bild. Stehen Name oder Adresse des Bauherrn darauf, gehen sie mit |
+| Ablesen | der gewählte Ausschnitt als Bild, ohne Ausschnitt das ganze Blatt. Stehen Name oder Adresse des Bauherrn darauf, gehen sie mit |
 | Verlegen, Verbinden, Ganzes Haus | Maße des Geschosses, Raum- und Gegenstandsnamen, Regeln, dein Wunsch |
 | Chat | dein Satz, die letzten Sätze, Raum- und Gegenstandsnamen, gemerkte Regeln |
 
-Projektname, Bauherr und deine Zeichnungsdatei gehen beim Verlegen und im Chat nicht mit. Der Weg führt über den Server von BIM und CAD zu Anthropic, dem Anbieter der KI. Schneide Namen und Adressen am besten schon in der Datei weg, bevor du den Plan öffnest.
+Projektname, Bauherr und deine Zeichnungsdatei gehen beim Verlegen und im Chat nicht mit. Der Weg führt über den Server von BIM und CAD zu Anthropic, dem Anbieter der KI. Zieh vor dem Ablesen einen „Ausschnitt“ um den Grundriss, dann bleibt das Schriftfeld bei dir.
 
 ::: fehler
 „Es ist noch kein KI-Zugang eingetragen“

@@ -94,7 +94,9 @@ Diese Teile stehen in der Tafel im Reiter „Gegenstände“ bereit.
 
 - GAEB-Dateien in einem Ausschreibungsprogramm
 - ausgegebene IFC-Dateien in Revit
-- KI beim Verlegen, Verbinden, bei „Ganzes Haus“ und im Chat mit echtem Zugang
+- echte KI beim Verlegen in 3D, beim Verbinden, bei „Ganzes Haus“, im Chat und mit einem Wunschtext
+- echte KI an alten oder schlecht lesbaren Scans
+- echte KI über den Zugangscode für Büros
 - Sprechen mit einem echten Mikrofon
 
 # Stichwörter
