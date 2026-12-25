@@ -224,7 +224,7 @@ Das CAD sieht aus wie ein Plan, nicht wie eine Webseite. Alles steht an einer St
 | `freecad-tga/bilder/zeichnen.mjs` | zeichnet alle Symbole hell und dunkel (`node bilder/zeichnen.mjs`). SVG nicht von Hand ändern |
 
 - Tinte (dunkel gefüllt, `class="haupt"`) löst etwas aus, je Fenster möglichst einmal. Gelb heißt „gerade gewählt“ (`aria-pressed`, `aria-selected`, `.an`).
-- Andere Farben nur für Medien (kalt, warm, Abwasser …) und Meldungen (`class="warn"`, `fehler`, `gut`).
+- Andere Farben nur für Medien (kalt, warm, Abwasser …) und Meldungen (`class="hinweis"`, `class="stand gut"`, `class="stand schlecht"`).
 - Gerade Ecken, keine Schatten, keine Verläufe. Überschriften tragen eine Maßlinie, der Kopf ist aufgeteilt wie ein Schriftfeld.
 - Symbole: Umriss in Tinte, gelb nur das, worum es geht.
 - Hell oder dunkel folgt FreeCAD. Die Zeichnung liegt immer auf hellem Blatt wie im Druck.
