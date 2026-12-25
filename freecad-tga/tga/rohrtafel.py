@@ -302,7 +302,7 @@ class Stile(stil.Dialog):
             l = [x for x in self.stile.values() if bool(x.get("eigen")) == eigen]
             if not l:
                 continue
-            k = QListWidgetItem(titel); k.setFlags(Qt.ItemFlag.NoItemFlags); s = k.font(); s.setBold(True); k.setFont(s); self.liste.addItem(k)
+            k = QListWidgetItem(titel); k.setFlags(Qt.ItemFlag.NoItemFlags); s = k.font(); s.setBold(True); s.setPixelSize(int(stil.werte()["fett"][:-2])); k.setFont(s); self.liste.addItem(k)
             for x in l:
                 i = QListWidgetItem(); i.setData(Qt.ItemDataRole.UserRole, x["id"]); self._zeile(i, x); self.liste.addItem(i)
                 if x["id"] == wahl:

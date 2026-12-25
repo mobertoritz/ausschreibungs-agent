@@ -7,6 +7,7 @@
   --schrift: "Barlow";
   --groesse: 15px;
   --klein: 13px;
+  --fett: 14px; /* halbfett nie kleiner: Windows verschluckt sonst den i-Punkt */
   --hoehe: 30px;
   --radius: 0px;
   --hell: #e9eceb;

@@ -42,7 +42,7 @@ const S = {
   massketten: ({ t, m }) => m("M4 14h16v6H4z") + t("M3.75 20V6M12 11V6M20.25 20V6M1.5 8.5h21M2.25 10l3-3M10.5 10l3-3M18.75 10l3-3M4 20.25h16"),
   masswand: ({ t, m, f }) => m("M2 3h4v18H2z") + t("M6 3v18M2.5 7 6 3.5M2.5 12.5 6 9M2.5 18 6 14.5M6 12h9M7 13.5l-2-3") + f("M15 8.25h6v7.5h-6z"),
   // Ausgabe
-  pdf: ({ p, t, m }) => p(BLATT) + t(ECKE) + m("M7 12h10v7H7z") + t("M7.5 18.5v-6h3v3h-3M12.75 12.5v6h1.5l1.5-1.5v-3l-1.5-1.5z", 'stroke-width="1.2"'),
+  pdf: ({ p, t, m }) => p(BLATT) + t(ECKE) + m("M6 11.5h12.25v7.5H6z") + t("M7 18.25v-5.5h2.25v2.75H7M10.9 12.75v5.5h1l1.35-1.35v-2.8l-1.35-1.35zM15 18.25v-5.5h2.5M15 15.4h2", 'stroke-width="1.15"'),
   dxf: ({ p, t, m, v }) => p(BLATT) + t(ECKE) + m("M7.5 11h9v7.5h-9z") + t("M8 18 16 11.5M8 11.5v6.5h8") ,
   ifc: ({ p, t, f }) => p(BLATT) + t(ECKE) + f("M12 9.75l4.5 2.4v4.7L12 19.25l-4.5-2.4v-4.7z") + t("M7.5 12.15 12 14.5l4.5-2.35M12 14.5v4.75", 'stroke-width="1.2"'),
   material: ({ t, m }) => m("M3.75 3.75h16.5V8H3.75z") + t("M3.75 3.75h16.5v16.5H3.75zM4 8h16M4 12.1h16M4 16.2h16M14.5 4v16"),
