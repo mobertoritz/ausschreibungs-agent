@@ -35,10 +35,23 @@ ruhe(200); start.neues_projekt(json.loads(${JSON.stringify(JSON.stringify(beispi
   const los = f.locator("[data-los]").click();
   for (let i = 0; i < 12; i++) { // jedes Gewerk: den Vorschlag der KI nehmen, wo es einen gibt
     await bis(f, () => /Vorschlag \d+ von/.test(document.body.innerText) || /Ergebnis/.test(document.body.innerText)); const s = await text(f); if (/Ergebnis/.test(s)) break;
-    if (/Trinkwasser: Vorschlag/.test(s)) { await seitenbild(f, "ki-vorschlag", { ausschnitt: [0, 0, 560, 640] }); await bild("ki-vorschlag-plan", { ausschnitt: "zeichnung" }); }
+    if (/Trinkwasser: Vorschlag/.test(s)) { await seitenbild(f, "ki-vorschlag", { ausschnitt: [0, 0, 560, 590] }); await bild("ki-vorschlag-plan", { ausschnitt: "zeichnung" }); }
     await f.locator("[data-nehmen]").click(); await warte(700);
   }
   await los; const e = await text(f);
   pruefe("Trinkwasser nach dem Vorschlag der KI verlegt", /Die KI hat .*geplant/.test(e) && /Kosten der Anfrage: etwa 5,5 US-Cent/.test(e));
   await f.getByText("Kosten der Anfrage").scrollIntoViewIfNeeded(); await warte(300); await seitenbild(f, "ki-ergebnis"); await f.close();
+  // Freie Sätze im Chat: der Weg nach außen wird durch die aufgezeichneten Antworten ersetzt, danach wieder zurückgestellt
+  await fc(`from tga import verbindung as _v; import tga.chat as _ch; _alt = (_v.holen, _v.verbunden); _ki = {x["satz"]: x for x in json.loads(${JSON.stringify(JSON.stringify(antwort("chat")))})}; _fragen = []
+def _holen(pfad, *a):
+    if pfad != "/cad/chat-ki": return _alt[0](pfad, *a)
+    t = a[1]["text"]; _fragen.append(t); return next(x for q, x in _ki.items() if t.endswith(q))
+_v.holen = _holen; _v.verbunden = lambda: True
+(_ch._fenster and _ch._fenster.isVisible()) or befehl("TGA_Chat")`); await warte(900); await fc(`c = _ch._fenster`);
+  const sag = async (s) => { await fc(`c.feld.setText(${JSON.stringify(s)}); QtCore.QTimer.singleShot(0, c.senden)`); await warte(700); for (let i = 0; i < 100 && await fc(`r = bool(c.auftrag or c.ki_lauf)`); i++) await warte(200); await warte(500); return fc(`r = " ".join(x.text() for x in c.findChildren(QtWidgets.QLabel) if x.isVisible())`); };
+  try {
+    const a = await sag("Was für ein Rohr nimmt man eigentlich beim WC?"); pruefe("Frage geht an die KI, die Antwort steht im Chat", /DN 100/.test(a) && await fc(`r = len(_fragen)`) === 1, a);
+    await bild("ki-chat", { wo: "c" });
+    pruefe("Projektname und Bauherr gehen nicht mit", await fc(`r = not any(w and w in _fragen[0] for w in (s().projekt.get("name"), s().projekt.get("bauherr")))`));
+  } finally { await fc(`_v.holen, _v.verbunden = _alt; c.hide()`); }
 }

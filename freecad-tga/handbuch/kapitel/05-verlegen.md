@@ -373,9 +373,13 @@ Mit echter KI ist das noch nicht ausprobiert.
 
 {{wo: chat | Leiste „Ansicht“, Knopf „Chat“}}
 
+{{bild: ki-chat | Eine Frage an die KI | schmal}}
+
 Versteht das Programm deinen Satz nicht selbst, steht dort „Die KI liest den Satz …“. Sie sucht passende Befehle aus, fragt nach oder antwortet kurz. Du siehst jede Änderung zuerst als Vorschau und entscheidest mit „Übernehmen“ oder „Verwerfen“.
 
-Mit KI kannst du mehrere Dinge in einem Satz sagen oder umschreiben, was du meinst. Sehr lange Sätze gehen gleich an die KI. Mit echter KI ist der Chat noch nicht ausprobiert.
+Mit KI kannst du mehrere Dinge in einem Satz sagen oder umschreiben, was du meinst. Sie beantwortet auch Fachfragen. Solche Antworten sind {{u}}, prüfe sie für dein Projekt.
+
+Gewohnheiten merkt sie sich ebenfalls. Schau danach im Reiter „Gedächtnis“ nach, ob die Regel so stimmt.
 
 ## Was es kostet
 
@@ -386,12 +390,13 @@ Bezahlt wird je Anfrage. Wo du den Verbrauch siehst, hängt vom Zugang ab:
 | Code für Büros | im Fenster „KI-Zugang“ in Prozent der Monatsgrenze. Am 1. beginnt sie neu |
 | über den Auftragsmanager | beim Ablesen, Verlegen und Verbinden in US-Cent direkt im Ergebnis. Der Chat zeigt keinen Betrag |
 
-Zur Orientierung, je einmal gemessen im Dezember 2026:
+Zur Orientierung, im Dezember 2026 an kleinen Beispielen gemessen:
 
 | Anfrage | Dauer | Kosten |
 |---|---|---|
 | Scan eines Erdgeschosses ablesen, ganzes Blatt | 13 Sekunden | 6,5 US-Cent |
 | Ein Erdgeschoss verlegen, alle Gewerke | 23 Sekunden | 5,5 US-Cent |
+| Ein freier Satz im Chat | 1 bis 2 Sekunden | rund 2 US-Cent |
 
 Größere Geschosse und volle Pläne kosten mehr. Bei „In 3D“ und „Ganzes Haus“ kommt der Betrag mehrmals zusammen, weil je Geschoss gefragt wird.
 
