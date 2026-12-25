@@ -15,9 +15,11 @@ import { MEDIEN, abstand, anschluesse, geschoss as geschossVon, imUmriss, insWel
 import { bauAus, radius } from "./hoehen.js";
 import { einstellung } from "./durchbrueche.js";
 import { nameVon, spur, vonHandGeaendert } from "./routing.js";
+import { restwand } from "./praxisregeln.js";
 
 export const EINBAU = { wand: "in der Wand (Schlitz)", vorwand: "in der Vorwand", putz: "vor der Wand (sichtbar)" };
 export const istKeller = (p, gid) => { const g = geschossVon(p, gid) || {}; return /keller|untergescho|souterrain|^ug$|^kg$/i.test(`${g.name || ""} `.trim()) || /^(kg|ug)$/i.test(g.kurz || ""); };
+const KUECHE = new Set(["spuele", "spuele_gs", "gewerbespuele", "geschirrspueler"]);
 const cm = (x) => String(rund(x * 100, 1)).replace(".", ",");
 const raus = (e) => { const w = ((e.drehung || 0) * Math.PI) / 180; return [-Math.sin(w), Math.cos(w)]; };
 
@@ -51,7 +53,9 @@ export function einbauFuer(p, e) {
   if (e.einbauWahl) return e.einbauWahl === "vorwand" ? vor() : { einbau: e.einbauWahl };
   if (istKeller(p, e.geschoss)) return { einbau: "putz" };
   if (anschluesse(e, p.massstab).some((a) => a.medium === "sw" && a.dn >= 80)) return vor(); // WC: Das dicke Rohr und der Spülkasten brauchen immer eine Vorwand
-  return restVon(p, e, w) >= einstellung(p).rest - 1e-6 ? { einbau: "wand" } : vor();
+  // Keine Wasserrohre in Außenwänden (Frost, Wärmedämmung). In der Küche laufen sie dann hinter den Schränken vor der Wand.
+  if (w.art === "aussen") return KUECHE.has(e.art) ? { einbau: "putz" } : vor();
+  return restVon(p, e, w) >= Math.max(einstellung(p).rest, restwand(w.dicke)) - 1e-6 ? { einbau: "wand" } : vor();
 }
 
 // Einbau eintragen. Was schon angeschlossen ist, bekommt ein gerades Stück bis zum neuen Anschluss. Ändert p, aber keine alten Objekte.
@@ -95,12 +99,12 @@ export function einbauWaehlen(p, ids, wahl) {
 const liste = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " und " + l[l.length - 1] : l[0]);
 // Hinweise zu Schlitzen und Vorwänden eines Geschosses: [{ text, els, p }]
 export function einbauHinweise(p, gid) {
-  const aus = [], hier = p.elemente.filter((e) => e.geschoss === gid && e.typ === "gegenstand"), rest = einstellung(p).rest, schl = [], kante = (e, y0) => { const k = KATALOG[e.art], b = (e.breite || k.breite) / 2 - 0.01; return [[-b, y0], [b, y0], [b, k.tiefe - 0.01], [-b, k.tiefe - 0.01]].map((q) => insWelt(e, q)); };
+  const aus = [], hier = p.elemente.filter((e) => e.geschoss === gid && e.typ === "gegenstand"), rest0 = einstellung(p).rest, schl = [], kante = (e, y0) => { const k = KATALOG[e.art], b = (e.breite || k.breite) / 2 - 0.01; return [[-b, y0], [b, y0], [b, k.tiefe - 0.01], [-b, k.tiefe - 0.01]].map((q) => insWelt(e, q)); };
   for (const e of hier) {
     if (e.einbauWahl && !wandHinter(p, e)) { aus.push({ els: [e.id], p: e.p, text: `${nameVon(p, e)}: „${EINBAU[e.einbauWahl]}“ ist eingestellt, aber direkt dahinter steht keine Wand. Gegenstand mit dem Rücken an die Wand schieben, dann gilt die Einstellung.` }); continue; }
     const w = e.einbau && wandHinter(p, e); if (!w) continue;
     if (e.einbau === "wand") {
-      const t = schlitzTiefeFuer(p, e), bleibt = restVon(p, e, w);
+      const t = schlitzTiefeFuer(p, e), bleibt = restVon(p, e, w), rest = Math.max(rest0, restwand(w.dicke));
       if (bleibt < rest - 1e-6) aus.push({ els: [e.id, w.id], p: e.p, text: `${nameVon(p, e)}: Die Wand ist nur ${cm(w.dicke)} cm dick. Nach dem Schlitz (${cm(t)} cm tief${gegenueber(p, e, w) ? ", auf der Rückseite sitzt noch einer" : ""}) ${bleibt > 0.005 ? `blieben ${cm(bleibt)} cm stehen` : "bliebe nichts stehen"}. Besser in die Vorwand legen: Eigenschaft „Einbau“ auf „automatisch“ stellen.` });
       else schl.push({ e, w });
     } else if (e.einbau === "vorwand") {

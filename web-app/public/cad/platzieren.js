@@ -288,7 +288,8 @@ export function straengeSetzen(p, opt = {}) {
   }
   let eng = false;
   for (const s of schaechte) {
-    const hier = reihe.filter((r) => r.schacht === s);
+    // Kalt neben dem Abwasser, warm auf der anderen Seite: Zwischen warmen Leitungen würde das Kaltwasser zu warm
+    const FOLGE = ["sw", "mw", "rw", "lu", "twk", "tww", "twz", "hvl", "hrl"], hier = reihe.filter((r) => r.schacht === s).sort((a, b) => FOLGE.indexOf(a.m) - FOLGE.indexOf(b.m));
     if (!hier.length) continue;
     const x = s.umriss.map((q) => q[0]), y = s.umriss.map((q) => q[1]), b = [Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)], i = b[0] >= b[1] ? 0 : 1;
     const breite = (m) => (MEDIEN[m].gewerk === "abwasser" ? 0.16 : 0.08), ges = hier.reduce((a, r) => a + breite(r.m), 0), f = Math.min(1, (b[i] - 0.04) / ges);

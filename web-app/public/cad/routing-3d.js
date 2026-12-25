@@ -42,8 +42,8 @@ export function verlegen3d(p, opt) {
   // Weg im Grundriss für ein Medium; enge = Stellen, an denen vorher der Platz nicht reichte
   const weg2d = (q, gid, m, lage, L, drunter, plan, enge) => {
     const gw = MEDIEN[m].gewerk, R = regeln[gw], hoch = lage === "vorwand" || lage === "decke" || (lage === "darunter" && !L.unten), r = { ...regeln, [gw]: { ...R, ...(hoch && R.tueren === "gern" ? { tueren: lage === "vorwand" ? "nie" : "wand" } : {}) } };
-    const e = verlegen(q, { geschoss: gid, medien: [m], modus: opt.modus, regeln: r, nur, plan: { [m]: plan }, lauf, alles: false, ziele: opt.ziele, abstandStrang, enge,
-      ...(lage === "vorwand" ? { nurWand: bau.vorwandtiefe } : {}), ...(lage === "darunter" && drunter ? { waendeVon: drunter.id } : {}) });
+    const e = verlegen(q, { geschoss: gid, medien: [m], modus: opt.modus, regeln: r, nur, plan: { [m]: plan }, lauf, alles: false, ziele: opt.ziele, boden: lage === "boden" || lage === "auto", abstandStrang, enge,
+      ...(lage === "vorwand" ? { nurWand: bau.vorwandtiefe } : {}), ...(lage === "darunter" ? (drunter ? { waendeVon: drunter.id } : { unterPlatte: true }) : {}) });
     return { ...e, neu: e.neu.map((x) => ({ ...x, auto: { ...x.auto, lage } })) };
   };
   let arbeit = klon(p);
@@ -130,7 +130,7 @@ export function verlegen3d(p, opt) {
   for (const e of erg.neu) if (alt.has(e.id)) erg.entfernt.push(e.id); // gleiche Id, neue Höhe
   for (const b of Object.values(bilanzen)) for (const [m, x] of Object.entries(b)) { const s = erg.bilanz[m] || (erg.bilanz[m] = { angeschlossen: 0, schon: 0, laenge: 0, boegen: 0, neu: 0 }); for (const k of Object.keys(s)) s[k] = rund(s[k] + (x[k] || 0), 2); }
   for (const m of Object.keys(erg.bilanz)) erg.bilanz[m].laenge = rund(erg.neu.filter((e) => e.medium === m && !alt.has(e.id)).reduce((s, e) => s + laenge3(e), 0), 2);
-  erg.pruefung = pruefen3d({ ...arbeit, einstellungen: { ...p.einstellungen, routing: { ...regeln, bau } } }, { geschosse: gids });
+  erg.pruefung = pruefen3d({ ...arbeit, einstellungen: { ...p.einstellungen, routing: { ...regeln, bau } } }, { geschosse: gids, praxis: true });
   return erg;
 }
 // Unterschied zweier Stände als ein Ergebnis zum Übernehmen, nach mehreren Schritten hintereinander
@@ -227,7 +227,7 @@ export function hoehenNeu(p, opt = {}) {
   let r = ordnen(q, gids, ids, regeln, bau, true), offen = schwer(r);
   if (offen) { const x = vonVorn(q, gids, ids, regeln, bau), n = schwer(x); if (n < offen) { r = x; offen = n; } }
   const neu = r.elemente.filter((e) => ids.has(e.id) || !alt.has(e.id));
-  return { neu, entfernt: [...ids], geaendert, fehler: [], hinweise: [], bilanz: {}, lagen: {}, pruefung: pruefen3d(r, { geschosse: gids }) };
+  return { neu, entfernt: [...ids], geaendert, fehler: [], hinweise: [], bilanz: {}, lagen: {}, pruefung: pruefen3d(r, { geschosse: gids, praxis: true }) };
 }
 
 // --- Mehrere Lösungen zum Durchschalten ----------------------------------------------------------

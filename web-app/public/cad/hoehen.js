@@ -194,7 +194,7 @@ export function hoehenVergeben(p, opt) {
   const nurWand = zonen.some((z) => z.wand), wandNah = (q) => waende.some((w) => lot(w.a, w.b, q).d - w.dicke / 2 <= bau.vorwandtiefe + 1e-6) || schaechte.some((s) => imUmriss(s.umriss, q));
   const zaehle = (l, a, b) => { let n = 0; const u = Math.min(a, b), o = Math.max(a, b); for (const x of l) if (x[0] < o && x[1] > u) n++; return n; };
   for (let j = reihe.length - 1; j >= 0; j--) {
-    const k = reihe[j], D = (k.D = new Float64Array(N)), belegt = (k.belegt = new Uint8Array(N)), sperren = sperrenBei(k), w = Math.max(0.005, k.l || SCHRITT), nah = nurWand && wandNah(k.p), imSchacht = schaechte.some((s) => imUmriss(s.umriss, k.p));
+    const k = reihe[j], D = (k.D = new Float64Array(N)), belegt = (k.belegt = new Uint8Array(N)), sperren = sperrenBei(k), w = Math.max(0.005, k.l || SCHRITT), nah = nurWand && wandNah(k.p) && (!k.eltern || wandNah(k.eltern.p)) /* gilt für die ganze Strecke bis zum Nachbarn */, imSchacht = schaechte.some((s) => imUmriss(s.umriss, k.p));
     const zu = nah ? oeffnungen.filter((o) => { const dx = k.p[0] - o.w.a[0], dy = k.p[1] - o.w.a[1], t = dx * o.u[0] + dy * o.u[1]; return t > o.s0 - k.r && t < o.s1 + k.r && Math.abs(dy * o.u[0] - dx * o.u[1]) < o.w.dicke / 2 + bau.vorwandtiefe; }) : [];
     for (let i = 0; i < N; i++) {
       const z = hoehe(k, i); let c = Infinity;

@@ -10,6 +10,8 @@ import { verlegenMitKi } from "./routing-ki.js";
 import { vorschlaegeLangsam, schritteVon } from "./vorschlaege.js";
 import { reiter3d, schlitzeDazu } from "./verlegen-3d.js";
 import { reiterVerbinden } from "./verbinden-fenster.js";
+import { praxisPruefen } from "./praxis-pruefen.js";
+import { herkunft } from "./praxisregeln.js";
 import { platzieren, straengeSetzen, straengeAnwenden, ausstattungFuer } from "./platzieren.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -118,9 +120,15 @@ function kiText(k) {
   if (k.fehler) ki.push(`Ohne KI verlegt: ${k.fehler}`);
   else if (k.benutzt.length) ki.push(`Die KI hat ${k.benutzt.map((x) => MEDIEN[x].name).join(", ")} geplant.`, ...Object.entries(k.gruende).map(([x, t]) => `${MEDIEN[x].name}: ${t}`));
   else if (k.nichtGewaehlt) ki.push("Den Vorschlag der KI hast du nicht genommen.");
-  else if (k.gefragt) ki.push(k.verworfen ? "Der Vorschlag der KI war schlechter als der Weg nach den Regeln und wurde nicht übernommen." : "Die KI hatte am Weg nach den Regeln nichts zu ändern.");
+  else if (k.gefragt) ki.push(k.verworfen ? "Der Vorschlag der KI war schlechter oder schlechter zu bauen als der Weg nach den Regeln und wurde nicht übernommen." : "Die KI hatte am Weg nach den Regeln nichts zu ändern.");
   ki.push(...k.hinweise.map((h) => "Hinweis der KI: " + h));
   return ki.length ? `<ul>${ki.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${k.kosten != null ? `<p class="leise">Kosten der Anfrage: etwa ${komma(k.kosten * 100)} US-Cent</p>` : ""}` : "";
+}
+// Lässt sich das so bauen? Verstöße der neuen Leitungen gegen die Praxisregeln kommen zu den Hinweisen
+function baustelle(e) {
+  if (!e.neu.length) return e;
+  const schon = new Set(e.hinweise.map((h) => h.regel)), l = praxisPruefen(Z.cad.projekt, { geschosse: [Z.cad.geschoss], nur: e.neu.map((x) => x.id) }).filter((m) => !schon.has(m.regel));
+  return { ...e, hinweise: [...e.hinweise, ...l] };
 }
 function ergebnis(e) {
   const m = Object.keys(e.bilanz), zeig = (f) => { const ids = f.els || (f.el ? [f.el] : []); return ids.length ? ` <button class="link" data-zeig="${esc(ids.join())}">In der Zeichnung zeigen</button>` : ""; };
@@ -128,7 +136,7 @@ function ergebnis(e) {
     ${m.length ? `<table><tr><th>Leitung</th><th class="r">angeschlossen</th><th class="r">Länge</th><th class="r">Bögen</th></tr>${m.map((x) => { const b = e.bilanz[x]; return `<tr><td><span class="punkt" style="background:${esc(farbe(x))}"></span>${MEDIEN[x].name}</td><td class="r">${b.angeschlossen}${b.schon ? ` (${b.schon} schon vorher)` : ""}</td><td class="r">${komma(b.laenge)} m</td><td class="r">${b.boegen}</td></tr>`; }).join("")}</table>` : e.fehler.length ? "" : `<p>Es war nichts neu anzuschließen.</p>`}
     ${e.neu.length ? `<p class="leise">Passt etwas nicht, zieh die Leitung in der Zeichnung um. Sie bleibt dann beim nächsten Verlegen stehen.</p>` : ""}
     ${kiText(e.ki)}
-    ${e.hinweise.length ? `<h3>Bitte prüfen</h3><ul>${e.hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f)}</li>`).join("")}</ul>` : ""}`;
+    ${e.hinweise.length ? `<h3>Bitte prüfen</h3><ul>${e.hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f)}${f.regel ? `<br><span class="leise">${esc(herkunft(f.regel))}</span>` : ""}</li>`).join("")}</ul>` : ""}`;
 }
 const frage = (text) => Z.cad.holen("/cad/routing-ki", "POST", { text });
 function bindeGemeinsam() {
@@ -154,7 +162,7 @@ function bindeVerlegen() {
     if (e.ki) e.ki.gefragt = gefragt;
     if (Z.mehrere) { await durchschalten(opt, e.ki); return; }
     if (e.neu.length || e.entfernt.length) await Z.cad.aendern("Leitungen verlegt", (p) => { anwenden(p, e); schlitzeDazu(p); });
-    Z.erg = e; Z.alles = false;
+    Z.erg = baustelle(e); Z.alles = false;
   }));
 }
 
@@ -193,7 +201,7 @@ async function durchschalten(opt, ki) {
   }
   if (ki) sum.ki = { ...ki, benutzt: ki.benutzt.filter((m) => kiMedien.includes(m)), gruende: Object.fromEntries(Object.entries(ki.gruende).filter(([m]) => kiMedien.includes(m))), nichtGewaehlt: geplant && !kiMedien.length };
   if (sum.neu.length || sum.entfernt.length) await Z.cad.aendern("Leitungen verlegt", (q) => { anwenden(q, sum); schlitzeDazu(q); });
-  Z.erg = sum; Z.alles = false;
+  Z.erg = baustelle(sum); Z.alles = false;
 }
 function seiteWahl(g) {
   const w = Z.wahl, v = w.liste[w.i], n = w.liste.length, gruende = v.ki ? w.medien.filter((m) => w.gruende[m]).map((m) => w.gruende[m]) : [];

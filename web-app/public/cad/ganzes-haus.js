@@ -23,6 +23,7 @@ import { heizkoerperGroesse, kanalPlatz, nassraeume, schaechteSuchen, technikrae
 import { durchbruchLayouts, freierName, neuesLayout } from "./layout.js";
 import { ausstattungFuer, platzieren, straengeAnwenden, straengeSetzen } from "./platzieren.js";
 import { pruefen3d } from "./pruefen-3d.js";
+import { praxisZahl } from "./praxis-pruefen.js";
 import { anwenden3d, hoehenNeu, verlegen3d } from "./routing-3d.js";
 import { REIHENFOLGE, anschlussStand, istAuto, medienMitBedarf, nameVon, regelnAus } from "./routing.js";
 import { verlegen3dMitKi } from "./routing-ki.js";
@@ -194,6 +195,7 @@ function guete(q, erg, malus = 1) {
   const eigene = new Set(erg.neu.map((e) => e.id)), offen = erg.fehler.reduce((s, f) => s + (f.els ? f.els.length : 1), 0), mangel = erg.pruefung.meldungen.filter((m) => m.stufe === "fehler" && m.els.some((i) => eigene.has(i))).length;
   let k = 0; for (const g of q.geschosse) { const neu = erg.neu.filter((e) => e.geschoss === g.id); if (neu.length) k += aufwand(kennwerte(q, g.id, { neu, entfernt: erg.entfernt, bilanz: {} })); }
   k += Object.values(erg.bilanz).reduce((s, b) => s + (b.boegen || 0) * 0.7, 0);
+  k += praxisZahl(erg.pruefung.meldungen.filter((m) => m.art === "praxis" && m.els.some((i) => eigene.has(i)))) * 2; // was sich schlecht bauen lässt, ist zwei Meter Umweg wert
   return { punkte: offen * 1000 + mangel * 100 + k * malus, offen, mangel };
 }
 function inFlucht(kanal, neu) {
@@ -304,8 +306,8 @@ export function pruefliste(p) {
     for (const g of geschosseSortiert(p)) for (const m of REIHENFOLGE) if (m !== "mw" && m !== "lu" && m !== "twz" && S[MEDIEN[m].gewerk]) {
       const l = anschlussStand(p, g.id, m).enden.filter((x) => !x.verbunden && da.has(x.el.id)); if (l.length && !(MEDIEN[m].gewerk === "heizung" && (einst(p).wahl || {}).heizung === "")) rein({ ...P("fehlt", `${g.name}: ${MEDIEN[m].name} ist nicht angeschlossen an ${liste([...new Set(l.map((x) => nameVon(p, x.el)))].slice(0, 4))}${l.length > 4 ? " und weiteren" : ""}.`, l.map((x) => x.el.id), g.id), schritt: MEDIEN[m].gewerk });
     }
-    const pr = pruefen3d(p).meldungen, zus = new Map();
-    for (const m of pr) { const g = geschossVon(p, m.geschoss); if (m.stufe === "fehler") rein({ ...P("fehlt", `${g ? g.name + ": " : ""}${m.text}`, m.els, m.geschoss, m.p), schritt: "pruefung" }); else { const k = m.art === "schlitz" ? m.text.replace(/^.*?: /, "") : m.art + m.geschoss; if (!zus.has(k)) zus.set(k, []); zus.get(k).push(m); } }
+    const pr = pruefen3d(p, { praxis: true }).meldungen, zus = new Map();
+    for (const m of pr) { const g = geschossVon(p, m.geschoss); if (m.stufe === "fehler") rein({ ...P("fehlt", `${g ? g.name + ": " : ""}${m.text}`, m.els, m.geschoss, m.p), schritt: "pruefung" }); else { const k = m.art === "schlitz" ? m.text.replace(/^.*?: /, "") : m.art + (m.regel || "") + m.geschoss; if (!zus.has(k)) zus.set(k, []); zus.get(k).push(m); } }
     for (const l of zus.values()) { const m = l[0], g = geschossVon(p, m.geschoss); rein({ ...P("unsicher", `${g ? g.name + ": " : ""}${m.text}${l.length > 1 ? ` Dazu ${zahl(l.length - 1, "ähnliche Stelle", "ähnliche Stellen")}.` : ""}`, l.flatMap((x) => x.els), m.geschoss, m.p), schritt: "pruefung" }); }
   }
   for (const s of SCHRITTE) for (const x of (S[s.id] || {}).punkte || []) {

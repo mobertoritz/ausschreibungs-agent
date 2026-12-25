@@ -206,7 +206,7 @@ test("Stränge: fertiges Beispielhaus bleibt unverändert, unter dem Kanal kommt
 const punkte = (l) => l.map(([x, y]) => ({ x, y }));
 test("KI: guter Vorschlag lenkt den Weg, das Ergebnis bleibt verbunden", async () => {
   const p = beispielProjekt(); let text;
-  const gut = { medien: [{ medium: "hvl", verlegeart: "wie_regel", reihenfolge: [], wege: [punkte([[426, 432], [426, 350], [20, 350], [20, 416]])], grund: "Mittig durch den Flur." }], hinweise: ["Heizkörper in der Küche prüfen."] };
+  const gut = { medien: [{ medium: "hvl", verlegeart: "wie_regel", reihenfolge: [], wege: [punkte([[426, 432], [426, 350], [120, 350], [120, 440]])], grund: "Mittig durch den Flur." }], hinweise: ["Heizkörper in der Küche prüfen."] };
   const e = await verlegenMitKi(p, { ...G, hinweis: "Heizung mittig im Flur" }, async (t) => { text = t; return { antwort: gut, kosten: 0.02 }; });
   assert.match(text, /WUNSCH DES PLANERS\nHeizung mittig im Flur/); assert.ok(text.length < 4000, "kurz: " + text.length); assert.ok(!/Beispiel Leitungen|Bauherr/.test(text), "kein Projektname");
   assert.deepEqual(e.ki.benutzt, ["hvl"]); assert.equal(e.ki.gruende.hvl, "Mittig durch den Flur."); assert.equal(e.ki.kosten, 0.02); assert.deepEqual(e.fehler, []);

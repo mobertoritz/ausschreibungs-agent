@@ -8,6 +8,7 @@ import { REIHENFOLGE, anschlussListe, anwenden, istAuto, regelnAus, vonHandGeaen
 import { anwenden3d, hoehenNeu, unterschied3d, verlegen3d, vorschlaege3d } from "./routing-3d.js";
 import { verlegen3dMitKi } from "./routing-ki.js";
 import { pruefen3d } from "./pruefen-3d.js";
+import { herkunft } from "./praxisregeln.js";
 import { BAUREGELN, bauAus } from "./hoehen.js";
 import { geplante, nachVerlegen } from "./durchbrueche.js";
 import { autoBeschriften } from "./bearbeiten.js";
@@ -18,7 +19,7 @@ export function schlitzeDazu(p) {
   if (mitText) for (const g of p.geschosse) { const neu = geplante(p).filter((x) => x.geschoss === g.id && ids.includes(x.id)).map((x) => x.id); if (neu.length) autoBeschriften(p, g.id, { ids: neu }); }
 }
 
-const TG = ["abwasser", "trinkwasser", "heizung"], ART = { stoss: "Zusammenstoß", gefaelle: "Gefälle", lage: "Lage", oeffnung: "Tür oder Fenster", durchbruch: "Durchbruch", schlitz: "Wandschlitz" };
+const TG = ["abwasser", "trinkwasser", "heizung"], ART = { stoss: "Zusammenstoß", gefaelle: "Gefälle", lage: "Lage", oeffnung: "Tür oder Fenster", durchbruch: "Durchbruch", schlitz: "Wandschlitz", praxis: "Baustelle" };
 
 export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfText, absturz, kiText, frage, waehlen }) {
   const D = { haus: true, gewerke: new Set(TG), ersetzen: false, erg: null, pruef: null };
@@ -28,7 +29,7 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
   const leitungen = () => P().elemente.filter((e) => e.typ === "leitung" && gids().includes(e.geschoss) && D.gewerke.has(MEDIEN[e.medium].gewerk));
   const dreid = (e) => istAuto(e) && e.auto.dreid;
   const medien = () => REIHENFOLGE.filter((m) => m !== "mw" && D.gewerke.has(MEDIEN[m].gewerk) && gids().some((gid) => anschlussListe(P(), gid, m).enden.length));
-  const pruefen = () => { D.pruef = pruefen3d(P(), { geschosse: gids() }); };
+  const pruefen = () => { D.pruef = pruefen3d(P(), { geschosse: gids(), praxis: true }); };
   const zeig = (ids) => (ids && ids.length ? ` <button class="link" data-zeig="${esc(ids.join())}">In der Zeichnung zeigen</button>` : "");
 
   function seite() {
@@ -46,19 +47,20 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
       <button data-d3-loesungen ${leer || !medien().length || Z.laeuft ? "disabled" : ""}>Lösungen durchschalten</button></div>
     ${alle.length ? `<div class="reihe"><button data-ansicht="dreid">3D ansehen</button><button data-ansicht="plan">Grundriss ansehen</button></div>` : ""}
     ${absturz()}<div aria-live="polite">${D.erg ? ergebnis(D.erg) : ""}</div>
-    <h3>Prüfung</h3>${D.pruef ? pruefung() : `<p class="leise">Sucht Zusammenstöße, fehlendes Gefälle und Durchbrüche an falscher Stelle, auch bei selbst gezeichneten Leitungen.</p>`}
+    <h3>Prüfung</h3>${D.pruef ? pruefung() : `<p class="leise">Sucht Zusammenstöße, fehlendes Gefälle, Durchbrüche an falscher Stelle und was sich auf der Baustelle so nicht bauen lässt, auch bei selbst gezeichneten Leitungen.</p>`}
     <div class="reihe"><button data-d3-pruefen ${sperre()}>${D.pruef ? "Noch einmal prüfen" : "Jetzt prüfen"}</button>${auto ? `<button data-d3-hoehen ${sperre()} title="Die Wege im Grundriss bleiben, nur die Höhen werden neu abgestimmt. Sinnvoll nach dem Berechnen.">Höhen neu ordnen</button>` : ""}</div>
     <p class="leise">Höhen, Platzbedarf und Abstände sind Erfahrungswerte und nicht mit der Norm geprüft. Um Heizkörper und Heizgeräte laufen die Leitungen herum, andere Möbel und Formstücke zählen nicht als Hindernis. Ändern unter <button class="link" data-tab="regeln">Einstellungen</button>.</p>`;
   }
   function ergebnis(e) {
+    const hinweise = e.hinweise.filter((h) => !h.regel || !D.pruef || !D.pruef.meldungen.some((x) => x.regel === h.regel)); // steht sonst gleich noch einmal unter „Prüfung“
     const m = Object.keys(e.bilanz), farbe = (x) => (P().layer.find((l) => l.id === x) || {}).farbe || "#888", lagen = (x) => [...new Set(Object.values(e.lagen).map((g) => g[x]).filter(Boolean))].map((l) => ({ auto: "Fußboden, Vorwand", boden: "Fußboden", vorwand: "Vorwand", decke: "unter der Decke", darunter: "unter dem Geschoss" }[l])).join("; ");
     return `<h3>Ergebnis</h3>${e.text ? `<p>${esc(e.text)}</p>` : ""}${e.fehler.length ? `<ul role="alert">${e.fehler.map((f) => `<li class="fehler">${esc(f.text)}${zeig(f.els || (f.el ? [f.el] : []))}</li>`).join("")}</ul>` : ""}
       ${m.length ? `<table><tr><th>Leitung</th><th class="r">angeschlossen</th><th class="r">Länge</th><th>Lage</th></tr>${m.map((x) => `<tr><td><span class="punkt" style="background:${esc(farbe(x))}"></span>${MEDIEN[x].name}</td><td class="r">${e.bilanz[x].angeschlossen}</td><td class="r" style="white-space:nowrap">${komma(e.bilanz[x].laenge)} m</td><td>${lagen(x)}</td></tr>`).join("")}</table>` : e.text || e.fehler.length ? "" : `<p>Es war nichts neu anzuschließen.</p>`}
-      ${kiText(e.ki)}${e.hinweise.length ? `<ul>${e.hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f.els || (f.el ? [f.el] : []))}</li>`).join("")}</ul>` : ""}`;
+      ${kiText(e.ki)}${hinweise.length ? `<ul>${hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f.els || (f.el ? [f.el] : []))}</li>`).join("")}</ul>` : ""}`;
   }
   function pruefung() {
     const f = D.pruef.meldungen.filter((m) => m.stufe === "fehler"), h = D.pruef.meldungen.filter((m) => m.stufe !== "fehler"), d = D.pruef.durchbrueche, viele = P().geschosse.length > 1;
-    const zeile = (m) => `<li class="${m.stufe === "fehler" ? "fehler" : "warn"}">${ART[m.art]}${viele ? `, ${esc((geschossVon(P(), m.geschoss) || {}).name || "")}` : ""}: ${esc(m.text)}${zeig(m.els)}</li>`;
+    const zeile = (m) => `<li class="${m.stufe === "fehler" ? "fehler" : "warn"}">${ART[m.art]}${viele ? `, ${esc((geschossVon(P(), m.geschoss) || {}).name || "")}` : ""}: ${esc(m.text)}${zeig(m.els)}${m.regel ? `<br><span class="leise">${esc(herkunft(m.regel))}</span>` : ""}</li>`;
     const wand = d.filter((x) => x.art === "wand"), decke = d.filter((x) => x.art === "decke"), ids = (l) => [...new Set(l.map((x) => x.el))];
     return `${!D.pruef.leitungen ? `<p>Hier gibt es noch keine Leitungen.</p>` : f.length ? `<p>${f.length === 1 ? "Ein Mangel" : f.length + " Mängel"} an ${D.pruef.leitungen} Leitungen.</p>` : `<p>Keine Zusammenstöße, Gefälle und Lage in Ordnung (${D.pruef.leitungen} Leitungen geprüft).</p>`}
       ${f.length || h.length ? `<ul>${[...f, ...h].map(zeile).join("")}</ul>` : ""}

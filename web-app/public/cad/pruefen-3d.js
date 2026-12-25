@@ -1,13 +1,14 @@
 // =====================================================================
 //  TGA-CAD – Prüfung in 3D: Zusammenstöße, Gefälle, Lage und Durchbrüche (Rechenkern, ohne Oberfläche)
 //  Prüft die fertigen Leitungen unabhängig davon, wie sie entstanden sind: automatisch, von Hand oder nach dem Berechnen.
-//    pruefen3d(projekt, { geschosse?, nur?: Set von Leitungs-Ids })
+//    pruefen3d(projekt, { geschosse?, nur?: Set von Leitungs-Ids, praxis?: true = auch die Praxisregeln, zählen als Hinweis })
 //      → { meldungen: [{ art, stufe: "fehler"|"hinweis", geschoss, text, els, p }], durchbrueche: [{ art: "wand"|"decke", … }], leitungen }
 // =====================================================================
 import { einbauHinweise } from "./einbau.js";
 import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, lot, netz, passt, punktZ, raumBei, rund } from "./modell.js";
 import { anschlussListe, nameVon, regelnAus } from "./routing.js";
 import { bauAus, koerper, lagenVon, radius } from "./hoehen.js";
+import { praxisPruefen } from "./praxis-pruefen.js";
 
 const cm = (x) => String(rund(x * 100, 1)).replace(".", ","), zahl = (x) => String(rund(x, 1)).replace(".", ",");
 const hatHoehen = (e) => e.punkte.some((q) => q.length > 2 && q[2] != null);
@@ -149,6 +150,8 @@ export function pruefen3d(p, opt = {}) {
   }
   // 4) Schlitze und Vorwände hinter den Gegenständen
   if (!nur) for (const gid of gids) for (const h of einbauHinweise(p, gid)) melde("schlitz", "hinweis", { geschoss: gid }, h.text, h.els, h.p);
+  // 5) Praxisregeln: Lässt sich das so bauen? Schlitztiefen hat Schritt 4 schon gemeldet
+  if (opt.praxis) meldungen.push(...praxisPruefen(p, { geschosse: gids, nur }).filter((m) => m.regel !== "schlitz-rest"));
   const rang = { fehler: 0, hinweis: 1 };
   meldungen.sort((a, b) => rang[a.stufe] - rang[b.stufe]);
   return { meldungen, durchbrueche, leitungen: leitungen.length };
