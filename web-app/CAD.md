@@ -427,4 +427,8 @@ Annahmen, die auffallen können:
 - Regenspende 300 l/(s·ha) ist nur ein Platzhalter. Der örtliche Wert (KOSTRA-DWD) kommt in `einstellungen.berechnung.regen_r`, der für den Notüberlauf in `regen_r_not`.
 - Dach- und Hofabläufe brauchen `werte.flaeche` (m², Grundfläche), wahlweise `werte.c` (Abflussbeiwert) und `werte.r`. Ohne Fläche gibt es eine Fehlermeldung.
 - Die Zirkulation muss auf der Warmwasserleitung enden (höchstens 2 cm daneben) und am Warmwasserspeicher beginnen.
+- Versetzte Fallleitung (`abwasser.verzug`): Bis 1 m Versprung darf dort nichts angeschlossen werden. Liegen mehr als 10 m Fallleitung darüber, prüft `versetzteFallleitungen()` den Abstand der Anschlüsse zu den Bögen, nennt eine nötige Umgehungsleitung und gibt der Fallleitung die Nennweite des liegenden Stücks. Das ist der Stand des Normentwurfs von 2025, die fertige Norm kann abweichen. Das freie Schema kennt keine Stranglängen, dort wird nichts geprüft.
+- Grundleitung außen (`abwasser.aussen`): `liegtAussen()` erkennt sie an den Räumen aller Geschosse. Sie darf zu 70 % gefüllt sein und muss mindestens 0,7 m/s erreichen. Liegt nur ein Teil draußen, gilt weiter die kleinere Füllung.
+- Belüftete Anschlussleitung (`abwasser.belueftet`): Warnung über 10 m Länge oder 3 m Höhenunterschied.
+- Fußbodenheizung (`fbh.unten`): `lageUnten()` erkennt, was unter dem Raum liegt (unterstes Geschoss = Erdreich, sonst der Raum darunter, unbeheizt bis 15 °C). Am Raum umstellbar. Die Temperaturen darunter sind Annahmen.
 - Nicht enthalten: Druckleitungen von Hebeanlagen, Ringnetze, Rückhaltung und Überflutungsnachweis.

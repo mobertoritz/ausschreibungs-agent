@@ -34,6 +34,9 @@ export const QUELLEN = {
   sbz_regen: { name: "SBZ Monteur, Dachentwässerung", url: "https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_358314.pdf" },
   sita: { name: "Sita, Abflussvermögen von Regenleitungen", url: "https://www.sita-bauelemente.de/fileadmin/webdaten/pdfs/Abflussmengen/Abflussvermögen_Vergleich_DIN-Rohr_SitaPipe_Edelstahl_10.2021.pdf" },
   frankenthal: { name: "Stadt Frankenthal, Abflussbeiwerte", url: "https://www.frankenthal.de/ewf/de/abwasser/grundstuecksentwaesserung/informationen-fuer-den-bauherrn/abflussbeiwerte-nach-din1986-100-2016-12.pdf?cid=3n5" },
+  sbz_abwasser11: { name: "SBZ Monteur 3/2011, Schmutzwasserleitungen (belüftete Anschlussleitungen)", url: "https://www.sbz-monteur.de/sites/default/files/wp-content/uploads/2011/03/Download-Bemessung-von-Schmutzwasserleitungen.pdf" },
+  tga_entwurf: { name: "TGA+E Fachplaner 7/2025, Normentwurf Entwässerung", url: "https://www.tga-fachplaner.de/sanitaertechnik/abwassernorm-novellierung-von-din-1986-100-bringt-zahlreiche-aenderungen" },
+  haustec_entwurf: { name: "haustec 5/2025, Normentwurf Entwässerung", url: "https://www.haustec.de/management/normen-recht/gebaeudeentwaesserung-din-1986-100-bringt-zahlreiche-aenderungen" },
   annahme: { name: "Annahme, bitte prüfen", url: "" },
 };
 
@@ -56,6 +59,14 @@ export const WERTE_STANDARD = {
     fall_innenradius: false,
     fall_70_kuechen: 4,
     liegend: { fuellung: 0.5, gefaelle: 1, gefaelle_min: 0.5, v_min: 0.5, v_max: 2.5, kb: 1.0 },
+    // Grundleitung außerhalb des Gebäudes: mehr Füllung erlaubt, dafür schneller
+    aussen: { fuellung: 0.7, v_min: 0.7 },
+    // Anschlussleitung mit Belüftung: größte Länge und größter Höhenunterschied in m
+    belueftet: { laenge: 10, hoehe: 3 },
+    // Fallleitung, die seitlich versetzt weiterläuft (Stand Normentwurf 2025, die fertige Norm kann abweichen).
+    // versatz: bis dahin nur kleiner Versprung · lang, sehr_lang: Länge der Fallleitung darüber · kurz: zu kurz für Anschlüsse
+    // frei: m ohne Anschluss [vor dem oberen Bogen, danach, vor dem unteren Bogen, danach]
+    verzug: { versatz: 1, lang: 10, sehr_lang: 22, kurz: 2, frei: [2, 1, 1, 1] },
   },
   regen: {
     r: 300,                     // l/(s·ha), Berechnungsregen. Annahme (Hamburg 258, München 335): örtlichen Wert (KOSTRA-DWD) eintragen
@@ -109,6 +120,8 @@ export const WERTE_STANDARD = {
     daemmung: 0.75,             // m²K/W unter dem Rohr, über beheizten Räumen
     decke: 0.1,                 // m²K/W, Rohdecke mit Putz (Annahme)
     temp_unten: 20,
+    // Liegt darunter kein beheizter Raum: Mindestdämmung in m²K/W und angenommene Temperatur in °C
+    unten: { unbeheizt: { daemmung: 1.25, temp: 10 }, erdreich: { daemmung: 1.25, temp: 10 }, aussenluft: { daemmung: 2.0, temp: -10 } },
     kreis_max: 100,             // m einschließlich Anbindung
     dp_max: 200,                // mbar je Heizkreis
     belegt: 0.9,                // Anteil der Raumfläche mit Rohr (Annahme: ohne Einbauten und Randstreifen)
@@ -192,6 +205,9 @@ export const WERTE_STANDARD = {
 export const HERKUNFT = [
   { block: "abwasser", titel: "Abwasser: Innendurchmesser, Belastung je DN, Abflusskennzahl", quellen: ["sbz_abwasser", "jade"] },
   { block: "abwasser.liegend", titel: "Abwasser: liegende Leitungen (gerechnet nach Prandtl-Colebrook)", quellen: ["geberit_abwasser", "sbz_gefaelle"] },
+  { block: "abwasser.aussen", titel: "Abwasser: Grundleitung außerhalb des Gebäudes", quellen: ["sbz_abwasser", "jade"] },
+  { block: "abwasser.belueftet", titel: "Abwasser: Grenzen der belüfteten Anschlussleitung", quellen: ["sbz_abwasser11", "jade"] },
+  { block: "abwasser.verzug", titel: "Abwasser: seitlich versetzte Fallleitung, nach dem Entwurf von 2025", quellen: ["tga_entwurf", "haustec_entwurf"] },
   { block: "trinkwasser.spitze", titel: "Trinkwasser: Formel für den Spitzendurchfluss", quellen: ["ksb", "kemper"] },
   { block: "trinkwasser", titel: "Trinkwasser: Geschwindigkeit, Zähler, Einzelwiderstände, Nutzungseinheit", quellen: ["shkprofi", "ksb"] },
   { block: "regen", titel: "Regenwasser: Abflussbeiwerte, Füllungsgrad, Notüberlauf; die Regenspende ist eine Annahme", quellen: ["sbz_regen", "frankenthal", "sita", "annahme"] },
@@ -199,6 +215,7 @@ export const HERKUNFT = [
   { block: "gegenstaende", titel: "Gegenstände: Abfluss und Litermenge", quellen: ["sbz_abwasser", "jade", "ksb"] },
   { block: "heizung", titel: "Heizung: Geschwindigkeiten; Druckgefälle 100 Pa/m und Zuschlag sind Faustwerte", quellen: ["geberit_heizung", "annahme"] },
   { block: "fbh", titel: "Fußbodenheizung: Grenzen und Aufbau; Wärmeabgabe wird aus der Wärmeleitung im Estrich gerechnet", quellen: ["tece", "uponor", "annahme"] },
+  { block: "fbh.unten", titel: "Fußbodenheizung: Dämmung je nach Lage; die Temperaturen darunter sind Annahmen", quellen: ["tece", "annahme"] },
   { block: "rohre", titel: "Rohrmaße und Rauheiten", quellen: ["handel", "kemper", "aquatherm", "gewinderohr", "ostendorf_ht", "ostendorf_kg", "wavin_pe", "dueker", "geberit_db20"] },
 ];
 

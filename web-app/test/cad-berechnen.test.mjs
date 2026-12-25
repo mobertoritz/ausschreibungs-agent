@@ -2,9 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gruppiert } from "../public/cad/berechnen.js";
-import { berechne, eintragen, wertVon, raeumeZuordnen, heizlastLesen } from "../public/cad/rechnen/netz-cad.js";
+import { berechne, eintragen, wertVon, raeumeZuordnen, heizlastLesen, liegtAussen, lageUnten } from "../public/cad/rechnen/netz-cad.js";
 import { WERTE_STANDARD, werteMischen } from "../public/cad/rechnen/werte.js";
-import { netz, dnBei, neuesElement } from "../public/cad/modell.js";
+import { netz, dnBei, neuesElement, neuesProjekt, anschluesse } from "../public/cad/modell.js";
 import * as hf from "../src/heizlast/heizflaechen.js";
 import { musterhaus } from "./hilfe/cad-musterhaus.mjs";
 
@@ -114,4 +114,36 @@ test("Heizlast zuordnen: zwei Wohnungen je Geschoss mit gleichen Raumnamen", () 
 test("Gleiche Meldung an vielen Stellen wird zusammengefasst, Fehler stehen oben", () => {
   const z = (n) => ({ stufe: "warnung", text: `Waschtisch (Bad ${n}): ${n},5 l Wasser, Zirkulation nötig.` }), g = gruppiert([z(1), z(2), z(3), { stufe: "fehler", text: "Kein Kanal." }, { stufe: "warnung", text: "WC: zu lang" }]);
   assert.deepEqual(g.map((x) => x.length), [1, 3, 1]); assert.equal(g[0][0].stufe, "fehler");
+});
+test("Lage aus der Zeichnung: Leitung außerhalb des Hauses erkannt", () => {
+  const p = musterhaus(), raeume = p.elemente.filter((e) => e.typ === "raum"), l = (punkte) => neuesElement("leitung", { id: "x", geschoss: "eg", medium: "sw", punkte }), k = { s0: 0, s1: 99 };
+  assert.equal(liegtAussen(raeume, l([[1, 1], [5, 1]]), k), false); assert.equal(liegtAussen(raeume, l([[1, -2], [5, -2]]), k), true);
+  assert.equal(liegtAussen(raeume, l([[6.5, 1], [6.5, -4]]), k), "teilweise"); assert.equal(liegtAussen([], l([[1, -2], [5, -2]]), k), false);
+  // Räume anderer Geschosse zählen mit: Grundleitung unter dem Haus ist innen
+  assert.equal(liegtAussen(raeume.filter((r) => r.geschoss === "eg"), l([[1, 1], [5, 1]]), k), false);
+});
+test("Lage aus der Zeichnung: was liegt unter der Fußbodenheizung", () => {
+  const p = musterhaus(), wo = el(p, "r_wo"), ba = el(p, "r_ba"), ku = el(p, "r_ku");
+  assert.equal(lageUnten(p, wo).unten, "erdreich"); assert.equal(lageUnten(p, ba).unten, "beheizt");
+  ku.temperatur = 12; assert.deepEqual([lageUnten(p, ba).unten, lageUnten(p, ba).temp], ["unbeheizt", 12]);
+  delete ku.temperatur; ku.heizlast = null; ku.name = "Keller"; assert.equal(lageUnten(p, ba).unten, "unbeheizt");
+  const r = berechne(p, { hf }).fbh.raeume; assert.equal(r.find((x) => x.name === "Bad").unten, "unbeheizt"); assert.equal(r.find((x) => x.name === "Wohnen").daemmung, 1.25);
+  ba.heizflaeche.unten = "aussenluft"; assert.equal(berechne(p, { hf }).fbh.raeume.find((x) => x.name === "Bad").daemmung, 2);
+  delete ba.heizflaeche.unten; p.elemente = p.elemente.filter((e) => e !== ku);
+  assert.equal(lageUnten(p, ba).unten, "erdreich"); assert.match(berechne(p, { hf }).fbh.meldungen.map((m) => m.text).join(), /Im Geschoss darunter liegt hier kein Raum/);
+});
+test("Gezeichnete Fallleitung mit seitlichem Versatz: Meldung zeigt auf die Leitung", () => {
+  const bau = (mitWt) => {
+    const p = neuesProjekt("Versatz"), rein = (typ, id, geschoss, f) => { const e = neuesElement(typ, { id, geschoss, ...f }); p.elemente.push(e); return e; };
+    p.geschosse = [0, 1, 2, 3, 4, 5].map((i) => ({ id: "g" + i, name: "Geschoss " + i, kurz: "G" + i, z: i * 3, hoehe: 3 }));
+    const wc = rein("gegenstand", "wc", "g5", { art: "wc", p: [0.5, 1] }), q = anschluesse(wc, p.massstab).find((a) => a.id === "sw").p; rein("leitung", "an", "g5", { medium: "sw", punkte: [[q[0], q[1]], [0, 0]] });
+    for (let i = 5; i >= 1; i--) rein("strang", "o" + i, "g" + i, { medium: "sw", strang: "SW 1", p: [0, 0], pfeil: i === 5 ? "ab_lueftung" : i === 1 ? "ende_von_oben" : "durch_ab" });
+    rein("leitung", "vz", "g1", { medium: "sw", punkte: [[0, 0], [3, 0]] });
+    rein("strang", "u1", "g1", { medium: "sw", strang: "SW 2", p: [3, 0], pfeil: "start_ab" }); rein("strang", "u0", "g0", { medium: "sw", strang: "SW 2", p: [3, 0], pfeil: "ende_von_oben" });
+    const ka = rein("gegenstand", "ka", "g0", { art: "kanal", p: [3, -6] }), k = anschluesse(ka, p.massstab)[0].p; rein("leitung", "gr", "g0", { medium: "sw", gefaelle: 2, punkte: [[3, 0], [k[0], k[1]]] });
+    if (mitWt) { const w = rein("gegenstand", "wt", "g1", { art: "waschtisch", p: [0.4, 1] }), a = anschluesse(w, p.massstab).find((x) => x.id === "sw").p; rein("leitung", "wa", "g1", { medium: "sw", punkte: [[a[0], a[1]], [a[0], 0]] }); }
+    return berechne(p, { hf });
+  };
+  assert.doesNotMatch(texte(bau(false).abwasser), /Bogen|versetzt/); assert.match(an(bau(false).abwasser, "vz").rechenweg.join(), /läuft 3,0 m versetzt weiter, darüber liegen 12,0 m Fallleitung/);
+  const m = bau(true).abwasser.meldungen.find((x) => /zu nah am Bogen/.test(x.text)); assert.match(m.text, /weniger als 1,0 m nach dem oberen Bogen/); assert.equal(m.el, "vz");
 });
