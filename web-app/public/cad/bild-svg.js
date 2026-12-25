@@ -19,7 +19,7 @@ export function teileSvg(teile, layer, massstab, rand = 6) {
 
 // --- Zeichenfläche im Fenster: <div class="bild">…svg…</div> mit Knöpfen #plus, #minus, #passt. Ziehen verschiebt, Strg und Mausrad zoomt.
 // Z.zoom merkt sich die Vergrößerung (0 = einpassen), rolle = [links, oben] von vor dem Neuzeichnen, klick(id) bei Klick auf ein Element.
-export const BILD = `<style>.cw .bild{border:1px solid var(--rand,#cbd5e1);border-radius:10px;background:#fff;overflow:auto;height:calc(100vh - 262px);min-height:300px;cursor:grab;position:relative}.cw .bild.zieht{cursor:grabbing}.cw .bild svg{display:block;margin:auto}.cw .bild svg [data-e]{cursor:pointer}.cw .bild svg .an{stroke:#f59e0b!important;stroke-width:1!important}.cw .bild svg text.an{fill:#b45309!important;stroke:none!important}</style>`;
+export const BILD = `<style>.cw .bild{border:1px solid var(--rand);background:#fff;overflow:auto;height:calc(100vh - 290px);min-height:300px;cursor:grab;position:relative}.cw .bild.zieht{cursor:grabbing}.cw .bild svg{display:block;margin:auto}.cw .bild svg [data-e]{cursor:pointer}.cw .bild svg .an{stroke:#cc5a00!important;stroke-width:1!important}.cw .bild svg text.an{fill:#cc5a00!important;stroke:none!important}</style>`;
 export function bildflaeche(el, v, Z, rolle, klick) {
   const $ = (q) => el.querySelector(q), bild = $(".bild"); if (!bild) return;
   const svg = bild.querySelector("svg"), passt = () => Math.max(0.2, Math.min((bild.clientWidth - 18) / v.breite, (bild.clientHeight - 18) / v.hoehe));

@@ -82,6 +82,7 @@ Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Gesch
 2. Grundriss an die Heizlast geben, dort rechnen, unter „Berechnen“ die Raumwerte übernehmen.
 3. In einem Wohngeschoss Gegenstände setzen und Schächte zeichnen, dann übertragen. Technik im Keller setzen.
 4. Erst „Fehlende Steigstränge setzen“ (mit Zirkulation), dann unter „Leitungen verlegen → In 3D“ das ganze Haus verlegen.
+   Schneller Einstieg: rechts „Automatisch verbinden“ klicken, dann Gegenstand, Raum oder „Ganze Etage verbinden“. Oben in der Zeichnung steht, was als Nächstes kommt.
    Wer lieber je Geschoss auswählt, nimmt „Verlegen“ und schaltet die Vorschläge mit der Tab-Taste durch.
    Danach berechnen und beschriften.
 5. Schema Abwasser und Schema Trinkwasser erzeugen, Pläne, DXF und Materialliste ausgeben.

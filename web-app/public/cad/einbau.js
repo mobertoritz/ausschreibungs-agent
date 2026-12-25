@@ -97,6 +97,7 @@ const liste = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " und " + l[l.l
 export function einbauHinweise(p, gid) {
   const aus = [], hier = p.elemente.filter((e) => e.geschoss === gid && e.typ === "gegenstand"), rest = einstellung(p).rest, schl = [], kante = (e, y0) => { const k = KATALOG[e.art], b = (e.breite || k.breite) / 2 - 0.01; return [[-b, y0], [b, y0], [b, k.tiefe - 0.01], [-b, k.tiefe - 0.01]].map((q) => insWelt(e, q)); };
   for (const e of hier) {
+    if (e.einbauWahl && !wandHinter(p, e)) { aus.push({ els: [e.id], p: e.p, text: `${nameVon(p, e)}: „${EINBAU[e.einbauWahl]}“ ist eingestellt, aber direkt dahinter steht keine Wand. Gegenstand mit dem Rücken an die Wand schieben, dann gilt die Einstellung.` }); continue; }
     const w = e.einbau && wandHinter(p, e); if (!w) continue;
     if (e.einbau === "wand") {
       const t = schlitzTiefeFuer(p, e), bleibt = restVon(p, e, w);

@@ -4,9 +4,10 @@ import traceback
 
 import FreeCAD as App
 import FreeCADGui as Gui
-from PySide6.QtWidgets import QInputDialog, QFileDialog, QMessageBox, QLineEdit
+from PySide6.QtWidgets import QFileDialog, QLineEdit
 
 from . import ansicht, bruecke, dialoge, hilfen, kern, start, tabelle, tafel, verbindung, werkzeuge
+from .stil import QInputDialog, QMessageBox
 
 _liste = {}
 
@@ -239,7 +240,7 @@ def _mass_wand(s):
         raise ValueError("Dafür bitte Gegenstände oder Steigstränge wählen, die in einem Raum mit Wänden stehen.")
 
 
-@befehl("AutoVerbinden", "Automatisch verbinden", "Gegenstände, Räume oder die ganze Etage automatisch anschließen: anklicken, Vorschau ansehen, übernehmen", "x_routing")
+@befehl("AutoVerbinden", "Automatisch verbinden", "Gegenstände, Räume oder die ganze Etage automatisch anschließen: anklicken, Vorschau ansehen, übernehmen", "auto_verbinden")
 def _auto_verbinden(s):
     bruecke.automatisch_verbinden(s)
 

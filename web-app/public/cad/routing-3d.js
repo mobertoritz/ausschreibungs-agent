@@ -15,6 +15,7 @@ import { pruefen3d } from "./pruefen-3d.js";
 import { einbauen, istKeller } from "./einbau.js";
 
 const TG = ["abwasser", "trinkwasser", "heizung"], klon = (x) => JSON.parse(JSON.stringify(x));
+const menge = (l) => l.reduce((s, m) => s + (m.stellen ? m.stellen.length : 1), 0); // Mängel zählen, zusammengefasste Meldungen mit allen Stellen
 const komma = (x) => String(rund(x, 1)).replace(".", ",");
 // Kanalanschluss ohne eingetragene Höhe liegt auf Straßenniveau: Tiefe aus den Einstellungen
 const kanalOhneHoehe = (e) => e.typ === "gegenstand" && (e.art === "kanal" || e.art === "kanal_rw") && e.z == null;
@@ -93,7 +94,7 @@ export function verlegen3d(p, opt) {
       const maengel = (x) => pruefen3d({ ...x, einstellungen: einst }, { geschosse: [gid] }).meldungen.filter((m) => m.stufe === "fehler" && m.els.some((i) => neue.has(i)));
       let f = maengel(q);
       for (let runde = 0; f.length && runde < 3; runde++) {
-        enge.push(...f.filter((m) => m.p).map((m) => ({ p: m.p, r: 0.12 + 0.08 * runde })));
+        enge.push(...f.flatMap((m) => m.stellen || (m.p ? [m.p] : [])).map((s) => ({ p: s, r: 0.12 + 0.08 * runde })));
         const nachId = new Map(q.elemente.map((e) => [e.id, e])), wer = [...new Set(f.flatMap((m) => m.els).filter((i) => neue.has(i)).map((i) => nachId.get(i).medium))].filter((m) => MEDIEN[m].gewerk !== "abwasser" && medien(gid).includes(m));
         let besser = null;
         for (const m of wer) {
@@ -106,7 +107,7 @@ export function verlegen3d(p, opt) {
           if (fehlt > erg.fehler.filter((y) => y.geschoss === gid && dazu.includes(y.medium)).length) continue;
           const da = new Set(q.elemente.map((e) => e.id)), eigene = new Set([...neue, ...x.elemente.filter((e) => !da.has(e.id)).map((e) => e.id)]);
           x = ordnen(x, [gid], eigene, regeln, bau); for (const e of x.elemente) if (!da.has(e.id)) neue.add(e.id);
-          const g = maengel(x); if (g.length < (besser ? besser.g : f).length) besser = { x, g, bil }; if (!g.length) break;
+          const g = maengel(x); if (menge(g) < menge(besser ? besser.g : f)) besser = { x, g, bil }; if (!g.length) break;
         }
         if (besser) { q = besser.x; f = besser.g; Object.assign(bilanzen[gid] || (bilanzen[gid] = {}), besser.bil); }
       }

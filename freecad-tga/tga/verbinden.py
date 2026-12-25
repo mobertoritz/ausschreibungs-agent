@@ -11,10 +11,8 @@ from pivy import coin
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
-from . import ansicht, werkzeuge
+from . import ansicht, stil, werkzeuge
 from .werkzeuge import FANG, _a, _lot
-
-AKZENT, FESTFARBE = "#2563eb", "#b45309"
 
 
 class Leiste(QFrame):
@@ -23,13 +21,13 @@ class Leiste(QFrame):
         super().__init__(ueber)
         self.ueber, self.tun, self.knoepfe = ueber, tun, {}
         self.setObjectName("tga_verbinden"); self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setStyleSheet("#tga_verbinden{background:palette(base);border:1px solid palette(mid)}")
+        w = stil.werte()
+        self.setStyleSheet(stil.anziehen(self).styleSheet() + f"\nQFrame#tga_verbinden {{ background: {w['weiss']}; border: 1px solid {w['text']}; }}\nQLabel#titel {{ font-size: {w['groesse']}; font-weight: 600; }}")
         l = QVBoxLayout(self); l.setContentsMargins(14, 10, 14, 10); l.setSpacing(4)
         self.titel, self.text, self.warnung, self.schritt = (QLabel() for _ in range(4))
         for x in (self.titel, self.text, self.warnung, self.schritt):
             x.setWordWrap(True); x.setTextFormat(Qt.TextFormat.PlainText); l.addWidget(x)
-        f = self.titel.font(); f.setBold(True); f.setPointSizeF(f.pointSizeF() + 1); self.titel.setFont(f)
-        self.warnung.setStyleSheet("color:" + FESTFARBE)
+        self.titel.setObjectName("titel"); self.warnung.setProperty("art", "meldung")
         self.reihe = QHBoxLayout(); self.reihe.setSpacing(6); l.addLayout(self.reihe)
         ueber.installEventFilter(self)
 
@@ -47,9 +45,7 @@ class Leiste(QFrame):
                 w.hide(); w.deleteLater()
         self.knoepfe = {}
         for k in knoepfe:
-            b = QPushButton(k["text"]); b.setObjectName("verbinden_" + k["id"]); b.setFocusPolicy(Qt.FocusPolicy.NoFocus); b.setMinimumHeight(30)
-            if k.get("haupt"):
-                b.setDefault(True); f = b.font(); f.setBold(True); b.setFont(f)
+            b = QPushButton(k["text"]); b.setObjectName("haupt" if k.get("haupt") else "verbinden_" + k["id"]); b.setFocusPolicy(Qt.FocusPolicy.NoFocus); b.setMinimumHeight(30)
             b.clicked.connect(lambda _=0, i=k["id"]: self.tun(i))
             self.reihe.addWidget(b); self.knoepfe[k["id"]] = b
         self.reihe.addStretch(1)
@@ -81,7 +77,7 @@ class Verbinden(werkzeuge.Werkzeug):
     def an(self):
         super().an()
         self.leiste = Leiste(self.view.graphicsView(), self.tun)
-        self.schild = QLabel(self.view.graphicsView()); self.schild.setObjectName("tga_schild"); self.schild.setStyleSheet("#tga_schild{background:palette(base);border:1px solid palette(mid);padding:3px 6px}"); self.schild.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.schild = QLabel(self.view.graphicsView()); self.schild.setObjectName("tga_schild"); self.schild.setStyleSheet(stil.blatt() + f"\nQLabel#tga_schild {{ background: {stil.farbe('weiss')}; border: 1px solid {stil.farbe('text')}; padding: 3px 6px; }}"); self.schild.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.leiste.fuellen(self.b["titel"], "", "", self.b["schritt"], [])
         self.zeichne()
         self.view.graphicsView().setFocus()
@@ -199,12 +195,12 @@ class Verbinden(werkzeuge.Werkzeug):
 
     def zeichne(self):
         px, b = self.r() / FANG, self.b
-        t, name = [], ""
+        t, name, orange = [], "", stil.farbe("z-fang")
         if b.get("raum"):
-            t.append({"p": b["raum"], "zu": True, "fuell": True, "farbe": AKZENT, "b": 2})
+            t.append({"p": b["raum"], "zu": True, "fuell": True, "farbe": stil.farbe("z-bereich"), "b": 2})
         t += [{**x, "b": 4} for x in b.get("teile") or []]
         for i in b.get("markiert") or []:
-            t += self.umriss(i, AKZENT)
+            t += self.umriss(i, stil.farbe("z-vorschau"))
         for x in b.get("ringe") or []:
             t.append(self.kreis(x["p"], (7 if x.get("voll") else 6) * px, x["farbe"], 3 if x.get("voll") else 2, x.get("voll")))
         for i in b.get("fest") or []:
@@ -212,10 +208,10 @@ class Verbinden(werkzeuge.Werkzeug):
             if e:
                 a, c = max(zip(e["punkte"], e["punkte"][1:]), key=lambda s: _a(s[0], s[1]))
                 x, y = (a[0] + c[0]) / 2, (a[1] + c[1]) / 2
-                t += [{"p": [(x + u * 5 * px, y + v * 5 * px) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], "zu": True, "fuell": True, "farbe": FESTFARBE, "b": 2}, {"t": "fest", "x": x - 6 * px, "y": y - 2 * px, "h": 9, "farbe": FESTFARBE}]
+                t += [{"p": [(x + u * 5 * px, y + v * 5 * px) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], "zu": True, "fuell": True, "farbe": orange, "b": 2}, {"t": "fest", "x": x - 6 * px, "y": y - 2 * px, "h": 9, "farbe": orange}]
         if self.ueber and self.roh:
             e = self.nach.get(self.ueber)
-            t += self.umriss(self.ueber, "#0891b2")
+            t += self.umriss(self.ueber, stil.farbe("z-spur"))
             name = (b.get("namen") or {}).get(self.ueber) or (e and (self.s.nachId[self.ueber].Label + (": Ziel wählen" if b.get("belegt") else "")))
         self.zeige(t)
         self.schild_zeigen(name)

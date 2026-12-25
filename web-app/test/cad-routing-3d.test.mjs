@@ -71,10 +71,10 @@ test("3D: Prüfung findet eingebaute Fehler", () => {
 });
 
 test("3D: geänderte Höhenregeln wirken, unmögliche werden erklärt", () => {
-  const lege = (routing, opt) => { const p = beispielProjekt(); p.einstellungen = { ...p.einstellungen, routing }; const erg = verlegen3d(p, { geschosse: HAUS, ersetzen: true, ...opt }); return { p: anwenden3d(p, erg), erg }; };
+  const lege = (routing, opt, frei) => { const p = beispielProjekt(); p.einstellungen = { ...p.einstellungen, routing }; if (frei) p.elemente.find((e) => e.art === "wanne").p = [9.44, 6.6]; const erg = verlegen3d(p, { geschosse: HAUS, ersetzen: true, ...opt }); return { p: anwenden3d(p, erg), erg }; };
   const d = lege({ heizung: { lage: "decke" } }, { medien: ["hvl", "hrl"] }); assert.deepEqual(d.erg.fehler, []);
   for (const gid of HAUS) assert.ok(d.erg.neu.filter((e) => e.geschoss === gid).some((e) => e.punkte.some((q) => q[2] > 1.9)), "Heizung hängt unter der Decke");
-  const w = lege({ abwasser: { lage: "vorwand" } }, { medien: ["sw"] }); assert.ok(w.erg.fehler.some((f) => /kein Weg gefunden.*Wähle in den Einstellungen eine andere Höhenlage/s.test(f.text) && f.el || f.els));
+  const w = lege({ abwasser: { lage: "vorwand" } }, { medien: ["sw"] }, true /* Wanne steht frei im Raum */); assert.ok(w.erg.fehler.some((f) => /kein Weg gefunden.*Wähle in den Einstellungen eine andere Höhenlage/s.test(f.text) && f.el || f.els));
   const u = lege({ heizung: { lage: "darunter" } }, { medien: ["hvl"], geschosse: ["og"] }); assert.match(u.erg.fehler[0].text, /Decke außerhalb des Schachts durchbohrt werden darf/);
   const e = lege({ bau: { aufbau: 0.06, estrich: 0.05 }, trinkwasser: { lage: "boden" } }, { medien: ["twk"] }); assert.ok(schwer(e.p).some((m) => /passt nicht unter den Estrich.*1 cm Platz/.test(m.text)));
   assert.deepEqual([bauAus({ bau: { aufbau: 99, decke: "x" } }).aufbau, bauAus({ bau: { aufbau: 99, decke: "x" } }).decke], [0.6, 0.2]); assert.equal(regelnAus({ abwasser: { lage: "decke" } }).abwasser.lage, "auto", "Abwasser nie unter die eigene Decke");
@@ -135,4 +135,9 @@ test("3D mit KI: Höhenlage wird übernommen, Schlechtes und Fehler fallen zurü
   for (const antwort of [null, { medien: [{ medium: "hvl", lage: "weltraum", wege: [] }], hinweise: [] }]) assert.equal(sig(await verlegen3dMitKi(beispielProjekt(), O, async () => ({ antwort }))), sig(basis));
   const f = await verlegen3dMitKi(beispielProjekt(), O, async () => { throw new Error("Noch kein Claude-Schlüssel hinterlegt."); }); assert.equal(sig(f), sig(basis)); assert.match(f.ki.fehler, /Schlüssel/);
   assert.ok(!/HÖHEN/.test(anfrageBauen(beispielProjekt(), { geschoss: "eg" }).text), "2D fragt wie bisher");
+});
+
+test("Eine Leitung ragt an zwei Stellen aus dem Fußboden: eine Meldung, beide Stellen, damit das Verlegen beiden ausweicht", () => {
+  const p = beispielProjekt(); p.elemente = p.elemente.filter((e) => e.typ !== "leitung"); p.elemente.push(neuesElement("leitung", { geschoss: "eg", medium: "twk", dn: 15, punkte: [[1, 2, -0.08], [2, 2, -0.08], [2, 2, 0], [2.1, 2, 0], [2.1, 2, -0.08], [3, 2, -0.08], [3, 2, 0], [3.1, 2, 0], [3.1, 2, -0.08], [3.2, 2, -0.08]] }));
+  const m = pruefen3d(p).meldungen.filter((x) => x.art === "lage"); assert.equal(m.length, 1); assert.match(m[0].text, /passt nicht unter den Estrich/); assert.deepEqual(m[0].stellen.map((q) => Math.round(q[0])), [2, 3]);
 });

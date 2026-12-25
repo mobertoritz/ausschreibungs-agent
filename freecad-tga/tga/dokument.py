@@ -51,7 +51,9 @@ class Element:
 
     def onChanged(self, obj, feld):
         s = Sitzung.offen.get(obj.Document.Name)
-        if s and not s.beschaeftigt and not obj.Document.Transacting and "Restore" not in obj.State:
+        if s and obj.Document.Transacting:  # Rückgängig/Wiederholen läuft: nichts nachrechnen, nur später abgleichen
+            s._zurueck.add(obj.Name)
+        elif s and not s.beschaeftigt and "Restore" not in obj.State:
             if feld == "Placement" or any(f[0] == feld for f in FELDER.get(getattr(obj, "Typ", ""), [])):
                 s.vormerken(obj, feld)
 
@@ -121,6 +123,8 @@ class Sitzung:
         self.rohre = {}        # Leitung/Strang-Id → 3D-Körper in echten Maßen (rohre.js)
         self.hoerer = []       # Funktionen, die nach jeder Änderung laufen
         self._warten = {}
+        self._schritt = None    # Name des FreeCAD-Schritts, in dem eine Eigenschaft geändert wurde
+        self._zurueck = set()   # Objekte, die Rückgängig/Wiederholen angefasst hat
 
     # --- Lesen --------------------------------------------------------------------
     def wurzel(self):
@@ -129,6 +133,7 @@ class Sitzung:
     def lesen(self):
         """Projekt aus dem Dokument aufbauen (nach dem Öffnen, nach Rückgängig, nach dem Löschen)."""
         kopf = json.loads(self.wurzel().Kopf)
+        zurueck, self._zurueck = self._zurueck, set()
         self.nachId, elemente = {}, []
         self.hintergrund = {o.TgaId: o for o in self.doc.Objects if getattr(o, "TgaArt", "") == "hintergrund"}
         kopf["hintergrund"] = [h for h in kopf.get("hintergrund", []) if h["id"] in self.hintergrund]
@@ -140,6 +145,8 @@ class Sitzung:
                     self._selbst(lambda o=o, e=e: setattr(o, "Daten", _wert(e)))
                 self.nachId[e["id"]] = o
                 elemente.append(e)
+                if o.Name in zurueck:  # die Daten gelten, das Eigenschaften-Fenster zieht nach
+                    self._selbst(lambda o=o, e=e: self._fuellen(o, e))
                 if e["typ"] in ("leitung", "strang") and not hasattr(o, "Rohrart"):  # Datei aus der Zeit vor den Rohrarten
                     self._selbst(lambda o=o, e=e: self._fuellen(o, e))
         self.projekt = {**kopf, "elemente": elemente}
@@ -272,6 +279,7 @@ class Sitzung:
     # --- Änderungen aus FreeCAD selbst (Eigenschaften-Fenster, Verschieben) -------------------
     def vormerken(self, obj, feld):
         self._warten.setdefault(obj.Name, set()).add(feld)
+        self._schritt = App.getActiveTransaction() or self._schritt
         if App.GuiUp:
             from PySide6.QtCore import QTimer
             if len(self._warten) == 1 and len(self._warten[obj.Name]) == 1:
@@ -279,6 +287,9 @@ class Sitzung:
 
     def nachziehen(self):
         warten, self._warten = self._warten, {}
+        schritt, self._schritt = self._schritt, None
+        if not warten:
+            return
         neu, titel = json.loads(_wert(self.projekt)), "Eigenschaft ändern"
         nach = {e["id"]: e for e in neu["elemente"]}
         lagen, heben, arten, einbau = {}, [], {}, {}
@@ -329,7 +340,20 @@ class Sitzung:
         for art, ids in arten.items():
             neu, _ = kern.aendern(neu, "rohre", "rohrartSetzen", ids, art)
             titel = "Rohrart ändern"
+        self._zusammenfassen(schritt)
         self.aendern(titel, neu)
+
+    def _zusammenfassen(self, schritt):
+        """FreeCAD hat die Eigenschaft schon als eigenen Schritt gemerkt. Den nehmen wir zurück, aendern() trägt alles in einem Schritt ein."""
+        if not schritt:
+            return
+        if App.getActiveTransaction() == schritt:
+            App.closeActiveTransaction()
+        if self.doc.UndoCount and self.doc.UndoNames[0] == schritt[0]:
+            vorher = [o.Name for o in self.doc.Objects]
+            self._selbst(self.doc.undo)
+            if [o.Name for o in self.doc.Objects] != vorher:  # der Schritt hat mehr getan als eine Eigenschaft zu ändern
+                self._selbst(self.doc.redo)
 
     # --- intern -------------------------------------------------------------------------
     def _selbst(self, fn):

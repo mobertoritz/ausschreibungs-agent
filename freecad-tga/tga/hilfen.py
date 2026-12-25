@@ -3,9 +3,10 @@
 Gerechnet wird in web-app/public/cad (hilfen.js, faerbung.js, durchbrueche.js, schnitt.js), hier steht nur die Bedienung.
 """
 import FreeCADGui as Gui
-from PySide6.QtWidgets import QCheckBox, QInputDialog, QLabel
+from PySide6.QtWidgets import QCheckBox, QLabel
 
-from . import dialoge, kern, werkzeuge
+from . import dialoge, kern, stil, werkzeuge
+from .stil import QInputDialog
 
 werkzeuge.optionen.setdefault("abstand", 0.1)  # Achsabstand im Leitungspaket in m
 
@@ -104,7 +105,7 @@ class Umgehen(werkzeuge.Werkzeug):
         q, e = _leitung(self)
         if self.punkte:
             q = min((werkzeuge._lot(a, b, self.roh) for a, b in zip(self.e["punkte"], self.e["punkte"][1:])), key=lambda x: werkzeuge._a(x, self.roh))
-            return self.zeige([{"p": self.e["punkte"], "b": 2}, {"p": [self.punkte[0], q], "b": 5, "farbe": "#d97706"}] + self.marke(self.punkte[0], "rohr") + self.marke(q, "rohr"))
+            return self.zeige([{"p": self.e["punkte"], "b": 2}, {"p": [self.punkte[0], q], "b": 5, "farbe": stil.farbe("z-fang")}] + self.marke(self.punkte[0], "rohr") + self.marke(q, "rohr"))
         self.zeige([{"p": e["punkte"], "b": 4}] + self.marke(q, "rohr") if e else [])
 
     def klick(self):
@@ -158,9 +159,9 @@ class Schnitt(werkzeuge.Werkzeug):
             return
         if len(self.punkte) == 2:
             _, t, u = self._seite()
-            return self.zeige([{"p": u, "zu": True, "fuell": True, "farbe": "#94a3b8"}, {"p": self.punkte, "b": 4, "farbe": "#111827"}, {"t": f"Blicktiefe {t:.1f} m".replace(".", ","), "x": self.roh[0], "y": self.roh[1]}])
+            return self.zeige([{"p": u, "zu": True, "fuell": True, "farbe": stil.farbe("z-spur")}, {"p": self.punkte, "b": 4, "farbe": stil.farbe("z-vorschau")}, {"t": f"Blicktiefe {t:.1f} m".replace(".", ","), "x": self.roh[0], "y": self.roh[1]}])
         q, art = self._ziel()
-        self.zeige([{"p": self.punkte + [q], "b": 3, "farbe": "#111827"}] + self.marke(q, art))
+        self.zeige([{"p": self.punkte + [q], "b": 3, "farbe": stil.farbe("z-vorschau")}] + self.marke(q, art))
 
     def klick(self):
         if len(self.punkte) < 2:
@@ -205,9 +206,9 @@ class Durchbruch(werkzeuge.Werkzeug):
         try:
             p, i = kern.aendern(self.klein, "durchbrueche", "vonHand", self.s.geschoss, list(q), self._masse())
         except kern.KernFehler:  # Schlitz ohne Wand unter der Maus
-            return self.zeige(self.marke(q, art), "#c2410c")
+            return self.zeige(self.marke(q, art), stil.farbe("z-vorschau"))
         teile = kern.ruf("szene", "einzelTeile", {"massstab": p["massstab"], "layer": p["layer"], "elemente": []}, next(e for e in p["elemente"] if e["id"] == i))
-        self.zeige([{"p": t["p"], "zu": t.get("zu")} for t in teile if t.get("p")] + self.marke(q, art), "#c2410c")
+        self.zeige([{"p": t["p"], "zu": t.get("zu")} for t in teile if t.get("p")] + self.marke(q, art), stil.farbe("z-vorschau"))
 
     def klick(self):
         q, _, _ = self.fang(self.roh, None, rohr=True)
@@ -230,7 +231,7 @@ def gleiche_dialog(s, ids):
     """Fragt, was übereinstimmen soll: {merkmale, geschoss} oder None."""
     typen = {e["typ"] for e in s.projekt["elemente"] if e["id"] in ids}
     d, l, k, _ = dialoge._rahmen("Gleiche auswählen", "Auswählen")
-    t = QLabel("Wählt alles aus, was der jetzigen Auswahl gleicht. Danach lassen sich zum Beispiel Nennweite oder Material rechts im Eigenschaften-Fenster für alle auf einmal ändern."); t.setWordWrap(True); l.addWidget(t)
+    t = QLabel("Wählt alles aus, was der jetzigen Auswahl gleicht. Danach lassen sich zum Beispiel Nennweite oder Rohrart links unten im Eigenschaften-Fenster für alle auf einmal ändern."); t.setWordWrap(True); l.addWidget(t)
     m = kern.ruf("hilfen", "MERKMALE")
     da = {a: b for typ in m if typ in typen for a, b in m[typ].items()}
     haken = dialoge._haken(l, "Das muss übereinstimmen", list(da.items()), {"medium", "dn", "art"}) if da else {}
