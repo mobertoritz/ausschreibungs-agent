@@ -23,9 +23,9 @@ from . import ORDNER, WEB
 
 # Adresse → Ordner. Nur diese Dateien sind erreichbar.
 ORTE = [("/seiten/", os.path.join(ORDNER, "seiten")), ("/bilder/", os.path.join(ORDNER, "bilder")), ("/cad/", os.path.join(WEB, "public", "cad")), ("/public/cad/", os.path.join(WEB, "public", "cad")),
-        ("/cad-bausteine/", os.path.join(ORDNER, "cad-bausteine")), ("/heizlast-kern/", os.path.join(WEB, "src", "heizlast")), ("/cad-kern/", os.path.join(WEB, "src"))]
+        ("/cad-bausteine/", os.path.join(ORDNER, "cad-bausteine")), ("/heizlast-kern/", os.path.join(WEB, "src", "heizlast")), ("/cad-kern/", os.path.join(WEB, "src")), ("/ifc/", os.path.join(WEB, "public", "ifc")), ("/public/ifc/", os.path.join(WEB, "public", "ifc"))]
 EINZELN = {"/style.css": os.path.join(WEB, "public", "style.css")}
-NUR = {"/heizlast-kern/": {"heizflaechen.js"}, "/cad-kern/": {"pdf.js"}}
+NUR = {"/heizlast-kern/": {"heizflaechen.js"}, "/cad-kern/": {"pdf.js"}, "/ifc/": {"ifc-lesen.js"}, "/public/ifc/": {"ifc-lesen.js"}}
 mimetypes.add_type("text/javascript", ".js"); mimetypes.add_type("text/javascript", ".mjs"); mimetypes.add_type("application/wasm", ".wasm")
 
 

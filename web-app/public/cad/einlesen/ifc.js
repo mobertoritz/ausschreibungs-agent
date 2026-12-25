@@ -17,13 +17,14 @@ function kennung(text) {
 const f = (z) => { const r = runden(z, 4), t = String(Object.is(r, -0) ? 0 : r); return /[.e]/.test(t) ? t.replace("e", "E") : t + "."; };
 export const ifcText = (t) => (t == null || t === "" ? "$" : `'${[...String(t).replace(/[\r\n]+/g, " ")].map((c) => (c === "'" ? "''" : c === "\\" ? "\\\\" : c >= " " && c <= "~" ? c : c.length > 1 ? "?" : `\\X2\\${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}\\X0\\`)).join("")}'`);
 
-export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan = true, mehr = null, ende = null, zeit = new Date(), firma = "BIM und CAD" } = {}) {
+export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan = true, mehr = null, ende = null, ursprung = null, zeit = new Date(), firma = "BIM und CAD" } = {}) {
   const alle = geschosse.filter((g) => g.waende.length || g.raeume.length || g.auch);
   if (!alle.length) throw new Error("Es gibt noch kein Gebäude zum Ausgeben.");
   const zeilen = []; let nr = 0;
   const e = (s) => { zeilen.push(`#${++nr}=${s};`); return "#" + nr; };
   const id = (t) => `'${kennung(projekt + "/" + t)}'`, liste = (l) => `(${l.join(",")})`;
   const P = (...z) => e(`IFCCARTESIANPOINT((${z.map(f).join(",")}))`), D = (...z) => e(`IFCDIRECTION((${z.map(f).join(",")}))`);
+  const genau = (x, y) => e(`IFCDIRECTION((${[x, y, 0].map((v) => { const t = String(Number(v.toFixed(12))); return /[.e]/.test(t) ? t.replace("e", "E") : t + "."; }).join(",")}))`); // 4 Stellen wie sonst wären bei 100 m Länge schon 1 cm daneben
   const Z = D(0, 0, 1), X = D(1, 0, 0), O = P(0, 0, 0), lage = (p, x = X) => e(`IFCAXIS2PLACEMENT3D(${p},${Z},${x})`), NULLPUNKT = lage(O);
   const ort = (rel, p = NULLPUNKT) => e(`IFCLOCALPLACEMENT(${rel || "$"},${p})`);
   const norden = nord == null ? "$" : D(-Math.sin((nord * Math.PI) / 180), Math.cos((nord * Math.PI) / 180));
@@ -32,7 +33,8 @@ export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan
   const BODY = teil("Body", "MODEL_VIEW"), ACHSE = teil("Axis", "GRAPH_VIEW"), NOTIZ = teil("Annotation", "PLAN_VIEW");
   const einheiten = e(`IFCUNITASSIGNMENT((${[["LENGTHUNIT", "METRE"], ["AREAUNIT", "SQUARE_METRE"], ["VOLUMEUNIT", "CUBIC_METRE"], ["PLANEANGLEUNIT", "RADIAN"]].map(([a, b]) => e(`IFCSIUNIT(*,.${a}.,$,.${b}.)`)).join(",")}))`);
   const proj = e(`IFCPROJECT(${id("projekt")},$,${ifcText(projekt)},$,$,$,$,(${kontext}),${einheiten})`);
-  const oGrund = ort(), grund = e(`IFCSITE(${id("grundstueck")},$,${ifcText("Grundstück")},$,$,${oGrund},$,$,.ELEMENT.,$,$,$,$,$)`);
+  // ursprung { x, y, z, drehung }: Lage im Modell des Architekten, wenn das Haus aus einer IFC-Datei kommt
+  const dreh = ((ursprung ? ursprung.drehung : 0) * Math.PI) / 180, oGrund = ort(null, ursprung ? lage(P(ursprung.x, ursprung.y, ursprung.z || 0), genau(Math.cos(dreh), Math.sin(dreh))) : NULLPUNKT), grund = e(`IFCSITE(${id("grundstueck")},$,${ifcText("Grundstück")},$,$,${oGrund},$,$,.ELEMENT.,$,$,$,$,$)`);
   const oHaus = ort(oGrund), bau = e(`IFCBUILDING(${id("haus")},$,${ifcText(projekt)},$,$,${oHaus},$,$,.ELEMENT.,$,$,$)`);
   const gehoert = (n, ober, unter) => unter.length && e(`IFCRELAGGREGATES(${id("teil/" + n)},$,$,$,${ober},${liste(unter)})`);
   gehoert("p", proj, [grund]); gehoert("g", grund, [bau]);

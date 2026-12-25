@@ -13,7 +13,7 @@
 // =====================================================================
 import { argumente as argumenteLesen, zerlegen, geometrieLeser, IfcFehler } from "../../ifc/ifc-lesen.js";
 import { abstand, flaeche, grenzen, median, punktInPoly, runden, schnitt, vereinfachen } from "./geometrie.js";
-import { beheiztAusName, innenpunkt, nutzungAusName, raeumeErgaenzen, wandRichtung, wandUmriss } from "./erkennen.js";
+import { ausrichtung, beheiztAusName, innenpunkt, nutzungAusName, raeumeErgaenzen, wandRichtung, wandUmriss } from "./erkennen.js";
 import { rangAusText } from "./geschoss.js";
 import { geschossUebernehmen, neuesProjekt, rund } from "../modell.js";
 
@@ -507,6 +507,20 @@ export function zieleVorschlagen(p, haus) {
   const frei = new Set(p.geschosse.map((g) => g.id)), nimm = (g) => { if (g) frei.delete(g.id); return g ? g.id : null; };
   return haus.geschosse.map((h) => nimm(p.geschosse.find((g) => frei.has(g.id) && (Math.abs(g.z - h.z) < 0.4 || (rangAusText(h.name) && rangAusText(g.name) && rangAusText(h.name).rang === rangAusText(g.name).rang && Math.abs(g.z - h.z) < 1.5)))));
 }
+// Liegt das neu gelesene Haus dort, wo im Projekt schon Wände stehen? Sonst gehört die gemerkte Lage zu einer anderen Datei
+const waendeVon = (p, id) => p.elemente.filter((e) => e.typ === "wand" && (!id || e.geschoss === id));
+export function passtZumProjekt(p, haus) {
+  const alt = waendeVon(p), neu = haus.geschosse.flatMap((g) => g.waende); if (!alt.length || !neu.length) return false;
+  const a = grenzen(alt.flatMap(wandUmriss)), n = grenzen(neu.flatMap(wandUmriss)), x = ueberlappung(a.x1, a.x2, n.x1, n.x2), y = ueberlappung(a.y1, a.y2, n.y1, n.y2);
+  return x > 0.5 * Math.min(a.x2 - a.x1, n.x2 - n.x1) && y > 0.5 * Math.min(a.y2 - a.y1, n.y2 - n.y1) && haus.geschosse.some((g) => p.geschosse.some((h) => Math.abs(h.z - g.z) < 0.6));
+}
+// Projekt aus Grundrissen, dazu eine IFC-Datei: Haus an die vorhandenen Wände legen. null = nichts zum Anlegen da
+export function versatzZumProjekt(p, haus) {
+  const ziele = zieleVorschlagen(p, haus); let best = null;
+  haus.geschosse.forEach((g, i) => { const alt = ziele[i] ? waendeVon(p, ziele[i]) : []; if (!alt.length || !g.waende.length) return; const v = ausrichtung(g, alt); if (!best || (v.sicher && !best.sicher)) best = v; });
+  return best;
+}
+export function lageVersetzt(lage, { dx, dy }) { const r = (lage.drehung * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r); return { ...lage, x: lage.x - dx * c + dy * s, y: lage.y - dx * s - dy * c }; }
 const RAUM_BLEIBT = ["temperatur", "heizlast", "heizflaeche"];
 // auswahl.geschosse: [{ i, ziel (Id oder null = neu), name, kurz }], aufbau/decke in m. Ändert p, liefert [{ i, id }].
 export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) => ({ i })), aufbau = 0.16, decke = 0.2 } = {}) {
@@ -521,6 +535,7 @@ export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) 
   }
   if (!p.geschosse.length) p.geschosse = neuesProjekt().geschosse;
   p.geschosse.sort((a, b) => a.z - b.z);
+  const ersetzt = new Set(aus.map((x) => x.id)); p.hintergrund = (p.hintergrund || []).filter((h) => !(h.quelle === "ifc" && ersetzt.has(h.geschoss)));
   const e = (p.einstellungen = p.einstellungen || {}); e.routing = { ...(e.routing || {}), bau: { ...((e.routing || {}).bau || {}), aufbau: rund(aufbau, 3), decke: rund(decke, 3) } };
   e.ifc = { lage: haus.lage, datei: haus.datei || "", nord: haus.nord };
   if (leer) { p.hintergrund = (p.hintergrund || []).filter((h) => !alt.includes(h.geschoss)); if (p.layouts) p.layouts = p.layouts.filter((l) => !alt.includes(l.geschoss)); }

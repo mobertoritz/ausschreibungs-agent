@@ -34,7 +34,8 @@ const cad = {
   projekt: null, geschoss: "", auswahl: new Set(), verbunden: false, buero: false,
   // Ändert sofort das Projekt im Fenster und schreibt es als EINEN Rückgängig-Schritt nach FreeCAD.
   // Liefert ein Promise mit dem Rückgabewert von fn. Wurde inzwischen in FreeCAD gezeichnet, läuft fn auf dem neuen Stand noch einmal.
-  aendern(titel, fn) {
+  // opt.anhang(wert) → [{ h, inhalt }]: hinterlegte Grundrisse, die im selben Schritt mitkommen (h wie bei hintergrundSetzen)
+  aendern(titel, fn, opt = {}) {
     const p = klon(cad.projekt);
     let wert;
     try { wert = fn(p); } catch (e) { return Promise.reject(e); }
@@ -44,7 +45,7 @@ const cad = {
       try {
         for (let versuch = 0; ; versuch++) {
           if (nachholen) { q = klon(stand.projekt); wert = fn(q); }
-          try { const a = await ruf("/tga/aendern", { titel, projekt: q, nr: stand.nr, doc: stand.doc }); stand = { ...stand, ...a }; break; }
+          try { const a = await ruf("/tga/aendern", { titel, projekt: q, nr: stand.nr, doc: stand.doc, ...(opt.anhang ? { hintergrund: await Promise.all(opt.anhang(wert).map(async (x) => ({ h: x.h, base64: await zuBase64(alsBlob(x.inhalt)) }))) } : {}) }); stand = { ...stand, ...a }; break; }
           catch (e) { if (e.status !== 409 || versuch > 2) throw e;
             const frisch = await ruf("/tga/stand");
             if (frisch.doc !== stand.doc) throw new Error("In FreeCAD ist inzwischen ein anderes Projekt offen. Die Änderung wurde nicht übernommen.");

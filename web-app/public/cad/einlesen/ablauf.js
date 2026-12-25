@@ -13,6 +13,8 @@ import { gebaeudeErkennen, raeumeErgaenzen, wandUmriss, de } from "./erkennen.js
 import { massstabMitKi, kiInGebaeude } from "./ki.js";
 import { abstand, grenzen, punktInPoly, runden } from "./geometrie.js";
 
+export { ausrichtung } from "./erkennen.js";
+
 export const DATEIARTEN = ".dwg,.dxf,.pdf,.png,.jpg,.jpeg";
 export function dateiArt(bytes, name = "") {
   const k = String.fromCharCode(...bytes.subarray(0, 1024));
@@ -90,20 +92,6 @@ export function pruefliste(stand) {
   return l;
 }
 
-// Wohin mit dem Gebäude? Erstes Geschoss: äußere Hausecke auf 0/0. Jedes weitere so verschieben, dass
-// möglichst viele Wände über denen des vorhandenen Geschosses liegen. Liefert { dx, dy, sicher }.
-export function ausrichtung(geb, vorhanden = null) {
-  const u = grenzen(geb.waende.flatMap(wandUmriss));
-  if (!vorhanden || !vorhanden.length) return { dx: -u.x1, dy: -u.y1, sicher: true };
-  const achsen = (l, k) => l.filter((w) => Math.abs(w.a[k] - w.b[k]) < 0.02).map((w) => ({ v: (w.a[k] + w.b[k]) / 2, l: abstand(w.a, w.b), d: w.dicke }));
-  const stimmen = (k) => { // k = 0: senkrechte Wände geben dx, k = 1: waagerechte geben dy
-    const alt = achsen(vorhanden, k), neu = achsen(geb.waende, k), v = alt.flatMap((a) => neu.map((n) => ({ d: a.v - n.v, g: Math.min(a.l, n.l) * (Math.abs(a.d - n.d) < 0.03 ? 1 : 0.3) })));
-    let best = null; for (const x of v) { const nah = v.filter((y) => Math.abs(y.d - x.d) < 0.03), g = nah.reduce((z, y) => z + y.g, 0); if (!best || g > best.g) best = { g, d: nah.reduce((z, y) => z + y.d * y.g, 0) / g }; }
-    return best && { d: best.d, anteil: best.g / Math.min(alt.reduce((z, x) => z + x.l, 0), neu.reduce((z, x) => z + x.l, 0)) };
-  };
-  const x = stimmen(0), y = stimmen(1), a = grenzen(vorhanden.flatMap(wandUmriss));
-  return { dx: x ? x.d : a.x1 - u.x1, dy: y ? y.d : a.y1 - u.y1, sicher: !!(x && y && x.anteil > 0.45 && y.anteil > 0.45) };
-}
 // Maßstab ändern, ohne neu zu erkennen: von Hand korrigierte Wände und Namen bleiben erhalten
 export function skalieren(geb, q) {
   const p = (x) => [runden(x[0] * q), runden(x[1] * q)];

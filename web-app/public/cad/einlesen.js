@@ -55,7 +55,7 @@ export function oeffnen(cad) {
     aufraeumen();
     cad.seite(`${STIL}<div class="ge"><div class="ge-start"><div><h2>Grundriss einlesen</h2><p class="leise">Aus dem Plan entsteht das Gebäude mit Wänden, Fenstern, Türen und Räumen. Du prüfst es, bevor es übernommen wird.</p></div>
       ${fehler ? `<div class="stand schlecht" role="alert">${h(fehler)}</div>` : ""}
-      <div class="ge-ab"><b>Datei hier ablegen</b><button class="haupt" data-wahl>Datei wählen</button><span class="leise">DWG, DXF, PDF oder ein Bild (PNG, JPG)</span><input type="file" accept="${DATEIARTEN}" hidden></div>
+      <div class="ge-ab"><b>Datei hier ablegen</b><button class="haupt" data-wahl>Datei wählen</button><span class="leise">DWG, DXF, PDF, ein Bild (PNG, JPG) oder ein ganzes Gebäude als IFC</span><input type="file" accept="${DATEIARTEN},.ifc,.ifczip" hidden></div>
       <div class="reihe"><span class="leise">Beispiel ausprobieren:</span>${BEISPIELE.map(([d, n]) => `<button data-bsp="${d}">${n}</button>`).join("")}</div>
       ${S.plan ? `<div><button data-zurueck>Zurück zum geöffneten Plan</button></div>` : ""}</div></div>`, (w) => {
       el = w; const ab = w.querySelector(".ge-ab"), wahl = w.querySelector("input[type=file]");
@@ -68,6 +68,7 @@ export function oeffnen(cad) {
     });
   }
   async function lesen(datei, seite = 1) {
+    if (/\.ifc(zip)?$/i.test(datei.name)) { aufraeumen(); return (await import("./ifc-fenster.js")).oeffnen(cad, datei); }
     if (datei.size > 80e6) return start("Die Datei ist größer als 80 MB. Bitte nur das benötigte Geschoss speichern.");
     cad.seite(`${STIL}<div class="ge"><div class="ge-start"><p role="status">Lese „${h(datei.name)}“ …</p></div></div>`, (w) => { el = w; });
     await warten();

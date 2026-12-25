@@ -20,7 +20,7 @@ KOERPER = {"hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitze
 
 def stand(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
     """Kennung der Eingaben. Gleich = Form muss nicht neu gebaut werden."""
-    kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "ohneScheiben", "einbau", "vorwand", "dnBerechnet", "dnFest", "form", "tiefe", "winkel")}
+    kern_ = {k: v for k, v in e.items() if k in ("typ", "punkte", "z", "dn", "abschnitte", "p", "drehung", "spiegel", "breite", "hoehe", "bruestung", "abstand", "a", "b", "dicke", "umriss", "pfeil", "art", "ohneScheiben", "einbau", "vorwand", "dnBerechnet", "dnFest", "form", "tiefe", "winkel", "oben")}
     umriss = teile[0].get("p") if teile and e["typ"] in ("wand", "gegenstand", "raum") else None
     stutzen = [x["p"] for x in teile if x.get("anschluss") and not x.get("zu")] if e["typ"] == "gegenstand" else []
     return hashlib.md5(json.dumps([kern_, *([stutzen] if stutzen else []), g["z"], g["hoehe"], umriss, oeffnungen, wand, senkrecht, {k: v for k, v in (rohr or {}).items() if k != "farbe"}, *([bau["aufbau"], bau["decke"]] if e["typ"] == "durchbruch" else [])], sort_keys=True).encode()).hexdigest()
@@ -53,6 +53,18 @@ def _stutzen(punkte, radius):
     """Kurzes Stück vom Gerät zum Anschluss: je Strecke ein Zylinder, an den Knicken eine Kugel."""
     k = [Part.makeCylinder(radius, b.sub(a).Length, a, b.sub(a)) for a, b in zip(punkte, punkte[1:]) if b.sub(a).Length > 0.01]
     return k + [Part.makeSphere(radius, q) for q in punkte[1:-1]]
+
+
+def _schraege(k, w, z0, h):
+    """Wand unter dem Dach: alles über dem Verlauf [[Weg ab a, Höhe], …] abschneiden."""
+    l = math.dist(w["a"][:2], w["b"][:2]) or 1
+    u, d = ((w["b"][0] - w["a"][0]) / l, (w["b"][1] - w["a"][1]) / l), w["dicke"] / 2 + 0.05
+    p = [[s, max(0.0, min(z, h))] for s, z in w["oben"]]
+    p = [[p[0][0] - 3, p[0][1]], *p, [p[-1][0] + 3, p[-1][1]]]
+    ecke = lambda s, z: V((w["a"][0] + u[0] * s + u[1] * d) * M, (w["a"][1] + u[1] * s - u[0] * d) * M, (z0 + z) * M)
+    rand = [ecke(s, z) for s, z in p] + [ecke(p[-1][0], h + 1), ecke(p[0][0], h + 1)]
+    rest = k.cut(Part.Face(Part.makePolygon(rand + rand[:1])).extrude(V(-u[1] * 2 * d * M, u[0] * 2 * d * M, 0)))
+    return k if rest.isNull() or not rest.Solids else rest
 
 
 def _in_wand(o, w, z0, tiefer=0.02):
@@ -118,6 +130,8 @@ def _form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
     if t == "wand":
         h = e.get("hoehe") or g["hoehe"]
         k = _prisma(teile[0]["p"] if teile else [], gz, gz + h)
+        if e.get("oben"):
+            k = _schraege(k, e, gz, h)
         for o in oeffnungen:
             z0 = 0 if o["art"] == "tuer" else (o.get("bruestung") or 0)
             k = k.cut(_prisma(_in_wand(o, e, gz), gz + z0, gz + min(h, z0 + o["hoehe"])))
