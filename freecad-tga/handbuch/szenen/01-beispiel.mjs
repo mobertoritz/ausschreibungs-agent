@@ -7,7 +7,7 @@ export default async function () {
   await projekt("leer");
   // Schritt 1: Erdgeschoss aus der DWG
   let f = await fenster("einlesen");
-  await seitenbild(f, "bsp-einlesen-start");
+  await seitenbild(f, "bsp-einlesen-start", { wo: ".ge-start" });
   await f.locator("[data-bsp='beispiel-eg.dwg']").click(); await bis(f, () => document.body.innerText.includes("Erkannt"));
   pruefe("DWG: 6 Räume erkannt, Maßstab geprüft", /6 Räume/.test(await text(f)) && /geprüft/.test(await text(f)));
   await f.mouse.click(478, 517); await warte(400);
@@ -19,9 +19,10 @@ export default async function () {
   await f.locator("[data-neu]").click(); await warte(500);
   await f.locator("[data-bsp='beispiel-og.pdf']").click(); await bis(f, () => document.body.innerText.includes("Erkannt"));
   pruefe("PDF: Maßstab 1:100 erkannt, neues Geschoss vorgeschlagen", /Maßstab 1:100/.test(await text(f)) && await f.locator("[data-ziel]").evaluate((e) => e.selectedOptions[0].text) === "neues Geschoss");
+  await seitenbild(f, "bsp-einlesen-og", { marken: ["[data-ziel]", "[data-g=z]", "[data-rein]"] });
   await f.locator("[data-rein]").click(); await bis(f, () => document.body.innerText.includes("ist im Plan"));
   pruefe("Obergeschoss liegt passend über dem Erdgeschoss", (await text(f)).includes("Es liegt passend über"));
-  await seitenbild(f, "bsp-einlesen-og", { marken: ["[data-ziel]", "[data-g=z]", "[data-rein]"] }); await f.close();
+ await f.close();
   // Schritt 3: hinterlegten Plan ausblenden
   await fc(`tafel._tafel.reiter.setCurrentIndex(3); t = tafel._tafel.t_layer
 z = next(i for i in range(t.rowCount()) if tafel._tafel._layer_id(i) == "plan"); t.item(z, 0).setCheckState(Qt.CheckState.Unchecked); ruhe(200); t.scrollToItem(t.item(z, 0)); r = t.item(z, 0).text()

@@ -8,7 +8,7 @@ ruhe(300)`);
   await bild("ui-einstieg", { wo: "tafel._tafel", ausschnitt: [0, 0, 501, 160] });
   await fc(`druecke("Beispielhaus öffnen", tafel._tafel)`); await warte(1500);
   pruefe("Beispielhaus offen", await fc(`r = len(elemente()) > 140`));
-  await fc(`wuerfel(True); tafel._tafel.reiter.setCurrentIndex(0); Gui.runCommand("TGA_Plan"); e = next(e for e in elemente("leitung", s().geschoss) if e["medium"] == "sw"); Gui.Selection.addSelection(s().nachId[e["id"]]); ruhe(300); Gui.SendMsgToActiveView("ViewFit"); ruhe(400)`);
+  await fc(`wuerfel(True); tafel._tafel.reiter.setCurrentIndex(0); Gui.runCommand("TGA_Plan"); e = next(e for e in elemente("leitung", s().geschoss) if e["medium"] == "sw"); Gui.Selection.addSelection(s().nachId[e["id"]]); ruhe(300)`); await warte(900); await fc(`zeig(-2, -2, 13, 11); ruhe(400)`);
   await bild("ui-ueberblick", { marken: ["[12, 60]", "[285, 39]", "[262, 60]", "[14, 155]", "[14, 522]", "lage_plan(5, 6.2)", "[1108, 140]", "[1108, 228]", "[1450, 972]"] });
   await fc(`wuerfel(False)`);
   // Eigenschaften ändern: Nennweite an der gewählten Leitung

@@ -20,6 +20,6 @@ export default async function () {
   await f.locator("#ok").click(); await warte(600); await fc(`m = maus(); m.klick(3.0, 5.2); ruhe(300)`); await warte(900); await fc(`maus().rechts(6, -0.5); werkzeuge.beenden()`);
   pruefe("Schlitz steht in der Liste", /SL-EG-01/.test(await text(f)), (await text(f)).slice(0, 600));
   await fc(`zeig(0, 3.6, 5.2, 6.8)`); await bild("dur-plan", { ausschnitt: "zeichnung" });
-  await f.locator("summary").click(); await warte(200); await f.locator("summary").scrollIntoViewIfNeeded(); await seitenbild(f, "dur-groessen", { wo: "details" });
+  await f.locator("summary").click(); await warte(200); await f.evaluate(() => window.scrollTo(0, 1e6)); await warte(200); await seitenbild(f, "dur-groessen", { wo: "details" });
   const x = await speichert(() => f.locator("#excel").click()); pruefe("Liste als Excel", x[0][1] > 4000, x); await f.close();
 }
