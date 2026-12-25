@@ -8,6 +8,7 @@
 #   test/freecad.sh rohre              → Reiter „Rohre“, Darstellungsstile, Rohrarten, Fehlerfälle
 #   test/freecad.sh verbinden [datei]  → „Automatisch verbinden“ mit Maus und Browser (Beispielhaus oder eigenes Projekt als JSON)
 #   test/freecad.sh ki                 → KI-Zugang als fremdes Büro eintragen und benutzen (Claude nachgestellt)
+#   test/freecad.sh chat               → Chat, Gedächtnis und Spracheingabe bedienen (Claude nachgestellt, Ton aus Dateien)
 #   test/freecad.sh fenster <id> …     → Beispielhaus öffnen, Fenster <id> im Browser bedienbar machen.
 #                                        Die Adresse steht danach in /tmp/tga-adressen.txt, z. B. für Playwright:
 #                                        page.goto(adresse). Läuft, bis der Prozess beendet wird.
@@ -39,6 +40,10 @@ case "$1" in
   ki) rm -f /tmp/tga-ki-zugang.txt; [ -d "$hier/../web-app/node_modules" ] || (cd "$hier/../web-app" && npm ci --silent)
     export TGA_KI_PORT="${TGA_KI_PORT:-8798}" TGA_BUERO=1; node "$hier/../web-app/test/hilfe/ki-server.mjs" "$TGA_KI_PORT" >/dev/null 2>&1 & server=$!; trap 'kill $server' EXIT; sleep 2
     lauf "$hier/test/ki-zugang.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-ki-zugang.txt ;;
+  chat) rm -f /tmp/tga-chat.txt; [ -d "$hier/../web-app/node_modules" ] || (cd "$hier/../web-app" && npm ci --silent)
+    rm -f "$FREECAD_USER_HOME/TGA-Gedaechtnis.json"
+    export TGA_KI_PORT="${TGA_KI_PORT:-8797}" TGA_BUERO=1 TGA_BROWSER="${TGA_BROWSER:-/opt/pw-browsers/chromium}"; node "$hier/../web-app/test/hilfe/ki-server.mjs" "$TGA_KI_PORT" >/dev/null 2>&1 & server=$!; trap 'kill $server' EXIT; sleep 2
+    lauf "$hier/test/chat.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-chat.txt ;;
   fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
   skript) shift; lauf "$@" ;;
   *) sed -n 2,14p "$0" ;;

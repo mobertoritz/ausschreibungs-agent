@@ -8,7 +8,7 @@ import webbrowser
 
 import FreeCAD as App
 
-from . import kern, verbindung
+from . import gedaechtnis, kern, verbindung
 from .dokument import Sitzung
 from .server import ApiFehler, Server
 
@@ -82,6 +82,12 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(lambda: _verbinden(daten, srv))
     if pfad == "/tga/hintergrund":
         return srv.gui(lambda: _hintergrund(daten), 300) if methode == "POST" else srv.gui(lambda: _hintergrund_lesen(frage.get("id")))
+    if pfad == "/tga/rechnen/holen":
+        from . import rechnen
+        return rechnen.holen()
+    if pfad == "/tga/rechnen/fertig":
+        from . import rechnen
+        return rechnen.fertig(daten)
     if pfad == "/tga/vorgabe" and methode == "POST":
         return srv.gui(lambda: vorgabe_setzen(daten))
     # alles andere geht an den Auftragsmanager bzw. an den KI-Zugang (läuft hier im Nebenfaden, FreeCAD bleibt bedienbar)
@@ -91,7 +97,7 @@ def api(methode, pfad, frage, daten, srv):
 
 def _stand():
     s = sitzung()
-    return {"projekt": s.projekt, "nr": s.nr, "doc": s.doc.Name, "geschoss": s.geschoss, "auswahl": auswahl(s), "verbunden": verbindung.verbunden(), "buero": verbindung.BUERO}
+    return {"projekt": s.projekt, "nr": s.nr, "doc": s.doc.Name, "geschoss": s.geschoss, "auswahl": auswahl(s), "vorlieben": gedaechtnis.gueltig(), "verbunden": verbindung.verbunden(), "buero": verbindung.BUERO}
 
 
 def _aendern(d):
@@ -310,7 +316,7 @@ def fenster(name, breite=560, hoehe=860):
 
 
 def _browser():
-    orte = []
+    orte = [os.environ["TGA_BROWSER"]] if os.environ.get("TGA_BROWSER") else []  # zum Testen
     for v in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData"):
         if os.environ.get(v):
             orte += [os.path.join(os.environ[v], *t) for t in (("Microsoft", "Edge", "Application", "msedge.exe"), ("Google", "Chrome", "Application", "chrome.exe"))]

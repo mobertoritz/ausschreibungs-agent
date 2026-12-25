@@ -74,7 +74,7 @@ test("Der Büro-Code öffnet keinen einzigen Weg des Auftragsmanagers", async ()
   assert.ok(geprueft > 600, geprueft);
   for (const w of ["/api/cad-buero/../alles", "/api/cad-buero/%2e%2e/alles", "/api/cad-buero//alles", "/api/cad-buero/constructor", "/mcp"]) { const r = await z.env.ruf(w, "GET", undefined, z.g); assert.ok([401, 404].includes(r.status), w + r.status); assert.ok(!r.text.includes(kunde)); }
   assert.deepEqual((await z.env.ruf("/api/sitzung", "GET", undefined, z.g)).j, { angemeldet: false });
-  assert.deepEqual(Object.keys(BUERO_WEGE), ["GET /cad-buero/stand", "GET /cad-buero/cad-ki", "POST /cad-buero/cad-ki/lesen", "POST /cad-buero/cad/routing-ki"], "Neuer Weg fürs Büro? Hier bewusst eintragen und auf fremde Daten prüfen.");
+  assert.deepEqual(Object.keys(BUERO_WEGE), ["GET /cad-buero/stand", "GET /cad-buero/cad-ki", "POST /cad-buero/cad-ki/lesen", "POST /cad-buero/cad/routing-ki", "POST /cad-buero/cad/chat-ki"], "Neuer Weg fürs Büro? Hier bewusst eintragen und auf fremde Daten prüfen.");
 });
 
 test("Umgekehrt gilt Mos Anmeldung nicht als Büro-Code", async () => {
