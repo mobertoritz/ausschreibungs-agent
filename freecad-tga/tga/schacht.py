@@ -44,7 +44,7 @@ def dialog(s):
     t = QLabel("Wie viele Leitungen gehen durch den Schacht? Die Größe ergibt sich von selbst: Rohr außen, Dämmung und Luft. Es sind übliche Werte, keine Normwerte. Platz für den Brandschutz bitte selbst prüfen."); t.setWordWrap(True); l.addWidget(t)
     r = QGridLayout(); l.addLayout(r); zeilen, farben = {}, {x["id"]: x["farbe"] for x in s.projekt["layer"]}
     for i, n in enumerate(("Leitung", "Anzahl", "Nennweite")):
-        r.addWidget(QLabel(f"<b>{n}</b>"), 0, i)
+        r.addWidget(QLabel(stil.fett(n)), 0, i)
     for i, x in enumerate(kern.ruf("schacht", "vorgabe"), 1):
         m = x["medium"]; anzahl, dn = gemerkt.get("rohre", {}).get(m, (x["anzahl"], x["dn"]))
         z = QSpinBox(); z.setRange(0, 9); z.setValue(anzahl); z.setObjectName("anzahl_" + m)
@@ -72,7 +72,7 @@ def dialog(s):
         o = werte(); hier = [g["id"] for g in gs]; dabei = hier.index(o["von"]) <= hier.index(o["bis"])
         ok.setEnabled(bool(o["rohre"]) and dabei)
         bild.g = kern.ruf("schacht", "schachtGroesse", {"einstellungen": s.projekt.get("einstellungen") or {}}, o["rohre"], o) if o["rohre"] else None
-        text.setText("„Von“ muss unter „Bis“ liegen." if not dabei else f"<b>Der Schacht muss innen {masse(bild.g)} groß sein.</b>" if bild.g else "Bitte mindestens eine Leitung wählen.")
+        text.setText("„Von“ muss unter „Bis“ liegen." if not dabei else stil.fett(f"Der Schacht muss innen {masse(bild.g)} groß sein.") if bild.g else "Bitte mindestens eine Leitung wählen.")
         bild.update()
     for z, w in zeilen.values():
         z.valueChanged.connect(neu); w.currentIndexChanged.connect(neu)
