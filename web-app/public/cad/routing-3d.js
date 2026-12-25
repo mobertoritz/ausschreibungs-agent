@@ -254,11 +254,13 @@ export async function platzSchaffen(p, opt = {}) {
     await melde(`${geschossVon(p, gid).name}: Suche neue Wege um enge Stellen …`);
     const nachId = new Map(q.elemente.map((e) => [e.id, e])), hier = q.elemente.filter((e) => e.typ === "leitung" && e.geschoss === gid), selbst = (m) => hier.some((e) => e.medium === m && istAuto(e) && !e.fest && !vonHandGeaendert(e));
     const wer = new Set(f.flatMap((m) => m.els).map((i) => (nachId.get(i) || {}).medium).filter((m) => m && MEDIEN[m].gewerk !== "abwasser")); if (!wer.size) break;
-    const gewerke = new Set([...wer].map((m) => MEDIEN[m].gewerk)), auswahl = [[...wer], REIHENFOLGE.filter((m) => gewerke.has(MEDIEN[m].gewerk)), REIHENFOLGE.filter((m) => MEDIEN[m].gewerk !== "abwasser")].map((l) => l.filter(selbst));
+    const partner = (m) => MEDIEN[m].gewerk === "heizung" ? ["hvl", "hrl"] : [m], dabei = (x, m) => x.els.some((i) => partner(m).includes((nachId.get(i) || {}).medium));
+    const allein = [...new Set([...wer].flatMap(partner))].filter((m) => f.every((x) => dabei(x, m))).map((m) => [m]); // eine einzelne kann nur helfen, wenn sie oder ihr Partner an jeder Stelle beteiligt ist
+    const gewerke = new Set([...wer].map((m) => MEDIEN[m].gewerk)), auswahl = [...allein, [...wer], REIHENFOLGE.filter((m) => gewerke.has(MEDIEN[m].gewerk)), REIHENFOLGE.filter((m) => MEDIEN[m].gewerk !== "abwasser")].map((l) => l.filter(selbst)).filter((l, i, a) => l.length && a.findIndex((x) => x.join() === l.join()) === i); // erst eine Leitung allein, die andere liegt schon richtig
     const weiten = {}; for (const e of hier) for (const dn of [e.dn, ...(e.abschnitte || []).map((a) => a.dn)]) weiten[e.medium] = Math.max(weiten[e.medium] || 0, dn);
     let best = null;
     for (const medien of auswahl) {
-      if (!medien.length || (best && !best.n)) continue;
+      if (best && !best.n) break;
       const x = klon(q), e = await verlege(x, { geschosse: [gid], medien, weiten }); if (e.fehler.length) continue;
       anwenden3d(x, e); if (opt.rechnen) opt.rechnen(x); let y = x;
       if (maengel(y).length) { y = versuch(x, (z) => hoehenNeu(z, { geschosse: [gid] })); if (menge(maengel(y)) > menge(maengel(x))) y = x; }
