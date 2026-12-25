@@ -55,6 +55,14 @@ test("Sätze werden zu den richtigen Befehlen", () => {
   for (const t of BEISPIELE) assert.ok(b(t), "Beispiel im Chat wird verstanden: " + t);
 });
 
+test("Tippfehler-Hilfe macht aus häufigen Wörtern keinen Raumnamen", () => {
+  const raeume = ["Diele", "Halle", "Küche", "Flur", "Keller", "Kinder", "Garage", "Ankleide", "Abstellraum", "Wohnen", "Essen", "Büro", "Lager", "Speis", "Studio", "Galerie", "Technik", "Waschküche", "Eltern"], p = beispielProjekt(), q = klon(p);
+  q.elemente.push(...raeume.map((name, i) => ({ ...finde(p, "og", "raum")[0], id: "r" + i, name })));
+  const texte = [...BEISPIELE, "Wie viele Meter Trinkwasser gibt es?", "Halte die Heizung im Flur fest", "Automatisch verbinden", "Schließ im Bad alles an", "Blende die Heizung aus", "Zeig mir das Obergeschoss in 3D", "Lösch alle Leitungen im Obergeschoss", "Heizung im Bad 10 cm höher"];
+  for (const t of texte) assert.deepEqual(verstehen(t, q, C()), verstehen(t, p, C()), t);
+  assert.equal(verstehen("Mach in der Dielle die Heizung an den Rand", q, C()).befehle[0].wahl.raum, "Diele", "echte Tippfehler werden weiter ausgeglichen");
+});
+
 test("Rückfragen: Antwort wird eingesetzt, ein neuer Befehl ist keine Antwort", () => {
   const p = beispielProjekt(), f = verstehen("Verschieb das Waschbecken im Bad", p, C()); assert.equal(f.offen.fehlt, "richtung");
   const f2 = verstehen("nach links", p, C({ offen: f.offen })); assert.equal(f2.offen.fehlt, "laenge");
