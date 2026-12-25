@@ -171,6 +171,24 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 - **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt oder die Länge mehr als verdoppelt, wird verworfen. Der echte Aufruf ist noch nicht getestet (Schlüssel fehlt), geprüft ist er mit nachgestellten Antworten.
 - **Grenzen:** nur ein Geschoss je Lauf; Pumpe, Rückflussverhinderer und Regulierventile der Zirkulation werden berechnet, aber nicht gezeichnet; keine Prüfung von Deckenbalken oder Statik; Zahlen in den Regeln sind Erfahrungswerte und nicht mit der Norm abgeglichen.
 
+## Chat, Sprache und Gedächtnis
+| Datei | Inhalt |
+|---|---|
+| `public/cad/chat-verstehen.js` | deutsche Sätze (auch mit Hörfehlern) in Befehle übersetzen, Rückfragen. `null` = nicht verstanden, dann KI |
+| `public/cad/chat-befehle.js` | feste Liste `BEFEHLE`, ausführen auf einer Kopie. **Neuer Befehl:** hier in `T` und `BEFEHLE`, Satzmuster in `chat-verstehen.js`, Felder in `public/cad/chat-ki.js`, Schema und Anweisung in `src/cad/chat-ki.js` |
+| `public/cad/verbinden.js` | rechnet die Chat-Befehle `verlegen` (`neu`, `ziel`, `weg` = der wievielte andere Weg) und `festhalten` |
+| `public/cad/chat-rand.js` | Leitungen in einem Raum an die Wand schieben, Anschlüsse bleiben |
+| `public/cad/chat-ki.js`, `src/cad/chat-ki.js` | Kurztext und strenge Prüfung, Claude-Aufruf (`POST /api/cad/chat-ki`) |
+| `public/cad/gedaechtnis.js` | Vorlieben: prüfen, als Satz zeigen, aus Verbesserungen lernen |
+| `public/cad/chat.js` | Eingang für FreeCAD: `verstehen`, `rechnen` (mit Vorschau-Bild) |
+| `freecad-tga/tga/chat.py`, `gedaechtnis.py` | Fenster, Speichern in `TGA-Gedaechtnis.json` im FreeCAD-Benutzerprofil |
+| `freecad-tga/tga/rechnen.py`, `seiten/rechnen.html` | Rechenhilfe: unsichtbarer Edge oder Chrome, dort läuft die Wegsuche rund 25-mal schneller als in FreeCADs eigener Maschine. Ohne Browser rechnet FreeCAD selbst |
+| `freecad-tga/tga/sprache.py`, `hoeren.py` | Spracherkennung laden (geprüfte Prüfsummen) und in eigenem Prozess aufnehmen |
+
+- Gemerktes kommt über `vorliebenSetzen(liste)` in `routing.js`. Reihenfolge in `regelnAus`: Vorgabe, dann Vorliebe, dann Einstellung im Projekt. Je Raum: `regeln[gewerk].raeume`.
+- Bausteine der Sprache, erst beim Anwender geladen: sherpa-onnx (Apache 2.0), sounddevice/PortAudio und cffi (MIT), pycparser (BSD), Modell Parakeet TDT 0.6B v3 von NVIDIA (CC BY 4.0, Nennung im Fenster und in `fertig.txt`).
+- Prüfen: `node --test test/cad-chat.test.mjs`, `freecad-tga/test/freecad.sh chat`. Mit Ton: `TGA_SPRACHE` (Ordner mit `pakete/`, `modell/`, `fertig.txt`) und `TGA_TON` (Ordner mit WAV-Dateien).
+
 ## Automatisch verbinden
 
 Knopf „Automatisch verbinden“ in der Zeichentafel. In der Zeichnung anklicken: Gegenstand, freier Platz im Raum (= ganzer Raum) oder erst eine Leitung
@@ -192,22 +210,6 @@ offen(p, { geschoss, ids?, raum? });            // [{ el, name, medium, p }]
 Aufteilung: `verbinden-fenster.js` entscheidet, was ein Klick bedeutet, `verbinden-rechnen.js` rechnet im Hintergrund, `freecad-tga/tga/verbinden.py` zeigt Ringe,
 Vorschau und Leiste und meldet Klicks (`cad.verbinden()`). Gerechnet wird im Browser-Fenster, weil der Kern in FreeCAD dafür rund 20-mal langsamer ist.
 Prüfen: `freecad-tga/test/freecad.sh verbinden [projekt.json]`.
-## Chat, Sprache und Gedächtnis
-| Datei | Inhalt |
-|---|---|
-| `public/cad/chat-verstehen.js` | deutsche Sätze (auch mit Hörfehlern) in Befehle übersetzen, Rückfragen. `null` = nicht verstanden, dann KI |
-| `public/cad/chat-befehle.js` | feste Liste `BEFEHLE`, ausführen auf einer Kopie. **Neuer Befehl:** hier in `T` und `BEFEHLE`, Satzmuster in `chat-verstehen.js`, Felder in `public/cad/chat-ki.js`, Schema und Anweisung in `src/cad/chat-ki.js` |
-| `public/cad/chat-rand.js` | Leitungen in einem Raum an die Wand schieben, Anschlüsse bleiben |
-| `public/cad/chat-ki.js`, `src/cad/chat-ki.js` | Kurztext und strenge Prüfung, Claude-Aufruf (`POST /api/cad/chat-ki`) |
-| `public/cad/gedaechtnis.js` | Vorlieben: prüfen, als Satz zeigen, aus Verbesserungen lernen |
-| `public/cad/chat.js` | Eingang für FreeCAD: `verstehen`, `rechnen` (mit Vorschau-Bild) |
-| `freecad-tga/tga/chat.py`, `gedaechtnis.py` | Fenster, Speichern in `TGA-Gedaechtnis.json` im FreeCAD-Benutzerprofil |
-| `freecad-tga/tga/rechnen.py`, `seiten/rechnen.html` | Rechenhilfe: unsichtbarer Edge oder Chrome, dort läuft die Wegsuche rund 25-mal schneller als in FreeCADs eigener Maschine. Ohne Browser rechnet FreeCAD selbst |
-| `freecad-tga/tga/sprache.py`, `hoeren.py` | Spracherkennung laden (geprüfte Prüfsummen) und in eigenem Prozess aufnehmen |
-
-- Gemerktes kommt über `vorliebenSetzen(liste)` in `routing.js`. Reihenfolge in `regelnAus`: Vorgabe, dann Vorliebe, dann Einstellung im Projekt. Je Raum: `regeln[gewerk].raeume`.
-- Bausteine der Sprache, erst beim Anwender geladen: sherpa-onnx (Apache 2.0), sounddevice/PortAudio und cffi (MIT), pycparser (BSD), Modell Parakeet TDT 0.6B v3 von NVIDIA (CC BY 4.0, Nennung im Fenster und in `fertig.txt`).
-- Prüfen: `node --test test/cad-chat.test.mjs`, `freecad-tga/test/freecad.sh chat`. Mit Ton: `TGA_SPRACHE` (Ordner mit `pakete/`, `modell/`, `fertig.txt`) und `TGA_TON` (Ordner mit WAV-Dateien).
 
 ## Leitungen in 3D verlegen
 Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der Weg im Grundriss kommt weiter aus `routing.js`, dazu kommen echte Höhen.

@@ -252,7 +252,7 @@ class Chat(QDockWidget):
         if r.get("vorlieben") is not None:
             gedaechtnis.setzen(r["vorlieben"], r.get("verworfen") or ())
         self.sagen(r["zeilen"])
-        if len(befehle) == 1 and befehle[0]["tun"] in ("verschieben", "drehen", "hoehe"):
+        if len(befehle) == 1 and befehle[0]["tun"] in ("verschieben", "drehen", "hoehe", "verlegen"):
             self.letzter = befehle[0]
         weiter = [(n["name"], (lambda n=n: self.senden(n["satz"])) if n.get("satz") else (lambda n=n: self._naechstes(n)), False) for n in r.get("naechstes") or []]
         neu, bild = r.get("projekt"), r.get("bild")
@@ -303,7 +303,13 @@ class Chat(QDockWidget):
         teile = [{**t, "farbe": stil.farbe("rot")} if t.get("farbe") == "rot" else t for t in b["teile"]]
         self.vorschau = v = {"s": s, "nr": s.nr, "r": r, "auswahl": auswahl, "weiter": weiter}
         werkzeuge.starten("vorschau", {"titel": "Vorschau", "liste": [{"name": "", "text": r["zeilen"][0]["text"].rstrip(".") if r["zeilen"] else "", "teile": teile}], "weg": b["weg"], "haus": len(b["geschosse"]) > 1, "auftrag": 0}, lambda e: self._vorschau_ende(v, e))
-        self.knoepfe([("Übernehmen", self.uebernehmen, True), ("Verwerfen", self.verwerfen, False)])
+        anders = [("Anderer Weg", lambda: self._anders(r["anders"]), False)] if r.get("anders") else []
+        self.knoepfe([("Übernehmen", self.uebernehmen, True), *anders, ("Verwerfen", self.verwerfen, False)])
+
+    def _anders(self, befehl):
+        """Denselben Auftrag mit einem anderen Weg rechnen, die Vorschau davor verschwindet."""
+        self.verwerfen("Ich suche einen anderen Weg.")
+        self._naechstes({"name": "Anderer Weg", "befehle": [befehl]})
 
     def uebernehmen(self):
         self._schliessen(True)

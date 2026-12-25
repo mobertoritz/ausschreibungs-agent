@@ -34,6 +34,7 @@ Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftrag
 Knopf „Chat“ in der Leiste „TGA Ansicht“ (oder nacheinander C und H). Schreib einfach, was du willst, zum Beispiel:
 - „Mach im Flur die Leitungen an den Rand“, „Heizung im Schlafen an die linke Wand, 8 cm Abstand“
 - „Verleg das Abwasser im Erdgeschoss neu“, „Setz noch ein Waschbecken ins Bad“, „Dreh das WC im linken Bad um 90 Grad“
+- „Verbinde das Waschbecken im Bad mit dem Schacht“, „Schließ im Bad alles an“, „Halt die Heizung im Flur fest“ (bleibt beim Neuverlegen liegen). In der Vorschau zeigt „Anderer Weg“ weitere Verläufe
 - Teil anklicken, dann „Schieb das 10 cm nach links“, „noch mal“, „Kaltwasser im Bad DN 20“
 - „Blende die Heizung aus“, „Zeig mir das Obergeschoss in 3D“, „Wie viele Meter Trinkwasser gibt es?“, „rückgängig“
 

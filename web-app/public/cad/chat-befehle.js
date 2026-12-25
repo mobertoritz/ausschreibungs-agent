@@ -6,18 +6,19 @@
 //
 //  ausfuehren(p, befehle, ctx) ändert p nicht und liefert
 //    { projekt?: neuer Stand, zeilen: [{ text, art: "" | "hinweis" | "fehler" }], aktionen: [für FreeCAD], vorlieben?: neue Liste,
-//      frage?, optionen?, offen?: Rückfrage, naechstes: [{ name, befehle | satz }] = Knöpfe für den nächsten Schritt, sofort: true = ohne Vorschau übernehmen, titel: Name des Schritts in „Rückgängig“ }
+//      frage?, optionen?, offen?: Rückfrage, naechstes: [{ name, befehle | satz }] = Knöpfe für den nächsten Schritt, anders?: Befehl für einen anderen Weg, sofort: true = ohne Vorschau übernehmen, titel: Name des Schritts in „Rückgängig“ }
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, GEWERKE, abstand, anschluesse, geschoss, imUmriss, insWelt, layerVon, leitungLaenge, mitte, punktZ, rund } from "./modell.js";
+import { MEDIEN, GEWERKE, abstand, anschluesse, geschoss, imUmriss, insWelt, layerVon, leitungLaenge, mitte, passt, punktZ, rund } from "./modell.js";
 import { autoBeschriften, autoMasse, drehen, hoeheAendern, loeschen, schwerpunkt, spiegeln, streckeSchieben, verschieben } from "./bearbeiten.js";
-import { anwenden, istAuto, regelnAus, verlegen } from "./routing.js";
+import { istAuto } from "./routing.js";
+import { anschlussBild, festhalten, loesungen, verbinden, verbindenAnwenden } from "./verbinden.js";
 import { platzieren, raumAusstatten, straengeAnwenden, straengeSetzen } from "./platzieren.js";
 import { dnPassend, rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartSetzen, rohrartVon, rohrarten } from "./rohre.js";
 import { anDenRand, imRaum } from "./chat-rand.js";
 import { merken, raumart, satz, schluessel, vorliebePruefen } from "./gedaechtnis.js";
 
-export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "zaehlen", "zeigen", "ansicht", "layer", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
+export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "festhalten", "zaehlen", "zeigen", "ansicht", "layer", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
 export const BEISPIELE = ["Mach im Flur die Leitungen an den Rand", "Verleg das Abwasser im Erdgeschoss neu", "Setz ein Waschbecken ins Bad", "Schieb das WC im Bad 10 cm nach links", "Leitungen immer mit 5 cm Abstand zur Wand", "Blende die Heizung aus"];
 const klon = (x) => JSON.parse(JSON.stringify(x)), zahl = (n, e, m) => `${n} ${n === 1 ? e : m}`, komma = (x, n = 1) => String(rund(x, n)).replace(".", ","), cm = (m) => komma(m * 100) + " cm";
 const RICHTUNG = { links: [-1, 0], rechts: [1, 0], oben: [0, 1], unten: [0, -1] }, NACH = { links: "nach links", rechts: "nach rechts", oben: "nach oben", unten: "nach unten" };
@@ -84,6 +85,7 @@ function nennen(el) {
   const l = el.filter((e) => e.typ === "leitung").length, s = el.filter((e) => e.typ === "strang").length, g = el.filter((e) => e.typ === "gegenstand"), rest = el.length - l - s - g.length, arten = [...new Set(g.map((e) => e.art))];
   return liste([...(l ? [zahl(l, "Leitung", "Leitungen")] : []), ...(s ? [zahl(s, "Steigstrang", "Steigstränge")] : []), ...(arten.length > 3 ? [`${g.length} Gegenstände`] : arten.map((a) => { const n = g.filter((e) => e.art === a).length; return n === 1 ? kurzname(a) : `${n} × ${kurzname(a)}`; })), ...(rest ? [zahl(rest, "weiteres Teil", "weitere Teile")] : [])]);
 }
+const STRAENGE = (geschoss) => ({ name: "Fehlende Steigstränge setzen", befehle: [{ tun: "straenge", geschoss }] });
 const wasFehlt = (b, r) => { const w = b.wahl || {}, t = w.art ? kurzname(w.art) : w.medien && w.medien.length ? `Leitungen für ${medienName(w.medien)}` : w.was === "gegenstand" ? "Gegenstände" : w.was === "strang" ? "Steigstränge" : "Leitungen"; return w.auswahl ? "Unter den markierten Teilen ist nichts Passendes." : `${r.wo.charAt(0).toUpperCase() + r.wo.slice(1)} finde ich ${w.art ? "nichts Passendes: " + t : "keine " + t}.`; };
 
 // --- Die Befehle: (p, b, ctx) → { zeilen, … }, p darf geändert werden -----------------------------------
@@ -194,23 +196,39 @@ const T = {
     const e = straengeSetzen(p, { geschoss: b.geschoss && b.geschoss !== "alle" ? b.geschoss : ctx.geschoss }); straengeAnwenden(p, e);
     return { zeilen: [{ text: e.neu.length || e.geaendert.length ? `${zahl(new Set(e.neu.map((x) => x.strang)).size, "Steigstrang", "Steigstränge")} gesetzt oder ergänzt.` : "Es fehlt kein Steigstrang.", art: "" }, ...e.hinweise.map(H)], zeigen: e.neu.map((x) => x.id) };
   },
+  // Rechnet verbinden.js. wahl = wer, neu = Vorhandenes ersetzen, ziel: "markiert" | "strang" = woran, weg: 1, 2, … = ein anderer Weg als der erste
   verlegen(p, b, ctx) {
-    const w = b.wahl || {}, teil = w.raum || w.art || (w.auswahl && (ctx.auswahl || []).length), r = teil ? waehlen(p, { ...b, wahl: { ...w, medien: undefined, was: undefined } }, ctx) : { gid: w.geschoss || ctx.geschoss, el: [], raeume: [], wo: `im ${gname(p, w.geschoss || ctx.geschoss)}` }; if (r.fehler) return F(r.fehler);
-    const gids = r.gid === "alle" ? p.geschosse.map((g) => g.id) : [r.gid], medien = w.medien && w.medien.length ? w.medien : undefined, zeilen = [], neu = []; let laenge = 0, weg = 0;
-    let nur; if (teil) {
-      nur = r.el.filter((e) => e.typ === "gegenstand" && anschluesse(e, p.massstab).length).map((e) => e.id); if (!nur.length) return F(`${r.wo ? r.wo.charAt(0).toUpperCase() + r.wo.slice(1) : "Unter den markierten Teilen"} steht nichts, was angeschlossen werden kann.`);
-      if (b.neu) { const alt = r.raeume.length ? p.elemente.filter((e) => istAuto(e) && e.geschoss === r.gid && (!medien || medien.includes(e.medium)) && r.raeume.some((q) => inhalt(q, e) > 0.5 * leitungLaenge(e))) : r.el.filter((e) => istAuto(e) && (!medien || medien.includes(e.medium))); loeschen(p, alt.map((e) => e.id)); weg += alt.length; }
+    const w = b.wahl || {}, teil = w.raum || w.art || (w.auswahl && (ctx.auswahl || []).length), r = teil ? waehlen(p, { ...b, wahl: { ...w, medien: undefined, was: undefined } }, ctx) : { gid: w.geschoss || ctx.geschoss, el: [], raeume: [], wo: w.geschoss === "alle" ? "im ganzen Haus" : `im ${gname(p, w.geschoss || ctx.geschoss)}` }; if (r.fehler) return F(r.fehler);
+    const gids = r.gid === "alle" ? p.geschosse.map((g) => g.id) : [r.gid], medien = w.medien && w.medien.length ? w.medien : undefined, zeilen = [], neu = [], fehlt = new Set(), Ort = r.wo ? r.wo.charAt(0).toUpperCase() + r.wo.slice(1) : "";
+    const markiert = p.elemente.filter((e) => (ctx.auswahl || []).includes(e.id) && (e.typ === "leitung" || e.typ === "strang") && e.geschoss === r.gid), geraete = r.el.filter((e) => e.typ === "gegenstand" && anschluesse(e, p.massstab).length), ids = teil ? geraete.map((e) => e.id) : undefined;
+    if (teil && !ids.length) return F(w.auswahl && markiert.length ? "Markiert ist nur eine Leitung. Klick den Gegenstand dazu an, der daran soll." : `${Ort || "Unter den markierten Teilen"} steht nichts, was angeschlossen werden kann.`);
+    let ziel; if (b.ziel === "markiert" || (w.auswahl && markiert.length)) { ziel = markiert.map((e) => e.id); if (!ziel.length) return F("Es ist keine Leitung und kein Steigstrang markiert. Klick das Ziel in der Zeichnung an und schreib es dann noch einmal."); }
+    else if (b.ziel === "strang") {
+      const braucht = geraete.flatMap((e) => anschluesse(e, p.massstab)).map((a) => a.medium), s = p.elemente.filter((e) => e.typ === "strang" && e.geschoss === r.gid && (!medien || medien.includes(e.medium)) && (!teil || braucht.some((m) => passt(e.medium, m)))), von = geraete.length ? schwerpunkt(p, ids) : null; if (!s.length) return { ...F(`Im ${gname(p, r.gid)} gibt es dafür keinen Steigstrang.`), naechstes: [STRAENGE(r.gid)] };
+      ziel = [...new Set(s.map((e) => e.medium))].map((m) => s.filter((e) => e.medium === m).sort((x, y) => (von ? abstand(x.p, von) - abstand(y.p, von) : 0))[0].id);
+      if (!von) ziel = undefined; // ganze Etage: Jeder Gegenstand nimmt den Strang, der am besten passt
     }
+    let laenge = 0, weg = 0, letzter = false;
     for (const g of gids) {
-      const e = verlegen(p, { geschoss: g, ...(medien ? { medien } : {}), ...(nur ? { nur } : {}), regeln: regelnAus((p.einstellungen || {}).routing) }); anwenden(p, e);
+      const opt = { geschoss: g, ...(medien ? { medien } : {}), ...(ids ? { ids } : {}), ...(ziel ? { ziel } : {}), ...(b.neu ? { neu: true } : {}) }; let e = verbinden(p, opt);
+      if (b.weg && gids.length === 1) { const l = [e]; for (const x of loesungen(p, opt, e)) { if (x) l.push(x); if (l.length > b.weg) break; } letzter = b.weg % l.length === 0; e = l[b.weg % l.length]; }
+      verbindenAnwenden(p, e); e.fehltZiel && e.fehltZiel.forEach((m) => fehlt.add(m));
       neu.push(...e.neu); weg += e.entfernt.length; laenge += Object.values(e.bilanz).reduce((s, x) => s + (x.laenge || 0), 0);
       const vor = gids.length > 1 ? gname(p, g) + ": " : ""; for (const f of e.fehler) zeilen.push({ text: vor + f.text, art: "fehler" }); for (const h of e.hinweise) zeilen.push(H(vor + h.text));
     }
     const was = medien ? medienName(medien) + " " : "", klar = [...new Map(zeilen.map((z) => [z.text, z])).values()], z = klar.slice(0, 6); if (klar.length > 6) z.push(H(`Dazu ${klar.length - 6} weitere Hinweise, siehe Fenster „Leitungen verlegen“.`));
-    const hand = b.neu && !neu.length ? p.elemente.filter((e) => e.typ === "leitung" && !istAuto(e) && (r.gid === "alle" || e.geschoss === r.gid) && (!medien || medien.includes(e.medium)) && (!r.raeume.length || r.raeume.some((q) => inhalt(q, e) >= 0.3))).length : 0;
+    if (letzter) z.unshift(H("Einen weiteren Weg finde ich nicht, das ist wieder der erste."));
+    const liegt = b.neu && !neu.length ? p.elemente.filter((e) => e.typ === "leitung" && (r.gid === "alle" || e.geschoss === r.gid) && (!medien || medien.includes(e.medium)) && (!r.raeume.length || r.raeume.some((q) => inhalt(q, e) >= 0.3))) : [], hand = liegt.filter((e) => !istAuto(e) && !e.fest).length;
     if (hand) z.push(H(`${hand === 1 ? "Eine Leitung ist" : `${hand} Leitungen sind`} von Hand gezeichnet. Die ersetze ich nicht von selbst. Lösch sie zuerst, dann verlege ich neu.`));
-    if (!neu.length && !weg) return { zeilen: [...(z.some((x) => x.art === "fehler") ? [] : [{ text: `${was ? was + r.wo : r.wo.charAt(0).toUpperCase() + r.wo.slice(1)}: Es ist schon alles angeschlossen.`, art: "" }]), ...z] };
-    return { zeilen: [{ text: `${was}${r.wo || "für die markierten Teile"} ${weg ? "neu " : ""}verlegt: ${zahl(neu.length, "Leitung", "Leitungen")}, ${komma(laenge)} m.`, art: "" }, ...z], zeigen: neu.map((e) => e.id), naechstes: neu.length ? [{ name: "Neue Leitungen beschriften", befehle: [{ tun: "beschriften", wahl: { was: "leitung", geschoss: r.gid, ...(medien ? { medien } : {}) } }] }] : undefined };
+    if (!neu.length && !weg && !gids.some((g) => anschlussBild(p, { geschoss: g, medien, ids }).length)) return { zeilen: [{ text: `${Ort || "Bei den markierten Teilen"} braucht nichts einen Anschluss${medien ? ` für ${medienName(medien)}` : ""}.`, art: "" }] };
+    const straenge = fehlt.size ? [STRAENGE(r.gid)] : [];
+    if (!neu.length && !weg) return { zeilen: [...(z.some((x) => x.art === "fehler") ? [] : [{ text: `${was ? was + (r.wo || "") : Ort || "Markiertes"}: Es ist schon alles angeschlossen.`, art: "" }]), ...z], naechstes: b.neu || straenge.length || hand ? straenge : [{ name: "Neu verlegen", befehle: [{ ...b, neu: true }] }] };
+    return { zeilen: [{ text: `${was}${r.wo || "für die markierten Teile"} ${weg ? "neu " : ""}verlegt: ${zahl(neu.length, "Leitung", "Leitungen")}, ${komma(laenge)} m.`, art: "" }, ...z], zeigen: neu.map((e) => e.id),
+      ...(gids.length === 1 && neu.length ? { anders: { ...b, weg: (b.weg || 0) + 1 } } : {}), naechstes: [...straenge, ...(neu.length ? [{ name: "Neue Leitungen beschriften", befehle: [{ tun: "beschriften", wahl: { was: "leitung", geschoss: r.gid, ...(medien ? { medien } : {}) } }] }] : [])] };
+  },
+  festhalten(p, b, ctx) {
+    const r = waehlen(p, b, ctx, { was: "leitung" }); if (r.fehler) return F(r.fehler); if (!r.el.length) return F(wasFehlt(b, r));
+    return { ...OK(festhalten(p, r.el.map((e) => e.id), b.an !== false).text), sofort: true };
   },
   zaehlen(p, b, ctx) {
     const w = b.wahl || {}, haus = !w.geschoss && !w.raum && !w.auswahl, r = waehlen(p, haus ? { ...b, wahl: { ...w, geschoss: "alle" } } : b, ctx); if (r.fehler) return F(r.fehler);
@@ -260,7 +278,7 @@ const T = {
     return { zeilen: [{ text: `Vergessen: ${weg.map(satz).join(" ")}`, art: "gut" }], vorlieben: alt.filter((v) => !weg.includes(v)), verworfen: weg.map(schluessel) };
   },
 };
-const TITEL = { rand: "Leitungen an den Rand", verschieben: "Verschieben", drehen: "Drehen", spiegeln: "Spiegeln", loeschen: "Löschen", nennweite: "Nennweite ändern", rohrart: "Rohrart ändern", hoehe: "Höhe ändern", beschriften: "Automatisch beschriften", masse: "Maßketten", setzen: "Gegenstand setzen", ausstatten: "Raum einrichten", straenge: "Steigstränge setzen", verlegen: "Leitungen verlegt", layer: "Layer ein- oder ausblenden", merken: "Rohrart ändern" };
+const TITEL = { rand: "Leitungen an den Rand", verschieben: "Verschieben", drehen: "Drehen", spiegeln: "Spiegeln", loeschen: "Löschen", nennweite: "Nennweite ändern", rohrart: "Rohrart ändern", hoehe: "Höhe ändern", beschriften: "Automatisch beschriften", masse: "Maßketten", setzen: "Gegenstand setzen", ausstatten: "Raum einrichten", straenge: "Steigstränge setzen", verlegen: "Leitungen verlegt", festhalten: "Leitungen festhalten", layer: "Layer ein- oder ausblenden", merken: "Rohrart ändern" };
 
 /** ctx: { geschoss, auswahl: [Ids], vorlieben, tag: "2026-12-25" } */
 export function ausfuehren(p, befehle, ctx = {}) {
@@ -270,7 +288,7 @@ export function ausfuehren(p, befehle, ctx = {}) {
     const halt = JSON.stringify(q); let r;
     try { r = fn(q, b, k); } catch (e) { q = JSON.parse(halt); r = F(`Das hat nicht geklappt: ${e.message}`); }
     if (r.frage) { erg.zeilen.length = 0; return { ...erg, aktionen: [], frage: r.frage, optionen: r.optionen, offen: { ...r.offen, befehle: [...befehle.slice(0, i), ...r.offen.befehle, ...befehle.slice(i + 1)], stelle: i }, sofort: false }; }
-    erg.zeilen.push(...r.zeilen.filter(Boolean).map((z) => ({ ...z, text: z.text.charAt(0).toUpperCase() + z.text.slice(1) }))); erg.aktionen.push(...(r.aktionen || [])); erg.zeigen.push(...(r.zeigen || [])); if (r.naechstes) erg.naechstes = r.naechstes;
+    erg.zeilen.push(...r.zeilen.filter(Boolean).map((z) => ({ ...z, text: z.text.charAt(0).toUpperCase() + z.text.slice(1) }))); erg.aktionen.push(...(r.aktionen || [])); erg.zeigen.push(...(r.zeigen || [])); if (r.naechstes) erg.naechstes = r.naechstes; if (r.anders && befehle.length === 1) erg.anders = r.anders;
     if (r.vorlieben) { erg.vorlieben = r.vorlieben; k.vorlieben = r.vorlieben; } if (r.verworfen) erg.verworfen = r.verworfen;
     if (JSON.stringify(q) !== halt) { erg.getan.push(b.tun); if (!r.sofort) sofort = false; }
   }
@@ -279,7 +297,7 @@ export function ausfuehren(p, befehle, ctx = {}) {
   return { ...erg, sofort: sofort && !!erg.projekt };
 }
 /** Geht der Befehl sofort (Ansicht, Zählen, Merken)? Alles andere rechnet FreeCAD nebenbei, damit das Fenster nicht stehen bleibt. */
-export const gehtSofort = (befehle) => befehle.every((b) => ["zaehlen", "zeigen", "ansicht", "layer", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"].includes(b.tun));
+export const gehtSofort = (befehle) => befehle.every((b) => ["zaehlen", "zeigen", "ansicht", "layer", "festhalten", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"].includes(b.tun));
 
 /** Unterschied für die Vorschau: { weg: [Ids], neu: [Ids], geschosse: [Ids], umriss } */
 export function unterschiede(alt, neu) {

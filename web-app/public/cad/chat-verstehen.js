@@ -22,7 +22,7 @@ export function unterschied(a, b, grenze = 3) {
 // Wörter, die bei Hör- und Tippfehlern ausgeglichen werden
 const BEKANNT = ("leitung leitungen abwasser abwasserleitung abwasserleitungen schmutzwasser regenwasser entwässerung trinkwasser trinkwasserleitung trinkwasserleitungen kaltwasser kaltwasserleitung warmwasser warmwasserleitung warmwasserleitungen zirkulation heizung heizungsleitung heizungsleitungen vorlauf rücklauf entlüftung "
   + "verschiebe verschieben schiebe schieben verlege verlegen drehe drehen spiegeln spiegele lösche löschen entferne entfernen beschrifte beschriften markiere markieren zeige zeigen öffne öffnen rückgängig wiederholen blende ausblenden einblenden setze setzen platziere platzieren richte einrichten vermaße bemaße bemaßen maßketten "
-  + "links rechts oben unten rand wand wände abstand zentimeter meter millimeter grad immer künftig erdgeschoss obergeschoss kellergeschoss dachgeschoss geschoss etage grundriss markierte markierten ausgewählte waschbecken waschtisch dusche badewanne heizkörper spüle küche flur keller wohnzimmer schlafzimmer kinderzimmer waschmaschine edelstahl kupfer verbundrohr decke fußboden vorwand außenwand nennweite").split(" ");
+  + "links rechts oben unten rand wand wände abstand zentimeter meter millimeter grad immer künftig erdgeschoss obergeschoss kellergeschoss dachgeschoss geschoss etage grundriss markierte markierten ausgewählte waschbecken waschtisch dusche badewanne heizkörper spüle küche flur keller wohnzimmer schlafzimmer kinderzimmer waschmaschine edelstahl kupfer verbundrohr decke fußboden vorwand außenwand nennweite festhalten verbinde verbinden anschließen automatisch").split(" ");
 const FEST = new Set([...BEKANNT, "unter", "unterm", "untere", "leiter", "leitet", "über", "wieder", "sollen", "dritte", "dritten", "zweite", "zweiten", "ersten", "stück", "beide", "leiste", "setzt", "legen", "legt", "liegt", "leiten", "welche", "welches", "machen", "rechte", "rechten", "linke", "linken", "oberen", "unteren", "raeume", "räume", "heizkörpern", "etwas", "schacht", "decken", "wanne", "kannst", "bitte"]);
 function ausgleichen(w, namen) {
   if (w.length < 5 || FEST.has(w) || namen.has(w) || /\d/.test(w)) return w;
@@ -150,10 +150,12 @@ function einzeln(t, p, ctx) {
   if (/\bvergiss\b|\bvergessen\b/.test(t)) return { befehle: [{ tun: "vergessen", text: t.replace(/.*\b(?:vergiss|vergessen)\b/, "").replace(/\b(?:dass?|die|den|das)\b/g, "").trim() }] };
   if (/^noch (?:ein)?mal$|^noch$|^nochmal$|^noch ein stück|^noch \d|^weiter$|^(?:und )?noch weiter/.test(t) && ctx.letzter && ["verschieben", "drehen", "hoehe"].includes(ctx.letzter.tun)) return { befehle: [{ ...ctx.letzter, ...(l != null ? (ctx.letzter.tun === "hoehe" ? { um: Math.sign(ctx.letzter.um || 1) * l } : { weg: l }) : {}) }] };
 
+  if (/^(?:(?:nimm|zeig|zeige|gibt es|such|suche|mach|mir|es|noch|auf|den|das|ein|einen|einem) )*(?:anders|(?:ander|nächst)e[rnm]? (?:weg|lösung|variante|vorschlag))(?: verlegen)?$/.test(t) && ctx.letzter && ctx.letzter.tun === "verlegen") return { befehle: [{ ...ctx.letzter, weg: (ctx.letzter.weg || 0) + 1 }] };
+
   // Ansicht, Geschoss, Fenster, Layer
   const zeigen = /(?:^| )(?:zeig|zeige|zeigen|geh|gehe|wechsel|wechsle|wechseln|spring|öffne|öffnen|starte|ansicht|rüber)(?= |$)/.test(t) || (/(?:^| )auf(?= |$)/.test(t) && t.split(" ").length < 6);
   if (/(?:^| )(?:öffne|öffnen|starte|fenster)(?= |$)/.test(t) || (zeigen && /schema|mengen|wandansicht|schnitt/.test(t))) { const f = FENSTER.find(([, x]) => x.test(t)); if (f) return { befehle: [{ tun: "fenster", id: f[0] }] }; }
-  if (/\bblend\S*\b|\bausblenden\b|\beinblenden\b|unsichtbar|\bnur\b.*\bzeig|zeig\S*.*\bnur\b|\balles (?:wieder )?(?:zeigen|einblenden|an)\b|^zeig\S* (?:mir )?(?:wieder )?alles\b|\b(?:aus|ein)schalten\b/.test(t)) {
+  if (/\bblend\S*\b|\bausblenden\b|\beinblenden\b|unsichtbar|\bnur\b.*\bzeig|zeig\S*.*\bnur\b|\balles (?:wieder )?(?:zeigen|einblenden|an)\b|^zeig\S* (?:mir )?(?:wieder )?alles\b|\b(?:aus|ein)schalten\b/.test(t) && !/schließ|verbind|verleg/.test(t)) {
     const layer = [...(w.medien || []), ...LAYERWORT.filter(([, x]) => x.test(t)).map(([i]) => i)], aus = /\baus\b|ausblend|unsichtbar|ausschalt|\bweg\b/.test(t);
     if (/alles/.test(t) && !aus) return { befehle: [{ tun: "layer", sichtbar: true, layer: [] }] };
     if (layer.length) return { befehle: [{ tun: "layer", layer, sichtbar: !aus, ...(/\bnur\b/.test(t) ? { nur: true } : {}) }] };
@@ -168,7 +170,11 @@ function einzeln(t, p, ctx) {
   if (/\bmarkier\S*|\bwähl\S*\b|\bauswähl\S*|\bselektier\S*/.test(t) && !/markierte/.test(t)) return unklar(w) ? UNFERTIG("Was soll ich markieren?", [{ tun: "zeigen", wahl: w }], "wahl", ["Abwasser", "Trinkwasser", "Heizung"]) : B({ tun: "zeigen", wahl: w });
 
   // Ändern
-  if (/\b(?:lösch\S*|entfern\S*|raus|weg)\b/.test(t) && !/von der wand weg|weg von/.test(t)) { const z = ziel(); return unklar(z) ? UNFERTIG("Was soll ich löschen? Klick es an oder nenne es, zum Beispiel „die Heizungsleitungen im Bad“.", [{ tun: "loeschen", wahl: z }], "wahl") : B({ tun: "loeschen", wahl: z }); }
+  if (/\bfesthalt\S*|\bhalt\S* .*\bfest\b|\bfixier\S*|\bloslassen\b|\blass\S* .*\blos\b/.test(t)) {
+    const z = ziel(), b = { tun: "festhalten", wahl: { ...z, was: "leitung" }, an: !/loslassen|\blos\b|nicht (?:mehr )?fest/.test(t) };
+    return unklar(z) ? UNFERTIG("Welche Leitung? Klick sie an oder nenne sie.", [b], "wahl") : B(b);
+  }
+  if (/\b(?:lösch\S*|entfern\S*|raus|weg)\b/.test(t) && !/von der wand weg|weg von|(?:ander|kürz|nächst|neu)\S* weg\b/.test(t)) { const z = ziel(); return unklar(z) ? UNFERTIG("Was soll ich löschen? Klick es an oder nenne es, zum Beispiel „die Heizungsleitungen im Bad“.", [{ tun: "loeschen", wahl: z }], "wahl") : B({ tun: "loeschen", wahl: z }); }
   if (/\bspieg\S*/.test(t)) { const z = ziel(); return unklar(z) ? UNFERTIG("Was soll ich spiegeln?", [{ tun: "spiegeln", wahl: z }], "wahl") : B({ tun: "spiegeln", wahl: z }); }
   if (/\bdreh\S*/.test(t)) {
     const g = zahlDavor(t, "grad"), z = ziel(), b = { tun: "drehen", wahl: z, grad: (/uhrzeigersinn/.test(t) && !/gegen/.test(t)) || wohin === "rechts" ? -(g ?? 90) : g ?? (/\bum\b$/.test(t) ? 180 : 90) };
@@ -194,7 +200,12 @@ function einzeln(t, p, ctx) {
     if (l == null) return UNFERTIG("Um wie viel Zentimeter?", [b], "laenge", ["5 cm", "10 cm", "20 cm"]);
     return B(b);
   }
-  if (/\bverleg\S*|\b(?:liegt|leg|lege|legt) .*\bneu\b|\bneu legen\b|leitungen (?:legen|ziehen|zeichnen)|schließ\S* .*\ban\b|\banschließen\b|\bverbind\S*/.test(t)) return B({ tun: "verlegen", wahl: { ...ziel(), ...(w.art ? {} : { was: "leitung" }) }, neu: /\bneu\b|noch ?mal|nochmal|anders/.test(t) });
+  if (/\bverleg\S*|\b(?:liegt|leg|lege|legt) .*\bneu\b|\bneu legen\b|leitungen (?:legen|ziehen|zeichnen)|schließ\S* .*\ban\b|\banschließen\b|\bverbind\S*/.test(t)) {
+    const z = ziel(), woran = /\b(?:mit|an|am|zum|zur)\b(?: \S+){0,2} (?:markierte|angeklickte|ausgewählte|diese)\S* (?:\S*leitung|\S*rohr|\S*strang)/.test(t) ? "markiert" : /\b(?:mit|an|am|zum)\b(?: \S+){0,2} (?:\S*strang|\S*schacht)\b/.test(t) ? "strang" : "";
+    if (woran === "markiert" && (z.art || z.raum)) delete z.auswahl;
+    const b = { tun: "verlegen", wahl: { ...z, ...(w.art ? {} : { was: "leitung" }) }, neu: /\bneu\b|noch ?mal|nochmal|anders/.test(t), ...(woran ? { ziel: woran } : {}) };
+    return !z.auswahl && /^(?:verbind\S*|schließ\S*) (?:das|die|den|es|sie|beide\S*|hier)(?: beiden)?(?: an)?$/.test(t) ? UNFERTIG("Was soll ich anschließen? Klick es an oder nenne es, zum Beispiel „das Waschbecken im Bad“.", [b], "wahl") : B(b);
+  }
   if (/\b(?:richte|einrichten|ausstatten|statte|möblier\S*)\b/.test(t)) return B({ tun: "ausstatten", ...(w.raum ? { raum: w.raum } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}) });
   if (/\b(?:setz|setze|setzen|platzier\S*|stell|stelle|füg|füge|brauche?|hinzu|rein|neue[rsn]?|noch (?:ein|eine|einen))\b/.test(t) && (w.art || w.raum)) {
     if (!w.art) return UNFERTIG("Was soll ich setzen?", [{ tun: "setzen", raum: w.raum }], "art", ["WC", "Waschbecken", "Dusche", "Heizkörper"]);
@@ -225,8 +236,8 @@ function ergaenzen(t, p, ctx) {
 }
 const einsNochOffen = (b) => (b.tun === "verschieben" && !b.richtung ? UNFERTIG("In welche Richtung?", [b], "richtung", ["nach links", "nach rechts", "nach oben", "nach unten"]) : b.tun === "verschieben" && b.weg == null ? UNFERTIG("Um wie viel Zentimeter?", [b], "laenge", ["5 cm", "10 cm", "20 cm"]) : null);
 
-const TUWORT = /(?:mach|verleg|setz|dreh|lösch|schieb|beschrift|zeig|spieg|blend|öffn|richte|markier|entfern|maß|rück|stell|merk|schließ|verbind)/;
-const VERB = /^(?:und |dann |danach |anschließend )*(?:mach|verleg|setz|dreh|lösch|schieb|verschieb|beschrift|zeig|spieg|blend|öffne|richte|markier|entfern|bemaß|vermaß|rück|stell|merk|schließ|verbind)/;
+const TUWORT = /(?:mach|verleg|setz|dreh|lösch|schieb|beschrift|zeig|spieg|blend|öffn|richte|markier|entfern|maß|rück|stell|merk|schließ|verbind|halt|fixier|lass|ander)/;
+const VERB = /^(?:und |dann |danach |anschließend )*(?:mach|verleg|setz|dreh|lösch|schieb|verschieb|beschrift|zeig|spieg|blend|öffne|richte|markier|entfern|bemaß|vermaß|rück|stell|merk|schließ|verbind|halt|fixier|lass)/;
 /**
  * Satz verstehen. ctx: { auswahl: [Ids], offen?: offene Rückfrage, letzter?: letzter Befehl, geschoss, ki: Zugang vorhanden }
  * → { befehle } | { frage, offen, optionen } | { antwort } | null = nicht verstanden (dann KI)
