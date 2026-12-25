@@ -105,5 +105,9 @@ def medien():
     return _fest.setdefault("medien", None) or _fest.update(medien=ruf("modell", "MEDIEN")) or _fest["medien"]
 
 
+def einbau():
+    return _fest.setdefault("einbau", None) or _fest.update(einbau=ruf("einbau", "EINBAU")) or _fest["einbau"]
+
+
 def pfeile():
     return _fest.setdefault("pfeile", None) or _fest.update(pfeile=ruf("modell", "PFEILE")) or _fest["pfeile"]

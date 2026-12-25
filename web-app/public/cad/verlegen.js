@@ -8,7 +8,7 @@ import { MEDIEN, GEWERKE, geschoss as geschossVon } from "./modell.js";
 import { REGELN, REIHENFOLGE, regelnAus, medienMitBedarf, standardRegeln, verlegen, anwenden, anschlussListe, istAuto, vonHandGeaendert } from "./routing.js";
 import { verlegenMitKi } from "./routing-ki.js";
 import { vorschlaegeLangsam, schritteVon } from "./vorschlaege.js";
-import { reiter3d } from "./verlegen-3d.js";
+import { reiter3d, schlitzeDazu } from "./verlegen-3d.js";
 import { platzieren, straengeSetzen, straengeAnwenden, ausstattungFuer } from "./platzieren.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -155,7 +155,7 @@ function bindeVerlegen() {
     const e = Z.ki ? await verlegenMitKi(Z.cad.projekt, opt, (t) => { gefragt = true; return frage(t); }) : Z.mehrere ? {} : verlegen(Z.cad.projekt, opt);
     if (e.ki) e.ki.gefragt = gefragt;
     if (Z.mehrere) { await durchschalten(opt, e.ki); return; }
-    if (e.neu.length || e.entfernt.length) await Z.cad.aendern("Leitungen verlegt", (p) => { anwenden(p, e); });
+    if (e.neu.length || e.entfernt.length) await Z.cad.aendern("Leitungen verlegt", (p) => { anwenden(p, e); schlitzeDazu(p); });
     Z.erg = e; Z.alles = false;
   }));
 }
@@ -194,7 +194,7 @@ async function durchschalten(opt, ki) {
     Object.assign(sum.bilanz, e.bilanz); anwenden(p, e);
   }
   if (ki) sum.ki = { ...ki, benutzt: ki.benutzt.filter((m) => kiMedien.includes(m)), gruende: Object.fromEntries(Object.entries(ki.gruende).filter(([m]) => kiMedien.includes(m))), nichtGewaehlt: geplant && !kiMedien.length };
-  if (sum.neu.length || sum.entfernt.length) await Z.cad.aendern("Leitungen verlegt", (q) => { anwenden(q, sum); });
+  if (sum.neu.length || sum.entfernt.length) await Z.cad.aendern("Leitungen verlegt", (q) => { anwenden(q, sum); schlitzeDazu(q); });
   Z.erg = sum; Z.alles = false;
 }
 function seiteWahl(g) {

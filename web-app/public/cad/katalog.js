@@ -80,5 +80,7 @@ for (const [art, x] of Object.entries(DAZU)) Object.assign(EINTRAEGE[art], x);
 export const KATALOG = Object.fromEntries(Object.entries({ ...EINTRAEGE, ...NEU }).sort((a, b) => NACH_GRUPPE.indexOf(a[1].gruppe) - NACH_GRUPPE.indexOf(b[1].gruppe) || a[1].name.localeCompare(b[1].name, "de")));
 for (const [art, x] of Object.entries(KATALOG)) { x.art = art; x.werte = x.werte || {}; }
 // Hier endet die Trinkwasserleitung an einer Wandscheibe. WC und Urinal haben ihren Anschluss am Spülkasten oder Montageelement.
-export const MIT_SCHEIBE = ["dusche", "wanne", "waschtisch", "doppelwaschtisch", "handwaschbecken", "bidet", "spuele", "geschirrspueler", "waschmaschine", "ausguss", "aussenzapfstelle"];
+export const MIT_SCHEIBE = ["dusche", "dusche_rinne", "dusche_stoepsel", "wanne", "wanne_eck", "waschtisch", "waschtisch_barrierefrei", "doppelwaschtisch", "handwaschbecken", "waschrinne", "bidet", "spuele", "spuele_gs", "gewerbespuele", "geschirrspueler", "waschmaschine", "waschmaschine12", "trinkbrunnen", "ausguss", "aussenzapfstelle"];
 for (const art of MIT_SCHEIBE) for (const a of KATALOG[art].anschluesse) if (a.medium === "twk" || a.medium === "tww") a.scheibe = true;
+// Anschlüsse auf der Wandfläche (y = 0, Richtung Wand): Sie liegen später im Schlitz, in der Vorwand oder sichtbar davor (einbau.js)
+for (const k of Object.values(KATALOG)) if (k.gruppe === "sanitaer" && !k.papier) for (const a of k.anschluesse || []) if (a.p[1] === 0 && a.richtung === 270) { a.wandseitig = true; k.anDerWand = true; }

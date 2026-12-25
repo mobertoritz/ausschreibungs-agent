@@ -21,13 +21,15 @@ GRUPPEN = {"bau": "Gebäude", "abwasser": "Entwässerung", "trinkwasser": "Trink
 TYPNAMEN = {"wand": "Wand", "oeffnung": "Öffnung", "raum": "Raum", "leitung": "Leitung", "strang": "Steigstrang", "text": "Beschriftung", "mass": "Maßkette", "linie": "Linie", "bereich": "Bereich", "durchbruch": "Durchbruch", "schnitt": "Schnittlinie"}
 
 VORGABE = "Vorgabe"  # erster Eintrag bei „Rohrart“: gilt, was in der Tafel „Rohre“ für das Gewerk eingestellt ist
+SELBST = "automatisch"  # erster Eintrag bei „Einbau“
 ROHRART_HILFE = "Woraus das Rohr ist. „Vorgabe“ = Einstellung aus der Tafel „Rohre“. Beim Strang gilt es in allen Geschossen."
 
 # Felder, die im Eigenschaften-Fenster von FreeCAD änderbar sind: Typ → [(Eigenschaft, FreeCAD-Typ, Feld, Hilfe)]
 FELDER = {
     "leitung": [("Nennweite", "App::PropertyInteger", "dn", "DN der Leitung. Von Hand geändert bleibt sie beim Berechnen stehen."), ("Hoehe", "App::PropertyFloat", "z", "Höhe über dem Fußboden in m"), ("Gefaelle", "App::PropertyFloat", "gefaelle", "Gefälle in %"), ("Rohrart", "App::PropertyEnumeration", "rohrart", ROHRART_HILFE)],
     "strang": [("Strang", "App::PropertyString", "strang", "Gleicher Name in allen Geschossen = ein Strang"), ("Nennweite", "App::PropertyInteger", "dn", "DN des Strangs"), ("Rohrart", "App::PropertyEnumeration", "rohrart", ROHRART_HILFE), ("Pfeil", "App::PropertyEnumeration", "pfeil", "Woher der Strang kommt und wohin er geht")],
-    "gegenstand": [("Drehung", "App::PropertyFloat", "drehung", "Grad gegen den Uhrzeigersinn"), ("Gespiegelt", "App::PropertyBool", "spiegel", ""), ("OhneWandscheiben", "App::PropertyBool", "ohneScheiben", "Trinkwasseranschlüsse ohne Wandscheiben zeichnen und nicht in die Mengen aufnehmen")],
+    "gegenstand": [("Drehung", "App::PropertyFloat", "drehung", "Grad gegen den Uhrzeigersinn"), ("Gespiegelt", "App::PropertyBool", "spiegel", ""), ("OhneWandscheiben", "App::PropertyBool", "ohneScheiben", "Trinkwasseranschlüsse ohne Wandscheiben zeichnen und nicht in die Mengen aufnehmen"),
+                   ("Einbau", "App::PropertyEnumeration", "einbauWahl", "Wo Wandscheiben und Rohre sitzen. „automatisch“: im Wandschlitz, bei dünnen Wänden und beim WC in der Vorwand, im Keller sichtbar vor der Wand.")],
     "raum": [("Raumname", "App::PropertyString", "name", ""), ("Raumnummer", "App::PropertyString", "nr", ""), ("Temperatur", "App::PropertyFloat", "temperatur", "°C"), ("Heizlast", "App::PropertyFloat", "heizlast", "W")],
     "wand": [("Dicke", "App::PropertyFloat", "dicke", "m")],
     "oeffnung": [("Breite", "App::PropertyFloat", "breite", "m"), ("Hoehe", "App::PropertyFloat", "hoehe", "m"), ("Bruestung", "App::PropertyFloat", "bruestung", "m")],
@@ -279,7 +281,7 @@ class Sitzung:
         warten, self._warten = self._warten, {}
         neu, titel = json.loads(_wert(self.projekt)), "Eigenschaft ändern"
         nach = {e["id"]: e for e in neu["elemente"]}
-        lagen, heben, arten = {}, [], {}
+        lagen, heben, arten, einbau = {}, [], {}, {}
         self.beschaeftigt += 1
         try:
             for name, felder in warten.items():
@@ -292,6 +294,9 @@ class Sitzung:
                         v = getattr(o, p)
                         if feld == "rohrart":
                             arten.setdefault(next((r["id"] for r in self._rohrarten(e) if r["name"] == v), ""), []).append(e["id"])
+                            continue
+                        if feld == "einbauWahl":
+                            einbau.setdefault(next((k for k, n in kern.einbau().items() if n == v), ""), []).append(e["id"])
                             continue
                         if feld == "z" and any(len(q) > 2 and q[2] is not None for q in e.get("punkte", [])):  # Höhen stehen an den Punkten
                             heben.append((e["id"], v - (e.get("z") or 0)))
@@ -318,6 +323,9 @@ class Sitzung:
             neu, _ = kern.aendern(neu, "bearbeiten", "hoeheAendern", i, dz)
         for (dx, dy), ids in lagen.items():  # angeschlossene Leitungen kommen mit
             neu, _ = kern.aendern(neu, "bearbeiten", "verschieben", ids, dx, dy)
+        for wahl, ids in einbau.items():
+            neu, _ = kern.aendern(neu, "einbau", "einbauWaehlen", ids, wahl)
+            titel = "Einbau ändern"
         for art, ids in arten.items():
             neu, _ = kern.aendern(neu, "rohre", "rohrartSetzen", ids, art)
             titel = "Rohrart ändern"
@@ -396,13 +404,17 @@ class Sitzung:
         for p, art, feld, hilfe in FELDER.get(e["typ"], []):
             if feld == "ohneScheiben" and not any(a.get("scheibe") for a in kern.katalog().get(e["art"], {}).get("anschluesse") or []):
                 continue
+            if feld == "einbauWahl" and not kern.katalog().get(e["art"], {}).get("anDerWand"):
+                continue
             v = e.get(feld)
             if art == "App::PropertyEnumeration":
-                liste = [VORGABE, *(r["name"] for r in self._rohrarten(e))] if feld == "rohrart" else list(kern.pfeile())
+                liste = [VORGABE, *(r["name"] for r in self._rohrarten(e))] if feld == "rohrart" else [SELBST, *kern.einbau().values()] if feld == "einbauWahl" else list(kern.pfeile())
                 if not hasattr(o, p):
                     self._feld(o, p, art, liste, hilfe=hilfe)
                 if feld == "rohrart":
                     v = next((r["name"] for r in self._rohrarten(e) if r["id"] == v), VORGABE)
+                if feld == "einbauWahl":
+                    v = kern.einbau().get(v, SELBST)
             else:
                 v = {"App::PropertyInteger": lambda: int(v or 0), "App::PropertyFloat": lambda: float(v or 0), "App::PropertyBool": lambda: bool(v), "App::PropertyString": lambda: str(v or "")}[art]()
             self._feld(o, p, art, v, hilfe=hilfe)

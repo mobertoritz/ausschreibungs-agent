@@ -9,6 +9,14 @@ import { anwenden3d, hoehenNeu, unterschied3d, verlegen3d, vorschlaege3d } from 
 import { verlegen3dMitKi } from "./routing-ki.js";
 import { pruefen3d } from "./pruefen-3d.js";
 import { BAUREGELN, bauAus } from "./hoehen.js";
+import { geplante, nachVerlegen } from "./durchbrueche.js";
+import { autoBeschriften } from "./bearbeiten.js";
+
+// Schlitze für Rohre in der Wand gleich mit einzeichnen. Sind schon Durchbrüche geplant, ziehen sie mit und werden beschriftet wie die anderen.
+export function schlitzeDazu(p) {
+  const mitText = p.elemente.some((e) => e.typ === "text" && e.bezug && geplante(p).some((x) => x.id === e.bezug)), { ids } = nachVerlegen(p);
+  if (mitText) for (const g of p.geschosse) { const neu = geplante(p).filter((x) => x.geschoss === g.id && ids.includes(x.id)).map((x) => x.id); if (neu.length) autoBeschriften(p, g.id, { ids: neu }); }
+}
 
 const TG = ["abwasser", "trinkwasser", "heizung"], ART = { stoss: "Zusammenstoß", gefaelle: "Gefälle", lage: "Lage", oeffnung: "Tür oder Fenster", durchbruch: "Durchbruch" };
 
@@ -56,7 +64,7 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
       ${f.length || h.length ? `<ul>${[...f, ...h].map(zeile).join("")}</ul>` : ""}
       ${d.length ? `<p class="leise">Durchbrüche: ${wand.length} in Wänden${wand.some((x) => x.fuss) ? ` (davon ${wand.filter((x) => x.fuss).length} am Wandfuß im Fußbodenaufbau)` : ""}${wand.length ? zeig(ids(wand)) : ""}, ${decke.length} in Decken und Bodenplatte${decke.length ? zeig(ids(decke)) : ""}</p>` : ""}`;
   }
-  const uebernehmen = async (titel, e) => { if (e.neu.length || e.entfernt.length || e.geaendert.length) await Z.cad.aendern(titel, (p) => { anwenden3d(p, e); }); D.erg = e; pruefen(); };
+  const uebernehmen = async (titel, e) => { if (e.neu.length || e.entfernt.length || e.geaendert.length) await Z.cad.aendern(titel, (p) => { anwenden3d(p, e); schlitzeDazu(p); }); D.erg = e; pruefen(); };
   const opt = () => ({ geschosse: gids(), medien: medien(), ersetzen: D.ersetzen, hinweis: Z.hinweis });
   // Je Gewerk mehrere Höhenlagen in der Zeichnung zeigen (Umschalttaste), eine wählen, dann das nächste auf diesem Stand
   async function durchschalten() {

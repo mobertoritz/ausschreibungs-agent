@@ -8,7 +8,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { koerperHoehe } from "./katalog-abwasser.js";
-import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, inWand, insWelt } from "./modell.js";
+import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, inWand, insWelt, vorwandHoehe } from "./modell.js";
 import { breite as textBreite } from "./schrift.js";
 import { bogen, hoehenText, oeffnungLage, wandUmriss, zahlDe } from "./szene.js";
 import { dxfText, pdfDatei, planSeite } from "./ausgabe.js";
@@ -71,6 +71,7 @@ export function schnittBild(p, sch, opt = {}) {
     const g = geschossVon(p, x.e.geschoss), zmax = Math.max(0.1, ...((x.k.anschluesse || []).map((a) => a.p[2] || 0))), [z0, z1] = HOEHEN[x.e.art] || [0, Math.max(0.3, zmax)], z = g.z + (x.e.z || 0), [s0, s1] = kappen(x.s0, x.s1), mitte = [(s0 + s1) / 2, z + (z0 + z1) / 2];
     if (!opt.hinterWand && verdeckt(mitte[0], mitte[1], (x.d0 + x.d1) / 2)) continue;
     if (gewerke && x.k.anschluesse && x.k.anschluesse.length && !x.k.anschluesse.some((a) => gewerke.has(MEDIEN[a.medium].gewerk))) continue;
+    if (x.e.vorwand && an.has("wand")) { const b = (x.e.breite || x.k.breite) / 2, l = [[-b, -x.e.vorwand], [b, -x.e.vorwand], [b, 0], [-b, 0]].map((q) => S(insWelt(x.e, q))), [v0, v1] = kappen(Math.min(...l), Math.max(...l)); if (v1 - v0 > 0.005) rechteck("s_ansicht", v0, v1, g.z, g.z + vorwandHoehe(x.e), { fuell: "#eef2f7", e: x.e.id }); }
     gegenstaende++; rechteck(x.e.layer, s0, s1, z + z0, z + z1, { fuell: "#ffffff", e: x.e.id, staerke: 0.25 });
     const name = x.e.name || x.k.name || "", h = 1.8 * mm; if (opt.beschriften !== false && textBreite(name, h / 0.72) < s1 - s0 && z1 - z0 > h * 1.6) namen.push({ e: x.e.id, t: name, x: X(mitte[0]), y: mitte[1], oben: z + z1 - h, unten: z + z0 + h, h });
   }

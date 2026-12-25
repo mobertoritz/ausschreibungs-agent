@@ -47,6 +47,10 @@ try:
     o2.OhneWandscheiben = True; s.nachziehen(); weg = len(o2.Shape.Solids) == 1 and next(e for e in s.lesen()["elemente"] if e["id"] == d["id"])["ohneScheiben"]
     o2 = s.nachId[d["id"]]; o2.OhneWandscheiben = False; s.nachziehen()
     pruefe("Wandscheiben lassen sich je Gegenstand abschalten und wieder einschalten", weg and len(s.nachId[d["id"]].Shape.Solids) == 5)
+    wt = next(e for e in s.projekt["elemente"] if e.get("art") == "waschtisch"); el = lambda: next(e for e in s.projekt["elemente"] if e["id"] == wt["id"]); koerper = len(s.nachId[wt["id"]].Shape.Solids)
+    s.nachId[wt["id"]].Einbau = "in der Vorwand"; s.nachziehen(); vw = el(); oV = s.nachId[wt["id"]]
+    pruefe("Eigenschaft Einbau: Vorwand als Körper, Gegenstand rückt vor", vw.get("einbau") == "vorwand" and vw["vorwand"] >= 0.12 and oV.Einbau == "in der Vorwand" and len(oV.Shape.Solids) == koerper + 1)
+    oV.Einbau = "automatisch"; s.nachziehen(); pruefe("Einbau automatisch: Das Programm entscheidet wieder", "einbauWahl" not in el() and el().get("einbau") == wt.get("einbau") and len(s.nachId[wt["id"]].Shape.Solids) == koerper)
     vor = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])["punkte"]
     o.Placement = App.Placement(App.Vector(500, 0, 0), App.Rotation()); s.nachziehen()
     e = next(e for e in s.projekt["elemente"] if e["id"] == l["id"])

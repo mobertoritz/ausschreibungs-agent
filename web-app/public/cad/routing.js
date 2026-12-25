@@ -17,6 +17,7 @@
 import { zirkulationNoetig, zirkulationsEnden } from "./zirkulation.js";
 import { MEDIEN, PFEILE, neuesElement, netz, passt, anschluesse, insWelt, abstand, lot, imUmriss, rund, hindernis, durchGeraete, freieSeite, geschoss as geschossVon } from "./modell.js";
 import { KATALOG } from "./katalog.js";
+import { einbauen, setzeEinbau } from "./einbau.js";
 
 export const REIHENFOLGE = ["sw", "mw", "rw", "lu", "tww", "twk", "twz", "hvl", "hrl"]; // große, unflexible Leitungen zuerst
 const PARTNER = { hvl: "hrl", hrl: "hvl", twk: "tww", tww: "twk", twz: "tww" };
@@ -516,6 +517,7 @@ export function verlegen(p, opt) {
     erg.entfernt.push(e.id); return false;
   }) };
   for (const x of seitenRichten(arbeit, gid)) (erg.geaendert = erg.geaendert || []).push(x);
+  for (const x of einbauen(arbeit, gid)) (erg.geaendert = erg.geaendert || []).push(x);
   if (behalten) erg.hinweise.push({ text: behalten === 1 ? "Eine von Hand geänderte Leitung bleibt so stehen." : `${behalten} von Hand geänderte Leitungen bleiben so stehen.` });
   const plaene = opt.plan || {}, planFuer = (m) => plaene[m] || (MEDIEN[m].gewerk === "heizung" && plaene[PARTNER[m]]) || (PAAR[m] && { wege: (m === "twz" ? [...arbeit.elemente, ...erg.neu] : erg.neu).filter((e) => e.typ === "leitung" && e.geschoss === gid && e.medium === PAAR[m]).map((e) => e.punkte) }) || {}; // Vor- und Rücklauf gehen denselben Weg, Warmwasser und Zirkulation auch
   for (const m of medien) mediumVerlegen(arbeit, gid, m, { u, modus, R: regeln[MEDIEN[m].gewerk], plan: planFuer(m), nur, lauf, erg, opt, nurWand: opt.nurWand, abstandStrang: opt.abstandStrang });
@@ -555,7 +557,8 @@ export function seitenRichten(p, gid) {
 export function anwenden(p, erg) {
   const weg = new Set(erg.entfernt);
   p.elemente = p.elemente.filter((e) => !weg.has(e.id));
-  for (const a of erg.geaendert || []) { const e = p.elemente.find((x) => x.id === a.id); if (e) "spiegel" in a ? (e.spiegel = a.spiegel) : (e.z = a.z); } // Anschlussseite, Tiefe des Kanalanschlusses (3D)
+  for (const a of (erg.geaendert || []).filter((x) => "einbau" in x)) setzeEinbau(p, a.id, a); // im Schlitz, in der Vorwand oder davor
+  for (const a of (erg.geaendert || []).filter((x) => !("einbau" in x))) { const e = p.elemente.find((x) => x.id === a.id); if (e) "spiegel" in a ? (e.spiegel = a.spiegel) : (e.z = a.z); } // Anschlussseite, Tiefe des Kanalanschlusses (3D)
   p.elemente.push(...JSON.parse(JSON.stringify(erg.neu)));
   return p;
 }
@@ -607,6 +610,8 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
     fremdPunkte.push({ p: hin(a.p), r: e.typ === "strang" ? R.abstand * 0.7 : 0.03, kosten: e.typ === "strang" ? 3 : a.medium === medium ? (R.verlegeart === "einzel" ? 5 : 0) : 1 });
   // 3D: fremde Steigstränge stehen im Weg, daran führt keine Leitung vorbei, ohne den Abstand zu halten
   const saeulen = abstandStrang ? p.elemente.filter((e) => e.typ === "strang" && e.geschoss === gid && !passt(e.medium, medium)).map((e) => ({ p: hin(e.p), r: abstandStrang(e, medium) })) : [];
+  // Senkrechte Rohre im Schlitz oder in der Vorwand: daneben vorbei, nicht hindurch. Der Platz bis zum eigenen Anschluss (7,5 cm) bleibt frei.
+  for (const e of p.elemente) if (e.geschoss === gid && e.typ === "gegenstand" && e.einbau) for (const a of anschluesse(e, p.massstab)) if (a.wandseitig && !passt(a.medium, medium)) saeulen.push({ p: hin(a.p), r: Math.min(0.07, (a.dn + M.dn) / 2000 + 0.03) });
   for (const x of (opt && opt.enge) || []) saeulen.push({ p: hin(x.p), r: x.r }); // 3D: hier war schon einmal zu wenig Platz
   const kasten = (u2) => [Math.min(...u2.map((q) => q[0])), Math.min(...u2.map((q) => q[1])), Math.max(...u2.map((q) => q[0])), Math.max(...u2.map((q) => q[1]))];
   const geraete = p.elemente.filter((e) => e.geschoss === gid && hindernis(e)).flatMap((e) => {
