@@ -119,6 +119,10 @@ def _kein_langdruck():
 def _auswaehlbar(view, an):
     """FreeCADs eigene Auswahl per Klick. Solange ein Werkzeug läuft, ist sie aus: Sonst nimmt FreeCAD manchmal das
     Loslassen der Maus für sich, wählt die Wand darunter aus und das Werkzeug erfährt nichts vom Loslassen."""
+    v = view.getViewer()
+    for o in (view, v):  # sonst klappt beim Rechtsklick, der ein Werkzeug abschließt, zusätzlich FreeCADs Menü auf
+        if hasattr(o, "setPopupMenuEnabled"):
+            o.setPopupMenuEnabled(an)
     g = view.getSceneGraph()
     for i in range(g.getNumChildren()):
         f = g.getChild(i).getField("selectionEnabled")
@@ -1066,7 +1070,8 @@ def starten(name, opt=None, fertig=None):
         ansicht.ansicht_wechseln(s, False)
     aktiv = ALLE[name](s, dict(opt or {}), fertig)
     aktiv.an()
-    Gui.getMainWindow().activateWindow()
+    if not aktiv.opt.get("still"):
+        Gui.getMainWindow().activateWindow()
     return aktiv
 
 

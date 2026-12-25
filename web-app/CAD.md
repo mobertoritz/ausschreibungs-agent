@@ -158,6 +158,28 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 - **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt oder die Länge mehr als verdoppelt, wird verworfen. Der echte Aufruf ist noch nicht getestet (Schlüssel fehlt), geprüft ist er mit nachgestellten Antworten.
 - **Grenzen:** nur ein Geschoss je Lauf; Pumpe, Rückflussverhinderer und Regulierventile der Zirkulation werden berechnet, aber nicht gezeichnet; keine Prüfung von Deckenbalken oder Statik; Zahlen in den Regeln sind Erfahrungswerte und nicht mit der Norm abgeglichen.
 
+## Automatisch verbinden
+
+Knopf „Automatisch verbinden“ in der Zeichentafel. In der Zeichnung anklicken: Gegenstand, freier Platz im Raum (= ganzer Raum) oder erst eine Leitung
+und dann den Gegenstand, der daran soll. Strg nimmt weitere dazu. Tab = anderer Weg, Eingabe oder Rechtsklick übernimmt, Esc verwirft, Strg+Z macht rückgängig.
+Oben in der Zeichnung steht immer der nächste Schritt. Geht ohne KI; die KI ist ein zusätzlicher Vorschlag (mit echtem Schlüssel noch nicht getestet).
+
+Rechenkern `public/cad/verbinden.js`, reines JS, auch für das Chatfenster:
+
+```js
+const erg = verbinden(p, { geschoss, ids?, raum?, medien?, ziel?, neu? }); // ändert nichts; ohne ids/raum die ganze Etage; ziel = Leitung oder Strang; neu = Vorhandenes neu legen
+erg.text; erg.naechstes; erg.fehler; erg.hinweise; erg.angeschlossen; erg.fehltZiel; erg.offenDanach;
+for (const weg of loesungen(p, opt, erg)) {}   // weitere Wege (null = Versuch ohne neuen Weg)
+await mitKi(p, opt, erg, frage, wunsch);        // { erg?, text, kosten }, wirft nicht wegen der KI
+verbindenAnwenden(p, erg);                      // übernimmt samt Wandschlitzen
+festhalten(p, ids, true | false);               // Feld `fest`, Eigenschaft „Festgehalten“: bleibt beim Neuverlegen liegen
+offen(p, { geschoss, ids?, raum? });            // [{ el, name, medium, p }]
+```
+
+Aufteilung: `verbinden-fenster.js` entscheidet, was ein Klick bedeutet, `verbinden-rechnen.js` rechnet im Hintergrund, `freecad-tga/tga/verbinden.py` zeigt Ringe,
+Vorschau und Leiste und meldet Klicks (`cad.verbinden()`). Gerechnet wird im Browser-Fenster, weil der Kern in FreeCAD dafür rund 20-mal langsamer ist.
+Prüfen: `freecad-tga/test/freecad.sh verbinden [projekt.json]`.
+
 ## Leitungen in 3D verlegen
 Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der Weg im Grundriss kommt weiter aus `routing.js`, dazu kommen echte Höhen.
 - `routing-3d.js`: Ablauf. `verlegen3d(p, { geschosse, medien, ersetzen })` arbeitet von oben nach unten und legt die Gewerke nacheinander. Bleiben Mängel, kommen die Druckleitungen in anderer Reihenfolge noch einmal dran. Hilft das nicht, sucht eine der beteiligten Druckleitungen im Grundriss einen anderen Weg um die enge Stelle (`ausweichen()`, höchstens drei Runden je Geschoss), übernommen wird nur, was weniger Mängel hat. Was dann noch bleibt, steht in der Prüfung. Wasser und Heizung laufen im Keller von selbst unter der Decke. `vorschlaege3d()` liefert mehrere Lösungen je Gewerk mit Kennwerten, der Reiter zeigt sie mit `cad.vorschlaege()` (`haus: true` = mehrere Geschosse, Blättern erlaubt) und fasst die Wahl mit `unterschied3d()` zu einem Schritt zusammen, `hoehenNeu()` ordnet nur die Höhen (zum Beispiel nach dem Berechnen). Übernehmen mit `anwenden3d()`, das beschriftet auch neu.

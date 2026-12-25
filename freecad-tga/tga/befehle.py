@@ -240,6 +240,11 @@ def _mass_wand(s):
         raise ValueError("Dafür bitte Gegenstände oder Steigstränge wählen, die in einem Raum mit Wänden stehen.")
 
 
+@befehl("AutoVerbinden", "Automatisch verbinden", "Gegenstände, Räume oder die ganze Etage automatisch anschließen: anklicken, Vorschau ansehen, übernehmen", "auto_verbinden")
+def _auto_verbinden(s):
+    bruecke.automatisch_verbinden(s)
+
+
 @befehl("Tafel", "Zeichentafel", "Tafel mit Leitungen, Gegenständen, Layern und Geschossen ein- oder ausblenden", "tafel", braucht=False)
 def _tafel_():
     tafel.zeigen(not (tafel._tafel and tafel._tafel.isVisible()))

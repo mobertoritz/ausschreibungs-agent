@@ -8,7 +8,7 @@
 //    hoehenNeu(p, opt)       vorhandene automatische Leitungen behalten ihren Weg, nur die Höhen werden neu geordnet
 // =====================================================================
 import { GEWERKE, MEDIEN, geschoss as geschossVon, geschosseSortiert, rund } from "./modell.js";
-import { REIHENFOLGE, anwenden, istAuto, medienMitBedarf, regelnAus, seitenRichten, verlegen, vonHandGeaendert } from "./routing.js";
+import { REIHENFOLGE, anwenden, festText, istAuto, medienMitBedarf, regelnAus, seitenRichten, verlegen, vonHandGeaendert } from "./routing.js";
 import { LAGEN, bauAus, daemmungVon, hoehenVergeben, lagenVon, radius } from "./hoehen.js";
 import { autoBeschriften } from "./bearbeiten.js";
 import { pruefen3d } from "./pruefen-3d.js";
@@ -42,7 +42,7 @@ export function verlegen3d(p, opt) {
   // Weg im Grundriss für ein Medium; enge = Stellen, an denen vorher der Platz nicht reichte
   const weg2d = (q, gid, m, lage, L, drunter, plan, enge) => {
     const gw = MEDIEN[m].gewerk, R = regeln[gw], hoch = lage === "vorwand" || lage === "decke" || (lage === "darunter" && !L.unten), r = { ...regeln, [gw]: { ...R, ...(hoch && R.tueren === "gern" ? { tueren: lage === "vorwand" ? "nie" : "wand" } : {}) } };
-    const e = verlegen(q, { geschoss: gid, medien: [m], modus: opt.modus, regeln: r, nur, plan: { [m]: plan }, lauf, alles: false, abstandStrang, enge,
+    const e = verlegen(q, { geschoss: gid, medien: [m], modus: opt.modus, regeln: r, nur, plan: { [m]: plan }, lauf, alles: false, ziele: opt.ziele, abstandStrang, enge,
       ...(lage === "vorwand" ? { nurWand: bau.vorwandtiefe } : {}), ...(lage === "darunter" && drunter ? { waendeVon: drunter.id } : {}) });
     return { ...e, neu: e.neu.map((x) => ({ ...x, auto: { ...x.auto, lage } })) };
   };
@@ -51,9 +51,10 @@ export function verlegen3d(p, opt) {
   for (const gid of gids) erg.geaendert.push(...seitenRichten(arbeit, gid));
   // Alte Leitungen zuerst überall heraus, sonst weichen die oberen Geschosse Leitungen aus, die es gleich nicht mehr gibt
   if (!nur) {
-    const weg = (e) => e.typ === "leitung" && gids.includes(e.geschoss) && ((opt.medien || REIHENFOLGE).includes(e.medium) || (opt.ersetzen && e.medium === "mw" && (opt.medien || ["sw"]).includes("sw"))) && (opt.ersetzen || (istAuto(e) && (opt.alles || !vonHandGeaendert(e))));
-    let hand = 0;
-    for (const e of arbeit.elemente) if (weg(e)) erg.entfernt.push(e.id); else if (vonHandGeaendert(e) && gids.includes(e.geschoss) && (opt.medien || REIHENFOLGE).includes(e.medium)) hand++;
+    const weg = (e) => !e.fest && e.typ === "leitung" && gids.includes(e.geschoss) && ((opt.medien || REIHENFOLGE).includes(e.medium) || (opt.ersetzen && e.medium === "mw" && (opt.medien || ["sw"]).includes("sw"))) && (opt.ersetzen || (istAuto(e) && (opt.alles || !vonHandGeaendert(e))));
+    let hand = 0; const fest = arbeit.elemente.filter((e) => e.fest && e.typ === "leitung" && gids.includes(e.geschoss) && (opt.medien || REIHENFOLGE).includes(e.medium)).length;
+    if (fest) erg.hinweise.push({ text: festText(fest) });
+    for (const e of arbeit.elemente) if (weg(e)) erg.entfernt.push(e.id); else if (!e.fest && vonHandGeaendert(e) && gids.includes(e.geschoss) && (opt.medien || REIHENFOLGE).includes(e.medium)) hand++;
     if (hand) erg.hinweise.push({ text: hand === 1 ? "Eine von Hand geänderte Leitung bleibt so stehen." : `${hand} von Hand geänderte Leitungen bleiben so stehen.` });
     const w = new Set(erg.entfernt);
     // In der Leitung sitzende Armaturen bleiben stehen, darauf wird hingewiesen
@@ -119,7 +120,7 @@ export function verlegen3d(p, opt) {
   const fehlt = (q) => pruefen3d({ ...q, einstellungen: einst }, { geschosse: gids }).meldungen.filter((m) => m.stufe === "fehler" && m.els.some((i) => !vorher.has(i))).length;
   arbeit = ordnen(arbeit, gids, neue, regeln, bau);
   // Klappt es so nicht, dürfen auch die schon früher in 3D verlegten Leitungen ihre Höhe ändern (nicht ihren Weg)
-  const mit = arbeit.elemente.filter((e) => istAuto(e) && e.auto.dreid && !vonHandGeaendert(e) && gids.includes(e.geschoss)).map((e) => e.id);
+  const mit = arbeit.elemente.filter((e) => istAuto(e) && !e.fest && e.auto.dreid && !vonHandGeaendert(e) && gids.includes(e.geschoss)).map((e) => e.id);
   if (mit.length > neue.size && neue.size && fehlt(arbeit)) {
     const zwei = ordnen(arbeit, gids, new Set(mit), regeln, bau, true);
     if (fehlt(zwei) < fehlt(arbeit)) arbeit = zwei;
@@ -220,7 +221,7 @@ function vonVorn(p, gids, ids, regeln, bau) {
 export function hoehenNeu(p, opt = {}) {
   const e3 = p.einstellungen && p.einstellungen.routing, regeln = regelnAus(e3), bau = bauAus(e3), gids = geschosseSortiert(p).map((g) => g.id).filter((id) => !opt.geschosse || opt.geschosse.includes(id)).reverse();
   const q = klon(p), geaendert = []; for (const e of q.elemente) if (kanalOhneHoehe(e) && gids.includes(e.geschoss)) { e.z = -bau.kanal; geaendert.push({ id: e.id, z: e.z }); }
-  const l = q.elemente.filter((e) => istAuto(e) && !vonHandGeaendert(e) && gids.includes(e.geschoss));
+  const l = q.elemente.filter((e) => istAuto(e) && !e.fest && !vonHandGeaendert(e) && gids.includes(e.geschoss));
   for (const e of l) if (!e.auto.lage) { const L = lagenVon(q, e.geschoss, bau); e.auto = { ...e.auto, lage: lagenFuer(e.medium, regeln[MEDIEN[e.medium].gewerk], L, istKeller(q, e.geschoss))[0] }; }
   const ids = new Set(l.map((e) => e.id)), alt = new Set(p.elemente.map((e) => e.id)), schwer = (x) => pruefen3d(x, { geschosse: gids }).meldungen.filter((m) => m.stufe === "fehler").length;
   let r = ordnen(q, gids, ids, regeln, bau, true), offen = schwer(r);
