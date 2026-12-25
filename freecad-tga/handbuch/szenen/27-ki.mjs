@@ -31,11 +31,11 @@ for n in list(App.listDocuments()): App.closeDocument(n)
 ruhe(200); start.neues_projekt(json.loads(${JSON.stringify(JSON.stringify(beispielProjekt()))})); ruhe(700); s(); geschoss("eg"); Gui.runCommand("TGA_Plan"); ruhe(300)`);
   f = await fenster("routing"); await f.route(/\/cad\/routing-ki$/, (r) => json(r, antwort("verlegen")));
   await f.locator("[data-tab=verlegen]").first().click(); await f.locator("[data-ki]").first().check(); await f.locator("[data-mehrere]").check(); await warte(300);
-  await seitenbild(f, "ki-verlegen", { marken: ["[data-gewerk=abwasser]", "[data-ki]", "[data-hinweis]", "[data-los]"], ausschnitt: [0, 0, 560, 690] });
+  await seitenbild(f, "ki-verlegen", { marken: ["[data-gewerk=abwasser]", "[data-ki]", "[data-hinweis]", "[data-los]"], ausschnitt: [0, 0, 560, 720] });
   const los = f.locator("[data-los]").click();
   for (let i = 0; i < 12; i++) { // jedes Gewerk: den Vorschlag der KI nehmen, wo es einen gibt
     await bis(f, () => /Vorschlag \d+ von/.test(document.body.innerText) || /Ergebnis/.test(document.body.innerText)); const s = await text(f); if (/Ergebnis/.test(s)) break;
-    if (/Trinkwasser: Vorschlag/.test(s)) { await seitenbild(f, "ki-vorschlag", { ausschnitt: [0, 0, 560, 560] }); await bild("ki-vorschlag-plan", { ausschnitt: "zeichnung" }); }
+    if (/Trinkwasser: Vorschlag/.test(s)) { await seitenbild(f, "ki-vorschlag", { ausschnitt: [0, 0, 560, 590] }); await bild("ki-vorschlag-plan", { ausschnitt: "zeichnung" }); }
     await f.locator("[data-nehmen]").click(); await warte(700);
   }
   await los; const e = await text(f);
