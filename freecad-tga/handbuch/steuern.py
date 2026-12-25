@@ -101,6 +101,17 @@ def ausschnitt(was):
     q = lage(t, Gui.getMainWindow()); return [x, y, q[0] + q[2] - x, max(h, q[3])]
 
 
+def knopf(befehl):
+    """Stelle unter dem Knopf eines Befehls in den Leisten, für eine Nummer"""
+    k = next(k for k in Gui.getMainWindow().findChildren(QtWidgets.QToolButton) if k.isVisible() and k.defaultAction() and k.defaultAction().objectName() == befehl)
+    x, y, b, h = lage(k, Gui.getMainWindow()); return [x + b / 2, y + h + 5]
+
+
+def neben(text, wo=None):
+    """Stelle links neben einem sichtbaren Text der Tafel, für eine Nummer"""
+    t = W["tafel"]._tafel; x, y, b, h = lage(finde(text, None, t), wo or t); return [x - 2, y + h / 2]
+
+
 def aufraeumen():
     """Offene Dialoge und Werkzeuge schließen"""
     for _ in range(5):
@@ -122,7 +133,7 @@ def zeiger(x, y):
     maus().hin(x, y); ruhe(120)
 
 
-W.update({f.__name__: f for f in (aufraeumen, waehle, zeiger, geschoss, wuerfel, ausschnitt, fenster, finde, druecke, befehl, s, maus, elemente, zeig, bild, lage, lage_plan)})
+W.update({f.__name__: f for f in (aufraeumen, knopf, neben, waehle, zeiger, geschoss, wuerfel, ausschnitt, fenster, finde, druecke, befehl, s, maus, elemente, zeig, bild, lage, lage_plan)})
 
 
 def arbeite():

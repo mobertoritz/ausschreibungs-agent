@@ -151,7 +151,7 @@ def main():
     heute = datetime.date.today(); stand = f"Stand {heute.day}. {MONATE[heute.month - 1]} {heute.year}"
     seite = f"""<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>TGA-CAD Handbuch</title><meta name="author" content="BIM und CAD"></head><body>
 <section class="deckel"><div class="oben">TGA-CAD für FreeCAD 26.3</div><h6>Handbuch</h6><p>Entwässerung, Trinkwasser und Heizung zeichnen, verlegen und berechnen.</p>
-<img src="{(HIER / 'bilder' / 'bsp-schnitt.webp').as_uri()}" alt=""><footer><span>BIM und CAD</span><span>bimundcad.de</span><span>{stand}</span></footer></section>
+<img src="{(HIER / 'bilder' / 'titel.webp').as_uri()}" alt=""><footer><span>BIM und CAD</span><span>bimundcad.de</span><span>{stand}</span></footer></section>
 <nav class="inhalt"><h5>Inhalt</h5><div class="spalten">{''.join(inhalt)}</div></nav>
 <main>{koerper}</main></body></html>"""
     if probleme:

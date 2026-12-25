@@ -12,7 +12,7 @@ export default async function () {
   await f.locator("#k-bauvorhaben").evaluate((e) => (e.closest("details").open = true));
   await f.locator("#k-bauvorhaben").fill("Neubau Einfamilienhaus (Beispiel)"); await f.locator("#k-bauvorhaben").press("Tab"); await warte(900);
   await seitenbild(f, "bsp-plaene", { marken: [".pl-liste .mit", "#k-bauvorhaben", "[data-tu=pdf]"] });
-  const l = await speichert(() => f.locator("[data-tu=pdf]").click()); pruefe("Pläne als PDF gespeichert", gross(l, ".pdf", 20), l); pdfbild(l[0][0], "bsp-plan-pdf"); await f.close();
+  const l = await speichert(() => f.locator("[data-tu=pdf]").click()); pruefe("Pläne als PDF gespeichert", gross(l, ".pdf", 20), l); pdfbild(l[0][0], "bsp-plan-pdf"); pdfbild(l[0][0], "titel", 0, 1960, [0.27, 0.16, 0.75, 0.76]); await f.close();
   f = await fenster("durchbrueche"); await f.locator("#suchen").click(); await bis(f, () => /Ergebnis: /.test(document.body.innerText)); await seitenbild(f, "bsp-durchbrueche", { marken: ["#suchen", "#dbplan", "#excel", "select.st"] });
   await f.locator("#dbplan").click(); await bis(f, () => !/Wird gesucht/.test(document.body.innerText)); await warte(1500); await f.close();
   f = await fenster("plaene"); await warte(800);

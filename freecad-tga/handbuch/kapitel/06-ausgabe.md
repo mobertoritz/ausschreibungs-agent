@@ -169,7 +169,7 @@ Macht aus der Zeichnung ein Leistungsverzeichnis ohne Preise: Rohre, Bögen, Abz
 - Text ändern: auf den Kurztext klicken. Kurz- und Langtext sind Vorschläge, lies sie vor dem Verschicken.
 - „Dämmung als eigene Positionen“ abwählen, wenn sie im Rohrpreis stecken soll.
 
-{{bild: men-position | Eigene Position | schmal}}
+{{bild: men-position | Eigene Position | klein}}
 
 ::: ungeprueft
 Die GAEB-Dateien wurden bisher in keinem Ausschreibungsprogramm eingelesen. Probier sie einmal in deinem eigenen Programm, bevor du sie verschickst.

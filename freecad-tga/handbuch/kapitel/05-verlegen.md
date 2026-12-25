@@ -237,7 +237,7 @@ Je Eintrag wählst du: geplant, beim Statiker/Architekten, freigegeben, abgelehn
 
 „Ändern“ klicken, neue Maße und auf Wunsch eine Bemerkung eintragen, „Übernehmen“. Diese Maße bleiben beim Abgleichen stehen.
 
-{{bild: dur-aendern | Deckendurchbruch im Schacht ändern | schmal}}
+{{bild: dur-aendern | Deckendurchbruch im Schacht ändern | klein}}
 
 ## Von Hand setzen
 

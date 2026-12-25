@@ -39,7 +39,7 @@ a { color: inherit; text-decoration: none; }
 .inhalt .e2 { font-size: 8.7pt; color: var(--leise); }
 
 /* Überschriften: Nummer steht im Rand */
-h1, h2, .kasten.fehler { clear: both; }
+h1, h2.unten { clear: both; }
 h1, h2, h3, h4 { font-weight: 600; break-after: avoid; hyphens: manual; }
 h1 { break-before: page; font-size: 23pt; line-height: 1.12; margin: 0 0 7mm; padding-top: 2.5mm; border-top: 2.2pt solid var(--tinte); position: relative; page: auto; }
 h1 .name { string-set: kapitel content(text); }
@@ -49,8 +49,8 @@ h2 .nummer { position: absolute; left: -22mm; top: 1mm; font-size: 9.7pt; font-w
 h3 { font-size: 10.6pt; margin: 5mm 0 1.6mm; }
 
 /* Wo finde ich es */
-.wo { display: flex; align-items: center; gap: 1.8mm; margin: 0 0 3.2mm; font-size: 9pt; color: var(--leise); break-after: avoid; }
-.wo .icon { width: 6.4mm; height: 6.4mm; }
+.wo {  margin: 0 0 3.2mm; font-size: 9pt; color: var(--leise); break-after: avoid; }
+.wo .icon { width: 6.4mm; height: 6.4mm; vertical-align: -1.9mm; margin-right: 1mm; }
 .icon { width: 4.6mm; height: 4.6mm; vertical-align: -1mm; }
 kbd { font: 500 8.4pt Barlow; border: .6pt solid var(--tinte); padding: 0 1.2mm; white-space: nowrap; background: #fff; }
 code { font: 8.6pt "DejaVu Sans Mono", monospace; background: var(--blatt); padding: 0 .8mm; hyphens: none; }
@@ -80,10 +80,11 @@ figure { margin: 2mm 0 5mm; break-inside: avoid; }
 figure img { display: block; max-width: 100%; max-height: 150mm; border: .5pt solid var(--linie); }
 figcaption { font-size: 8.2pt; color: var(--leise); margin-top: 1.2mm; }
 figure.breit { margin-left: -22mm; }
-figure.breit img { width: 174mm; }
-figure.mittel img { width: 100mm; max-height: 96mm; object-fit: contain; object-position: left top; }
+figure.breit img { max-width: 174mm; max-height: 104mm; }
+figure.mittel img { max-width: 112mm; max-height: 84mm; }
 figure.schmal { float: right; clear: right; width: 72mm; margin: 1mm 0 4mm 7mm; }
 figure.schmal img { width: 72mm; }
+figure.klein img { width: 72mm; }
 figure.halb { width: 73mm; display: inline-block; vertical-align: top; margin-right: 3mm; }
 figure.halb img { width: 100%; }
 

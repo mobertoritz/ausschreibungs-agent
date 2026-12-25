@@ -72,9 +72,9 @@ export async function seitenbild(seite, name, { wo, marken = [], ganz = false, a
   await seite.screenshot({ path: `${ORT}/${name}.png`, ...(ziel ? { clip: { x, y, width: Math.min(v.width, k.x + k.width + LUFT) - x, height: Math.min(v.height, k.y + k.height + LUFT) - y } } : { fullPage: ganz }) });
   ablegen(name, { marken: m, faktor: 2, ausschnitt: ausschnitt && ausschnitt.map((x) => x * 2) }); console.log("  Bild " + name);
 }
-/** Seite einer ausgegebenen PDF-Datei als Bild */
-export function pdfbild(datei, name, seite = 0, breite = 1700) {
-  execFileSync("python3", ["-c", "import sys, pymupdf as fitz; d = fitz.open(sys.argv[1]); s = d[int(sys.argv[3])]; z = float(sys.argv[4]) / s.rect.width; s.get_pixmap(matrix=fitz.Matrix(z, z)).save(sys.argv[2])", `${ORT}/ausgabe/${datei}`, `${ORT}/${name}.png`, String(seite), String(breite)]);
+/** Seite einer ausgegebenen PDF-Datei als Bild. teil = Ausschnitt [links, oben, rechts, unten] in Anteilen der Seite */
+export function pdfbild(datei, name, seite = 0, breite = 1700, teil = [0, 0, 1, 1]) {
+  execFileSync("python3", ["-c", "import sys, pymupdf as fitz; d = fitz.open(sys.argv[1]); s = d[int(sys.argv[3])]; r = s.rect; a = [float(x) for x in sys.argv[5:]]; c = fitz.Rect(r.width * a[0], r.height * a[1], r.width * a[2], r.height * a[3]); z = float(sys.argv[4]) / c.width; s.get_pixmap(matrix=fitz.Matrix(z, z), clip=c).save(sys.argv[2])", `${ORT}/ausgabe/${datei}`, `${ORT}/${name}.png`, String(seite), String(breite), ...teil.map(String)]);
   ablegen(name); console.log("  Bild " + name);
 }
 /** Knopf drücken, der eine Datei speichert. Liefert Name und Größe der neuen Dateien */

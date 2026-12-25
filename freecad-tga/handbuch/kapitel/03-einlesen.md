@@ -139,6 +139,6 @@ Für Fälle ohne eingelesenen Grundriss, zum Beispiel einen einzelnen Technikrau
 2. Die gegenüberliegende Ecke anklicken und mit Rechtsklick abschließen. Für andere Formen einfach weitere Ecken setzen.
 3. Namen eingeben.
 
-{{bild: zei-raum | Von Hand angelegter Raum mit Name und Fläche | mittel}}
+{{bild: zei-raum | Von Hand angelegter Raum mit Name und Fläche | klein}}
 
 Ein Raum von Hand hat eine Fläche, aber keine Wände.

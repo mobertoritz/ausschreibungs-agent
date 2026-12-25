@@ -246,7 +246,7 @@ Legt eine Leitung auf einem Stück höher oder tiefer, damit sie eine andere kre
 2. Auf der Leitung den Anfang und das Ende des Stücks anklicken.
 3. Eintragen, um wie viele Zentimeter es höher liegt. Ein Minus davor heißt tiefer.
 
-{{bild: aen-kreuzen-dialog | 10 cm höher | schmal}}
+{{bild: aen-kreuzen-dialog | 10 cm höher | klein}}
 
 ## Gleiche auswählen
 

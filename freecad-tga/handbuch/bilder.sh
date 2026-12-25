@@ -6,7 +6,7 @@
 set -e
 hier="$(cd "$(dirname "$0")" && pwd)"
 rm -f /tmp/tga-handbuch/{bereit,auftrag.py,antwort.json}; mkdir -p /tmp/tga-handbuch
-export TGA_GROESSE="${TGA_GROESSE:-1600x950}" TGA_PROFIL=/tmp/tga-handbuch-profil
+export TGA_GROESSE="${TGA_GROESSE:-1600x1120}" TGA_PROFIL=/tmp/tga-handbuch-profil
 rm -rf "$TGA_PROFIL"
 setsid "$hier/../test/freecad.sh" skript "$hier/steuern.py" >/tmp/tga-handbuch/freecad.txt 2>&1 &
 pid=$!; echo $pid > /tmp/tga-handbuch/prozess

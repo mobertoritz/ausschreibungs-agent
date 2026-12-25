@@ -9,7 +9,7 @@ ruhe(300)`);
   await fc(`druecke("Beispielhaus öffnen", tafel._tafel)`); await warte(1500);
   pruefe("Beispielhaus offen", await fc(`r = len(elemente()) > 140`));
   await fc(`wuerfel(True); tafel._tafel.reiter.setCurrentIndex(0); Gui.runCommand("TGA_Plan"); e = next(e for e in elemente("leitung", s().geschoss) if e["medium"] == "sw"); Gui.Selection.addSelection(s().nachId[e["id"]]); ruhe(300)`); await warte(900); await fc(`zeig(-2, -2, 13, 11); ruhe(400)`);
-  await bild("ui-ueberblick", { marken: ["[12, 60]", "[285, 39]", "[262, 60]", "[14, 155]", "[14, 522]", "lage_plan(5, 6.2)", "[1108, 140]", "[1108, 228]", "[1450, 972]"] });
+  await bild("ui-ueberblick", { marken: [`knopf("TGA_Neu")`, "[285, 39]", `knopf("TGA_Tiefer")`, "[14, 155]", "[14, lage(Gui.getMainWindow().findChildren(QtWidgets.QTabWidget)[0], Gui.getMainWindow())[1] + 400]", "lage_plan(5, 6.2)", `neben("Beispiel: Einfamilienhaus", Gui.getMainWindow())`, "[lage(tafel._tafel.reiter, Gui.getMainWindow())[0] - 2, lage(tafel._tafel.reiter, Gui.getMainWindow())[1] + 12]", "[Gui.getMainWindow().width() - 150, Gui.getMainWindow().height() - 14]"] });
   await fc(`wuerfel(False)`);
   // Eigenschaften ändern: Nennweite an der gewählten Leitung
   await fc(`o = Gui.Selection.getSelection()[0]; o.Nennweite = 70 if hasattr(o.Nennweite, "real") else "70"; App.ActiveDocument.recompute(); ruhe(400)`);

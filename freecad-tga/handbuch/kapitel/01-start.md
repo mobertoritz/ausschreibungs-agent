@@ -92,9 +92,9 @@ Ist dein CAD mit dem Auftragsmanager verbunden, geht die KI auch ohne Code ({{se
 3. **Geschoss tiefer und höher.** Das geht auch mit [[Bild ab]] und [[Bild auf]].
 4. **Baum** mit allem, was im Projekt liegt, nach Geschoss und Gewerk sortiert.
 5. **Eigenschaften** des Teils, das gerade gewählt ist, zum Beispiel Nennweite und Höhe.
-6. **Fensterrand.** Hier ziehst du das Fenster größer. TGA-CAD ist für einen großen Bildschirm gedacht.
-7. **Hinweis.** Hier steht immer, was als Nächstes zu tun ist.
-8. **Zeichentafel** mit den fünf Reitern Zeichnen, Gegenstände, Rohre, Layer und Geschosse.
+6. **Zeichnung.** Hier zeichnest du. Zoomen und Verschieben geht mit dem Mausrad.
+7. **Zeichentafel.** Oben stehen Projekt, Geschoss und Maßstab, darunter immer, was als Nächstes zu tun ist.
+8. **Reiter der Tafel:** Zeichnen, Gegenstände, Rohre, Layer und Geschosse.
 9. **Statuszeile** von FreeCAD.
 {: .nr .zwei}
 

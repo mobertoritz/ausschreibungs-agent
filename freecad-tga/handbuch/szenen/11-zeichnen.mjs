@@ -4,7 +4,7 @@ import { bild, fc, projekt, pruefe, sichern, warte } from "../helfer.mjs";
 export default async function () {
   await projekt("bsp-gebaeude");
   await fc(`geschoss("eg"); tafel._tafel.reiter.setCurrentIndex(0); zeig(4.4, 3.4, 11.6, 9.6)`);
-  await bild("zei-tafel", { wo: "tafel._tafel", marken: [`finde("Schmutzwasser", None, tafel._tafel)`, `finde("Zeichnen", QtWidgets.QPushButton, tafel._tafel)`, `[8, 453]`, `[8, 548]`, `[8, 604]`, `finde("objektfang", None, tafel._tafel)`, `[8, 720]`, `finde("Steigstrang setzen", None, tafel._tafel)`] });
+  await bild("zei-tafel", { wo: "tafel._tafel", marken: [`finde("Schmutzwasser", None, tafel._tafel)`, `finde("Zeichnen", QtWidgets.QPushButton, tafel._tafel)`, `neben("Rohrart")`, `neben("Höhe über Boden")`, `finde("Nur 45°- und 90°-Bögen", None, tafel._tafel)`, `finde("objektfang", None, tafel._tafel)`, `neben("Steigstrang")`, `finde("Steigstrang setzen", None, tafel._tafel)`] });
   // Gegenstände von Hand: Liste, an die Wand klicken, drehen, spiegeln
   await fc(`tafel._tafel.reiter.setCurrentIndex(1); t = tafel._tafel; t.findChildren(QtWidgets.QLineEdit)[0].setText("wasch") if t.findChildren(QtWidgets.QLineEdit)[0].isVisible() else None; ruhe(200)`);
   await bild("zei-gegenstaende", { wo: "tafel._tafel" });
