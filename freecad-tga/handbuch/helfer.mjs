@@ -36,6 +36,12 @@ export async function fenster(id, groesse) {
   await seite.goto(url); await warte(900);
   return seite;
 }
+/** Punkt im Fenster „Grundriss einlesen“ anklicken: Meter ab der unteren linken Hausecke (Beispiel-Erdgeschoss 11,24 × 9,49 m) */
+export async function imPlan(seite, x, y, B = 11.24, H = 9.49) {
+  const c = await seite.locator(".ge-bild canvas").boundingBox(), z = Math.min(c.width / (B * 1.24), (c.height - 70) / (H + B * 0.12));
+  const px = c.x + c.width / 2 + (x - B / 2) * z, py = c.y + c.height / 2 + 25 - (y - H / 2) * z;
+  await seite.mouse.move(px, py); await seite.mouse.click(px, py); await warte(300);
+}
 /** Warten, bis eine Bedingung im Fenster stimmt (z. B. eine Berechnung fertig ist) */
 export async function bis(seite, was, zeit = 60) { await seite.waitForFunction(was, null, { timeout: zeit * 1000, polling: 150 }); await warte(350); }
 export const text = (seite) => seite.evaluate(() => document.body.innerText);
@@ -56,13 +62,13 @@ bild(${JSON.stringify(name)}, _wo)`);
 }
 /** Bild aus einem Fenster. wo = Auswahl (CSS) oder nichts, marken = Auswahlen (CSS) */
 export async function seitenbild(seite, name, { wo, marken = [], ganz = false, ausschnitt } = {}) {
-  const ziel = wo ? seite.locator(wo).first() : null, LUFT = 14, null0 = ziel ? await ziel.boundingBox() : { x: 0, y: 0 };
-  const ur = ziel ? { x: Math.max(0, null0.x - LUFT), y: Math.max(0, null0.y - LUFT) } : null0, m = []; for (const s0 of marken) { // „^“ davor: Nummer unter das Teil statt links daneben (für Knopfleisten)
+  const KOPF = 48; const ziel = wo ? seite.locator(wo).first() : null, LUFT = 14, null0 = ziel ? await ziel.boundingBox() : { x: 0, y: 0 };
+  const ur = ziel ? { x: Math.max(0, null0.x - LUFT), y: Math.max(KOPF, null0.y - LUFT) } : null0, m = []; for (const s0 of marken) { // „^“ davor: Nummer unter das Teil statt links daneben (für Knopfleisten)
     const unten = s0[0] === "^", s = unten ? s0.slice(1) : s0, b = await seite.locator(s).first().boundingBox(); if (!b) throw new Error("nicht zu sehen: " + s);
     m.push(unten ? [(b.x - ur.x + b.width / 2) * 2, (b.y - ur.y + b.height + 11) * 2] : [(b.x - ur.x - 9) * 2, (b.y - ur.y + Math.min(b.height / 2, 16)) * 2]);
   }
   if (await seite.evaluate(() => { const m = document.querySelector("#meldung.an"); if (m) m.classList.remove("an"); return !!m; })) await warte(400); // kurze Meldung unten ausblenden
-  const v = seite.viewportSize(), k = null0, x = Math.max(0, k.x - LUFT), y = Math.max(0, k.y - LUFT);
+  const v = seite.viewportSize(), k = null0, x = Math.max(0, k.x - LUFT), y = Math.max(KOPF, k.y - LUFT);
   await seite.screenshot({ path: `${ORT}/${name}.png`, ...(ziel ? { clip: { x, y, width: Math.min(v.width, k.x + k.width + LUFT) - x, height: Math.min(v.height, k.y + k.height + LUFT) - y } } : { fullPage: ganz }) });
   ablegen(name, { marken: m, faktor: 2, ausschnitt: ausschnitt && ausschnitt.map((x) => x * 2) }); console.log("  Bild " + name);
 }

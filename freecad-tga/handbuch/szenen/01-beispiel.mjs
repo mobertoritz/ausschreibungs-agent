@@ -1,5 +1,5 @@
 // Das durchgehende Beispiel (Kapitel 4): vom Grundriss bis zu Plan und Schema, mit den mitgelieferten Beispielplänen.
-import { bild, bis, fc, fenster, pruefe, projekt, ruhig, seitenbild, sichern, text, warte } from "../helfer.mjs";
+import { bild, bis, fc, fenster, imPlan, pruefe, projekt, ruhig, seitenbild, sichern, text, warte } from "../helfer.mjs";
 
 const HEIZLAST = { Wohnen: 950, Technik: 250, "Gäste": 600, Diele: 350, "Küche": 750, Schlafen: 820, Ankleide: 300, "Kind 1": 800, "Kind 2": 600, Flur: 250, Bad: 560 };
 
@@ -7,10 +7,10 @@ export default async function () {
   await projekt("leer");
   // Schritt 1: Erdgeschoss aus der DWG
   let f = await fenster("einlesen");
-  await seitenbild(f, "bsp-einlesen-start", { wo: ".ge-start" });
+  await seitenbild(f, "bsp-einlesen-start", { ausschnitt: [0, 0, 720, 330] });
   await f.locator("[data-bsp='beispiel-eg.dwg']").click(); await bis(f, () => document.body.innerText.includes("Erkannt"));
   pruefe("DWG: 6 Räume erkannt, Maßstab geprüft", /6 Räume/.test(await text(f)) && /geprüft/.test(await text(f)));
-  await f.mouse.click(478, 517); await warte(400);
+  await imPlan(f, 6, 1.2);
   pruefe("Raum Arbeiten angeklickt", await f.locator("[data-f=name]").inputValue() === "Arbeiten");
   await f.locator("[data-f=name]").fill("Technik"); await f.locator("[data-f=name]").press("Tab"); await warte(400);
   await seitenbild(f, "bsp-einlesen-eg", { marken: ["[data-f=name]", "[data-ziel]", "[data-rein]"] });
