@@ -81,9 +81,7 @@ Die KI ist freiwillig. Sie liest Raumnamen und Maße aus gescannten Plänen, den
 
 Ist dein CAD mit dem Auftragsmanager verbunden, geht die KI auch ohne Code ({{seite: Mit dem Auftragsmanager verbinden}}).
 
-::: tipp
-**Was dabei wohin geht:** Zeichnungen und Projekte bleiben auf deinem PC. Nur wenn du die KI benutzt, geht das Bild des Plans (beim Ablesen) oder gehen Maße, Raum- und Gegenstandsnamen und dein Hinweis (beim Verlegen) über den Server von BIM und CAD an Anthropic, den Anbieter der KI.
-:::
+Was die KI kann, was sie kostet und was dabei verschickt wird, steht unter {{titel: Die KI nutzen}}.
 
 # Die Oberfläche
 

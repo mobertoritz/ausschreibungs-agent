@@ -56,7 +56,7 @@ Was du selbst gezeichnet oder geändert hast, bleibt in jedem Fall stehen. Hast 
 
 Andere Antworten gibst du unter „Angaben“, dann „Mit diesen Angaben neu zeichnen“. Jeder Schritt lässt sich mit [[Strg]] + [[Z]] einzeln zurücknehmen.
 
-Mit einem KI-Zugang erscheint zusätzlich „KI beim Verlegen mitdenken lassen“. Ihr Weg wird nur genommen, wenn er besser ist. Mit der echten KI ist das noch nicht ausprobiert.
+Mit einem KI-Zugang erscheint zusätzlich „KI beim Verlegen mitdenken lassen“. Ihr Weg wird nur genommen, wenn er nicht schlechter ist, siehe {{titel: Die KI nutzen}}.
 
 ::: fehler
 Ein Raum bleibt leer
@@ -121,7 +121,7 @@ Weiter unten steht „Raum für Raum“ mit der Zahl der offenen Anschlüsse. Ei
 
 **Eine Leitung festhalten:** Leitung anklicken, dann „Festhalten“. Beim Neuverlegen bleibt sie genau so liegen. „Loslassen“ hebt das wieder auf.
 
-**KI nach einem Weg fragen** ist freiwillig. Schreib dazu, was dir wichtig ist, etwa „im Flur an der linken Wand entlang“. Du bekommst einen zusätzlichen Vorschlag. Mit der echten KI ist das noch nicht ausprobiert.
+**KI nach einem Weg fragen** ist freiwillig. Schreib dazu, was dir wichtig ist, etwa „im Flur an der linken Wand entlang“. Du bekommst einen zusätzlichen Vorschlag. Mehr dazu unter {{titel: Einen Weg erfragen}}.
 
 ::: fehler
 Es fehlt ein Steigstrang
@@ -189,10 +189,6 @@ Hier bekommt jede Leitung eine echte Höhe: im Fußboden, in der Vorwand oder un
 **Nach dem Berechnen** sind Rohre oft dicker als vorher. Dann hier „Höhen neu ordnen“ klicken: Die Wege bleiben, nur die Höhen werden neu abgestimmt.
 
 **„Jetzt prüfen“** sucht jederzeit Zusammenstöße, fehlendes Gefälle und Durchbrüche an falscher Stelle, auch bei selbst gezeichneten Leitungen. Möbel und Formstücke zählen dabei nicht als Hindernis.
-
-## Mit KI verlegen
-
-Ist „KI mitdenken lassen“ an, überlegt die KI zuerst, wo die Leitungen sinnvoll laufen, zum Beispiel gebündelt durch den Flur. Gezeichnet und geprüft wird trotzdem immer mit festen Regeln. Im Feld „Was soll die KI beachten?“ kannst du ihr etwas mitgeben, etwa „nichts durch das Schlafzimmer“. Jeder Klick ist eine Anfrage und kostet etwas vom Monatskontingent.
 
 ## Fehlende Steigstränge setzen
 
@@ -270,11 +266,7 @@ Fehlt eine Angabe oder gibt es den Raum mehrmals, fragt der Chat nach. Jede Übe
 | fragen | „Wie viele Meter Trinkwasser gibt es?“ |
 | zurück | „rückgängig“ |
 
-Diese Sätze gehen ohne Internet und ohne KI. Versteht der Chat einen Satz nicht, kann die KI ihn lesen, wenn ein KI-Zugang eingetragen ist. Sie sucht nur den passenden Befehl aus. Mit der echten KI ist das noch nicht ausprobiert.
-
-::: tipp
-**Was dabei an die KI geht:** dein Satz, die letzten Sätze im Chat, Raum- und Gegenstandsnamen und deine gemerkten Regeln. Projektname und Zeichnung bleiben bei dir.
-:::
+Diese Sätze gehen ohne Internet und ohne KI. Versteht der Chat einen Satz nicht, kann die KI ihn lesen, wenn ein KI-Zugang eingetragen ist. Mehr dazu unter {{titel: Freie Sätze im Chat}}.
 
 ## Sprechen
 
@@ -293,6 +285,115 @@ Sag „immer“ oder „nie“, dann merkt sich das Programm die Regel: „Heizu
 Verbesserst du automatisch verlegte Leitungen zweimal auf dieselbe Art, merkt es sich das von selbst und sagt es dir. Die Regeln gelten ab dem nächsten automatischen Verlegen und Setzen. Was du im Fenster „Leitungen verlegen“ für ein Projekt einstellst, geht vor.
 
 Jede Regel lässt sich ändern, löschen oder über den Haken abschalten. Gespeichert wird nur auf diesem PC.
+
+# Die KI nutzen
+
+Die KI ist ein Helfer, kein Muss. Sie liest gescannte Pläne ab, denkt bei Leitungswegen mit und versteht freie Sätze im Chat. Zeichnen, rechnen und prüfen tut immer das Programm selbst, nach festen Regeln.
+
+| Wo | Was die KI tut | Eine Anfrage |
+|---|---|---|
+| Grundriss einlesen | liest Raumnamen, Flächen, Maße, Türen und Fenster aus Scan oder Foto | je Klick auf „Mit KI ablesen“ |
+| Leitungen verlegen, „Verlegen“ | schlägt bessere Wege vor | je Klick auf „Leitungen verlegen“ |
+| Leitungen verlegen, „In 3D“ | dasselbe, auch mit Höhenlage | je Geschoss |
+| Automatisch verbinden | sucht einen zusätzlichen Weg nach deinem Wunsch | je Klick auf „KI fragen“ |
+| Ganzes Haus | denkt beim Verlegen mit | je Geschoss und Gewerk |
+| Chat | übersetzt freie Sätze in Befehle | je Satz, den das Programm nicht selbst versteht |
+
+Zuerst brauchst du einen Zugang: {{titel: KI einschalten}}.
+
+## Was ohne KI geht
+
+Alles außer dem Ablesen von Bildern. DWG-, DXF- und IFC-Dateien und die meisten PDFs enthalten ihre Texte schon, dort bietet das Programm die KI gar nicht erst an. Auch das automatische Verlegen und Verbinden, Berechnen, Durchbrüche, Schemas, Pläne und alle Chat-Sätze aus der Tabelle in {{titel: Was du schreiben kannst}} laufen ohne KI und ohne Internet.
+
+Fällt die KI aus, ist die Grenze erreicht oder kommt eine unbrauchbare Antwort, arbeitet das Programm mit den festen Regeln weiter und sagt es dir. Deine Zeichnung bleibt, wie sie ist.
+
+## Scan oder Foto ablesen
+
+{{wo: x_einlesen | Fenster „Grundriss einlesen“, Bereich „KI-Hilfe“}}
+
+1. Scan oder Foto öffnen. Liegt das Bild quer, „Bild um 90° drehen“.
+2. Bei mehreren Seiten die richtige Seite wählen. Die KI bekommt immer das ganze Blatt, auch wenn du nur einen Ausschnitt gewählt hast.
+3. **„Mit KI ablesen“** klicken und warten.
+4. Danach steht dort, wie viele Räume und Öffnungen gelesen wurden.
+5. Unter „Bitte prüfen“ alles durchgehen. Was die KI ergänzt hat, trägt den Hinweis „Von der KI ergänzt, bitte Lage prüfen“.
+6. Den Maßstab prüfen. Er gilt nur als sicher, wenn mehrere gelesene Maße zusammenpassen.
+
+Lies zuerst mit der KI ab und verbessere danach. Beim Ablesen gehen eigene Korrekturen verloren, das Programm fragt vorher.
+
+## Leitungen mit KI verlegen
+
+{{wo: x_routing | Leiste „Berechnung“, Knopf „Leitungen verlegen“}}
+
+1. Reiter „Verlegen“ oder „In 3D“ öffnen und „KI mitdenken lassen“ ankreuzen.
+2. Auf Wunsch unter „Was soll die KI beachten?“ etwas mitgeben, zum Beispiel „Heizung mittig im Flur führen“ oder „nichts durch das Schlafzimmer“.
+3. „Leitungen verlegen“ oder „In 3D verlegen“ klicken.
+4. Im Ergebnis steht, welche Leitungen die KI geplant hat und warum.
+
+Die KI bekommt den Weg des Programms und nennt nur, was sie anders machen würde. Oft ändert sie nichts, dann steht dort „Die KI hatte am Weg nach den Regeln nichts zu ändern“. Ein schlechterer Vorschlag wird nicht übernommen.
+
+::: tipp
+Ein klarer Wunsch bringt mehr als ein allgemeiner. Schreib den Raum, die Leitung und die Seite dazu: „Trinkwasser im Flur an der rechten Wand“.
+:::
+
+## Einen Weg erfragen
+
+{{wo: auto_verbinden | Zeichentafel, „Automatisch verbinden“}}
+
+1. Einen Gegenstand, Raum oder die ganze Etage anklicken, bis der Vorschlag zu sehen ist.
+2. Im Fenster „KI nach einem Weg fragen“ aufklappen.
+3. Aufschreiben, was dir wichtig ist, dann **„KI fragen“**.
+4. Der Weg erscheint als „Vorschlag der KI“ bei den möglichen Wegen. Übernehmen oder einen anderen wählen.
+
+## Freie Sätze im Chat
+
+{{wo: chat | Leiste „Ansicht“, Knopf „Chat“}}
+
+Versteht das Programm deinen Satz nicht selbst, steht dort „Die KI liest den Satz …“. Sie sucht passende Befehle aus, fragt nach oder antwortet kurz. Du siehst jede Änderung zuerst als Vorschau und entscheidest mit „Übernehmen“ oder „Verwerfen“.
+
+Hier kannst du mehrere Dinge in einem Satz sagen oder umschreiben, was du meinst. Sehr lange Sätze gehen gleich an die KI.
+
+## Was es kostet
+
+Bezahlt wird je Anfrage. Wo du den Verbrauch siehst, hängt vom Zugang ab:
+
+| Zugang | Anzeige |
+|---|---|
+| Code für Büros | im Fenster „KI-Zugang“ in Prozent der Monatsgrenze. Am 1. beginnt sie neu |
+| über den Auftragsmanager | nach jeder Anfrage in US-Cent, beim Ablesen und Verlegen direkt im Ergebnis |
+
+So bleibt es günstig:
+
+- „KI mitdenken lassen“ nur ankreuzen, wenn der Weg des Programms nicht gefällt. Das Programm merkt sich die Einstellung.
+- Nur die Gewerke ankreuzen, um die es geht.
+- Beim Scan zuerst Seite und Drehung richtig einstellen, dann einmal ablesen.
+- Im Chat die einfachen Sätze benutzen, sie kosten nichts.
+
+## Was an die KI geht
+
+| Funktion | Das wird geschickt |
+|---|---|
+| Ablesen | das ganze Blatt als Bild. Stehen Name oder Adresse des Bauherrn darauf, gehen sie mit |
+| Verlegen, Verbinden, Ganzes Haus | Maße des Geschosses, Raum- und Gegenstandsnamen, Regeln, dein Wunsch |
+| Chat | dein Satz, die letzten Sätze, Raum- und Gegenstandsnamen, gemerkte Regeln |
+
+Projektname, Bauherr und deine Zeichnungsdatei gehen beim Verlegen und im Chat nicht mit. Der Weg führt über den Server von BIM und CAD zu Anthropic, dem Anbieter der KI. Schneide Namen und Adressen am besten schon in der Datei weg, bevor du den Plan öffnest.
+
+::: fehler
+„Es ist noch kein KI-Zugang eingetragen“
+: Auf „KI-Zugang“ klicken und den Code einfügen.
+
+„Die KI-Grenze für diesen Monat ist aufgebraucht“
+: Bis zum 1. ohne KI weiterarbeiten oder bei BIM und CAD eine höhere Grenze anfragen.
+
+Der Bereich „KI-Hilfe“ fehlt beim Einlesen
+: Der Plan enthält seine Texte schon. Die KI wird nicht gebraucht.
+
+„Das Geschoss ist zu groß für einen KI-Vorschlag“
+: Einzelne Gewerke ankreuzen und nacheinander verlegen.
+
+Die KI hat einen Raum falsch gelesen
+: Raum anklicken und den Namen verbessern. Noch einmal ablesen lohnt nur bei einem besseren Bild.
+:::
 
 # Berechnen
 

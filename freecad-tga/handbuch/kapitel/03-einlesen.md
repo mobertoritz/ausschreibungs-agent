@@ -67,11 +67,7 @@ Wurde zu viel oder zu wenig als Wand erkannt, öffne „Ebenen mit Wänden wähl
 
 ## Scans mit KI ablesen
 
-1. Scan oder Foto öffnen. Liegt das Bild quer, „Bild um 90° drehen“.
-2. Unter „KI-Hilfe“ **„Mit KI ablesen“** klicken. Das dauert meist unter zwei Minuten.
-3. Raumnamen, Flächen, Maße und Fensterhöhen prüfen.
-
-Der Plan wird dafür an Anthropic geschickt. Lies zuerst mit der KI ab und korrigiere danach, denn beim Ablesen gehen eigene Korrekturen verloren. Das Programm fragt vorher.
+Bei Scans und Fotos fehlen dem Programm die Texte. Unter „KI-Hilfe“ liest die KI Raumnamen, Flächen, Maße und Fenster aus dem Bild. Die Schritte stehen unter {{titel: Scan oder Foto ablesen}}. Ohne KI klickst du die Räume an und trägst die Namen selbst ein.
 
 ## Eingelesenen Plan weitergeben
 
