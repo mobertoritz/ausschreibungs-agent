@@ -25,6 +25,8 @@ const KLASSE = { wc: S("TOILETPAN"), waschtisch: S("WASHHANDBASIN"), doppelwasch
   fettabscheider: ["IFCINTERCEPTOR", "GREASE"], leichtabscheider: ["IFCINTERCEPTOR", "OIL"], staerkeabscheider: ["IFCINTERCEPTOR", "NOTDEFINED"], schlammfang: ["IFCINTERCEPTOR", "NOTDEFINED"], heizoelsperre: ["IFCINTERCEPTOR", "OIL"], rueckstau: ["IFCVALVE", "CHECK"], absperrschieber: ["IFCVALVE", "ISOLATING"], belueftungsventil: ["IFCVALVE", "AIRRELEASE"],
   klaeranlage: ["IFCTANK", "NOTDEFINED"], sammelgrube: ["IFCTANK", "STORAGE"], zisterne: ["IFCTANK", "STORAGE"], sickerschacht: ["IFCDISTRIBUTIONCHAMBERELEMENT", "SUMP"], versickerung: ["IFCDISTRIBUTIONCHAMBERELEMENT", "SUMP"] };
 
+// Haus aus einer IFC-Datei: wieder an die Stelle des Architekten legen, dann liegen beide Modelle übereinander
+function architekt(p) { const i = (p.einstellungen || {}).ifc; return i && i.lage ? { ursprung: i.lage, nord: i.nord == null ? null : i.nord + i.lage.drehung } : {}; }
 export function projektIfc(p, opt = {}) {
   const von = (g, typ) => p.elemente.filter((e) => e.typ === typ && e.geschoss === g.id), bau = bauAus((p.einstellungen || {}).routing), systeme = new Map(), zahl = { rohre: 0, gegenstaende: 0, durchbrueche: 0 };
   const geschosse = geschosseSortiert(p).map((g) => { const waende = von(g, "wand"); return { ...g, waende, oeffnungen: waende.flatMap((w) => p.elemente.filter((o) => o.typ === "oeffnung" && o.wand === w.id)), raeume: von(g, "raum").map((r) => ({ ...r, beheizt: r.beheizt })), auch: ["leitung", "strang", "gegenstand", "durchbruch"].some((t) => von(g, t).length) }; });
@@ -75,6 +77,6 @@ export function projektIfc(p, opt = {}) {
     return drin;
   };
   const ende = ({ e, id, liste, ifcText, bau: haus }) => { for (const [m, l] of systeme) { const s = e(`IFCDISTRIBUTIONSYSTEM(${id("system/" + m)},$,${ifcText(MEDIEN[m].name)},$,$,${ifcText(MEDIEN[m].kurz)},.${SYSTEM[m]}.)`); e(`IFCRELASSIGNSTOGROUP(${id("gruppe/" + m)},$,$,$,${liste(l)},$,${s})`); e(`IFCRELSERVICESBUILDINGS(${id("dient/" + m)},$,$,$,${s},(${haus}))`); } };
-  const text = gebaeudeIfc(geschosse, { projekt: p.name, plan: false, mehr, ende, ...opt });
+  const text = gebaeudeIfc(geschosse, { projekt: p.name, plan: false, mehr, ende, ...architekt(p), ...opt });
   return { text, zahl };
 }

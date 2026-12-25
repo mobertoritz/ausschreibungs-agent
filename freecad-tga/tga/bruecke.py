@@ -97,11 +97,11 @@ def _aendern(d):
     if d.get("doc") != s.doc.Name or d.get("nr") != s.nr:
         raise ApiFehler("Die Zeichnung wurde inzwischen geändert.", 409)
     alt = {e["id"] for e in s.projekt["elemente"] if e["typ"] == "wand"}
-    s.aendern(str(d.get("titel") or "Ändern")[:80], d["projekt"])
+    s.aendern(str(d.get("titel") or "Ändern")[:80], d["projekt"], [(x["h"], base64.b64decode(x["base64"])) for x in d.get("hintergrund") or []])
     neu = {e["geschoss"] for e in s.projekt["elemente"] if e["typ"] == "wand" and e["id"] not in alt}
-    if len(neu) == 1 and App.GuiUp:  # Grundriss eingelesen: gleich ganz ins Bild holen
+    if App.GuiUp and neu:  # Grundriss oder Haus eingelesen: gleich ganz ins Bild holen
         from . import ansicht
-        s.geschoss = neu.pop()
+        s.geschoss = min((g for g in s.projekt["geschosse"] if g["id"] in neu), key=lambda g: abs(g["z"]))["id"]
         ansicht.geschoss_zeigen(s, einpassen=True)
     return {"nr": s.nr, "projekt": s.projekt, "geschoss": s.geschoss}
 

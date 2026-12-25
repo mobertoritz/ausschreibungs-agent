@@ -48,10 +48,17 @@ Reiter **Rohre** in der Tafel:
 - **Reihenfolge** (Reiter „Layer“): Layer in der Liste oder ein Teil in der Zeichnung anklicken, dann „Ganz nach vorne“, „Weiter vor“, „Weiter hinten“ oder „Ganz nach hinten“. Was vorn liegt, verdeckt das dahinter,
   zum Beispiel der Warmwasserspeicher die Abwasserleitung. Gilt auch für PDF. In der DXF-Datei stimmt die Reihenfolge, Gegenstände sind dort aber durchsichtig.
 
+### Gebäude aus einer IFC-Datei
+- **IFC-Gebäude laden**: Datei des Architekten wählen oder ins Fenster ziehen (*.ifc, *.ifczip, zum Beispiel aus Revit, ArchiCAD oder Allplan). Vor dem Übernehmen siehst du jedes Geschoss mit Wänden, Fenstern, Türen und Räumen.
+- Geschosse, die du nicht brauchst, abwählen. Raumhöhe, Rohdecke und Fußbodenaufbau liest das Programm aus dem Modell. Die beiden Deckenmaße kannst du ändern.
+- Liegt das Haus schräg oder in Landeskoordinaten, wird es gerade auf den Plan gelegt. **IFC für Revit und Co.** gibt es wieder genau an der Stelle des Architekten aus.
+- Kommt eine neue Fassung, die Datei einfach noch einmal laden: Die Geschosse werden ersetzt, Leitungen, Gegenstände und Durchbrüche bleiben liegen. Danach „Durchbrüche“ neu abgleichen.
+- Fehlen Räume in der Datei, erkennt das Programm sie aus den Wänden. Runde Wände werden in gerade Stücke geteilt. Treppen, Stützen und Sanitärgegenstände des Architekten liegen als Linien im Hintergrund, Dachflächen kommen nicht mit. Gebraucht wird das Architekturmodell, eine IFC-Datei nur mit Haustechnik reicht nicht.
+
 ### Durchbrüche, Schnitte und Zeichenhilfen
 - **Schacht setzen …** (Reiter „Zeichnen“): Leitungen und Nennweiten wählen, die Schachtgröße steht sofort da. Ein Klick in den Grundriss setzt Schacht, Steigstränge und Deckendurchbrüche in allen gewählten Geschossen. An Wänden rastet er bündig ein, die Leertaste dreht ihn.
 - **Durchbruchsplan erstellen** (Fenster „Durchbrüche“): je Geschoss ein Plan nur mit Gebäude und Durchbrüchen, mit Größe, Leitungen und Maßen bis zur nächsten Wand, als PDF und DXF. Geht auch ohne Gebäude, nur aus den Pfeilen der Steigstränge: Dann stehen die Maße zwischen den Durchbrüchen.
-  Das Gebäude kommt aus dem eingelesenen Grundriss (DWG, DXF, PDF). Ein Gebäude aus einer IFC-Datei kann noch nicht geladen werden.
+  Das Gebäude kommt aus dem eingelesenen Grundriss (DWG, DXF, PDF) oder aus der IFC-Datei des Architekten.
 - **Durchbrüche** sucht alle Stellen, an denen Leitungen durch Wände und Decken gehen, nummeriert sie und schreibt sie in den Plan. In der Liste den Stand setzen (geplant, angefragt, freigegeben) und als Excel-Datei ausgeben. Ändern sich die Leitungen, „Neu abgleichen“: Nummern und Notizen bleiben, freigegebene fallen als „geändert, neu prüfen“ auf. Brandschutz prüft das Programm nicht. Liegt eine Leitung in der Wand, wird daraus ein **Wandschlitz** mit Tiefe und der Angabe, wie viel Wand übrig bleibt. Schlitze lassen sich auch von Hand setzen.
 - **Wandansichten** zeigt die Wände eines Bads oder einer Küche von vorn: Gegenstände, Leitungen in und vor der Wand, Achsmaße und die Höhe jedes Anschlusses. Als PDF (auch alle Räume auf einmal) und DXF.
 - **Mengen** macht aus der Zeichnung ein Leistungsverzeichnis ohne Preise: Rohre, Formstücke, Dämmung, Gegenstände, Durchbrüche und Schlitze. Positionen abwählen, Texte ändern, eigene ergänzen, dann als GAEB-Datei (X83 für Angebote, X81 nur Leistungen) oder Excel speichern. Die GAEB-Datei bitte einmal im eigenen Ausschreibungsprogramm probieren, bevor sie verschickt wird.
