@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="de">
+<!-- Rechenhilfe ohne Fenster: tga/rechnen.py startet sie unsichtbar in Edge oder Chrome, weil die Wegsuche dort rund 25-mal schneller läuft als in FreeCAD selbst. -->
+<head><meta charset="utf-8"><title>TGA – Rechenhilfe</title></head>
+<body>
+<script type="module">
+import * as chat from "/cad/chat.js";
+const ruf = async (pfad, daten) => (await fetch("/api/tga/rechnen/" + pfad, { method: "POST", headers: { "X-TGA": location.hash.slice(1), "content-type": "application/json" }, body: JSON.stringify(daten || {}) })).json();
+for (let fehler = 0; fehler < 5;) {
+  try {
+    const a = await ruf("holen"); if (a.fehler) throw new Error(a.fehler);
+    if (a.nr) { let r; try { r = { ok: chat[a.name](...a.werte) }; } catch (e) { r = { fehler: String((e && e.message) || e) }; } await ruf("fertig", { nr: a.nr, ...r }); }
+    fehler = 0;
+  } catch { fehler++; await new Promise((r) => setTimeout(r, 500)); }
+}
+window.close();
+</script>
+</body>
+</html>

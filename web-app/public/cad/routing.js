@@ -53,16 +53,34 @@ export const REGELN = [
   { id: "daemmung", drei: true, name: "Dicke der Dämmung", art: "zahl", einheit: "cm", min: 0, max: 10, schritt: 0.1, faktor: 100, standard: je(0, 0.009, 0.009), hilfe: "Zählt beim Platzbedarf und bei den Zusammenstößen mit." },
 ];
 export const standardRegeln = () => Object.fromEntries(["abwasser", "trinkwasser", "heizung"].map((g) => [g, Object.fromEntries(REGELN.map((r) => [r.id, r.standard[g]]))]));
+// Wert einer Regel prüfen: gibt ihn in erlaubten Grenzen zurück, undefined = Unsinn
+export function regelWert(gewerk, id, v) {
+  const r = REGELN.find((x) => x.id === id); if (!r || v == null) return undefined;
+  if (r.art === "zahl") { const f = r.faktor || 1; return Number.isFinite(v) ? Math.min(r.max / f, Math.max(r.min / f, v)) : undefined; }
+  if (r.art === "janein") return v === true;
+  if (r.art === "wahl") return r.wahl.some((w) => w[0] === v && (!w[2] || w[2].includes(gewerk))) ? v : undefined;
+  return String(v).slice(0, 300);
+}
+// Gemerkte Vorlieben des Anwenders (gedaechtnis.js): gelten in jedem Projekt, bis im Projekt selbst etwas anderes eingestellt ist.
+// Vorlieben für einen Raum („im Flur an der Wand“) stehen in regeln[gewerk].raeume = [{ raum, wandnah?, wandabstand? }].
+let vorlieben = [];
+export const vorliebenSetzen = (liste) => { vorlieben = (Array.isArray(liste) ? liste : []).filter((v) => v && v.aktiv !== false); };
+export const vorliebenVon = (art) => vorlieben.filter((v) => v.art === art);
 // Gespeicherte Werte über die Vorgaben legen; Unsinn fällt auf die Vorgabe zurück
 export function regelnAus(gespeichert) {
   const s = standardRegeln();
+  for (const v of vorliebenVon("routing")) for (const g of v.gewerk ? [v.gewerk] : Object.keys(s)) {
+    if (!s[g] || v.regel === "raeume") continue;
+    const w = regelWert(g, v.regel, v.wert); if (w === undefined) continue;
+    if (!v.raum) s[g][v.regel] = v.dazu && s[g][v.regel] ? s[g][v.regel] + ", " + w : w;
+    else if (v.regel === "wandnah" || v.regel === "wandabstand") {
+      const l = (s[g].raeume = s[g].raeume || []), x = l.find((y) => y.raum === v.raum);
+      if (x) x[v.regel] = w; else l.push({ raum: v.raum, [v.regel]: w });
+    }
+  }
   for (const g of Object.keys(s)) for (const r of REGELN) {
-    const v = gespeichert && gespeichert[g] && gespeichert[g][r.id];
-    if (v == null) continue;
-    if (r.art === "zahl") { const f = r.faktor || 1; if (Number.isFinite(v)) s[g][r.id] = Math.min(r.max / f, Math.max(r.min / f, v)); }
-    else if (r.art === "janein") s[g][r.id] = v === true;
-    else if (r.art === "wahl") { if (r.wahl.some((w) => w[0] === v && (!w[2] || w[2].includes(g)))) s[g][r.id] = v; }
-    else s[g][r.id] = String(v).slice(0, 300);
+    const w = regelWert(g, r.id, gespeichert && gespeichert[g] && gespeichert[g][r.id]);
+    if (w !== undefined) s[g][r.id] = w;
   }
   return s;
 }
@@ -213,7 +231,7 @@ class Raster {
     for (const q of o.punkte) for (const i of [0, 1]) fest[i].push(q[i]);
     for (const w of u.waende) {
       const i = Math.abs(w.u[0]) > 0.9999 ? 1 : Math.abs(w.u[1]) > 0.9999 ? 0 : -1;
-      if (i >= 0) for (const s of [-1, 1]) for (const n of [0, 1, 2, 3]) weich[i].push(w.a[i] + s * (w.h + R.wandabstand + n * R.abstand));
+      if (i >= 0) for (const s of [-1, 1]) for (const n of [0, 1, 2, 3]) for (const d of new Set([R.wandabstand, ...(R.raeume || []).map((x) => x.wandabstand ?? R.wandabstand)])) weich[i].push(w.a[i] + s * (w.h + d + n * R.abstand));
     }
     for (const b of u.bereiche) if (b.art !== "sperre") for (const i of [0, 1]) {
       const v = b.umriss.map((q) => q[i]), lo = Math.min(...v), hi = Math.max(...v);
@@ -276,8 +294,9 @@ class Raster {
       if (!nah && !drin.aussen && u.trennt(drin, stelle)) f += 10 / drin.dicke; // jede Wohnung bleibt möglichst für sich
     } else if (o.kanalDraussen && u.draussen(q)) return 2.5; // drinnen zusammenführen, draußen kurz; Bereiche gelten im Haus
     else {
-      f = 1 + R.wandnah * Math.min(1, Math.max(0, wand - R.wandabstand - (o.medium === "hvl" || o.medium === "hrl" ? R.abstand : 0)) / 0.5) /* Vor- und Rücklauf liegen nebeneinander: beide Spuren gelten als „an der Wand“ */;
-      if (wand < R.wandabstand - 0.005) f += 3;
+      const eigen = R.raeume && u.raeume.find((r) => R.raeume.some((x) => r.name.includes(x.raum)) && imUmriss(r.umriss, q)), V = eigen ? { ...R, ...R.raeume.find((x) => eigen.name.includes(x.raum)) } : R; // Vorliebe für diesen Raum
+      f = 1 + V.wandnah * Math.min(1, Math.max(0, wand - V.wandabstand - (o.medium === "hvl" || o.medium === "hrl" ? R.abstand : 0)) / 0.5) /* Vor- und Rücklauf liegen nebeneinander: beide Spuren gelten als „an der Wand“ */;
+      if (wand < V.wandabstand - 0.005) f += 3;
       if (o.nurWand && !o.ohneWand && wand > o.nurWand && !u.bereiche.some((b) => b.art === "schacht" && imUmriss(b.umriss, q)) && !o.stichPunkte.some((x) => abstand(x, q) < 0.3)) return Infinity;
     }
     if (o.meiden.length) for (const r of u.raeume) if (o.meiden.some((m) => r.name.includes(m)) && imUmriss(r.umriss, q)) { f += 4; break; }

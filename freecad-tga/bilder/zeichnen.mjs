@@ -26,6 +26,8 @@ const S = {
   dreid: ({ p, f, t }) => p("M3.75 7.5 12 3l8.25 4.5v9L12 21l-8.25-4.5z") + f("M3.75 7.5 12 3l8.25 4.5L12 12z") + t("M12 12v9"),
   hoeher: ({ m, t, v }) => m("M4 14.5h12v6H4z") + t("M3 14.25h14M3 20.75h14M4.75 14.5v6M15.25 14.5v6M10 12V5") + v(PFEIL.o(10, 2)),
   tiefer: ({ m, t, v }) => m("M4 3.5h12v6H4z") + t("M3 3.25h14M3 9.75h14M4.75 3.5v6M15.25 3.5v6M10 12v7") + v(PFEIL.u(10, 22)),
+  chat: ({ f, t }) => f("M3 3.75h18v12.5h-9l-5 4.5v-4.5H3z") + t("M6.5 8h11M6.5 11.75h7"),
+  mikro: ({ f, t }) => f("M9 2.75h6v11H9z") + t("M5.5 10.5v6.25h13V10.5M12 17v4.25M8 21.25h8"),
   // Bearbeiten
   tafel: ({ t, m }) => m("M14 4h6.5v16H14z") + t("M3.25 3.75h17.5v16.5H3.25zM14 4v16M16 8h3M16 11.5h3M16 15h3"),
   verschieben: ({ t, v, f }) => f("M9 9h6v6H9z") + t("M12 9V5M12 15v4M9 12H5M15 12h4") + v(PFEIL.o(12, 1.5) + PFEIL.u(12, 22.5) + PFEIL.l(1.5, 12) + PFEIL.r(22.5, 12)),

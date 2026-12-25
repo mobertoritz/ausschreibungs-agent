@@ -6,7 +6,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6.QtWidgets import QFileDialog, QLineEdit
 
-from . import ansicht, bruecke, dialoge, hilfen, kern, start, tabelle, tafel, verbindung, werkzeuge
+from . import ansicht, bruecke, chat, dialoge, hilfen, kern, start, tabelle, tafel, verbindung, werkzeuge
 from .stil import QInputDialog, QMessageBox
 
 _liste = {}
@@ -243,6 +243,16 @@ def _mass_wand(s):
 @befehl("Tafel", "Zeichentafel", "Tafel mit Leitungen, Gegenständen, Layern und Geschossen ein- oder ausblenden", "tafel", braucht=False)
 def _tafel_():
     tafel.zeigen(not (tafel._tafel and tafel._tafel.isVisible()))
+
+
+@befehl("Chat", "Chat", "Anweisungen eintippen, zum Beispiel „Mach im Flur die Leitungen an den Rand“", "chat", braucht=False, taste="C, H")
+def _chat():
+    chat.zeigen(not (chat._fenster and chat._fenster.isVisible()))
+
+
+@befehl("Sprechen", "Sprechen", "Anweisung ins Mikrofon sprechen. Eine kurze Pause beendet den Satz.", "mikro", braucht=False, taste="C, M")
+def _sprechen():
+    chat.sprechen()
 
 
 @befehl("Verbinden", "Auftragsmanager", "Mit dem Auftragsmanager verbinden (Räume, Heizlasten, eigene Rechenwerte)", "verbinden", braucht=False)
