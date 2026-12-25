@@ -5,7 +5,7 @@ Braucht: pip install weasyprint markdown. Schrift: freecad-tga/seiten/schrift od
 Zusätze in den Kapiteln:
   # Titel {teil="…"}                 neuer Teil beginnt mit diesem Kapitel
   {{wo: symbol symbol | Ort | Taste}} Zeile unter einer Überschrift: Symbole und wo das Werkzeug ist
-  {{bild: name | Unterschrift | breit, mittel, schmal oder halb}}   {{icon: symbol}}   {{u}} = ungeprüft
+  {{bild: name | Unterschrift | breit, mittel, schmal, klein oder halb}}   {{icon: symbol}}   {{u}} = ungeprüft
   {{seite: Überschrift}} = „Seite 12“, {{titel: Überschrift}} = „Überschrift“ (Seite 12)
   [[Taste]]   ::: fehler … :::   ::: tipp … :::   ::: ungeprueft … :::   Liste mit {: .nr} = rote Nummern wie im Bild
 """
