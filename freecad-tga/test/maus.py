@@ -28,6 +28,13 @@ class Maus:
         self.hin(x, y); o = self.ort(x, y)
         self._e(QtCore.QEvent.Type.MouseButtonPress, o, knopf, knopf); self._e(QtCore.QEvent.Type.MouseButtonRelease, o, knopf, Qt.MouseButton.NoButton); ruhe()
 
+    def halte(self, x, y, ms):
+        """Taste gedrückt lassen, wie bei einem langsamen Klick. Loslassen mit lass()."""
+        self.hin(x, y); L = Qt.MouseButton.LeftButton; self._e(QtCore.QEvent.Type.MouseButtonPress, self.ort(x, y), L, L); ruhe(ms)
+
+    def lass(self, x, y):
+        self._e(QtCore.QEvent.Type.MouseButtonRelease, self.ort(x, y), Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton); ruhe()
+
     def rechts(self, x, y): self.klick(x, y, Qt.MouseButton.RightButton)
 
     def ziehe(self, a, b):

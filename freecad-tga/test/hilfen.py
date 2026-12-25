@@ -76,6 +76,16 @@ def los():
         m.taste("Space"); pruefe("Leertaste dreht den Schacht", W.g["breite"] == g0["tiefe"]); m.taste("Space"); m.klick(mx, f1 + g0["tiefe"] / 2 + 0.03); m.rechts(3, 3); neu = [e for e in s.projekt["elemente"] if e["id"] not in vorher]
         pruefe("Schacht, Stränge und Deckendurchbrüche in allen Geschossen", len([e for e in neu if e["typ"] == "bereich"]) == len(gs) and len([e for e in neu if e["typ"] == "strang"]) == 4 * len(gs) and any(e["typ"] == "durchbruch" and [e["breite"], e["hoehe"]] == [g0["breite"], g0["tiefe"]] for e in neu), [e["typ"] for e in neu]); foto("h_schacht_fertig")
         s.doc.undo(); s.doc.recompute(); ruhe(300); pruefe("Schacht mit einem Schritt rückgängig", not [e for e in s.projekt["elemente"] if e["id"] not in vorher], len(s.projekt["elemente"]))
+        # Taste lange gedrückt: weder Dialog noch FreeCADs eigenes Auswahlmenü dürfen dazwischenkommen
+        offen = lambda: QtWidgets.QApplication.activeModalWidget() or QtWidgets.QApplication.activePopupWidget()
+        sw = next(x for x in el("leitung") if x["medium"] == "sw" and x["geschoss"] == s.geschoss); q = sw["punkte"][-1][:2]; n = len(el("strang")); da = []
+        while offen(): offen().close(); ruhe(50)  # Kontextmenü vom Rechtsklick davor
+        werkzeuge.starten("strang", {"medium": "sw"}); QtCore.QTimer.singleShot(1300, lambda: (da.append(offen() and type(offen()).__name__), offen() and offen().close())); m.halte(*q, 1500)
+        pruefe("Steigstrang fragt erst nach dem Loslassen", da == [None] and len(el("strang")) == n and werkzeuge.aktiv, da)
+        dialog(lambda d: d.accept()); m.lass(*q); ruhe(600); m.taste("Escape"); pruefe("Steigstrang auf dem Leitungsende gesetzt, Werkzeug beendet", len(neu := el("strang")[n:]) > 0 and all(abs(x["p"][0] - q[0]) + abs(x["p"][1] - q[1]) < 0.002 for x in neu) and werkzeuge.aktiv is None, (n, [x["p"] for x in el("strang")], q, werkzeuge.aktiv))
+        da.clear(); n = len(el("leitung")); t._leitung("sw"); QtCore.QTimer.singleShot(1300, lambda: (da.append(offen() and type(offen()).__name__), offen() and offen().close())); m.halte(*q, 1500); m.lass(*q); m.klick(q[0] + 0.5, q[1] + 0.5); m.taste("Escape", "Escape")
+        pruefe("Leitung: lange gedrückt öffnet kein Auswahlmenü", da == [None] and App.ParamGet("User parameter:BaseApp/Preferences/View").GetBool("EnableLongPressClarifySelection", True), da)
+        hinweise.clear(); werkzeuge.starten("teilen"); werkzeuge.aktiv.klick = lambda: 1 / 0; m.halte(*q, 200); vor = len(hinweise); m.lass(*q); pruefe("Fehlermeldung kommt erst nach dem Loslassen", vor == 0 and len(hinweise) == 1, (vor, hinweise)); m.taste("Escape")
         # Schnitt
         Gui.SendMsgToActiveView("ViewFit"); ruhe(200); x = [q for w in el("wand") for q in (w["a"], w["b"])]; x0, x1, y0, y1 = min(q[0] for q in x), max(q[0] for q in x), min(q[1] for q in x), max(q[1] for q in x); erg = []
         werkzeuge.starten("schnitt", {}, erg.append); m.klick(x0 - 0.5, 3); m.klick(x0 - 0.5, 3.05); pruefe("zu kurze Schnittlinie wird abgelehnt", "30 cm" in t.hinweis.text(), t.hinweis.text())
