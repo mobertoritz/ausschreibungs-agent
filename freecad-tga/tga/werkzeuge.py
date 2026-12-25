@@ -600,6 +600,8 @@ class Gegenstand(Werkzeug):
             e["werte"] = {**e.get("werte", {}), **self.opt["werte"]}
         if self.k.get("hindernis"):  # Anschlüsse nicht in die Wand: dann auf die andere Seite
             e["spiegel"] = kern.ruf("modell", "freieSeite", self.s.projekt, e)
+        if self.k.get("anDerWand"):  # im Schlitz, in der Vorwand oder sichtbar davor
+            e.update(kern.ruf("einbau", "einbauFuer", self.s.projekt, e))
         self.s.aendern(self.k["name"] + " setzen", lambda p: p["elemente"].append(e))
         self.ergebnis = e["id"]
 

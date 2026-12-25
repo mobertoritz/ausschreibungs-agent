@@ -5,6 +5,7 @@
 //  Bewertet werden: Nähe zum Strang, gemeinsame Installationswand, Ecke, Fenster.
 //  Bewegungsflächen sind übliche Planungsmaße aus frei zugänglichen Quellen, nicht mit einer Norm abgeglichen.
 // =====================================================================
+import { einbauFuer } from "./einbau.js";
 import { MEDIEN, PFEILE, neuesElement, geschoss as geschossVon, geschosseSortiert, abstand, imUmriss, insWelt, mitte, flaeche, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
 import { REIHENFOLGE, anschlussListe, wohnungen } from "./routing.js";
@@ -78,7 +79,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
       const fenster = oeff.filter((o) => o.art === "fenster" && Math.abs((o.m[0] - w.a[0]) * u[1] - (o.m[1] - w.a[1]) * u[0]) < o.dicke / 2 + 0.05).map((o) => ({ ...o, s: (o.m[0] - w.a[0]) * u[0] + (o.m[1] - w.a[1]) * u[1] }));
       if (art === "heizkoerper") for (const o of fenster) stellen.add(rund(o.s, 3));
       for (const s of stellen) {
-        const v = k.mittig ? k.tiefe / 2 + 0.3 : 0, e = { p: [rund(w.a[0] + u[0] * s - u[1] * v), rund(w.a[1] + u[1] * s + u[0] * v)], drehung, spiegel: false, art }, K = koerper(e), davor = ecken(e, -k.breite / 2, k.tiefe, k.breite / 2, k.tiefe + vorn);
+        const v = k.mittig ? k.tiefe / 2 + 0.3 : 0, e = mitEinbau({ typ: "gegenstand", geschoss: raum.geschoss, p: [rund(w.a[0] + u[0] * s - u[1] * v), rund(w.a[1] + u[1] * s + u[0] * v)], drehung, spiegel: false, art }), K = koerper(e), davor = ecken(e, -k.breite / 2, k.tiefe, k.breite / 2, k.tiefe + vorn);
         let breit = ecken(e, -k.breite / 2 - seite, 0, k.breite / 2 + seite, k.tiefe);
         if (!drin(umriss, K) || !drin(umriss, davor) || [...zu, ...schacht].some((z) => deckt(z, K))) continue;
         if (k.hindernis && k.streckbar) { // Platz für die Anschlüsse neben dem Heizkörper, lieber auf der Seite zum Strang
@@ -93,6 +94,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
     }
     merke.set(art, r); return r;
   };
+  const mitEinbau = (e) => Object.assign(e, einbauFuer(p, e)); // in der Vorwand rückt der Gegenstand vor, das zählt beim Platz mit
   const kandidaten = (art, gesetzt) => {
     const k = KATALOG[art], r = [], G0 = gesetzt.map((g) => {
       const [gs, gv] = PLATZ[g.art] || [0, 0], gk = KATALOG[g.art], b = (g.breite || gk.breite) / 2;
@@ -131,7 +133,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
     if (!alle.length || best.n < 0) geh(i + 1, l, c + 20);
   };
   geh(0, [], 0);
-  const neu = best.l.map((e) => neuesElement("gegenstand", { geschoss: raum.geschoss, art: e.art, p: e.p, drehung: e.drehung, ...(e.spiegel ? { spiegel: true } : {}), auto: { platziert: opt.lauf || true } }));
+  const neu = best.l.map((e) => neuesElement("gegenstand", { geschoss: raum.geschoss, art: e.art, p: e.p, drehung: e.drehung, ...(e.spiegel ? { spiegel: true } : {}), ...(e.einbau ? { einbau: e.einbau } : {}), ...(e.vorwand ? { vorwand: e.vorwand } : {}), auto: { platziert: opt.lauf || true } }));
   const fehlt = will.filter((a) => !neu.some((e) => a.includes(e.art))).map((a) => KATALOG[a[0]].name.replace(/ \d+ ×.*$/, ""));
   return { neu, fehlt };
 }

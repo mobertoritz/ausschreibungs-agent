@@ -1,5 +1,6 @@
 // Beispielprojekt: Einfamilienhaus mit Erd- und Obergeschoss, Entwässerung, Trinkwasser und Heizung.
 // Zum Ausprobieren in der App und als Prüfling in den Tests.
+import { einbauen } from "./einbau.js";
 import { neuesElement, neuesProjekt } from "./modell.js";
 import { autoBeschriften, autoMasse } from "./bearbeiten.js";
 
@@ -59,6 +60,7 @@ export function beispielProjekt() {
     Lt(g, "hvl", [[3.7, 0.9], [8.78, 0.9], [8.78, 0.36]]); Lt(g, "hrl", [[3.4, 0.7], [8.86, 0.7], [8.86, 0.28]]);
     Lt(g, "hvl", [[3.7, 5.7], [6.18, 5.7], [6.18, 5.2375]]); Lt(g, "hrl", [[3.4, 5.5], [6.26, 5.5], [6.26, 5.1575]]);
   }
+  for (const g of ["eg", "og"]) einbauen(p, g); // Wandscheiben in den Schlitz oder die Vorwand, die Leitungen gehen mit
   for (const g of ["eg", "og"]) { autoMasse(p, g, ["unten", "links"]); autoBeschriften(p, g); }
   return p;
 }

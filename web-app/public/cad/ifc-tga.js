@@ -4,7 +4,7 @@
 //  Rohre und Bögen mit Außendurchmesser, Steigstränge, Gegenstände, Durchbrüche (als „ProvisionForVoid“) und je Medium ein System.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, abstand, dnBei, geschosseSortiert, inWand, istSchlitz, punktZ, strangVerlauf } from "./modell.js";
+import { MEDIEN, abstand, dnBei, geschosseSortiert, inWand, insWelt, istSchlitz, punktZ, strangVerlauf, vorwandHoehe } from "./modell.js";
 import { bauAus } from "./hoehen.js";
 import { rohrAussen, rohrName } from "./rohre.js";
 import { gebaeudeIfc } from "./einlesen/ifc.js";
@@ -59,7 +59,8 @@ export function projektIfc(p, opt = {}) {
     const quader = (q, grad, b, t, z0, h, mx = 0, my = 0) => { const w = (grad * Math.PI) / 180; return [ort(oG, lage(P(q[0], q[1], z0), D(Math.cos(w), Math.sin(w), 0))), form([darst(BODY, "Body", "SweptSolid", [rechteck(mx, my, b, t, 0, h)])])]; };
     for (const x of von(g, "gegenstand")) {
       const k = KATALOG[x.art] || {}, [z0, z1] = k.papier ? [-0.04, 0.04] : HOEHEN[x.art] || [0, 0.5], b = k.papier ? 0.12 : x.breite || k.breite || 0.3, t = k.papier ? 0.08 : k.tiefe || 0.3, [klasse, typ] = KLASSE[x.art] || ["IFCBUILDINGELEMENTPROXY", "NOTDEFINED"];
-      const [o, koerper] = quader(x.p, x.drehung || 0, b, t, (x.z || 0) + z0, z1 - z0, 0, k.mittig || k.papier ? 0 : t / 2), n = e(`${klasse}(${id(x.id)},$,${ifcText(x.name || k.name || x.art)},$,${ifcText(k.name || "")},${o},${koerper},$,.${typ}.)`); drin.push(n); zahl.gegenstaende++;
+      const [o, koerper] = quader(insWelt(x, [0, 0]), x.drehung || 0, b, t, (x.z || 0) + z0, z1 - z0, 0, k.mittig || k.papier ? 0 : t / 2), n = e(`${klasse}(${id(x.id)},$,${ifcText(x.name || k.name || x.art)},$,${ifcText(k.name || "")},${o},${koerper},$,.${typ}.)`); drin.push(n); zahl.gegenstaende++;
+      if (x.vorwand) { const [o2, k2] = quader(x.p, x.drehung || 0, b, x.vorwand, 0, vorwandHoehe(x), 0, x.vorwand / 2); drin.push(e(`IFCWALL(${id(x.id + "-vorwand")},$,'Vorwand',$,'Vorwand',${o2},${k2},$,.PLUMBINGWALL.)`)); }
       const w = Object.fromEntries(Object.entries({ Leistung_W: x.werte && x.werte.leistung, Anschlusswert_DU: x.werte && x.werte.du, Durchfluss_kalt_l_s: x.werte && x.werte.vr_k, Durchfluss_warm_l_s: x.werte && x.werte.vr_w }).filter(([, y]) => typeof y === "number")); eigenschaften(x.id, "TGA_Gegenstand", w, n);
     }
     for (const x of von(g, "durchbruch")) if (!x.entfallen) {
