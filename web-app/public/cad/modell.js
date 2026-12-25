@@ -233,6 +233,12 @@ export function lot(a, b, p) {
   const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0, q = [a[0] + t * dx, a[1] + t * dy];
   return { p: q, t, d: abstand(q, p) };
 }
+// Wand unter dem Dach: `oben` = Verlauf der Oberkante [[Weg ab a, Höhe], …]. Höhe der Wand an der Stelle s
+export function wandHoeheBei(w, s, sonst = Infinity) {
+  const l = w.oben; if (!l || !l.length) return w.hoehe || sonst;
+  const i = l.findIndex((q) => q[0] >= s); if (i <= 0) return (i ? l[l.length - 1] : l[0])[1];
+  const [a, b] = [l[i - 1], l[i]]; return a[1] + ((b[1] - a[1]) * (s - a[0])) / (b[0] - a[0] || 1);
+}
 // Strang durch alle Geschosse: Elemente mit gleichem Schlüssel `strang`, von unten nach oben
 export const strangVerlauf = (p, key) => p.elemente.filter((e) => e.typ === "strang" && e.strang === key)
   .sort((a, b) => (geschoss(p, a.geschoss) || {}).z - (geschoss(p, b.geschoss) || {}).z);

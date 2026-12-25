@@ -67,7 +67,7 @@ Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node free
 
 | typ | Felder |
 |---|---|
-| `wand` | `a, b` (Mittellinie), `dicke`, `hoehe?`, `art: "aussen"/"innen"`, `unsicher?` |
+| `wand` | `a, b` (Mittellinie), `dicke`, `hoehe?`, `oben?` (unter dem Dach: Verlauf der Oberkante `[[Weg ab a, Höhe], …]`, Höhe an einer Stelle: `wandHoeheBei`), `art: "aussen"/"innen"`, `unsicher?` |
 | `oeffnung` | `wand` (Id), `art: "fenster"/"tuer"`, `abstand` (Mitte ab `a`), `breite, hoehe, bruestung` |
 | `raum` | `umriss: [[x,y]…]`, `name, nr, nutzung, temperatur` (°C), `heizlast` (W), `heizflaeche: { art: ""/"fbh"/"heizkoerper", vorlauf, ruecklauf, … }`, `beheizt?`, `hoehe?` |
 | `gegenstand` | `art` (Schlüssel im Katalog), `p, drehung, spiegel, breite?`, `werte: { du, vr_k, vr_w, leistung, … }` (je Gegenstand änderbar), `anschluesse?` (überschreibt Katalog) |
@@ -118,6 +118,19 @@ Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenste
 - `node cad-bausteine.mjs [ordner]` legt acad-ts (MIT) und pdf.js (Apache-2.0) samt Lizenzen ab. Das Fenster lädt sie von `/cad-bausteine/`.
 - `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/einlesen-haus.mjs`.
 - Grenzen: Alte, möblierte Scans werden nur teilweise erkannt. Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.
+
+## IFC-Gebäude laden
+
+Aus dem Architekturmodell (IFC2x3 bis IFC4.3) entsteht dasselbe Gebäude wie beim Grundriss. Fenster `public/cad/ifc-fenster.js`, gerechnet wird in `einlesen/ifc-gebaeude.js`, bei großen Dateien im Hintergrund (`einlesen/ifc-arbeiter.js`). Gelesen wird mit dem eigenen Leser `public/ifc/ifc-lesen.js`, ohne fremde Bausteine.
+
+- `gebaeudeAusIfc(text, { gebaeude, drehen, lage })` → `{ geschosse, lage, nord, decke, hinweise, … }`. Wände entstehen aus den Dreiecken der Körper (Paare gegenüberliegender Flächen), nicht aus Achsen. So geht jede Schreibweise. Fehler sind `IfcFehler` mit fertigem deutschen Text.
+- Geschosse: Die Höhe des Fußbodens kommt aus Räumen und Platten, erst danach aus der Angabe am Geschoss. Durchlaufende Wände werden je Geschoss geteilt, Lücken an Fenstern geschlossen, fehlende Räume mit `erkennen.js` ergänzt.
+- `lage { x, y, z, drehung }` sagt, wo der Nullpunkt des Plans im Modell des Architekten liegt. Sie steht in `einstellungen.ifc`. Die nächste Fassung wird damit gelesen, `ifc-tga.js` gibt das Haus damit wieder an derselben Stelle aus.
+- `ifcUebernehmen(p, haus, { geschosse: [{ i, ziel, name, kurz }], aufbau, decke })` ersetzt nur Wände, Öffnungen und Räume. Temperatur, Heizlast und Kennungen gleicher Räume bleiben.
+- Hintergründe kommen im selben Rückgängig-Schritt mit: `cad.aendern(titel, fn, { anhang: (wert) => [{ h, inhalt }] })`.
+- Grenzen: Runde Wände werden Stücke. Treppen, Stützen und Sanitär liegen nur als Linien im Hintergrund, Dachflächen fehlen. `oben` kennen 3D, Schnitt und IFC-Ausgabe, Leitungen unter der Schräge werden nicht geprüft.
+- Prüfen: `test/cad-ifc.test.mjs` und `freecad-tga/test/freecad.sh ifc`. Fremde Beispieldateien nicht ins Repo legen, ihre Lizenz ist oft unklar.
+
 ## Leitungen automatisch verlegen
 
 Die KI darf den Verlauf vorschlagen, gezeichnet und geprüft wird immer mit festem Code. Alles hier läuft ohne Oberfläche und braucht nur ein Projekt im Format von `modell.js`.

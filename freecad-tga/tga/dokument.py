@@ -165,8 +165,8 @@ class Sitzung:
         return self.projekt
 
     # --- Ändern ---------------------------------------------------------------------
-    def aendern(self, titel, neu):
-        """neu = geändertes Projekt oder Funktion(projekt), die es ändert. Ein Schritt in „Rückgängig“."""
+    def aendern(self, titel, neu, hintergrund=()):
+        """neu = geändertes Projekt oder Funktion(projekt), die es ändert. Ein Schritt in „Rückgängig“. hintergrund: [(h, Inhalt)], kommt im selben Schritt dazu."""
         ergebnis = None
         if callable(neu):
             p = json.loads(_wert(self.projekt))
@@ -176,6 +176,8 @@ class Sitzung:
         self.doc.openTransaction(titel)
         try:
             self.schreiben(neu)
+            for h, inhalt in hintergrund:
+                self._hintergrund_dazu(h, inhalt)
         except Exception:
             self.doc.abortTransaction()
             self.lesen()
@@ -234,6 +236,12 @@ class Sitzung:
     # --- Hinterlegter Grundriss -------------------------------------------------------------
     def hintergrund_setzen(self, h, inhalt, art=""):
         """h wie in CAD.md. Die Datei wird in die FreeCAD-Datei eingebettet."""
+        self.doc.openTransaction("Grundriss hinterlegen")
+        i = self._hintergrund_dazu(h, inhalt)
+        self.doc.commitTransaction()
+        return i
+
+    def _hintergrund_dazu(self, h, inhalt):
         import os, tempfile
         endung = ".json" if h.get("art") == "vektor" else ".png" if inhalt[:4] == b"\x89PNG" else ".jpg"
         h = {"drehung": 0, "deckkraft": 1, "sichtbar": True, "geschoss": self.geschoss, **h, "id": h.get("id") or kern.ruf("modell", "neueId", "h")}
@@ -242,7 +250,6 @@ class Sitzung:
         datei = os.path.join(ordner, "grundriss_" + h["id"] + endung)
         with open(datei, "wb") as f:
             f.write(inhalt)
-        self.doc.openTransaction("Grundriss hinterlegen")
         self.beschaeftigt += 1
         try:
             o = self.hintergrund.get(h["id"])
@@ -264,7 +271,6 @@ class Sitzung:
             self.schreiben({**self.projekt, "hintergrund": [x for x in self.projekt.get("hintergrund", []) if x["id"] != h["id"]] + [h]})
         finally:
             self.beschaeftigt -= 1
-        self.doc.commitTransaction()
         return h["id"]
 
     def hintergrund_lesen(self, i):

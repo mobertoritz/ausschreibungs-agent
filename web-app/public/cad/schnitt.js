@@ -8,7 +8,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { koerperHoehe } from "./katalog-abwasser.js";
-import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, inWand, insWelt, vorwandHoehe } from "./modell.js";
+import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, inWand, insWelt, vorwandHoehe, wandHoeheBei } from "./modell.js";
 import { breite as textBreite } from "./schrift.js";
 import { bogen, hoehenText, oeffnungLage, wandUmriss, zahlDe } from "./szene.js";
 import { dxfText, pdfDatei, planSeite } from "./ausgabe.js";
@@ -42,24 +42,30 @@ export function schnittBild(p, sch, opt = {}) {
 
   // --- Bauteile
   const cuts = [], ansicht = [];
+  // Oberkante einer Wand unter dem Dach, von links nach rechts über den sichtbaren Teil
+  const dachKante = (w, z, oben) => {
+    const l = abstand(w.a, w.b) || 1, sa = S(w.a), sb = S(w.b); if (Math.abs(sb - sa) < 0.02) return null;
+    const auf = (s) => ((s - sa) / (sb - sa)) * l, [s0, s1] = kappen(sa, sb), hoch = (s) => [s, Math.min(oben, z + wandHoeheBei(w, auf(s)))];
+    return [s0, ...w.oben.map(([q]) => sa + ((sb - sa) * q) / l).filter((s) => s > s0 + 0.01 && s < s1 - 0.01).sort((a, b) => a - b), s1].map(hoch);
+  };
   for (const w of waende) {
     const g = geschossVon(p, w.geschoss), q = wandUmriss(w, waende), d = q.map(D), s = q.map(S), oben = Math.min(g.z + (w.hoehe || g.hoehe), g.z + g.hoehe - bau.aufbau - bau.decke), oeff = p.elemente.filter((o) => o.typ === "oeffnung" && o.wand === w.id);
     const treffer = []; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; if ((d[i] < 0) !== (d[j] < 0)) treffer.push(s[i] + ((s[j] - s[i]) * -d[i]) / (d[j] - d[i])); }
     if (treffer.length > 1) {
       const [s0, s1] = kappen(Math.min(...treffer), Math.max(...treffer)); if (s1 - s0 < 0.005) continue;
       const m = (s0 + s1) / 2, ort = [sch.a[0] + u[0] * m, sch.a[1] + u[1] * m], l = abstand(w.a, w.b) || 1, k = ((ort[0] - w.a[0]) * (w.b[0] - w.a[0]) + (ort[1] - w.a[1]) * (w.b[1] - w.a[1])) / l;
-      cuts.push({ w, g, s0, s1, oben, oeff: oeff.filter((o) => Math.abs(k - o.abstand) < o.breite / 2) });
+      cuts.push({ w, g, s0, s1, oben: Math.min(oben, g.z + wandHoeheBei(w, k)), oeff: oeff.filter((o) => Math.abs(k - o.abstand) < o.breite / 2) });
       if (!zone.has(g.id)) zone.set(g.id, []); zone.get(g.id).push(s0, s1);
     } else if (Math.min(...d) >= 0 && Math.min(...d) < tief) {
       const [s0, s1] = kappen(Math.min(...s), Math.max(...s)); if (s1 - s0 < 0.02) continue;
-      ansicht.push({ w, g, s0, s1, oben, d: Math.min(...d), oeff: oeff.map((o) => { const y = oeffnungLage(o, w), [a, b] = kappen(S(y.auf(y.s0, 0)), S(y.auf(y.s1, 0))), z = o.art === "tuer" ? 0 : o.bruestung || 0; return { o, s0: a, s1: b, z0: g.z + z, z1: Math.min(oben, g.z + z + o.hoehe) }; }).filter((x) => x.s1 - x.s0 > 0.02) });
+      ansicht.push({ w, g, s0, s1, oben, schraeg: w.oben && dachKante(w, g.z, oben), d: Math.min(...d), oeff: oeff.map((o) => { const y = oeffnungLage(o, w), [a, b] = kappen(S(y.auf(y.s0, 0)), S(y.auf(y.s1, 0))), z = o.art === "tuer" ? 0 : o.bruestung || 0; return { o, s0: a, s1: b, z0: g.z + z, z1: Math.min(oben, g.z + z + o.hoehe) }; }).filter((x) => x.s1 - x.s0 > 0.02) });
     }
   }
   for (const r of p.elemente) if (r.typ === "raum") for (let i = 0; i <= 40; i++) { const s = (L * i) / 40; if (imUmriss(r.umriss, [sch.a[0] + u[0] * s, sch.a[1] + u[1] * s])) { if (!zone.has(r.geschoss)) zone.set(r.geschoss, []); zone.get(r.geschoss).push(s); } }
   // Ansichtswände, die nächsten zuletzt
   const wandFarbe = "#f8fafc";
   for (const x of ansicht.sort((a, b) => b.d - a.d)) {
-    if (an.has("wand")) { rechteck("s_ansicht", x.s0, x.s1, x.g.z, x.oben, { fuell: wandFarbe, e: x.w.id }); for (const o of x.oeff) if (an.has("oeffnung")) { rechteck("s_ansicht", o.s0, o.s1, o.z0, o.z1, { fuell: "#ffffff", e: o.o.id }); if (o.o.art === "fenster") rechteck("s_ansicht", o.s0 + 0.05, o.s1 - 0.05, o.z0 + 0.05, o.z1 - 0.05, {}); } }
+    if (an.has("wand")) { if (x.schraeg) T({ l: "s_ansicht", p: [[X(x.s0), x.g.z], ...x.schraeg.map(([s, z]) => [X(s), z]), [X(x.s1), x.g.z]], zu: true, fuell: wandFarbe, e: x.w.id }); else rechteck("s_ansicht", x.s0, x.s1, x.g.z, x.oben, { fuell: wandFarbe, e: x.w.id }); for (const o of x.oeff) if (an.has("oeffnung")) { rechteck("s_ansicht", o.s0, o.s1, o.z0, o.z1, { fuell: "#ffffff", e: o.o.id }); if (o.o.art === "fenster") rechteck("s_ansicht", o.s0 + 0.05, o.s1 - 0.05, o.z0 + 0.05, o.z1 - 0.05, {}); } }
     davor.push(x);
   }
   // Gegenstände, die weiter weg stehenden zuerst

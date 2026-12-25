@@ -5,7 +5,7 @@ import FreeCAD as App, FreeCADGui as Gui
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 from maus import Maus, ruhe
-LOG = open("/tmp/tga-hilfen.txt" if os.environ.get("TGA_NUR_MAUS") else "/tmp/tga-zeichnen.txt", "w", buffering=1)  # hilfen.py benutzt die Maus mit
+LOG = open("/tmp/tga-" + {None: "zeichnen", "1": "hilfen"}.get(os.environ.get("TGA_NUR_MAUS"), os.environ.get("TGA_NUR_MAUS")) + ".txt", "w", buffering=1)  # hilfen.py und ifc.py benutzen die Maus mit
 fehler = 0
 
 
