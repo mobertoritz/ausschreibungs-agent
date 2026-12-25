@@ -136,3 +136,8 @@ test("3D mit KI: Höhenlage wird übernommen, Schlechtes und Fehler fallen zurü
   const f = await verlegen3dMitKi(beispielProjekt(), O, async () => { throw new Error("Noch kein Claude-Schlüssel hinterlegt."); }); assert.equal(sig(f), sig(basis)); assert.match(f.ki.fehler, /Schlüssel/);
   assert.ok(!/HÖHEN/.test(anfrageBauen(beispielProjekt(), { geschoss: "eg" }).text), "2D fragt wie bisher");
 });
+
+test("Eine Leitung ragt an zwei Stellen aus dem Fußboden: eine Meldung, beide Stellen, damit das Verlegen beiden ausweicht", () => {
+  const p = beispielProjekt(); p.elemente = p.elemente.filter((e) => e.typ !== "leitung"); p.elemente.push(neuesElement("leitung", { geschoss: "eg", medium: "twk", dn: 15, punkte: [[1, 2, -0.08], [2, 2, -0.08], [2, 2, 0], [2.1, 2, 0], [2.1, 2, -0.08], [3, 2, -0.08], [3, 2, 0], [3.1, 2, 0], [3.1, 2, -0.08], [3.2, 2, -0.08]] }));
+  const m = pruefen3d(p).meldungen.filter((x) => x.art === "lage"); assert.equal(m.length, 1); assert.match(m[0].text, /passt nicht unter den Estrich/); assert.deepEqual(m[0].stellen.map((q) => Math.round(q[0])), [2, 3]);
+});

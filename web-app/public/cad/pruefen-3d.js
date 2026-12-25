@@ -29,7 +29,7 @@ export function pruefen3d(p, opt = {}) {
   const leitungen = p.elemente.filter((e) => e.typ === "leitung" && e.punkte.length > 1 && dabei(e));
   const raum = (gid, q) => { const r = raumBei(p, gid, q); return r && r.name ? ` (${r.name})` : ""; };
   const name = (k) => (nachId.get(k.el).typ === "strang" ? nameVon(p, nachId.get(k.el)) : MEDIEN[k.medium].name + (k.dn ? " DN " + k.dn : ""));
-  const melde = (art, stufe, e, text, els, q) => meldungen.push({ art, stufe, geschoss: e.geschoss, text, els, p: q && [rund(q[0]), rund(q[1])] });
+  const melde = (art, stufe, e, text, els, q, stellen) => meldungen.push({ art, stufe, geschoss: e.geschoss, text, els, p: q && [rund(q[0]), rund(q[1])], ...(stellen ? { stellen } : {}) }); // stellen: alle Orte, wenn eine Meldung mehrere zusammenfasst
 
   // 1) Zusammenstöße. Was zum selben Netz gehört und sich berührt, ist verbunden und kein Stoß.
   const K = koerper(p, regeln), box = K.map((k) => [0, 1, 2].flatMap((i) => [Math.min(k.a[i], k.b[i]) - k.r, Math.max(k.a[i], k.b[i]) + k.r])), paare = new Map();
@@ -101,7 +101,7 @@ export function pruefen3d(p, opt = {}) {
     const L = lagenVon(p, gid, bau), g = geschossVon(p, gid), sort = geschosseSortiert(p), drunter = sort[sort.findIndex((x) => x.id === gid) - 1];
     const bauteile = (id) => { const w = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === id); return { waende: w.map((e) => { const l = abstand(e.a, e.b) || 1; return { e, l, u: [(e.b[0] - e.a[0]) / l, (e.b[1] - e.a[1]) / l], oeff: p.elemente.filter((o) => o.typ === "oeffnung" && o.wand === e.id) }; }), schaechte: p.elemente.filter((e) => e.geschoss === id && e.typ === "bereich" && e.art === "schacht") }; };
     const eigen = bauteile(gid), unter = drunter ? bauteile(drunter.id) : null, straenge = p.elemente.filter((e) => e.typ === "strang" && e.geschoss === gid);
-    const sammel = { frei: new Map(), decke: new Map(), estrich: new Map() }, merke = (m, e, q) => { if (!sammel[m].has(e.medium)) sammel[m].set(e.medium, { e, els: new Set(), q }); sammel[m].get(e.medium).els.add(e.id); };
+    const sammel = { frei: new Map(), decke: new Map(), estrich: new Map() }, merke = (m, e, q) => { if (!sammel[m].has(e.medium)) sammel[m].set(e.medium, { e, els: new Set(), q, stellen: [] }); const x = sammel[m].get(e.medium); x.els.add(e.id); if (!x.stellen.some((s) => abstand(s, q) < 0.4)) x.stellen.push(q); };
     for (const e of leitungen) {
       if (e.geschoss !== gid || !hatHoehen(e)) continue;
       const r = radius(e.medium, e.dn), gewerk = MEDIEN[e.medium].gewerk, gemeldet = new Set();
@@ -143,7 +143,7 @@ export function pruefen3d(p, opt = {}) {
       }
     }
     const was = { frei: ["lage", "fehler", "läuft über dem Fußboden frei durch den Raum, nicht an einer Wand"], decke: ["lage", "fehler", "liegt waagerecht in der Rohdecke"], estrich: ["lage", "fehler", "passt nicht unter den Estrich"] };
-    for (const [k, m] of Object.entries(sammel)) for (const [medium, x] of m) melde(was[k][0], was[k][1], x.e, `${MEDIEN[medium].name}${raum(gid, x.q)} ${was[k][2]}.${k === "estrich" ? ` Im Fußboden sind ${cm(bau.aufbau - bau.estrich)} cm Platz. Andere Lage wählen oder den Fußbodenaufbau anpassen.` : ""}`, [...x.els], x.q);
+    for (const [k, m] of Object.entries(sammel)) for (const [medium, x] of m) melde(was[k][0], was[k][1], x.e, `${MEDIEN[medium].name}${raum(gid, x.q)} ${was[k][2]}.${k === "estrich" ? ` Im Fußboden sind ${cm(bau.aufbau - bau.estrich)} cm Platz. Andere Lage wählen oder den Fußbodenaufbau anpassen.` : ""}`, [...x.els], x.q, x.stellen);
   }
   // 4) Schlitze und Vorwände hinter den Gegenständen
   if (!nur) for (const gid of gids) for (const h of einbauHinweise(p, gid)) melde("schlitz", "hinweis", { geschoss: gid }, h.text, h.els, h.p);
