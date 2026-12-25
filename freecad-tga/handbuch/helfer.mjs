@@ -31,7 +31,12 @@ export function pruefe(was, ok, mehr = "") {
 export async function fenster(id, groesse) {
   if (!browser) browser = await require("playwright").chromium.launch();
   const [url, g] = await fc(`r = [bruecke.server().adresse(${JSON.stringify(id)}), next(e.get("groesse") or [560, 860] for e in kern.erweiterungen() if e["id"] == ${JSON.stringify(id)})]`);
-  const seite = await browser.newPage({ viewport: { width: (groesse || g)[0], height: (groesse || g)[1] }, deviceScaleFactor: 2 });
+  return fensterVon(url, groesse || g, id);
+}
+/** Fenster zu einer Adresse, die FreeCAD selbst geöffnet hätte */
+export async function fensterVon(url, groesse, id = "") {
+  if (!browser) browser = await require("playwright").chromium.launch();
+  const seite = await browser.newPage({ viewport: { width: groesse[0], height: groesse[1] }, deviceScaleFactor: 2 });
   seite.on("pageerror", (e) => console.log("  Fehler im Fenster " + id + ": " + e.message));
   await seite.goto(url); await warte(900);
   return seite;

@@ -155,7 +155,7 @@ Die bunten Punkte sind die Anschlüsse: braun Abwasser, grün kalt, rot warm ode
 
 ## Automatisch setzen
 
-{{wo: x_routing | Fenster „Leitungen verlegen“, Reiter „Gegenstände setzen“}}
+{{wo: x_routing | Fenster „Leitungen verlegen“, Reiter „Gegenstände“}}
 
 Das Programm schaut auf den Raumnamen und stellt die übliche Ausstattung an die Wände: Bad, WC, Küche, Hauswirtschaftsraum und Heizkörper unter Fenster.
 

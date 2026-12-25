@@ -55,6 +55,7 @@ werkzeuge.beenden(); Gui.Selection.clearSelection()`);
   pruefe("Schacht mit fünf Strängen in beiden Geschossen", (await fc(`r = [len(elemente("strang")), len([e for e in elemente("bereich") if e["art"] == "schacht"]), len(elemente("durchbruch"))]`)).join() === "10,2,2", await fc(`r = [len(elemente("strang")), len(elemente("bereich")), len(elemente("durchbruch"))]`));
   await bild("bsp-schacht", { ausschnitt: "zeichnung" });
   await sichern("bsp-schacht");
+  await sichern("bsp-vor-verlegen");
   // Schritt 6: Leitungen in 3D verlegen
   await fc(`zeig(-0.8, -0.8, 13.6, 10.3)`);
   f = await fenster("routing"); await f.locator("[data-tab=dreid]").first().click(); await warte(300); await f.locator("[data-ki]").first().uncheck();

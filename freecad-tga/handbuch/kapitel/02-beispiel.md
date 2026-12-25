@@ -40,7 +40,7 @@ Schließ das Fenster. Der ursprüngliche Plan liegt noch blass unter dem Gebäud
 ## Schritt 3: Gegenstände setzen
 
 1. Mit [[Bild ab]] ins Erdgeschoss wechseln.
-2. {{icon: x_routing}} „Leitungen verlegen“ öffnen, Reiter „Gegenstände setzen“.
+2. {{icon: x_routing}} „Leitungen verlegen“ öffnen, Reiter „Gegenstände“.
 3. **„Gegenstände setzen“** klicken (1). Das Programm schaut auf die Raumnamen und stellt Waschtisch, WC, Wanne, Spüle und Heizkörper an passende Wände.
 4. Mit [[Bild auf]] ins Obergeschoss und dasselbe noch einmal.
 

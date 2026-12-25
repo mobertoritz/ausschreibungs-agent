@@ -8,10 +8,60 @@ Das Programm sucht den Weg von jedem Anschluss zum Strang oder zum Gerät: an W�
 
 | Reiter | Nimm ihn, wenn … |
 |---|---|
+| Verbinden | du einzelne Gegenstände, Räume oder eine Etage mit ein paar Klicks anschließen willst. Der schnellste Einstieg |
 | Verlegen | du ein Geschoss im Grundriss planst und selbst zwischen Vorschlägen wählen willst |
 | In 3D | das ganze Haus auf einmal mit echten Höhen verlegt werden soll |
-| Gegenstände setzen | noch Gegenstände oder Steigstränge fehlen |
+| Gegenstände | noch Gegenstände oder Steigstränge fehlen |
 | Einstellungen | die Regeln nicht zu deinem Haus passen |
+
+## Automatisch verbinden
+
+{{wo: auto_verbinden | Zeichentafel, Knopf „Automatisch verbinden“}}
+
+Du klickst in der Zeichnung an, was angeschlossen werden soll, und das Programm sucht den Weg. Das Fenster „Leitungen verlegen“ geht dabei mit auf und muss offen bleiben.
+
+1. „Automatisch verbinden“ klicken. Jeder offene Anschluss bekommt einen Ring.
+2. Anklicken, was verbunden werden soll:
+
+| Anklicken | Ergebnis |
+|---|---|
+| einen Gegenstand | alle seine Anschlüsse |
+| freien Platz im Raum | der ganze Raum |
+| erst eine Leitung, dann den Gegenstand | der Gegenstand kommt an genau diese Leitung |
+| mehrere mit [[Strg]] | alle zusammen |
+| Knopf „Ganze Etage verbinden“ | alles, was auf dem Geschoss noch offen ist |
+
+3. Der Vorschlag liegt dick in der Zeichnung. Oben steht, wie lang er ist und worauf du achten solltest.
+
+{{bild: vb-vorschau | Das WC ist angeklickt, der Weg ist erst ein Vorschlag | mittel}}
+
+4. [[Eingabe]] oder Rechtsklick übernimmt. [[Tab]] zeigt einen anderen Weg, [[Esc]] verwirft. [[Strg]] + [[Z]] nimmt einen übernommenen Vorschlag in einem Schritt zurück.
+
+{{bild: vb-fenster | Reiter „Verbinden“ | schmal}}
+
+Dasselbe geht im Fenster:
+
+1. Übernehmen.
+2. Die gefundenen Wege im Vergleich. Anklicken zeigt sie in der Zeichnung.
+3. Nur bestimmte Medien verbinden, zum Beispiel erst das Abwasser.
+{: .nr}
+
+Weiter unten steht „Raum für Raum“ mit der Zahl der offenen Anschlüsse. Ein Klick verbindet den Raum.
+
+**Eine Leitung festhalten:** Leitung anklicken, dann „Festhalten“. Beim Neuverlegen bleibt sie genau so liegen. „Loslassen“ hebt das wieder auf.
+
+**KI nach einem Weg fragen** ist freiwillig. Schreib dazu, was dir wichtig ist, etwa „im Flur an der linken Wand entlang“. Du bekommst einen zusätzlichen Vorschlag. Mit der echten KI ist das noch nicht ausprobiert.
+
+::: fehler
+Es fehlt ein Steigstrang
+: „Fehlende Steigstränge setzen“ klicken, der Knopf steht gleich dabei. Geht das nicht, zuerst einen Schacht einzeichnen.
+
+„schon verbunden“
+: Der Gegenstand hat bereits Leitungen. „Neu verlegen“ ersetzt sie.
+
+Die Zeichnung reagiert nicht mehr auf Klicks
+: Das Fenster „Leitungen verlegen“ wurde geschlossen. In der Leiste oben in der Zeichnung wieder öffnen.
+:::
 
 ## Ein Geschoss verlegen
 
@@ -75,7 +125,7 @@ Ist „KI mitdenken lassen“ an, überlegt die KI zuerst, wo die Leitungen sinn
 
 ## Fehlende Steigstränge setzen
 
-{{wo: x_routing | Reiter „Gegenstände setzen“, unten}}
+{{wo: x_routing | Reiter „Gegenstände“, unten}}
 
 Unter „Steigstränge“ steht, für welches Medium ein durchgehender Strang fehlt. **„Fehlende Steigstränge setzen“** legt sie in den Schacht oder an die Stelle aus dem Nachbargeschoss, in allen nötigen Geschossen. Die Pfeilrichtung ist ein Vorschlag, prüf sie.
 
@@ -119,6 +169,59 @@ Zusammenstoß im 3D-Ergebnis
 [[Tab]] schaltet nicht weiter
 : Einmal in die Zeichnung klicken, damit sie die Tasten bekommt.
 :::
+
+# Chat, Sprache und Gedächtnis
+
+{{wo: chat | Leiste „Ansicht“, Knopf „Chat“, oder nacheinander [[C]] und [[H]]}}
+
+Statt einen Knopf zu suchen, schreibst du, was du willst. Der Chat zeichnet es als Vorschau, du entscheidest.
+
+{{bild: chat-vorschau | „Setz noch ein Waschbecken ins Bad“ | schmal}}
+
+1. Satz eintippen, [[Eingabe]].
+2. Die Vorschau in der Zeichnung ansehen.
+3. „Übernehmen“ oder „Verwerfen“ klicken. Du kannst auch „ja“ oder „nein“ schreiben.
+
+Fehlt eine Angabe oder gibt es den Raum mehrmals, fragt der Chat nach. Jede Übernahme ist ein Schritt in „Rückgängig“.
+
+## Was du schreiben kannst
+
+| Du willst | Zum Beispiel |
+|---|---|
+| Leitungen verschieben | „Mach im Flur die Leitungen an den Rand“ |
+| verlegen | „Verleg das Abwasser im Erdgeschoss neu“ |
+| anschließen | „Verbinde das Waschbecken im Bad mit dem Schacht“, „Schließ im Bad alles an“ |
+| Gegenstände setzen und drehen | „Setz noch ein Waschbecken ins Bad“, „Dreh das WC im Bad um 90 Grad“ |
+| das gewählte Teil ändern | „Schieb das 10 cm nach links“, danach „noch mal“ |
+| Nennweiten | „Kaltwasser im Bad DN 20“ |
+| etwas festhalten | „Halt die Heizung im Flur fest“ |
+| ansehen | „Blende die Heizung aus“, „Zeig mir das Obergeschoss in 3D“ |
+| fragen | „Wie viele Meter Trinkwasser gibt es?“ |
+| zurück | „rückgängig“ |
+
+Diese Sätze gehen ohne Internet und ohne KI. Versteht der Chat einen Satz nicht, kann die KI ihn lesen, wenn ein KI-Zugang eingetragen ist. Sie sucht nur den passenden Befehl aus. Mit der echten KI ist das noch nicht ausprobiert.
+
+::: tipp
+**Was dabei an die KI geht:** dein Satz, die letzten Sätze im Chat, Raum- und Gegenstandsnamen und deine gemerkten Regeln. Projektname und Zeichnung bleiben bei dir.
+:::
+
+## Sprechen
+
+{{wo: mikro | Mikrofon im Chat, oder nacheinander [[C]] und [[M]]}}
+
+Nur unter Windows. Beim ersten Mal lädt das Programm nach Rückfrage eine Spracherkennung, rund 510 MB. Sie läuft auf deinem PC, dein Ton geht nicht ins Internet. Eine kurze Pause beendet den Satz. Mit einem echten Mikrofon ist das Sprechen noch nicht ausprobiert.
+
+## Gedächtnis
+
+{{wo: chat | Chat, Reiter „Gedächtnis“}}
+
+Sag „immer“ oder „nie“, dann merkt sich das Programm die Regel: „Heizungsleitungen immer mit 5 cm Abstand zur Wand“, „Im Bad immer Dusche“, „Trinkwasser immer Edelstahl“.
+
+{{bild: chat-gedaechtnis | Eine gemerkte Regel | klein}}
+
+Verbesserst du automatisch verlegte Leitungen zweimal auf dieselbe Art, merkt es sich das von selbst und sagt es dir. Die Regeln gelten ab dem nächsten automatischen Verlegen und Setzen. Was du im Fenster „Leitungen verlegen“ für ein Projekt einstellst, geht vor.
+
+Jede Regel lässt sich ändern, löschen oder über den Haken abschalten. Gespeichert wird nur auf diesem PC.
 
 # Berechnen
 

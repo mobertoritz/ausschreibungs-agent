@@ -22,6 +22,8 @@
 | [[Strg]] + [[Z]], [[Strg]] + [[Y]] | rückgängig, wiederholen |
 | [[Strg]] + [[S]] | speichern |
 | [[V]], dann [[F]] | alles zeigen |
+| [[C]], dann [[H]] | Chat öffnen |
+| [[C]], dann [[M]] | im Chat sprechen (nur Windows) |
 | Mausrad | zoomen |
 | mittlere Maustaste | verschieben |
 | [[Umschalt]] + rechte Maustaste | in 3D drehen |
@@ -82,7 +84,7 @@ Diese Teile stehen in der Tafel im Reiter „Gegenstände“ bereit.
 
 ## Geht noch nicht
 
-- Gebäude aus einer IFC-Datei laden
+- Dachflächen aus einer IFC-Datei übernehmen
 - Rohrschlangen der Fußbodenheizung zeichnen
 - Pumpe und Ventile der Zirkulation im Grundriss automatisch setzen
 - Halterungen, Positionsnummern und Sägelisten
@@ -90,7 +92,9 @@ Diese Teile stehen in der Tafel im Reiter „Gegenstände“ bereit.
 ## Noch nicht ausprobiert
 
 - GAEB-Dateien in einem Ausschreibungsprogramm
-- IFC-Dateien in Revit
+- ausgegebene IFC-Dateien in Revit
+- KI beim Verbinden und im Chat mit echtem Zugang
+- Sprechen mit einem echten Mikrofon
 
 # Stichwörter
 

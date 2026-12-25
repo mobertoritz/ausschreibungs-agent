@@ -10,7 +10,7 @@ Aus dem Plan des Architekten macht das Programm ein Gebäude mit Wänden, Fenste
 | PDF aus einem Zeichenprogramm | gut. Der Maßstab wird aus Plankopf und Maßzahlen gelesen |
 | Scan oder Foto (PDF, PNG, JPG) | brauchbar. Wände werden aus dem Bild erkannt, Raumnamen liest die KI oder du trägst sie ein |
 
-IFC-Dateien lassen sich noch nicht als Gebäude laden. Größer als 80 MB darf eine Datei nicht sein.
+Hast du vom Architekten eine IFC-Datei, nimm {{titel: IFC-Gebäude laden}}. Größer als 80 MB darf eine Plandatei nicht sein.
 
 ## Einen Plan einlesen
 
@@ -89,6 +89,40 @@ Alle Maße sind um das Zehnfache falsch
 
 „In diesem Rahmen ist kein Grundriss“
 : Den Ausschnitt größer ziehen, mit allen Außenwänden darin.
+:::
+
+# IFC-Gebäude laden
+
+{{wo: x_ifc_einlesen | Leiste „Berechnung“, Knopf „IFC-Gebäude laden“}}
+
+Arbeitet der Architekt in 3D, bekommst du von ihm eine IFC-Datei, zum Beispiel aus Revit, ArchiCAD oder Allplan. Daraus entstehen alle Geschosse auf einmal, mit echten Höhen. Das ist genauer als ein eingelesener Plan.
+
+1. *.ifc oder *.ifczip auf das Feld ziehen oder „Datei wählen“ klicken.
+2. Oben die Geschosse durchsehen und rechts die Angaben prüfen.
+
+{{bild: ifc-pruefen | Beide Geschosse des Beispielhauses vor dem Übernehmen | breit}}
+
+1. Zwischen den Geschossen wechseln.
+2. Geschosse, die du nicht brauchst, abwählen. Name und Kürzel kannst du ändern.
+3. Rohdecke und Fußbodenaufbau prüfen. Danach richten sich Leitungen unter der Decke und Durchbrüche.
+4. „In den Plan übernehmen“ klicken.
+{: .nr}
+
+Liegt das Haus in der Datei schräg, dreht das Programm es gerade. Beim Ausgeben über „IFC für Revit und Co.“ liegt es wieder an der Stelle des Architekten.
+
+## Neue Fassung vom Architekten
+
+Die neue Datei einfach noch einmal laden. Die Geschosse werden ersetzt, **Leitungen, Gegenstände und Durchbrüche bleiben liegen**. Danach im Fenster „Durchbrüche“ neu abgleichen und in der Zeichnung ansehen, ob noch alles zu den Wänden passt.
+
+::: fehler
+„Das ist die Projektdatei des CAD-Programms und keine IFC-Datei“
+: Den Architekten bitten, das Modell als IFC auszugeben.
+
+Es kommen kaum Wände an
+: Gebraucht wird das Architekturmodell. Eine IFC-Datei nur mit Haustechnik reicht nicht.
+
+Etwas fehlt oder sieht vereinfacht aus
+: Dachflächen kommen nicht mit. Runde Wände werden in gerade Stücke geteilt. Treppen, Stützen und Sanitärgegenstände des Architekten liegen nur als Linien im Hintergrund.
 :::
 
 # Geschosse und Räume
