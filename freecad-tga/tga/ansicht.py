@@ -4,22 +4,21 @@ Das Planbild kommt fertig aus web-app/public/cad/szene.js, damit Bildschirm, PDF
 """
 import json
 import math
-import os
 
 import FreeCAD as App
 import FreeCADGui as Gui
 from pivy import coin
 
-from . import ORDNER, kern
+from . import kern, stil
 
 M = 1000.0
 # Reihenfolge übereinander im Plan (mm Höhenversatz, von oben nicht zu sehen)
 RANG = {"hintergrund": 0, "raum": 10, "bereich": 20, "wand": 40, "oeffnung": 60, "linie": 80, "gegenstand": 100, "leitung": 120, "durchbruch": 1196, "strang": 1200, "schnitt": 1206, "mass": 1220, "text": 1240}
 ROHRE_HOCH = 1060  # so viel Platz haben die Leitungen übereinander: was höher liegt, verdeckt, was tiefer liegt
 MUSTER = {"strich": 0xFF0F, "strichpunkt": 0xFF18, "punkt": 0x3333}
-HELL = (0.97, 0.97, 0.97)  # Hintergrund der Zeichenfläche, für das Feld hinter Texten
+HELL = (0.97, 0.97, 0.97)  # das Blatt: Hintergrund der Zeichenfläche und Feld hinter Texten, auch wenn FreeCAD dunkel ist
 NUR_PLAN = {"text", "mass", "bereich", "linie", "raum", "schnitt"}
-bild = lambda name: os.path.join(ORDNER, "bilder", name + ".svg")
+bild = stil.bild
 
 
 def rgb(h):
@@ -300,8 +299,17 @@ def sichtbar(s):
             _setze(o.ViewObject, "Visibility", h.get("sichtbar", True) and "plan" in an and (dreid or h["geschoss"] == s.geschoss))
 
 
+def papier(s):
+    """Gezeichnet wird immer auf hellem Blatt wie im Druck, sonst wären die Layerfarben im dunklen FreeCAD nicht zu lesen."""
+    for v in Gui.getDocument(s.doc.Name).mdiViewsOfType("Gui::View3DInventor"):
+        b = v.getViewer()
+        b.setGradientBackground("NO_GRADIENT")
+        b.setBackgroundColor(*HELL)
+
+
 def geschoss_zeigen(s, einpassen=False):
     sichtbar(s)
+    papier(s)
     for f in list(wechsel):
         f(s)
     if einpassen:
@@ -311,6 +319,7 @@ def geschoss_zeigen(s, einpassen=False):
 def ansicht_wechseln(s, dreid):
     s.dreid = dreid
     sichtbar(s)
+    papier(s)
     v = Gui.getDocument(s.doc.Name).activeView()
     v.setCameraType("Perspective" if dreid else "Orthographic")
     v.viewIsometric() if dreid else v.viewTop()

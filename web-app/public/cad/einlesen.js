@@ -23,23 +23,17 @@ const klon = (x) => structuredClone(x);
 const warten = () => new Promise((r) => setTimeout(r, 30)); // Anzeige „Lese …“ zuerst zeichnen lassen
 
 const STIL = `<style>
-.ge{display:flex;height:100%;min-height:560px;font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:var(--text,#0f172a);background:var(--weiss,#fff)}
-.ge *{box-sizing:border-box}.ge-bild{flex:1;min-width:0;position:relative;background:#fff;overflow:hidden}.ge-bild canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
-.ge-leiste{position:absolute;left:12px;top:12px;display:flex;gap:4px;padding:4px;background:var(--weiss,#fff);border:1px solid var(--rand,#d5dce6);border-radius:9px;box-shadow:0 2px 8px rgba(15,23,42,.1)}
-.ge-tipp{position:absolute;left:12px;bottom:12px;padding:6px 10px;background:rgba(15,23,42,.82);color:#fff;border-radius:7px;font-size:13px;max-width:70%}.ge-tipp:empty{display:none}
-.ge-rand{width:372px;flex:none;border-left:1px solid var(--rand,#d5dce6);overflow:auto;padding:16px 16px 0;display:flex;flex-direction:column;gap:16px}
-.ge h2{font-size:17px;margin:0}.ge h3{font-size:13px;margin:0 0 6px;font-weight:650}.ge p{margin:0}.ge .leise{color:var(--text2,#5b6b82);font-size:13px}
-.ge button{font:inherit;color:inherit;background:var(--weiss,#fff);border:1px solid var(--rand,#cbd5e1);border-radius:7px;padding:6px 11px;cursor:pointer}.ge button:hover{background:var(--flaeche2,#eef2f7)}.ge button:disabled{opacity:.5;cursor:default}
-.ge button:focus-visible,.ge input:focus-visible,.ge select:focus-visible{outline:2px solid var(--akzent,#2563eb);outline-offset:1px}
-.ge button.haupt{background:var(--akzent,#2563eb);border-color:var(--akzent,#2563eb);color:#fff;font-weight:600}.ge button.an{background:var(--akzent-hell,#e4ecff);border-color:var(--akzent,#2563eb)}
-.ge input:not([type=checkbox]),.ge select{font:inherit;color:inherit;background:var(--weiss,#fff);border:1px solid var(--rand,#cbd5e1);border-radius:7px;padding:5px 8px;width:100%;min-width:0}
-.ge label{display:block;font-size:13px}.ge label.haken{display:flex;gap:7px;align-items:center}.ge .reihe{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ge .paar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ge .stand{border-radius:8px;padding:8px 10px;font-size:13px}.ge .gut{background:#e9f8f1;color:#065f46}.ge .warn{background:#fff4e0;color:#7c3f00}.ge .schlecht{background:#fdecec;color:#991b1b}
-.ge ul{list-style:none;margin:0;padding:0;max-height:230px;overflow:auto;border:1px solid var(--rand,#d5dce6);border-radius:8px}.ge li{display:flex;border-top:1px solid var(--linie,#e8edf4)}.ge li:first-child{border:0}
-.ge li button{border:0;border-radius:0;background:none;text-align:left;padding:7px 10px;font-size:13px}.ge li button:first-child{flex:1}.ge li .ok{color:var(--akzent,#2563eb)}
-.ge-fuss{position:sticky;bottom:0;background:var(--weiss,#fff);border-top:1px solid var(--rand,#d5dce6);margin:auto -16px 0;padding:12px 16px;display:flex;flex-direction:column;gap:8px}.ge-fuss .haupt{padding:9px}
-.ge-start{margin:auto;max-width:560px;padding:32px;display:flex;flex-direction:column;gap:18px}.ge-ab{border:2px dashed var(--rand,#b9c5d6);border-radius:12px;padding:44px 24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}.ge-ab.drauf{border-color:var(--akzent,#2563eb);background:var(--akzent-hell,#eef3ff)}
-.ge details summary{cursor:pointer;font-size:13px;font-weight:650}.ge .ebenen{max-height:170px;overflow:auto;margin-top:6px;display:grid;gap:3px}
+.ge{display:flex;min-height:520px}.ge-bild{flex:1;min-width:0;position:relative;background:#fff;overflow:hidden}.ge-bild canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+.ge-leiste{position:absolute;left:12px;top:12px;display:flex}.ge-leiste button{border-color:var(--text);margin-left:-1px}
+.ge-tipp{position:absolute;left:0;bottom:0;padding:6px 12px;background:var(--haupt);color:var(--haupt-text);font-size:14px;max-width:80%}.ge-tipp:empty{display:none}
+.ge-rand{width:372px;flex:none;border-left:1px solid var(--text);overflow:auto;padding:14px 16px 0;display:flex;flex-direction:column;gap:14px;background:var(--weiss)}
+.ge h2{margin:0}.ge h3{margin:0 0 6px}.ge p{margin:0}.ge :is(input:not([type=checkbox]),select){width:100%}
+.ge label{display:block}.ge label.haken{display:flex;gap:7px;align-items:center}.ge .reihe{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.ge .paar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ge ul{list-style:none;margin:0;padding:0;max-height:230px;overflow:auto;border:1px solid var(--rand)}.ge li{display:flex;border-top:1px solid var(--linie)}.ge li:first-child{border:0}
+.ge li button{border:0;background:none;text-align:left;font-size:14px;font-weight:400}.ge li button:first-child{flex:1}.ge li .ok{text-decoration:underline;text-decoration-color:var(--rand)}
+.ge-fuss{position:sticky;bottom:0;background:var(--weiss);border-top:1px solid var(--text);margin:auto -16px 0;padding:10px 16px;display:flex;flex-direction:column;gap:8px}.ge-fuss .haupt{min-height:36px}
+.ge-start{padding:22px 24px;width:100%;max-width:720px;display:flex;flex-direction:column;gap:16px}.ge-ab{border:1px solid var(--text);outline:1px solid var(--linie);outline-offset:-7px;background:var(--flaeche2);padding:42px 24px;display:flex;flex-direction:column;gap:11px;align-items:center}.ge-ab.drauf{background:var(--marker-hell)}
+.ge .ebenen{max-height:170px;overflow:auto;margin-top:6px;display:grid;gap:3px}
 </style>`;
 
 export function oeffnen(cad) {
@@ -53,7 +47,7 @@ export function oeffnen(cad) {
   // ---------- 1. Datei ----------
   function start(fehler = "") {
     aufraeumen();
-    cad.seite(`${STIL}<div class="ge"><div class="ge-start"><div><h2>Grundriss einlesen</h2><p class="leise">Aus dem Plan entsteht das Gebäude mit Wänden, Fenstern, Türen und Räumen. Du prüfst es, bevor es übernommen wird.</p></div>
+    cad.seite(`${STIL}<div class="ge"><div class="ge-start"><div><p>Aus dem Plan entsteht das Gebäude mit Wänden, Fenstern, Türen und Räumen. Du prüfst es, bevor es übernommen wird.</p></div>
       ${fehler ? `<div class="stand schlecht" role="alert">${h(fehler)}</div>` : ""}
       <div class="ge-ab"><b>Datei hier ablegen</b><button class="haupt" data-wahl>Datei wählen</button><span class="leise">DWG, DXF, PDF oder ein Bild (PNG, JPG)</span><input type="file" accept="${DATEIARTEN}" hidden></div>
       <div class="reihe"><span class="leise">Beispiel ausprobieren:</span>${BEISPIELE.map(([d, n]) => `<button data-bsp="${d}">${n}</button>`).join("")}</div>
@@ -244,38 +238,38 @@ export function oeffnen(cad) {
     const z = sicht.z * dpr; ctx.setTransform(z, 0, 0, -z, -sicht.x * z, sicht.y * z);
     const px = 1 / sicht.z;
     if (S.scanBild) { ctx.save(); const r = p.raster; ctx.translate(r.x0, r.y0 + r.h * r.je); ctx.scale(r.je, -r.je); ctx.globalAlpha = 0.6; ctx.drawImage(S.scanBild, 0, 0); ctx.restore(); }
-    else { ctx.lineWidth = px * 0.8; ctx.strokeStyle = "#8b98aa"; ctx.stroke(S.pfad); }
+    else { ctx.lineWidth = px * 0.8; ctx.strokeStyle = "#8f999b"; ctx.stroke(S.pfad); }
     const g = S.geb;
     if (!g) texte(p, px);
     else {
       const unsicher = new Set(offen().map((x) => x.art + x.id));
       const flaeche = (poly, f, s, lw = 1) => { ctx.beginPath(); poly.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); ctx.closePath(); if (f) { ctx.fillStyle = f; ctx.fill(); } if (s) { ctx.strokeStyle = s; ctx.lineWidth = px * lw; ctx.stroke(); } };
       const ist = (a, x) => S.sel && S.sel.art === a && S.sel.id === x.id;
-      for (const r of g.raeume) flaeche(r.polygon, ist("raum", r) ? "rgba(37,99,235,.28)" : unsicher.has("raum" + r.id) ? "rgba(245,158,11,.22)" : "rgba(37,99,235,.09)");
+      for (const r of g.raeume) flaeche(r.polygon, ist("raum", r) ? "rgba(0,112,122,.28)" : unsicher.has("raum" + r.id) ? "rgba(245,158,11,.22)" : "rgba(0,112,122,.09)");
       // Wände gleicher Farbe in einem Zug, Hausecken ausgefüllt
       const ecke = (w, q) => { const x = g.waende.find((y) => y !== w && (abstand(y.a, q) < 0.06 || abstand(y.b, q) < 0.06)); return x ? x.dicke / 2 : 0; };
-      const farbe = (w) => (ist("wand", w) ? "#5b87ee" : unsicher.has("wand" + w.id) ? "#e2a048" : "#858d99");
-      for (const f of ["#858d99", "#e2a048", "#5b87ee"]) {
+      const farbe = (w) => (ist("wand", w) ? "#2b98a2" : unsicher.has("wand" + w.id) ? "#e2a048" : "#858d99");
+      for (const f of ["#858d99", "#e2a048", "#2b98a2"]) {
         ctx.beginPath();
         for (const w of g.waende) { if (farbe(w) !== f) continue; const [c, s] = wandRichtung(w), e1 = ecke(w, w.a), e2 = ecke(w, w.b); wandUmriss({ ...w, a: [w.a[0] - c * e1, w.a[1] - s * e1], b: [w.b[0] + c * e2, w.b[1] + s * e2] }).forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); ctx.closePath(); }
         ctx.fillStyle = f; ctx.fill();
       }
-      for (const o of g.oeffnungen) { const w = g.waende.find((x) => x.id === o.wand); if (!w) continue; const u = oeffUmriss(w, o); flaeche(u, "#fff"); flaeche(u, o.art === "fenster" ? "rgba(14,165,233,.45)" : "rgba(180,83,9,.3)", ist("oeffnung", o) ? "#2563eb" : unsicher.has("oeffnung" + o.id) ? "#d97706" : o.art === "fenster" ? "#0284c7" : "#92400e", ist("oeffnung", o) || unsicher.has("oeffnung" + o.id) ? 3 : 1); }
-      const sw = finde(S.sel); if (S.sel && S.sel.art === "wand" && sw) for (const q of [sw.a, sw.b]) { ctx.beginPath(); ctx.arc(q[0], q[1], 6 * px, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2 * px; ctx.stroke(); }
+      for (const o of g.oeffnungen) { const w = g.waende.find((x) => x.id === o.wand); if (!w) continue; const u = oeffUmriss(w, o); flaeche(u, "#fff"); flaeche(u, o.art === "fenster" ? "rgba(14,165,233,.45)" : "rgba(180,83,9,.3)", ist("oeffnung", o) ? "#00707a" : unsicher.has("oeffnung" + o.id) ? "#d97706" : o.art === "fenster" ? "#0284c7" : "#92400e", ist("oeffnung", o) || unsicher.has("oeffnung" + o.id) ? 3 : 1); }
+      const sw = finde(S.sel); if (S.sel && S.sel.art === "wand" && sw) for (const q of [sw.a, sw.b]) { ctx.beginPath(); ctx.arc(q[0], q[1], 6 * px, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#00707a"; ctx.lineWidth = 2 * px; ctx.stroke(); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textAlign = "center"; ctx.textBaseline = "middle";
       for (const r of g.raeume) {
         const q = innenpunkt(r.polygon), [x, y] = zuBild(q), k = grenzen(r.polygon); if ((k.x2 - k.x1) * sicht.z < 46) continue;
-        const t = [r.name, `${de(r.flaeche)} m²`]; ctx.font = "600 13px system-ui,sans-serif"; const br = Math.max(...t.map((s) => ctx.measureText(s).width)) + 12;
-        ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.fillRect(x - br / 2, y - 18, br, 36); ctx.fillStyle = r.name_fehlt ? "#b45309" : "#0f172a"; ctx.fillText(t[0], x, y - 8); ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = "#475569"; ctx.fillText(t[1], x, y + 9);
+        const t = [r.name, `${de(r.flaeche)} m²`]; ctx.font = "600 14px Barlow,sans-serif"; const br = Math.max(...t.map((s) => ctx.measureText(s).width)) + 12;
+        ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.fillRect(x - br / 2, y - 18, br, 36); ctx.fillStyle = r.name_fehlt ? "#b45309" : "#1a2224"; ctx.fillText(t[0], x, y - 8); ctx.font = "13px Barlow,sans-serif"; ctx.fillStyle = "#566164"; ctx.fillText(t[1], x, y + 9);
       }
     }
-    if (ziehen && ziehen.bis) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "rgba(37,99,235,.08)"; ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2; const k = [ziehen.x, ziehen.y, ziehen.bis[0] - ziehen.x, ziehen.bis[1] - ziehen.y]; ctx.fillRect(...k); ctx.strokeRect(...k); }
+    if (ziehen && ziehen.bis) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "rgba(0,112,122,.08)"; ctx.strokeStyle = "#00707a"; ctx.lineWidth = 2; const k = [ziehen.x, ziehen.y, ziehen.bis[0] - ziehen.x, ziehen.bis[1] - ziehen.y]; ctx.fillRect(...k); ctx.strokeRect(...k); }
     // laufendes Werkzeug
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const pk = S.punkte.map((q) => zuBild(S.werkzeug === "messen" ? ausPlan(q) : q));
-    if (pk.length) { const e = pk[1] || (maus && zuBild(maus)); ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2; if (e) { ctx.beginPath(); ctx.moveTo(...pk[0]); ctx.lineTo(...e); ctx.stroke(); const l = S.werkzeug === "wand" && maus && abstand(S.punkte[0], maus); if (l) { ctx.fillStyle = "#dc2626"; ctx.font = "600 13px system-ui"; ctx.fillText(de(l) + " m", (pk[0][0] + e[0]) / 2, (pk[0][1] + e[1]) / 2 - 12); } } }
+    if (pk.length) { const e = pk[1] || (maus && zuBild(maus)); ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2; if (e) { ctx.beginPath(); ctx.moveTo(...pk[0]); ctx.lineTo(...e); ctx.stroke(); const l = S.werkzeug === "wand" && maus && abstand(S.punkte[0], maus); if (l) { ctx.fillStyle = "#dc2626"; ctx.font = "600 14px Barlow,sans-serif"; ctx.fillText(de(l) + " m", (pk[0][0] + e[0]) / 2, (pk[0][1] + e[1]) / 2 - 12); } } }
     for (const q of [...pk, ...(S.werkzeug !== "waehlen" && maus && maus.fang ? [zuBild(maus)] : [])]) { ctx.beginPath(); ctx.arc(q[0], q[1], 5, 0, 7); ctx.fillStyle = "#dc2626"; ctx.fill(); }
   }
-  function texte(p, px) { ctx.fillStyle = "#64748b"; for (const t of p.texte.slice(0, 3000)) { if (t.h < 5 * px) continue; ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.winkel || 0); ctx.scale(1, -1); ctx.font = `${t.h}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t.text, 0, 0); ctx.restore(); } }
+  function texte(p, px) { ctx.fillStyle = "#6d7b7e"; for (const t of p.texte.slice(0, 3000)) { if (t.h < 5 * px) continue; ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.winkel || 0); ctx.scale(1, -1); ctx.font = `${t.h}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t.text, 0, 0); ctx.restore(); } }
   function pfade(p) {
     S.pfadVon = p; S.pfad = new Path2D(); for (const l of p.linien) { S.pfad.moveTo(...l.a); S.pfad.lineTo(...l.b); }
     for (const b of p.boegen) { S.pfad.moveTo(b.m[0] + b.r * Math.cos(b.w1), b.m[1] + b.r * Math.sin(b.w1)); S.pfad.arc(b.m[0], b.m[1], b.r, b.w1, b.w2); }

@@ -24,6 +24,13 @@ function uebernehmen(s) {
   stand = { ...stand, ...s };
   cad.projekt = stand.projekt; cad.geschoss = stand.geschoss; cad.verbunden = !!stand.verbunden; cad.buero = !!stand.buero;
   if (s.auswahl) cad.auswahl = new Set(s.auswahl);
+  schriftfeld();
+}
+// Kopf des Fensters nachführen: Projekt, Geschoss, Maßstab
+function schriftfeld() {
+  const p = cad.projekt; if (!p) return;
+  const g = p.geschosse.find((x) => x.id === cad.geschoss), t = { projekt: p.name, geschoss: g ? g.name : "–", massstab: "1:" + p.massstab };
+  for (const [k, x] of Object.entries(t)) { const e = $("#k-" + k); if (e.textContent !== x) { e.textContent = x; e.title = x; } }
 }
 const laden = async () => uebernehmen(await ruf("/tga/stand"));
 const zuBase64 = (blob) => new Promise((ok, nein) => { const l = new FileReader(); l.onload = () => ok(String(l.result).split(",")[1] || ""); l.onerror = () => nein(new Error("Die Datei konnte nicht gelesen werden.")); l.readAsDataURL(blob); });
@@ -67,7 +74,7 @@ const cad = {
   hintergrundLaden: (id) => ruf("/tga/hintergrund?id=" + encodeURIComponent(id)),
   zeigen: (ids) => ruf("/tga/zeigen", { ids: [...ids] }).catch((e) => cad.meldung(e.message)),
   ansicht: (dreid) => ruf("/tga/ansicht", { dreid }).catch((e) => cad.meldung(e.message)), // 3D-Ansicht oder Grundriss in FreeCAD
-  geschossWaehlen: async (id) => { await ruf("/tga/geschoss", { id }); cad.geschoss = id; },
+  geschossWaehlen: async (id) => { await ruf("/tga/geschoss", { id }); cad.geschoss = id; schriftfeld(); },
   // Lässt in FreeCAD zeichnen: werkzeug("bereich", { art, medien }) → Id oder null (abgebrochen)
   async werkzeug(name, opt = {}) {
     await kette;
@@ -126,7 +133,7 @@ async function lauschen() {
       for (const e of a.ereignisse) {
         if (e.art === "werkzeug") { const ok = auftraege.get(e.auftrag); auftraege.delete(e.auftrag); ok ? ok(e.ergebnis) : frueh.set(e.auftrag, e.ergebnis); }
         if (e.art === "vorschau") melde("vorschau", e);
-        if (e.art === "auswahl") { const g = cad.geschoss; cad.auswahl = new Set(stand.auswahl = e.auswahl); cad.geschoss = stand.geschoss = e.geschoss; melde("auswahl", cad.auswahl); if (g !== e.geschoss) melde("geschoss", e.geschoss); }
+        if (e.art === "auswahl") { const g = cad.geschoss; cad.auswahl = new Set(stand.auswahl = e.auswahl); cad.geschoss = stand.geschoss = e.geschoss; schriftfeld(); melde("auswahl", cad.auswahl); if (g !== e.geschoss) melde("geschoss", e.geschoss); }
       }
       if (a.ereignisse.some((e) => e.art === "projekt" && (e.nr !== stand.nr || e.doc !== stand.doc))) {
         await kette; const vor = stand.nr, doc = stand.doc; const s = await ruf("/tga/stand");
@@ -143,7 +150,7 @@ async function lauschen() {
 const eintrag = ERWEITERUNGEN.find((e) => e.id === ICH);
 try {
   if (!eintrag) throw new Error("Diesen Bereich gibt es nicht.");
-  document.title = "TGA – " + eintrag.name;
+  document.title = "TGA – " + eintrag.name; $("#k-name").textContent = eintrag.name;
   nr = (await ruf("/tga/warten?ab=-1&fenster=" + encodeURIComponent(ICH)).catch(() => ({ nr: 0 }))).nr;
   await laden();
   lauschen();

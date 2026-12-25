@@ -12,9 +12,9 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from pivy import coin
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
-from PySide6.QtWidgets import QInputDialog
 
-from . import ansicht, fangen, kern, start
+from . import ansicht, fangen, kern, start, stil
+from .stil import QInputDialog
 
 M = 1000.0
 FANG = 14  # Pixel
@@ -304,7 +304,7 @@ class Werkzeug:
         return (round(a[0] + math.cos(w2) * l2, 4), round(a[1] + math.sin(w2) * l2, 4))
 
     # --- Vorschau
-    def zeige(self, teile, farbe="#2563eb"):
+    def zeige(self, teile, farbe=""):
         """teile: [{p, zu?, fuell?, farbe?, b? (Linienbreite), raum? (p hat eine Höhe, sie gilt in 3D), geschoss? (Grundriss zeigt nur das gewählte)} | {t, x, y}]"""
         self.bild.removeAllChildren()
         b = coin.SoLightModel(); b.model = coin.SoLightModel.BASE_COLOR
@@ -314,7 +314,7 @@ class Werkzeug:
         for t in teile:
             if not dreid and t.get("geschoss", self.s.geschoss) != self.s.geschoss:
                 continue  # im Grundriss nur das eigene Geschoss
-            f = ansicht.rgb(t.get("farbe") or farbe)
+            f = ansicht.rgb(t.get("farbe") or farbe or stil.farbe("z-vorschau"))
             if "t" in t:
                 px = self.r() / FANG
                 self.bild.addChild(ansicht.ElementAnsicht._text({"t": t["t"], "x": t["x"] + 14 * px, "y": t["y"] + 14 * px, "h": t.get("h", 10) * px, "anker": "l"}, f, z))
@@ -334,17 +334,17 @@ class Werkzeug:
         """Fangzeichen wie in AutoCAD: Quadrat = Ende oder Ecke, Dreieck = Mitte, Kreuz = Schnittpunkt, Kreis = Mittelpunkt, Winkel = Lot, Sanduhr = Kante. Grün = verbindet."""
         px = self.r() / FANG
         d, (x, y) = px * 7, q[:2]
-        spur = [{"p": [(s[0] + k * px * 5, s[1] + l * px * 5), (s[0] - k * px * 5, s[1] - l * px * 5)], "farbe": "#0891b2"} for s in self.spuren for k, l in ((1, 0), (0, 1))]
+        spur = [{"p": [(s[0] + k * px * 5, s[1] + l * px * 5), (s[0] - k * px * 5, s[1] - l * px * 5)], "farbe": stil.farbe("z-spur")} for s in self.spuren for k, l in ((1, 0), (0, 1))]
         if art not in fangen.NAMEN:
             return spur
         name = self.fname or fangen.NAMEN[art]
         zeichen = {"Mitte": "mitte", "Schnittpunkt": "schnitt"}.get(name, art)
-        f = "#16a34a" if art in ("anschluss", "ende", "rohr") else "#d97706"
+        f = stil.farbe("z-fest") if art in ("anschluss", "ende", "rohr") else stil.farbe("z-fang")
         v = lambda *k: [(x + a * d, y + b * d) for a, b in k]
         kreuz = [v((-1, -1), (1, 1)), v((-1, 1), (1, -1))]
         formen = {"mitte": [v((-1, -0.8), (1, -0.8), (0, 1), (-1, -0.8))], "schnitt": kreuz, "rohr": kreuz, "flucht": kreuz, "zentrum": [v(*[(math.cos(i * math.pi / 8), math.sin(i * math.pi / 8)) for i in range(17)])],
                   "lot": [v((-1, 1), (-1, -1), (1, -1)), v((-1, 0), (0, 0), (0, -1))], "kante": [v((-1, -1), (1, -1), (-1, 1), (1, 1), (-1, -1))]}.get(zeichen, [v((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))])
-        return spur + [{"p": [a, b], "farbe": "#0891b2", "b": 1} for a, b in self.hilfslinien] + [{"p": k, "farbe": f} for k in formen] + [{"t": name, "x": x, "y": y - 40 * px, "farbe": f, "h": 9}]
+        return spur + [{"p": [a, b], "farbe": stil.farbe("z-spur"), "b": 1} for a, b in self.hilfslinien] + [{"p": k, "farbe": f} for k in formen] + [{"t": name, "x": x, "y": y - 40 * px, "farbe": f, "h": 9}]
 
     # --- Ereignisse
     def _ereignis(self, ruf):
@@ -459,7 +459,7 @@ class Leitung(Werkzeug):
     def bewegen(self):
         if self.roh is None:
             return
-        f = next((l["farbe"] for l in self.s.projekt["layer"] if l["id"] == self.m()), "#2563eb")
+        f = next((l["farbe"] for l in self.s.projekt["layer"] if l["id"] == self.m()), stil.farbe("z-vorschau"))
         if not self.punkte:
             q, art, _ = self.fang(self.roh, self.m(), alle=True)
             return self.zeige(self.marke(q, art), f)
@@ -591,7 +591,7 @@ class Gegenstand(Werkzeug):
         q, w, art = self.lage()
         self.e.update(p=list(q), drehung=round(w % 360, 2), spiegel=self.spiegel, geschoss=self.s.geschoss)
         teile = kern.ruf("szene", "einzelTeile", {"massstab": self.s.projekt["massstab"], "layer": self.s.projekt["layer"], "elemente": []}, self.e)
-        self.zeige([{"p": t["p"], "zu": t.get("zu"), "farbe": (t.get("fuell") or t.get("farbe")) if t.get("anschluss") else None, "fuell": bool(t.get("anschluss") and t.get("fuell"))} for t in teile if t.get("p")], "#2563eb" if art != "frei" else "#64748b")
+        self.zeige([{"p": t["p"], "zu": t.get("zu"), "farbe": (t.get("fuell") or t.get("farbe")) if t.get("anschluss") else None, "fuell": bool(t.get("anschluss") and t.get("fuell"))} for t in teile if t.get("p")], stil.farbe("z-vorschau") if art != "frei" else stil.farbe("z-spur"))
 
     def klick(self):
         self.bewegen()
@@ -670,7 +670,7 @@ class Vieleck(Werkzeug):
             u, t = self.punkte + [self.q], []
         self.zeige([{"p": u, "zu": True, "fuell": True}] + t + self.marke(self.q, art), self.farbe)
 
-    farbe = "#d97706"
+    farbe = stil.farbe("z-bereich")
 
     def klick(self):
         self.bewegen()
@@ -699,7 +699,7 @@ class Bereich(Vieleck):
 
     def __init__(self, *a):
         super().__init__(*a)
-        self.farbe = {"sperre": "#dc2626", "schacht": "#4f46e5"}.get(self.opt.get("art"), "#d97706")
+        self.farbe = {"sperre": stil.farbe("z-sperre"), "schacht": stil.farbe("z-schacht")}.get(self.opt.get("art"), stil.farbe("z-bereich"))
 
     def anlegen(self, u):
         e = kern.ruf("modell", "neuesElement", "bereich", {"geschoss": self.s.geschoss, "umriss": u, "art": self.opt.get("art") or "trasse", "medien": self.opt.get("medien") or []})
@@ -710,7 +710,7 @@ class Bereich(Vieleck):
 class Raum(Vieleck):
     name = "raum"
     hinweis = "Erste Ecke des Raums anklicken (Innenkante der Wand)."
-    farbe = "#2563eb"
+    farbe = stil.farbe("z-vorschau")
 
     def anlegen(self, u):
         name, ok = QInputDialog.getText(Gui.getMainWindow(), "Raum", "Name des Raums:")
@@ -828,7 +828,7 @@ class Verschieben(Werkzeug):
             return self.zeige(self.marke(q, art))
         q, art = self.ziel()
         dx, dy = q[0] - self.punkte[0][0], q[1] - self.punkte[0][1]
-        self.zeige([{"p": [(a[0] + dx, a[1] + dy) for a in t["p"]], "zu": t.get("zu")} for t in self.teile] + [{"p": [self.punkte[0], q], "farbe": "#94a3b8"}, {"t": f"{math.hypot(dx, dy):.2f} m".replace(".", ","), "x": q[0], "y": q[1]}] + self.marke(q, art))
+        self.zeige([{"p": [(a[0] + dx, a[1] + dy) for a in t["p"]], "zu": t.get("zu")} for t in self.teile] + [{"p": [self.punkte[0], q], "farbe": stil.farbe("z-spur")}, {"t": f"{math.hypot(dx, dy):.2f} m".replace(".", ","), "x": q[0], "y": q[1]}] + self.marke(q, art))
 
     def klick(self):
         if not self.punkte:
@@ -878,7 +878,7 @@ class Griffe(Werkzeug):
             l = _a(a, b)
             if l > 5 * d:
                 x, y, u, v = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / l * d, (b[1] - a[1]) / l * d
-                teile.append({"p": [(x + k * 1.8 * u - m * 0.6 * v, y + k * 1.8 * v + m * 0.6 * u) for k, m in ((-1, -1), (1, -1), (1, 1), (-1, 1))], "zu": True, "fuell": True, "farbe": "#16a34a"})
+                teile.append({"p": [(x + k * 1.8 * u - m * 0.6 * v, y + k * 1.8 * v + m * 0.6 * u) for k, m in ((-1, -1), (1, -1), (1, 1), (-1, 1))], "zu": True, "fuell": True, "farbe": stil.farbe("z-fest")})
         self.zeige(teile + list(zusatz))
 
     def _geaendert(self, *_):
