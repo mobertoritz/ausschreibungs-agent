@@ -143,6 +143,7 @@ def arbeite():
 def los():
     os.makedirs(ORT + "/ausgabe", exist_ok=True)
     Gui.setLocale("German"); QtCore.QLocale.setDefault(QtCore.QLocale(QtCore.QLocale.Language.German, QtCore.QLocale.Country.Germany))  # wie auf einem deutschen PC
+    App.ParamGet("User parameter:BaseApp/Preferences/View").SetBool("EnableLongPressClarifySelection", False)  # Auswahlmenü beim langen Drücken: hält sonst offene Dialoge an (Fehler ist gemeldet, danach diese Zeile entfernen)
     Gui.activateWorkbench("TGA")
     from tga import ansicht, befehle, bruecke, kern, start, tafel, werkzeuge
     W.update(ansicht=ansicht, befehle=befehle, bruecke=bruecke, kern=kern, start=start, tafel=tafel, werkzeuge=werkzeuge, ORT=ORT)

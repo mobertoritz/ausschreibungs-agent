@@ -38,7 +38,7 @@ z = elemente("leitung")[0]["punkte"]; tafel._tafel._leitung("sw"); m = maus(); m
   // Steigstrang
   await fc(`werkzeuge.optionen.update(medium="sw", pfeil="ab_lueftung"); tafel._tafel._medium("sw") if hasattr(tafel._tafel, "_medium") else None; druecke("Steigstrang setzen", tafel._tafel)`); await warte(300);
   await fc(`e = elemente("leitung")[0]["punkte"][-1]; QtCore.QTimer.singleShot(0, lambda: maus().klick(e[0], e[1]))`); await warte(700); await bild("zei-strang-dialog");
-  await fc(`f = fenster(); QtCore.QTimer.singleShot(0, f.accept)`); await warte(400); await fc(`maus().taste("Escape"); werkzeuge.beenden()`);
+  await fc(`druecke("Setzen", fenster())`); await warte(900); await fc(`maus().taste("Escape"); werkzeuge.beenden()`);
   pruefe("Strang steht in beiden Geschossen", (await fc(`r = len(elemente("strang"))`)) === 2);
   await fc(`zeig(6.9, 3.7, 11.2, 6.7)`); await bild("zei-strang", { ausschnitt: "zeichnung" });
   await sichern("zei-stand");
