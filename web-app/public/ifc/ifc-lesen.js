@@ -724,10 +724,17 @@ export function geometrieLeser(A, T, R, lf, wf = 1) {
       default: zaehle(t);
     }
   }
-  // Halbraum (Ebene, wahlweise mit Umriss) von Dreiecken abziehen. Andere Schnittkörper bleiben unberücksichtigt.
+  // Halbraum (Ebene, wahlweise mit Umriss), gerade Körper oder konvexen Körper von Dreiecken abziehen. Andere Schnittkörper bleiben unberücksichtigt.
   // Die Schnittfläche selbst bleibt offen, für Ansicht und Umrisse genügt das.
   function abschneiden(tri, id, m) {
     const t = T(id), a = A(id);
+    if (/^IFC(EXTRUDEDAREASOLID|BLOCK|FACETEDBREP)$/.test(t)) {
+      if (t !== "IFCEXTRUDEDAREASOLID") { const k = []; koerper(id, m, k); const e = konvex(k); return e ? ohneKeil(tri, e) : tri; }
+      const mm = mal(m, lage(R(a[1]))), r = richtung(R(a[2]), [0, 0, 1]), h = (Number(a[3]) || 0) * lf, l = profil(R(a[0])); if (l.length !== 1) return tri; // mit Loch: selten
+      const ganz = []; extrusion(l, mm, r, h, ganz); const e = konvex(ganz); if (e) return ohneKeil(tri, e);
+      let rest = tri; for (const d of dreieckeAusPolygon(l[0])) { const k = []; extrusion([d.map((i) => l[0][i])], mm, r, h, k); const x = konvex(k); if (x) rest = ohneKeil(rest, x); }
+      return rest;
+    }
     if (!/^IFC(HALFSPACESOLID|POLYGONALBOUNDEDHALFSPACE|BOXEDHALFSPACE)$/.test(t) || T(R(a[0])) !== "IFCPLANE") return tri;
     const e = mal(m, lage(R(A(R(a[0]))[0]))), vz = a[1] === false ? -1 : 1; // AgreementFlag .T.: Material liegt auf der Gegenseite der Normalen
     const ebene = (n, p) => [n[0], n[1], n[2], n[0] * p[0] + n[1] * p[1] + n[2] * p[2]], h = ebene([e[2] * vz, e[6] * vz, e[10] * vz], [e[3], e[7], e[11]]);
@@ -741,13 +748,28 @@ export function geometrieLeser(A, T, R, lf, wf = 1) {
     }
     return rest;
   }
+  // Seitenflächen eines konvexen Körpers als Ebenen mit Normale nach außen, sonst null
+  function konvex(tri) {
+    if (tri.length < 36) return null;
+    const mitte = [0, 0, 0], e = []; for (let i = 0; i < tri.length; i++) mitte[i % 3] += tri[i] / (tri.length / 3);
+    for (let i = 0; i < tri.length; i += 9) {
+      const n = kreuz([tri[i + 3] - tri[i], tri[i + 4] - tri[i + 1], tri[i + 5] - tri[i + 2]], [tri[i + 6] - tri[i], tri[i + 7] - tri[i + 1], tri[i + 8] - tri[i + 2]]), l = Math.hypot(...n); if (l < 1e-7) continue;
+      let q = n.map((v) => v / l), d = q[0] * tri[i] + q[1] * tri[i + 1] + q[2] * tri[i + 2]; if (q[0] * mitte[0] + q[1] * mitte[1] + q[2] * mitte[2] > d) { q = q.map((v) => -v); d = -d; }
+      if (e.some((x) => Math.abs(x[3] - d) < 1e-3 && x[0] * q[0] + x[1] * q[1] + x[2] * q[2] > 1 - 1e-7)) continue;
+      for (let k = 0; k < tri.length; k += 3) if (q[0] * tri[k] + q[1] * tri[k + 1] + q[2] * tri[k + 2] > d + 2e-3) return null;
+      e.push([...q, d]); if (e.length > 60) return null;
+    }
+    return e.length > 3 ? e : null;
+  }
   // Zieht den Raum innerhalb aller Ebenen (Normale nach außen) ab: Was außerhalb einer Ebene liegt, bleibt
   function ohneKeil(tri, ebenen) {
     const aus = [], raus = (p) => { for (let i = 1; i + 1 < p.length; i++) aus.push(...p[0], ...p[i], ...p[i + 1]); };
     for (let i = 0; i < tri.length; i += 9) {
-      const ganz = [0, 3, 6].map((k) => [tri[i + k], tri[i + k + 1], tri[i + k + 2]]), fern = []; let p = ganz;
+      const ganz = [0, 3, 6].map((k) => [tri[i + k], tri[i + k + 1], tri[i + k + 2]]), fern = [], nk = kreuz(ganz[1].map((v, k) => v - ganz[0][k]), ganz[2].map((v, k) => v - ganz[0][k])); let p = ganz;
       for (const [x, y, z, d] of ebenen) {
         const w = p.map((q) => q[0] * x + q[1] * y + q[2] * z - d);
+        // Fläche liegt genau auf dem Rand des Schnittkörpers und zeigt in dieselbe Richtung: gehört zum Weggeschnittenen
+        if (w.every((v) => v > -1e-5 && v < 1e-5) && nk[0] * x + nk[1] * y + nk[2] * z > 0) continue;
         if (w.every((v) => v > -1e-6)) { fern.push(p); p = []; break; }
         if (w.every((v) => v < 1e-6)) continue;
         const drin = [], drauss = [];

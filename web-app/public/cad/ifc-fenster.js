@@ -7,6 +7,7 @@
 import { deckenVorschlag, ifcUebernehmen, istLeer, lageVersetzt, passtZumProjekt, versatzZumProjekt, zieleVorschlagen } from "./einlesen/ifc-gebaeude.js";
 import { grenzen } from "./einlesen/geometrie.js";
 import { de, innenpunkt, wandRichtung, wandUmriss } from "./einlesen/erkennen.js";
+import { wandUmriss as eckUmriss } from "./szene.js";
 
 const h = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const zahl = (t) => { const z = parseFloat(String(t).trim().replace(",", ".")); return Number.isFinite(z) ? z : null; };
@@ -35,9 +36,8 @@ body:has(.ig) #seite{padding:0;height:100vh}.ig *{box-sizing:border-box}
 // datei: aus „Grundriss einlesen“ weitergereicht, sonst fragt das Fenster danach
 export function oeffnen(cad, datei = null) {
   const S = { name: "", haus: null, wahl: [], zeigt: 0, opt: {}, art: "neu", aufbau: 0.16, decke: 0.2, rot: null, fertig: null, laeuft: false };
-  let el = null, arbeiter = null, offen = null, nr = 0, cv = null, sicht = null, ro = null;
+  let el = null, arbeiter = null, offen = null, nr = 0, cv = null, sicht = null, ro = null; const umrisse = new WeakMap(); // Wände mit geschlossenen Ecken, je Geschoss einmal gerechnet
   const weg = () => { if (arbeiter) arbeiter.terminate(); arbeiter = null; offen = null; if (ro) ro.disconnect(); ro = null; };
-  datei ? lesen(datei) : start();
 
   // ---------- 1. Datei ----------
   function start(fehler = "") {
@@ -151,7 +151,8 @@ export function oeffnen(cad, datei = null) {
     x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = "#fff"; x.fillRect(0, 0, b, t);
     for (const r of g.raeume) { bahn(r.umriss); x.fillStyle = r.unsicher ? "#fdf3de" : "#eef3f4"; x.fill(); }
     if (g.hintergrund) { x.strokeStyle = "#b8c0c2"; x.lineWidth = 0.8; x.beginPath(); for (const [x1, y1, x2, y2] of g.hintergrund.linien) { x.moveTo(X([x1]), sicht.y - y1 * sicht.z); x.lineTo(X([x2]), sicht.y - y2 * sicht.z); } x.stroke(); }
-    for (const w of g.waende) { bahn(wandUmriss(w)); x.fillStyle = x.strokeStyle = w.art === "aussen" ? "#3b4649" : "#7d898c"; x.lineWidth = 1; x.fill(); x.stroke(); }
+    if (!umrisse.has(g)) umrisse.set(g, g.waende.map((w) => eckUmriss(w, g.waende)));
+    for (const [i, w] of g.waende.entries()) { bahn(umrisse.get(g)[i]); x.fillStyle = x.strokeStyle = w.art === "aussen" ? "#3b4649" : "#7d898c"; x.lineWidth = 1; x.fill(); x.stroke(); }
     const nachId = new Map(g.waende.map((w) => [w.id, w]));
     for (const o of g.oeffnungen) {
       const w = nachId.get(o.wand); if (!w) continue; const [c, s] = wandRichtung(w), at = (u) => [w.a[0] + c * u, w.a[1] + s * u], a = at(o.abstand - o.breite / 2), e = at(o.abstand + o.breite / 2);
@@ -173,4 +174,5 @@ export function oeffnen(cad, datei = null) {
     } catch (f) { console.warn(f); S.fertig = null; S.rot = "Übernehmen hat nicht geklappt: " + f.message; }
     S.laeuft = false; rand();
   }
+  datei ? lesen(datei) : start(); // erst hier: lesen() braucht alles darüber
 }

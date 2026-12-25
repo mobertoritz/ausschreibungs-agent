@@ -137,3 +137,12 @@ test("Wände unter dem Dach: schräge Oberkante überlebt Übernehmen und IFC-Au
   const g = p.geschosse[0].id, x = { id: "x", typ: "schnitt", name: "A", geschoss: g, a: [6, -1], b: [6, 9], seite: -1, tiefe: 8 }; p.elemente.push(x);
   const b = schnittBild(p, x), t = b.teile || b.formen || b; const kante = t.find((q) => q.e && q.e === p.elemente.filter((e) => e.oben).find((e) => q.e === e.id)?.id && q.p.length > 4); assert.ok(kante, "Giebel in der Ansicht");
 });
+
+test("Wand mit abgezogenem Körper, dessen Seiten genau auf den Wandflächen liegen: Wand endet unter dem Schnitt", () => {
+  const l = haus(1); l[0].oeffnungen = []; let t = gebaeudeIfc(l); const wand = t.match(/=IFCWALL\(.*?,(#\d+),(#\d+),\$,\.STANDARD\.\);/), form = t.match(new RegExp(wand[2] + "=IFCPRODUCTDEFINITIONSHAPE\\(\\$,\\$,\\(#\\d+,(#\\d+)\\)"))[1], koerper = t.match(new RegExp(form + "=IFCSHAPEREPRESENTATION\\(.*\\((#\\d+)\\)\\);"))[1];
+  // Südwand: 9,70 m + halbe Nachbarwand an beiden Enden = 10 m lang, 30 cm dick
+  for (const schnitt of ["#90005=IFCBLOCK(#90002,10.,0.3,2.);", "#90003=IFCRECTANGLEPROFILEDEF(.AREA.,$,#90006,10.,0.3);\n#90006=IFCAXIS2PLACEMENT2D(#90007,$);\n#90007=IFCCARTESIANPOINT((5.,0.15));\n#90008=IFCDIRECTION((0.,0.,1.));\n#90005=IFCEXTRUDEDAREASOLID(#90003,#90002,#90008,2.);"]) {
+    const x = t.replace(new RegExp(`(${form}=IFCSHAPEREPRESENTATION\\(.*\\()${koerper}\\)\\);`), "$1#90004));").replace("ENDSEC;\nEND-ISO", `#90001=IFCCARTESIANPOINT((-0.15,-0.15,1.5));\n#90002=IFCAXIS2PLACEMENT3D(#90001,$,$);\n#90004=IFCBOOLEANRESULT(.DIFFERENCE.,${koerper},#90005);\n${schnitt}\nENDSEC;\nEND-ISO`);
+    const w = gebaeudeAusIfc(x).geschosse[0].waende.filter((q) => q.hoehe < 2); assert.equal(w.length, 1); nah(w[0].hoehe, 1.5); nah(Math.hypot(w[0].b[0] - w[0].a[0], w[0].b[1] - w[0].a[1]), 9.7, 0.31);
+  }
+});

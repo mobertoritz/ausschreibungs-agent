@@ -290,7 +290,7 @@ export function gebaeudeAusIfc(text, opt = {}) {
 
   // --- Norden: TrueNorth der Datei, um die Drehung berichtigt. Grad gegen den Uhrzeigersinn von „oben“ ---
   let nord = null; for (const k of alle("IFCGEOMETRICREPRESENTATIONCONTEXT")) { const d = A(R(A(k)[5]))[0]; if (d && Number.isFinite(d[0]) && Number.isFinite(d[1])) { nord = runden((((Math.atan2(-d[0], d[1]) * 180) / Math.PI - lage.drehung + 540) % 360) - 180, 2); break; } }
-  if (schraeg) sagen(`${wieviele(schraeg, "Wand ist", "Wände sind")} oben schräg (Dach). In 3D stimmt die Schräge, im Schnitt ist die Oberkante gerade.`);
+  if (schraeg) sagen(`${wieviele(schraeg, "Wand ist", "Wände sind")} oben schräg (Dach). Die Schräge ist in 3D und im Schnitt zu sehen.`);
   if (Math.hypot(lage.x, lage.y) > 1000) sagen("Das Haus liegt in der Datei weit vom Nullpunkt (Landeskoordinaten). Hier liegt es auf 0/0, die IFC-Ausgabe legt es wieder an die alte Stelle.");
   melde(1, "fertig");
   return { schema: schema || "IFC", programm, projekt: String(A(alle("IFCPROJECT")[0])[2] || A(alle("IFCPROJECT")[0])[5] || "").trim(), einheit: { 0.001: "mm", 0.01: "cm", 1: "m" }[lf] || (Math.abs(lf - 0.3048) < 1e-4 ? "Fuß" : Math.abs(lf - 0.0254) < 1e-4 ? "Zoll" : `${lf} m`), gebaeude: haeuser.filter((h) => h.menge), gewaehlt: haus && haus.id, geschosse, decke, lage, nord, hinweise };
