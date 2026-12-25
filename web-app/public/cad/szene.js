@@ -8,7 +8,7 @@
 import { KATALOG } from "./katalog.js";
 import { breite } from "./schrift.js";
 import { stilVon } from "./stile.js";
-import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, inWand, insWelt, istSchlitz, leitungLaenge, lot, mitte, punktZ, strangVerlauf } from "./modell.js";
+import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, inWand, insWelt, istSchlitz, leitungLaenge, lot, mitte, punktZ, strangVerlauf, vorwandHoehe } from "./modell.js";
 import { REIHE, hoehe, rangVon, stufenVon } from "./reihenfolge.js";
 import { abzweige, rohrMass, rohrName, rohrReihe, rohrTeile, rohrartVon } from "./rohre.js";
 
@@ -167,6 +167,7 @@ function teile(p, e, x) {
   } else if (e.typ === "linie") T({ p: e.punkte, zu: e.geschlossen, linie: e.linie, farbe: e.farbe });
   else if (e.typ === "gegenstand") {
     const k = KATALOG[e.art] || {}, f = k.papier ? mm : 1, fx = masstabX(e, k), welt = (s) => s.p.map((q) => insWelt(e, [(s.m ? q[0] + s.m[0] * (fx - 1) : q[0] * fx) * f, q[1] * f]));
+    if (e.vorwand) { const b = (k.breite * fx) / 2; T({ l: "wand", p: [[-b, -e.vorwand], [b, -e.vorwand], [b, 0], [-b, 0]].map((q) => insWelt(e, q)), zu: true, fuell: "#f1f5f9", linie: "voll", vorwand: vorwandHoehe(e) }); }
     // liegt der Gegenstand vor Leitungen, verdeckt er sie
     if (x.deckend && x.deckend(e)) for (const s of gegenstandFormen(e)) if (s.zu) T({ p: welt(s), zu: true, fuell: "papier", ohneRand: true });
     for (const s of gegenstandFormen(e)) {
@@ -179,9 +180,10 @@ function teile(p, e, x) {
       const c = x.farbe[a.medium] || "#888";
       T({ p: [...a.stutzen, [a.p[0], a.p[1]]], linie: "voll", farbe: c, anschluss: true });
       T({ p: bogen(a.p[0], a.p[1], Math.min(punkt, 0.028), 0, 360).slice(0, -1), zu: true, linie: "voll", farbe: c, fuell: c, anschluss: true });
-    } else if (a.scheibe) { // Wandscheibe: Platte an der Wand, davor der Anschluss. Auf dem Plan mindestens 1,6 mm breit, nie breiter als der Platz bis zum Nachbarn
-      const c = x.farbe[a.medium] || "#888", b = Math.min(Math.max(0.05, 1.6 * mm), ...an.filter((y) => y !== a && y.scheibe).map((y) => abstand(y.p, a.p) * 0.75)) / 2, w = (e.drehung || 0) * RAD, q = ([u, v]) => [a.p[0] + u * b * Math.cos(w) - v * b * Math.sin(w), a.p[1] + u * b * Math.sin(w) + v * b * Math.cos(w)];
-      T({ p: [[-1, 0], [1, 0], [1, 0.45], [0.42, 0.45], [0.42, 1.3], [-0.42, 1.3], [-0.42, 0.45], [-1, 0.45]].map(q), zu: true, linie: "voll", farbe: c, fuell: c, staerke: 0.13, anschluss: true, scheibe: true });
+    } else if (a.scheibe) { // Wandscheibe: Platte hinter dem Rohr (im Schlitz oder in der Vorwand), das Gewinde endet an der Wandfläche. Auf dem Plan mindestens 1,6 mm breit, nie breiter als der Platz bis zum Nachbarn
+      const c = x.farbe[a.medium] || "#888", b = Math.min(Math.max(0.05, 1.6 * mm), ...an.filter((y) => y !== a && y.scheibe).map((y) => abstand(y.p, a.p) * 0.75), ...an.filter((y) => !y.scheibe && y.inWand).map((y) => 2 * abstand(y.p, a.p) - y.dn / 1000 - 0.02)) / 2, w = (e.drehung || 0) * RAD, q = ([u, v]) => [a.p[0] + u * b * Math.cos(w) - v * Math.sin(w), a.p[1] + u * b * Math.sin(w) + v * Math.cos(w)];
+      const [ab, bis] = a.inWand ? [-0.02, 0.04] : e.einbau ? [-0.03, 0.02] : [0, 1.3 * b], dick = ab + Math.min(0.45 * b, (bis - ab) * 0.4);
+      T({ p: [[-1, ab], [1, ab], [1, dick], [0.42, dick], [0.42, bis], [-0.42, bis], [-0.42, dick], [-1, dick]].map(q), zu: true, linie: "voll", farbe: c, fuell: c, staerke: 0.13, anschluss: true, scheibe: { p: a.p, ab, bis: e.einbau ? bis : 0.034 } });
     } else T({ p: bogen(a.p[0], a.p[1], punkt, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true });
   } else if (e.typ === "leitung") rohrTeile(p, e, x, T);
   else if (e.typ === "strang") {

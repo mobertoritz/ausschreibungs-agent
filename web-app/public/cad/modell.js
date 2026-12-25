@@ -141,11 +141,15 @@ export const abstand = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 // Punkt aus dem Koordinatensystem eines Gegenstands (Ursprung = Mitte Wandseite, y zeigt in den Raum) in den Grundriss
 export function insWelt(e, q) {
-  const w = ((e.drehung || 0) * Math.PI) / 180, c = Math.cos(w), s = Math.sin(w), x = e.spiegel ? -q[0] : q[0], y = q[1];
+  const w = ((e.drehung || 0) * Math.PI) / 180, c = Math.cos(w), s = Math.sin(w), x = e.spiegel ? -q[0] : q[0], y = q[1] + (e.vorwand || 0); // steht er vor einer Vorwand, rückt alles um deren Tiefe vor
   const r = [rund(e.p[0] + x * c - y * s), rund(e.p[1] + x * s + y * c)];
   if (q.length > 2 && q[2] != null) r.push(q[2]);
   return r;
 }
+// Rohrmitte der Wandanschlüsse vor (+) oder hinter (−) der Fläche, an der das Gerät hängt, in m: [Trinkwasser, Abwasser, dickes Abwasser]
+const ROHRMITTE = { wand: [-0.04, -0.05, -0.065], vorwand: [-0.04, -0.05, -0.065], putz: [0.03, 0.04, 0.06] };
+// Oberkante der Vorwand über dem Fußboden: über der höchsten Wandscheibe, mindestens 1,15 m
+export const vorwandHoehe = (e) => rund(Math.max(1.15, ...(((KATALOG[e.art] || {}).anschluesse) || []).map((a) => (a.p[2] || 0) + 0.15)) + (e.z || 0), 3);
 // Stelle längs der Wand bei einem gestreckten Gegenstand: Das Gerät wächst mit, was daneben sitzt, behält seinen Abstand
 export function laengs(e, k, x) {
   const f = e.breite && k && k.breite ? e.breite / k.breite : 1, h = k && k.breite ? k.breite / 2 : 0;
@@ -180,11 +184,12 @@ export function anschluesse(e, massstab = 50) {
   if (e.typ !== "gegenstand") return [];
   const k = KATALOG[e.art];
   const f = k && k.papier ? massstab / 1000 : 1;
-  const x = (v) => (f === 1 ? laengs(e, k, v) : v * f);
+  const x = (v) => (f === 1 ? laengs(e, k, v) : v * f), tief = (a) => (a.wandseitig && ROHRMITTE[e.einbau] ? ROHRMITTE[e.einbau][MEDIEN[a.medium].gewerk !== "abwasser" ? 0 : a.dn < 80 ? 1 : 2] : a.p[1] * f);
   return ((e.anschluesse || (k && k.anschluesse)) || []).map((a) => ({ id: a.id, medium: a.medium, dn: a.dn,
     ...(a.scheibe && !e.ohneScheiben ? { scheibe: true } : {}),
     ...(a.stutzen ? { stutzen: a.stutzen.map((q) => insWelt(e, [x(q[0]), q[1] * f])) } : {}),
-    p: insWelt(e, [x(a.p[0]), a.p[1] * f, (a.p[2] || 0) + (e.z || 0)]),
+    ...(a.wandseitig ? { wandseitig: true } : {}), ...(a.wandseitig && e.einbau && e.einbau !== "putz" ? { inWand: true } : {}),
+    p: insWelt(e, [x(a.p[0]), tief(a), (a.p[2] || 0) + (e.z || 0)]),
     richtung: a.richtung == null ? null : ((((e.spiegel ? 180 - a.richtung : a.richtung) + (e.drehung || 0)) % 360) + 360) % 360 }));
 }
 // Sitzen die Anschlüsse neben dem Gerät frei im Raum? Nicht in oder hinter einer Wand und nicht in einem anderen Gegenstand.

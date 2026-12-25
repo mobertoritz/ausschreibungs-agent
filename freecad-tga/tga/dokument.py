@@ -21,13 +21,15 @@ GRUPPEN = {"bau": "Gebäude", "abwasser": "Entwässerung", "trinkwasser": "Trink
 TYPNAMEN = {"wand": "Wand", "oeffnung": "Öffnung", "raum": "Raum", "leitung": "Leitung", "strang": "Steigstrang", "text": "Beschriftung", "mass": "Maßkette", "linie": "Linie", "bereich": "Bereich", "durchbruch": "Durchbruch", "schnitt": "Schnittlinie"}
 
 VORGABE = "Vorgabe"  # erster Eintrag bei „Rohrart“: gilt, was in der Tafel „Rohre“ für das Gewerk eingestellt ist
+SELBST = "automatisch"  # erster Eintrag bei „Einbau“
 ROHRART_HILFE = "Woraus das Rohr ist. „Vorgabe“ = Einstellung aus der Tafel „Rohre“. Beim Strang gilt es in allen Geschossen."
 
 # Felder, die im Eigenschaften-Fenster von FreeCAD änderbar sind: Typ → [(Eigenschaft, FreeCAD-Typ, Feld, Hilfe)]
 FELDER = {
     "leitung": [("Nennweite", "App::PropertyInteger", "dn", "DN der Leitung. Von Hand geändert bleibt sie beim Berechnen stehen."), ("Hoehe", "App::PropertyFloat", "z", "Höhe über dem Fußboden in m"), ("Gefaelle", "App::PropertyFloat", "gefaelle", "Gefälle in %"), ("Rohrart", "App::PropertyEnumeration", "rohrart", ROHRART_HILFE)],
     "strang": [("Strang", "App::PropertyString", "strang", "Gleicher Name in allen Geschossen = ein Strang"), ("Nennweite", "App::PropertyInteger", "dn", "DN des Strangs"), ("Rohrart", "App::PropertyEnumeration", "rohrart", ROHRART_HILFE), ("Pfeil", "App::PropertyEnumeration", "pfeil", "Woher der Strang kommt und wohin er geht")],
-    "gegenstand": [("Drehung", "App::PropertyFloat", "drehung", "Grad gegen den Uhrzeigersinn"), ("Gespiegelt", "App::PropertyBool", "spiegel", ""), ("OhneWandscheiben", "App::PropertyBool", "ohneScheiben", "Trinkwasseranschlüsse ohne Wandscheiben zeichnen und nicht in die Mengen aufnehmen")],
+    "gegenstand": [("Drehung", "App::PropertyFloat", "drehung", "Grad gegen den Uhrzeigersinn"), ("Gespiegelt", "App::PropertyBool", "spiegel", ""), ("OhneWandscheiben", "App::PropertyBool", "ohneScheiben", "Trinkwasseranschlüsse ohne Wandscheiben zeichnen und nicht in die Mengen aufnehmen"),
+                   ("Einbau", "App::PropertyEnumeration", "einbauWahl", "Wo Wandscheiben und Rohre sitzen. „automatisch“: im Wandschlitz, bei dünnen Wänden und beim WC in der Vorwand, im Keller sichtbar vor der Wand.")],
     "raum": [("Raumname", "App::PropertyString", "name", ""), ("Raumnummer", "App::PropertyString", "nr", ""), ("Temperatur", "App::PropertyFloat", "temperatur", "°C"), ("Heizlast", "App::PropertyFloat", "heizlast", "W")],
     "wand": [("Dicke", "App::PropertyFloat", "dicke", "m")],
     "oeffnung": [("Breite", "App::PropertyFloat", "breite", "m"), ("Hoehe", "App::PropertyFloat", "hoehe", "m"), ("Bruestung", "App::PropertyFloat", "bruestung", "m")],
@@ -49,7 +51,9 @@ class Element:
 
     def onChanged(self, obj, feld):
         s = Sitzung.offen.get(obj.Document.Name)
-        if s and not s.beschaeftigt and "Restore" not in obj.State:
+        if s and obj.Document.Transacting:  # Rückgängig/Wiederholen läuft: nichts nachrechnen, nur später abgleichen
+            s._zurueck.add(obj.Name)
+        elif s and not s.beschaeftigt and "Restore" not in obj.State:
             if feld == "Placement" or any(f[0] == feld for f in FELDER.get(getattr(obj, "Typ", ""), [])):
                 s.vormerken(obj, feld)
 
@@ -119,6 +123,8 @@ class Sitzung:
         self.rohre = {}        # Leitung/Strang-Id → 3D-Körper in echten Maßen (rohre.js)
         self.hoerer = []       # Funktionen, die nach jeder Änderung laufen
         self._warten = {}
+        self._schritt = None    # Name des FreeCAD-Schritts, in dem eine Eigenschaft geändert wurde
+        self._zurueck = set()   # Objekte, die Rückgängig/Wiederholen angefasst hat
 
     # --- Lesen --------------------------------------------------------------------
     def wurzel(self):
@@ -127,6 +133,7 @@ class Sitzung:
     def lesen(self):
         """Projekt aus dem Dokument aufbauen (nach dem Öffnen, nach Rückgängig, nach dem Löschen)."""
         kopf = json.loads(self.wurzel().Kopf)
+        zurueck, self._zurueck = self._zurueck, set()
         self.nachId, elemente = {}, []
         self.hintergrund = {o.TgaId: o for o in self.doc.Objects if getattr(o, "TgaArt", "") == "hintergrund"}
         kopf["hintergrund"] = [h for h in kopf.get("hintergrund", []) if h["id"] in self.hintergrund]
@@ -138,6 +145,8 @@ class Sitzung:
                     self._selbst(lambda o=o, e=e: setattr(o, "Daten", _wert(e)))
                 self.nachId[e["id"]] = o
                 elemente.append(e)
+                if o.Name in zurueck:  # die Daten gelten, das Eigenschaften-Fenster zieht nach
+                    self._selbst(lambda o=o, e=e: self._fuellen(o, e))
                 if e["typ"] in ("leitung", "strang") and not hasattr(o, "Rohrart"):  # Datei aus der Zeit vor den Rohrarten
                     self._selbst(lambda o=o, e=e: self._fuellen(o, e))
         self.projekt = {**kopf, "elemente": elemente}
@@ -270,6 +279,7 @@ class Sitzung:
     # --- Änderungen aus FreeCAD selbst (Eigenschaften-Fenster, Verschieben) -------------------
     def vormerken(self, obj, feld):
         self._warten.setdefault(obj.Name, set()).add(feld)
+        self._schritt = App.getActiveTransaction() or self._schritt
         if App.GuiUp:
             from PySide6.QtCore import QTimer
             if len(self._warten) == 1 and len(self._warten[obj.Name]) == 1:
@@ -277,9 +287,12 @@ class Sitzung:
 
     def nachziehen(self):
         warten, self._warten = self._warten, {}
+        schritt, self._schritt = self._schritt, None
+        if not warten:
+            return
         neu, titel = json.loads(_wert(self.projekt)), "Eigenschaft ändern"
         nach = {e["id"]: e for e in neu["elemente"]}
-        lagen, heben, arten = {}, [], {}
+        lagen, heben, arten, einbau = {}, [], {}, {}
         self.beschaeftigt += 1
         try:
             for name, felder in warten.items():
@@ -292,6 +305,9 @@ class Sitzung:
                         v = getattr(o, p)
                         if feld == "rohrart":
                             arten.setdefault(next((r["id"] for r in self._rohrarten(e) if r["name"] == v), ""), []).append(e["id"])
+                            continue
+                        if feld == "einbauWahl":
+                            einbau.setdefault(next((k for k, n in kern.einbau().items() if n == v), ""), []).append(e["id"])
                             continue
                         if feld == "z" and any(len(q) > 2 and q[2] is not None for q in e.get("punkte", [])):  # Höhen stehen an den Punkten
                             heben.append((e["id"], v - (e.get("z") or 0)))
@@ -318,10 +334,26 @@ class Sitzung:
             neu, _ = kern.aendern(neu, "bearbeiten", "hoeheAendern", i, dz)
         for (dx, dy), ids in lagen.items():  # angeschlossene Leitungen kommen mit
             neu, _ = kern.aendern(neu, "bearbeiten", "verschieben", ids, dx, dy)
+        for wahl, ids in einbau.items():
+            neu, _ = kern.aendern(neu, "einbau", "einbauWaehlen", ids, wahl)
+            titel = "Einbau ändern"
         for art, ids in arten.items():
             neu, _ = kern.aendern(neu, "rohre", "rohrartSetzen", ids, art)
             titel = "Rohrart ändern"
+        self._zusammenfassen(schritt)
         self.aendern(titel, neu)
+
+    def _zusammenfassen(self, schritt):
+        """FreeCAD hat die Eigenschaft schon als eigenen Schritt gemerkt. Den nehmen wir zurück, aendern() trägt alles in einem Schritt ein."""
+        if not schritt:
+            return
+        if App.getActiveTransaction() == schritt:
+            App.closeActiveTransaction()
+        if self.doc.UndoCount and self.doc.UndoNames[0] == schritt[0]:
+            vorher = [o.Name for o in self.doc.Objects]
+            self._selbst(self.doc.undo)
+            if [o.Name for o in self.doc.Objects] != vorher:  # der Schritt hat mehr getan als eine Eigenschaft zu ändern
+                self._selbst(self.doc.redo)
 
     # --- intern -------------------------------------------------------------------------
     def _selbst(self, fn):
@@ -396,13 +428,17 @@ class Sitzung:
         for p, art, feld, hilfe in FELDER.get(e["typ"], []):
             if feld == "ohneScheiben" and not any(a.get("scheibe") for a in kern.katalog().get(e["art"], {}).get("anschluesse") or []):
                 continue
+            if feld == "einbauWahl" and not kern.katalog().get(e["art"], {}).get("anDerWand"):
+                continue
             v = e.get(feld)
             if art == "App::PropertyEnumeration":
-                liste = [VORGABE, *(r["name"] for r in self._rohrarten(e))] if feld == "rohrart" else list(kern.pfeile())
+                liste = [VORGABE, *(r["name"] for r in self._rohrarten(e))] if feld == "rohrart" else [SELBST, *kern.einbau().values()] if feld == "einbauWahl" else list(kern.pfeile())
                 if not hasattr(o, p):
                     self._feld(o, p, art, liste, hilfe=hilfe)
                 if feld == "rohrart":
                     v = next((r["name"] for r in self._rohrarten(e) if r["id"] == v), VORGABE)
+                if feld == "einbauWahl":
+                    v = kern.einbau().get(v, SELBST)
             else:
                 v = {"App::PropertyInteger": lambda: int(v or 0), "App::PropertyFloat": lambda: float(v or 0), "App::PropertyBool": lambda: bool(v), "App::PropertyString": lambda: str(v or "")}[art]()
             self._feld(o, p, art, v, hilfe=hilfe)

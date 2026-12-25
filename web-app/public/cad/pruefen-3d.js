@@ -4,6 +4,7 @@
 //    pruefen3d(projekt, { geschosse?, nur?: Set von Leitungs-Ids })
 //      → { meldungen: [{ art, stufe: "fehler"|"hinweis", geschoss, text, els, p }], durchbrueche: [{ art: "wand"|"decke", … }], leitungen }
 // =====================================================================
+import { einbauHinweise } from "./einbau.js";
 import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, lot, netz, passt, punktZ, raumBei, rund } from "./modell.js";
 import { anschlussListe, nameVon, regelnAus } from "./routing.js";
 import { bauAus, koerper, lagenVon, radius } from "./hoehen.js";
@@ -144,6 +145,8 @@ export function pruefen3d(p, opt = {}) {
     const was = { frei: ["lage", "fehler", "läuft über dem Fußboden frei durch den Raum, nicht an einer Wand"], decke: ["lage", "fehler", "liegt waagerecht in der Rohdecke"], estrich: ["lage", "fehler", "passt nicht unter den Estrich"] };
     for (const [k, m] of Object.entries(sammel)) for (const [medium, x] of m) melde(was[k][0], was[k][1], x.e, `${MEDIEN[medium].name}${raum(gid, x.q)} ${was[k][2]}.${k === "estrich" ? ` Im Fußboden sind ${cm(bau.aufbau - bau.estrich)} cm Platz. Andere Lage wählen oder den Fußbodenaufbau anpassen.` : ""}`, [...x.els], x.q);
   }
+  // 4) Schlitze und Vorwände hinter den Gegenständen
+  if (!nur) for (const gid of gids) for (const h of einbauHinweise(p, gid)) melde("schlitz", "hinweis", { geschoss: gid }, h.text, h.els, h.p);
   const rang = { fehler: 0, hinweis: 1 };
   meldungen.sort((a, b) => rang[a.stufe] - rang[b.stufe]);
   return { meldungen, durchbrueche, leitungen: leitungen.length };

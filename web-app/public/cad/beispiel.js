@@ -1,5 +1,6 @@
 // Beispielprojekt: Einfamilienhaus mit Erd- und Obergeschoss, Entwässerung, Trinkwasser und Heizung.
 // Zum Ausprobieren in der App und als Prüfling in den Tests.
+import { einbauen } from "./einbau.js";
 import { neuesElement, neuesProjekt } from "./modell.js";
 import { autoBeschriften, autoMasse } from "./bearbeiten.js";
 
@@ -24,11 +25,11 @@ export function beispielProjekt() {
   const Lt = (g, medium, punkte, mehr = {}) => E(g, "leitung", { medium, punkte, ...mehr });
   const S = (g, medium, strang, p0, pfeil, dn) => E(g, "strang", { medium, strang, p: p0, pfeil, dn });
   // Bad im Obergeschoss an der Außenwand (oben), Drehung 180 = Rücken nach oben
-  G("og", "waschtisch", 5.0, 7.82, 180); G("og", "wc", 6.2, 7.82, 180); G("og", "wanne", 9.44, 6.6, 90);
+  G("og", "waschtisch", 5.0, 7.82, 180); G("og", "wc", 6.2, 7.82, 180); G("og", "wanne", 9.82, 6.6, 90);
   S("og", "sw", "SW 1", [6.9, 7.6], "ab_lueftung", 100); S("eg", "sw", "SW 1", [6.9, 7.6], "ende_von_oben", 100);
   Lt("og", "sw", [[6.2, 7.82], [6.2, 7.6], [6.9, 7.6]], { dn: 90, gefaelle: 1 });
   Lt("og", "sw", [[5.0, 7.82], [5.0, 7.6], [6.2, 7.6]], { dn: 50, gefaelle: 1 });
-  Lt("og", "sw", [[9.065, 7.2], [8.665, 7.6], [6.9, 7.6]], { dn: 50, gefaelle: 1 });
+  Lt("og", "sw", [[9.445, 7.2], [9.045, 7.6], [6.9, 7.6]], { dn: 50, gefaelle: 1 });
   // Küche und Technik im Erdgeschoss
   G("eg", "spuele", 5.4, 7.82, 180); G("eg", "ausguss", 0.18, 6.4, 270); G("eg", "waschmaschine", 0.18, 5.6, 270);
   G("eg", "kanal", 6.9, 9.6); G("eg", "hausanschluss", 1.2, 7.82, 180); G("eg", "speicher", 2.6, 7.82, 180, { spiegel: true, werte: { leistung: 12000 } }); G("eg", "waermeerzeuger", 3.55, 7.82, 180);
@@ -42,9 +43,9 @@ export function beispielProjekt() {
   Lt("eg", "twk", [[0.85, 7.72], [0.85, 7.05], [4.3, 7.05], [4.3, 7.4]], { dn: 25 });
   Lt("eg", "twk", [[2.35, 7.72], [2.2, 7.72], [2.2, 7.05]], { dn: 20 });
   Lt("eg", "tww", [[2.85, 7.72], [2.99, 7.72], [2.99, 6.95], [4.3, 6.95], [4.3, 7.1]], { dn: 20 });
-  Lt("og", "twk", [[4.3, 7.4], [8.525, 7.4], [9.44, 7.4], [9.44, 7.275]], { dn: 20 });
+  Lt("og", "twk", [[4.3, 7.4], [8.525, 7.4], [9.82, 7.4], [9.82, 7.275]], { dn: 20 });
   Lt("og", "twk", [[4.925, 7.82], [4.925, 7.4]]); Lt("og", "twk", [[6.32, 7.82], [6.32, 7.4]]);
-  Lt("og", "tww", [[4.3, 7.1], [9.44, 7.125]], { dn: 20 }); Lt("og", "tww", [[5.075, 7.82], [5.075, 7.1036]]);
+  Lt("og", "tww", [[4.3, 7.1], [9.82, 7.125]], { dn: 20 }); Lt("og", "tww", [[5.075, 7.82], [5.075, 7.1035]]);
   Lt("eg", "twk", [[4.3, 7.4], [5.535, 7.4], [5.535, 7.82]]); Lt("eg", "tww", [[4.3, 7.1], [5.685, 7.1], [5.685, 7.82]]);
   Lt("eg", "twk", [[0.85, 7.05], [0.85, 5.5], [0.18, 5.5]]); Lt("eg", "twk", [[0.85, 6.325], [0.18, 6.325]]);
   Lt("eg", "tww", [[2.99, 6.95], [1.1, 6.95], [1.1, 6.475], [0.18, 6.475]]);
@@ -59,6 +60,7 @@ export function beispielProjekt() {
     Lt(g, "hvl", [[3.7, 0.9], [8.78, 0.9], [8.78, 0.36]]); Lt(g, "hrl", [[3.4, 0.7], [8.86, 0.7], [8.86, 0.28]]);
     Lt(g, "hvl", [[3.7, 5.7], [6.18, 5.7], [6.18, 5.2375]]); Lt(g, "hrl", [[3.4, 5.5], [6.26, 5.5], [6.26, 5.1575]]);
   }
+  for (const g of ["eg", "og"]) einbauen(p, g); // Wandscheiben in den Schlitz oder die Vorwand, die Leitungen gehen mit
   for (const g of ["eg", "og"]) { autoMasse(p, g, ["unten", "links"]); autoBeschriften(p, g); }
   return p;
 }

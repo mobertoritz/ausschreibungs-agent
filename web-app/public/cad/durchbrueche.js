@@ -162,8 +162,8 @@ function ohne(l, weg) { for (const [a, b] of weg) l = l.flatMap(([x, y]) => (b <
 // Liefert { neu, geaendert, gleich, entfernt, entfallen } als Listen von Nummern. opt.probe: nur zählen, nichts ändern.
 export function abgleichen(p, opt = {}) {
   if (opt.probe) p = JSON.parse(JSON.stringify(p));
-  const will = opt.geschosse && new Set(opt.geschosse), erg = { neu: [], geaendert: [], gleich: [], entfernt: [], entfallen: [] }, soll = [...ermitteln(p, opt), ...schlitze(p, opt)];
-  const alt = new Set(geplante(p).filter((e) => e.auto && (!will || will.has(e.geschoss)))), noch = [];
+  const will = opt.geschosse && new Set(opt.geschosse), erg = { neu: [], geaendert: [], gleich: [], entfernt: [], entfallen: [] }, soll = [...(opt.nurSchlitze ? [] : ermitteln(p, opt)), ...schlitze(p, opt)];
+  const alt = new Set(geplante(p).filter((e) => e.auto && (!will || will.has(e.geschoss)) && (!opt.nurSchlitze || istSchlitz(e)))), noch = [];
   // Zuerst die nächstliegenden Paare, damit benachbarte Durchbrüche ihre Nummern nicht tauschen
   const paare = soll.flatMap((s) => [...alt].filter((a) => a.art === s.art && a.geschoss === s.geschoss && (a.wand || null) === s.wand).map((a) => ({ s, a, d: Math.hypot(abstand(a.p, s.p), (a.z || 0) - (s.z || 0)), els: s.els.some((i) => (a.els || []).includes(i)) })))
     .filter((x) => x.d < (x.els ? 1.5 : 0.25)).sort((x, y) => x.d - y.d);
@@ -185,6 +185,11 @@ export function abgleichen(p, opt = {}) {
   const weg = new Set(noch); p.elemente = p.elemente.filter((e) => !weg.has(e.id) && !weg.has(e.bezug));
   for (const s of soll.filter((x) => !fertig.has(x)).sort((a, b) => a.geschoss.localeCompare(b.geschoss) || a.art.localeCompare(b.art) || Math.round(b.p[1] - a.p[1]) || a.p[0] - b.p[0])) erg.neu.push(einfuegen(p, { ...s, auto: true }).nr);
   return erg;
+}
+// Nach dem Verlegen: Schlitze gehören immer dazu. Durchbrüche ziehen nur mit, wenn sie im Projekt schon geplant sind. Liefert { neu: Ids, … }
+export function nachVerlegen(p, geschosse) {
+  const da = new Set(geplante(p).map((e) => e.id)), geplant = geplante(p).some((e) => e.auto && !istSchlitz(e)), erg = abgleichen(p, { geschosse, nurSchlitze: !geplant });
+  return { ...erg, ids: geplante(p).filter((e) => !da.has(e.id)).map((e) => e.id) };
 }
 export function naechsteNr(p, art, gid) {
   const g = geschossVon(p, gid) || {}, vor = `${ARTEN[art].kurz}-${String(g.kurz || g.name || "").replace(/[\s.]/g, "")}-`, n = geplante(p).map((e) => (String(e.nr).startsWith(vor) ? +String(e.nr).slice(vor.length) || 0 : 0));
