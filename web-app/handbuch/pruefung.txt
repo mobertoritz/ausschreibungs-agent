@@ -247,3 +247,13 @@ Dateien einlesen
   ✓ Projekte: IFC-Datei wählen, Modell öffnen
   ✓ Geld: 🧾 E-Rechnung einlesen, als Ausgabe buchen
   ✓ Dieselbe E-Rechnung noch einmal: Die App erkennt es
+
+== 14-weiteres
+Weitere Schritte ohne Bild
+  ✓ Heizlast: „Beispiel laden“, ＋ Raum, ＋ Bauteil, Raum kopieren
+  ✓ Heizkörper: Vorlauf übernehmen, Monteur-Blatt (PDF)
+  ✓ Projekte: „⏱ Zeit starten“, stoppen, Rechnung „Aus Stunden“ füllen
+  ✓ Freigaben: „Nur Antwort, ohne Angebot“ und „Angebot bearbeiten“
+  ✓ Kontakt: „🔥 Heizlast-Anfrage: Grundinfos abfragen“
+  ✓ Pipeline: Wiedervorlage fehlt, Karte öffnen und eintragen
+  ✓ Datensicherung: „Sicherung einspielen …“ ist da

@@ -20,7 +20,7 @@ Aus diesen Dateien entsteht das Handbuch als PDF.
 Fehlt ein Bild oder ein Kapitel, auf das verwiesen wird, bricht der Bau ab und nennt die Stelle.
 
 ## Bilder erneuern
-Hat sich die App geändert, macht das Skript alle Bilder neu. Dabei klickt es jede Anleitung nach und meldet, wenn ein Schritt nicht mehr stimmt. Aufruf im Ordner `web-app`, einmal vorher `npm ci` und `node bauen.mjs`:
+Hat sich die App geändert, macht das Skript alle Bilder neu. Dabei klickt es die Anleitungen nach und meldet, wenn ein Schritt nicht mehr stimmt. Aufruf im Ordner `web-app`, einmal vorher `npm ci` und `node bauen.mjs`:
 
 - alles: `node handbuch/bilder.mjs` (rund 5 Minuten)
 - nur einen Teil: `node handbuch/bilder.mjs geld ki` (Teile der Namen aus `szenen/`)

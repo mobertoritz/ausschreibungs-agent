@@ -171,7 +171,7 @@ Die Uhr läuft oben auf jeder Seite weiter, auch wenn du den Browser schließt. 
 
 Es gibt zwei Wege:
 
-- **Mit Rechnung als PDF:** im Projekt unter „3. Rechnung“ auf „Aus Stunden“ klicken. Das Projekt in der Zeiterfassung muss heißen wie die Projektakte.
+- **Mit Rechnung als PDF:** im Projekt unter „3. Rechnung“ auf „Aus Stunden“ klicken. Damit die Stunden dort ankommen, startest du die Uhr am besten im Projekt mit „⏱ Zeit starten“. Dann stimmt der Name.
 - **Nur als Buchung:** hier „Rechnung erstellen“ klicken. Das legt unter „Geld“ eine offene Einnahme an und markiert die Stunden als abgerechnet. Eine Rechnung als PDF entsteht dabei nicht.
 
 ::: tipp

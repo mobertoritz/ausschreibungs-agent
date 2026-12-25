@@ -18,7 +18,7 @@
 
 # Was noch nicht ausprobiert ist
 
-Jede Anleitung wurde am PC in der App nachgeklickt, mit erfundenen Daten und nachgestellten Postfächern. Mit {{u}} markiert ist, was sich so nicht prüfen ließ:
+Die Anleitungen wurden am PC in der App nachgeklickt, mit erfundenen Daten und nachgestellten Postfächern. Mit {{u}} markiert ist, was sich so nicht prüfen ließ:
 
 - Google Drive und Google Kalender mit einem echten Google-Konto
 - Freigeben per Mail mit SENDEN und NEIN
@@ -26,6 +26,7 @@ Jede Anleitung wurde am PC in der App nachgeklickt, mit erfundenen Daten und nac
 - KI-Zugang an einem fremden Büro-PC
 - Sicherung wieder einspielen und CSV-Import unter „Geld“
 - Kamera am Handy für Belege
+- „Normwerte-Datei laden“ und „CSV importieren“
 - Einreichen einer E-Rechnung in einem Behördenportal
 
 Auch die Antworten der KI sind in den Bildern nachgestellt. Wie gut Claude deine Pläne liest, zeigt der {{titel: Der Probelauf mit Musterplan}}.
