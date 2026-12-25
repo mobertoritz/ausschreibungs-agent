@@ -17,7 +17,7 @@ from . import ansicht, fangen, kern, start, stil
 from .stil import QInputDialog
 
 M = 1000.0
-FANG = 14  # Pixel
+FANG = 14  # Pixel bei 100 % Bildschirmskalierung
 aktiv = None
 optionen = {"medium": "sw", "dn": {}, "z": {}, "rohrart": {}, "gefaelle": 1.0, "winkel": True, "beschriften": True, "fang_an": True, "fang": dict.fromkeys(fangen.ARTEN, True), "pfeil": "durch_ab", "art": "wc"}  # merkt sich die Tafel „Zeichnen“
 hoerer = []  # Tafel: neuer Hinweis oder anderes Werkzeug
@@ -218,7 +218,7 @@ class Werkzeug:
 
     def r(self):
         """Fangabstand in Metern beim jetzigen Zoom."""
-        return FANG * self.view.getCameraNode().height.getValue() / max(self.view.getSize()[1], 1) / M
+        return FANG * Gui.getMainWindow().devicePixelRatioF() * self.view.getCameraNode().height.getValue() / max(self.view.getSize()[1], 1) / M
 
     def fang(self, p, medium=None, rohr=True, alle=False):
         """Liefert (Punkt, Art, Bezug). Art: anschluss | ende | rohr | ecke | mitte | schnitt | zentrum | lot | kante | flucht | frei."""

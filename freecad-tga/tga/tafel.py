@@ -248,7 +248,7 @@ class Tafel(QDockWidget):
             self.gruppe.addItem(n, k)
         self.gruppe.currentIndexChanged.connect(self._filtern)
         r = QHBoxLayout(); r.addWidget(self.suche, 2); r.addWidget(self.gruppe, 1); l.addLayout(r)
-        self.liste = QListWidget(); self.liste.setViewMode(QListView.ViewMode.IconMode); self.liste.setIconSize(QSize(64, 64)); self.liste.setGridSize(QSize(92, 118)); self.liste.setWordWrap(True); self.liste.setObjectName("katalog")
+        self.liste = QListWidget(); self.liste.setViewMode(QListView.ViewMode.IconMode); self.liste.setIconSize(QSize(64, 64)); self.liste.setGridSize(QSize(116, 124)); self.liste.setWordWrap(True); self.liste.setObjectName("katalog")
         self.liste.setResizeMode(QListView.ResizeMode.Adjust); self.liste.setMovement(QListView.Movement.Static)
         for k, x in kern.katalog().items():
             i = QListWidgetItem(symbolbild(kern.ruf("szene", "zeichenFormen", x.get("zeichen"))), x["name"]); i.setData(Qt.ItemDataRole.UserRole, k); i.setToolTip(x["name"]); i.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
@@ -336,7 +336,7 @@ class Tafel(QDockWidget):
             return self.l_reihe.setText("Der hinterlegte Grundriss liegt immer ganz hinten.")
         n = kern.ruf("reihenfolge", "nachbarn", s.projekt, k)
         name, liste = lambda t: t.replace("_", " "), lambda x: ", ".join(name(t) for t in x[:3]) + (f" und {len(x) - 3} weiteren" if len(x) > 3 else "")
-        self.l_reihe.setText(f"<b>{name(l['name'])}</b> liegt " + (" und ".join(x for x in (n["ueber"] and "über " + liste(n["ueber"]), n["unter"] and "unter " + liste(n["unter"])) if x) or "auf einer Höhe mit den anderen Layern") + ".")
+        self.l_reihe.setText(stil.fett(name(l['name'])) + " liegt " + (" und ".join(x for x in (n["ueber"] and "über " + liste(n["ueber"]), n["unter"] and "unter " + liste(n["unter"])) if x) or "auf einer Höhe mit den anderen Layern") + ".")
 
     def _layer_schieben(self, wohin):
         s = Sitzung.von()
@@ -454,7 +454,7 @@ class Tafel(QDockWidget):
             self.t_g.setRowCount(len(g))
             for i, x in enumerate(g):
                 for j, t in enumerate((x["name"], f"{x['z']:.2f}".replace(".", ","), f"{x['hoehe']:.2f}".replace(".", ","))):
-                    k = QTableWidgetItem(t); f = k.font(); f.setBold(x["id"] == s.geschoss); k.setFont(f); self.t_g.setItem(i, j, k)
+                    k = QTableWidgetItem(t); f = k.font(); f.setBold(x["id"] == s.geschoss); f.setPixelSize(int(stil.werte()["fett" if f.bold() else "klein"][:-2])); k.setFont(f); self.t_g.setItem(i, j, k)
             self.t_layer.clearSelection(); self.layer_waehlen(self._layer_wahl)
         finally:
             self._fuellt = False
