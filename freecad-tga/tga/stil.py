@@ -87,7 +87,7 @@ QPushButton, QToolButton { background: $weiss; color: $text; border: 1px solid $
 QPushButton:hover, QToolButton:hover { background: $flaeche2; border-color: $text; }
 QPushButton:pressed, QToolButton:pressed { background: $marker-hell; }
 QPushButton:checked, QToolButton:checked { background: $marker; color: $marker-text; border-color: $text; }
-QPushButton:default, QPushButton#haupt { background: $haupt; color: $haupt-text; border-color: $haupt; font-weight: 600; }
+QPushButton:default, QPushButton#haupt { background: $haupt; color: $haupt-text; border-color: $haupt; font-size: $fett; font-weight: 600; }
 QPushButton:default:hover, QPushButton#haupt:hover { background: $text2; border-color: $text2; }
 QPushButton:disabled, QToolButton:disabled, QPushButton:default:disabled { background: $weiss; color: $text2; border: 1px dashed $linie; }
 QPushButton:focus, QToolButton:focus { border: 2px solid $text; padding: 2px 8px; }
@@ -136,7 +136,7 @@ QListWidget::item:selected { border: 1px solid $text; }
 QListWidget::item:disabled { color: $text2; background: transparent; border-color: transparent; }
 QHeaderView { background: $weiss; border: none; }
 QHeaderView::section { background: $weiss; color: $text2; border: none; border-bottom: 1px solid $text; padding: 4px; font-weight: 500; }
-QGroupBox { background: transparent; border: 1px solid $linie; border-radius: 0; margin: 21px 0 2px 0; padding: 5px 4px 3px 4px; font-weight: 600; }
+QGroupBox { background: transparent; border: 1px solid $linie; border-radius: 0; margin: 21px 0 2px 0; padding: 5px 4px 3px 4px; font-size: $fett; font-weight: 600; }
 QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; top: 0; left: 0; padding: 0; background: transparent; color: $text; }
 QScrollBar:vertical { background: $flaeche2; width: 11px; margin: 0; border: none; } QScrollBar:horizontal { background: $flaeche2; height: 11px; margin: 0; border: none; }
 QScrollBar::handle { background: $rand; border: none; border-radius: 0; min-height: 26px; min-width: 26px; margin: 2px; } QScrollBar::handle:hover { background: $text2; }
@@ -167,6 +167,11 @@ def nacharbeiten(w):
         f.lineEdit().setTextMargins(5, 0, 0, 0)
 
 
+def fett(text):
+    """Fetter Text für Labels, in der Größe aus werte.css"""
+    return f'<span style="font-size:{werte()["fett"]};font-weight:600">{text}</span>'
+
+
 def art(label, name):
     """Label als „meldung“, „fehler“ oder „gut“ kennzeichnen"""
     label.setProperty("art", name)
@@ -178,7 +183,7 @@ class Kopf(QLabel):
     """Überschrift mit Maßlinie dahinter, wie an einem Plan"""
     def __init__(self, text):
         super().__init__(text)
-        self.setObjectName("kopf"); self.setStyleSheet("font-weight:600;padding-top:7px;padding-bottom:1px"); self.setMinimumHeight(26)
+        self.setObjectName("kopf"); self.setStyleSheet(f"font-size:{werte()['fett']};font-weight:600;padding-top:7px;padding-bottom:1px"); self.setMinimumHeight(26)
 
     def paintEvent(self, e):
         super().paintEvent(e)
