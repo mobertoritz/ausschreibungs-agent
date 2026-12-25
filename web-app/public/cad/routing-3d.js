@@ -12,13 +12,13 @@ import { REIHENFOLGE, anwenden, istAuto, medienMitBedarf, regelnAus, seitenRicht
 import { LAGEN, bauAus, daemmungVon, hoehenVergeben, lagenVon, radius } from "./hoehen.js";
 import { autoBeschriften } from "./bearbeiten.js";
 import { pruefen3d } from "./pruefen-3d.js";
+import { einbauen, istKeller } from "./einbau.js";
 
 const TG = ["abwasser", "trinkwasser", "heizung"], klon = (x) => JSON.parse(JSON.stringify(x));
 const komma = (x) => String(rund(x, 1)).replace(".", ",");
 // Kanalanschluss ohne eingetragene Höhe liegt auf Straßenniveau: Tiefe aus den Einstellungen
 const kanalOhneHoehe = (e) => e.typ === "gegenstand" && (e.art === "kanal" || e.art === "kanal_rw") && e.z == null;
 
-const istKeller = (p, gid) => { const g = geschossVon(p, gid); return /keller|untergescho|souterrain|^ug$|^kg$/i.test(`${g.name || ""} `.trim()) || /^(kg|ug)$/i.test(g.kurz || ""); };
 // Mögliche Lagen, beste zuerst
 function lagenFuer(medium, R, L, keller) {
   if (medium === "lu") return ["decke"];
@@ -58,6 +58,7 @@ export function verlegen3d(p, opt) {
     // In der Leitung sitzende Armaturen bleiben stehen, darauf wird hingewiesen
     arbeit.elemente = arbeit.elemente.filter((e) => !w.has(e.id));
   }
+  for (const gid of gids) erg.geaendert.push(...einbauen(arbeit, gid));
   const bilanzen = {};
   for (const gid of gids) {
     const L = lagenVon(arbeit, gid, bau), sort = geschosseSortiert(p), drunter = sort[sort.findIndex((g) => g.id === gid) - 1];
@@ -133,10 +134,12 @@ export function verlegen3d(p, opt) {
 // Unterschied zweier Stände als ein Ergebnis zum Übernehmen, nach mehreren Schritten hintereinander
 export function unterschied3d(vorher, nachher) {
   const l = (p) => new Map(p.elemente.filter((e) => e.typ === "leitung").map((e) => [e.id, e])), a = l(vorher), b = l(nachher), z = new Map(vorher.elemente.map((e) => [e.id, e.z])), seite = new Map(vorher.elemente.map((e) => [e.id, !!e.spiegel]));
+  const wie = (e) => (e.einbau || "") + (e.vorwand || ""), bau = new Map(vorher.elemente.map((e) => [e.id, wie(e)]));
   const gleich = (i) => a.has(i) && b.has(i) && JSON.stringify(a.get(i)) === JSON.stringify(b.get(i));
   return { neu: [...b.values()].filter((e) => !gleich(e.id)), entfernt: [...a.keys()].filter((i) => !gleich(i)),
     geaendert: nachher.elemente.filter((e) => kanalOhneHoehe({ ...e, z: null }) && e.z !== z.get(e.id)).map((e) => ({ id: e.id, z: e.z }))
-      .concat(nachher.elemente.filter((e) => e.typ === "gegenstand" && seite.has(e.id) && seite.get(e.id) !== !!e.spiegel).map((e) => ({ id: e.id, spiegel: !!e.spiegel }))) };
+      .concat(nachher.elemente.filter((e) => e.typ === "gegenstand" && seite.has(e.id) && seite.get(e.id) !== !!e.spiegel).map((e) => ({ id: e.id, spiegel: !!e.spiegel })))
+      .concat(nachher.elemente.filter((e) => e.typ === "gegenstand" && bau.has(e.id) && bau.get(e.id) !== wie(e)).map((e) => ({ id: e.id, einbau: e.einbau || null, vorwand: e.vorwand || null }))) };
 }
 // Ergebnis ins Projekt übernehmen. Beschriftungen ersetzter Leitungen verschwinden mit ihnen, dafür werden die neuen beschriftet.
 export function anwenden3d(p, erg) {

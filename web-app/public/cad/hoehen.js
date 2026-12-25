@@ -24,6 +24,7 @@ export const BAUREGELN = [
   { id: "decke", name: "Dicke der Rohdecke", min: 5, max: 80, standard: 0.2, hilfe: "Auch für die Bodenplatte. Waagerecht laufen Leitungen nie in der Decke." },
   { id: "abhang", name: "Platz unter der Decke", min: 5, max: 150, standard: 0.3, hilfe: "So tief dürfen Leitungen unter der Rohdecke hängen, zum Beispiel über einer abgehängten Decke." },
   { id: "vorwandtiefe", name: "Tiefe der Vorwand", min: 5, max: 60, standard: 0.25, hilfe: "So weit vor der Wand dürfen Leitungen über dem Fußboden laufen." },
+  { id: "vorwand", name: "Vorwand hinter Waschtisch, Dusche, WC", min: 12, max: 40, standard: 0.13, hilfe: "Wird gesetzt, wo die Wand zu dünn für einen Schlitz ist. Der Gegenstand rückt um diese Tiefe vor." },
   { id: "luft", name: "Mindestabstand an Kreuzungen", min: 0, max: 20, standard: 0.01, hilfe: "Freier Raum zwischen zwei Leitungen, mit Dämmung gemessen." },
   { id: "kanal", name: "Kanalanschluss unter dem Fußboden", min: 0, max: 500, standard: 0.8, hilfe: "Gilt, solange am Kanalanschluss selbst keine Höhe eingetragen ist." },
   { id: "ecke", name: "Durchbruch: Abstand zu Ecken und Öffnungen", min: 0, max: 100, standard: 0.1, hilfe: "Näher an Wandecken, Türen und Fenstern wird ein Wanddurchbruch gemeldet." },
@@ -107,7 +108,7 @@ export function hoehenVergeben(p, opt) {
     if (!auf(x.p)) return;
     const k = fest(x.p); let z0 = x.a.p ? x.a.p[2] || 0 : 0, z1 = z0;
     if (x.el.typ === "strang") { const [u, o, weiter] = strangBereich(p, x.el); z0 = weiter ? -99 : u; z1 = PFEILE[x.el.pfeil].oben ? o : 0; }
-    k.an.push({ z0, z1, ziel, strang: x.el.typ === "strang" }); if (ziel) k.wurzel = true;
+    k.an.push({ z0, z1, ziel, strang: x.el.typ === "strang", dn: x.dn }); if (ziel) k.wurzel = true;
   };
   for (const x of ziele) anschluss(x, true);
   for (const x of enden) anschluss(x, false);
@@ -259,6 +260,10 @@ export function hoehenVergeben(p, opt) {
       const t = k.an.length && !versorgt.has(k) ? stich(k) : null;
       if (t != null && (!vor || !nach || !endet(k))) {
         versorgt.add(k);
+        const dnAn = Math.max(0, ...k.an.map((a) => (a.strang || a.ziel || a.hand ? Infinity : a.dn || Infinity)));
+        if (vor && nach && freispiegel && dnAn < dnBei(w.e, stationBei(w.e, q))) { // die Sammelleitung läuft weiter, hinauf geht nur ein Rohr in der Weite des Anschlusses
+          folge.forEach((z) => rein(q, z)); aus.push(schreiben({ ...w.e, dn: dnAn, abschnitte: undefined }, [[rund(q[0]), rund(q[1]), rund(k.z)], [rund(q[0]), rund(q[1]), rund(t)]], 1)); return;
+        }
         if (!vor) folge.unshift(t);
         else if (!nach) folge.push(t);
         else { rein(q, zv); if (Math.abs(zv - k.z) > 1e-6) rein(q, k.z); rein(q, t); teile.push(akt = []); if (Math.abs(zn - k.z) > 1e-6) rein(q, k.z); rein(q, zn); return; }

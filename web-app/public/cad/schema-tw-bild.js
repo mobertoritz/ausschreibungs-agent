@@ -147,7 +147,7 @@ export function twZeichnen(s, ergebnis = { strecken: {} }, opt = {}) {
         let gesetzt = false; const teile = einbauBreite(e);
         for (let n = nr.get(p.geschoss) + 1; n <= nr.get(k.geschoss); n++) { const h = hoehen.get(G[n].id), t = dn(e), mitte = Math.min(h.y + 9, (h.y + h.unten) / 2); if (teile && !gesetzt) { einbauZeichnen(aus, e, X, h.unten - 2 - halbeBreite(e.einbau.find(zeichenDa)), e.id, true); gesetzt = true; } if (t) text(X - 1, mitte, t, 2, { dreh: 90, id: e.id, warnung: warnt(e) }); }
       } else if (o > u) { const z = ein.get(k.id) || ab.get(k.id)[0]; if (z) hoch(X, u, o, z, DICKE.strang); }
-      if (da.length === 1) { const y0 = spanne(k)[1]; aus.push({ t: "l", p: [X, y0, X, Math.min(hoehen.get(k.geschoss).y + hoehen.get(k.geschoss).band + 6, yDach)], layer: m, id: b.id, s: "strich", b: DICKE.strang }); }
+      if (da.length === 1) { const y0 = spanne(k)[1], y1 = Math.min(hoehen.get(k.geschoss).y + hoehen.get(k.geschoss).band + 6, yDach); aus.push({ t: "l", p: [X, y0, X, y1], layer: m, id: b.id, s: "strich", b: DICKE.strang }); senkrechte.push({ x: X, a: y0, b: y1 }); }
       if ((ab.get(k.id).length && (ein.has(k.id) || ab.get(k.id).length > 1)) && punkte.has(k.id)) for (const l of punkte.get(k.id)) if (yLage(l) > spanne(da[0])[0] + 0.01 && !(letzter && yLage(l) === o) || (ab.get(k.id).filter((q) => !senk(q)).length && ein.has(k.id) && !senk(ein.get(k.id)))) abzweige.push({ x: X, l, m });
     });
     const kopf = b.namen[m]; text(X + 0.8, yDach + 1.8 + textBreite(kopf, 2.2, true) / 2, kopf, 2.2, { dreh: 90, fett: true, id: b.id, layer: m });
