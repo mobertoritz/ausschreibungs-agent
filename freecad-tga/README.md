@@ -99,7 +99,17 @@ Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Gesch
 - Nach „Berechnen“ sind Rohre oft dicker: „Höhen neu ordnen“ klicken.
 - Fußbodenaufbau, Decke, Vorwand und mehr stehen unter „Einstellungen“, „Maße für 3D“. Die Vorgaben sind nicht mit der Norm geprüft.
 
-### Reihenfolge für ein ganzes Haus
+### Ganzes Haus automatisch
+
+Gebäude laden (Grundriss oder IFC-Datei), dann oben „Ganzes Haus“ klicken, zwei bis vier Fragen prüfen und „Ganzes Haus zeichnen“.
+
+- Das Programm stellt die Technik auf, sucht Schächte, richtet Bäder, Küchen und Heizflächen ein, verlegt und berechnet die Leitungen und legt Durchbrüche, Schemas und Pläne an.
+- Danach die Prüfliste durchgehen: „Fehlt“, „Bitte ansehen“, „Angenommen“. Ein Klick zeigt die Stelle.
+- Etwas gefällt dir nicht? Von Hand ändern und beim passenden Schritt „ab hier neu“ klicken. Was du geändert hast, bleibt.
+- Abbrechen geht jederzeit, fertige Schritte bleiben stehen. „Alles zurücknehmen“ entfernt nur, was das Programm gezeichnet hat.
+- Die Räume brauchen Namen (Bad, WC, Küche, Wohnen, Technik). Vorläufige Werte wie die Heizlast sind ungeprüft und müssen ersetzt werden.
+
+### Reihenfolge für ein ganzes Haus Schritt für Schritt
 1. Neues Projekt, unter „Einlesen“ die Grundrisse nacheinander übernehmen (das Geschoss wird aus Dateiname oder Plankopf erkannt).
 2. Grundriss an die Heizlast geben, dort rechnen, unter „Berechnen“ die Raumwerte übernehmen.
 3. In einem Wohngeschoss Gegenstände setzen und Schächte zeichnen, dann übertragen. Technik im Keller setzen.

@@ -42,7 +42,9 @@ export function pruefen3d(p, opt = {}) {
     const enden = (e) => (e.typ === "strang" ? [e.p] : [e.punkte[0], e.punkte[e.punkte.length - 1]]), nah = (q, e) => (e.typ === "strang" ? abstand(q, e.p) <= 0.02 : e.punkte.some((_, i) => i && lot(e.punkte[i - 1], e.punkte[i], q).d <= 0.02));
     if (zirk) { const [z, w] = a.medium === "twz" ? [a, b] : [b, a]; return z.typ === "leitung" && enden(z).some((q) => nah(q, w)); }
     const beruehrt = (e, f) => enden(e).some((q) => nah(q, f)) || enden(f).some((q) => nah(q, e));
-    return beruehrt(a, b) || kurz.some((c) => passt(c.medium, a.medium) && c.geschoss === a.geschoss && c.geschoss === b.geschoss && beruehrt(a, c) && beruehrt(c, b)); // zwei Abzweige dicht hintereinander
+    // Zwei Leitungen münden dicht nebeneinander in dieselbe dritte: ein Formstück, kein Stoß
+    const amSelben = () => leitungen.some((c) => c !== a && c !== b && [a, b].every((e) => e.typ === "strang" || e.geschoss === c.geschoss) && passt(c.medium, a.medium) && enden(a).some((q) => nah(q, c) && enden(b).some((r) => abstand(q, r) < Math.max(0.12, 1.5 * (x.r + y.r)) && nah(r, c))));
+    return beruehrt(a, b) || amSelben() || kurz.some((c) => passt(c.medium, a.medium) && c.geschoss === a.geschoss && c.geschoss === b.geschoss && beruehrt(a, c) && beruehrt(c, b)); // zwei Abzweige dicht hintereinander
   };
   for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) {
     const x = K[i], y = K[j]; if (x.el === y.el) continue;

@@ -34,7 +34,7 @@ export const REGELN = [
   { id: "abstand", name: "Abstand zwischen Leitungen", art: "zahl", einheit: "cm", min: 2, max: 50, schritt: 1, faktor: 100, standard: je(0.15, 0.08, 0.08), hilfe: "Von Mitte zu Mitte, auch zu anderen Gewerken." },
   { id: "bogen", name: "Bögen vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 5, schritt: 0.1, standard: je(1, 0.6, 0.6), hilfe: "So viel Umweg ist ein eingesparter Bogen wert." },
   { id: "durchbruch", name: "Wanddurchbrüche vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 20, schritt: 0.5, standard: je(2, 1.5, 2), hilfe: "So viel Umweg ist ein eingesparter Durchbruch wert." },
-  { id: "aussenwand", name: "Durch Außenwände führen", art: "janein", standard: je(false, false, false), hilfe: "Aus: Außenwände sind tabu. Nur zum Kanalanschluss draußen geht es trotzdem einmal gerade hindurch. Einschalten zum Beispiel für die Wärmepumpe draußen." },
+  { id: "aussenwand", name: "Durch Außenwände führen", art: "janein", standard: je(false, false, false), hilfe: "Aus: Außenwände sind tabu. Nur zum Kanalanschluss und zur Wärmepumpe draußen geht es trotzdem einmal gerade hindurch." },
   { id: "tueren", name: "Durch Türöffnungen", art: "wahl", wahl: [["gern", "gern, spart den Durchbruch"], ["wand", "wie eine Wand behandeln"], ["nie", "nie"]], standard: je("wand", "gern", "gern"), hilfe: "Leitungen im Fußbodenaufbau dürfen meist durch die Tür, Leitungen in der Vorwand nicht." },
   { id: "kreuzung", name: "Kreuzungen vermeiden", art: "zahl", einheit: "m Umweg", min: 0, max: 10, schritt: 0.1, standard: je(0.5, 0.4, 0.4), hilfe: "So viel Umweg ist eine eingesparte Kreuzung mit einer anderen Leitung wert." },
   { id: "verlegeart", name: "Anschlussart", art: "wahl", wahl: [["baum", "mit Abzweigen (T-Stücke)"], ["reihe", "Reihe, von Gegenstand zu Gegenstand"], ["einzel", "jeder Gegenstand einzeln zum Strang"]], standard: je("baum", "baum", "baum"), hilfe: "Reihe durchströmt alle Anschlüsse, Einzelleitungen sparen verdeckte Verbinder." },
@@ -295,12 +295,12 @@ class Raster {
     if (drin) {
       const nah = o.punkte.some((x) => abstand(x, q) < Math.min(0.12, drin.dicke * 0.6)); // Gegenstand sitzt etwas in der Wand
       if (tuer && R.tueren === "nie") return Infinity;
-      if (drin.aussen && o.kanalDraussen) return 1 + 20 / drin.dicke; // teuer, damit alles drinnen zusammenläuft und nur einmal hinausgeht
+      if (drin.aussen && o.zielDraussen) return 1 + 20 / drin.dicke; // teuer, damit alles drinnen zusammenläuft und nur einmal hinausgeht
       if (drin.aussen && !R.aussenwand && !o.mitAussen) { if (!nah) return Infinity; f = 6; }
       else if (tuer && R.tueren === "gern" && !drin.aussen) f = 1;
       else f = nah ? 2 : 1 + ((drin.aussen ? 2 : 1) * R.durchbruch) / drin.dicke;
       if (!nah && !drin.aussen && u.trennt(drin, stelle)) f += 10 / drin.dicke; // jede Wohnung bleibt möglichst für sich
-    } else if (o.kanalDraussen && u.draussen(q)) return 2.5; // drinnen zusammenführen, draußen kurz; Bereiche gelten im Haus
+    } else if (o.zielDraussen && u.draussen(q)) return 2.5; // drinnen zusammenführen, draußen kurz; Bereiche gelten im Haus
     else {
       const eigen = R.raeume && u.raeume.find((r) => R.raeume.some((x) => r.name.includes(x.raum)) && imUmriss(r.umriss, q)), V = eigen ? { ...R, ...R.raeume.find((x) => eigen.name.includes(x.raum)) } : R; // Vorliebe für diesen Raum
       f = 1 + V.wandnah * Math.min(1, Math.max(0, wand - V.wandabstand - (o.medium === "hvl" || o.medium === "hrl" ? R.abstand : 0)) / 0.5) /* Vor- und Rücklauf liegen nebeneinander: beide Spuren gelten als „an der Wand“ */;
@@ -661,7 +661,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   const ecken = [...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].flatMap((e) => e.punkte.map(hin));
   const o0 = { drei: !!abstandStrang, medium, modus, nurWand, saeulen, geraete, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
     meiden: worte(R.meiden), bevorzugen: worte(R.bevorzugen), anders: (opt.anders || []).filter((e) => e.medium === medium).flatMap(strecken), wege: (plan.wege || []).map((l) => l.map(hin)).filter((l) => l.length > 1) };
-  o0.kanalDraussen = abw && ziele.some((x) => x.el.typ === "gegenstand" && u.draussen(hin(x.p)));
+  o0.zielDraussen = ziele.some((x) => x.el.typ === "gegenstand" && u.draussen(hin(x.p)));
   const vorbereiten = (o) => {
     const r = new Raster(u, R, o), nehme = (q) => { const k = r.knoten(q); r.eigen.add(k); return k; };
     const auf = (l) => l.flatMap(strecken).flatMap((s) => r.aufStrecke(s.a, s.b));
@@ -703,7 +703,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   }
   if (verlegeart === "baum" && best.pfade.length > 1 && !wurzelLeitungen.length && V0.g.every((g) => new Set(g.k).size === 1)) {
     const erreicht = V0.g.filter((_, i) => !best.fehlt.includes(i)).map((g) => g.k[0]);
-    best.pfade = nachbessern(V0.r, best.knoten, new Set(V0.start), erreicht, o0.wege.length ? 0 : o0.kanalDraussen ? 0.1 : NAH[medium] || NAH[M.gewerk]);
+    best.pfade = nachbessern(V0.r, best.knoten, new Set(V0.start), erreicht, o0.wege.length ? 0 : o0.zielDraussen ? 0.1 : NAH[medium] || NAH[M.gewerk]);
   }
   // Nicht erreicht: Grund suchen, indem Einschränkungen einzeln gelockert werden. Gleicher Grund = eine Meldung.
   const gruende = new Map();

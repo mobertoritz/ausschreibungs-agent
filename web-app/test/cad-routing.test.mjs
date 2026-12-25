@@ -67,10 +67,10 @@ test("kein Weg gefunden: Gegenstand, Grund und Abhilfe stehen in der Meldung", (
   // Bereich reicht nicht
   const r = beispielProjekt(); r.elemente.push(bereich("trasse", 3.12, 4.12, 4.7, 7));
   assert.match(verlegen(r, { ...G, modus: "bereiche", medien: ["sw"] }).fehler[0].text, /Bereiche reichen nicht/);
-  // Wärmepumpe draußen: Außenwand tabu, nach Umschalten geht es
+  // Wärmepumpe draußen: genau einmal gerade durch die Außenwand, ohne Umschalten.
   const s = beispielProjekt(); s.elemente = s.elemente.filter((x) => x.id !== "s_hvl"); s.elemente.push(neuesElement("gegenstand", { geschoss: "eg", art: "waermepumpe", p: [11, 5], drehung: 90 }));
-  assert.match(verlegen(s, { ...G, medien: ["hvl"] }).fehler[0].text, /Außenwand/);
-  assert.deepEqual(verlegen(s, { ...G, medien: ["hvl"], regeln: regeln("heizung", { aussenwand: true }) }).fehler, []);
+  const wp = verlegen(s, { ...G, medien: ["hvl"] }), hinaus = wp.neu.flatMap((l) => l.punkte.slice(1).map((b, i) => [l.punkte[i], b])).filter(([a, b]) => (a[0] < 10) !== (b[0] < 10));
+  assert.deepEqual(wp.fehler, []); assert.equal(hinaus.length, 1); assert.ok(Math.abs(hinaus[0][0][1] - hinaus[0][1][1]) < 0.01, "gerade hinaus");
   // Kein Ziel auf dem Geschoss
   const t = beispielProjekt(); t.elemente = t.elemente.filter((x) => x.typ !== "strang");
   assert.match(verlegen(t, { ...G, medien: ["tww"] }).fehler[0].text, /fehlt ein Strang, Speicher/);
