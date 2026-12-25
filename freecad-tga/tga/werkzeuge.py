@@ -867,7 +867,26 @@ class Verschieben(Werkzeug):
 
     def ziel(self):
         q, art, _ = self.fang(self.roh)
-        return (q if art != "frei" or self.umschalt else self.richten(self.roh)), art
+        q = q if art != "frei" or self.umschalt else self.richten(self.roh)
+        return (q if self.umschalt else self._vor_die_wand(q)), art
+
+    def _vor_die_wand(self, q):
+        """Der Bezugspunkt liegt oft am Anschluss, also vor der Wand. Rastet er auf der Wandkante ein, stünde der Gegenstand sonst
+        ein Stück in der Wand: dann rückt alles so weit zurück, dass er bündig davor steht."""
+        dx, dy = q[0] - self.punkte[0][0], q[1] - self.punkte[0][1]
+        for e in self.s.projekt["elemente"]:
+            if e["id"] not in self.opt["ids"] or e["typ"] != "gegenstand" or kern.katalog()[e["art"]].get("mittig"):
+                continue
+            x, y, w = e["p"][0] + dx, e["p"][1] + dy, math.radians(e["drehung"] + 90)
+            n = (math.cos(w), math.sin(w))  # zeigt von der Wand in den Raum
+            for wand, _ in self.waende:
+                a, b = wand["a"], wand["b"]
+                l = _a(a, b) or 1
+                u = ((b[0] - a[0]) / l, (b[1] - a[1]) / l)
+                laengs, tief = (x - a[0]) * u[0] + (y - a[1]) * u[1], wand["dicke"] / 2 - (x - a[0]) * n[0] - (y - a[1]) * n[1]
+                if abs(u[0] * n[0] + u[1] * n[1]) < 0.01 and 0 < laengs < l and 0.001 < tief < wand["dicke"] - 0.001:
+                    return (q[0] + n[0] * tief, q[1] + n[1] * tief)
+        return q
 
     def bewegen(self):
         if self.roh is None:
@@ -882,7 +901,7 @@ class Verschieben(Werkzeug):
     def klick(self):
         if not self.punkte:
             self.punkte = [self.fang(self.roh)[0]]
-            return self.sag("Ziel anklicken oder Länge tippen. Umschalttaste hebt die 45°-Führung auf, mit Strg löst sich die Auswahl von ihren Anschlüssen.")
+            return self.sag("Ziel anklicken oder Länge tippen. Umschalttaste hebt die 45°-Führung und den Halt an der Wand auf, mit Strg löst sich die Auswahl von ihren Anschlüssen.")
         self.setzen(self.ziel()[0], "", None)
 
     def setzen(self, q, art, x):

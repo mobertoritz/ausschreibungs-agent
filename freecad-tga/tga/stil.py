@@ -10,7 +10,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtWidgets
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QFontDatabase, QIcon, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetrics, QIcon, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QDialog, QDockWidget, QLabel
 
 from . import ORDNER
@@ -163,6 +163,9 @@ def nacharbeiten(w):
     for k in w.findChildren(QtWidgets.QDialogButtonBox):
         for b in k.buttons():
             b.setIcon(QIcon())
+            # Windows rechnet die Breite mit der normalen Schrift und schneidet den fetten Hauptknopf ab
+            s = QFont(b.font()); s.setPixelSize(int(werte()["fett"][:-2])); s.setWeight(QFont.Weight.DemiBold)
+            b.setMinimumWidth(QFontMetrics(s).horizontalAdvance(b.text()) + 28)
     for f in w.findChildren(QtWidgets.QAbstractSpinBox):
         f.lineEdit().setTextMargins(5, 0, 0, 0)
 
