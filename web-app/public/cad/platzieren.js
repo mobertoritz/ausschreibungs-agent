@@ -32,6 +32,20 @@ const nachVorliebe = (raum, arten) => arten.map((a) => {
 // seite = freier Platz links und rechts, vorn = freie Tiefe davor (Meter)
 const PLATZ = { wc: [0.2, 0.55], waschtisch: [0.15, 0.55], doppelwaschtisch: [0.15, 0.55], handwaschbecken: [0.15, 0.45], dusche: [0, 0.5], wanne: [0, 0.5], bidet: [0.2, 0.55], urinal: [0.2, 0.5],
   spuele: [0, 0.8], geschirrspueler: [0, 0.8], waschmaschine: [0.02, 0.7], ausguss: [0.1, 0.55], heizkoerper: [0.1, 0.1], badheizkoerper: [0.1, 0.3] };
+// Diese Seitenabstände gelten auch zur Wand und lassen sich je Projekt ändern: einstellungen.seitenabstand = { wc: 0.25 } (Meter).
+// UNGEPRÜFT: übliche Planungsmaße aus frei zugänglichen Quellen, nicht mit einer Norm (VDI 6000) abgeglichen.
+export const SEITENABSTAND = [
+  { id: "wc", name: "WC" }, { id: "waschtisch", name: "Waschtisch" }, { id: "handwaschbecken", name: "Handwaschbecken" }, { id: "bidet", name: "Bidet" }, { id: "urinal", name: "Urinal" }, { id: "ausguss", name: "Ausgussbecken" },
+].map((x) => ({ ...x, vorgabe: PLATZ[x.id][0], max: 1 }));
+// Zu welcher Zeile gehört ein Gegenstand? „WC barrierefrei“ zählt als WC. Dusche, Wanne und Küche dürfen an der Wand stehen.
+const abstandsArt = (art) => (art === "doppelwaschtisch" ? "waschtisch" : art === "urinalrinne" ? "urinal" : (SEITENABSTAND.find((x) => art === x.id || art.startsWith(x.id + "_")) || {}).id);
+export function seitenabstand(p, art) {
+  const z = SEITENABSTAND.find((x) => x.id === abstandsArt(art)); if (!z) return null;
+  const v = ((p.einstellungen || {}).seitenabstand || {})[z.id];
+  return Number.isFinite(v) && v >= 0 && v <= z.max ? v : z.vorgabe;
+}
+// [Seite, davor] in Metern
+const platzFuer = (p, art, eigen) => { const l = (eigen || {})[art] || PLATZ[art] || PLATZ[abstandsArt(art)], s = seitenabstand(p, art); return l && s !== null && !(eigen || {})[art] ? [s, l[1]] : l; };
 const GLEICH = [["wanne", "dusche"], ["waschtisch", "doppelwaschtisch", "handwaschbecken"], ["heizkoerper", "badheizkoerper", "fbh_verteiler"]];
 const familie = (art) => GLEICH.find((g) => g.includes(art)) || [art];
 
@@ -74,7 +88,8 @@ export function querwaende(p, raum) {
   });
 }
 
-// Gegenstände für einen Raum, opt.platz: { art: [seite, vorn] } statt PLATZ, opt.nochEins: auch wenn es so etwas dort schon gibt. { neu:[Elemente], fehlt:[Namen] }
+// Gegenstände für einen Raum, opt.platz: { art: [seite, vorn] } statt PLATZ, opt.nochEins: auch wenn es so etwas dort schon gibt.
+// { neu:[Elemente], fehlt:[Namen], eng:[{ id, name, luft, soll }] = steht näher an der Seitenwand als vorgesehen, weil sonst kein Platz ist }
 export function raumAusstatten(p, raum, arten, opt = {}) {
   const f = raum.umriss, ccw = f.reduce((s, q, i) => { const n = f[(i + 1) % f.length]; return s + q[0] * n[1] - n[0] * q[1]; }, 0) > 0, umriss = ccw ? f : [...f].reverse();
   const kanten = umriss.map((a, i) => ({ a, b: umriss[(i + 1) % umriss.length] })).map((k) => ({ ...k, l: abstand(k.a, k.b) })).filter((k) => k.l > 0.3);
@@ -84,15 +99,17 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
   const da = hier.filter((e) => e.typ === "gegenstand" && KATALOG[e.art] && !KATALOG[e.art].papier && imUmriss(raum.umriss, insWelt(e, [0, 0.1])));
   // Türen: Breite frei, Schwenk frei. Sperren und Schächte: nichts hineinstellen
   const zu = oeff.filter((o) => o.art === "tuer").map((o) => { const t = o.dicke / 2 + Math.min(1, o.breite), h = o.breite / 2 + 0.05, n = [-o.u[1], o.u[0]]; return [[-h, -t], [h, -t], [h, t], [-h, t]].map((q) => [o.m[0] + o.u[0] * q[0] + n[0] * q[1], o.m[1] + o.u[1] * q[0] + n[1] * q[1]]); });
-  zu.push(...querwaende(p, raum));
+  const quer = querwaende(p, raum); zu.push(...quer);
   const schacht = hier.filter((e) => e.typ === "bereich" && e.art === "schacht").map((e) => { const x = e.umriss.map((q) => q[0]), y = e.umriss.map((q) => q[1]); return [[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)], [Math.min(...x), Math.max(...y)]]; });
+  const waende = [...quer, ...schacht];
   // Stellen, die unabhängig von anderen Gegenständen möglich sind (je Art nur einmal gerechnet)
   const merke = new Map(), stellenFuer = (art) => {
     if (merke.has(art)) return merke.get(art);
-    const k = KATALOG[art], [seite, vorn] = (opt.platz || {})[art] || PLATZ[art] || [0.1, 0.5], r = [];
+    const k = KATALOG[art], [seite, vorn] = platzFuer(p, art, opt.platz) || [0.1, 0.5], soll = k.mittig ? 0 : seitenabstand(p, art) || 0, r = [];
     for (const [ki, w] of kanten.entries()) {
       const u = [(w.b[0] - w.a[0]) / w.l, (w.b[1] - w.a[1]) / w.l], drehung = rund((Math.atan2(u[1], u[0]) * 180) / Math.PI, 3);
       const stellen = new Set(); for (let s = k.breite / 2 + 0.005; s <= w.l - k.breite / 2 - 0.004; s += 0.05) stellen.add(rund(s, 3)); stellen.add(rund(w.l - k.breite / 2 - 0.005, 3));
+      if (soll) for (const s of [k.breite / 2 + soll + 0.005, w.l / 2, w.l - k.breite / 2 - soll - 0.005]) if (s >= k.breite / 2 + 0.005 && s <= w.l - k.breite / 2 - 0.004) stellen.add(rund(s, 3)); // genau auf Abstand, sonst in die Mitte
       const fenster = oeff.filter((o) => o.art === "fenster" && Math.abs((o.m[0] - w.a[0]) * u[1] - (o.m[1] - w.a[1]) * u[0]) < o.dicke / 2 + 0.05).map((o) => ({ ...o, s: (o.m[0] - w.a[0]) * u[0] + (o.m[1] - w.a[1]) * u[1] }));
       if (art === "heizkoerper") for (const o of fenster) stellen.add(rund(o.s, 3));
       for (const s of stellen) {
@@ -106,18 +123,23 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
           if (!frei(e.spiegel)) e.eng = true;
           const y = (e.spiegel ? -1 : 1) * (k.breite / 2 + 0.2); breit = ecken({ ...e, spiegel: false }, Math.min(-k.breite / 2 - seite, y), 0, Math.max(k.breite / 2 + seite, y), k.tiefe);
         }
-        r.push({ e, K, breit, davor, fenster, w, u, s, ki });
+        r.push({ e, K, breit, davor, fenster, w, u, s, ki, soll, luft: wandLuft(e, k, soll) });
       }
     }
     merke.set(art, r); return r;
   };
+  // Freier Platz bis zur Seitenwand (auch Schacht und Wände mitten im Raum), höchstens soll
+  const wandLuft = (e, k, soll) => {
+    for (let l = soll; l > 0; l = rund(l - 0.01, 3)) { const R = ecken(e, -k.breite / 2 - l, 0, k.breite / 2 + l, k.tiefe); if (drin(umriss, R) && !waende.some((z) => deckt(z, R))) return l; }
+    return 0;
+  };
   const mitEinbau = (e) => Object.assign(e, einbauFuer(p, e)); // in der Vorwand rückt der Gegenstand vor, das zählt beim Platz mit
-  const kandidaten = (art, gesetzt) => {
+  const kandidaten = (art, gesetzt, streng) => {
     const k = KATALOG[art], r = [], G0 = gesetzt.map((g) => {
-      const [gs, gv] = (opt.platz || {})[g.art] || PLATZ[g.art] || [0, 0], gk = KATALOG[g.art], b = (g.breite || gk.breite) / 2;
+      const [gs, gv] = platzFuer(p, g.art, opt.platz) || [0, 0], gk = KATALOG[g.art], b = (g.breite || gk.breite) / 2;
       return { G: koerper(g), zonen: gk.mittig ? [] : [ecken(g, -b - gs, 0, b + gs, gk.tiefe), ecken(g, -b, gk.tiefe, b, gk.tiefe + gv)] };
     });
-    for (const { e, K, breit, davor, fenster, w, u, s, ki } of stellenFuer(art)) {
+    for (const { e, K, breit, davor, fenster, w, u, s, ki, soll, luft } of stellenFuer(art)) {
       const drehung = e.drehung;
       if (G0.some((g) => deckt(g.G, breit) || deckt(g.G, davor) || g.zonen.some((z) => deckt(z, K)))) continue;
       // Preis: kleiner ist besser
@@ -130,35 +152,45 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
         if (amFenster) c += art === "spuele" ? -1 : 1;
       }
       if (e.eng) c += 6;
+      const knapp = soll - luft; if (knapp > 1e-6) { if (streng) continue; c += 15 + 40 * knapp; }
       const rand = Math.min(s - k.breite / 2, w.l - s - k.breite / 2);
       if (art === "wanne" || art === "dusche") c += rand < 0.02 ? 0 : 3; // in die Ecke, keine Restspalten
       else if (art === "geschirrspueler") { const sp = gesetzt.find((g) => g.art === "spuele"); if (sp) c += 4 * Math.max(0, abstand(sp.p, e.p) - 0.8); }
-      r.push({ e, c, ki });
+      r.push({ e, c, ki, knapp: knapp > 1e-6 ? { luft, soll } : null });
     }
     r.sort((a, b) => a.c - b.c);
     // je Wand die besten behalten, damit die Suche Auswahl hat
     const n = new Map(); return r.filter((x) => { const z = n.get(x.ki) || 0; n.set(x.ki, z + 1); return z < 8; }).slice(0, 20);
   };
   const will = arten.map((a) => (Array.isArray(a) ? a : [a])).filter((a) => opt.nochEins || !da.some((e) => familie(a[0]).includes(e.art)));
-  let best = { n: -1, c: Infinity, l: [] }, schritte = 0;
-  const geh = (i, l, c) => {
-    if (schritte++ > 1500) return;
-    if (i === will.length) { if (l.length > best.n || (l.length === best.n && c < best.c)) best = { n: l.length, c, l: [...l] }; return; }
-    if (l.length + will.length - i < best.n) return;
-    const alle = will[i].flatMap((art, j) => kandidaten(art, [...da, ...l]).map((x) => ({ ...x, c: x.c + j * 1.5 }))).sort((a, b) => a.c - b.c).slice(0, 10);
-    for (const x of alle) geh(i + 1, [...l, x.e], c + x.c);
-    if (!alle.length || best.n < 0) geh(i + 1, l, c + 20);
+  const suche = (streng) => {
+    let best = { n: -1, c: Infinity, l: [] }, schritte = 0;
+    const geh = (i, l, c) => {
+      if (schritte++ > 1500) return;
+      if (i === will.length) { if (l.length > best.n || (l.length === best.n && c < best.c)) best = { n: l.length, c, l: [...l] }; return; }
+      if (l.length + will.length - i < best.n) return;
+      const alle = will[i].flatMap((art, j) => kandidaten(art, [...da, ...l.map((x) => x.e)], streng).map((x) => ({ ...x, c: x.c + j * 1.5 }))).sort((a, b) => a.c - b.c).slice(0, 10);
+      for (const x of alle) geh(i + 1, [...l, x], c + x.c);
+      if (!alle.length || best.n < 0) geh(i + 1, l, c + 20);
+    };
+    geh(0, [], 0); return best;
   };
-  geh(0, [], 0);
-  const neu = best.l.map((e) => neuesElement("gegenstand", { geschoss: raum.geschoss, art: e.art, p: e.p, drehung: e.drehung, ...(e.spiegel ? { spiegel: true } : {}), ...(e.einbau ? { einbau: e.einbau } : {}), ...(e.vorwand ? { vorwand: e.vorwand } : {}), auto: { platziert: opt.lauf || true } }));
+  // Erst mit vollem Abstand zur Seitenwand. Passt so nicht alles hinein, darf es enger werden und wird gemeldet
+  let best = suche(true); if (best.n < will.length) { const x = suche(false); if (x.n > best.n) best = x; }
+  const neu = best.l.map(({ e }) => neuesElement("gegenstand", { geschoss: raum.geschoss, art: e.art, p: e.p, drehung: e.drehung, ...(e.spiegel ? { spiegel: true } : {}), ...(e.einbau ? { einbau: e.einbau } : {}), ...(e.vorwand ? { vorwand: e.vorwand } : {}), auto: { platziert: opt.lauf || true } }));
   const fehlt = will.filter((a) => !neu.some((e) => a.includes(e.art))).map((a) => KATALOG[a[0]].name.replace(/ \d+ ×.*$/, ""));
-  return { neu, fehlt };
+  const eng = best.l.flatMap((x, i) => (x.knapp ? [{ id: neu[i].id, name: KATALOG[x.e.art].name, ...x.knapp }] : []));
+  return { neu, fehlt, eng };
 }
+
+const cm = (x) => String(rund(x * 100, 1)).replace(".", ",");
+export const engText = (x) => `${x.name} steht nur ${cm(x.luft)} cm von der Seitenwand oder vom Schacht entfernt, vorgesehen sind ${cm(x.soll)} cm (ungeprüfter Richtwert). Mehr Platz war hier nicht frei. Bitte prüfen.`;
 
 // Alle (oder gewählte) Räume eines Geschosses. opt: { geschoss, raeume?:[Ids], heizkoerper?:false lässt Heizkörper weg }
 // Räume mit Fußbodenheizung bekommen keine Heizkörper. Ändert p nicht.
+// { neu, hinweise:[Text], eng:[{ text, id, raum }] = welche der Hinweise einen zu kleinen Abstand zur Wand melden }
 export function platzieren(p, opt) {
-  const erg = { neu: [], hinweise: [] }, wahl = opt.raeume && new Set(opt.raeume);
+  const erg = { neu: [], hinweise: [], eng: [] }, wahl = opt.raeume && new Set(opt.raeume);
   if (!geschossVon(p, opt.geschoss)) throw new Error("Geschoss nicht gefunden.");
   const raeume = p.elemente.filter((e) => e.typ === "raum" && e.geschoss === opt.geschoss && (!wahl || wahl.has(e.id)));
   if (!raeume.length) { erg.hinweise.push("Auf diesem Geschoss gibt es noch keine Räume. Lies zuerst einen Grundriss ein."); return erg; }
@@ -170,6 +202,7 @@ export function platzieren(p, opt) {
     const x = raumAusstatten({ ...p, elemente: [...p.elemente, ...erg.neu] }, r, nachVorliebe(r, a.art).filter((b) => hz || !/heizk/.test(String(b))), opt);
     erg.neu.push(...x.neu);
     if (x.fehlt.length) erg.hinweise.push(`${r.name || a.name}: kein freier Platz für ${x.fehlt.join(" und ")}. Bitte von Hand setzen.`);
+    for (const y of x.eng) { const text = `Raum „${r.name || a.name}“: ${engText(y)}`; erg.hinweise.push(text); erg.eng.push({ text, id: y.id, raum: r.id }); }
   }
   if (ohne.length) erg.hinweise.push(`Nichts gesetzt in: ${ohne.join(", ")}. Für diese Raumnamen ist keine Ausstattung hinterlegt.`);
   return erg;

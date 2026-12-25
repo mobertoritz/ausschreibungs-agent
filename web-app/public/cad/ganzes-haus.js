@@ -112,7 +112,7 @@ const TUN = {
     for (const g of geschosseSortiert(q)) {
       if (!q.elemente.some((e) => e.typ === "raum" && e.geschoss === g.id)) continue;
       const e = platzieren(q, { geschoss: g.id, heizkoerper: w.heizung === "heizkoerper", lauf: "haus" }); q.elemente.push(...e.neu); n += e.neu.length;
-      for (const h of e.hinweise) { if (/^Nichts gesetzt in/.test(h)) continue; const raum = q.elemente.find((r) => r.typ === "raum" && r.geschoss === g.id && r.name && h.startsWith(r.name + ":")); punkte.push(P("fehlt", `${g.name}: ${h}`, raum ? [raum.id] : [], g.id)); }
+      for (const h of e.hinweise) { if (/^Nichts gesetzt in/.test(h)) continue; const eng = e.eng.find((x) => x.text === h); if (eng) { punkte.push(P("unsicher", `${g.name}: ${h}`, [eng.id], g.id)); continue; } const raum = q.elemente.find((r) => r.typ === "raum" && r.geschoss === g.id && r.name && h.startsWith(r.name + ":")); punkte.push(P("fehlt", `${g.name}: ${h}`, raum ? [raum.id] : [], g.id)); }
     }
     const fremd = q.elemente.filter((e) => e.typ === "raum" && !ausstattungFuer(e) && !/flur|diele|treppe|keller|technik|heiz|hausanschluss|schacht|aufzug|abstell|lager|trocken|garage/i.test(e.name || ""));
     if (fremd.length) punkte.push(P("unsicher", `Leer geblieben, weil der Raumname nichts über die Einrichtung sagt: ${liste([...new Set(fremd.map((e) => e.name || "ohne Namen"))].slice(0, 8))}.`, fremd.map((e) => e.id), fremd[0].geschoss));

@@ -165,7 +165,12 @@ Das Programm schaut auf den Raumnamen und stellt die übliche Ausstattung an die
 
 Was schon steht, bleibt. Technik wie Wärmeerzeuger, Speicher, Hausanschluss und Kanalanschluss setzt du immer von Hand.
 
+Neben WC, Waschtisch, Handwaschbecken, Bidet, Urinal und Ausgussbecken bleibt Platz frei, zum Nachbarn und zur Wand. Wie viel, stellst du unter **„Seitenabstand zur Wand und zum Nachbarn“** für das Projekt ein. Die Vorgaben sind übliche Richtwerte und nicht mit einer Norm abgeglichen. Dusche, Wanne und Küche dürfen direkt an der Wand stehen.
+
 ::: fehler
+„WC steht nur 12 cm von der Seitenwand oder vom Schacht entfernt“
+: Der Raum ist für den eingestellten Abstand zu klein. Das Programm hat den Gegenstand trotzdem gesetzt. Verschieben, einen kleineren Gegenstand nehmen oder den Abstand ändern.
+
 „keine Ausstattung hinterlegt“
 : Der Raumname sagt dem Programm nichts, zum Beispiel „Raum 7“ oder „Technik“. Raum anklicken und links unten den Namen ändern, oder von Hand setzen.
 :::

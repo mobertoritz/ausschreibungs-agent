@@ -141,7 +141,7 @@ Die KI darf den Verlauf vorschlagen, gezeichnet und geprüft wird immer mit fest
 | `public/cad/vorschlaege.js` | Mehrere Lösungen je Gewerk rechnen, vergleichen und benennen |
 | `public/cad/routing-ki.js` | Kurztext für die KI bauen, Antwort prüfen, Rückfall auf die festen Regeln |
 | `src/cad/routing-ki.js` | Claude-Aufruf (`POST /api/cad/routing-ki`, Secret `ANTHROPIC_API_KEY`), ein Aufruf je Klick |
-| `public/cad/platzieren.js` | Gegenstände nach Raumname setzen, Steigstränge im Schacht aufreihen |
+| `public/cad/platzieren.js` | Gegenstände nach Raumname setzen, Steigstränge im Schacht aufreihen. Seitenabstand zum Nachbarn, zur Wand und zum Schacht: `SEITENABSTAND` (ungeprüfte Richtwerte), je Projekt änderbar in `einstellungen.seitenabstand` (Meter) |
 | `public/cad/verlegen.js` | Fenster: Verlegen, Gegenstände setzen, Einstellungen |
 | `public/cad/beispiel-routing.js` | Beispielgrundriss mit Bad, WC und Küche |
 
