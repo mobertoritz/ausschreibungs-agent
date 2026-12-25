@@ -86,6 +86,8 @@ ruhe(200)
 ${was === "beispiel" ? 'start.neues_projekt(kern.ruf("beispiel", "beispielProjekt"))' : was === "leer" ? "start.neues_projekt(None)" : `App.openDocument("${ORT}/${was}.FCStd")`}
 ruhe(700); s(); Gui.Selection.clearSelection(); Gui.runCommand("TGA_Plan"); ruhe(300)`);
 }
+/** Beschriftungen und Durchbrüche für ein ruhigeres Bild ausblenden, danach wieder zeigen */
+export const ruhig = (an) => fc(`s().aendern("Bild", lambda p: [l.update(sichtbar=${an ? "False" : "True"}) for l in p["layer"] if l["id"] in ("text", "durchbruch")]) and None; ruhe(500)`);
 export const sichern = (name) => fc(`s().doc.saveCopy("${ORT}/${name}.FCStd")`);
 export const stand = () => geprueft;
 export const ende = () => browser && browser.close();

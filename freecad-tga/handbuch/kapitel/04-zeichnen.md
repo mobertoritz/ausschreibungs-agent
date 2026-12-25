@@ -170,9 +170,30 @@ Was schon steht, bleibt. Technik wie Wärmeerzeuger, Speicher, Hausanschluss und
 : Der Raumname sagt dem Programm nichts, zum Beispiel „Raum 7“ oder „Technik“. Raum anklicken und links unten den Namen ändern, oder von Hand setzen.
 :::
 
-## Trinkwasser mit Wandscheiben
+## Wandscheiben und Einbau an der Wand
 
-Waschtisch, Dusche, Wanne und Spüle bekommen an den Wasseranschlüssen Wandscheiben. Sie erscheinen im Grundriss, im Schema, in den Wandansichten und in der Mengenliste. Brauchst du sie bei einem Gegenstand nicht, klick ihn an und stell links unten „OhneWandscheiben“ auf „true“.
+{{wo: | Gegenstand anklicken, Eigenschaften links unten, „Einbau“}}
+
+Waschtisch, Dusche, Wanne und Spüle bekommen an den Wasseranschlüssen **Wandscheiben**. Wo sie und die Rohre sitzen, entscheidet das Programm beim Setzen und beim Verlegen nach der Wand dahinter. Du kannst es je Gegenstand selbst festlegen:
+
+| Einbau | Bedeutung | Wann das Programm es wählt |
+|---|---|---|
+| automatisch | das Programm entscheidet | Vorgabe |
+| in der Wand (Schlitz) | Rohr und Wandscheibe liegen im Schlitz, das Gewinde endet an der Wandfläche | dicke Wand |
+| in der Vorwand | vor der Wand steht ein Ständerwerk, der Gegenstand rückt um dessen Tiefe vor | dünne Wand und immer beim WC |
+| vor der Wand (sichtbar) | Rohr und Scheibe sitzen auf der Wand | Keller |
+
+1. Gegenstand anklicken.
+2. Links unten bei „Einbau“ die Art wählen. Angeschlossene Leitungen ziehen mit.
+3. Im Fenster „Durchbrüche“ neu abgleichen. Die Schlitze stehen danach in der Liste.
+
+{{bild: ein-bau | Bad mit Vorwand hinter dem WC und Anschlüssen im Schlitz | mittel}}
+
+Die Wandscheiben erscheinen im Grundriss, im Schema, in den Wandansichten, in 3D und in der Mengenliste. Brauchst du sie bei einem Gegenstand nicht, stell „OhneWandscheiben“ auf „true“.
+
+::: ungeprueft
+Schlitztiefe und Vorwandtiefe sind übliche Maße von der Baustelle. Ob ein Schlitz in dieser Wand zulässig ist, entscheidet der Statiker.
+:::
 
 # Ändern
 

@@ -156,7 +156,7 @@ def main():
 <main>{koerper}</main></body></html>"""
     if probleme:
         sys.exit("\n".join(probleme))
-    doc = HTML(string=seite, base_url=str(HIER)).render(stylesheets=[str(HIER / "handbuch.css")])
+    doc = HTML(string=seite, base_url=str(HIER)).render(stylesheets=[str(HIER / "handbuch.css")], presentational_hints=True)
     doc.write_pdf(ziel); print(f"{ziel}: {len(doc.pages)} Seiten, {ziel.stat().st_size / 1e6:.1f} MB")
 
 

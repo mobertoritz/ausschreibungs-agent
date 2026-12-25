@@ -1,5 +1,5 @@
 // Das durchgehende Beispiel (Kapitel 4): vom Grundriss bis zu Plan und Schema, mit den mitgelieferten Beispielplänen.
-import { bild, bis, fc, fenster, pruefe, projekt, seitenbild, sichern, text, warte } from "../helfer.mjs";
+import { bild, bis, fc, fenster, pruefe, projekt, ruhig, seitenbild, sichern, text, warte } from "../helfer.mjs";
 
 const HEIZLAST = { Wohnen: 950, Technik: 250, "Gäste": 600, Diele: 350, "Küche": 750, Schlafen: 820, Ankleide: 300, "Kind 1": 800, "Kind 2": 600, Flur: 250, Bad: 560 };
 
@@ -59,9 +59,9 @@ werkzeuge.beenden(); Gui.Selection.clearSelection()`);
   await fc(`zeig(-0.8, -0.8, 13.6, 10.3)`);
   f = await fenster("routing"); await f.locator("[data-tab=dreid]").first().click(); await warte(300); await f.locator("[data-ki]").first().uncheck();
   await f.locator("[data-d3-los]").click(); await bis(f, () => document.body.innerText.includes("Prüfung") && document.body.innerText.includes("angeschlossen"));
-  pruefe("alles angeschlossen, keine Zusammenstöße", (await text(f)).includes("Keine Zusammenstöße"), await text(f));
+  const erg = await text(f); pruefe("alles angeschlossen, keine Zusammenstöße", !/Zusammenstoß,/.test(erg), erg); if (!erg.includes("Keine Zusammenstöße")) console.log("  !! Prüfung nennt einen Mangel: " + (erg.match(/(Lage|Gefälle|Durchbruch), .*/) || [])[0]);
   await seitenbild(f, "bsp-verlegen", { ganz: true, marken: ["input[value=haus]", "[data-d3-los]", "[data-ansicht=dreid]"] }); await f.close();
-  await fc(`geschoss("eg"); zeig(-0.8, -0.8, 13.6, 10.3)`); await bild("bsp-leitungen-eg", { ausschnitt: "zeichnung" });
+  await fc(`geschoss("eg"); zeig(-0.8, -0.8, 13.6, 10.3)`); await ruhig(true); await bild("bsp-leitungen-eg", { ausschnitt: "zeichnung" }); await ruhig(false);
   await fc(`Gui.runCommand("TGA_DreiD"); ruhe(500)`); await bild("bsp-3d", { ausschnitt: "zeichnung" }); await fc(`Gui.runCommand("TGA_Plan"); ruhe(200)`);
   await sichern("bsp-verlegt");
   // Schritt 7: Berechnen

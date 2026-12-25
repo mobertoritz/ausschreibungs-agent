@@ -157,7 +157,7 @@ Klick ein Teil an. Links unten stehen seine Werte. Einen Wert anklicken, ändern
 |---|---|
 | Leitung | Nennweite, Höhe über dem Fußboden, Gefälle, Rohrart |
 | Steigstrang | Name, Nennweite, Rohrart, Pfeil |
-| Gegenstand | Drehung, gespiegelt, Trinkwasser ohne Wandscheiben |
+| Gegenstand | Drehung, gespiegelt, Einbau an der Wand, Trinkwasser ohne Wandscheiben |
 | Raum | Name, Nummer, Temperatur, Heizlast |
 | Wand, Fenster, Tür | Dicke, Breite, Höhe, Brüstung |
 | Beschriftung | Text, Vorlage, Schrifthöhe, Drehung |

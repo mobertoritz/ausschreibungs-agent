@@ -141,11 +141,11 @@ Das Programm meldet: Der Heizkörper im Wohnzimmer schafft nur 817 W, gebraucht 
 
 ## Schritt 8: Durchbrüche
 
-{{icon: x_durchbrueche}} „Durchbrüche“ öffnen.
+{{icon: x_durchbrueche}} „Durchbrüche“ öffnen. Nach dem Verlegen in 3D stehen Durchbrüche und Schlitze schon in der Liste. Weil die Rohre durch das Berechnen dicker geworden sind, gleichst du einmal neu ab.
 
-{{bild: bsp-durchbrueche | 25 Durchbrüche gefunden | breit}}
+{{bild: bsp-durchbrueche | Durchbrüche und Schlitze nach dem Abgleich | breit}}
 
-1. „Durchbrüche und Schlitze suchen“ klicken. Danach heißt der Knopf „Neu abgleichen“.
+1. **„Neu abgleichen“** klicken.
 2. „Durchbruchsplan erstellen“ legt je Geschoss einen eigenen Plan an.
 3. „Excel-Liste“ für Statiker und Rohbauer.
 4. Den Stand setzt du, sobald eine Antwort da ist.
