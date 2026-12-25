@@ -196,6 +196,11 @@ function ordnen(p, gids, ids, regeln, bau, alle = false) {
     if (!best || f.length < best.f) best = { x, f: f.length };
     if (!best.f) break;
   }
+  // Rest: jede beteiligte Druckleitung einzeln noch einmal, alle anderen bleiben liegen. Oft reicht es, wenn genau eine ausweicht
+  for (let weiter = best.f > 0; weiter;) {
+    const f = fehler(best.x), b = new Set(f.flatMap((m) => m.els)); weiter = false;
+    for (const gid of gids) for (const m of REIHENFOLGE) if (!weiter && druck(m) && best.x.elemente.some((e) => b.has(e.id) && akt.has(e.id) && e.medium === m && e.geschoss === gid)) { const y = legen(best.x, gid, m), n = menge(fehler(y)); if (n < menge(f)) { best = { x: y, f: n }; weiter = n > 0; if (!n) return y; } }
+  }
   return best.x;
 }
 
@@ -226,7 +231,7 @@ export function hoehenNeu(p, opt = {}) {
   const q = klon(p), geaendert = []; for (const e of q.elemente) if (kanalOhneHoehe(e) && gids.includes(e.geschoss)) { e.z = -bau.kanal; geaendert.push({ id: e.id, z: e.z }); }
   const l = q.elemente.filter((e) => istAuto(e) && !e.fest && !vonHandGeaendert(e) && gids.includes(e.geschoss));
   for (const e of l) if (!e.auto.lage) { const L = lagenVon(q, e.geschoss, bau); e.auto = { ...e.auto, lage: lagenFuer(e.medium, regeln[MEDIEN[e.medium].gewerk], L, istKeller(q, e.geschoss))[0] }; }
-  const ids = new Set(l.map((e) => e.id)), alt = new Set(p.elemente.map((e) => e.id)), schwer = (x) => pruefen3d(x, { geschosse: gids }).meldungen.filter((m) => m.stufe === "fehler").length;
+  const ids = new Set(l.map((e) => e.id)), alt = new Set(p.elemente.map((e) => e.id)), schwer = (x) => menge(pruefen3d(x, { geschosse: gids }).meldungen.filter((m) => m.stufe === "fehler"));
   let r = ordnen(q, gids, ids, regeln, bau, true), offen = schwer(r);
   if (offen) { const x = vonVorn(q, gids, ids, regeln, bau), n = schwer(x); if (n < offen) { r = x; offen = n; } }
   const neu = r.elemente.filter((e) => ids.has(e.id) || !alt.has(e.id));
@@ -243,8 +248,8 @@ export async function platzSchaffen(p, opt = {}) {
   // Leitungen, die von einer Wohnung in die andere oder durchs Treppenhaus laufen: Davon darf es durch einen neuen Weg nicht mehr geben
   const fremd = (x, gid) => { const w = wohnungen(x, gid); return w ? x.elemente.filter((e) => e.typ === "leitung" && e.geschoss === gid && new Set(e.punkte.map((q) => w(q)).filter((n) => n != null)).size > 1).length : 0; };
   const versuch = (q, tu) => { const x = klon(q); anwenden3d(x, tu(x)); return x; };
-  let q = versuch(p, (x) => hoehenNeu(x, { geschosse: gids })); if (maengel(q).length > maengel(p).length) q = klon(p);
-  for (const gid of gids) for (let runde = 0; runde < 2; runde++) {
+  let q = versuch(p, (x) => hoehenNeu(x, { geschosse: gids })); if (menge(maengel(q)) > menge(maengel(p))) q = klon(p);
+  for (const gid of gids) for (let runde = 0; runde < 3; runde++) {
     const f = maengel(q, [gid]); if (!f.length) break;
     await melde(`${geschossVon(p, gid).name}: Suche neue Wege um enge Stellen …`);
     const nachId = new Map(q.elemente.map((e) => [e.id, e])), hier = q.elemente.filter((e) => e.typ === "leitung" && e.geschoss === gid), selbst = (m) => hier.some((e) => e.medium === m && istAuto(e) && !e.fest && !vonHandGeaendert(e));
@@ -256,11 +261,11 @@ export async function platzSchaffen(p, opt = {}) {
       if (!medien.length || (best && !best.n)) continue;
       const x = klon(q), e = await verlege(x, { geschosse: [gid], medien, weiten }); if (e.fehler.length) continue;
       anwenden3d(x, e); if (opt.rechnen) opt.rechnen(x); let y = x;
-      if (maengel(y).length) { y = versuch(x, (z) => hoehenNeu(z, { geschosse: [gid] })); if (maengel(y).length > maengel(x).length) y = x; }
+      if (maengel(y).length) { y = versuch(x, (z) => hoehenNeu(z, { geschosse: [gid] })); if (menge(maengel(y)) > menge(maengel(x))) y = x; }
       if (fremd(y, gid) > fremd(q, gid)) continue;
-      const n = maengel(y).length; if (!best || n < best.n) best = { y, n, medien };
+      const n = menge(maengel(y)); if (!best || n < best.n) best = { y, n, medien };
     }
-    if (!best || best.n >= maengel(q).length) break;
+    if (!best || best.n >= menge(maengel(q))) break;
     q = best.y; umwege.push({ geschoss: gid, medien: best.medien });
   }
   return { ...unterschied3d(p, q), fehler: [], hinweise: [], bilanz: {}, lagen: {}, umwege, pruefung: pruefen3d(q, { geschosse: gids, praxis: true }) };
