@@ -9,7 +9,7 @@
 //    import { ifcLesen } from "./ifc-lesen.js";
 //    const modell = ifcLesen(text, { geometrie: true, fortschritt: (anteil) => … });
 //  Geometrie: Extrusionen, Breps, Dreiecks-/Polygonnetze, Mapped Items, Rohre (Swept Disk),
-//  Quader. Ausschnitte (Öffnungen) und Freiformflächen werden für die Vorschau weggelassen.
+//  Quader. Schräge Abschnitte (Wand unter dem Dach) werden geschnitten, Öffnungen und Freiformflächen für die Vorschau weggelassen.
 // =====================================================================
 
 export const IFC_MAX_BYTES = 300 * 1024 * 1024;
@@ -184,7 +184,7 @@ export function ifcLesen(text, opt = {}) {
   if (fn) { const a = argumente(fn[1]); dateiDatum = typeof a[1] === "string" ? a[1].slice(0, 10) : ""; software = [a[5], a[6]].filter((x) => typeof x === "string" && x.trim()).join(" · "); }
 
   // Einheiten
-  const einheit = { laenge: 1, flaeche: 1, volumen: 1 };
+  const einheit = { laenge: 1, flaeche: 1, volumen: 1, winkel: 1 };
   const faktor = (u, tiefe = 0) => {
     if (u == null || tiefe > 4) return 1;
     const t = T(u), a = A(u);
@@ -203,6 +203,7 @@ export function ifcLesen(text, opt = {}) {
     if (art === "LENGTHUNIT") einheit.laenge = faktor(id);
     if (art === "AREAUNIT") einheit.flaeche = faktor(id);
     if (art === "VOLUMEUNIT") einheit.volumen = faktor(id);
+    if (art === "PLANEANGLEUNIT") einheit.winkel = faktor(id);
   }
 
   // Beziehungen
@@ -318,7 +319,7 @@ export function ifcLesen(text, opt = {}) {
   const gebaeude = alle("IFCBUILDING").map((b) => ({ id: b, name: A(b)[2] || "", langname: A(b)[7] || "" }));
 
   // Geometrie (für Raumflächen ohne Mengen und für die 3D-Ansicht)
-  const geo = geometrieLeser(A, T, R, einheit.laenge, hinweise);
+  const geo = geometrieLeser(A, T, R, einheit.laenge, einheit.winkel);
 
   // Räume
   const zahl = (o, ...namen) => {
@@ -478,7 +479,8 @@ export function dreieckeAusPolygon(pt) {
   return aus;
 }
 
-function geometrieLeser(A, T, R, lf, hinweisListe) {
+// A(id) = Argumente, T(id) = Typ, R(wert) = Nummer eines Verweises, lf = Meter je Einheit, wf = Bogenmaß je Winkeleinheit
+export function geometrieLeser(A, T, R, lf, wf = 1) {
   const plCache = new Map(), fehlt = new Map();
   const zahlen = (v) => (Array.isArray(v) ? v.map(Number) : []);
   const punkt = (id) => { const c = zahlen(A(id)[0]); return [(c[0] || 0) * lf, (c[1] || 0) * lf, (c[2] || 0) * lf]; };
@@ -566,8 +568,8 @@ function geometrieLeser(A, T, R, lf, hinweisListe) {
       if (tb === "IFCCIRCLE") {
         const ba = A(b), m = lage(R(ba[0])), r = (Number(ba[1]) || 0) * lf;
         const inv = (p) => { const dx = p[0] - m[3], dy = p[1] - m[7]; return Math.atan2(dx * m[1] + dy * m[5], dx * m[0] + dy * m[4]); };
-        let w0 = p1 ? inv(p1) : (tw(a[1]) ?? 0) * Math.PI / 180, w1 = p2 ? inv(p2) : (tw(a[2]) ?? 360) * Math.PI / 180;
-        if (Math.abs(w0) > 7 || Math.abs(w1) > 7) { w0 = (tw(a[1]) ?? 0); w1 = (tw(a[2]) ?? 0); } // Bogenmaß
+        const grad = [tw(a[1]), tw(a[2])].some((w) => Math.abs(w) > 6.4) ? Math.PI / 180 : wf; // manche Dateien nennen Bogenmaß und schreiben Grad
+        let w0 = p1 ? inv(p1) : (tw(a[1]) ?? 0) * grad, w1 = p2 ? inv(p2) : tw(a[2]) == null ? 2 * Math.PI : tw(a[2]) * grad;
         if (a[3] === false) { const h = w0; w0 = w1; w1 = h; }
         while (w1 <= w0) w1 += 2 * Math.PI;
         const pts = []; const n = Math.max(2, Math.ceil((w1 - w0) / (Math.PI / 12)));
@@ -575,8 +577,14 @@ function geometrieLeser(A, T, R, lf, hinweisListe) {
         if (a[3] === false) pts.reverse();
         return pts;
       }
+      if (tb === "IFCLINE") { // Gerade: Punkt + Wert × Richtung
+        const ba = A(b), o = punkt(R(ba[0])), v = A(R(ba[1])), d = richtung(R(v[0]), [1, 0, 0]), l = (Number(v[1]) || 1) * lf, an = (w) => o.map((z, k) => z + d[k] * l * w);
+        return [p1 || an(tw(a[1]) ?? 0), p2 || an(tw(a[2]) ?? 1)];
+      }
+      if (tb === "IFCPOLYLINE" && !p1) return kurve(b, tiefe + 1);
       return [p1, p2].filter(Boolean);
     }
+    if (t === "IFCBSPLINECURVEWITHKNOTS" || t === "IFCBSPLINECURVE" || t === "IFCRATIONALBSPLINECURVEWITHKNOTS") return (a[1] || []).map((p) => punkt(R(p))); // Stützpunkte genügen als Näherung
     zaehle(t);
     return [];
   }
@@ -647,8 +655,18 @@ function geometrieLeser(A, T, R, lf, hinweisListe) {
       const b = bounds.find((x) => T(x) === "IFCFACEOUTERBOUND") ?? bounds[0];
       if (b == null) continue;
       const ba = A(b), loop = R(ba[0]);
-      if (T(loop) !== "IFCPOLYLOOP") { zaehle(T(loop)); continue; }
-      let pts = (A(loop)[0] || []).map((p) => punkt(R(p)));
+      let pts;
+      if (T(loop) === "IFCPOLYLOOP") pts = (A(loop)[0] || []).map((p) => punkt(R(p)));
+      else if (T(loop) === "IFCEDGELOOP") pts = (A(loop)[0] || []).flatMap((o) => { // Kanten mit Anfangs- und Endpunkt, Bögen aufgelöst
+        const oa = A(R(o)), e = A(R(oa[3])), p = (v) => punkt(R(A(R(v))[0])), von = p(e[0]), nach = p(e[1]), g = R(e[2]);
+        let l = [von, nach];
+        if (T(g) === "IFCCIRCLE") { const k = A(g), m = lage(R(k[0])), r = (Number(k[1]) || 0) * lf, w = (q) => { const d = [q[0] - m[3], q[1] - m[7], q[2] - m[11]]; return Math.atan2(d[0] * m[1] + d[1] * m[5] + d[2] * m[9], d[0] * m[0] + d[1] * m[4] + d[2] * m[8]); };
+          let w0 = w(von), w1 = w(nach); if (e[3] === false) while (w1 >= w0) w1 -= 2 * Math.PI; else while (w1 <= w0) w1 += 2 * Math.PI;
+          const n = Math.max(1, Math.ceil(Math.abs(w1 - w0) / (Math.PI / 12))); l = []; for (let i = 0; i <= n; i++) { const x = w0 + ((w1 - w0) * i) / n, aus1 = []; anwenden(m, r * Math.cos(x), r * Math.sin(x), 0, aus1); l.push(aus1); } }
+        if (oa[4] === false) l.reverse();
+        return l.slice(0, -1);
+      });
+      else { zaehle(T(loop)); continue; }
       if (ba[1] === false) pts = pts.reverse();
       polygon3D(pts, m, aus);
     }
@@ -659,8 +677,14 @@ function geometrieLeser(A, T, R, lf, hinweisListe) {
     switch (t) {
       case "IFCEXTRUDEDAREASOLID": case "IFCEXTRUDEDAREASOLIDTAPERED":
         return extrusion(profil(R(a[0])), mal(m, lage(R(a[1]))), richtung(R(a[2]), [0, 0, 1]), (Number(a[3]) || 0) * lf, aus);
-      case "IFCBOOLEANCLIPPINGRESULT": case "IFCBOOLEANRESULT":
-        return koerper(R(a[1]), m, aus, tiefe + 1);
+      case "IFCBOOLEANCLIPPINGRESULT": case "IFCBOOLEANRESULT": {
+        const teil = []; let x = id; const weg = []; // viele Schnitte hintereinander: ohne Rekursion auflösen
+        for (let i = 0; i < 500 && /^IFCBOOLEAN/.test(T(x)); i++) { const b = A(x); if (b[0] && b[0].e === "DIFFERENCE") weg.push(R(b[2])); x = R(b[1]); }
+        koerper(x, m, teil, tiefe + 1);
+        let rest = teil; for (const w of weg.reverse()) rest = abschneiden(rest, w, m);
+        for (const v of rest) aus.push(v);
+        return;
+      }
       case "IFCCSGSOLID": return koerper(R(a[0]), m, aus, tiefe + 1);
       case "IFCFACETEDBREP": case "IFCFACETEDBREPWITHVOIDS": case "IFCMANIFOLDSOLIDBREP":
         return flaechen(A(R(a[0]))[0], m, aus);
@@ -700,6 +724,44 @@ function geometrieLeser(A, T, R, lf, hinweisListe) {
       default: zaehle(t);
     }
   }
+  // Halbraum (Ebene, wahlweise mit Umriss) von Dreiecken abziehen. Andere Schnittkörper bleiben unberücksichtigt.
+  // Die Schnittfläche selbst bleibt offen, für Ansicht und Umrisse genügt das.
+  function abschneiden(tri, id, m) {
+    const t = T(id), a = A(id);
+    if (!/^IFC(HALFSPACESOLID|POLYGONALBOUNDEDHALFSPACE|BOXEDHALFSPACE)$/.test(t) || T(R(a[0])) !== "IFCPLANE") return tri;
+    const e = mal(m, lage(R(A(R(a[0]))[0]))), vz = a[1] === false ? -1 : 1; // AgreementFlag .T.: Material liegt auf der Gegenseite der Normalen
+    const ebene = (n, p) => [n[0], n[1], n[2], n[0] * p[0] + n[1] * p[1] + n[2] * p[2]], h = ebene([e[2] * vz, e[6] * vz, e[10] * vz], [e[3], e[7], e[11]]);
+    if (t !== "IFCPOLYGONALBOUNDEDHALFSPACE") return ohneKeil(tri, [h]);
+    const l = mal(m, lage(R(a[2]))), u = ohneDoppelte(kurve(R(a[3]))).map((p) => [p[0], p[1]]);
+    if (u.length < 3) return tri;
+    const welt = (p) => { const w = []; anwenden(l, p[0], p[1], 0, w); return w; }; let rest = tri;
+    for (const d of dreieckeAusPolygon(u)) {
+      let k = d.map((i) => u[i]); if ((k[1][0] - k[0][0]) * (k[2][1] - k[0][1]) - (k[1][1] - k[0][1]) * (k[2][0] - k[0][0]) < 0) k = [k[0], k[2], k[1]];
+      rest = ohneKeil(rest, [h, ...k.map((p, i) => { const q = k[(i + 1) % 3], dx = q[0] - p[0], dy = q[1] - p[1]; return ebene(norm([l[0] * dy - l[1] * dx, l[4] * dy - l[5] * dx, l[8] * dy - l[9] * dx]), welt(p)); })]);
+    }
+    return rest;
+  }
+  // Zieht den Raum innerhalb aller Ebenen (Normale nach außen) ab: Was außerhalb einer Ebene liegt, bleibt
+  function ohneKeil(tri, ebenen) {
+    const aus = [], raus = (p) => { for (let i = 1; i + 1 < p.length; i++) aus.push(...p[0], ...p[i], ...p[i + 1]); };
+    for (let i = 0; i < tri.length; i += 9) {
+      const ganz = [0, 3, 6].map((k) => [tri[i + k], tri[i + k + 1], tri[i + k + 2]]), fern = []; let p = ganz;
+      for (const [x, y, z, d] of ebenen) {
+        const w = p.map((q) => q[0] * x + q[1] * y + q[2] * z - d);
+        if (w.every((v) => v > -1e-6)) { fern.push(p); p = []; break; }
+        if (w.every((v) => v < 1e-6)) continue;
+        const drin = [], drauss = [];
+        for (let k = 0; k < p.length; k++) {
+          const n = (k + 1) % p.length; if (w[k] >= -1e-6) drauss.push(p[k]); if (w[k] <= 1e-6) drin.push(p[k]);
+          if ((w[k] > 1e-6 && w[n] < -1e-6) || (w[k] < -1e-6 && w[n] > 1e-6)) { const f = w[k] / (w[k] - w[n]), s = p[k].map((v, j) => v + (p[n][j] - v) * f); drin.push(s); drauss.push(s); }
+        }
+        fern.push(drauss); p = drin;
+      }
+      if (p.length === 3 && !fern.length) continue; // ganz weggeschnitten
+      if (!p.length && fern.length === 1) raus(ganz); else fern.forEach(raus);
+    }
+    return aus;
+  }
   function rohr(p, q, r, m, aus) {
     const d = [q[0] - p[0], q[1] - p[1], (q[2] || 0) - (p[2] || 0)], l = Math.hypot(...d);
     if (l < 1e-9 || r <= 0) return;
@@ -722,6 +784,7 @@ function geometrieLeser(A, T, R, lf, hinweisListe) {
     return fest.length ? fest : reps.filter((r) => art(r) === "boundingbox" || ident(r) === "box");
   };
   return {
+    platz: (id) => platzierung(R(A(id)[5])), kurve, koerper, darstellungen,
     dreiecke(id) {
       const reps = darstellungen(id);
       if (!reps.length) return null;
