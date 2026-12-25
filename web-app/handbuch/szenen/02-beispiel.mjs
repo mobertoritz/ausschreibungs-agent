@@ -1,0 +1,31 @@
+const MAIL = `Guten Tag,
+
+ich brauche eine Heizlastberechnung für unser Einfamilienhaus, Birkenweg 5, 42655 Solingen. Baujahr 1974, 69 m² Wohnfläche, Raumhöhe 2,50 m. Das Haus hat ein beheiztes Erdgeschoss, der Keller ist unbeheizt. Außenwände Ziegel ungedämmt, Dach 2012 gedämmt, Fenster 2010 zweifach verglast, Kellerdecke ungedämmt. Heute Heizkörper, geplant ist eine Wärmepumpe.
+
+Viele Grüße
+Nora Feldmann`;
+export default async (h) => {
+  const { schritt: s, bild } = h, KARTE = (t) => h.p.locator(".fg-karte").filter({ hasText: "Nora Feldmann" }).filter({ hasText: t }).first();
+  h.titel("Ein Auftrag von der Anfrage bis zur Zahlung");
+  await s("Die Anfrage kommt per Mail, die App bereitet Antwort und Angebot vor", async () => {
+    await h.mail("feldmann@kunde.example", "Nora Feldmann", "Heizlast für unser Haus", MAIL, ["Grundriss EG.pdf"]); await h.neu(); await h.geh("anfragen"); await h.klick("Nora Feldmann"); await h.da("Passt"); await h.hoch(1150); await bild("bsp-anfrage", { nr: ["✔ Passt", { in: "#inhalt", text: "Nachricht", genau: true }, "🔥 Heizlast-Grundinfos"] }); await h.hoch(); });
+  await s("Freigaben: Mail ansehen, Freigeben und senden, zweiter Klick bestätigt", async () => {
+    await h.geh("freigaben"); const k = KARTE("Anfrage beantworten"); await k.getByText("Mail ansehen / ändern").click(); await h.pause(500); await k.scrollIntoViewIfNeeded(); await h.hoch(1150); await bild("bsp-angebot-frei", { um: k, rand: 8 }); await h.hoch();
+    await k.getByText("Freigeben und senden").click(); await h.pause(400); await bild("bsp-zweiter-klick", { um: k.locator(".fg-knoepfe"), rand: 10 }); await k.locator("button.fg-sicher").click(); await h.pause(1800); });
+  await s("Der Kunde sagt zu, die App legt „Zusage erkannt“ vor, Zusage bestätigen", async () => {
+    await h.demo({ stunden: 3 }); await h.mail("feldmann@kunde.example", "Nora Feldmann", "Re: Heizlast für unser Haus", "Guten Tag,\n\ndas passt für uns. Hiermit beauftrage ich Sie.\n\nViele Grüße\nNora Feldmann"); await h.neu(); await h.geh("freigaben"); const k = KARTE("Zusage erkannt"); await k.scrollIntoViewIfNeeded(); await bild("bsp-zusage", { um: k, rand: 8 }); await k.getByText("Zusage bestätigen", { exact: true }).click(); await h.pause(1800); });
+  await s("Auftrag bestätigen: Freigeben und senden, Ja", async () => {
+    const k = KARTE("Auftrag bestätigen"); await k.getByText("Mail ansehen / ändern").click(); await h.pause(400); await k.scrollIntoViewIfNeeded(); await bild("bsp-bestaetigung", { um: k, rand: 8 }); await k.getByText("Freigeben und senden").click(); await h.pause(300); await k.locator("button.fg-sicher").click(); await h.pause(1800); });
+  await s("Heizlast öffnen: Pläne sind schon ausgelesen", async () => { await h.neu(); await h.geh("projekte", "heizlast"); await h.klick("Nora Feldmann"); await h.pause(1500); await h.da("Prüfliste"); await h.hoch(1000); await bild("bsp-heizlast", { nr: ["css=#hl-plan", "🤖 Projekt-Agent", "Gebäudeheizlast", "Prüfliste"] }); });
+  await s("Kurz ergänzen: Außentemperatur eintragen", async () => { const f = h.p.locator('[data-schnell="theta_e"]'); await f.fill("-10"); await h.taste("Tab"); await h.pause(900); });
+  await s("Kurz ergänzen: U-Werte mit „nach Baujahr“ auswählen", async () => {
+    const WAHL = { AW: "Außenwand Hochlochziegel/Bims (porös)", FB_UNTEN: "Kellerdecke Stahlbeton", DE_OBEN: "Oberste Geschossdecke, Holzbalken" }, HAND = { FE: "1,3", TU: "2,9", IW: "2,2", DE_OBEN: "0,3" };
+    await h.p.locator(".hl-schnell").scrollIntoViewIfNeeded(); await bild("bsp-ergaenzen", { um: "css=.hl-schnell", rand: 10 });
+    await h.klick('css=[data-schnell-bj="AW"]'); await bild("bsp-pauschal", { um: "css=.dialog", rand: 10 }); await h.klick(WAHL.AW, 900); await h.klick('css=[data-schnell-bj="FB_UNTEN"]'); await h.klick(WAHL.FB_UNTEN, 900);
+    for (const [k, v] of Object.entries(HAND)) { const f = h.p.locator(`[data-schnell="katalog.${k}.u"]`); if (await f.count()) { await f.fill(v); await h.taste("Tab"); await h.pause(700); } } });
+  await s("Orangen Wert ansehen und mit „✓ stimmt“ bestätigen", async () => { const k = h.p.locator("#inhalt button").filter({ hasText: "stimmt" }).locator("visible=true").first(); await k.scrollIntoViewIfNeeded(); await bild("bsp-pruefliste", { um: h.p.locator("#inhalt .karte, #inhalt section").filter({ hasText: "Prüfliste" }).last(), rand: 10, hoehe: 600 }); await k.click(); await h.pause(700); });
+  await s("Jeden Raum als „von mir geprüft“ abhaken", async () => { for (let i = 0; i < 12; i++) { const c = h.p.locator("label").filter({ hasText: "von mir geprüft" }).locator("input:not(:checked)").first(); if (!(await c.count())) break; await c.evaluate((x) => { x.closest("details") && (x.closest("details").open = true); x.click(); }); await h.pause(350); } await h.pause(1200); await h.p.evaluate(() => scrollTo(0, 0)); await bild("bsp-heizlast-fertig", {}); });
+  await s("Ergebnis senden: Haken „Rechnung gleich mitschicken“, Jetzt senden", async () => { await h.klick("Ergebnis senden", 1500); await h.p.locator("#eg-rechnung").check(); await h.hoch(1100); await bild("bsp-ergebnis", { um: "css=.dialog", rand: 10 }); await h.klick("Jetzt senden", 4000); await h.hoch(); if (await h.p.locator(".dialog-hg").count()) throw new Error("Fenster noch offen: " + h.gefragt()); });
+  await s("Projekt: vier von fünf Schritten erledigt, Zahlung eintragen", async () => { await h.demo({ stunden: 72 }); await h.neu(); await h.geh("projekte"); await h.klick("Nora Feldmann", 1200); await h.hoch(1000); await bild("bsp-projekt", { um: "css=#inhalt", rand: 0 }); await h.hoch(); await h.klick("Zahlung eintragen"); await bild("zahlung", { um: "css=.dialog", rand: 10 }); await h.klick("Eintragen", 1500); await h.da("Bezahlt"); });
+  await s("Nachfassen: um eine Bewertung bitten", async () => { await h.demo({ stunden: 48 }); await h.neu(); await h.geh("freigaben", "nachfassen"); await h.pause(800); const z = h.p.locator("#inhalt div").filter({ hasText: "Nora Feldmann" }).filter({ has: h.p.getByText("Entwurf erstellen") }).last(); await z.getByText("Entwurf erstellen").last().click(); await h.pause(700); await bild("bsp-bewertung", { um: "css=.dialog", rand: 10 }); });
+};

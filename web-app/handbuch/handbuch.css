@@ -1,0 +1,114 @@
+/* Gestaltung des Handbuchs: Schrift und Farben wie im Handbuch zum TGA-CAD, Akzent im Blau der App */
+@font-face { font-family: Barlow; font-weight: 400; src: url(schrift/Barlow-Regular.ttf), local("Barlow Regular"); }
+@font-face { font-family: Barlow; font-weight: 500; src: url(schrift/Barlow-Medium.ttf), local("Barlow Medium"); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(schrift/Barlow-SemiBold.ttf), local("Barlow SemiBold"); }
+:root { --tinte: #1a2224; --leise: #566164; --linie: #c9cfcf; --blatt: #f3f5f4; --marker: #a9c8ff; --rot: #c8201a; }
+@page { size: A4; margin: 20mm 18mm 20mm 40mm;
+  @bottom-left { content: "Auftragsmanager Handbuch"; font: 8pt Barlow; color: #566164; margin-left: -22mm; }
+  @bottom-right { content: counter(page); font: 600 9pt Barlow; color: #1a2224; }
+  @top-right { content: string(kapitel); font: 8pt Barlow; color: #566164; } }
+@page kapitelstart { @top-right { content: none; } }
+@page deckel { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } @top-right { content: none; } }
+@page inhalt { margin-left: 22mm; @top-right { content: none; } @bottom-left { margin-left: 0; } }
+@page anhang { margin-left: 22mm; }
+* { box-sizing: border-box; }
+body { font: 9.7pt/1.5 Barlow, sans-serif; color: var(--tinte); margin: 0; hyphens: auto; }
+p { margin: 0 0 2.6mm; orphans: 3; widows: 3; }
+a { color: inherit; text-decoration: none; }
+
+/* Titelseite */
+.deckel { page: deckel; height: 297mm; position: relative; background: var(--marker); padding: 22mm; }
+.deckel .oben { font-weight: 500; font-size: 12pt; }
+.deckel h6 { font-size: 66pt; line-height: 1; font-weight: 600; letter-spacing: -1.5pt; margin: 6mm 0 5mm -1mm; }
+.deckel p { font-size: 14pt; line-height: 1.35; width: 105mm; }
+.deckel img { position: absolute; left: 22mm; bottom: 34mm; width: 166mm; }
+.deckel footer { position: absolute; left: 22mm; right: 22mm; bottom: 16mm; display: flex; justify-content: space-between; border-top: 1pt solid var(--tinte); padding-top: 2.5mm; font-weight: 500; }
+
+/* Inhaltsverzeichnis */
+.inhalt { page: inhalt; }
+.inhalt h5 { font-size: 26pt; line-height: 1.1; font-weight: 600; margin: 0 0 8mm; }
+.inhalt .spalten { columns: 2; column-gap: 10mm; }
+.inhalt h3 { font-size: 9pt; font-weight: 600; margin: 5mm 0 1.5mm; padding: .4mm 1.6mm; background: var(--marker); display: table; break-after: avoid; }
+.inhalt h3:first-child { margin-top: 0; }
+.inhalt .e1, .inhalt .e2 { display: flex; gap: 2mm; line-height: 1.32; }
+.inhalt .n { width: 9mm; flex: none; }
+.inhalt .t { flex: 1; }
+.inhalt .p { flex: none; width: 6mm; text-align: right; font-weight: 400; }
+.inhalt .p a::before { content: target-counter(attr(href), page); }
+.inhalt .e1 { font-weight: 600; margin-top: 1.9mm; border-top: .5pt solid var(--linie); padding-top: 1mm; break-after: avoid; }
+.inhalt .e2 { font-size: 8.7pt; color: var(--leise); }
+
+/* Überschriften: Nummer steht im Rand */
+h1, h2.unten { clear: both; }
+h1, h2, h3, h4 { font-weight: 600; break-after: avoid; hyphens: manual; }
+h1 { break-before: page; font-size: 23pt; line-height: 1.12; margin: 0 0 7mm; padding-top: 2.5mm; border-top: 2.2pt solid var(--tinte); position: relative; page: auto; }
+h1 .name { string-set: kapitel content(text); }
+h1 .nummer { position: absolute; left: -22mm; top: 0; width: 15mm; height: 13mm; background: var(--marker); font-size: 21pt; line-height: 13mm; text-align: center; letter-spacing: 0; }
+h2 { font-size: 14pt; line-height: 1.2; margin: 8.5mm 0 2.2mm; position: relative; }
+h2 .nummer { position: absolute; left: -22mm; top: 1mm; font-size: 9.7pt; font-weight: 500; color: var(--leise); }
+h3 { font-size: 10.6pt; margin: 5mm 0 1.6mm; }
+
+/* Wo finde ich es */
+.wo {  margin: 0 0 3.2mm; font-size: 9pt; color: var(--leise); break-after: avoid; }
+.wo .icon { width: 6.4mm; height: 6.4mm; vertical-align: -1.9mm; margin-right: 1mm; }
+.icon { width: 4.6mm; height: 4.6mm; vertical-align: -1mm; }
+kbd { font: 500 8.4pt Barlow; border: .6pt solid var(--tinte); padding: 0 1.2mm; white-space: nowrap; background: #fff; }
+code { font: 8.6pt "DejaVu Sans Mono", monospace; background: var(--blatt); padding: 0 .8mm; hyphens: none; }
+.u { font-size: 7.4pt; font-weight: 500; line-height: 1; border: .6pt solid var(--rot); color: var(--rot); padding: .1mm 1mm; white-space: nowrap; }
+a.seite::before { content: "Seite " target-counter(attr(href), page); }
+a.nurseite::before { content: target-counter(attr(href), page); }
+a.titel::after { content: " (Seite " target-counter(attr(href), page) ")"; }
+
+/* Listen */
+ol, ul { margin: 0 0 3.4mm; padding-left: 6mm; }
+li { margin: 0 0 1mm; }
+ol > li::marker { font-weight: 600; }
+ol.nr { break-before: avoid; list-style: none; padding: 0; counter-reset: n; }
+ol.nr > li { counter-increment: n; padding-left: 7mm; position: relative; break-inside: avoid; }
+ol.nr > li::before { content: counter(n); position: absolute; left: 0; top: .5mm; width: 4.4mm; height: 4.4mm; border-radius: 50%; background: var(--rot); color: #fff; font: 600 7.6pt/4.4mm Barlow; text-align: center; }
+ol.zwei { columns: 2; column-gap: 8mm; }
+
+/* Tabellen */
+table { width: 100%; border-collapse: collapse; margin: 0 0 4.5mm; font-size: 9.1pt; line-height: 1.38; hyphens: manual; }
+th { text-align: left; font-weight: 600; border-bottom: 1.2pt solid var(--tinte); padding: 0 3mm 1mm 0; }
+td { border-bottom: .5pt solid var(--linie); padding: 1.2mm 3mm 1.2mm 0; vertical-align: top; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+
+/* Bilder */
+figure { margin: 2mm 0 5mm; break-inside: avoid; }
+figure img { display: block; max-width: 100%; max-height: 150mm; border: .5pt solid var(--linie); }
+figcaption { font-size: 8.2pt; color: var(--leise); margin-top: 1.2mm; }
+figure.breit { margin-left: -22mm; }
+figure.breit img { max-width: 174mm; max-height: 122mm; }
+figure.mittel img { max-width: 112mm; max-height: 84mm; }
+figure.schmal { float: right; clear: right; width: 72mm; margin: 1mm 0 4mm 7mm; }
+figure.schmal img { width: auto; max-width: 72mm; max-height: 92mm; margin-left: auto; }
+figure.klein img { width: 72mm; }
+figure.halb { width: 62mm; display: inline-block; vertical-align: top; margin-right: 3mm; }
+figure.halb img { width: auto; max-width: 100%; max-height: 105mm; }
+
+/* Kästen */
+.kasten { margin: 3mm 0 5mm; padding: 0 0 0 4mm; border-left: 2.2pt solid var(--tinte); }
+.kasten p:last-child, .kasten dd:last-child { margin-bottom: 0; }
+.kasten .kopf { font-weight: 600; margin-bottom: 1.2mm; break-after: avoid; }
+.kasten.tipp { border-color: var(--marker); }
+.kasten.ungeprueft { border-color: var(--rot); break-inside: avoid; }
+.kasten.fehler { margin-top: 6mm; }
+dl { margin: 0; }
+dt { font-weight: 500; break-after: avoid; margin-top: 2mm; }
+dt:first-of-type { margin-top: 0; }
+dd { margin: 0 0 1mm; color: #39464a; break-inside: avoid; }
+
+.katalog { columns: 2; column-gap: 8mm; list-style: none; padding: 0; font-size: 9pt; line-height: 1.35; }
+.katalog li { border-bottom: .5pt solid var(--linie); padding: .7mm 0; margin: 0; break-inside: avoid; }
+.katalog small { color: var(--leise); font-size: 7.6pt; }
+.register { columns: 3; column-gap: 7mm; font-size: 8.8pt; line-height: 1.35; hyphens: manual; }
+.register p { margin: 0 0 .5mm; }
+.register h4 { margin: 2.6mm 0 .6mm; font-size: 10pt; }
+.register h4:first-child { margin-top: 0; }
+
+/* Zweispaltige Nummernliste unter breiten Bildern */
+ol.nr.zwei { columns: 2; column-gap: 8mm; }
+h2, h3 { clear: right; }
+.wo kbd { margin-left: 2mm; }

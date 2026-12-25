@@ -1,0 +1,23 @@
+export default async (h) => {
+  const { schritt: s, bild } = h, L = (t) => ({ in: "#inhalt", text: t });
+  h.titel("Akquise heute");
+  await s("Seite ansehen, Leistung umschalten", async () => { await h.neu(); await h.geh("akquise"); await bild("akquise", { nr: ["css=#inhalt >> text=\"Alles\"", "＋ Chance eintragen", "Als Nächstes", L("Anrufen"), "Neue Chancen", "css=#inhalt >> text=von 10 heute"] }); await h.p.locator("#inhalt button").filter({ hasText: /^Heizlast/ }).first().click(); await h.pause(400); await h.p.locator("#inhalt button").filter({ hasText: /^Alles/ }).first().click(); await h.pause(400); });
+  await s("Als Nächstes: Nummer anklicken, Speichern und anrufen", async () => { await h.klick("📞 0221 000 400", 700); await h.klick("Speichern und anrufen", 900); await bild("anruf", { um: "css=.dialog-hg > *, .an-hg > *" }); });
+  await s("Ergebnis wählen: Nicht erreicht, der nächste Kontakt kommt von selbst", async () => { await h.klick("Nicht erreicht", 1200); await h.klick("Pause", 600); });
+  await s("＋ Chance eintragen", async () => { await h.zu(); await h.klick("＋ Chance eintragen"); await h.p.locator(".dialog input").first().fill("Heizlast für Mehrfamilienhaus"); await bild("chance", { um: "css=.dialog" }); await h.klick("Eintragen", 900); });
+  await s("Zahlen und Gebiet aufklappen", async () => { await h.klick("Zahlen und Gebiet", 500); await h.da("Tagesziel"); });
+  h.titel("Büros");
+  await s("Planungsbüros in der Nähe laden: Büros übernehmen", async () => { await h.geh("bueros"); await bild("bueros", {}); await h.klick("Planungsbüros in der Nähe laden"); await h.klick("Büros übernehmen", 2500); await h.zu(); });
+  await s("Anrufliste, Interesse: Mail-Entwurf entsteht", async () => { await h.klick("📞 Anrufliste", 800); await h.p.locator('input[placeholder*="Frau Schmidt"]').fill("Frau Schmidt"); await h.p.locator(".dialog-hg input, .an-hg input").nth(1).fill("info@quellgrund.example"); await bild("anrufliste", { um: "css=.dialog-hg > *, .an-hg > *" }); await h.klick("Erreicht – Interesse", 1500); await bild("anruf-mail", { um: "css=.dialog-hg > *, .an-hg > *" }); });
+  await s("Büro von Hand anlegen", async () => { await h.zu(); await h.neu(); await h.geh("akquise", "bueros"); await h.klick({ in: "#inhalt", text: "＋ Büro" }, 700); });
+  await s("Brief öffnen, Rückfrage: Status „Brief geschickt“ und Wiedervorlage", async () => { await h.zu(); await h.klick(L("Büro Modellraum"), 600); await h.klick("✉ Brief BIM", 1200); if (!/Brief geöffnet/.test(h.gefragt())) throw new Error("keine Rückfrage"); await h.zu(); });
+  await s("Briefe für diese Liste", async () => { h.antworte(false); await h.klick("Briefe für diese Liste", 900); h.antworte(true); await h.zu(); });
+  h.titel("SHK-Partner");
+  await s("Betriebe finden: Betriebe übernehmen", async () => { await h.neu(); await h.geh("akquise", "shk"); await bild("shk", {}); await h.klick("Betriebe finden"); await h.klick("Betriebe übernehmen", 2500); await h.zu(); });
+  await s("Einwand-Hilfe öffnen", async () => { await h.klick("Einwand-Hilfe", 500); await h.da("Mach ich selber"); await h.zu(); });
+  await s("Status, Wiedervorlage und Notiz ändern", async () => { const e = h.p.locator("#inhalt select").filter({ hasText: "Probeprojekt" }).last(); await e.selectOption({ label: "Gespräch" }); await h.pause(700); });
+  await s("Mehr ▾: Partner-Infoblatt drucken", async () => { await h.klick("Mehr ▾", 400); await h.klick("Partner-Infoblatt drucken", 1200); await h.zu(); });
+  h.titel("Karte");
+  await s("Nächste Woche planen", async () => { await h.geh("karte"); await h.pause(700); await h.klick("Nächste Woche planen", 900); await bild("karte", { nr: ["css=#ka-canvas", "● Büros", "Mein Umkreis", "Nächste Woche planen"] }); });
+  await s("Mein Umkreis, Gebiet anklicken, Status setzen", async () => { await h.klick("Mein Umkreis", 700); const b = await h.p.locator("#ka-canvas").boundingBox(); await h.p.mouse.click(b.x + b.width * 0.5, b.y + b.height * 0.5); await h.pause(700); await h.da(/Erledigt/); await bild("karte-gebiet", {}); });
+};
