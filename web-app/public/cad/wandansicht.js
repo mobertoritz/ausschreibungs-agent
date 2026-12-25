@@ -6,7 +6,7 @@
 //  Teile wie in szene.js in Metern, nebeneinander gelegt (zwei je Reihe). Höhen gelten über dem fertigen Fußboden.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, abstand, anschluesse, geschoss as geschossVon, geschosseSortiert, inWand, insWelt, istSchlitz } from "./modell.js";
+import { MEDIEN, abstand, anschluesse, geschoss as geschossVon, geschosseSortiert, inWand, insWelt, istSchlitz, vorwandHoehe } from "./modell.js";
 import { dxfText, pdfDatei, planSeite } from "./ausgabe.js";
 import { bauAus, koerper } from "./hoehen.js";
 import { HOEHEN } from "./schnitt.js";
@@ -59,6 +59,8 @@ export function wandAnsicht(p, raumId, opt = {}) {
       const s = w.S(e.p), h = e.form === "rund" ? e.breite : e.hoehe, [x0, x1] = kapp(s - e.breite / 2, s + e.breite / 2); if (x1 - x0 < 0.01 || Math.min(H, e.z + h / 2) < 0.03 || e.z - h / 2 > H - 0.03) continue; // unter dem Boden oder über der Decke
       const schl = istSchlitz(e); kasten("durchbruch", x0, x1, Math.max(0, e.z - h / 2), Math.min(H, e.z + h / 2), { fuell: schl ? "#ffedd5" : "#ffffff", e: e.id }); if (!schl) T({ l: "durchbruch", e: e.id, p: [[x0, Math.max(0, e.z - h / 2)], [x1, Math.min(H, e.z + h / 2)]], staerke: 0.13 });
     }
+    const vorw = w.dinge.filter((x) => x.e.vorwand && an.has(x.e.layer)).map((x) => ({ x0: x.s - (x.e.breite || x.k.breite || 0.3) / 2, x1: x.s + (x.e.breite || x.k.breite || 0.3) / 2, t: x.e.vorwand, h: Math.min(H, vorwandHoehe(x.e)), e: x.e.id })); // Ständerwerk hinter dem Gegenstand
+    for (const v of vorw) kasten("wa_linie", v.x0, v.x1, 0, v.h, { fuell: "#eef2f7", e: v.e, staerke: 0.18, vorwand: true });
     // Leitungen in der Wand (gestrichelt) und davor, bis zur Tiefe der Vorwand
     let hier = 0; const vor = bau.vorwandtiefe + 0.05;
     const rohrTeile = [];
@@ -66,7 +68,7 @@ export function wandAnsicht(p, raumId, opt = {}) {
       const a = [w.S(k.a), w.D(k.a), k.a[2] - g.z], b = [w.S(k.b), w.D(k.b), k.b[2] - g.z]; let t0 = 0, t1 = 1;
       for (const [x, y, lo, hi] of [[a[0], b[0], 0, w.l], [a[1], b[1], -dicke, vor], [a[2], b[2], 0, H]]) { const d = y - x; if (Math.abs(d) < 1e-9) { if (x < lo - 1e-6 || x > hi + 1e-6) t1 = -1; continue; } const c = (lo - x) / d, e = (hi - x) / d; t0 = Math.max(t0, Math.min(c, e)); t1 = Math.min(t1, Math.max(c, e)); }
       if (t1 < t0) continue;
-      const e = p.elemente.find((x) => x.id === k.el), pt = (t) => [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t], A = pt(t0), B = pt(t1), l = Math.hypot(B[0] - A[0], B[1] - A[1]), r = Math.max(k.r, 0.3 * mm), drin = (a[1] + b[1]) / 2 < 0;
+      const e = p.elemente.find((x) => x.id === k.el), pt = (t) => [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t], A = pt(t0), B = pt(t1), l = Math.hypot(B[0] - A[0], B[1] - A[1]), r = Math.max(k.r, 0.3 * mm), tief = (a[1] + b[1]) / 2, drin = tief < 0 || vorw.some((v) => tief < v.t && (A[0] + B[0]) / 2 > v.x0 && (A[0] + B[0]) / 2 < v.x1);
       const vorn = (a[1] + b[1]) / 2, weg = (A[0] + B[0]) / 2; if (vorn > 0.02 && Math.min(weg, w.l - weg) < vorn) continue; // liegt näher an der Nachbarwand und steht dort
       if (l < 0.03) continue; // läuft auf den Betrachter zu, dort sitzt der Anschluss
       hier++; leitungen.add(e.id); if (e.typ === "leitung" && !e.punkte.some((q) => q[2] != null)) ohneHoehe.add(e.id);

@@ -1,7 +1,7 @@
 // TGA-CAD: automatisches Verlegen, Platzieren und der KI-Vorschlag (mit nachgestellten Antworten, ohne echten Aufruf)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { netz, neuesElement, neuesProjekt, geschossUebernehmen, pruefen, imUmriss, leitungLaenge } from "../public/cad/modell.js";
+import { abstand, anschluesse, netz, neuesElement, neuesProjekt, geschossUebernehmen, pruefen, imUmriss, leitungLaenge } from "../public/cad/modell.js";
 import { verlegen, verlegenMitPlan, anwenden, regelnAus, standardRegeln, medienMitBedarf, vonHandGeaendert, istAuto, schraegen } from "../public/cad/routing.js";
 import { anfrageBauen, antwortPruefen, verlegenMitKi } from "../public/cad/routing-ki.js";
 import { platzieren, straengeSetzen, straengeAnwenden, ausstattungFuer } from "../public/cad/platzieren.js";
@@ -33,8 +33,9 @@ test("frei: alle drei Gewerke ergeben verbundene Netze", () => {
   assert.equal(p.elemente.filter((x) => x.typ === "leitung").length, 0, "verlegen ändert das Projekt nicht");
   anwenden(p, e); verbunden(p);
   assert.deepEqual(pruefen(p).probleme, []);
-  // Keine Leitung in den Außenwänden: alles innerhalb der Innenkanten
-  assert.ok(e.neu.every((l) => l.punkte.every((q) => q[0] > -0.01 && q[0] < 9.01 && q[1] > -0.01 && q[1] < 7.01)));
+  // Keine Leitung in den Außenwänden, außer dem kurzen Stück bis zum Anschluss im Schlitz (höchstens 5 cm tief)
+  const amGeraet = (q) => p.elemente.some((g) => g.einbau === "wand" && anschluesse(g).some((a) => abstand(a.p, q) < 0.002));
+  assert.ok(e.neu.every((l) => l.punkte.every((q) => { const t = amGeraet(q) ? 0.051 : 0.01; return q[0] > -t && q[0] < 9 + t && q[1] > -t && q[1] < 7 + t; })));
   // Abwasser: ab dem WC mindestens die Dimension des WC, davor kleiner
   const sw = e.neu.filter((l) => l.medium === "sw");
   assert.ok(sw.some((l) => l.dn >= 90) && sw.some((l) => l.dn <= 50));
@@ -165,7 +166,7 @@ test("Stränge: im Schacht aufreihen und aus dem Nachbargeschoss übernehmen", (
 
 // Zwei Geschosse, Quellen im Erdgeschoss, Kanal vor dem Haus
 function zweiGeschosse(kanal) {
-  const p = neuesProjekt("Zwei Geschosse"); p.geschosse = [{ id: "eg", name: "Erdgeschoss", kurz: "EG", z: 0, hoehe: 2.75 }, { id: "og", name: "Obergeschoss", kurz: "OG", z: 2.75, hoehe: 2.75 }];
+  const p = neuesProjekt("Zwei Geschosse"); p.einstellungen = { routing: { trinkwasser: { zirkulation: "nie" } } }; p.geschosse = [{ id: "eg", name: "Erdgeschoss", kurz: "EG", z: 0, hoehe: 2.75 }, { id: "og", name: "Obergeschoss", kurz: "OG", z: 2.75, hoehe: 2.75 }];
   for (const g of ["eg", "og"]) geschossUebernehmen(p, beispielGrundriss(), { geschoss: g });
   for (const [art, x, y, d] of [["kanal", ...kanal, 0], ["hausanschluss", 5.4, 0, 0], ["speicher", 6.6, 0, 0], ["waermeerzeuger", 7.8, 0, 0]]) p.elemente.push(neuesElement("gegenstand", { geschoss: "eg", art, p: [x, y], drehung: d }));
   p.elemente.push(neuesElement("bereich", { geschoss: "og", art: "schacht", umriss: [[4.1, 4.12], [4.7, 4.12], [4.7, 4.42], [4.1, 4.42]] }));
@@ -180,7 +181,7 @@ test("Zwei Geschosse: Stränge überall, je Medium ein Netz bis zu Quelle und Ka
     const halb = klon(p); halb.elemente.push(...s.neu.filter((x) => x.geschoss === "og")); const r = straengeSetzen(halb, { geschoss: "eg" });
     assert.equal(r.neu.length, 5); assert.ok(r.neu.every((x) => x.geschoss === "eg" && s.neu.some((y) => y.geschoss === "eg" && y.strang === x.strang && y.pfeil === x.pfeil)));
     straengeAnwenden(p, s); const zwei = straengeSetzen(p, { geschoss: "eg" }); assert.deepEqual([zwei.neu, zwei.geaendert, zwei.offen], [[], [], []], "zweites Mal ändert nichts");
-    if (wand) p.einstellungen = { routing: { abwasser: { aussenwand: true } } };
+    if (wand) p.einstellungen.routing.abwasser = { aussenwand: true };
     for (const geschoss of ["eg", "og"]) { const e = verlegen(p, { geschoss }); assert.deepEqual(e.fehler, []); anwenden(p, e); }
     for (const medien of [["sw", "mw", "lu"], ["twk"], ["tww"], ["hvl"], ["hrl"]]) {
       const n = netz(p, { medien }); assert.deepEqual(n.offen, [], medien[0] + ": lose Enden"); assert.equal(n.netze.length, 1, medien[0] + ": ein Netz über beide Geschosse"); assert.equal(n.knoten.filter((k) => k.art === "anschluss" && !k.grad).length, 0);

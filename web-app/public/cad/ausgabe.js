@@ -8,7 +8,7 @@
 //  Maße der Teile in Metern (Natur). Für ein Schema ohne Maßstab: massstab 1000 setzen und mm als Meter eintragen (1 mm Papier = 1 m).
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, geschoss, geschosseSortiert } from "./modell.js";
+import { MEDIEN, geschoss, geschosseSortiert, insWelt } from "./modell.js";
 import { ROHRARTEN, darstellung, rohrProbe, rohrartVon, stilVon } from "./rohre.js";
 import { gegenstandFormen, grenzen, hintergrundEcken, szene } from "./szene.js";
 import { massstabWechseln } from "./massstab.js";
@@ -113,11 +113,11 @@ export function dxfProjekt(p, { geschosse, einheit = "m", plaene = {} } = {}) {
     for (const t of szene(p, gid, { alleLayer: true })) {
       if (t.nurSchirm) continue;
       const e = t.e && p.elemente.find((x) => x.id === t.e);
-      if (e && e.typ === "gegenstand" && KATALOG[e.art] && !e.symbol && !t.anschluss) { // als Block, damit man ihn in AutoCAD als Ganzes greift
+      if (e && e.typ === "gegenstand" && KATALOG[e.art] && !e.symbol && !t.anschluss && !t.vorwand) { // als Block, damit man ihn in AutoCAD als Ganzes greift
         if (gez.has(e.id)) continue; gez.add(e.id);
         const k = KATALOG[e.art], f = k.papier ? M / 1000 : 1, nm = "TGA_" + e.art;
         if (!bloecke[nm]) bloecke[nm] = gegenstandFormen(e).map((s) => (s.t ? { t: s.t, x: s.x * f, y: s.y * f, h: s.h * f, anker: "m" } : { p: s.p.map((q) => [q[0] * f, q[1] * f]), zu: s.zu, fuell: s.voll ? "layer" : null }));
-        teile.push({ l: vor + e.layer, block: nm, x: e.p[0], y: e.p[1], sx: (e.spiegel ? -1 : 1) * (k.streckbar && e.breite > 0 ? e.breite / k.breite : 1), w: e.drehung || 0, z });
+        teile.push({ l: vor + e.layer, block: nm, x: insWelt(e, [0, 0])[0], y: insWelt(e, [0, 0])[1], sx: (e.spiegel ? -1 : 1) * (k.streckbar && e.breite > 0 ? e.breite / k.breite : 1), w: e.drehung || 0, z });
         continue;
       }
       teile.push({ ...t, l: vor + t.l, z });
