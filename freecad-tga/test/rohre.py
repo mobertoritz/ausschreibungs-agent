@@ -107,6 +107,18 @@ def los():
         r.farbe3d.setCurrentIndex(1); r.farbe3d.activated.emit(1); ruhe(200)
         v = s.nachId[leitungen("twk")[0]["id"]].ViewObject; pruefe("3D-Farbe nach Rohrart", abs(v.ShapeColor[0] - 0xd0 / 255) < 0.01, v.ShapeColor)
         Gui.Selection.clearSelection(); ansicht.ansicht_wechseln(s, True); foto("rohre-3d-rohrart"); ansicht.ansicht_wechseln(s, False)
+        # Eigenschaften-Fenster: eine Änderung ist ein Schritt, Zeichnung und Anzeige bleiben gleich
+        wc = next(e["id"] for e in s.projekt["elemente"] if e["typ"] == "gegenstand" and e["art"] == "wc"); o = s.nachId[wc]; waehle(wc); ruhe(300); n = s.doc.UndoCount
+        baum = next(x for x in Gui.getMainWindow().findChildren(QtWidgets.QTreeView) if x.objectName() == "propertyEditorData"); m = baum.model()
+        def zeile(p=QtCore.QModelIndex()):
+            for i in range(m.rowCount(p)):
+                a = m.index(i, 0, p); f = m.index(i, 1, p) if str(m.data(a)) == "Einbau" else zeile(a)
+                if f: return f
+        baum.edit(zeile()); ruhe(200); k = next(w for w in baum.viewport().findChildren(QtWidgets.QComboBox)); i = k.findText("vor der Wand (sichtbar)"); k.setCurrentIndex(i); k.activated.emit(i); ruhe(400)
+        stand = lambda: (o.Einbau, el(wc).get("einbauWahl"), el(wc)["einbau"])
+        neu = ("vor der Wand (sichtbar)", "putz", "putz"); pruefe("Einbau im Eigenschaften-Fenster ändern ist ein Schritt", stand() == neu and s.doc.UndoCount == n + 1, (stand(), s.doc.UndoNames[:3]))
+        Gui.runCommand("Std_Undo"); ruhe(300); pruefe("Rückgängig: Zeichnung und Eigenschaft gehen zusammen zurück", stand() == ("automatisch", None, "vorwand"), stand())
+        Gui.runCommand("Std_Redo"); ruhe(300); pruefe("Wiederholen ebenso", stand() == neu, stand())
         # neues Projekt kennt den gemerkten Stil
         App.closeDocument(s.doc.Name); ruhe(200); s = start.neues_projekt(None, "Zweites"); ruhe(300)
         pruefe("neues Projekt kennt den gemerkten Stil", any(x["name"] == "Bestand rot" for x in kern.ruf("rohre", "stile", s.projekt)))
