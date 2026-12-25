@@ -1,0 +1,135 @@
+"""Verbindet Dokumente, Ansicht und Fenster: Beobachter für Öffnen, Rückgängig, Löschen und Auswahl."""
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide6.QtCore import QTimer
+
+from . import ansicht, bruecke, kern
+from .dokument import Sitzung
+
+_faellig = set()
+
+
+def bereit(s):
+    """Sitzung an die Oberfläche anschließen (einmal je Dokument)."""
+    if ansicht.darstellen not in s.hoerer:
+        s.hoerer.append(ansicht.darstellen)
+        s.hoerer.append(bruecke._hoerer) if bruecke._hoerer not in s.hoerer else None
+        ansicht.darstellen(s)
+    return s
+
+
+def aktuell():
+    s = Sitzung.von()
+    return bereit(s) if s else None
+
+
+def _spaeter(doc):
+    if doc.Name in _faellig:
+        return
+    _faellig.add(doc.Name)
+
+    def los():
+        _faellig.discard(doc.Name)
+        s = Sitzung.offen.get(doc.Name) if doc.Name in App.listDocuments() else None
+        if s:
+            try:
+                s.lesen()
+            except StopIteration:  # Projektordner selbst gelöscht: Dokument ist kein TGA-Projekt mehr
+                Sitzung.offen.pop(doc.Name, None)
+    QTimer.singleShot(0, los)
+
+
+def _tafel():
+    from . import tafel
+    tafel.verbinden()
+
+
+class Dokumente:
+    def slotUndoDocument(self, doc): self._wenn(doc)
+    def slotRedoDocument(self, doc): self._wenn(doc)
+
+    def slotDeletedObject(self, o):
+        if getattr(o, "TgaArt", ""): self._wenn(o.Document)
+
+    def slotCreatedObject(self, o): self._wenn(o.Document)
+
+    def slotFinishRestoreDocument(self, doc):
+        QTimer.singleShot(0, lambda: doc.Name in App.listDocuments() and aktuell() and ansicht.ansicht_wechseln(aktuell(), False))
+
+    def slotDeletedDocument(self, doc):
+        Sitzung.offen.pop(doc.Name, None)
+        QTimer.singleShot(0, _tafel)
+
+    def slotActivateDocument(self, doc):
+        s = Sitzung.offen.get(doc.Name)
+        if s:
+            bruecke._hoerer(s)
+        QTimer.singleShot(0, _tafel)
+
+    @staticmethod
+    def _wenn(doc):
+        s = Sitzung.offen.get(doc.Name)
+        if s and not s.beschaeftigt:
+            _spaeter(doc)
+
+
+class Auswahl:
+    """Färbt gewählte Elemente im Plan und meldet die Auswahl an offene Fenster."""
+    def __init__(self):
+        self.an = set()
+
+    def _neu(self, *_):
+        QTimer.singleShot(0, self.zeigen) if not getattr(self, "_w", False) else None
+        self._w = True
+
+    addSelection = removeSelection = setSelection = clearSelection = _neu
+
+    def zeigen(self):
+        self._w = False
+        jetzt = {(o.Document.Name, o.Name) for o in Gui.Selection.getSelection() if getattr(o, "TgaArt", "") == "element"}
+        for d, n in self.an ^ jetzt:
+            o = d in App.listDocuments() and App.getDocument(d).getObject(n)
+            if o:
+                o.ViewObject.Proxy.markieren((d, n) in jetzt)
+        self.an = jetzt
+        bruecke.auswahl_melden()
+        from . import tafel
+        tafel.auswahl()
+
+
+_da = []
+
+
+def _voreinstellen():
+    """Beim allerersten Start: Deutsch und glatte Linien. Eigene Einstellungen in FreeCAD bleiben danach unangetastet. Gilt ab dem nächsten Start."""
+    P = lambda g: App.ParamGet("User parameter:BaseApp/Preferences/" + g)
+    if P("Mod/TGA").GetBool("Voreingestellt"):
+        return
+    if not P("General").GetString("Language"):
+        P("General").SetString("Language", "German")
+    if not P("View").GetInt("AntiAliasing"):
+        P("View").SetInt("AntiAliasing", 3)
+    P("Mod/TGA").SetBool("Voreingestellt", True)
+    App.saveParameter()
+
+
+def anmelden():
+    if _da:
+        return
+    _da.extend([Dokumente(), Auswahl()])
+    _voreinstellen()
+    App.ParamGet("User parameter:BaseApp/Preferences/Document").SetBool("DuplicateLabels", True)  # mehrere „SW DN 100“ sind normal
+    App.addDocumentObserver(_da[0])
+    Gui.Selection.addObserver(_da[1])
+
+
+def neues_projekt(projekt=None, name="TGA-Projekt"):
+    anmelden()
+    if projekt is None:
+        projekt = {**kern.ruf("modell", "neuesProjekt", name), **bruecke.vorgaben()}
+    s = bereit(Sitzung.neu(projekt, name))
+    from . import rohrtafel, tafel
+    rohrtafel.gemerkte_stile(s)
+    tafel.verbinden()
+    ansicht.ansicht_wechseln(s, False)
+    return s

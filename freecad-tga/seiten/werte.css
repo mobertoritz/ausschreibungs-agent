@@ -1,0 +1,59 @@
+/* TGA-CAD: Farben, Schrift und Maße der Oberfläche. EINE Stelle für alles:
+   Die Fenster (seiten/fenster.css), die Tafel und die Dialoge in FreeCAD (tga/stil.py) und die Symbole (bilder/zeichnen.mjs) lesen diese Datei.
+   Nach einer Änderung an Farben einmal „node bilder/zeichnen.mjs“ ausführen, damit die Symbole mitkommen.
+   Regel: Tinte = löst etwas aus (Hauptknopf). Marker = ist gerade gewählt (Reiter, Werkzeug, Zeile). Bunt = nur Medien und Meldungen.
+   Je Zeile ein Wert, Farben als #rrggbb: tga/stil.py liest sie so. */
+:root {
+  --schrift: "Barlow";
+  --groesse: 15px;
+  --klein: 13px;
+  --fett: 14px; /* halbfett nie kleiner: Windows verschluckt sonst den i-Punkt */
+  --hoehe: 30px;
+  --radius: 0px;
+  --hell: #e9eceb;
+  --weiss: #ffffff;
+  --flaeche2: #f3f5f4;
+  --text: #1a2224;
+  --text2: #566164;
+  --rand: #8f999b;
+  --linie: #d3d8d8;
+  --marker: #ffdf3d;
+  --marker-hell: #fff5bf;
+  --marker-text: #1a2224;
+  --haupt: #1a2224;
+  --haupt-text: #ffffff;
+  --rot: #a8201a;
+  --rot-hell: #fbeae8;
+  --gelb: #8a5200;
+  --gelb-hell: #fdf0d9;
+  --gruen: #1c6b3c;
+  --gruen-hell: #e4f2e8;
+  /* Zeichenhilfen im Plan */
+  --z-vorschau: #00707a;
+  --z-fang: #cc5a00;
+  --z-fest: #1c8a45;
+  --z-spur: #6d7b7e;
+  --z-sperre: #c22a22;
+  --z-schacht: #59459c;
+  --z-bereich: #cc8a00;
+}
+[data-thema="dunkel"] {
+  --hell: #171c1d;
+  --weiss: #22292a;
+  --flaeche2: #2a3233;
+  --text: #e9edec;
+  --text2: #a9b3b3;
+  --rand: #6b7778;
+  --linie: #3a4445;
+  --marker: #e8c93a;
+  --marker-hell: #4a4320;
+  --marker-text: #1a2224;
+  --haupt: #e9edec;
+  --haupt-text: #1a2224;
+  --rot: #ff9a8f;
+  --rot-hell: #47231f;
+  --gelb: #f2bd6b;
+  --gelb-hell: #43341b;
+  --gruen: #85d3a0;
+  --gruen-hell: #1f3a29;
+}

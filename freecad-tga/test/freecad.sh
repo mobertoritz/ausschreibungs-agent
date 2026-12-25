@@ -1,0 +1,42 @@
+#!/bin/bash
+# Startet FreeCAD im Container (ohne Bildschirm) mit der TGA-Erweiterung.
+#   test/freecad.sh pruefen            → Prüfungen ohne Oberfläche (test/dokument.py)
+#   test/freecad.sh zeichnen           → Werkzeuge mit Maus und Tasten bedienen (Bilder in /tmp/tga-bilder/)
+#   test/freecad.sh hilfen             → Paket, Teilen, Kreuzen, Durchbruch, Schnitt, Einfärben, IFC, Raumbuch
+#   test/freecad.sh durchlauf          → Beispielhaus von Anlegen bis Ausgabe, leere Zustände und Fehler
+#   test/freecad.sh gegenstaende       → jeden Entwässerungsgegenstand setzen, anschließen, in 3D, speichern
+#   test/freecad.sh rohre              → Reiter „Rohre“, Darstellungsstile, Rohrarten, Fehlerfälle
+#   test/freecad.sh ki                 → KI-Zugang als fremdes Büro eintragen und benutzen (Claude nachgestellt)
+#   test/freecad.sh fenster <id> …     → Beispielhaus öffnen, Fenster <id> im Browser bedienbar machen.
+#                                        Die Adresse steht danach in /tmp/tga-adressen.txt, z. B. für Playwright:
+#                                        page.goto(adresse). Läuft, bis der Prozess beendet wird.
+#   test/freecad.sh skript <datei.py>  → eigenes Python-Skript in FreeCAD mit Oberfläche
+set -e
+hier="$(cd "$(dirname "$0")/.." && pwd)"
+fc="${FREECAD_ORDNER:-$HOME/.cache/tga-freecad}"
+if [ ! -x "$fc/squashfs-root/AppRun" ]; then
+  echo "FreeCAD 26.3 wird geladen (rund 1 GB) …"
+  mkdir -p "$fc"; cd "$fc"
+  curl -fsSL -o fc.AppImage https://github.com/FreeCAD/FreeCAD/releases/download/26.3/FreeCAD_26.3-Linux-x86_64.AppImage
+  chmod +x fc.AppImage; ./fc.AppImage --appimage-extract >/dev/null; rm fc.AppImage
+fi
+[ -d "$hier/node_modules" ] || (cd "$hier" && npm ci --silent)
+(cd "$hier" && node bauen.mjs)
+export LC_ALL=C.UTF-8 TGA_KEIN_BROWSER=1 TGA_ORDNER="$hier"
+# eigenes Benutzerprofil, darin ist die Erweiterung verlinkt
+export FREECAD_USER_HOME="${TGA_PROFIL:-/tmp/tga-profil}"; mkdir -p "$FREECAD_USER_HOME/Mod"; ln -sfn "$hier" "$FREECAD_USER_HOME/Mod/TGA"
+lauf() { xvfb-run -a -s "-screen 0 ${TGA_GROESSE:-1600x950}x24" "$fc/squashfs-root/AppRun" freecad "$@"; }
+case "$1" in
+  pruefen) "$fc/squashfs-root/AppRun" freecadcmd "$hier/test/dokument.py" 2>&1 | grep -v "locale\|^for more\|UTF-8" ;;
+  zeichnen) rm -f /tmp/tga-zeichnen.txt; lauf "$hier/test/zeichnen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-zeichnen.txt ;;
+  hilfen) rm -f /tmp/tga-hilfen.txt; lauf "$hier/test/hilfen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-hilfen.txt ;;
+  durchlauf) rm -f /tmp/tga-durchlauf.txt; lauf "$hier/test/durchlauf.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-durchlauf.txt ;;
+  gegenstaende) rm -f /tmp/tga-gegenstaende.txt; lauf "$hier/test/gegenstaende.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-gegenstaende.txt ;;
+  rohre) rm -f /tmp/tga-rohre.txt; lauf "$hier/test/rohre.py" >/tmp/tga-freecad-rohre.txt 2>&1 || true; cat /tmp/tga-rohre.txt ;;
+  ki) rm -f /tmp/tga-ki-zugang.txt; [ -d "$hier/../web-app/node_modules" ] || (cd "$hier/../web-app" && npm ci --silent)
+    export TGA_KI_PORT="${TGA_KI_PORT:-8798}" TGA_BUERO=1; node "$hier/../web-app/test/hilfe/ki-server.mjs" "$TGA_KI_PORT" >/dev/null 2>&1 & server=$!; trap 'kill $server' EXIT; sleep 2
+    lauf "$hier/test/ki-zugang.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-ki-zugang.txt ;;
+  fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
+  skript) shift; lauf "$@" ;;
+  *) sed -n 2,13p "$0" ;;
+esac

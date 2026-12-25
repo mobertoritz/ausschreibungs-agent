@@ -1,0 +1,101 @@
+/* TGA-CAD: Aussehen aller Fenster. Farben, Schrift und Maße kommen aus werte.css, hier stehen die Bedienteile.
+   Die Bereiche (web-app/public/cad/…) bringen nur noch ihre Anordnung mit, keine eigenen Knöpfe, Felder oder Farben.
+   cw = Grundklasse, cv = Leitungen verlegen, cr = Berechnen, ge = Einlesen, pl = Pläne, sc = Schemas */
+@font-face { font-family: "Barlow"; font-weight: 400; src: url("schrift/Barlow-Regular.ttf"); }
+@font-face { font-family: "Barlow"; font-weight: 500; src: url("schrift/Barlow-Medium.ttf"); }
+@font-face { font-family: "Barlow"; font-weight: 600 700; src: url("schrift/Barlow-SemiBold.ttf"); }
+:root { color-scheme: light; --akzent: var(--text); --akzent-hell: var(--marker-hell); --akzent-rand: var(--linie); --rot-rand: var(--rot); --gruen-rand: var(--gruen); --grau: var(--text2); --schatten-gross: none; --kopf: 47px; }
+[data-thema="dunkel"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { font: 400 var(--groesse)/1.4 var(--schrift), "Segoe UI", sans-serif; color: var(--text); background: var(--weiss); }
+::selection { background: var(--marker); color: var(--marker-text); }
+
+/* Schriftfeld: gleicher Kopf in jedem Fenster, aufgeteilt wie auf einem Plan */
+#schriftfeld { position: sticky; top: 0; z-index: 70; height: var(--kopf); display: flex; background: var(--weiss); border-bottom: 1px solid var(--text); }
+#schriftfeld > div { padding: 5px 16px 0 12px; border-right: 1px solid var(--text); min-width: 0; white-space: nowrap; }
+#schriftfeld > div:last-child { border-right: 0; }
+#schriftfeld .weit { flex: 1; }
+#schriftfeld span { display: block; font-size: 11.5px; line-height: 13px; color: var(--text2); }
+#schriftfeld b, #schriftfeld h1 { display: block; margin: 0; font-size: 16px; line-height: 21px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) { #schriftfeld .weit { display: none; } #schriftfeld > div:first-of-type { flex: 1; } }
+#seite { padding: 14px 16px 26px; outline: none; }
+.tga-leer { color: var(--text2); padding: 26px 0; }
+#verbindung { position: sticky; top: 0; z-index: 90; padding: 8px 16px; background: var(--rot); color: var(--weiss); font-weight: 600; }
+#meldung, .sc-meldung { position: fixed; left: 0; right: 0; bottom: 0; padding: 9px 16px; background: var(--haupt); color: var(--haupt-text); opacity: 0; pointer-events: none; z-index: 120; }
+#meldung.an, .sc-meldung.an { opacity: 1; }
+
+/* Schrift */
+h2 { font-size: 18px; line-height: 1.25; font-weight: 600; margin: 0 0 4px; }
+h3 { font-size: var(--groesse); font-weight: 600; margin: 20px 0 7px; display: flex; align-items: center; gap: 9px; }
+h3::after { content: ""; flex: 1; min-width: 16px; height: 7px; margin-right: 1px; background: linear-gradient(135deg, transparent 43%, var(--text) 43% 57%, transparent 57%) 0 0/7px 7px no-repeat, linear-gradient(135deg, transparent 43%, var(--text) 43% 57%, transparent 57%) 100% 0/7px 7px no-repeat, linear-gradient(var(--rand), var(--rand)) 0 3px/100% 1px no-repeat; }
+p { margin: 4px 0; } b, strong { font-weight: 600; }
+small, .leise, .meta, .sc-klein { color: var(--text2); font-size: var(--klein); }
+kbd { font: inherit; font-size: var(--klein); border: 1px solid var(--rand); padding: 0 5px; }
+a { color: var(--text); }
+
+/* Knöpfe. Gewählt = Marker, löst etwas aus = Tinte */
+button { font: inherit; font-weight: 500; line-height: 1.25; color: var(--text); background: var(--weiss); border: 1px solid var(--rand); border-radius: var(--radius); padding: 4px 11px; min-height: var(--hoehe); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--text); background: var(--flaeche2); }
+button:active:not(:disabled) { background: var(--marker-hell); }
+button:disabled { color: var(--text2); border: 1px dashed var(--linie); background: none; cursor: default; }
+button:is(.an, [aria-pressed="true"]):not(:disabled) { background: var(--marker); color: var(--marker-text); border-color: var(--text); }
+button:is(.haupt, .sc-haupt):not(:disabled) { background: var(--haupt); color: var(--haupt-text); border-color: var(--haupt); font-weight: 600; }
+button:is(.haupt, .sc-haupt):hover:not(:disabled) { background: var(--text2); border-color: var(--text2); }
+button:is(.weg, .sc-weg) { color: var(--rot); }
+button:is(.link, .cr-link, [data-werte]), button:is(.link, .cr-link, [data-werte]):hover:not(:disabled) { border: 0; background: none; padding: 0; min-height: 0; color: var(--text); font-weight: 400; text-align: left; text-decoration: underline; text-decoration-color: var(--rand); text-underline-offset: 2px; }
+button:is(.link, .cr-link, [data-werte]):hover:not(:disabled) { text-decoration-color: var(--text); text-decoration-thickness: 2px; }
+:is(button, input, select, textarea, summary, a, [tabindex]):focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+#seite:focus-visible { outline: none; }
+
+/* Felder */
+input, select, textarea { font: inherit; color: var(--text); background: var(--weiss); border: 1px solid var(--rand); border-radius: var(--radius); }
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { padding: 3px 7px; min-height: var(--hoehe); min-width: 0; }
+textarea { resize: vertical; display: block; }
+select { appearance: none; padding-right: 24px !important; text-overflow: ellipsis; background-image: linear-gradient(to top right, transparent 50%, var(--text) 50.5%), linear-gradient(to top left, transparent 50%, var(--text) 50.5%); background-size: 5px 6px; background-position: calc(100% - 13px) 55%, calc(100% - 8px) 55%; background-repeat: no-repeat; }
+select option { background: var(--weiss); color: var(--text); }
+:is(input, select, textarea):hover:not(:disabled) { border-color: var(--text); }
+:is(input, select, textarea):disabled { background-color: var(--flaeche2); color: var(--text2); border-color: var(--linie); }
+::placeholder { color: var(--text2); opacity: 1; }
+input[aria-invalid] { border-color: var(--rot); }
+input:is([type="checkbox"], [type="radio"]) { appearance: none; width: 15px; height: 15px; margin: 0; flex: none; display: inline-grid; place-items: center; vertical-align: -2px; }
+input[type="radio"] { border-radius: 50%; }
+input[type="checkbox"]:checked { background: var(--haupt); border-color: var(--haupt); }
+input[type="checkbox"]:checked::after { content: ""; width: 9px; height: 5px; border: solid var(--haupt-text); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+input[type="radio"]:checked { border-color: var(--text); } input[type="radio"]:checked::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text); }
+label { cursor: pointer; }
+fieldset { border: 1px solid var(--linie); padding: 6px 10px 10px; margin: 4px 0 12px; } legend { font-weight: 600; padding: 0 4px; }
+summary { cursor: pointer; font-weight: 600; }
+summary::marker { color: var(--text2); }
+
+/* Reiter: Felder nebeneinander wie Zellen */
+:is(.tabs, .cr-tabs, .pl-tabs)[role="tablist"] { display: flex; gap: 0; border-bottom: 1px solid var(--text); }
+[role="tablist"] button { border: 1px solid var(--text); border-width: 1px 0 0 1px; background: var(--flaeche2); padding: 5px 13px; white-space: nowrap; }
+[role="tablist"] button:last-child { border-right-width: 1px; }
+[role="tablist"] button:hover:not(:disabled, [aria-selected="true"]) { background: var(--marker-hell); }
+[role="tablist"] button[aria-selected="true"] { background: var(--marker); color: var(--marker-text); }
+
+/* Listen und Tabellen */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; font-size: var(--klein); color: var(--text2); padding: 4px 10px 4px 0; border-bottom: 1px solid var(--text); }
+td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--linie); vertical-align: top; }
+td > input:is([type="checkbox"], [type="radio"]) { margin-top: 3px; vertical-align: top; }
+tbody tr:hover td { background: var(--flaeche2); } tbody tr.an td { background: var(--marker-hell); }
+.punkt { display: inline-block; width: 18px; height: 4px; margin-right: 8px; vertical-align: 3px; }
+
+/* Meldungen: Farbe sagt, wie ernst es ist. Ohne Farbe = nur zur Kenntnis */
+:is(.hinweis, .stand, .cr-norm, .sc-hinweis, .pl-hinweis) { background: var(--gelb-hell); border: 1px solid var(--gelb); padding: 6px 10px; font-size: 14px; }
+:is(.stand.gut) { background: var(--gruen-hell); border-color: var(--gruen); }
+:is(.stand.schlecht, .sc-hinweis.rot, .pl-hinweis:not(.mild)) { background: var(--rot-hell); border-color: var(--rot); }
+.leer { border: 1px solid var(--linie); background: var(--flaeche2); padding: 18px 16px; margin: 14px 0; max-width: 76ch; }
+
+/* Dialoge */
+.dialog-hg { position: fixed; inset: 0; background: color-mix(in srgb, #0c1112 45%, transparent); display: grid; place-items: center; padding: 18px; z-index: 100; overflow: auto; }
+.dialog { background: var(--weiss); border: 1px solid var(--text); padding: 16px 18px; max-width: 680px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; }
+
+/* --- Anordnung mit Bezug zum Kopf: Fenster, die den ganzen Platz füllen --- */
+.pl, .schemafenster, .cr.seite { position: fixed; inset: var(--kopf) 0 0 0; }
+#seite:has(.ge) { padding: 0; } #seite .ge { height: calc(100vh - var(--kopf)); }
+::-webkit-scrollbar { width: 12px; height: 12px; } ::-webkit-scrollbar-track { background: var(--flaeche2); }
+::-webkit-scrollbar-thumb { background: var(--rand); border: 3px solid var(--flaeche2); } ::-webkit-scrollbar-thumb:hover { background: var(--text2); } ::-webkit-scrollbar-corner { background: var(--flaeche2); }

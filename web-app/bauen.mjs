@@ -1,15 +1,21 @@
 // Wird beim Deploy ausgeführt (Build command: node bauen.mjs).
 // Kopiert den Heizlast-Rechenkern nach public/heizlast-kern/.
+// Legt die Bausteine fürs CAD (DWG, PDF) nach public/cad-bausteine/.
 // Lädt die Postleitzahlen von GeoNames (CC BY 4.0) und schreibt public/plz.json
 // für Umkreis-Filter und Entfernungen. Schlägt das fehl, läuft die App ohne.
 import fs from "node:fs";
 import zlib from "node:zlib";
+import { cadBausteineKopieren } from "./cad-bausteine.mjs";
 
 // Heizlast-Rechenkern auch für den Browser bereitstellen (gleicher Code wie im Worker, Live-Rechnung)
 fs.mkdirSync(new URL("./public/heizlast-kern/", import.meta.url), { recursive: true });
 for (const d of ["rechnen.js", "parameter.js", "heizflaechen.js"])
   fs.copyFileSync(new URL("./src/heizlast/" + d, import.meta.url), new URL("./public/heizlast-kern/" + d, import.meta.url));
 console.log("heizlast-kern: Rechenkern kopiert");
+
+// Fehlen sie, soll trotzdem der Rest der App online gehen
+try { console.log("cad-bausteine:", cadBausteineKopieren(), "Dateien kopiert"); }
+catch (e) { console.warn("cad-bausteine: nicht kopiert,", e.message); }
 
 const ZIEL = new URL("./public/plz.json", import.meta.url);
 try {

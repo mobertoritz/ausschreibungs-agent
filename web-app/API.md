@@ -193,3 +193,18 @@ MCP-Server (Streamable HTTP, Fassungen 2026-07-28 und 2025-03-26 bis 2025-11-25)
 
 Nach Login in der App: `GET /api/claude-zugang` → `{an, adresse, verbindungen}`, `PUT` `{an}` (aus = alle Verbindungen löschen), `POST /api/claude-zugang/trennen`.
 Neue Abfragen für Claude gehören nach `src/auftragslage.js` und dürfen nur lesen (Test prüft das; höchstens 30 Datenbank-Abfragen je Frage).
+
+## Grundriss einlesen (src/cad-ki.js, src/heizlast/api.js)
+- `GET /api/cad-ki` → `{bereit, modell}`. `bereit` ist falsch, solange der Claude-Schlüssel fehlt.
+- `POST /api/cad-ki/lesen` `{bild (Base64), typ, breite, hoehe}` → Raumnamen, Maße, Öffnungen und fehlende Wände in Bildpunkten, dazu die Kosten.
+- `POST /api/heizlast/:id/cad` `{erfassung}` → übernimmt ein eingelesenes Gebäude in das Heizlast-Projekt.
+
+## KI-Zugänge für Büros (src/cad-zugang.js)
+Mit App-Anmeldung:
+- `GET /api/cad-zugang` → `{ki, monat, zugaenge: [{id, name, grenze, kosten, prozent, aufrufe, gesperrt, bis, abgelaufen, zuletzt}]}`
+- `POST /api/cad-zugang` `{name, grenze, bis?}` und `POST /api/cad-zugang/:id/code` → Liste und einmalig `neu: {id, name, code}`
+- `PUT /api/cad-zugang/:id` `{name?, grenze?, bis?, gesperrt?}`, `DELETE /api/cad-zugang/:id`
+
+Mit Büro-Code (`Authorization: Bearer <letzter Teil des Codes>`), sonst nichts:
+- `GET /api/cad-buero/stand`, `GET /api/cad-buero/cad-ki`, `POST /api/cad-buero/cad-ki/lesen`, `POST /api/cad-buero/cad/routing-ki`
+- 401 Code falsch, 403 gesperrt oder abgelaufen, 429 Monatsgrenze erreicht, 503 noch kein Claude-Schlüssel

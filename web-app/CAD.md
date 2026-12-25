@@ -1,0 +1,352 @@
+# TGA-CAD: Aufbau und Datenmodell
+
+CAD für Entwässerung, Trinkwasser und Heizung. Grundlage ist **FreeCAD 26.3**. Unsere Teile stecken in einer Erweiterung (Ordner `freecad-tga/`), FreeCAD selbst bleibt unverändert und kann jederzeit aktualisiert werden.
+
+## Warum FreeCAD (Vergleich vom 23.12.2026)
+
+| Programm | Dafür | Dagegen |
+|---|---|---|
+| **FreeCAD 26.3 (gewählt)** | Layer, Bemaßung, Geschosse, Wände, DXF/PDF/IFC vorhanden; eigene Zeichenwerkzeuge und Fenster möglich; 200 Rohrstränge in rund 2,5 s | Oberfläche unruhig, deshalb eigener Arbeitsbereich „TGA“ |
+| SolidCraft 0.70 | sehr viele Mitwirkende, moderne Oberfläche | für Maschinenteile: keine Layer oder Geschosse gefunden, keine eigenen Mauswerkzeuge; 98 Rohrstränge in rund 13 s, 2 von 100 mit Fehler |
+| mlightcad/cad-viewer, Open CAD Studio | gutes 2D | fast nur ein Entwickler bzw. Lizenz GPL |
+
+## Aufteilung
+
+- `web-app/public/cad/*.js`: Datenmodell und Rechenkerne, reines JavaScript, läuft im Browser, in Tests und in FreeCAD.
+- `freecad-tga/tga/dokument.py`: Projekt ↔ FreeCAD-Dokument. Jedes Element ist ein FreeCAD-Objekt, sein Feld `Daten` (JSON) ist maßgebend. Dadurch gelten Speichern und Rückgängig von FreeCAD.
+- `freecad-tga/tga/ansicht.py`, `form.py`: Planbild (aus `szene.js`) und 3D-Körper.
+- `freecad-tga/tga/kern.py`: ruft die JavaScript-Kerne aus Python auf: `kern.ruf("modell", "netz", projekt)`.
+- `freecad-tga/tga/server.py`, `bruecke.py`: kleiner Server nur auf 127.0.0.1, liefert die Fenster aus und nimmt ihre Änderungen an.
+- `freecad-tga/seiten/`: Rahmen der Fenster und das Objekt `cad`.
+
+## Starten und prüfen (Container ohne Bildschirm)
+
+```sh
+freecad-tga/test/freecad.sh pruefen                 # Projekt ↔ Dokument, Rückgängig, Speichern, Laden
+freecad-tga/test/freecad.sh fenster berechnen &     # Beispielhaus in FreeCAD, Adresse steht in /tmp/tga-adressen.txt
+freecad-tga/test/freecad.sh skript mein.py          # eigenes Skript in FreeCAD mit Oberfläche
+node freecad-tga/bauen.mjs --paket                  # dist/TGA.zip für den PC
+```
+
+Beim ersten Mal wird FreeCAD geladen (rund 1 GB). Die Adresse aus der Datei mit Playwright öffnen, dort läuft das Fenster gegen das echte FreeCAD. Bild der Zeichnung: Datei `/tmp/tga-foto` anlegen, kurz darauf liegt `/tmp/tga-foto.png` da. Mit `cad.datei` Gespeichertes landet dabei in `/tmp/tga-ausgabe/`.
+
+## Fassung für andere Büros
+
+Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node freecad-tga/bauen.mjs --buero`) und trägt unter „KI-Zugang“ seinen Code ein. Claude Code oder ein eigener Anthropic-Schlüssel sind nicht nötig.
+
+- **Weg der KI:** Fenster → Erweiterung (`verbindung.py`) → `/api/cad-buero/…` (`src/cad-zugang.js`) → Claude. Der Schlüssel `ANTHROPIC_API_KEY` bleibt im Worker.
+- **Der Code** (`tga1.<Adresse>.<Schlüssel>`) enthält die Serveradresse. Er öffnet nur die Wege in `BUERO_WEGE`. Ein neuer KI-Aufruf für Büros braucht einen Eintrag dort und in `KI` (`verbindung.py`). Der Test in `cad-zugang.test.mjs` erinnert daran.
+- **Grenze** je Kalendermonat in US-Dollar. Vor jedem Aufruf wird ein Schätzpreis gebucht (`SCHAETZUNG`), danach der echte. Überzogen wird höchstens um den letzten Aufruf. Das Büro sieht nur Prozent.
+- **Gespeichert** werden Zeit, Art und Preis eines Aufrufs, nie Plan, Frage oder Antwort.
+- **`cad.buero`** ist in den Fenstern wahr, wenn die Büro-Fassung läuft (Datei `buero.txt`). Alles, was den Auftragsmanager braucht, wird dann nicht angezeigt. Eigene Rechenwerte liegen im FreeCAD-Profil.
+- **Prüfen:** `freecad-tga/test/freecad.sh ki`. Zum Durchklicken: `node web-app/test/hilfe/ki-server.mjs` (echter Worker, Claude nachgestellt).
+- Ungetestet: echter Claude-Aufruf, `TGA einrichten.cmd` und FreeCAD unter Windows.
+
+## Grundregeln
+
+- Meter, x nach rechts, y nach oben, Winkel in Grad gegen den Uhrzeigersinn.
+- Punkt = `[x, y]` oder `[x, y, z]`, z ab Fußboden des Geschosses. Höhe im Gebäude: `hoeheAbs(projekt, element, punkt)`.
+- **Verbunden ist, was sich berührt** (1 cm) und zum Medium passt. Keine gespeicherten Verweise auf Nachbarn. `netz(projekt, { medien })` liefert Knoten, Teilstrecken und offene Enden über alle Geschosse.
+- Unbekannte Zusatzfelder an Elementen bleiben beim Speichern erhalten.
+
+## Projekt
+
+```js
+{ format: "tga-cad", version: 1, name, massstab: 50, plankopf: { bauvorhaben, bauherr, plan, nummer, datum },
+  geschosse: [{ id, name, kurz, z, hoehe }],           // z = Oberkante Fußboden über ±0, hoehe = Geschosshöhe
+  layer: [{ id, name, farbe, aci, staerke, linie, gewerk, sichtbar, gesperrt, drucken }],
+  hintergrund: [{ id, geschoss, art: "bild"|"vektor", name, datei, p: [x, y], breite, hoehe, drehung, deckkraft, sichtbar }],
+  layouts: [{ id, name, geschoss, massstab, stil, format, ausrichtung, gewerke, ausschnitt, plan, masse, ergaenzen, inhalt, nummer }],
+  beschriftungsstile: [ … ], stil: "",                 // leer = Vorgaben aus stile.js, stil leer = nach Maßstab
+  elemente: [ … ], einstellungen: {} }
+```
+
+`hintergrund.datei` verweist auf eine eigens gespeicherte Datei (`/api/cad/datei/…`). Bild: `p` ist die linke untere Ecke, `breite`/`hoehe` in Metern. Vektor: Inhalt ist JSON `{ layer: [Name…], linien: [[x1, y1, x2, y2, layerNr]…], texte: [{ x, y, h, text, winkel? }] }` in Metern; Linienenden werden gefangen.
+
+## Elemente (gemeinsam: `id, typ, geschoss, layer`)
+
+| typ | Felder |
+|---|---|
+| `wand` | `a, b` (Mittellinie), `dicke`, `hoehe?`, `art: "aussen"/"innen"`, `unsicher?` |
+| `oeffnung` | `wand` (Id), `art: "fenster"/"tuer"`, `abstand` (Mitte ab `a`), `breite, hoehe, bruestung` |
+| `raum` | `umriss: [[x,y]…]`, `name, nr, nutzung, temperatur` (°C), `heizlast` (W), `heizflaeche: { art: ""/"fbh"/"heizkoerper", vorlauf, ruecklauf, … }`, `beheizt?`, `hoehe?` |
+| `gegenstand` | `art` (Schlüssel im Katalog), `p, drehung, spiegel, breite?`, `werte: { du, vr_k, vr_w, leistung, … }` (je Gegenstand änderbar), `anschluesse?` (überschreibt Katalog) |
+| `leitung` | `medium`, `punkte`, `z`, `dn`, `dnFest?` (von Hand festgelegt), `gefaelle?` (%), `rohrart?`, `stil?` (siehe „Rohre: Arten und Darstellung“), `material?` (Freitext aus alten Dateien), `abschnitte?` (Rechenergebnis) |
+| `strang` | `medium`, `p`, `strang` (gleicher Schlüssel in allen Geschossen, z. B. „SW 1“), `pfeil`, `dn`, `dnFest?`, `dnBerechnet?`, `berechnet?` |
+| `text` | `p`, `text` oder `vorlage` + `bezug` (Element-Id, Text aktualisiert sich), `hoehe` (mm), `drehung`, `ziel?` (Hinweislinie), `rahmen?` |
+| `mass` | `punkte`, `lage` (Punkt auf der Maßlinie), `winkel`, `hoehe` (mm) |
+| `linie` | `punkte`, `geschlossen` |
+| `durchbruch` | `art: "wand"/"decke"/"boden"`, `nr`, `p` (Mitte), `z` (Mitte, nur Wand), `winkel`, `form: "rund"/"eckig"`, `breite, hoehe, tiefe`, `wand?`, `els, medien`, `status`, `notiz`, `auto?`, `fest?` (Maße von Hand), `entfallen?` |
+| `schnitt` | `a, b` (Schnittlinie, gilt für alle Geschosse), `seite` (1 = links), `tiefe` (Blicktiefe), `name` |
+| `bereich` | `umriss`, `art: "trasse"/"sperre"/"schacht"`, `medien: []` (leer = alle) |
+
+Medien: `sw, rw, mw, lu, twk, tww, twz, hvl, hrl` (`MEDIEN`). Heizkörper und Verteiler gehören zu dem Raum, in dem sie liegen: `raumBei(projekt, geschossId, punkt)`.
+
+Pfeilarten der Stränge (`PFEILE`): `start_auf, start_ab, ende_von_unten, ende_von_oben, durch_auf, durch_ab, ab_lueftung, ende_lueftung, durch_lueftung`. Jede sagt, was nach oben und unten weitergeht und wohin es fließt.
+
+## Netz und Berechnung
+
+```js
+const n = netz(projekt, { medien: ["twk"] });
+// n.knoten [{ id, p:[x,y,zAbs], geschoss, art, grad, an:[{ el, anschluss }] }]
+// n.kanten [{ id, el, medium, dn, von, nach, laenge, s0, s1 }]   Teilstrecken zwischen zwei Knoten, Stränge mit `strang`
+// n.netze  zusammenhängende Teile, n.offen lose Enden
+abschnitteSetzen(projekt, n, { t0: { dn: 20, durchfluss: 0.42, geschwindigkeit: 1.3, druck: 5.1, text: "" }, … });
+```
+
+Damit steht das Ergebnis je Teilstrecke in `leitung.abschnitte = [{ von, bis, dn, … }]` (Meter ab Leitungsanfang) bzw. am Strang in `dnBerechnet`/`berechnet`. `dnBei(leitung, s)` liefert die gültige Dimension, `dnFest` hat Vorrang. Wird die Leitung danach geändert, verwirft die Zeichenfläche die alten Abschnitte.
+
+## Grundriss einlesen
+
+Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenstern, Türen und Räumen. Bedienung in `public/cad/einlesen.js`, gerechnet wird in `public/cad/einlesen/`:
+
+| Datei | Aufgabe |
+|---|---|
+| `ablauf.js` | der Weg als Ganzes: `planOeffnen` → `erkennen` → `pruefliste` → `fuerZeichenflaeche`/`hintergrund` |
+| `pdf.js`, `scan.js`, `plan.js` | Linien und Texte aus PDF und Bild holen, Maßstab finden und an Maßzahlen prüfen |
+| `erkennen.js` | Wände (parallele Linien), Öffnungen, Räume. Feste Regeln, keine KI |
+| `ki.js`, `../../src/cad-ki.js` | nur auf Knopfdruck: Claude liest Texte und Öffnungen aus einem Scan. Der Server prüft die Antwort streng |
+| `heizlast.js` | macht aus den Geschossen die Eingabe für den Reiter Heizlast. Der Rechenkern bleibt unverändert |
+| `ifc.js`, `../dwg.js` | als IFC, DWG oder DXF speichern |
+
+- Was unsicher ist, trägt `unsicher: "Grund"` und steht im Fenster unter „Bitte prüfen“.
+- Mehrere Zeichnungen auf einem Blatt: „Ausschnitt“ nimmt nur den aufgezogenen Rahmen (`ausschnitt` in `plan.js`), „Ganzes Blatt“ geht zurück. Quer liegende Scans dreht „Bild um 90° drehen“.
+- Scans werden mit mehreren Strichbreiten gelesen, `guete` wählt das beste Ergebnis. Gelesen wird möglichst in der Auflösung des Scans (`scanDpi`).
+- Verweist eine DWG auf eine andere Datei, die fehlt, steht deren Name in `plan.fehlt` und im Fenster.
+- Raumname, Fläche und Höhe kommen nicht in den Hintergrund, FreeCAD schreibt sie am erkannten Raum.
+- Ein weiteres Geschoss wird von selbst über das vorhandene geschoben (`ausrichtung`).
+- `node cad-bausteine.mjs [ordner]` legt acad-ts (MIT) und pdf.js (Apache-2.0) samt Lizenzen ab. Das Fenster lädt sie von `/cad-bausteine/`.
+- `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/einlesen-haus.mjs`.
+- Grenzen: Alte, möblierte Scans werden nur teilweise erkannt. Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.
+## Leitungen automatisch verlegen
+
+Die KI darf den Verlauf vorschlagen, gezeichnet und geprüft wird immer mit festem Code. Alles hier läuft ohne Oberfläche und braucht nur ein Projekt im Format von `modell.js`.
+
+| Datei | Aufgabe |
+|---|---|
+| `public/cad/routing.js` | Wegsuche, Regeln (`REGELN`), Netz prüfen, Meldungen |
+| `public/cad/vorschlaege.js` | Mehrere Lösungen je Gewerk rechnen, vergleichen und benennen |
+| `public/cad/routing-ki.js` | Kurztext für die KI bauen, Antwort prüfen, Rückfall auf die festen Regeln |
+| `src/cad/routing-ki.js` | Claude-Aufruf (`POST /api/cad/routing-ki`, Secret `ANTHROPIC_API_KEY`), ein Aufruf je Klick |
+| `public/cad/platzieren.js` | Gegenstände nach Raumname setzen, Steigstränge im Schacht aufreihen |
+| `public/cad/verlegen.js` | Fenster: Verlegen, Gegenstände setzen, Einstellungen |
+| `public/cad/beispiel-routing.js` | Beispielgrundriss mit Bad, WC und Küche |
+
+```js
+const erg = verlegen(projekt, { geschoss, modus: "frei" | "bereiche", medien?, nur?, regeln? });   // ändert nichts
+// erg = { neu, entfernt, fehler: [{ medium, el, els, text }], hinweise: [{ medium, el, els?, text }], bilanz: { sw: { angeschlossen, laenge, boegen } } }
+cad.aendern("Leitungen verlegt", (p) => anwenden(p, erg));                                       // ein Schritt Rückgängig
+const mitKi = await verlegenMitKi(projekt, { geschoss, modus, hinweis }, (text) => cad.holen("/cad/routing-ki", "POST", { text }));
+cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { geschoss }).neu));
+```
+
+- **Frei oder in Bereichen:** Bei `bereiche` laufen Leitungen nur in `bereich`-Elementen mit `art: "trasse"` (und im Schacht), dazu kommt der kurze Stich zum Anschluss. Sperrflächen (`sperre`) gelten immer. `medien` am Bereich begrenzt ihn auf einzelne Medien.
+- **Regeln:** `projekt.einstellungen.routing = { abwasser: { … }, trinkwasser: { … }, heizung: { … } }`, fehlende Werte kommen aus `REGELN`. Neue Regel: ein Eintrag in `REGELN`, dann in `kostenAn()` (Preis je Meter an einer Stelle) oder `kante()` (Preis je Strecke) auswerten. Das Einstellungsfenster baut sich aus `REGELN` auf.
+- **Von Hand ändern:** Automatische Leitungen tragen `auto: { lauf, spur }`. Weicht die Leitung von `spur` ab, gilt sie als von Hand geändert und bleibt beim nächsten Verlegen stehen (außer mit `alles: true`).
+- **Mehrere Vorschläge:** `vorschlaege(p, { geschoss, medien, …wie verlegen })` rechnet ein Gewerk (Vor- und Rücklauf bzw. warm und kalt zusammen) mit verschiedenen Zielen und liefert höchstens fünf `{ id, name, text, vorteil, kennwerte: { laenge, boegen, durchbrueche, kreuzungen }, erg }`. Aussortiert wird, was fast gleich liegt, schlechter anschließt oder deutlich aufwendiger ist. Namen wie „Kürzester Weg“ kommen aus den Messwerten. Neue Art: ein Eintrag in `ARTEN`. `vorschlaegeLangsam()` macht dasselbe mit Pausen fürs Fenster.
+- **Durchschalten in FreeCAD:** `cad.vorschlaege(liste, { titel, fest })` zeigt die Vorschau (`freecad-tga/tga/vorschau.py`). Tab oder Umschalt antippen: nächster, Umschalt+Tab: voriger, Eingabetaste übernimmt, Esc bricht ab. Umschalt allein ist in FreeCAD Zusatztaste zur Maus, deshalb zählt nur das Antippen ohne Mausklick dazwischen. Ein Gewerk kommt nach dem anderen, das nächste weicht der Wahl schon aus. Ins Projekt kommt alles am Ende als ein Schritt zum Rückgängigmachen.
+- **Wohnungen:** Räume, die über Türen zusammenhängen, ohne durchs Treppenhaus zu gehen (ab drei Räumen), gelten als Wohnung (`wohnungen()`). Durch Wohnungstrennwände geht eine Leitung nur, wenn es sonst nicht geht. Voraussetzung: Ein Raum heißt „Treppe…“.
+- **Steigstränge:** Bei mehreren Schächten bekommt jeder einen eigenen Strangsatz, wenn der nächste Strang sonst zu weit weg oder in einer anderen Wohnung wäre. `straengeSetzen(p, { geschoss })` plant immer das ganze Haus: jeder Strang bis zur Quelle bzw. zum Kanal, `straengeAnwenden(p, erg)` übernimmt neue Stränge und angepasste Pfeile. Leeres Ergebnis = nichts fehlt.
+- **Zirkulation:** `zirkulation.js`. Vorschlag, wenn mehrere Wohnungen an einem Speicher hängen oder bis zur letzten Zapfstelle rund 3 Liter im Rohr stehen (Regel „Zirkulation“: anlegen, wenn sinnvoll / immer / nicht). `straengeSetzen()` stellt neben jeden Warmwasserstrang einen Zirkulationsstrang. Im Geschoss mit dem Speicher läuft sie neben dem Warmwasser zurück, im letzten Geschoss mündet sie neben dem Strang in die Warmwasserleitung (`zirkulationsEnden()`). Gibt es keinen Strang, beginnt sie am letzten Abzweig vor der entferntesten Zapfstelle. Wassermenge, Rohrweite und Pumpe kommen aus „Berechnen“.
+- **Kurze Wege:** `NAH` bestimmt, wie viel zusätzliches Rohr ein Meter kürzerer Weg zu einem Gegenstand wert ist. Ohne das liefe Warmwasser auch einmal ums ganze Bad, nur um ein paar Zentimeter Rohr zu sparen. Wasser und Abwasser meiden Schlaf- und Kinderzimmer (Regel „Räume meiden“).
+- **Anschlüsse neben dem Gerät:** `seitlich(…)` in `katalog.js` setzt Vor- und Rücklauf als zwei runde Anschlüsse mit 8 und 16 cm Abstand neben Heizkörper, Verteiler und Wärmeerzeuger (`stutzen` = kurzes Stück dazwischen, wird mitgedruckt). `hindernis` am Katalogeintrag: Leitungen laufen um das Gerät herum. `durchGeraete(p, geschoss)` findet Leitungen, die trotzdem hindurchlaufen. Sitzen die Anschlüsse in einer Wand, dreht `seitenRichten` den Heizkörper beim Verlegen auf die andere Seite, solange noch nichts daran hängt.
+- **Wandscheiben:** Trinkwasseranschlüsse der Gegenstände in `MIT_SCHEIBE` (`katalog.js`) haben eine Wandscheibe (`scheibe` am Anschluss). Sie ist kein eigenes Element, sondern gehört zum Gegenstand: Grundriss, Ausdruck, DXF, 3D, Wandansicht und Materialliste zeigen sie von selbst, auch in älteren Projekten. Läuft die Leitung am Anschluss weiter, zählt die Liste eine Doppelwandscheibe. Abschalten je Gegenstand: Eigenschaft „OhneWandscheiben“ (`ohneScheiben`).
+- **Einbau an der Wand:** `einbau.js`, wie auf der Baustelle. Dicke Wand: Rohre und Wandscheibe liegen im Schlitz (`einbau: "wand"`). Bleibt hinter dem Schlitz weniger Wand als die Restwand aus den Durchbruch-Einstellungen, oder ist es ein WC: Vorwand (`"vorwand"`, Tiefe in `vorwand`, der Gegenstand rückt vor). Keller: sichtbar vor der Wand (`"putz"`). Das Rohr kommt immer senkrecht hoch. Das Programm entscheidet beim Setzen und beim Verlegen, von Hand geht es über die Eigenschaft „Einbau“ (`einbauWahl`). `setzeEinbau()` zieht angeschlossene Leitungen mit. Nach dem Verlegen zeichnet `nachVerlegen()` in `durchbrueche.js` die Schlitze ein; Durchbrüche ziehen nur mit, wenn sie schon geplant sind. Alle Maße sind ungeprüft, der Schlitz braucht die Freigabe des Statikers, das steht als Hinweis in der Prüfung.
+- **Ältere Projekte:** Die Anschlüsse sitzen dort jetzt an anderer Stelle. Einmal neu verlegen, dann passt es wieder. Von Hand gezeichnete Heizungsleitungen müssen von Hand an den neuen Anschluss.
+- **Wände:** werden nur gekreuzt, Leitungen laufen nie darin entlang. Zum Kanalanschluss draußen geht es auch bei „Außenwände tabu“ einmal gerade hinaus, davor läuft das Abwasser drinnen zusammen.
+- **Ziele:** Steigstränge, Kanalanschluss und Quellen (Hausanschluss, Speicher, Wärmeerzeuger). Steht eine Quelle im Geschoss, werden die Stränge von dort versorgt.
+- **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt oder die Länge mehr als verdoppelt, wird verworfen. Der echte Aufruf ist noch nicht getestet (Schlüssel fehlt), geprüft ist er mit nachgestellten Antworten.
+- **Grenzen:** nur ein Geschoss je Lauf; Pumpe, Rückflussverhinderer und Regulierventile der Zirkulation werden berechnet, aber nicht gezeichnet; keine Prüfung von Deckenbalken oder Statik; Zahlen in den Regeln sind Erfahrungswerte und nicht mit der Norm abgeglichen.
+
+## Leitungen in 3D verlegen
+Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der Weg im Grundriss kommt weiter aus `routing.js`, dazu kommen echte Höhen.
+- `routing-3d.js`: Ablauf. `verlegen3d(p, { geschosse, medien, ersetzen })` arbeitet von oben nach unten und legt die Gewerke nacheinander. Bleiben Mängel, kommen die Druckleitungen in anderer Reihenfolge noch einmal dran. Hilft das nicht, sucht eine der beteiligten Druckleitungen im Grundriss einen anderen Weg um die enge Stelle (`ausweichen()`, höchstens drei Runden je Geschoss), übernommen wird nur, was weniger Mängel hat. Was dann noch bleibt, steht in der Prüfung. Wasser und Heizung laufen im Keller von selbst unter der Decke. `vorschlaege3d()` liefert mehrere Lösungen je Gewerk mit Kennwerten, der Reiter zeigt sie mit `cad.vorschlaege()` (`haus: true` = mehrere Geschosse, Blättern erlaubt) und fasst die Wahl mit `unterschied3d()` zu einem Schritt zusammen, `hoehenNeu()` ordnet nur die Höhen (zum Beispiel nach dem Berechnen). Übernehmen mit `anwenden3d()`, das beschriftet auch neu.
+- `hoehen.js`: vergibt die Höhen. Jedes Netz ist ein Baum zum Strang oder Kanal; von den Enden zur Wurzel wird je Stelle die günstigste Höhe gerechnet. Abwasser rechnet „ohne Gefälle“, das Gefälle stimmt dadurch immer.
+- `pruefen-3d.js`: `pruefen3d(p)` findet Zusammenstöße, fehlendes Gefälle, falsche Lage und listet Durchbrüche. Prüft auch von Hand gezeichnete Leitungen.
+- Daten: Punkte sind `[x, y, z]`, z über dem Fußboden des Geschosses. Senkrechtes Stück = zwei Punkte mit gleichem x, y. `auto.dreid` und `auto.lage` merken sich, wie die Leitung entstanden ist. In 2D verlegte Leitungen haben weiter nur `[x, y]`.
+- Einstellungen: je Gewerk Höhenlage, Decke durchbohren und Dämmung (`REGELN` mit `drei`), Maße des Gebäudes in `einstellungen.routing.bau` (`BAUREGELN`).
+- KI: `verlegen3dMitKi()` fragt je Geschoss einmal und übernimmt nur, was nicht mehr Mängel macht. Der echte Aufruf ist ungetestet (kein Schlüssel), geprüft sind nur nachgestellte Antworten.
+- Grenzen: Alle Vorgaben sind Erfahrungs- und Internetwerte, nicht mit der Norm abgeglichen. Möbel, Unterzüge und die Maße von Formstücken zählen nicht als Hindernis. Bei wenig Platz bleiben Mängel, die Liste zeigt sie.
+
+## Durchbrüche, Schnitte, Zeichenhilfen, Auswertung
+- `durchbrueche.js`: `abgleichen(p, { probe? })` findet die Stellen (Leitungen mit und ohne echte Höhen, Steigstränge), fasst dicht liegende zusammen und gleicht mit den vorhandenen ab. Nummer, Stand und Notiz bleiben; freigegebene ohne Leitung werden `entfallen` statt gelöscht. `vonHand()`, `liste()`, `tabelle()` (Excel). Zuschläge in `einstellungen.durchbrueche`, Erfahrungswerte, keine Normwerte. Kein Brandschutz.
+  Schlitze sind dasselbe Element (`art: "senkrecht" | "waagerecht"`, `inWand()`, `istSchlitz()` in `modell.js`): `schlitze(p)` findet Leitungen, deren Achse in der Wand liegt. Die zulässige Tiefe wird nicht geprüft, nur eine einstellbare Restwand gemeldet.
+- `schacht.js`: `schachtGroesse(p, rohre, { reihen, abstand, gedreht })` → Maße und Plätze, `schachtSetzen(p, q, …)` legt Bereich „Schacht“, Stränge mit Pfeilen und Deckendurchbrüche an. Gleiche Regeln wie `abgleichen()`, deshalb ändert ein späterer Abgleich nichts. Bedienung in `freecad-tga/tga/schacht.py`.
+- `durchbruchsplan.js`: Gewerk `["durchbruch"]` in `nurGewerke()`, `BLATTARTEN` und Layouts. `nurDurchbrueche(p)` macht die Kopie, `durchbruchTexte(q, gid)` setzt Maße und Texte im Maßstab des Plans. `durchbruchLayouts(p)` in `layout.js` legt je Geschoss einen Plan an.
+- `reihenfolge.js`: feste Reihenfolge nach Art (`REIHE`), davon abweichend `layer.reihe` (Zahl auf derselben Skala). `layerSchieben(p, id, "vor" | "zurueck" | "ganz_vor" | "ganz_zurueck" | "standard")`. `szene()` sortiert danach und gibt für FreeCAD die Höhe `v` mit; `HOEHE` muss zu `RANG` in `ansicht.py` passen.
+- `bearbeiten.js`: `streckeSchieben`, `punktSetzen`, `verschieben` ziehen Abzweige, Einbauteile und Texte mit. `freecad-tga/tga/fangen.py` ist der Objektfang (reines Python, Raster).
+- `wandansicht.js`: `wandAnsicht(p, raumId, { massstab, alle, leitungen })` zeichnet die Wände eines Raums von innen gesehen, mit Achsmaßen und Anschlusshöhen. `wandPdf()`, `wandDxf()`. Nichts wird gespeichert. `bildflaeche()` in `bild-svg.js` ist die Zeichenfläche zum Zoomen und Ziehen für dieses Fenster und den Schnitt.
+- `mengen.js`: `leistungen(p)` macht aus `materialliste()` und den Durchbrüchen Titel und Positionen, `gaeb(p, { phase: 81 | 83 })` schreibt GAEB DA XML 3.2 ohne Preise, `tabelle(p)` Excel. Auswahl, Texte und eigene Positionen in `einstellungen.mengen`. Aufbau nach öffentlichen Beschreibungen, nicht gegen das amtliche Schema geprüft.
+- `schnitt.js`: `schnittBild(p, schnitt, { hinterWand, beschriften, gewerke, massstab })` liefert Teile wie `szene()`, `schnittPdf()`, `schnittDxf()`. Nur die Linie wird gespeichert, das Bild ist immer aktuell. `bild-svg.js` zeigt Teile im Fenster.
+- `hilfen.js`: `paketZeichnen`, `teilen`, `umgehen`, `gleiche`, `raumbuch`. `faerbung.js`: `faerbung(p, "dn" | "v" | "r" | "gefaelle" | "hoehe" | "stand")` nur für die Anzeige.
+- `ifc-tga.js`: `projektIfc(p)` baut auf `einlesen/ifc.js` auf. Rohre, Bögen, Gegenstände, Durchbrüche (`PROVISIONFORVOID`), je Medium ein System. Mit IfcOpenShell geprüft, ohne Meldungen; in Revit nicht getestet.
+- FreeCAD: `tga/hilfen.py` (Werkzeuge, Einfärben), Fenster `durchbrueche-fenster.js` und `schnitt-fenster.js`, Prüfung mit `test/freecad.sh hilfen`.
+
+## Erweiterungen (eigenes Fenster in FreeCAD)
+
+Eintragen in `public/cad/erweiterungen.js` unter der eigenen Überschrift, mehr ist nicht nötig. FreeCAD macht daraus einen Knopf und öffnet das Fenster als Seite.
+
+```js
+ERWEITERUNGEN.push({ id: "berechnen", name: "Berechnen", titel: "Netz berechnen", datei: "/cad/berechnen.js", groesse: [560, 860] });
+```
+
+Symbol: `freecad-tga/bilder/x_<id>.svg` (sonst ein allgemeines). Das Modul exportiert `oeffnen(cad)`:
+
+| | |
+|---|---|
+| `cad.projekt`, `cad.geschoss`, `cad.auswahl` | sofort lesbar: Projekt, Id des sichtbaren Geschosses, Menge (Set) gewählter Element-Ids |
+| `cad.aendern(titel, (projekt) => { … })` | wirkt im Fenster sofort, in FreeCAD als ein Schritt Rückgängig. Promise mit dem Rückgabewert der Funktion. Wurde inzwischen gezeichnet, läuft die Funktion auf dem neuen Stand noch einmal, sie darf also nichts außerhalb des Projekts ändern |
+| `cad.seite(html, binden)` | Inhalt des Fensters, `binden(element)` |
+| `cad.dialog(html, binden)` | Fenster darüber, `binden(hintergrund)`, `hintergrund.remove()` schließt, Knopf mit `id="zu"` auch |
+| `cad.meldung(text)` | kurze Meldung |
+| `cad.zeigen(ids)`, `cad.geschossWaehlen(id)` | in der Zeichnung wählen und ins Bild holen, Geschoss wechseln |
+| `await cad.vorschlaege(liste, { titel, fest })` | Lösungen in der Zeichnung durchschalten, liefert `{ fertig, zeige(i), uebernehmen(i), abbrechen(), bei(fn) }` |
+| `await cad.werkzeug("bereich", { art, medien })` | lässt in FreeCAD zeichnen, liefert die neue Id oder `null` |
+| `await cad.geschossUebernehmen(g, { geschoss? })` | eingelesenes Geschoss einfügen, liefert dessen Id |
+| `await cad.hintergrundSetzen({ art, name, geschoss, p, breite, hoehe }, inhalt)` | Grundriss hinterlegen (Blob oder Objekt), wird in die FreeCAD-Datei eingebettet; lesen mit `cad.hintergrundLaden(id)` |
+| `await cad.datei(name, inhalt)` | fragt nach dem Speicherort (Text, Blob oder Bytes), liefert den Pfad oder `null` |
+| `await cad.tabelle(name, [[Blatt, Zeilen]])` | Excel-Datei, erste Zeile = Überschriften |
+| `await cad.holen(pfad, methode, daten)` | Auftragsmanager, z. B. `/heizlast`. Auch `fetch("/api/…")` geht, dann mit Kopf `X-TGA` |
+| `cad.bei("projekt" \| "auswahl" \| "geschoss", fn)` | läuft bei Änderungen in FreeCAD |
+| `cad.speichern()` | FreeCAD-Datei speichern |
+
+Ausgeliefert werden `/cad/`, `/heizlast-kern/heizflaechen.js`, `/cad-kern/pdf.js`, `/cad-bausteine/`. Nichts aus dem Internet laden.
+
+## Aussehen („Planblatt“)
+
+Das CAD sieht aus wie ein Plan, nicht wie eine Webseite. Alles steht an einer Stelle:
+
+| Datei | Inhalt |
+|---|---|
+| `freecad-tga/seiten/werte.css` | Farben, Schrift, Maße, hell und dunkel. **Nur hier ändern.** Fenster, Tafel, Dialoge und Zeichenhilfen lesen alle diese Datei |
+| `freecad-tga/seiten/fenster.css` | Bedienteile aller Fenster. Ein neues Fenster braucht nur normale `button`, `select`, `h3`, `table` |
+| `freecad-tga/tga/stil.py` | dasselbe für Qt: `stil.Dialog`, `stil.QMessageBox`, `stil.QInputDialog`, `stil.farbe(name)`, `stil.bild(name)` |
+| `freecad-tga/bilder/zeichnen.mjs` | zeichnet alle Symbole hell und dunkel (`node bilder/zeichnen.mjs`). SVG nicht von Hand ändern |
+
+- Tinte (dunkel gefüllt, `class="haupt"`) löst etwas aus, je Fenster möglichst einmal. Gelb heißt „gerade gewählt“ (`aria-pressed`, `aria-selected`, `.an`).
+- Andere Farben nur für Medien (kalt, warm, Abwasser …) und Meldungen (`class="hinweis"`, `class="stand gut"`, `class="stand schlecht"`).
+- Gerade Ecken, keine Schatten, keine Verläufe. Überschriften tragen eine Maßlinie, der Kopf ist aufgeteilt wie ein Schriftfeld.
+- Symbole: Umriss in Tinte, gelb nur das, worum es geht.
+- Hell oder dunkel folgt FreeCAD. Die Zeichnung liegt immer auf hellem Blatt wie im Druck.
+- Schrift: Barlow, SIL Open Font License, liegt samt Lizenz in `freecad-tga/seiten/schrift/`.
+
+## Rohre: Arten und Darstellung
+`public/cad/rohre.js`, reines JS. Zeichnung, Berechnung, Materialliste und 3D holen sich Rohrart und Maße alle von dort.
+
+- **Rohrart** (woraus das Rohr ist): `e.rohrart` an Leitung oder Strang. Fehlt sie, gilt die Vorgabe des Gewerks in
+  `einstellungen.berechnung` (`rohr_aw`, `rohr_tw`, `rohr_hz`), dieselbe wie im Fenster „Berechnen“. Maße stehen in `rechnen/werte.js`
+  unter `rohre` (`[DN, "Außen x Wand", innen]`), Farbe, Bogen und Muffen in `ROHRARTEN`. Neue Rohrart = Eintrag an beiden Stellen.
+- **Stil** (wie es aussieht): `e.stil`, sonst `einstellungen.rohrdarstellung.zuordnung[rohrart]`, sonst der mitgelieferte `rohr:<rohrart>`.
+- **Schalter** `rohrdarstellung.modus`: `einstrich`, `mehrstrich`, `dreid`. Ein Stil mit leerem `art` folgt ihm.
+- Immer über `rohrartSetzen`, `rohrVorgabeSetzen` ändern: Sie nehmen die nächste lieferbare Nennweite und verwerfen alte Rechenwerte.
+- `rohrTeile` liefert das Planbild, `rohrReihe` die Reihenfolge übereinander (Teil-Feld `o`), `rohrkoerper` die 3D-Körper, `rohrProbe` Muster für Legende und Vorschau.
+- Auf dem Plan ist ein Rohr mindestens 0,8 mm breit (`mindest`), damit dünne Rohre erkennbar bleiben. In 3D gilt das echte Maß.
+- Bedienung in FreeCAD: `freecad-tga/tga/rohrtafel.py`. Eigene Stile stehen im Projekt und zusätzlich in den FreeCAD-Einstellungen (`Mod/TGA/Rohrstile`).
+- Maße stammen aus Herstellerangaben und freien Quellen, nicht mit Normen abgeglichen.
+
+## Schema (Strangschema Abwasser)
+
+Entsteht aus dem Grundriss (`schemaAusProjekt(projekt)`, nutzt `netz()`) oder direkt (`neuesSchema`, `strangSetzen`, `gegenstandSetzen`, `kanalSetzen`). Gespeichert unter `projekt.einstellungen.schemaAbwasser`. Der Kern braucht keinen Browser:
+
+| Datei | Aufgabe |
+|---|---|
+| `public/cad/schema-modell.js` | Daten, Ableitung aus dem Grundriss, Bearbeiten, Prüfen (Kanal fehlt, Rückstau, Entlüftung), Übergabe an die Rechnung |
+| `public/cad/schema-bild.js` | ordnet alles an und liefert Linien, Kreise und Texte in mm; daraus SVG |
+| `public/cad/schema-ausgabe.js` | dieselben Zeichenteile an `ausgabe.js`: DXF (mm) und PDF mit Plankopf |
+| `public/cad/schema.js`, `schema.css` | Fenster `oeffnen(cad)`; braucht `cad.projekt`, `cad.aendern`, `cad.zeigen`, `cad.datei` und `cad.bei` |
+
+- Das Schema ist ein Baum zum Kanal hin. Eine Kette ist eine liegende Leitung: Teil 0 liegt am weitesten weg, das letzte mündet zuerst. Teile: `gegenstand`, `zweig` (Abzweig mit eigener Kette), `strang` (mit `anschluesse` je Geschoss und Seite).
+- Dimensionen kommen nur aus `rechnen/abwasser.js` und werden nie gespeichert, außer `dnFest` (von Hand festgelegt).
+- `stempel` merkt sich den Stand des Grundrisses. Weicht er ab, bietet das Fenster „Schema neu erzeugen“ an.
+- Regenwasser: Regenstränge haben `medium: "rw"`. Getrennt fließen sie in ein Teil mit `ende: "regen"`, als Mischwasser (`schema.misch`) in die Grundleitung zum Kanal. Dach- und Hofabläufe brauchen eine Fläche. `schema.regen_r` ist die Regenspende, sonst gilt der angenommene Startwert.
+- Nebenlüftungen, Notüberläufe und Druckleitungen hinter Hebeanlagen werden nicht bemessen.
+- Aufbau der Zeichnung wie ein Schnitt durchs Haus: Decken als Balken, Gegenstände stehen auf dem Fußboden, ihre Sammelleitung hängt unter der Decke darunter (Dachabläufe: unter dem Dach). Strichdicke: Fallstrang und Grundleitung, Sammelleitung, einzelner Anschluss. Unter der Zeichnung stehen Tabelle und Legende. Maße oben in `schema-bild.js` (`M`). Der Test „Zeichnung ohne Überdeckungen“ findet Text auf Text und Leitungen durch Text.
+
+## Schema Trinkwasser
+
+Eigenes Fenster (`schema_tw`), gleiche Bedienung und gleiches Aussehen wie beim Abwasser. Gespeichert unter `projekt.einstellungen.schemaTrinkwasser`.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `public/cad/schema-tw-modell.js` | Daten, Ableitung aus dem Grundriss (`twAusProjekt`), freies Zeichnen (`twNeu`), Bearbeiten, Prüfen, Rechnen (`twRechnen`) |
+| `public/cad/schema-tw-bild.js` | Anordnung und Zeichnung (`twZeichnen`), Ziel unter der Maus (`twZielBei`) |
+| `public/cad/schema-tw.js` | Fenster `oeffnen(cad)` |
+| `public/cad/schema-zeichen.js`, `schema-fenster.js` | Bausteine für beide Schemata: Decken, Gegenstände, Tabelle, Legende; Eingabefelder, Datei ausgeben |
+
+- Die Leitungen bleiben das echte Netz aus dem Grundriss: `knoten` und `strecken` je Medium (`twk`, `tww`, `twz`), von der Quelle weg gerichtet. Gerechnet wird mit demselben Kern wie im Fenster „Berechnen“ (`trinkwasserLoesen` in `netz-cad.js`), die Nennweiten sind deshalb gleich.
+- `straenge` fassen kalt, warm und Zirkulation zusammen, die nebeneinander stehen. `gegenstaende` hängen an einem Strang (`an`, `seite`) oder direkt an der Verteilung.
+- Wandscheiben kommen aus dem Katalog (Feld `scheibe` am Anschluss). Läuft die Leitung weiter, wird eine Doppelwandscheibe gezeichnet, ohne Wandscheibe ein kleiner Kreis. `ohneScheiben` schaltet sie je Gegenstand ab.
+- Von Hand gesetzte Leitungen haben angenommene Längen (`angenommen`), das Fenster weist darauf hin. „Übliche Armaturen ergänzen“ ist ein Vorschlag ohne Normabgleich.
+- „Neu erzeugen“ ersetzt Änderungen von Hand; Rückgängig holt sie zurück.
+
+## Entwässerungsgegenstände
+
+`katalog-abwasser.js` enthält alles, was Abwasser oder Regenwasser liefert, führt oder aufnimmt (70 mit den älteren aus `katalog.js`). Neuer Gegenstand = ein Eintrag dort (Zeichen, Seitenansicht fürs Schema, Kürzel, 3D-Körper, Anschlüsse) plus Rechenwert in `rechnen/werte.js`. Was er tut, sagen Merkmale statt fester Listen im Code: `regen`, `einbau`, `schacht`, `pumpe`, `ende`, `schutz`, `belueftet`, `abscheider` (Erklärung am Dateianfang).
+
+- 3D: `freecad-tga/tga/koerper.py` baut die Körper aus Quadern, Zylindern und Wannen. Einbauteile liegen auf der Höhe ihrer Leitung.
+- Einbauteile stehen im Schema in Fließrichtung. Kanal, Schächte und andere Ziele rasten beim Setzen auf der Leitung ein.
+- `annahme` am Rechenwert: In den Tabellen gibt es keinen eigenen Wert, die App sagt das beim Rechnen.
+- Nicht berechnet: Größe von Abscheidern, Rigole, Sickerschacht, Zisterne, Grube, Druckleitung hinter Pumpen.
+- Prüfen: `test/cad-abwasser-gegenstaende.test.mjs` und in FreeCAD `freecad-tga/test/freecad.sh gegenstaende` (setzt jeden Gegenstand mit der Maus).
+
+## Mehrere Geschosse, Pläne, Material
+
+| Aufruf | Aufgabe |
+|---|---|
+| `geschossUebertragen(p, von, nach, was?, { ersetzen })` in `bearbeiten.js` | Planung in andere Geschosse kopieren. Gleiches an gleicher Stelle wird nicht doppelt angelegt, vorhandene Steigstränge bleiben |
+| `kopieren(p, elemente, dx, dy)` | Steigstränge kommen in allen Geschossen mit und bekommen eine neue Nummer |
+| `pdfProjekt(p, { geschosse, blattart, format })` in `ausgabe.js` | Seiten je Geschoss, `blattart` siehe `BLATTARTEN` (`nurGewerke` filtert). Plannummer bekommt Gewerk und Geschoss angehängt |
+| `dxfProjekt(p, { geschosse: [id] })` | ein Geschoss, mehrere Ids legen sie auf ihrer Höhe übereinander |
+| `materialliste(p)` in `material.js` | Rohrmeter, Formstücke, Gegenstände je Geschoss; `freecad-tga/tga/tabelle.py` schreibt daraus Excel |
+| `geschossWahl(projekt, dateiname, texte)` in `einlesen/geschoss.js` | erkennt das Geschoss eines Plans |
+
+## Pläne und Beschriftungsstile
+
+| Datei | Aufgabe |
+|---|---|
+| `stile.js` | Vorgaben und Verwaltung der Stile. Ein Maßstab gehört nur zu einem Stil. `stilFuer(p, M)` → passender, sonst nächstgelegener |
+| `massstab.js` | `massstabWechseln(p, M)`: automatische Texte und Maßketten neu setzen, Verschobenes je Maßstab merken. `stilAnwenden(p, alt)` nach Stiländerung |
+| `layout.js` | Plan → Blatt: `layoutSeite`, `layoutsPdf`, `layoutDxf`, Vorschau `seiteSvg`, `auswege` und `aufteilen`, wenn es nicht passt |
+| `plaene.js`, `plaene.css` | Fenster „Pläne“ |
+
+- Ein Plan ändert die Zeichnung nie: `fuerLayout` arbeitet auf einer Kopie und stellt dort den Maßstab um.
+- Schrifthöhen und Abstände immer in mm auf dem Papier, im Raum also × `massstab / 1000`.
+- Gemerkte Lagen: automatische Texte am Bauteil (`textLagen[Maßstab]`), eigene Texte und Maße an sich selbst (`lagen[Maßstab]`). `auto` am Text hält die automatisch gesetzte Lage fest, eine andere heißt „von Hand verschoben“.
+- `ohneText` am Bauteil: Beschriftung wurde gelöscht und wird nicht von selbst ergänzt.
+- `planOhneMasse` blendet Maße und Texte im hinterlegten Grundriss aus, damit neben den eigenen Maßketten nichts doppelt steht.
+- Die Vorgabe für neue Projekte liegt als `TGA-Vorgaben.json` im FreeCAD-Benutzerordner.
+
+## Rechenkern (`public/cad/rechnen/`)
+
+Läuft ohne Oberfläche und ohne Browser. Abwasser, Regenwasser, Trinkwasser, Zirkulation, Heizung und Fußbodenheizung kennen die Zeichnung nicht, sie bekommen ein einfaches Leitungsnetz. nur `netz-cad.js` hängt am Datenmodell oben.
+
+| Datei | Inhalt |
+|---|---|
+| `werte.js` | alle Startwerte mit Quellen. Eigene Werte-Datei: `werteMischen()`, `werteFehler()` |
+| `abwasser.js` | `abwasserRechnen(teile, { k, werte })`, Baum zum Kanal: Schmutz-, Regen- und Mischwasser |
+| `trinkwasser.js` | `trinkwasserRechnen({ kalt, warm }, …)`: Spitzendurchfluss, Dimension, Druck bis zu jeder Entnahmestelle |
+| `zirkulation.js` | `zirkulationRechnen({ warm, zirkulation, verbindungen }, …)`: Wärmeverlust, Wassermenge je Ast, Dimension, Pumpe, Drosselung |
+| `heizung.js` | `heizungRechnen({ vorlauf, ruecklauf }, …)`: Dimension, Pumpe, Abgleich |
+| `fussboden.js` | `fbhRaum(raum, …)`: Verlegeabstand, Heizkreise, Durchfluss, fehlende Leistung |
+| `netz-cad.js` | `berechne(projekt, { werte, hf })` und `eintragen(projekt, ergebnis)` |
+| `hydraulik.js`, `netz.js` | Rohrreibung, teilgefüllte Rohre, Leitungsnetz als Baum mit Fehlermeldungen |
+
+**Noch nicht mit der Norm geprüft.** Die Werte stammen aus freien Fachquellen (Liste `QUELLEN` in `werte.js`). Normwerte kommen nie ins Repo, sondern in eine private Werte-Datei, die über die Startwerte gelegt wird. Erst was dort unter `_geprueft` steht, gilt als geprüft.
+
+Nachgerechnet in `test/cad-rechnen.test.mjs`:
+
+- Abwasser: drei Beispiele aus SBZ Monteur 9/2008, Abflussvermögen nach Geberit
+- Trinkwasser: Beispiele von KSB und SHK Profi, Druckverlust von Hand
+- Zirkulation: Gesamtmenge und Aufteilung an vier Abzweigen nach dem Beispiel aus SBZ 15/2002 (Abweichung unter 1 %). Rohrwahl, Pumpendruck und Drosselung haben noch keinen fremden Vergleichswert.
+- Regenwasser: Abflussvermögen von Fall- und liegenden Leitungen nach Tabellen von Sita
+- Heizung: Druckverlusttabelle von Geberit, Beispiel aus SBZ Monteur
+- Fußbodenheizung: eigene Gegenrechnung mit einem zweiten Verfahren (Abweichung unter 0,5 %) sowie Tabellen von Uponor und TECE. Dort ist die gerechnete Wärmeabgabe meist kleiner, um bis zu 10 %.
+
+Annahmen, die auffallen können:
+
+- Trinkwasser: Bei mehreren Nutzungseinheiten zählt die Formel alle Entnahmestellen (sichere Seite). SHK Profi rechnet mit der kleineren Summe (`summe_je_einheit_begrenzt`).
+- Der Versorgungsdruck ist mit 4,0 bar angenommen, Zähler, Filter und Speicher sind pauschal angesetzt.
+- Regenspende 300 l/(s·ha) ist nur ein Platzhalter. Der örtliche Wert (KOSTRA-DWD) kommt in `einstellungen.berechnung.regen_r`, der für den Notüberlauf in `regen_r_not`.
+- Dach- und Hofabläufe brauchen `werte.flaeche` (m², Grundfläche), wahlweise `werte.c` (Abflussbeiwert) und `werte.r`. Ohne Fläche gibt es eine Fehlermeldung.
+- Die Zirkulation muss auf der Warmwasserleitung enden (höchstens 2 cm daneben) und am Warmwasserspeicher beginnen.
+- Nicht enthalten: Druckleitungen von Hebeanlagen, Ringnetze, Rückhaltung und Überflutungsnachweis.

@@ -73,6 +73,7 @@ Am PC geht das genauso: In Chrome oder Edge rechts in der Adresszeile auf **App 
 - **Datenschutz (Menü ⋮ → Datenschutz):** nach Mail oder Name suchen, Auskunft als Datei (Art. 15 DSGVO), Einträge löschen. Rechnungen und Buchungen werden nur gesperrt (10 Jahre Aufbewahrung). Anfragen ohne Auftrag, die älter als 3 Jahre sind, erscheinen unter Freigaben als Löschvorschlag. Ein Protokoll ohne Personendaten hält fest, was gelöscht wurde.
 - **Mit Claude verbinden (Menü ⋮):** Claude im Chat fragen „Kunde Muster ist da, was ist der Stand?“. Claude liest dafür direkt aus der App, nur lesen. Ab Werk aus, jederzeit trennbar. Siehe unten.
 - Filter nach Fachgebiet, Bundesland, Umkreis um deine PLZ, Sortierung nach PLZ, Entfernung, Frist usw.
+- **KI-Zugänge für Büros (Menü ⋮):** Andere Büros nutzen die KI im TGA-CAD über deinen Claude-Schlüssel, ohne ihn zu sehen. Je Büro ein Code mit Monatsgrenze in US-Dollar und Ablaufdatum, jederzeit sperrbar. Sie kommen damit nicht an Daten aus dem Auftragsmanager. Der Code wird nur einmal angezeigt. Zugänge stehen nicht in der Datensicherung.
 - Kalender-Export (.ics), Excel-Export (CSV), „Feedback für Claude kopieren“.
 - Neue Treffer holt sie Mo–Fr morgens automatisch (nach dem Agenten), sonst Knopf **⟳**.
 
@@ -211,3 +212,12 @@ Andere Mail-Anhänge (Word, Excel, HEIC-Fotos, DWG) werden für die Ablage im Dr
 - Danach: Raumliste mit Fläche, Höhe, Volumen (als CSV für Excel), Bauteile mit Aufbau, U-Wert und Eigenschaften, 3D-Ansicht mit Geschoss-Filter. Tippen auf ein Bauteil zeigt seine Daten.
 - Gelesen wird auf dem Gerät. Gespeichert werden nur die gelesenen Daten und die 3D-Form, nicht die Datei. Dieselbe Datei nochmal einlesen ersetzt die alte Fassung.
 - Der Leser (`public/ifc/ifc-lesen.js`) und die 3D-Ansicht (`ifc-ansicht.js`) hängen nicht an der App und lassen sich in andere Programme übernehmen. Keine fremde Bibliothek.
+
+## Grundriss einlesen (CAD)
+Das Fenster öffnet sich über den Knopf „Grundriss einlesen“ im TGA-CAD (Erweiterung für FreeCAD), nicht im Menü des Auftragsmanagers.
+
+1. Plan als DWG, DXF, PDF oder Scan öffnen. Daraus entsteht das Gebäude mit Wänden, Fenstern, Türen und Räumen.
+2. Maßstab und die Liste „Bitte prüfen“ ansehen. Falsches anklicken, ändern, löschen oder neu zeichnen.
+3. In den Plan übernehmen, als DWG speichern oder als Heizlast-Projekt anlegen (U-Werte dort noch prüfen).
+
+Bei Scans fehlen Raumnamen und Maßstab. Entweder zwei Punkte mit bekanntem Abstand anklicken oder „Mit KI ablesen“ (braucht den Claude-Schlüssel, der Plan geht dafür an Anthropic).

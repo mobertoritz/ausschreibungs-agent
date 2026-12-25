@@ -1,0 +1,63 @@
+/* TGA-CAD – Fenster „Schema“: nur die Anordnung. Knöpfe, Felder und Farben: freecad-tga/seiten/fenster.css */
+.schemafenster { z-index: 50; display: flex; flex-direction: column; background: var(--hell); }
+.schemafenster .sc-nurhandy { display: none; }
+.sc-gut { color: var(--gruen); margin: 0; } .sc-klein { margin: 8px 0; } .sc-weg { display: block; margin-top: 12px; }
+.sc-hinweis { border-width: 0 0 1px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sc-kopf { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--weiss); border-bottom: 1px solid var(--rand); }
+.sc-kopf h2 { display: none; }
+.sc-weit { flex: 1; }
+.schemafenster .sc-ikon { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; position: relative; flex: none; }
+.sc-ikon svg { width: 18px; height: 18px; }
+.sc-mitte { flex: 1; display: flex; min-height: 0; }
+.sc-palette { width: 196px; overflow-y: auto; background: var(--weiss); border-right: 1px solid var(--rand); padding: 8px; display: flex; flex-direction: column; gap: 2px; flex: none; }
+.schemafenster .sc-palette button { display: flex; align-items: center; gap: 9px; border-color: transparent; background: none; text-align: left; padding: 5px 8px; min-height: 32px; font-weight: 400; }
+.schemafenster .sc-palette button.an { background: var(--marker); border-color: var(--text); color: var(--marker-text); }
+.sc-palette svg { width: 27px; height: 24px; flex: none; }
+.schemafenster .sc-palette button[hidden] { display: none; }
+.sc-palette { width: 232px; }
+.sc-palette details { border-top: 1px solid var(--linie); padding-top: 4px; }
+.sc-palette summary { cursor: pointer; padding: 6px 8px; }
+.sc-palette details button { width: 100%; }
+.sc-suche { margin: 6px 0; width: 100%; }
+.sc-einbau { display: flex; align-items: center; gap: 8px; font-size: 14px; } .sc-einbau span { flex: 1; } .sc-einbau > svg { width: 26px; height: 22px; flex: none; }
+.sc-grund { margin-top: 8px; padding: 8px; border-top: 1px solid var(--linie); }
+.sc-flaeche { flex: 1; position: relative; overflow: hidden; touch-action: none; min-width: 0; cursor: grab; user-select: none; -webkit-user-select: none; }
+.setzt .sc-flaeche { cursor: crosshair; }
+.sc-blatt { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.sc-blatt svg { display: block; background: #fff; outline: 1px solid var(--rand);  }
+.sc-blatt [data-id], .sc-blatt [data-geschoss], .sc-blatt [data-rse] { cursor: pointer; }
+.setzt .sc-blatt * { cursor: crosshair; }
+.sc-vorschau { position: absolute; inset: 0; pointer-events: none; }
+.sc-vorschau i { position: absolute; display: block; }
+.sc-vorschau .feld { border: 2px dashed #00707a; background: rgba(0, 112, 122, .1);  }
+.sc-vorschau .strich { background: #00707a; opacity: .75; min-width: 2px; min-height: 2px; }
+.sc-banner { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; }
+.sc-leer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--weiss); border: 1px solid var(--rand);  outline: 1px solid var(--rand); padding: 18px 22px; }
+.sc-leer p { margin: 0 0 12px; }
+.sc-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+.sc-seite { width: 290px; flex: none; overflow-y: auto; background: var(--weiss); border-left: 1px solid var(--rand); padding: 14px; }
+.sc-seite h3 { margin: 0 0 9px; }
+.sc-seite * + h3 { margin-top: 20px; }
+.sc-seite label, .sc-start label { display: block; font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+.sc-seite input:not([type=checkbox]), .sc-seite select, .sc-start input[type=number] { display: block; width: 100%; margin-top: 2px; font-size: var(--groesse); }
+.schemafenster .sc-haken { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 0; color: var(--text); font-size: 14px; cursor: pointer; }
+.sc-haken-liste { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 8px; }
+.sc-reihe { display: flex; gap: 10px; align-items: flex-end; }
+.sc-reihe > label { flex: 1; min-width: 0; }
+.sc-knoepfe { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.sc-knoepfe button { flex: 1; }
+.sc-rot { color: var(--rot); margin: 6px 0; }
+.sc-seite details { margin: 8px 0; } .sc-seite summary { font-weight: 400; }
+.sc-seite details ul { padding-left: 18px; margin: 6px 0; font-size: 13px; }
+.sc-hinweise, .sc-geschosse { list-style: none; padding: 0; margin: 0 0 10px; }
+.schemafenster .sc-hinweise button { width: 100%; text-align: left; margin-bottom: 6px; border-color: var(--gelb); background: var(--gelb-hell); font-size: 14px; font-weight: 400; }
+.schemafenster .sc-hinweise .fehler button { border-color: var(--rot); background: var(--rot-hell); }
+.schemafenster .sc-geschosse button { width: 100%; display: flex; justify-content: space-between; border-width: 0 0 1px; border-radius: 0; padding: 8px 4px; background: none; }
+.sc-geschosse span { color: var(--text2); }
+.sc-start { flex: 1; overflow-y: auto; display: flex; padding: 24px 16px; }
+.sc-warn { margin: 0 0 12px; padding-left: 18px; color: var(--rot); }
+.sc-start { background: var(--weiss); }
+.sc-wege { display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 820px; align-self: flex-start; border: 1px solid var(--text); }
+.sc-wege section { padding: 12px 16px 16px; display: flex; flex-direction: column; align-items: flex-start; } .sc-wege section + section { border-left: 1px solid var(--text); }
+.sc-wege h3 { margin: 0 0 6px; width: 100%; } .sc-wege p { margin: 0 0 12px; color: var(--text2); } .sc-wege section > button { margin-top: auto; }
+@media (max-width: 640px) { .sc-wege { grid-template-columns: 1fr; } .sc-wege section + section { border: solid var(--text); border-width: 1px 0 0; } }

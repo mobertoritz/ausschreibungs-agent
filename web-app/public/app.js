@@ -143,7 +143,7 @@ async function speichereMitGeduld(pfad, daten) {
       if (i) toast("Verbindung ist wieder da, alles gespeichert.");
       return r;
     } catch (e) {
-      if (!e.netz || i >= SPEICHER_PAUSEN.length) { toast(`Nicht gespeichert: ${e.message}.${e.netz ? " Bitte die letzte Änderung noch einmal machen." : ""}`, e.netz ? 12000 : 5000); throw e; }
+      if (!e.netz || i >= SPEICHER_PAUSEN.length) { toast(`Nicht gespeichert: ${e.message.replace(/\.$/, "")}.${e.netz ? " Bitte die letzte Änderung noch einmal machen." : ""}`, e.netz ? 12000 : 5000); throw e; }
       toast("Keine Verbindung. Ich versuche weiter zu speichern …", SPEICHER_PAUSEN[i] + 3000);
       await new Promise((r) => setTimeout(r, SPEICHER_PAUSEN[i]));
     }
@@ -1078,7 +1078,7 @@ function menue() {
   m.className = "menue";
   const punkte = [
     ["Einstellungen", einstellungen], ["KI-Noten nachholen", kiNachholen], ["Feedback für Claude kopieren", feedback], ["Liste als Excel (CSV)", csvExport],
-    ["Fristen in den Kalender (.ics)", icsExport], ["Datenschutz: Auskunft und Löschen", () => dsgvoDialog()], ["Mit Claude verbinden", () => claudeDialog()], ["So installierst du die App", installHilfe], ["Abmelden", abmelden],
+    ["Fristen in den Kalender (.ics)", icsExport], ["Datenschutz: Auskunft und Löschen", () => dsgvoDialog()], ["Mit Claude verbinden", () => claudeDialog()], ["KI-Zugänge für Büros", () => cadZugangDialog()], ["So installierst du die App", installHilfe], ["Abmelden", abmelden],
   ];
   m.innerHTML = punkte.map(([t], i) => `<button data-i="${i}">${t}</button>`).join("");
   m.onclick = (e) => { const b = e.target.closest("button"); if (b) { m.remove(); punkte[+b.dataset.i][1](); } };

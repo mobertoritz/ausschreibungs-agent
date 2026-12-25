@@ -43,6 +43,8 @@ const ANFRAGE_MAX_TAGE = 30; // ältere Anfragen bekommen kein automatisches Ang
 const js = (t, d) => { try { const v = t ? JSON.parse(t) : d; return v == null ? d : v; } catch (e) { return d; } };
 const jetzt = () => new Date().toISOString();
 const heuteISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+// Zeitstempel (Weltzeit) → Tag in Deutschland, sonst stünde kurz nach Mitternacht der Vortag auf der Rechnung
+export const tagDE = (x) => (/T.*Z$/.test(String(x)) ? new Date(x).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }) : String(x).slice(0, 10));
 const zeitDE = () => new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 const tageSeit = (iso) => (iso ? Math.floor((Date.now() - Date.parse(iso)) / 864e5) : 0);
 const mailOk = (m) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(m || "").trim());
@@ -118,7 +120,7 @@ export async function rechnungsEntwurf(env, v, { geliefert = heuteISO(), grund =
     datum: "", betreff: v.angebot.betreff || v.titel,
     einleitung: `${anrede(v.kunde)}\n${e.texte.rechnung_einleitung}`,
     positionen: pos.map((p) => ({ ...p })), schluss: e.texte.rechnung_schluss,
-    leistung_von: m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : "", leistung_bis: String(geliefert).slice(0, 10),
+    leistung_von: m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : "", leistung_bis: tagDE(geliefert),
     vorbereitet: jetzt(),
   };
   await vorgangSpeichern(env, v, `Rechnungs-Entwurf automatisch vorbereitet${grund ? " (" + grund + ")" : ""} – wartet auf deine Freigabe`);
