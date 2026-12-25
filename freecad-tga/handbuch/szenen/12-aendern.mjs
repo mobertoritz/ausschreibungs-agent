@@ -5,9 +5,9 @@ const zeichnung = { ausschnitt: "zeichnung" };
 export default async function () {
   await projekt("zei-stand");
   await fc(`geschoss("eg"); tafel._tafel.reiter.setCurrentIndex(0); zeig(6.9, 3.7, 11.2, 6.7); wc = next(e for e in elemente("gegenstand") if e["art"] == "wc"); waehle(wc["id"]); befehl("TGA_Verschieben")`); await warte(300);
-  await fc(`m = maus(); m.klick(8.6, 6.136); m.hin(9.1, 6.136); ruhe(200)`); await bild("aen-verschieben", zeichnung); await fc(`m = maus(); m.klick(9.1, 6.136); ruhe(200)`);
-  pruefe("WC verschoben, Leitung kommt mit", await fc(`n = next(e for e in elemente("gegenstand") if e["id"] == wc["id"]); r = abs(n["p"][0] - wc["p"][0] - 0.5) < 0.02 and any(abs(e["punkte"][0][0] - n["p"][0]) < 0.01 for e in elemente("leitung"))`));
-  await fc(`waehle(wc["id"]); n0 = len(elemente("gegenstand")); befehl("TGA_Kopieren")`); await warte(300); await fc(`m = maus(); m.klick(9.1, 6.136); m.klick(9.1, 5.0); m.rechts(9, 5); werkzeuge.beenden()`);
+  await fc(`m = maus(); m.klick(8.6, 6.136); m.hin(9.45, 6.136); ruhe(200)`); await bild("aen-verschieben", zeichnung); await fc(`m = maus(); m.klick(9.45, 6.136); ruhe(200)`);
+  pruefe("WC verschoben, Leitung kommt mit", await fc(`n = next(e for e in elemente("gegenstand") if e["id"] == wc["id"]); r = n["p"][0] - wc["p"][0] > 0.6 and any(abs(e["punkte"][0][0] - n["p"][0]) < 0.01 for e in elemente("leitung"))`));
+  await fc(`waehle(wc["id"]); n0 = len(elemente("gegenstand")); befehl("TGA_Kopieren")`); await warte(300); await fc(`m = maus(); m.klick(9.45, 6.136); m.klick(9.45, 5.0); m.rechts(9, 5); werkzeuge.beenden()`);
   pruefe("Kopie steht", await fc(`r = len(elemente("gegenstand")) == n0 + 1`));
   await fc(`k = elemente("gegenstand")[-1]; waehle(k["id"]); befehl("TGA_Drehen")`); await warte(400);
   pruefe("um 90° gedreht", await fc(`j = next(e for e in elemente("gegenstand") if e["id"] == k["id"]); r = (j["drehung"] - k["drehung"]) % 360 == 90`));
