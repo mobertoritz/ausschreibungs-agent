@@ -125,7 +125,7 @@ class Chat(QDockWidget):
     def _text(self, t, art=""):
         x = QLabel(t); x.setIndent(0); x.setWordWrap(True); x.setTextFormat(Qt.TextFormat.PlainText); x.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse); x.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         if art == "ich":
-            x.setStyleSheet(f"font-weight: 600; border-top: 1px solid {stil.farbe('linie')}; padding-top: 7px; margin-top: 5px")
+            x.setStyleSheet(f"font-size: {stil.werte()['fett']}; font-weight: 600; border-top: 1px solid {stil.farbe('linie')}; padding-top: 7px; margin-top: 5px")
         elif art in ("hinweis", "leise"):
             x.setObjectName("leise")
         elif art:
