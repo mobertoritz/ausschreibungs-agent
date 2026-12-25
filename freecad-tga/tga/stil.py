@@ -10,7 +10,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtWidgets
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QFontDatabase, QPainter, QPen
+from PySide6.QtGui import QColor, QFontDatabase, QIcon, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QDialog, QDockWidget, QLabel
 
 from . import ORDNER
@@ -42,6 +42,15 @@ def werte(nacht=None):
 
 def farbe(name):
     return werte()[name]
+
+
+def lesbar(farbe):
+    """Layerfarbe für einen Strich in Tafel und Dialogen: auf dunklem Grund so weit aufgehellt, dass man sie erkennt."""
+    f = QColor(farbe)
+    if dunkel():
+        h, s, l, _ = f.getHslF()
+        f = QColor.fromHslF(max(h, 0), s, max(l, 0.62))
+    return f
 
 
 def bild(name):
@@ -127,8 +136,8 @@ QListWidget::item:selected { border: 1px solid $text; }
 QListWidget::item:disabled { color: $text2; background: transparent; border-color: transparent; }
 QHeaderView { background: $weiss; border: none; }
 QHeaderView::section { background: $weiss; color: $text2; border: none; border-bottom: 1px solid $text; padding: 4px; font-weight: 500; }
-QGroupBox { background: transparent; border: 1px solid $linie; border-radius: 0; margin-top: 9px; padding: 10px 8px 6px 8px; font-weight: 600; }
-QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 8px; padding: 0 4px; background: $weiss; color: $text; }
+QGroupBox { background: transparent; border: 1px solid $linie; border-radius: 0; margin: 21px 0 2px 0; padding: 5px 4px 3px 4px; font-weight: 600; }
+QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; top: 0; left: 0; padding: 0; background: transparent; color: $text; }
 QScrollBar:vertical { background: $flaeche2; width: 11px; margin: 0; border: none; } QScrollBar:horizontal { background: $flaeche2; height: 11px; margin: 0; border: none; }
 QScrollBar::handle { background: $rand; border: none; border-radius: 0; min-height: 26px; min-width: 26px; margin: 2px; } QScrollBar::handle:hover { background: $text2; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; } QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
@@ -147,6 +156,15 @@ def anziehen(w):
     _schrift()
     w.setStyleSheet(blatt())
     return w
+
+
+def nacharbeiten(w):
+    """Was das Stylesheet nicht kann: Knöpfe ohne die bunten Qt-Bildchen, Abstand vor den Zahlen"""
+    for k in w.findChildren(QtWidgets.QDialogButtonBox):
+        for b in k.buttons():
+            b.setIcon(QIcon())
+    for f in w.findChildren(QtWidgets.QAbstractSpinBox):
+        f.lineEdit().setTextMargins(5, 0, 0, 0)
 
 
 def art(label, name):
@@ -182,8 +200,16 @@ class Dialog(QDialog):
         super().__init__(eltern)
         anziehen(self)
 
+    def showEvent(self, e):
+        nacharbeiten(self)
+        super().showEvent(e)
+
 
 class QMessageBox(QtWidgets.QMessageBox):
+    def showEvent(self, e):
+        nacharbeiten(self)
+        super().showEvent(e)
+
     @classmethod
     def _zeigen(cls, eltern, titel, text, knoepfe):
         d = anziehen(cls(eltern)); d.setIcon(cls.Icon.NoIcon); d.setWindowTitle(titel); d.setText(text); d.setStandardButtons(knoepfe)
@@ -204,6 +230,10 @@ class QMessageBox(QtWidgets.QMessageBox):
 
 
 class QInputDialog(QtWidgets.QInputDialog):
+    def showEvent(self, e):
+        nacharbeiten(self)
+        super().showEvent(e)
+
     @classmethod
     def _bauen(cls, eltern, titel, frage):
         d = anziehen(cls(eltern)); d.setWindowTitle(titel); d.setLabelText(frage); d.setOkButtonText("Weiter"); d.setCancelButtonText("Abbrechen"); d.setMinimumWidth(360)

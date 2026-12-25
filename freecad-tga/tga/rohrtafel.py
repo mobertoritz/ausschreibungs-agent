@@ -293,7 +293,7 @@ class Stile(stil.Dialog):
     def _zeile(self, i, x):
         i.setText((x["name"].strip() or "(ohne Namen)") + ("  · angepasst" if x.get("geaendert") else ""))
         art, farbe = self._farbe(x)
-        i.setIcon(QIcon(probebild(x, art, self.darst["modus"], farbe, 64, 24)))
+        i.setIcon(QIcon(probebild(x, art, self.darst["modus"], stil.lesbar(farbe).name(), 64, 24)))
 
     def _auflisten(self, wahl=None):
         wahl = wahl or self.akt or next(iter(self.stile))

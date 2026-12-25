@@ -229,7 +229,7 @@ async function heizlastDialog() {
 
 // --- Rechenwerte -------------------------------------------------------------------
 function werteDialog() {
-  Z.cad.dialog(`<h2>Rechenwerte und Quellen</h2><p>Die Startwerte sind <b>noch nicht mit der Norm geprüft</b>. Sobald du die Normen hast, kannst du hier eine eigene Werte-Datei laden. ${Z.cad.buero ? "Sie bleibt auf diesem PC." : "Sie bleibt in deiner App und kommt nicht ins öffentliche Repository."}</p>
+  Z.cad.dialog(`<h2>Rechenwerte und Quellen</h2><p>Die Startwerte sind <b>noch nicht mit der Norm geprüft</b>. Sobald du die Normen hast, kannst du hier eine eigene Werte-Datei laden. ${Z.cad.buero ? "Sie bleibt auf diesem PC." : "Sie bleibt in deiner App."}</p>
     <ul class="cr-m">${HERKUNFT.map((h) => `<li>${istGeprueft(Z.eigene, h.block) ? "✓ geprüft: " : ""}<b>${esc(h.titel)}</b><br><span class="meta">${h.quellen.map((k) => QUELLEN[k].url ? `<a href="${esc(QUELLEN[k].url)}" target="_blank" rel="noopener">${esc(QUELLEN[k].name)}</a>` : esc(QUELLEN[k].name)).join(" · ")}</span></li>`).join("")}</ul>
     <p class="meta">${Z.eigene ? "Eigene Werte-Datei ist aktiv." : "Es gelten die Startwerte."} In der Datei unter „_geprueft“ eintragen, was geprüft ist, zum Beispiel ["abwasser", "fbh"].</p><p id="cr-wf" role="alert" style="color:var(--rot)"></p>
     <div class="knoepfe" style="flex-wrap:wrap"><button class="btn" id="cr-ab">Werte-Datei herunterladen</button><button class="btn" id="cr-auf">Werte-Datei laden</button>${Z.eigene ? `<button class="btn" id="cr-weg">Zurück zu den Startwerten</button>` : ""}<button class="btn" id="zu">Schließen</button><input type="file" id="cr-datei" accept=".json,application/json" hidden></div>`, (hg) => {

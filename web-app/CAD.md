@@ -209,7 +209,25 @@ Symbol: `freecad-tga/bilder/x_<id>.svg` (sonst ein allgemeines). Das Modul expor
 | `cad.bei("projekt" \| "auswahl" \| "geschoss", fn)` | läuft bei Änderungen in FreeCAD |
 | `cad.speichern()` | FreeCAD-Datei speichern |
 
-Ausgeliefert werden `/cad/`, `/style.css`, `/heizlast-kern/heizflaechen.js`, `/cad-kern/pdf.js`, `/cad-bausteine/`. Nichts aus dem Internet laden.
+Ausgeliefert werden `/cad/`, `/heizlast-kern/heizflaechen.js`, `/cad-kern/pdf.js`, `/cad-bausteine/`. Nichts aus dem Internet laden.
+
+## Aussehen („Planblatt“)
+
+Das CAD sieht aus wie ein Plan, nicht wie eine Webseite. Alles steht an einer Stelle:
+
+| Datei | Inhalt |
+|---|---|
+| `freecad-tga/seiten/werte.css` | Farben, Schrift, Maße, hell und dunkel. **Nur hier ändern.** Fenster, Tafel, Dialoge und Zeichenhilfen lesen alle diese Datei |
+| `freecad-tga/seiten/fenster.css` | Bedienteile aller Fenster. Ein neues Fenster braucht nur normale `button`, `select`, `h3`, `table` |
+| `freecad-tga/tga/stil.py` | dasselbe für Qt: `stil.Dialog`, `stil.QMessageBox`, `stil.QInputDialog`, `stil.farbe(name)`, `stil.bild(name)` |
+| `freecad-tga/bilder/zeichnen.mjs` | zeichnet alle Symbole hell und dunkel (`node bilder/zeichnen.mjs`). SVG nicht von Hand ändern |
+
+- Tinte (dunkel gefüllt, `class="haupt"`) löst etwas aus, je Fenster möglichst einmal. Gelb heißt „gerade gewählt“ (`aria-pressed`, `aria-selected`, `.an`).
+- Andere Farben nur für Medien (kalt, warm, Abwasser …) und Meldungen (`class="warn"`, `fehler`, `gut`).
+- Gerade Ecken, keine Schatten, keine Verläufe. Überschriften tragen eine Maßlinie, der Kopf ist aufgeteilt wie ein Schriftfeld.
+- Symbole: Umriss in Tinte, gelb nur das, worum es geht.
+- Hell oder dunkel folgt FreeCAD. Die Zeichnung liegt immer auf hellem Blatt wie im Druck.
+- Schrift: Barlow, SIL Open Font License, liegt samt Lizenz in `freecad-tga/seiten/schrift/`.
 
 ## Rohre: Arten und Darstellung
 `public/cad/rohre.js`, reines JS. Zeichnung, Berechnung, Materialliste und 3D holen sich Rohrart und Maße alle von dort.

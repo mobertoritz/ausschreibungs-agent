@@ -53,7 +53,7 @@ button:is(.link, .cr-link, [data-werte]):hover:not(:disabled) { text-decoration-
 input, select, textarea { font: inherit; color: var(--text); background: var(--weiss); border: 1px solid var(--rand); border-radius: var(--radius); }
 :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { padding: 3px 7px; min-height: var(--hoehe); min-width: 0; }
 textarea { resize: vertical; display: block; }
-select { appearance: none; padding-right: 24px; background-image: linear-gradient(to top right, transparent 50%, var(--text) 50.5%), linear-gradient(to top left, transparent 50%, var(--text) 50.5%); background-size: 5px 6px; background-position: calc(100% - 13px) 55%, calc(100% - 8px) 55%; background-repeat: no-repeat; }
+select { appearance: none; padding-right: 24px !important; text-overflow: ellipsis; background-image: linear-gradient(to top right, transparent 50%, var(--text) 50.5%), linear-gradient(to top left, transparent 50%, var(--text) 50.5%); background-size: 5px 6px; background-position: calc(100% - 13px) 55%, calc(100% - 8px) 55%; background-repeat: no-repeat; }
 select option { background: var(--weiss); color: var(--text); }
 :is(input, select, textarea):hover:not(:disabled) { border-color: var(--text); }
 :is(input, select, textarea):disabled { background-color: var(--flaeche2); color: var(--text2); border-color: var(--linie); }
@@ -73,7 +73,7 @@ summary::marker { color: var(--text2); }
 :is(.tabs, .cr-tabs, .pl-tabs)[role="tablist"] { display: flex; gap: 0; border-bottom: 1px solid var(--text); }
 [role="tablist"] button { border: 1px solid var(--text); border-width: 1px 0 0 1px; background: var(--flaeche2); padding: 5px 13px; white-space: nowrap; }
 [role="tablist"] button:last-child { border-right-width: 1px; }
-[role="tablist"] button:hover:not(:disabled) { background: var(--marker-hell); }
+[role="tablist"] button:hover:not(:disabled, [aria-selected="true"]) { background: var(--marker-hell); }
 [role="tablist"] button[aria-selected="true"] { background: var(--marker); color: var(--marker-text); }
 
 /* Listen und Tabellen */
