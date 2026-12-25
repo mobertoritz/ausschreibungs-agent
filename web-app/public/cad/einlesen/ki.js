@@ -18,9 +18,25 @@ export function bildGroesse(b, h) {
   return { breite: Math.round(b * lo), hoehe: Math.round(h * lo) };
 }
 
+// Welcher Teil des Blatts geht an die KI? Höchstens der gewählte Ausschnitt, und davon nur, wo etwas gezeichnet ist
+// (Planeinheiten, y von oben). Leeres Papier kostet sonst Tokens und macht die Schrift kleiner.
+export function kiRahmen(plan) {
+  const H = plan.hoehe, k = plan.ausschnitt || { x1: 0, y1: 0, x2: plan.breite, y2: H }, gx = Math.max(0, k.x1), gy = Math.max(0, H - k.y2), X = Math.min(plan.breite, k.x2), Y = Math.min(H, H - k.y1), ganz = { x: gx, y: gy, b: X - gx, h: Y - gy }, xs = [], ys = [];
+  for (const l of plan.linien || []) { xs.push(l.a[0], l.b[0]); ys.push(l.a[1], l.b[1]); }
+  for (const t of plan.texte || []) if (t.x >= gx && t.x <= X && H - t.y >= gy && H - t.y <= Y) { xs.push(t.x); ys.push(t.y); }
+  if (xs.length < 40) return ganz;
+  const von = (l) => l.reduce((a, b) => Math.min(a, b), Infinity), bis = (l) => l.reduce((a, b) => Math.max(a, b), -Infinity);
+  const x1 = von(xs), x2 = bis(xs), y1 = von(ys), y2 = bis(ys), rand = 0.08 * Math.max(x2 - x1, y2 - y1); // Beschriftung steht oft neben den Linien
+  const x = Math.max(gx, x1 - rand), oben = Math.max(gy, H - y2 - rand), b = Math.min(X, x2 + rand) - x, h = Math.min(Y, H - y1 + rand) - oben;
+  return b >= 100 && h >= 100 && b * h < 0.9 * ganz.b * ganz.h ? { x, y: oben, b, h } : ganz;
+}
+
 // Antwort in den Plan einsetzen. ort(x, y) rechnet Bildpunkte des gesendeten Bildes in Planeinheiten um.
 // Danach läuft die normale Erkennung (Maßstab, Räume, Texte) noch einmal darüber.
-export function kiInPlan(plan, ki, ort, einheitJePixel) {
+// rahmen (kiRahmen): was die KI außerhalb schon gelesen hat, etwa ein anderes Geschoss auf dem Blatt, bleibt stehen.
+export function kiInPlan(plan, ki, ort, einheitJePixel, rahmen = null) {
+  const alt = (l, wo) => (rahmen ? (l || []).filter((e) => { const [x, y] = wo(e); return (x < rahmen.x || x > rahmen.x + rahmen.b || plan.hoehe - y < rahmen.y || plan.hoehe - y > rahmen.y + rahmen.h); }) : []);
+  const war = plan.ki || {}, mitte = (e) => [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
   const h = 14 * einheitJePixel, texte = [];
   const setze = (x, y, dy, text) => { const [px, py] = ort(x, y); texte.push({ x: px, y: py - dy * h, h, text, winkel: 0, layer: "KI", ki: true }); };
   for (const r of ki.raeume || []) {
@@ -30,8 +46,9 @@ export function kiInPlan(plan, ki, ort, einheitJePixel) {
   }
   if (ki.massstab) texte.push({ x: 0, y: 0, h, text: `M 1:${ki.massstab}`, winkel: 0, layer: "KI", ki: true });
   const masse = (ki.masse || []).map((m) => ({ a: ort(m.x1, m.y1), b: ort(m.x2, m.y2), wert: m.meter, text: m.text, ki: true }));
-  return { ...plan, texte: [...plan.texte.filter((t) => !t.ki), ...texte], masse: [...(plan.masse || []).filter((m) => !m.ki), ...masse],
-    ki: { oeffnungen: (ki.oeffnungen || []).map((o) => ({ ...o, p: ort(o.x, o.y) })), waende: (ki.fehlende_waende || []).map((w) => ({ a: ort(w.x1, w.y1), b: ort(w.x2, w.y2), dicke: w.dicke_m })) } };
+  return { ...plan, texte: [...plan.texte.filter((t) => !t.ki), ...alt(plan.texte.filter((t) => t.ki && !(ki.massstab && /^M 1:/.test(t.text))), (t) => [t.x, t.y]), ...texte],
+    masse: [...(plan.masse || []).filter((m) => !m.ki), ...alt((plan.masse || []).filter((m) => m.ki), mitte), ...masse],
+    ki: { oeffnungen: [...alt(war.oeffnungen, (o) => o.p), ...(ki.oeffnungen || []).map((o) => ({ ...o, p: ort(o.x, o.y) }))], waende: [...alt(war.waende, mitte), ...(ki.fehlende_waende || []).map((w) => ({ a: ort(w.x1, w.y1), b: ort(w.x2, w.y2), dicke: w.dicke_m }))] } };
 }
 const komma = (z) => String(Math.round(z * 1000) / 1000).replace(".", ",");
 
