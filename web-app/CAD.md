@@ -211,6 +211,31 @@ Aufteilung: `verbinden-fenster.js` entscheidet, was ein Klick bedeutet, `verbind
 Vorschau und Leiste und meldet Klicks (`cad.verbinden()`). Gerechnet wird im Browser-Fenster, weil der Kern in FreeCAD dafür rund 20-mal langsamer ist.
 Prüfen: `freecad-tga/test/freecad.sh verbinden [projekt.json]`.
 
+## Ganzes Haus
+
+Knopf „Ganzes Haus“: Aus dem geladenen Gebäude entsteht in zehn Schritten ein Vorschlag, vom Gegenstand bis zum Plan. Höchstens vier Fragen vorab, alle mit Vorgabe.
+
+| Datei in `public/cad/` | Aufgabe |
+|---|---|
+| `ganzes-haus.js` | Ablauf: `fragen`, `pruefenVorher`, `schritt` (ändert p nicht), `uebernehmen`, `stand`, `pruefliste`, `zuruecknehmen` |
+| `ganzes-haus-platz.js` | sucht Plätze: Technik, Schächte durch alle Geschosse, Kanalanschluss, Verteiler, Größe der Heizkörper |
+| `ganzes-haus-spur.js` | erkennt, ob ein Element noch dem Ablauf gehört |
+| `ganzes-haus-fenster.js`, `ganzes-haus-rechnen.js` | Bedienung und Rechnen im Hintergrund. Beim Verlegen rechnen mehrere Wege nebeneinander |
+
+```js
+const erg = await schritt(p, "abwasser", wahl, { hf, werte, frage, melde, verlegen }); // { aenderung, text, punkte }
+uebernehmen(p, erg.aenderung); // liefert, wie viele Teile inzwischen von Hand geändert und deshalb gelassen wurden
+```
+
+- **Von Hand Gezeichnetes bleibt.** Jedes Ergebnis trägt `haus: { s: Schritt, spur }`. Passt die Spur nicht mehr, hat es jemand geändert, dann fasst der Ablauf es nicht mehr an. Leitungen, die beim Schieben nur mitgezogen wurden, bekommen eine neue Spur (`mitgezogen` in `bearbeiten.js`).
+- Annahmen an fremden Elementen (vorläufige Heizlast, Fußbodenheizung am Raum) stehen mit dem alten Wert in `einstellungen.ganzesHaus.schritte[id].geaendert` und lassen sich zurücknehmen.
+- Jeder Schritt ist ein Rückgängig-Schritt. Ein neuer Lauf ab einem Schritt entfernt vorher dessen Ergebnisse und alles danach.
+- Verlegen: Mehrere Regelsätze (`ANDERS`) werden gerechnet. Es gewinnt der mit den wenigsten offenen Anschlüssen und Zusammenstößen, dann der kürzeste. Eigene Vorgaben aus „Leitungen verlegen“ gehen vor.
+- KI ist freiwillig (`wahl.ki`) und erscheint nur mit Verbindung zum Auftragsmanager. Ihr Weg gilt nur, wenn die Prüfung ihn besser findet. Mit echtem Schlüssel noch nicht ausprobiert.
+- Alle Vorgaben (Speicherladung, Schachtgrößen, W/m², Tiefe des Kanals) sind Erfahrungswerte ohne Normabgleich und stehen so in der Prüfliste.
+- Dauer: Einfamilienhaus unter 30 Sekunden, Mehrfamilienhaus mit sechs Wohnungen rund zwei Minuten (Prüfrechner mit vier Kernen).
+- Prüfen: `node --test test/cad-ganzes-haus.test.mjs`, `freecad-tga/test/freecad.sh ganzeshaus [projekt.json]`, für große Häuser mit `TGA_KURZ=1`.
+
 ## Leitungen in 3D verlegen
 Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der Weg im Grundriss kommt weiter aus `routing.js`, dazu kommen echte Höhen.
 - `routing-3d.js`: Ablauf. `verlegen3d(p, { geschosse, medien, ersetzen })` arbeitet von oben nach unten und legt die Gewerke nacheinander. Bleiben Mängel, kommen die Druckleitungen in anderer Reihenfolge noch einmal dran. Hilft das nicht, sucht eine der beteiligten Druckleitungen im Grundriss einen anderen Weg um die enge Stelle (`ausweichen()`, höchstens drei Runden je Geschoss), übernommen wird nur, was weniger Mängel hat. Was dann noch bleibt, steht in der Prüfung. Wasser und Heizung laufen im Keller von selbst unter der Decke. `vorschlaege3d()` liefert mehrere Lösungen je Gewerk mit Kennwerten, der Reiter zeigt sie mit `cad.vorschlaege()` (`haus: true` = mehrere Geschosse, Blättern erlaubt) und fasst die Wahl mit `unterschied3d()` zu einem Schritt zusammen, `hoehenNeu()` ordnet nur die Höhen (zum Beispiel nach dem Berechnen). Übernehmen mit `anwenden3d()`, das beschriftet auch neu.

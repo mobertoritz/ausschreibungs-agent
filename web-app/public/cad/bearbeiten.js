@@ -4,6 +4,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { MEDIEN, TOLERANZ, abstand, anschluesse, geschosseSortiert, geschoss, imUmriss, inWand, insWelt, lot, neueId, neuesElement, passt, pfeilVorschlag, rund, strangVerlauf } from "./modell.js";
+import { mitgezogen, vorDemZiehen } from "./ganzes-haus-spur.js";
 import { breite } from "./schrift.js";
 import { stilVon } from "./stile.js";
 import { grenzen, leseWinkel, massLage, oeffnungLage, szene, textInhalt, wandUmriss } from "./szene.js";
@@ -58,7 +59,7 @@ const mitAuto = (e, fn) => { if (e.auto && e.auto.p) e.auto = { ...e.auto, p: P(
 export const nurLage = (e) => Object.fromEntries((e.typ === "mass" ? ["lage"] : ["p", "ziel", "drehung"]).filter((k) => e[k] != null).map((k) => [k, e[k]]));
 // opt: { dreh: Grad, spiegel: true, loesen: true (Anschlüsse nicht mitnehmen), halten: true (verschobene Leitungen bleiben an dem hängen, was stehen bleibt) }
 export function transformieren(p, ids, fn, opt = {}) {
-  const set = new Set(ids), M = p.massstab, senkrecht = buendeln(p);
+  const set = new Set(ids), M = p.massstab, gezogen = vorDemZiehen(p), senkrecht = buendeln(p);
   // Steigstränge stehen senkrecht: gleicher Strang wandert in allen Geschossen mit
   if (!opt.loesen) for (const e of p.elemente) if (set.has(e.id) && e.typ === "strang" && e.strang) for (const s of strangVerlauf(p, e.strang)) if (s.medium === e.medium && nahe(s.p, e.p)) set.add(s.id);
   const bewegt = p.elemente.filter((e) => set.has(e.id)), halt = []; // Punkte, an denen andere Leitungen hängen können
@@ -79,7 +80,7 @@ export function transformieren(p, ids, fn, opt = {}) {
   nachziehen(p, vorher, set);
   for (const e of bewegt) { anwenden(e, fn, opt.dreh, opt.spiegel); if (e.typ === "text" && set.has(e.bezug)) mitAuto(e, fn); delete e.abschnitte; }
   if (opt.halten && !opt.loesen) for (const alt of rohre) endenHalten(p, p.elemente.find((e) => e.id === alt.id), alt.punkte, set, steht, senkrecht);
-  aufstellen(senkrecht);
+  aufstellen(senkrecht); mitgezogen(gezogen, set);
   return p;
 }
 const aufstellen = (senkrecht) => { for (const [e, z] of senkrecht) e.punkte = e.punkte.flatMap((q, i) => z[i].map((h) => (h == null ? [q[0], q[1]] : [q[0], q[1], h]))); };
@@ -119,7 +120,7 @@ function endenHalten(p, e, alt, set, steht, senkrecht) {
 // Beschriftung kommen mit. An Anschlüssen und Strängen bleibt das Ende stehen, dort entsteht ein Bogen.
 export function streckeSchieben(p, id, i, dx, dy) {
   const e = p.elemente.find((x) => x.id === id); if (!e || e.typ !== "leitung" || !e.punkte[i + 1] || abstand(e.punkte[i], e.punkte[i + 1]) < 1e-4) return p;
-  const senkrecht = buendeln(p), z = senkrecht.get(e), set = new Set([id]), steht = feste(p, set); i = imBuendel(z, i);
+  const gezogen = vorDemZiehen(p), senkrecht = buendeln(p), z = senkrecht.get(e), set = new Set([id]), steht = feste(p, set); i = imBuendel(z, i);
   const pk = e.punkte, a = pk[i], b = pk[i + 1], u = richtung(a, b), n = [-u[1], u[0]], vorher = stand(p), halten = [];
   let t = dx * n[0] + dy * n[1]; if (Math.abs(t) < 5e-4) { aufstellen(senkrecht); return p; }
   // Wie bewegt sich der Punkt j? Weg je Meter Verschiebung, null = bleibt stehen und bekommt einen Bogen
@@ -140,7 +141,7 @@ export function streckeSchieben(p, id, i, dx, dy) {
   e.punkte = [...pk.slice(0, i), ...(wa ? [A] : [a, A]), ...(wb ? [B] : [B, b]), ...pk.slice(i + 2)];
   vorher.find((x) => x.e === e).alt = [...pk.slice(0, i), ...(wa ? [a] : [a, a]), ...(wb ? [b] : [b, b]), ...pk.slice(i + 2)].map((q) => [...q]);
   if (z) { if (!wb) z.splice(i + 1, 0, [z[i + 1][0]]); if (!wa) z.splice(i + 1, 0, [z[i][z[i].length - 1]]); }
-  nachziehen(p, vorher, new Set(), halten); aufstellen(senkrecht);
+  nachziehen(p, vorher, new Set(), halten); aufstellen(senkrecht); mitgezogen(gezogen, set);
   if (e.punkte.length > 2) e.punkte = bereinigen(e.punkte);
   delete e.abschnitte; return p;
 }
@@ -238,11 +239,11 @@ export function hoeheAendern(p, id, dz) {
 export function punktSetzen(p, id, feld, i, q, opt = {}) {
   const e = p.elemente.find((x) => x.id === id); if (!e) return p;
   if (e.typ !== "leitung") { if (i == null) e[feld] = P(q); else e[feld][i] = P([q[0], q[1], ...e[feld][i].slice(2)]); return p; }
-  const senkrecht = buendeln(p), z = senkrecht.get(e), n = e.punkte.length, lotrecht = !z && n > 1 && e.punkte.every((k) => abstand(k, e.punkte[0]) < 1e-4), k = imBuendel(z, i), alt = [...e.punkte[k]], vorher = opt.loesen ? null : stand(p), set = new Set([id]);
+  const gezogen = vorDemZiehen(p), senkrecht = buendeln(p), z = senkrecht.get(e), n = e.punkte.length, lotrecht = !z && n > 1 && e.punkte.every((k) => abstand(k, e.punkte[0]) < 1e-4), k = imBuendel(z, i), alt = [...e.punkte[k]], vorher = opt.loesen ? null : stand(p), set = new Set([id]);
   const halten = (k === 0 || k === n - 1) && (feste(p, set)(e, alt) || haupt(p, e, alt, set)) ? [alt] : []; // was am Anschluss oder an der Hauptleitung hängt, bleibt dort
   for (const j of lotrecht ? e.punkte.keys() : [k]) e.punkte[j] = P([q[0], q[1], ...e.punkte[j].slice(2)]); // senkrechtes Stück bleibt senkrecht
   if (vorher) nachziehen(p, vorher, new Set(), halten);
-  aufstellen(senkrecht);
+  aufstellen(senkrecht); mitgezogen(gezogen, set);
   if (e.punkte.length > 2) e.punkte = bereinigen(e.punkte);
   delete e.abschnitte; return p;
 }
