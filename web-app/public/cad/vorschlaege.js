@@ -50,14 +50,14 @@ const zahl = (n, eins, viele) => `${String(n).replace(".", ",")} ${n === 1 ? ein
 export const kennText = (k) => [`${String(Math.round(k.laenge * 10) / 10).replace(".", ",")} m`, zahl(k.boegen, "Bogen", "Bögen"), zahl(k.durchbrueche, "Wanddurchbruch", "Wanddurchbrüche"), ...(k.kreuzungen ? [zahl(k.kreuzungen, "Kreuzung", "Kreuzungen")] : [])].join(" · ");
 
 // Anteil der Leitungen von A, die gleich liegen wie in B
-function gleich(A, B) {
+export function gleich(A, B) {
   let ges = 0, da = 0; const T = B.neu.flatMap(strecken);
   for (const s of A.neu.flatMap(strecken)) { const n = Math.max(1, Math.round(s.l / 0.15)), nah = T.filter((t) => t.medium === s.medium);
     for (let i = 0; i < n; i++) { const f = (i + 0.5) / n, q = [s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f]; ges += s.l / n; if (nah.some((t) => lot(t.a, t.b, q).d < 0.2)) da += s.l / n; } }
   return ges ? da / ges : 1;
 }
-const offen = (e) => e.fehler.reduce((n, f) => n + (f.els ? f.els.length : 1), 0);
-const aufwand = (k) => k.laenge + k.boegen * 0.7 + k.durchbrueche * 2 + k.kreuzungen * 0.5; // ein Maß, um deutlich schlechtere Lösungen auszusortieren
+export const offen = (e) => e.fehler.reduce((n, f) => n + (f.els ? f.els.length : 1), 0);
+export const aufwand = (k) => k.laenge + k.boegen * 0.7 + k.durchbrueche * 2 + k.kreuzungen * 0.5; // ein Maß, um deutlich schlechtere Lösungen auszusortieren
 
 // Lösungen für EIN Gewerk (opt.medien). opt wie bei verlegen(), dazu max (Vorgabe 5) und plan (KI). Ändert p nicht.
 // Liefert [{ id, name, text, vorteil, kennwerte, erg }]. Vorn steht der Vorschlag der KI, sonst der genau nach den Einstellungen. Ohne Weg oder ohne Bedarf: nur diese eine.

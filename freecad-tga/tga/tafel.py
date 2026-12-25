@@ -58,6 +58,8 @@ class Tafel(QDockWidget):
         self.massstab = QComboBox(); self.massstab.setObjectName("massstab"); self.massstab.setToolTip("Beschriftung und Maßketten passen sich an. Welcher Stil für welchen Maßstab gilt, steht unter „Pläne“ → „Beschriftungsstile“.")
         self.massstab.activated.connect(self._massstab_gewaehlt)
         r.addWidget(QLabel("Zeichnung im Maßstab")); r.addWidget(self.massstab, 1); l.addWidget(self.mzeile)
+        self.auto = QPushButton("Automatisch verbinden"); self.auto.setObjectName("auto_verbinden"); self.auto.setMinimumHeight(36); self.auto.setIcon(QIcon(ansicht.bild("x_routing")))
+        self.auto.setToolTip("Gegenstand, Raum oder ganze Etage anklicken, den Rest macht das Programm"); self.auto.clicked.connect(lambda: Gui.runCommand("TGA_AutoVerbinden")); l.addWidget(self.auto)
         self.reiter = QTabWidget(); l.addWidget(self.reiter)
         self.reiter.addTab(self._zeichnen(), "Zeichnen")
         self.reiter.addTab(self._katalog(), "Gegenstände")
@@ -75,7 +77,7 @@ class Tafel(QDockWidget):
 
     def _vom_werkzeug(self, werkzeug, text):
         s = Sitzung.von()
-        self.reiter.setVisible(bool(s)); self.mzeile.setVisible(bool(s)); self.start.setVisible(not s)
+        self.reiter.setVisible(bool(s)); self.mzeile.setVisible(bool(s)); self.auto.setVisible(bool(s)); self.start.setVisible(not s)
         self.hinweis.setText(text or not s and "Noch kein TGA-Projekt offen. Neu anfangen, das Beispielhaus ausprobieren oder oben über „Öffnen“ eine Datei laden." or "Medium wählen und losklicken, oder unter „Gegenstände“ etwas in den Plan setzen.")
         an = werkzeug.name if werkzeug and text else ""
         for (n, m), b in self.knoepfe.items():

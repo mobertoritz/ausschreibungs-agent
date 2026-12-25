@@ -1,5 +1,5 @@
 // =====================================================================
-//  TGA-CAD – Fenster „Leitungen verlegen“ (Verlegen, Gegenstände, Einstellungen)
+//  TGA-CAD – Fenster „Leitungen verlegen“ (Verbinden, Verlegen, Gegenstände, Einstellungen)
 //  Hier steht nur die Bedienung. Gerechnet wird in routing.js, routing-ki.js und platzieren.js.
 //  Aufruf: oeffnen(cad), Schnittstelle siehe CAD.md („Erweiterungen“). Gebraucht werden cad.projekt, geschoss,
 //  auswahl, aendern, zeigen, meldung, werkzeug("bereich", { art, medien }) und seite(html, binden).
@@ -9,12 +9,13 @@ import { REGELN, REIHENFOLGE, regelnAus, medienMitBedarf, standardRegeln, verleg
 import { verlegenMitKi } from "./routing-ki.js";
 import { vorschlaegeLangsam, schritteVon } from "./vorschlaege.js";
 import { reiter3d, schlitzeDazu } from "./verlegen-3d.js";
+import { reiterVerbinden } from "./verbinden-fenster.js";
 import { platzieren, straengeSetzen, straengeAnwenden, ausstattungFuer } from "./platzieren.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const komma = (x, n = 1) => (Math.round(x * 10 ** n) / 10 ** n).toString().replace(".", ",");
 const TG = ["abwasser", "trinkwasser", "heizung"], ARTNAME = { trasse: "Leitungsbereich", sperre: "Sperrfläche", schacht: "Schacht" };
-const Z = { cad: null, el: null, tab: "verlegen", gewerke: new Set(TG), modus: "frei", ki: true, mehrere: true, wahl: null, hinweis: "", nurAuswahl: false, alles: false, tabGewerk: "abwasser", raeume: null, laeuft: "", erg: null, ergPlatz: null };
+const Z = { cad: null, el: null, tab: "verbinden", gewerke: new Set(TG), modus: "frei", ki: true, mehrere: true, wahl: null, hinweis: "", nurAuswahl: false, alles: false, tabGewerk: "abwasser", raeume: null, laeuft: "", erg: null, ergPlatz: null };
 
 const CSS = `.cv{font-size:14px;line-height:1.45;color:var(--text,#0f172a);padding:12px 14px 20px;max-width:560px}
 .cv h2{font-size:17px;margin:0 0 2px}.cv h3{font-size:14px;margin:18px 0 6px}.cv p{margin:4px 0}.cv .leise{color:var(--text2,#56657c);font-size:13px}
@@ -33,22 +34,30 @@ const CSS = `.cv{font-size:14px;line-height:1.45;color:var(--text,#0f172a);paddi
 .cv .wahl{display:grid;gap:6px;margin:10px 0}.cv .wahl button{text-align:left;padding:9px 12px;display:block}.cv .wahl button b{display:block;font-weight:600}.cv .wahl [aria-pressed=true]{border-color:var(--akzent,#2563eb);box-shadow:inset 0 0 0 1px var(--akzent,#2563eb)}
 .cv .wahl small{display:block;color:var(--text2,#56657c);font-size:13px}.cv kbd{font:inherit;font-size:12px;border:1px solid var(--rand,#cbd5e1);border-bottom-width:2px;border-radius:5px;padding:0 5px}
 .cv .einheit{display:flex;gap:6px;align-items:center}.cv .einheit span{white-space:nowrap;color:var(--text2,#56657c)}.cv .geaendert label{font-weight:650}
+.cv .schritt{border-left:3px solid var(--akzent,#2563eb);padding:2px 0 2px 12px;margin:4px 0 12px}.cv .schritt b{font-size:15px}
+.cv .medien{display:grid;grid-template-columns:110px 1fr;gap:4px 8px;padding:3px 0}.cv .medien>span{color:var(--text2,#56657c)}.cv .medien label{margin-right:14px;cursor:pointer;white-space:nowrap}.cv .medien .punkt{margin-left:4px;margin-right:5px}
+.cv .raeume{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.cv .raeume button{display:flex;justify-content:space-between;gap:8px;text-align:left}.cv .raeume b{font-weight:600}.cv .raeume [aria-pressed=true]{border-color:var(--akzent,#2563eb)}
+.cv details{margin:12px 0}.cv summary{cursor:pointer}
 @media(max-width:430px){.cv .regel>div{grid-template-columns:1fr;gap:4px}}`;
 
+let VB = null; // Reiter „Verbinden“ (verbinden-fenster.js)
 let D3 = null; // Reiter „In 3D“ (verlegen-3d.js)
 export async function oeffnen(cad) {
-  Z.cad = cad; D3 = reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfText, absturz, kiText, frage, waehlen }); Z.erg = Z.ergPlatz = null; Z.raeume = null; Z.laeuft = ""; Z.wahl = null;
+  Z.cad = cad; D3 = reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfText, absturz, kiText, frage, waehlen }); VB = reiterVerbinden({ Z, esc, komma, auf, zeichnen, frage }); Z.tab = "verbinden"; Z.erg = Z.ergPlatz = null; Z.raeume = null; Z.laeuft = ""; Z.wahl = null;
   try { Z.ki = localStorage.getItem("cad-verlegen-ki") !== "aus"; Z.mehrere = localStorage.getItem("cad-verlegen-mehrere") !== "aus"; } catch { /* Speicher gesperrt */ }
   await cad.seite(`<style>${CSS}</style><div class="cv"></div>`, (el) => {
     Z.el = (el && el.querySelector ? el : document).querySelector(".cv");
     zeichnen();
   });
   tasten();
+  cad.bei("verbinden", (e) => { if (e.was === "start" && !Z.wahl && !Z.laeuft) { Z.tab = "verbinden"; VB.start(e.ids || []); } }); // Knopf „Automatisch verbinden“ in FreeCAD
+  VB.start([...(cad.auswahl || [])]);
   // In FreeCAD gezeichnet, gewählt oder Geschoss gewechselt: neu anzeigen, aber nicht mitten in einer Eingabe
   for (const was of ["projekt", "auswahl", "geschoss"]) cad.bei(was, () => {
     if (was === "geschoss") { Z.erg = Z.ergPlatz = Z.raeume = null; Z.stand = ""; D3.geschossNeu(); } // immer neu zeichnen: „auswahl“ kam schon mit dem neuen Geschoss
     // Wurde das Verlegen in FreeCAD rückgängig gemacht, passt das alte Ergebnis nicht mehr
     if (was === "projekt" && !Z.laeuft && Z.erg && Z.erg.neu.length && !Z.cad.projekt.elemente.some((e) => e.id === Z.erg.neu[0].id)) { Z.erg = null; Z.stand = ""; }
+    if (was !== "auswahl" && (Z.tab === "verbinden" || VB.laeuft())) { VB.neuerStand(was === "geschoss"); Z.stand = ""; }
     if (was === "projekt" && !Z.laeuft) { D3.projektNeu(); if (Z.tab === "dreid" && !["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) Z.stand = ""; }
     if (!Z.laeuft && stand() !== Z.stand) zeichnen();
   });
@@ -64,17 +73,17 @@ const farbe = (m) => (Z.cad.projekt.layer.find((l) => l.id === m) || {}).farbe |
 function zeichnen() {
   if (!Z.el) return;
   Z.stand = stand();
-  const w = Z.el.querySelector("[data-hinweis]"), marke = w && w === document.activeElement ? w.selectionStart : null, oben = document.scrollingElement.scrollTop;
+  const w = Z.el.querySelector("[data-hinweis],[data-v-wunsch]"), marke = w && w === document.activeElement ? w.selectionStart : null, oben = document.scrollingElement.scrollTop;
   const g = geschossVon(Z.cad.projekt, Z.cad.geschoss) || {};
   if (Z.wahl) { const f = document.activeElement && Z.el.contains(document.activeElement) ? document.activeElement.dataset.f : "nehmen"; Z.el.innerHTML = seiteWahl(g); bindeWahl(); const n = Z.el.querySelector(`[data-f="${f || "nehmen"}"]`); if (n) n.focus(); return; }
   Z.el.innerHTML = `<h2>Leitungen verlegen</h2><p class="leise">${esc(g.name || "Kein Geschoss gewählt")}</p>
-    <div class="tabs" role="tablist">${[["verlegen", "Verlegen"], ["dreid", "In 3D"], ["platzieren", "Gegenstände setzen"], ["regeln", "Einstellungen"]].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${Z.tab === k}">${t}</button>`).join("")}</div>
-    ${Z.tab === "verlegen" ? seiteVerlegen() : Z.tab === "dreid" ? D3.seite() : Z.tab === "platzieren" ? seitePlatzieren() : seiteRegeln()}`;
-  auf("[data-tab]", "click", (b) => { Z.tab = b.dataset.tab; zeichnen(); });
+    <div class="tabs" role="tablist">${[["verbinden", "Verbinden"], ["verlegen", "Verlegen"], ["dreid", "In 3D"], ["platzieren", "Gegenstände"], ["regeln", "Einstellungen"]].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${Z.tab === k}">${t}</button>`).join("")}</div>
+    ${Z.tab === "verbinden" ? VB.seite() : Z.tab === "verlegen" ? seiteVerlegen() : Z.tab === "dreid" ? D3.seite() : Z.tab === "platzieren" ? seitePlatzieren() : seiteRegeln()}`;
+  auf("[data-tab]", "click", (b) => { Z.tab = b.dataset.tab; if (Z.tab === "verbinden") VB.neuerStand(true); zeichnen(); });
   auf("[data-zeig]", "click", (b) => Z.cad.zeigen(b.dataset.zeig.split(",")));
   bindeGemeinsam();
-  ({ verlegen: bindeVerlegen, dreid: D3.binde, platzieren: bindePlatzieren, regeln: bindeRegeln })[Z.tab]();
-  if (marke != null) { const n = Z.el.querySelector("[data-hinweis]"); if (n) { n.focus(); n.setSelectionRange(marke, marke); } }
+  ({ verbinden: VB.binde, verlegen: bindeVerlegen, dreid: D3.binde, platzieren: bindePlatzieren, regeln: bindeRegeln })[Z.tab]();
+  if (marke != null) { const n = Z.el.querySelector("[data-hinweis],[data-v-wunsch]"); if (n) { n.focus(); n.setSelectionRange(marke, marke); } }
   document.scrollingElement.scrollTop = oben;
 }
 const auf = (s, ev, fn) => Z.el.querySelectorAll(s).forEach((x) => x.addEventListener(ev, () => fn(x)));
@@ -146,7 +155,7 @@ function bindeVerlegen() {
   auf("[data-weg]", "click", (x) => laeuft("Lösche …", () => Z.cad.aendern("Bereich gelöscht", (p) => { p.elemente = p.elemente.filter((e) => e.id !== x.dataset.weg); })));
   auf("[data-loeschen]", "click", () => laeuft("Lösche …", async () => {
     const gid = Z.cad.geschoss, n = hier("leitung").filter((e) => istAuto(e) && !vonHandGeaendert(e)).length;
-    await Z.cad.aendern("Automatische Leitungen gelöscht", (p) => { p.elemente = p.elemente.filter((e) => e.geschoss !== gid || !istAuto(e) || vonHandGeaendert(e)); });
+    await Z.cad.aendern("Automatische Leitungen gelöscht", (p) => { p.elemente = p.elemente.filter((e) => e.geschoss !== gid || !istAuto(e) || e.fest || vonHandGeaendert(e)); });
     Z.erg = null; Z.cad.meldung(`${n} automatische Leitungen gelöscht. Rückgängig holt sie zurück.`);
   }));
   auf("[data-los]", "click", () => laeuft(Z.ki ? "KI plant, das dauert etwas …" : "Suche Wege …", async () => {
@@ -246,7 +255,7 @@ function seitePlatzieren() {
     <div class="reihe"><button class="haupt" data-setzen ${moeglich.some((x) => Z.raeume.has(x.id)) && !Z.laeuft ? "" : "disabled"}>${knopfText("Gegenstände setzen")}</button></div>
     <h3>Steigstränge</h3><p class="leise">${fehlt.length ? esc(`Es fehlt noch ein durchgehender Strang für: ${fehlt.join(", ")}. Die Stränge kommen in den Schacht oder an die Stelle aus dem Nachbargeschoss, gleich in allen nötigen Geschossen.${je.has("twz") && plan.zirkulation ? ` Zirkulation, weil: ${plan.zirkulation}. Abschalten kannst du sie in den Einstellungen unter Trinkwasser.` : ""}`) : "Kein Steigstrang fehlt."}</p>
     ${fehlt.length ? `<div class="reihe"><button data-straenge ${sperre()}>Fehlende Steigstränge setzen</button>${hier("bereich").some((b) => b.art === "schacht") ? "" : `<button data-schacht ${sperre()}>Schacht zeichnen</button>`}</div>` : ""}
-    ${absturz()}<div aria-live="polite">${e ? `<h3>Ergebnis</h3><p>${e.text}</p>${e.hinweise.length ? `<ul>${e.hinweise.map((h) => `<li class="warn">${esc(h)}</li>`).join("")}</ul>` : ""}<button data-tab="verlegen">Weiter zum Verlegen</button>` : ""}</div>`;
+    ${absturz()}<div aria-live="polite">${e ? `<h3>Ergebnis</h3><p>${e.text}</p>${e.hinweise.length ? `<ul>${e.hinweise.map((h) => `<li class="warn">${esc(h)}</li>`).join("")}</ul>` : ""}<button data-tab="verbinden">Weiter zum Verbinden</button>` : ""}</div>`;
 }
 function bindePlatzieren() {
   auf("[data-raum]", "change", (x) => { Z.raeume[x.checked ? "add" : "delete"](x.dataset.raum); zeichnen(); });

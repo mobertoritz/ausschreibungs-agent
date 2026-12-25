@@ -78,6 +78,8 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(lambda: _werkzeug(daten, srv))
     if pfad == "/tga/vorschau":
         return srv.gui(lambda: _vorschau(daten, srv))
+    if pfad == "/tga/verbinden":
+        return srv.gui(lambda: _verbinden(daten, srv))
     if pfad == "/tga/hintergrund":
         return srv.gui(lambda: _hintergrund(daten), 300) if methode == "POST" else srv.gui(lambda: _hintergrund_lesen(frage.get("id")))
     if pfad == "/tga/vorgabe" and methode == "POST":
@@ -214,6 +216,35 @@ def _vorschau(d, srv):
         else:
             w.schalte(int(d["i"]))
     return {}
+
+
+def _verbinden(d, srv):
+    """„Automatisch verbinden“ in der Zeichnung: Werkzeug starten (start), Bild zeigen (bild) oder beenden (ende)."""
+    if not App.GuiUp:
+        raise ApiFehler("Das geht nur mit offener FreeCAD-Oberfläche.")
+    from . import verbinden, werkzeuge
+    if d.get("start"):
+        if d.get("doc") != sitzung().doc.Name:
+            raise ApiFehler("In FreeCAD ist inzwischen ein anderes Projekt offen.", 409)
+        nr, fenster_ = next(_auftrag), d.get("fenster", "")
+        werkzeuge.starten("verbinden", {"auftrag": nr, "still": True, "sende": lambda **x: srv.melden("verbinden", fenster=fenster_, auftrag=nr, **x), "offen": lambda: srv.ist_offen(fenster_)},
+                          lambda ergebnis: srv.melden("werkzeug", fenster=fenster_, auftrag=nr, ergebnis=ergebnis))
+        return {"auftrag": nr}
+    w = werkzeuge.aktiv
+    if isinstance(w, verbinden.Verbinden) and w.opt["auftrag"] == d.get("auftrag"):
+        w.aus() if d.get("ende") else w.bild_setzen(d["bild"])
+    return {}
+
+
+def automatisch_verbinden(s):
+    """Knopf „Automatisch verbinden“: Fenster öffnen, es startet das Werkzeug. Ist es schon offen, reicht eine Nachricht."""
+    ids, offen = auswahl(s), server().ist_offen("routing")
+    e = next(e for e in kern.erweiterungen() if e["id"] == "routing")
+    if offen:
+        server().melden("verbinden", fenster="routing", was="start", ids=ids)
+        return None
+    _meldung("Automatisch verbinden wird vorbereitet …")
+    return fenster("routing", *(e.get("groesse") or [560, 860]))
 
 
 def _vorgabedatei():

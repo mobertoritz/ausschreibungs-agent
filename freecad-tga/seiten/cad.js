@@ -75,13 +75,26 @@ const cad = {
     const erg = frueh.has(auftrag) ? frueh.get(auftrag) : await new Promise((ok) => auftraege.set(auftrag, ok));
     frueh.delete(auftrag); await laden(); return erg;
   },
+  nr: () => stand.nr, // Stand der Zeichnung, zählt bei jeder Änderung hoch
+  // Leitungen als farbige Linien mit echter Höhe für die Vorschau
+  teile(l) {
+    const p = cad.projekt, z0 = Object.fromEntries(p.geschosse.map((g) => [g.id, g.z]));
+    return l.filter((e) => e.typ === "leitung").map((e) => ({ p: e.punkte.map((q) => [q[0], q[1], (z0[e.geschoss] || 0) + (q[2] ?? e.z ?? 0)]), raum: true, geschoss: e.geschoss, farbe: (p.layer.find((x) => x.id === (e.layer || e.medium)) || {}).farbe }));
+  },
+  // „Automatisch verbinden“ in der Zeichnung (freecad-tga/tga/verbinden.py). Liefert { bild(b): anzeigen, bei(fn): Klicks und Tasten, ende(), fertig: Promise }
+  async verbinden() {
+    await kette;
+    const { auftrag } = await ruf("/tga/verbinden", { start: true, fenster: ICH, doc: stand.doc }), an = [], sende = (d) => ruf("/tga/verbinden", { auftrag, ...d });
+    const ab = cad.bei("verbinden", (e) => { if (e.auftrag === auftrag) an.forEach((f) => f(e)); });
+    const fertig = (frueh.has(auftrag) ? Promise.resolve(frueh.get(auftrag)) : new Promise((ok) => auftraege.set(auftrag, ok))).then((x) => { frueh.delete(auftrag); ab(); return x; });
+    return { fertig, bild: (b) => sende({ bild: b }), ende: () => sende({ ende: true }).catch(() => {}), bei: (f) => { an.push(f); } };
+  },
   // Mehrere Lösungen in der Zeichnung durchschalten: Tab oder Umschalt = nächste, Eingabetaste übernimmt, Esc bricht ab.
   // liste: [{ name, text, erg }], erg wie bei verlegen(); opt: { titel, fest:[Leitungen, die schon gewählt sind], i }. Das Projekt bleibt unverändert.
   // Liefert { fertig: Promise mit { i } oder { grund } oder null (abgebrochen), zeige(i), uebernehmen(i), abbrechen(), bei(fn) }, fn(i) läuft bei jedem Umschalten.
   async vorschlaege(liste, opt = {}) {
     await kette;
-    const p = cad.projekt, z0 = Object.fromEntries(p.geschosse.map((g) => [g.id, g.z]));
-    const teile = (l) => l.filter((e) => e.typ === "leitung").map((e) => ({ p: e.punkte.map((q) => [q[0], q[1], (z0[e.geschoss] || 0) + (q[2] ?? e.z ?? 0)]), raum: true, geschoss: e.geschoss, farbe: (p.layer.find((x) => x.id === (e.layer || e.medium)) || {}).farbe }));
+    const p = cad.projekt, teile = cad.teile;
     const alt = new Set(liste.flatMap((v) => v.erg.entfernt || [])), weg = [...alt, ...p.elemente.filter((e) => e.typ === "text" && alt.has(e.bezug)).map((e) => e.id)]; // samt Beschriftung
     const daten = { titel: opt.titel || "", i: opt.i || 0, haus: !!opt.haus, fest: teile(opt.fest || []), weg, liste: liste.map((v) => ({ name: v.name, text: v.text, teile: teile(v.erg.neu) })) };
     const { auftrag } = await ruf("/tga/vorschau", { opt: daten, fenster: ICH, doc: stand.doc, nr: stand.nr, geschoss: cad.geschoss }), an = [];
@@ -125,7 +138,7 @@ async function lauschen() {
       $("#verbindung").hidden = true; nr = a.nr;
       for (const e of a.ereignisse) {
         if (e.art === "werkzeug") { const ok = auftraege.get(e.auftrag); auftraege.delete(e.auftrag); ok ? ok(e.ergebnis) : frueh.set(e.auftrag, e.ergebnis); }
-        if (e.art === "vorschau") melde("vorschau", e);
+        if (e.art === "vorschau" || e.art === "verbinden") melde(e.art, e);
         if (e.art === "auswahl") { const g = cad.geschoss; cad.auswahl = new Set(stand.auswahl = e.auswahl); cad.geschoss = stand.geschoss = e.geschoss; melde("auswahl", cad.auswahl); if (g !== e.geschoss) melde("geschoss", e.geschoss); }
       }
       if (a.ereignisse.some((e) => e.art === "projekt" && (e.nr !== stand.nr || e.doc !== stand.doc))) {
