@@ -346,7 +346,7 @@ Lies zuerst mit der KI ab und verbessere danach. Beim Ablesen gehen eigene Korre
 
 Der „Vorschlag der KI“ steht in der Liste neben den Wegen des Programms, mit einer Begründung. Vergleich Länge, Bögen und Durchbrüche und nimm den, der dir am besten passt.
 
-{{bild: ki-vorschlag | Trinkwasser: Vorschlag der KI und vier Wege des Programms | schmal}}
+{{bild: ki-vorschlag | Vorschlag der KI und vier Wege des Programms | schmal}}
 
 Hier führt die KI Kalt- und Warmwasser gemeinsam durch WC und Bad. Das gibt die wenigsten Kreuzungen. Der kürzeste Weg des Programms ist aber knapp 8 m kürzer. Die KI ist also ein zweiter Blick, nicht automatisch die beste Lösung.
 
