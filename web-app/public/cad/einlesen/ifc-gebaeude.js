@@ -512,6 +512,16 @@ const waendeVon = (p, id) => p.elemente.filter((e) => e.typ === "wand" && (!id |
 export function passtZumProjekt(p, haus) {
   const alt = waendeVon(p), neu = haus.geschosse.flatMap((g) => g.waende); if (!alt.length || !neu.length) return false;
   const a = grenzen(alt.flatMap(wandUmriss)), n = grenzen(neu.flatMap(wandUmriss)), x = ueberlappung(a.x1, a.x2, n.x1, n.x2), y = ueberlappung(a.y1, a.y2, n.y1, n.y2);
+  // mindestens ein Viertel der Wände muss auf einer vorhandenen Wand liegen, sonst ist es ein anderes Haus am selben Nullpunkt
+  let lang = 0, gleich = 0;
+  for (const g of haus.geschosse) {
+    const h = p.geschosse.find((q) => Math.abs(q.z - g.z) < 0.6), dort = h ? waendeVon(p, h.id) : []; if (!dort.length) continue;
+    for (const w of g.waende) {
+      const l = abstand(w.a, w.b) || 1, c = (w.b[0] - w.a[0]) / l, s = (w.b[1] - w.a[1]) / l, auf = (q) => (q[0] - w.a[0]) * c + (q[1] - w.a[1]) * s, quer = (q) => Math.abs((q[1] - w.a[1]) * c - (q[0] - w.a[0]) * s); lang += l;
+      gleich += Math.min(l, dort.filter((v) => quer(v.a) < 0.1 && quer(v.b) < 0.1).reduce((m, v) => m + Math.max(0, ueberlappung(0, l, Math.min(auf(v.a), auf(v.b)), Math.max(auf(v.a), auf(v.b)))), 0));
+    }
+  }
+  if (gleich < 0.25 * lang) return false;
   return x > 0.5 * Math.min(a.x2 - a.x1, n.x2 - n.x1) && y > 0.5 * Math.min(a.y2 - a.y1, n.y2 - n.y1) && haus.geschosse.some((g) => p.geschosse.some((h) => Math.abs(h.z - g.z) < 0.6));
 }
 // Projekt aus Grundrissen, dazu eine IFC-Datei: Haus an die vorhandenen Wände legen. null = nichts zum Anlegen da

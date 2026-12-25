@@ -115,6 +115,9 @@ test("Neue Fassung der Datei: Geschosse werden ersetzt, Leitungen, Temperatur un
   ifcUebernehmen(p, b, { geschosse: ziele.map((ziel, i) => ({ i, ziel })) }); assert.equal(p.geschosse.length, 2);
   const neu = p.elemente.filter((e) => e.typ === "raum" && e.name === "Bad" && e.geschoss === eg); assert.equal(neu.length, 1); assert.equal(neu[0].temperatur, 24); assert.equal(neu[0].heizlast, 640); nah(neu[0].umriss[0][0], bad.umriss[0][0], 0.003);
   assert.equal(p.elemente.filter((e) => e.typ === "leitung").length, 1); assert.deepEqual(p.hintergrund.map((x) => x.id), ["h2"]);
+  // Anderes Haus am selben Nullpunkt: gemerkte Lage gilt nicht
+  const anders = haus(2).map((g) => ({ ...g, oeffnungen: [], raeume: [], waende: [[[1, 1], [8, 1]], [[8, 1], [8, 6]], [[8, 6], [1, 6]], [[1, 6], [1, 1]]].map(([a, b], i) => ({ id: "x" + i, a, b, dicke: 0.3, hoehe: 2.6, art: "aussen" })) }));
+  assert.ok(!passtZumProjekt(p, gebaeudeAusIfc(gebaeudeIfc(anders, { ursprung }), { lage: p.einstellungen.ifc.lage })));
   // Andere Datei weit weg: gemerkte Lage gilt nicht
   assert.ok(!passtZumProjekt(p, gebaeudeAusIfc(datei(2, { ursprung: { x: 9000, y: 0, z: 0, drehung: 0 } }), { lage: p.einstellungen.ifc.lage })));
 });

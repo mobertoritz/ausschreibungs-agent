@@ -4,11 +4,12 @@ import json
 import FreeCADGui as Gui
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF, QRegion
-from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QDoubleSpinBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
-                               QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QDoubleSpinBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
+                               QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QPushButton, QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
-from . import ansicht, fangen, hilfen, kern, rohrtafel, schacht, start, werkzeuge
+from . import ansicht, fangen, hilfen, kern, rohrtafel, schacht, start, stil, werkzeuge
 from .dokument import Sitzung
+from .stil import QInputDialog, QMessageBox
 
 _tafel = None
 GRUPPE = {"abwasser": "Entwässerung", "trinkwasser": "Trinkwasser", "heizung": "Heizung"}
@@ -17,14 +18,15 @@ GRUPPE = {"abwasser": "Entwässerung", "trinkwasser": "Trinkwasser", "heizung": 
 def farbfeld(farbe, linie="voll", breite=26, hoehe=16):
     p = QPixmap(breite * 2, hoehe * 2); p.setDevicePixelRatio(2); p.fill(Qt.GlobalColor.transparent)
     m = QPainter(p); m.setRenderHint(QPainter.RenderHint.Antialiasing)
-    s = QPen(QColor(farbe), 3.4)
+    s = QPen(stil.lesbar(farbe), 3.4)
     s.setStyle({"strich": Qt.PenStyle.DashLine, "strichpunkt": Qt.PenStyle.DashDotLine, "punkt": Qt.PenStyle.DotLine}.get(linie, Qt.PenStyle.SolidLine))
     m.setPen(s); m.drawLine(QPointF(2, hoehe / 2), QPointF(breite - 2, hoehe / 2)); m.end()
     return QIcon(p)
 
 
-def symbolbild(teile, groesse=64, farbe="#1f2937"):
+def symbolbild(teile, groesse=64, farbe=""):
     """Zeichnet ein Katalog-Symbol (Formen aus szene.js) als Bild."""
+    farbe, papier = farbe or stil.farbe("text"), QColor(stil.farbe("weiss"))
     p = QPixmap(groesse * 2, groesse * 2); p.setDevicePixelRatio(2); p.fill(Qt.GlobalColor.transparent)
     q = [k for t in teile for k in (t.get("p") or [[t["x"], t["y"]]])]
     if not q:
@@ -35,7 +37,7 @@ def symbolbild(teile, groesse=64, farbe="#1f2937"):
     m = QPainter(p); m.setRenderHint(QPainter.RenderHint.Antialiasing); m.setPen(QPen(QColor(farbe), 1.4))
     for t in teile:
         if t.get("p"):
-            m.setBrush(QColor(farbe) if t.get("voll") else QColor(255, 255, 255, 235) if t.get("zu") else Qt.BrushStyle.NoBrush)
+            m.setBrush(QColor(farbe) if t.get("voll") else papier if t.get("zu") else Qt.BrushStyle.NoBrush)
             z = QPolygonF([ort(k) for k in t["p"]])
             m.drawPolygon(z) if t.get("zu") else m.drawPolyline(z)
         else:
@@ -45,37 +47,58 @@ def symbolbild(teile, groesse=64, farbe="#1f2937"):
     return QIcon(p)
 
 
+def _rollbar(w):
+    """Auf kleinen Bildschirmen lässt sich der Reiter rollen, statt das Fenster höher zu machen."""
+    r = QScrollArea(); r.setWidgetResizable(True); r.setFrameShape(r.Shape.NoFrame); r.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); r.setWidget(w); r.setMinimumWidth(w.minimumSizeHint().width() + 16)
+    return r
+
+
 class Tafel(QDockWidget):
     def __init__(self, fenster):
         super().__init__("TGA zeichnen", fenster)
         self.setObjectName("TGA_Tafel")
         self.stand = None
-        w = QWidget(); l = QVBoxLayout(w); l.setContentsMargins(8, 8, 8, 8)
-        self.hinweis = QLabel(); self.hinweis.setWordWrap(True); self.hinweis.setMinimumHeight(52); self.hinweis.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.hinweis.setStyleSheet("QLabel{background:#e8f0fe;color:#1e3a5f;border-radius:6px;padding:7px}")
+        w = QWidget(); w.setObjectName("tga"); l = QVBoxLayout(w); l.setContentsMargins(8, 8, 8, 8); l.setSpacing(7)
+        l.addWidget(self._schriftfeld())
+        self.hinweis = QLabel(); self.hinweis.setObjectName("hinweis"); self.hinweis.setWordWrap(True); self.hinweis.setMinimumHeight(48); self.hinweis.setAlignment(Qt.AlignmentFlag.AlignTop)
         l.addWidget(self.hinweis)
-        self.mzeile = QWidget(); r = QHBoxLayout(self.mzeile); r.setContentsMargins(0, 0, 0, 0)
-        self.massstab = QComboBox(); self.massstab.setObjectName("massstab"); self.massstab.setToolTip("Beschriftung und Maßketten passen sich an. Welcher Stil für welchen Maßstab gilt, steht unter „Pläne“ → „Beschriftungsstile“.")
-        self.massstab.activated.connect(self._massstab_gewaehlt)
-        r.addWidget(QLabel("Zeichnung im Maßstab")); r.addWidget(self.massstab, 1); l.addWidget(self.mzeile)
-        self.reiter = QTabWidget(); l.addWidget(self.reiter)
-        self.reiter.addTab(self._zeichnen(), "Zeichnen")
+        self.reiter = QTabWidget(); l.addWidget(self.reiter, 1)
+        self.reiter.addTab(_rollbar(self._zeichnen()), "Zeichnen")
         self.reiter.addTab(self._katalog(), "Gegenstände")
         self.rohre = rohrtafel.Rohre(); self.reiter.addTab(self.rohre, "Rohre")
-        self.reiter.addTab(self._layer(), "Layer")
+        self.reiter.addTab(_rollbar(self._layer()), "Layer")
         self.reiter.addTab(self._geschosse(), "Geschosse")
         self.start = QWidget(); r = QHBoxLayout(self.start); r.setContentsMargins(0, 0, 0, 0)
         for t, b in (("Neues Projekt", "TGA_Neu"), ("Beispielhaus öffnen", "TGA_Beispiel")):
-            k = QPushButton(t); k.setMinimumHeight(34); k.clicked.connect(lambda _=0, b=b: Gui.runCommand(b)); r.addWidget(k)
-        l.addWidget(self.start); l.addStretch(0)
-        self.setWidget(w); self.setMinimumWidth(310)
+            k = QPushButton(t); k.setObjectName("haupt" if b == "TGA_Neu" else ""); k.clicked.connect(lambda _=0, b=b: Gui.runCommand(b)); r.addWidget(k)
+        l.addWidget(self.start); self.rest = QWidget(); l.addWidget(self.rest, 1)
+        self.setWidget(w); self.setMinimumWidth(318); stil.anziehen(self); stil.nacharbeiten(self)
         werkzeuge.hoerer.append(self._vom_werkzeug)
         ansicht.wechsel.append(self.auffrischen)
         self._vom_werkzeug(None, "")
 
+    def _schriftfeld(self):
+        """Kopf der Tafel, aufgeteilt wie das Schriftfeld eines Plans: Projekt, Geschoss, Maßstab"""
+        self.kopf = QFrame(); self.kopf.setObjectName("schriftfeld"); g = QGridLayout(self.kopf); g.setContentsMargins(0, 0, 0, 0); g.setSpacing(0)
+        self.massstab = QComboBox(); self.massstab.setObjectName("massstab"); self.massstab.setToolTip("Beschriftung und Maßketten passen sich an. Welcher Stil für welchen Maßstab gilt, steht unter „Pläne“ → „Beschriftungsstile“.")
+        self.massstab.activated.connect(self._massstab_gewaehlt)
+        self.k_projekt, self.k_geschoss = QLabel(), QLabel()
+        for x in (self.k_projekt, self.k_geschoss):
+            x.setObjectName("wert"); x.setTextFormat(Qt.TextFormat.PlainText); x.setMinimumWidth(20); x.setSizePolicy(x.sizePolicy().Policy.Ignored, x.sizePolicy().Policy.Preferred)
+        for n, w, z, s, b in (("Projekt", self.k_projekt, 0, 0, 3), ("Geschoss", self.k_geschoss, 2, 0, 1), ("Zeichnung im Maßstab", self.massstab, 2, 2, 1)):
+            f = QWidget(); l = QVBoxLayout(f); l.setContentsMargins(8, 3, 6, 4); l.setSpacing(0); t = QLabel(n); t.setObjectName("feld"); l.addWidget(t); l.addWidget(w); g.addWidget(f, z, s, 1, b)
+        for z, s, h, b in ((1, 0, 1, 3), (2, 1, 1, 1)):
+            f = QFrame(); f.setObjectName("strich"); f.setFixedHeight(1) if h == 1 and b == 3 else f.setFixedWidth(1); g.addWidget(f, z, s, h, b)
+        g.setColumnStretch(0, 3); g.setColumnStretch(2, 2)
+        return self.kopf
+
+    def _kopf_fuellen(self, s):
+        for x, t in ((self.k_projekt, s.projekt["name"] if s else ""), (self.k_geschoss, next((g["name"] for g in s.projekt["geschosse"] if g["id"] == s.geschoss), "") if s else "")):
+            x.setText(t); x.setToolTip(t)
+
     def _vom_werkzeug(self, werkzeug, text):
         s = Sitzung.von()
-        self.reiter.setVisible(bool(s)); self.mzeile.setVisible(bool(s)); self.start.setVisible(not s)
+        self.reiter.setVisible(bool(s)); self.kopf.setVisible(bool(s)); self.start.setVisible(not s); self.rest.setVisible(not s)
         self.hinweis.setText(text or not s and "Noch kein TGA-Projekt offen. Neu anfangen, das Beispielhaus ausprobieren oder oben über „Öffnen“ eine Datei laden." or "Medium wählen und losklicken, oder unter „Gegenstände“ etwas in den Plan setzen.")
         an = werkzeug.name if werkzeug and text else ""
         for (n, m), b in self.knoepfe.items():
@@ -96,18 +119,18 @@ class Tafel(QDockWidget):
 
     # --- Zeichnen
     def _zeichnen(self):
-        w = QWidget(); l = QVBoxLayout(w); self.knoepfe = {}
+        w = QWidget(); l = QVBoxLayout(w); l.setContentsMargins(0, 2, 4, 4); l.setSpacing(4); self.knoepfe = {}
         farbe = {x["id"]: x for x in kern.ruf("modell", "STANDARD_LAYER")}
         for g, name in GRUPPE.items():
-            l.addWidget(QLabel(f"<b>{name}</b>"))
+            l.addWidget(stil.Kopf(name))
             r = QGridLayout(); r.setSpacing(4); l.addLayout(r)
             for i, (m, x) in enumerate([(m, x) for m, x in kern.medien().items() if x["gewerk"] == g]):
                 b = QToolButton(); b.setText(x["name"].replace("Trinkwasser ", "").replace("Heizung ", "").capitalize()); b.setToolTip(x["name"] + " zeichnen"); b.setCheckable(True); b.setObjectName("medium_" + m)
                 b.setIcon(farbfeld(farbe[m]["farbe"], farbe[m]["linie"])); b.setIconSize(QSize(26, 16)); b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-                b.setSizePolicy(b.sizePolicy().Policy.Expanding, b.sizePolicy().Policy.Fixed); b.setMinimumHeight(30)
+                b.setSizePolicy(b.sizePolicy().Policy.Expanding, b.sizePolicy().Policy.Fixed); b.setMinimumHeight(28)
                 b.clicked.connect(lambda _=0, m=m: self._leitung(m))
                 r.addWidget(b, i // 2, i % 2); self.knoepfe[("leitung", m)] = b
-        l.addWidget(QLabel("<b>Mehrere nebeneinander</b>"))
+        l.addWidget(stil.Kopf("Mehrere nebeneinander"))
         r = QHBoxLayout(); l.addLayout(r); self.f_paket = QComboBox(); self.f_paket.setObjectName("paket")
         for k, x in kern.ruf("hilfen", "PAKETE").items():
             self.f_paket.addItem(x["name"], k)
@@ -130,7 +153,7 @@ class Tafel(QDockWidget):
         for k, n in fangen.ARTEN.items():
             a = m.addAction(n); a.setCheckable(True); a.toggled.connect(lambda v, k=k: werkzeuge.optionen["fang"][k] == v or werkzeuge.fang_setzen(**{k: v})); self.fangarten[k] = a
         l.addWidget(self.b_fang); werkzeuge.fang_hoerer.append(self._fang); self._fang()
-        l.addWidget(QLabel("<b>Steigstrang</b>"))
+        l.addWidget(stil.Kopf("Steigstrang"))
         self.f_pfeil = QComboBox()
         for k, x in kern.pfeile().items():
             self.f_pfeil.addItem(_pfeilbild(k), x["name"], k)
@@ -218,14 +241,14 @@ class Tafel(QDockWidget):
 
     # --- Gegenstände
     def _katalog(self):
-        w = QWidget(); l = QVBoxLayout(w)
+        w = QWidget(); l = QVBoxLayout(w); l.setContentsMargins(0, 8, 0, 0)
         self.suche = QLineEdit(); self.suche.setPlaceholderText("Suchen, z. B. Waschtisch"); self.suche.setClearButtonEnabled(True); self.suche.textChanged.connect(self._filtern)
         self.gruppe = QComboBox(); self.gruppe.addItem("Alle", "")
         for k, n in kern.ruf("katalog", "KATALOG_GRUPPEN").items():
             self.gruppe.addItem(n, k)
         self.gruppe.currentIndexChanged.connect(self._filtern)
         r = QHBoxLayout(); r.addWidget(self.suche, 2); r.addWidget(self.gruppe, 1); l.addLayout(r)
-        self.liste = QListWidget(); self.liste.setViewMode(QListView.ViewMode.IconMode); self.liste.setIconSize(QSize(64, 64)); self.liste.setGridSize(QSize(98, 108)); self.liste.setWordWrap(True); self.liste.setObjectName("katalog")
+        self.liste = QListWidget(); self.liste.setViewMode(QListView.ViewMode.IconMode); self.liste.setIconSize(QSize(64, 64)); self.liste.setGridSize(QSize(92, 118)); self.liste.setWordWrap(True); self.liste.setObjectName("katalog")
         self.liste.setResizeMode(QListView.ResizeMode.Adjust); self.liste.setMovement(QListView.Movement.Static)
         for k, x in kern.katalog().items():
             i = QListWidgetItem(symbolbild(kern.ruf("szene", "zeichenFormen", x.get("zeichen"))), x["name"]); i.setData(Qt.ItemDataRole.UserRole, k); i.setToolTip(x["name"]); i.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
@@ -244,8 +267,8 @@ class Tafel(QDockWidget):
 
     # --- Layer
     def _layer(self):
-        w = QWidget(); l = QVBoxLayout(w)
-        self.t_layer = QTableWidget(0, 4); self.t_layer.setHorizontalHeaderLabels(["Layer", "Farbe", "mm", "Druck"]); self.t_layer.verticalHeader().hide(); self.t_layer.setObjectName("layer"); self.t_layer.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows); self.t_layer.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        w = QWidget(); l = QVBoxLayout(w); l.setContentsMargins(0, 6, 4, 4)
+        self.t_layer = QTableWidget(0, 4); self.t_layer.setHorizontalHeaderLabels(["Layer", "Farbe", "mm", "Druck"]); self.t_layer.verticalHeader().hide(); self.t_layer.setObjectName("layer"); self.t_layer.setMinimumHeight(260); self.t_layer.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows); self.t_layer.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.t_layer.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for i, b in ((1, 50), (2, 50), (3, 50)):
             self.t_layer.setColumnWidth(i, b)
@@ -258,7 +281,7 @@ class Tafel(QDockWidget):
             b = QPushButton(t); b.setToolTip(tip); b.setObjectName("reihe_" + k); b.clicked.connect(lambda _=False, k=k: self._layer_schieben(k)); r.addWidget(b, i // 2, i % 2); self.b_reihe[k] = b
         b = QPushButton("Übliche Reihenfolge für diesen Layer"); b.setObjectName("reihe_standard"); b.clicked.connect(lambda: self._layer_schieben("standard")); r.addWidget(b, 2, 0, 1, 2); self.b_reihe["standard"] = b
         self.t_layer.itemSelectionChanged.connect(self._reihe_zeigen); self._layer_wahl = None
-        l.addWidget(QLabel("<b>Leitungen einfärben nach</b>"))
+        l.addWidget(stil.Kopf("Leitungen einfärben nach"))
         self.f_farbe = QComboBox(); self.f_farbe.setObjectName("einfaerben")
         for k, n in kern.ruf("faerbung", "NACH").items():
             self.f_farbe.addItem(n, k)
@@ -336,7 +359,7 @@ class Tafel(QDockWidget):
 
     # --- Geschosse
     def _geschosse(self):
-        w = QWidget(); l = QVBoxLayout(w)
+        w = QWidget(); l = QVBoxLayout(w); l.setContentsMargins(0, 8, 0, 0)
         self.t_g = QTableWidget(0, 3); self.t_g.setHorizontalHeaderLabels(["Geschoss", "Boden (m)", "Höhe (m)"]); self.t_g.verticalHeader().hide(); self.t_g.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows); self.t_g.setObjectName("geschosse")
         self.t_g.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.t_g.cellClicked.connect(self._g_wahl); self.t_g.itemChanged.connect(self._g_geaendert)
@@ -426,6 +449,7 @@ class Tafel(QDockWidget):
                     self.t_layer.setItem(i, j, x)
             self.f_farbe.setCurrentIndex(max(0, self.f_farbe.findData(getattr(s, "faerben", ""))))
             self.legende.setText(hilfen.legende_html(s))
+            self._kopf_fuellen(s)
             g = self._reihen(s) if s else []
             self.t_g.setRowCount(len(g))
             for i, x in enumerate(g):
@@ -443,15 +467,19 @@ class Tafel(QDockWidget):
             self._vom_werkzeug(None, "")
 
 
+def _layerfarbe(k):
+    return next(x["farbe"] for x in kern.ruf("modell", "STANDARD_LAYER") if x["id"] == k)
+
+
 def _pfeilbild(pfeil):
     e = {"id": "x", "typ": "strang", "layer": "sw", "geschoss": "", "medium": "sw", "dn": 100, "pfeil": pfeil, "p": [0, 0]}
     t = kern.ruf("szene", "einzelTeile", {"massstab": 50, "layer": kern.ruf("modell", "STANDARD_LAYER"), "elemente": []}, e)
-    return symbolbild([{"p": x["p"], "zu": x.get("zu"), "voll": x.get("fuell") == "layer"} for x in t], 30, "#8b4a12")
+    return symbolbild([{"p": x["p"], "zu": x.get("zu"), "voll": x.get("fuell") == "layer"} for x in t], 30, stil.lesbar(_layerfarbe("sw")).name())
 
 
 def strang_dialog(s, e):
     """Fragt Nummer und Verlauf durch die Geschosse ab: (Nummer, Pfeil, [{geschoss, pfeil}]) oder None."""
-    d = QDialog(Gui.getMainWindow()); d.setWindowTitle("Steigstrang " + kern.medien()[e["medium"]]["name"]); l = QVBoxLayout(d)
+    d = stil.Dialog(Gui.getMainWindow()); d.setWindowTitle("Steigstrang " + kern.medien()[e["medium"]]["name"]); l = QVBoxLayout(d)
     f = QFormLayout(); l.addLayout(f)
     nr = QLineEdit(e["strang"]); f.addRow("Nummer", nr)
     vor = {}

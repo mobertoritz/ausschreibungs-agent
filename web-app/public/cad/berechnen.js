@@ -20,27 +20,23 @@ const BELAG = [["", "Standard"], ["0.01", "Fliesen, Naturstein"], ["0.05", "Lami
 const Z = { cad: null, el: null, tab: "abwasser", hf: null, eigene: null, erg: null, stand: "", auf: new Set() };
 
 const CSS = `
-.cr { position: fixed; right: 0; top: 0; bottom: 0; width: 520px; z-index: 55; background: var(--weiss); border-left: 1px solid var(--rand); box-shadow: var(--schatten-gross); display: flex; flex-direction: column; font-size: 14px; }
-.cr-kopf { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; } .cr-kopf h2 { margin: 0; font-size: 17px; flex: 1; }
-.cr-zu { border: 0; background: none; font-size: 20px; width: 40px; height: 40px; border-radius: 8px; cursor: pointer; color: var(--text2); } .cr-zu:hover { background: var(--flaeche2); }
-.cr-norm { margin: 0 16px 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--gelb); color: var(--gelb); font-size: 12.5px; }
-.cr-norm button, .cr-link { border: 0; background: none; padding: 0; color: var(--akzent); cursor: pointer; text-decoration: underline; font: inherit; }
-.cr-tabs { display: flex; border-bottom: 1px solid var(--rand); padding: 0 8px; } .cr-tabs button { flex: 1; border: 0; background: none; padding: 10px 4px; cursor: pointer; color: var(--text2); border-bottom: 2px solid transparent; white-space: nowrap; }
-.cr-tabs button[aria-selected=true] { color: var(--akzent); border-color: var(--akzent); font-weight: 600; } .cr-tabs i { font-style: normal; background: var(--rot); color: #fff; border-radius: 9px; font-size: 11px; padding: 1px 6px; margin-left: 4px; }
-.cr-inhalt { flex: 1; overflow: auto; padding: 12px 16px 20px; } .cr-inhalt h3 { font-size: 14px; margin: 18px 0 6px; }
-.cr-fuss { padding: 10px 16px 10px; border-top: 1px solid var(--rand); display: flex; gap: 8px; align-items: center; } .cr-fuss .btn { min-height: 42px; }
-.cr-gitter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; gap: 8px; } .cr-gitter label { font-size: 12.5px; color: var(--text2); display: block; }
-.cr input, .cr select { width: 100%; min-height: 36px; border: 1px solid var(--rand); border-radius: 8px; padding: 5px 8px; color: var(--text); }
-.cr-m { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; } .cr-m li { border-radius: 8px; padding: 7px 10px; border: 1px solid var(--rand); font-size: 13px; }
-.cr-m .fehler { background: var(--rot-hell); border-color: var(--rot-rand); } .cr-m .warnung { border-color: var(--gelb); } .cr-m .info { color: var(--text2); } .cr-m summary { cursor: pointer; } .cr-m .cr-viele { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; } .cr-m .cr-viele li { border: 0; padding: 0; list-style: disc; display: list-item; }
-.cr-summe { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 12px 0 4px; } .cr-summe div { background: var(--hell); border-radius: 10px; padding: 8px 10px; } .cr-summe b { display: block; font-size: 16px; } .cr-summe span { font-size: 12px; color: var(--text2); }
-.cr-t { border-bottom: 1px solid var(--linie); } .cr-t summary { display: flex; gap: 8px; padding: 8px 0; cursor: pointer; align-items: baseline; list-style: none; } .cr-t summary::-webkit-details-marker { display: none; }
-.cr-t summary::before { content: "›"; color: var(--text2); transition: transform .15s; } .cr-t[open] summary::before { transform: rotate(90deg); }
-.cr-t .n { flex: 1; min-width: 0; } .cr-t .d { font-weight: 650; white-space: nowrap; } .cr-t .w { color: var(--gelb); } .cr-t .m { color: var(--text2); font-size: 12.5px; display: block; }
-.cr-t ol { margin: 0 0 8px; padding-left: 34px; font-size: 13px; color: var(--text2); } .cr-t .cr-link { margin: 0 0 10px 18px; font-size: 13px; }
-.cr-raum { border: 1px solid var(--rand); border-radius: 10px; padding: 10px; margin-bottom: 8px; } .cr-raum > b { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .cr-raum p { margin: 6px 0 0; font-size: 13px; }
-.cr-tab { width: 100%; border-collapse: collapse; } .cr-tab th { text-align: left; font-size: 12px; color: var(--text2); font-weight: 500; padding: 4px 4px 4px 0; } .cr-tab td { padding: 3px 4px 3px 0; } .cr-tab td:not(:first-child) { width: 76px; }
-.cr.seite { left: 0; width: auto; border: 0; box-shadow: none; } .cr.seite .cr-zu { display: none; } body:has(.cr.seite) #meldung { bottom: 78px; }`;
+.cr { position: fixed; inset: 0; z-index: 55; background: var(--weiss); display: flex; flex-direction: column; }
+.cr-kopf { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; } .cr-kopf h2 { margin: 0; flex: 1; } .cr.seite .cr-kopf { display: none; }
+.cr-norm { margin: 12px 16px; } .cr-tabs { padding: 0 16px; } .cr-tabs button { flex: 1; } .cr-tabs i { font-style: normal; font-weight: 600; background: var(--rot); color: var(--weiss); font-size: 12px; padding: 0 5px; margin-left: 6px; }
+.cr-inhalt { flex: 1; overflow: auto; padding: 12px 16px 20px; } .cr-fuss { padding: 9px 16px; border-top: 1px solid var(--text); display: flex; gap: 8px; align-items: center; } .cr-fuss button { min-height: 36px; padding: 6px 18px; }
+.cr-gitter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; gap: 8px 12px; } .cr-gitter label { font-size: var(--klein); color: var(--text2); display: block; }
+.cr :is(input:not([type=checkbox], [type=radio]), select) { width: 100%; font-size: var(--groesse); }
+.cr-m { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 5px; } .cr-m li { padding: 5px 9px; border: 1px solid var(--linie); font-size: 14px; } .cr-m summary { font-weight: 400; }
+.cr-m .fehler { background: var(--rot-hell); border-color: var(--rot); } .cr-m .warnung { background: var(--gelb-hell); border-color: var(--gelb); } .cr-m .info { color: var(--text2); } .cr-m .cr-viele { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; } .cr-m .cr-viele li { border: 0; padding: 0; list-style: disc; display: list-item; }
+.cr-summe { display: flex; flex-wrap: wrap; margin: 12px 0 4px; border: 1px solid var(--text); } .cr-summe div { flex: 1 1 130px; padding: 5px 10px 6px; border-right: 1px solid var(--text); } .cr-summe div:last-child { border-right: 0; } .cr-summe b { display: block; font-size: 17px; } .cr-summe span { font-size: 12px; color: var(--text2); }
+.cr-t { border-bottom: 1px solid var(--linie); } .cr-t summary { display: flex; gap: 8px; padding: 5px 0; align-items: baseline; list-style: none; font-weight: 400; } .cr-t summary::-webkit-details-marker { display: none; } .cr-t summary:hover { background: var(--flaeche2); }
+.cr-t summary::before { content: "+"; width: 10px; color: var(--text2); } .cr-t[open] summary::before { content: "−"; }
+.cr-t .n { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 210px); gap: 0 12px; } .cr-t .d { font-weight: 600; white-space: nowrap; min-width: 66px; text-align: right; } .cr-t .w { color: var(--gelb); } .cr-t .m { color: var(--text2); font-size: var(--klein); }
+@media (max-width: 620px) { .cr-t .n { display: block; } .cr-t .m { display: block; } }
+.cr-t ol { margin: 0 0 8px; padding-left: 34px; font-size: 14px; color: var(--text2); } .cr-t .cr-link { margin: 0 0 10px 18px; }
+.cr-raum { border: 1px solid var(--linie); padding: 9px 10px; margin-bottom: 8px; } .cr-raum > b { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .cr-raum p { margin: 6px 0 0; font-size: 14px; }
+.cr-tab td:not(:first-child) { width: 86px; }
+body:has(.cr.seite) #meldung { bottom: 55px; }`;
 
 export async function oeffnen(cad) {
   if (Z.el) schliessen();
@@ -233,7 +229,7 @@ async function heizlastDialog() {
 
 // --- Rechenwerte -------------------------------------------------------------------
 function werteDialog() {
-  Z.cad.dialog(`<h2>Rechenwerte und Quellen</h2><p>Die Startwerte sind <b>noch nicht mit der Norm geprüft</b>. Sobald du die Normen hast, kannst du hier eine eigene Werte-Datei laden. ${Z.cad.buero ? "Sie bleibt auf diesem PC." : "Sie bleibt in deiner App und kommt nicht ins öffentliche Repository."}</p>
+  Z.cad.dialog(`<h2>Rechenwerte und Quellen</h2><p>Die Startwerte sind <b>noch nicht mit der Norm geprüft</b>. Sobald du die Normen hast, kannst du hier eine eigene Werte-Datei laden. ${Z.cad.buero ? "Sie bleibt auf diesem PC." : "Sie bleibt in deiner App."}</p>
     <ul class="cr-m">${HERKUNFT.map((h) => `<li>${istGeprueft(Z.eigene, h.block) ? "✓ geprüft: " : ""}<b>${esc(h.titel)}</b><br><span class="meta">${h.quellen.map((k) => QUELLEN[k].url ? `<a href="${esc(QUELLEN[k].url)}" target="_blank" rel="noopener">${esc(QUELLEN[k].name)}</a>` : esc(QUELLEN[k].name)).join(" · ")}</span></li>`).join("")}</ul>
     <p class="meta">${Z.eigene ? "Eigene Werte-Datei ist aktiv." : "Es gelten die Startwerte."} In der Datei unter „_geprueft“ eintragen, was geprüft ist, zum Beispiel ["abwasser", "fbh"].</p><p id="cr-wf" role="alert" style="color:var(--rot)"></p>
     <div class="knoepfe" style="flex-wrap:wrap"><button class="btn" id="cr-ab">Werte-Datei herunterladen</button><button class="btn" id="cr-auf">Werte-Datei laden</button>${Z.eigene ? `<button class="btn" id="cr-weg">Zurück zu den Startwerten</button>` : ""}<button class="btn" id="zu">Schließen</button><input type="file" id="cr-datei" accept=".json,application/json" hidden></div>`, (hg) => {

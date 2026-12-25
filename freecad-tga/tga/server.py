@@ -19,12 +19,11 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import FreeCAD as App
 from PySide6.QtCore import QObject, Qt, Signal
 
-from . import ORDNER, WEB
+from . import ORDNER, WEB, stil
 
 # Adresse → Ordner. Nur diese Dateien sind erreichbar.
 ORTE = [("/seiten/", os.path.join(ORDNER, "seiten")), ("/bilder/", os.path.join(ORDNER, "bilder")), ("/cad/", os.path.join(WEB, "public", "cad")), ("/public/cad/", os.path.join(WEB, "public", "cad")),
         ("/cad-bausteine/", os.path.join(ORDNER, "cad-bausteine")), ("/heizlast-kern/", os.path.join(WEB, "src", "heizlast")), ("/cad-kern/", os.path.join(WEB, "src")), ("/ifc/", os.path.join(WEB, "public", "ifc")), ("/public/ifc/", os.path.join(WEB, "public", "ifc"))]
-EINZELN = {"/style.css": os.path.join(WEB, "public", "style.css")}
 NUR = {"/heizlast-kern/": {"heizflaechen.js"}, "/cad-kern/": {"pdf.js"}, "/ifc/": {"ifc-lesen.js"}, "/public/ifc/": {"ifc-lesen.js"}}
 mimetypes.add_type("text/javascript", ".js"); mimetypes.add_type("text/javascript", ".mjs"); mimetypes.add_type("application/wasm", ".wasm")
 
@@ -61,7 +60,7 @@ class Server:
         threading.Thread(target=self.http.serve_forever, daemon=True).start()
 
     def adresse(self, fenster):
-        return f"http://127.0.0.1:{self.port}/seiten/fenster.html?fenster={fenster}#{self.schluessel}"
+        return f"http://127.0.0.1:{self.port}/seiten/fenster.html?fenster={fenster}{"&thema=dunkel" if stil.dunkel() else ""}#{self.schluessel}"
 
     def ende(self):
         self.http.shutdown()
@@ -172,8 +171,6 @@ class Server:
 
 def _datei(pfad):
     pfad = posixpath.normpath(pfad)
-    if pfad in EINZELN:
-        return EINZELN[pfad]
     for vorn, ordner in ORTE:
         if pfad.startswith(vorn):
             rest = pfad[len(vorn):]
