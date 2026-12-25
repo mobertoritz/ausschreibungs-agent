@@ -659,6 +659,15 @@ function pjAbschlagDialog(v, fertig) {
   });
 }
 
+// Je Stundensatz eine Position. Zeiten mit Stundensatz 0 stehen als eigene Zeile „ohne Berechnung“ mit 0 € da.
+function pjStundenPositionen(l, standard) {
+  return zAbrechnung(l, standard).gruppen.sort((a, b) => (b.satz || 0) - (a.satz || 0)).map((g) => {
+    const tage = g.eintraege.map((z) => iso(new Date(z.beginn))).sort();
+    const taetig = [...new Set(g.eintraege.map((z) => z.beschreibung).filter(Boolean))].slice(0, 6).join(", ");
+    return { text: `Leistungen nach Aufwand${g.satz === 0 ? " ohne Berechnung" : ""}${taetig ? ": " + taetig : ""} (Stundennachweis ${pjDe(tage[0])}${tage.length > 1 ? " – " + pjDe(tage[tage.length - 1]) : ""})`,
+      menge: Math.round(g.minuten / 60 * 100) / 100, einheit: "Std.", preis: g.satz || 0 };
+  });
+}
 function pjRechnungStart(v) {
   const zt = pjZeitenOffen(v);
   const min = zt.reduce((s, z) => s + (Number(z.minuten) || 0), 0);
@@ -787,12 +796,8 @@ function pjBinden(el, v) {
   const rl = $("#pj-re-leer"); if (rl) rl.onclick = () => reStart([{ text: v.titel, menge: 1, einheit: "psch.", preis: 0 }]);
   const rs = $("#pj-re-stunden"); if (rs) rs.onclick = () => {
     const l = pjZeitenOffen(v);
-    const min = l.reduce((s, z) => s + (Number(z.minuten) || 0), 0);
-    const satz = Number(l[0] && l[0].stundensatz) || Number(PJ.einst.stundensatz) || 0;
     const tage = l.map((z) => iso(new Date(z.beginn))).sort();
-    const taetig = [...new Set(l.map((z) => z.beschreibung).filter(Boolean))].slice(0, 6).join(", ");
-    reStart([{ text: `Leistungen nach Aufwand${taetig ? ": " + taetig : ""} (Stundennachweis ${pjDe(tage[0])}${tage.length > 1 ? " – " + pjDe(tage[tage.length - 1]) : ""})`,
-      menge: Math.round(min / 60 * 100) / 100, einheit: "Std.", preis: satz }], { zeiten: l.map((z) => z.id), leistung_von: tage[0], leistung_bis: tage[tage.length - 1] });
+    reStart(pjStundenPositionen(l, Number(PJ.einst.stundensatz) || null), { zeiten: l.map((z) => z.id), leistung_von: tage[0], leistung_bis: tage[tage.length - 1] });
   };
   const rw = $("#pj-re-weg"); if (rw) rw.onclick = async () => {
     if (!confirm("Diesen Rechnungsentwurf verwerfen? Danach kannst du neu aus dem Angebot oder aus Stunden beginnen.")) return;

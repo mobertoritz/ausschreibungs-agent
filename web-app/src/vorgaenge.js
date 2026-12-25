@@ -119,6 +119,10 @@ export async function belegEinstellungen(env) {
   const jahr = heuteISO().slice(0, 4);
   const nr = {};
   for (const art of ["angebot", "projekt", "rechnung"]) nr[art] = (Number(await einst(env, `nr_${art}_${jahr}`)) || 0) + 1;
+  // Als Buchung schon vergebene Rechnungsnummern überspringen, so wie beim Festschreiben
+  const reVor = `RE-${jahr}-`;
+  const vergeben = new Set((await env.DB.prepare("SELECT nummer FROM buchungen WHERE art='einnahme' AND nummer LIKE ?").bind(reVor + "%").all()).results.map((x) => x.nummer));
+  while (vergeben.has(reVor + String(nr.rechnung).padStart(3, "0"))) nr.rechnung++;
   const firma = await firmaLaden(env);
   const nichtLeer = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v != null && String(v).trim() !== ""));
   return {
@@ -1012,6 +1016,11 @@ export async function vorgaengeApi(env, verbinde, pfad, m, body, url) {
   return r;
 }
 async function vorgaengeRouten(env, verbinde, pfad, m, body, url) {
+  // Nächste freie Rechnungsnummer, nur zur Ansicht (vergeben wird sie hier nicht)
+  if (pfad === "/vorgaenge/rechnungsnummer" && m === "GET") {
+    const e = await belegEinstellungen(env);
+    return { nummer: `RE-${e.jahr}-${String(e.naechste.rechnung).padStart(3, "0")}` };
+  }
   if (pfad === "/vorgaenge" && m === "GET") {
     await heizlastZuVorgang(env, { id: "", anfrage_id: "" }).catch(() => {}); // Spalte vorgang_id sicherstellen
     await bezahlteHeizlastAbschliessen(env);

@@ -504,7 +504,9 @@ async function zeitSpeichern(env, id, body) {
   const f = {};
   for (const k of ZEIT_FELDER) {
     if (!(k in (body || {})) || body[k] == null) continue;
-    f[k] = k === "minuten" || k === "stundensatz" ? Math.max(0, Number(body[k]) || 0) : String(body[k]).slice(0, 2000);
+    // Stundensatz leer = nicht festgelegt (es gilt der Standardsatz), 0 = ohne Berechnung
+    if (k === "stundensatz" && body[k] === "") f[k] = null;
+    else f[k] = k === "minuten" || k === "stundensatz" ? Math.max(0, Number(body[k]) || 0) : String(body[k]).slice(0, 2000);
   }
   f.geaendert = jetzt();
   const vorhanden = id && (await env.DB.prepare("SELECT id FROM zeiten WHERE id=?").bind(id).first());
@@ -515,6 +517,7 @@ async function zeitSpeichern(env, id, body) {
     id = id || "z|" + crypto.randomUUID().slice(0, 13);
     f.angelegt = f.geaendert;
     if (!f.beginn) f.beginn = f.geaendert;
+    if (!("stundensatz" in f)) f.stundensatz = null;
     const k = Object.keys(f);
     await env.DB.prepare(`INSERT INTO zeiten (id, ${k.join(", ")}) VALUES (?${", ?".repeat(k.length)})`).bind(id, ...k.map((x) => f[x])).run();
   }
