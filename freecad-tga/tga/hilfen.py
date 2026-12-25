@@ -97,6 +97,7 @@ class Teilen(werkzeuge.Werkzeug):
 
 class Umgehen(werkzeuge.Werkzeug):
     name = "umgehen"
+    nach_loslassen = True
     hinweis = "Leitung vor der Kreuzung anklicken."
 
     def bewegen(self):
