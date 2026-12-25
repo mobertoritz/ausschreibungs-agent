@@ -1,6 +1,6 @@
 // =====================================================================
 //  KI-Zugänge für andere Büros: Das Büro hat nur FreeCAD mit der TGA-Erweiterung und trägt dort einen Zugangscode ein.
-//   - Der Code öffnet genau die drei KI-Aufrufe in BUERO_WEGE und sonst nichts. Er gilt nicht für /api/… des Auftragsmanagers
+//   - Der Code öffnet genau die KI-Aufrufe in BUERO_WEGE und sonst nichts. Er gilt nicht für /api/… des Auftragsmanagers
 //     (dort zählt nur das App-Passwort), es gibt also keinen Weg von hier zu Kunden, Projekten oder Geld.
 //   - Der Claude-Schlüssel bleibt im Worker. Das Büro sieht weder ihn noch die Kosten, nur seinen Verbrauch in Prozent.
 //   - Von einem Aufruf wird nur Zeit, Art und Preis gespeichert, nie der Plan, die Frage oder die Antwort.
@@ -15,6 +15,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NutzerFehler, nichtGefunden } from "./fehler.js";
 import { planBildLesen } from "./cad-ki.js";
 import { routingKi } from "./cad/routing-ki.js";
+import { chatKi } from "./cad/chat-ki.js";
 
 export const CAD_ZUGANG_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cad_zugaenge (id TEXT PRIMARY KEY, name TEXT NOT NULL, pruefsumme TEXT NOT NULL, grenze REAL NOT NULL,
@@ -24,7 +25,7 @@ export const CAD_ZUGANG_SCHEMA = [
 ];
 
 // Schätzpreis in US-Dollar: wird vorab gebucht und gilt weiter, wenn der echte Preis unbekannt bleibt
-export const SCHAETZUNG = { lesen: 0.25, routing: 0.1 };
+export const SCHAETZUNG = { lesen: 0.25, routing: 0.1, chat: 0.03 };
 const GRENZE_MAX = 1000;
 const WEITER = "Zeichnen und Rechnen gehen ohne KI weiter.";
 
@@ -94,6 +95,7 @@ export const BUERO_WEGE = {
   },
   "POST /cad-buero/cad-ki/lesen": (env, z, body, claude) => mitGrenze(env, z, "lesen", () => planBildLesen(env, body, claude)),
   "POST /cad-buero/cad/routing-ki": (env, z, body, claude) => mitGrenze(env, z, "routing", () => routingKi(env, body, claude)),
+  "POST /cad-buero/cad/chat-ki": (env, z, body, claude) => mitGrenze(env, z, "chat", () => chatKi(env, body, claude)),
 };
 
 export async function cadBueroApi(request, env, pfad, m, claude) {

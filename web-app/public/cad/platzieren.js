@@ -8,7 +8,8 @@
 import { einbauFuer } from "./einbau.js";
 import { MEDIEN, PFEILE, neuesElement, geschoss as geschossVon, geschosseSortiert, abstand, imUmriss, insWelt, mitte, flaeche, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
-import { REIHENFOLGE, anschlussListe, wohnungen } from "./routing.js";
+import { REIHENFOLGE, anschlussListe, vorliebenVon, wohnungen } from "./routing.js";
+import { gleicheArt } from "./gedaechtnis.js";
 import { zirkulationNoetig } from "./zirkulation.js";
 
 // Wort im Raumnamen oder in der Nutzung → Gegenstände. Reihenfolge = Reihenfolge beim Setzen (große zuerst).
@@ -23,6 +24,11 @@ export const AUSSTATTUNG = [
 ];
 export const ausstattungFuer = (raum) => AUSSTATTUNG.find((a) => a.wort.test(raum.name || "")) || AUSSTATTUNG.find((a) => a.wort.test(raum.nutzung || "")) || null;
 
+// Was der Anwender in diesem Raum lieber setzt (Gedächtnis), kommt zuerst dran: ["wanne", "dusche"] → ["dusche", "wanne"]
+const nachVorliebe = (raum, arten) => arten.map((a) => {
+  const l = [a].flat(), v = vorliebenVon("ausstattung").find((x) => String(raum.name || "").toLowerCase().includes(x.raum) && l.some((b) => gleicheArt(b, x.wert)));
+  return v ? [v.wert, ...l.filter((b) => b !== v.wert)] : a;
+});
 // seite = freier Platz links und rechts, vorn = freie Tiefe davor (Meter)
 const PLATZ = { wc: [0.2, 0.55], waschtisch: [0.15, 0.55], doppelwaschtisch: [0.15, 0.55], handwaschbecken: [0.15, 0.45], dusche: [0, 0.5], wanne: [0, 0.5], bidet: [0.2, 0.55], urinal: [0.2, 0.5],
   spuele: [0, 0.8], geschirrspueler: [0, 0.8], waschmaschine: [0.02, 0.7], ausguss: [0.1, 0.55], heizkoerper: [0.1, 0.1], badheizkoerper: [0.1, 0.3] };
@@ -58,7 +64,7 @@ function oeffnungenAn(p, raum) {
   return r;
 }
 
-// Gegenstände für einen Raum: { neu:[Elemente], fehlt:[Namen] }
+// Gegenstände für einen Raum, opt.nochEins: auch wenn es so etwas dort schon gibt. { neu:[Elemente], fehlt:[Namen] }
 export function raumAusstatten(p, raum, arten, opt = {}) {
   const f = raum.umriss, ccw = f.reduce((s, q, i) => { const n = f[(i + 1) % f.length]; return s + q[0] * n[1] - n[0] * q[1]; }, 0) > 0, umriss = ccw ? f : [...f].reverse();
   const kanten = umriss.map((a, i) => ({ a, b: umriss[(i + 1) % umriss.length] })).map((k) => ({ ...k, l: abstand(k.a, k.b) })).filter((k) => k.l > 0.3);
@@ -122,7 +128,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
     // je Wand die besten behalten, damit die Suche Auswahl hat
     const n = new Map(); return r.filter((x) => { const z = n.get(x.ki) || 0; n.set(x.ki, z + 1); return z < 8; }).slice(0, 20);
   };
-  const will = arten.map((a) => (Array.isArray(a) ? a : [a])).filter((a) => !da.some((e) => familie(a[0]).includes(e.art)));
+  const will = arten.map((a) => (Array.isArray(a) ? a : [a])).filter((a) => opt.nochEins || !da.some((e) => familie(a[0]).includes(e.art)));
   let best = { n: -1, c: Infinity, l: [] }, schritte = 0;
   const geh = (i, l, c) => {
     if (schritte++ > 1500) return;
@@ -150,7 +156,7 @@ export function platzieren(p, opt) {
     const a = ausstattungFuer(r);
     if (!a) { ohne.push(r.name || "ohne Namen"); continue; }
     const hz = opt.heizkoerper !== false && r.beheizt !== false && (r.heizflaeche || {}).art !== "fbh";
-    const x = raumAusstatten({ ...p, elemente: [...p.elemente, ...erg.neu] }, r, a.art.filter((b) => hz || !/heizk/.test(String(b))), opt);
+    const x = raumAusstatten({ ...p, elemente: [...p.elemente, ...erg.neu] }, r, nachVorliebe(r, a.art).filter((b) => hz || !/heizk/.test(String(b))), opt);
     erg.neu.push(...x.neu);
     if (x.fehlt.length) erg.hinweise.push(`${r.name || a.name}: kein freier Platz für ${x.fehlt.join(" und ")}. Bitte von Hand setzen.`);
   }

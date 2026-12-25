@@ -3,7 +3,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6.QtCore import QTimer
 
-from . import ansicht, bruecke, kern
+from . import ansicht, bruecke, gedaechtnis, kern
 from .dokument import Sitzung
 
 _faellig = set()
@@ -13,6 +13,8 @@ def bereit(s):
     """Sitzung an die Oberfläche anschließen (einmal je Dokument)."""
     if ansicht.darstellen not in s.hoerer:
         s.hoerer.append(ansicht.darstellen)
+        s.hoerer.append(gedaechtnis.beobachten)
+        gedaechtnis.beobachten(s)
         s.hoerer.append(bruecke._hoerer) if bruecke._hoerer not in s.hoerer else None
         ansicht.darstellen(s)
     return s
@@ -127,6 +129,7 @@ def neues_projekt(projekt=None, name="TGA-Projekt"):
     anmelden()
     if projekt is None:
         projekt = {**kern.ruf("modell", "neuesProjekt", name), **bruecke.vorgaben()}
+        projekt, _ = kern.aendern(projekt, "gedaechtnis", "projektVorbelegen", gedaechtnis.gueltig())
     s = bereit(Sitzung.neu(projekt, name))
     from . import rohrtafel, tafel
     rohrtafel.gemerkte_stile(s)

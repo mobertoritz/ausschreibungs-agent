@@ -30,6 +30,20 @@ Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftrag
 - **Pläne** und Beschriftung je Maßstab: siehe unten.
 - **DXF für AutoCAD** schreibt je Geschoss eine Datei. **Materialliste** schreibt Rohrmeter, Formstücke und Gegenstände je Geschoss nach Excel.
 
+### Chat, Sprache und Gedächtnis
+Knopf „Chat“ in der Leiste „TGA Ansicht“ (oder nacheinander C und H). Schreib einfach, was du willst, zum Beispiel:
+- „Mach im Flur die Leitungen an den Rand“, „Heizung im Schlafen an die linke Wand, 8 cm Abstand“
+- „Verleg das Abwasser im Erdgeschoss neu“, „Setz noch ein Waschbecken ins Bad“, „Dreh das WC im linken Bad um 90 Grad“
+- Teil anklicken, dann „Schieb das 10 cm nach links“, „noch mal“, „Kaltwasser im Bad DN 20“
+- „Blende die Heizung aus“, „Zeig mir das Obergeschoss in 3D“, „Wie viele Meter Trinkwasser gibt es?“, „rückgängig“
+
+Änderungen kommen erst als Vorschau in die Zeichnung. „Übernehmen“ oder „ja“ setzt sie ein, „Verwerfen“, „nein“ oder Esc nicht. Jede Übernahme ist ein Schritt in „Rückgängig“. Fehlt etwas oder gibt es den Raum mehrmals, fragt der Chat nach.
+Diese Sätze gehen ohne Internet. Was so nicht verstanden wird, liest die KI, wenn ein KI-Zugang eingetragen ist. Sie sucht nur den passenden Befehl aus, gezeichnet und geprüft wird hier. Dabei gehen dein Satz, die letzten Sätze im Chat, Raum- und Gegenstandsnamen und deine gemerkten Regeln hinaus, kein Projektname und keine Zeichnung.
+
+**Sprechen:** Knopf mit dem Mikrofon (oder C und M). Beim ersten Mal lädt das Programm nach Rückfrage eine Spracherkennung (rund 510 MB, danach 0,7 GB auf der Platte). Sie läuft auf dem PC, kein Ton geht hinaus. Eine kurze Pause beendet den Satz. Nur Windows. Löschen: Ordner `%LOCALAPPDATA%\TGA-Sprache`.
+
+**Gedächtnis** (zweiter Reiter im Chat): Sag „immer“ oder „nie“, zum Beispiel „Heizungsleitungen immer mit 5 cm Abstand zur Wand“, „Im Bad immer Dusche“, „Trinkwasser immer Edelstahl“. Verbesserst du automatisch verlegte Leitungen zweimal gleich, merkt sich das Programm die Regel von selbst und sagt es dir. Es wirkt beim nächsten automatischen Verlegen und Einrichten, auch im Fenster „Leitungen verlegen“. Was du dort für ein Projekt einstellst, geht vor. Jede Regel lässt sich ändern, löschen oder abschalten, auch alle zusammen. Gespeichert wird nur auf diesem PC, ohne Projektnamen.
+
 ### Rohre
 Reiter **Rohre** in der Tafel:
 - **Einstrich, Mehrstrich oder 3D-Rohr**: ein Klick stellt den ganzen Plan um, auch PDF, DXF und Legende.

@@ -5,6 +5,7 @@
 // =====================================================================
 import { ERWEITERUNGEN } from "/cad/erweiterungen.js";
 import { geschossUebernehmen } from "/cad/modell.js";
+import { vorliebenSetzen } from "/cad/routing.js";
 
 const SCHLUESSEL = location.hash.slice(1), ICH = new URLSearchParams(location.search).get("fenster") || "";
 const $ = (s) => document.querySelector(s), klon = (x) => JSON.parse(JSON.stringify(x));
@@ -23,6 +24,7 @@ const melde = (art, x) => { for (const f of hoerer[art] || []) try { f(x); } cat
 function uebernehmen(s) {
   stand = { ...stand, ...s };
   cad.projekt = stand.projekt; cad.geschoss = stand.geschoss; cad.verbunden = !!stand.verbunden; cad.buero = !!stand.buero;
+  if (s.vorlieben) vorliebenSetzen(s.vorlieben); // was sich das Programm gemerkt hat, gilt auch hier beim Verlegen
   if (s.auswahl) cad.auswahl = new Set(s.auswahl);
   schriftfeld();
 }
@@ -146,6 +148,7 @@ async function lauschen() {
       $("#verbindung").hidden = true; nr = a.nr;
       for (const e of a.ereignisse) {
         if (e.art === "werkzeug") { const ok = auftraege.get(e.auftrag); auftraege.delete(e.auftrag); ok ? ok(e.ergebnis) : frueh.set(e.auftrag, e.ergebnis); }
+        if (e.art === "vorlieben") { vorliebenSetzen(stand.vorlieben = e.liste); melde("projekt", cad.projekt); }
         if (e.art === "vorschau" || e.art === "verbinden") melde(e.art, e);
         if (e.art === "auswahl") { const g = cad.geschoss; cad.auswahl = new Set(stand.auswahl = e.auswahl); cad.geschoss = stand.geschoss = e.geschoss; schriftfeld(); melde("auswahl", cad.auswahl); if (g !== e.geschoss) melde("geschoss", e.geschoss); }
       }

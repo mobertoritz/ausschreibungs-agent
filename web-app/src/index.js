@@ -18,6 +18,7 @@ import { DRIVE_SCHEMA, scriptAngemeldet, driveScriptApi, driveAppApi } from "./d
 import { HEIZLAST_SCHEMA, heizlastApi } from "./heizlast/api.js";
 import { cadKiApi } from "./cad-ki.js";
 import { routingKi } from "./cad/routing-ki.js";
+import { chatKi } from "./cad/chat-ki.js";
 import { CAD_ZUGANG_SCHEMA, cadBueroApi, cadZugangApi } from "./cad-zugang.js";
 import { fehlerStatus } from "./fehler.js";
 import { ABLAUF_SPALTEN, ablaufApi, ablaufCron, ablaufMorgen } from "./ablauf.js";
@@ -237,6 +238,7 @@ async function api(request, env, url) {
     if (c) return json(c);
   }
   if (pfad === "/cad/routing-ki" && m === "POST") return json(await routingKi(env, body || {})); // KI-Vorschlag für Leitungswege
+  if (pfad === "/cad/chat-ki" && m === "POST") return json(await chatKi(env, body || {})); // Satz aus dem Chat im CAD
 
   if (pfad.startsWith("/heizlast")) {
     const h = await heizlastApi(env, pfad, m, body || {});

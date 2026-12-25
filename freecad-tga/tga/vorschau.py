@@ -51,15 +51,15 @@ class Vorschau(werkzeuge.Werkzeug):
 
     def zeichne(self):
         v, n = self.opt["liste"][self.i], len(self.opt["liste"])
-        kopf = f"{self.opt.get('titel', '')}  Vorschlag {self.i + 1} von {n}: {v['name']}"
+        kopf = f"{self.opt.get('titel', '')}  Vorschlag {self.i + 1} von {n}: {v['name']}" if n > 1 or v["name"] else self.opt.get("titel", "")
         teile = [{**t, "b": 2} for t in self.opt.get("fest") or []] + [{**t, "b": t.get("b") or 3} for t in v["teile"]]
-        q = [p for e in self.s.projekt["elemente"] if e["typ"] == "wand" and e["geschoss"] == self.geschoss for p in (e["a"], e["b"])] or [p for t in v["teile"] for p in t["p"]]
+        q = [p for e in self.s.projekt["elemente"] if e["typ"] == "wand" and e["geschoss"] == self.geschoss for p in (e["a"], e["b"])] or [p for t in v["teile"] for p in t.get("p") or [[t["x"], t["y"]]]]
         if q and not getattr(self.s, "dreid", False):
             px = self.r() / werkzeuge.FANG
-            x, y = min(p[0] for p in q), max(p[1] for p in q + [p for l in [self.opt.get("fest") or [], *(v["teile"] for v in self.opt["liste"])] for t in l for p in t["p"]])  # über allem, sonst liegt die Schrift auf einer Leitung
+            x, y = min(p[0] for p in q), max(p[1] for p in q + [p for l in [self.opt.get("fest") or [], *(v["teile"] for v in self.opt["liste"])] for t in l for p in t.get("p") or [[t["x"], t["y"]]]])  # über allem, sonst liegt die Schrift auf einer Leitung
             teile += [{"t": kopf, "x": x - 14 * px, "y": y + 34 * px, "h": 14}, {"t": v["text"], "x": x - 14 * px, "y": y + 12 * px, "h": 12}]
         self.zeige(teile)
-        self.hinweis = f"{kopf} ({v['text']}). " + ("Tab oder Umschalt antippen: nächster. " if n > 1 else "") + "Eingabetaste übernimmt, Esc bricht ab."
+        self.hinweis = f"{kopf}" + (f" ({v['text']})" if v["text"] else "") + ". " + ("Tab oder Umschalt antippen: nächster. " if n > 1 else "") + "Eingabetaste übernimmt, Esc bricht ab."
         self.sag()
         if self.opt.get("meldung") and self.gemeldet != self.i:
             self.gemeldet = self.i
