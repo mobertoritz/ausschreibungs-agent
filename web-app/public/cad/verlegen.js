@@ -17,7 +17,7 @@ const TG = ["abwasser", "trinkwasser", "heizung"], ARTNAME = { trasse: "Leitungs
 const Z = { cad: null, el: null, tab: "verlegen", gewerke: new Set(TG), modus: "frei", ki: true, mehrere: true, wahl: null, hinweis: "", nurAuswahl: false, alles: false, tabGewerk: "abwasser", raeume: null, laeuft: "", erg: null, ergPlatz: null };
 
 const CSS = `.cv{max-width:560px}.cv .tabs{margin:2px 0 14px}.cv .tabs button{flex:1;padding:5px 4px}
-.cv button.haupt{min-height:36px;padding:6px 16px}.cv label.z{display:flex;gap:9px;align-items:baseline;padding:3px 0}.cv label.z input{position:relative;top:2px}.cv label.z span{flex:1}.cv .reihe{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.cv button.haupt{min-height:36px;padding:6px 16px}.cv label.z{display:flex;gap:9px;align-items:flex-start;padding:3px 0}.cv label.z input{position:relative;top:4px}.cv label.z span{flex:1}.cv .reihe{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .cv input[type=number],.cv input[type=text],.cv select,.cv textarea{width:100%}
 .cv ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:5px}.cv li{border:1px solid var(--linie);padding:5px 9px}.cv li.fehler{background:var(--rot-hell);border-color:var(--rot)}.cv li.warn{background:var(--gelb-hell);border-color:var(--gelb)}
 .cv td.r,.cv th.r{text-align:right}.cv .regel{padding:8px 0;border-bottom:1px solid var(--linie)}.cv .regel>div{display:grid;grid-template-columns:1fr 245px;gap:12px;align-items:center}.cv .regel small{display:block;margin-top:3px}

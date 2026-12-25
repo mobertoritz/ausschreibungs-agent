@@ -25,7 +25,7 @@ def los():
     try:
         merken = App.ParamGet("User parameter:BaseApp/Preferences/Mod/TGA"); merken.RemString("Rohrstile")
         Gui.activateWorkbench("TGA"); ruhe(300)
-        from tga import ansicht, bruecke, kern, rohrtafel, start, tafel, werkzeuge
+        from tga import ansicht, bruecke, kern, rohrtafel, start, stil, tafel, werkzeuge
         t = tafel._tafel; r = t.rohre
         pruefe("ohne Projekt ist der Reiter nicht zu sehen", not t.reiter.isVisible())
         Gui.runCommand("TGA_Beispiel"); ruhe(500); s = start.aktuell()
@@ -97,16 +97,28 @@ def los():
         pruefe("nach dem Öffnen ist alles gleich", json.dumps(s.projekt, sort_keys=True) == vorher)
         pruefe("Reiter zeigt den gespeicherten Stand", r.modi["mehrstrich"].isChecked() and r.vorgaben["trinkwasser"].currentData() == "kupfer")
         # Löschen eines benutzten Stils
-        F = rohrtafel.Stile(s); F.show(); F.waehlen(eigen); gefragt = []; alt = QtWidgets.QMessageBox.question
-        QtWidgets.QMessageBox.question = lambda *x: gefragt.append(x[2]) or QtWidgets.QMessageBox.StandardButton.No
+        F = rohrtafel.Stile(s); F.show(); F.waehlen(eigen); gefragt = []; alt = stil.QMessageBox.question
+        stil.QMessageBox.question = lambda *x: gefragt.append(x[2]) or QtWidgets.QMessageBox.StandardButton.No
         F.k_weg.click(); pruefe("benutzter Stil: Nachfrage, Nein behält ihn", len(gefragt) == 1 and "1 Leitung" in gefragt[0] and eigen in F.stile, gefragt)
-        QtWidgets.QMessageBox.question = lambda *x: QtWidgets.QMessageBox.StandardButton.Yes
-        F.k_weg.click(); F.merken.setChecked(False); F.speichern(); ruhe(200); QtWidgets.QMessageBox.question = alt
+        stil.QMessageBox.question = lambda *x: QtWidgets.QMessageBox.StandardButton.Yes
+        F.k_weg.click(); F.merken.setChecked(False); F.speichern(); ruhe(200); stil.QMessageBox.question = alt
         pruefe("gelöscht, Leitung fällt auf ihre Rohrart zurück", "stil" not in el(a["id"]) and not any(x.get("eigen") for x in kern.ruf("rohre", "stile", s.projekt)))
         # 3D
         r.farbe3d.setCurrentIndex(1); r.farbe3d.activated.emit(1); ruhe(200)
         v = s.nachId[leitungen("twk")[0]["id"]].ViewObject; pruefe("3D-Farbe nach Rohrart", abs(v.ShapeColor[0] - 0xd0 / 255) < 0.01, v.ShapeColor)
         Gui.Selection.clearSelection(); ansicht.ansicht_wechseln(s, True); foto("rohre-3d-rohrart"); ansicht.ansicht_wechseln(s, False)
+        # Eigenschaften-Fenster: eine Änderung ist ein Schritt, Zeichnung und Anzeige bleiben gleich
+        wc = next(e["id"] for e in s.projekt["elemente"] if e["typ"] == "gegenstand" and e["art"] == "wc"); o = s.nachId[wc]; waehle(wc); ruhe(300); n = s.doc.UndoCount
+        baum = next(x for x in Gui.getMainWindow().findChildren(QtWidgets.QTreeView) if x.objectName() == "propertyEditorData"); m = baum.model()
+        def zeile(p=QtCore.QModelIndex()):
+            for i in range(m.rowCount(p)):
+                a = m.index(i, 0, p); f = m.index(i, 1, p) if str(m.data(a)) == "Einbau" else zeile(a)
+                if f: return f
+        baum.edit(zeile()); ruhe(200); k = next(w for w in baum.viewport().findChildren(QtWidgets.QComboBox)); i = k.findText("vor der Wand (sichtbar)"); k.setCurrentIndex(i); k.activated.emit(i); ruhe(400)
+        stand = lambda: (o.Einbau, el(wc).get("einbauWahl"), el(wc)["einbau"])
+        neu = ("vor der Wand (sichtbar)", "putz", "putz"); pruefe("Einbau im Eigenschaften-Fenster ändern ist ein Schritt", stand() == neu and s.doc.UndoCount == n + 1, (stand(), s.doc.UndoNames[:3]))
+        Gui.runCommand("Std_Undo"); ruhe(300); pruefe("Rückgängig: Zeichnung und Eigenschaft gehen zusammen zurück", stand() == ("automatisch", None, "vorwand"), stand())
+        Gui.runCommand("Std_Redo"); ruhe(300); pruefe("Wiederholen ebenso", stand() == neu, stand())
         # neues Projekt kennt den gemerkten Stil
         App.closeDocument(s.doc.Name); ruhe(200); s = start.neues_projekt(None, "Zweites"); ruhe(300)
         pruefe("neues Projekt kennt den gemerkten Stil", any(x["name"] == "Bestand rot" for x in kern.ruf("rohre", "stile", s.projekt)))

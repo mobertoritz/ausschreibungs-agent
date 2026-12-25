@@ -24,7 +24,7 @@ class Vorschau(QWidget):
         x, y = self.width() / 2, self.height() / 2
         m.setPen(QPen(QColor(stil.farbe("text")), 2)); m.setBrush(QColor(stil.farbe("flaeche2"))); m.drawRect(QRectF(x - g["breite"] / 2 * f, y - g["tiefe"] / 2 * f, g["breite"] * f, g["tiefe"] * f))
         for k in g["plaetze"]:
-            c = QColor(self.farben.get(k["medium"], "#666666")); m.setPen(QPen(c, 2)); c = QColor(c); c.setAlpha(60); m.setBrush(c)
+            c = stil.lesbar(self.farben.get(k["medium"], "#666666")); m.setPen(QPen(c, 2)); c = QColor(c); c.setAlpha(60); m.setBrush(c)
             m.drawEllipse(QPointF(x + k["x"] * f, y - k["y"] * f), k["r"] * f, k["r"] * f)
         m.end()
 

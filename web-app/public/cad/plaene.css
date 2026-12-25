@@ -37,6 +37,6 @@
 .pl-form summary { margin: 16px 0 4px; }
 .pl-chips { display: flex; flex-wrap: wrap; gap: 5px; } .pl-chips button { padding: 2px 9px; }
 .pl-leer { grid-column: 1 / -1; background: var(--weiss); padding: 22px 24px; } .pl-leer p { max-width: 62ch; }
-.pl-leer select { width: auto; }
+.pl .pl-leer select#neuM { width: auto; }
 .pl-dlg { display: grid; gap: 10px; } .pl-dlg h2 { margin: 0; } .pl-dlg .pl-reihe { justify-content: flex-end; }
 @media (max-width: 1000px) { .pl-mitte { grid-template-columns: 200px minmax(0, 1fr) 280px; } }

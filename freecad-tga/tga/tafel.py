@@ -18,7 +18,7 @@ GRUPPE = {"abwasser": "Entwässerung", "trinkwasser": "Trinkwasser", "heizung": 
 def farbfeld(farbe, linie="voll", breite=26, hoehe=16):
     p = QPixmap(breite * 2, hoehe * 2); p.setDevicePixelRatio(2); p.fill(Qt.GlobalColor.transparent)
     m = QPainter(p); m.setRenderHint(QPainter.RenderHint.Antialiasing)
-    s = QPen(QColor(farbe), 3.4)
+    s = QPen(stil.lesbar(farbe), 3.4)
     s.setStyle({"strich": Qt.PenStyle.DashLine, "strichpunkt": Qt.PenStyle.DashDotLine, "punkt": Qt.PenStyle.DotLine}.get(linie, Qt.PenStyle.SolidLine))
     m.setPen(s); m.drawLine(QPointF(2, hoehe / 2), QPointF(breite - 2, hoehe / 2)); m.end()
     return QIcon(p)
@@ -72,7 +72,7 @@ class Tafel(QDockWidget):
         for t, b in (("Neues Projekt", "TGA_Neu"), ("Beispielhaus öffnen", "TGA_Beispiel")):
             k = QPushButton(t); k.setObjectName("haupt" if b == "TGA_Neu" else ""); k.clicked.connect(lambda _=0, b=b: Gui.runCommand(b)); r.addWidget(k)
         l.addWidget(self.start); self.rest = QWidget(); l.addWidget(self.rest, 1)
-        self.setWidget(w); self.setMinimumWidth(318); stil.anziehen(self)
+        self.setWidget(w); self.setMinimumWidth(318); stil.anziehen(self); stil.nacharbeiten(self)
         werkzeuge.hoerer.append(self._vom_werkzeug)
         ansicht.wechsel.append(self.auffrischen)
         self._vom_werkzeug(None, "")
@@ -474,7 +474,7 @@ def _layerfarbe(k):
 def _pfeilbild(pfeil):
     e = {"id": "x", "typ": "strang", "layer": "sw", "geschoss": "", "medium": "sw", "dn": 100, "pfeil": pfeil, "p": [0, 0]}
     t = kern.ruf("szene", "einzelTeile", {"massstab": 50, "layer": kern.ruf("modell", "STANDARD_LAYER"), "elemente": []}, e)
-    return symbolbild([{"p": x["p"], "zu": x.get("zu"), "voll": x.get("fuell") == "layer"} for x in t], 30, _layerfarbe("sw"))
+    return symbolbild([{"p": x["p"], "zu": x.get("zu"), "voll": x.get("fuell") == "layer"} for x in t], 30, stil.lesbar(_layerfarbe("sw")).name())
 
 
 def strang_dialog(s, e):
