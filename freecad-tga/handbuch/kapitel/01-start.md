@@ -69,7 +69,7 @@ FreeCAD schließen, die neue ZIP-Datei entpacken und wieder „TGA einrichten.cm
 
 {{wo: ki | Leiste „Projekt“, Knopf „KI-Zugang“}}
 
-Die KI ist freiwillig. Sie hilft an zwei Stellen: Sie liest Raumnamen und Maße aus gescannten Plänen, und sie denkt beim Verlegen der Leitungen mit. Alles andere geht ohne.
+Die KI ist freiwillig. Sie liest Raumnamen und Maße aus gescannten Plänen, denkt beim Verlegen und Verbinden der Leitungen mit und hilft im Chat bei Sätzen, die das Programm allein nicht versteht. Alles andere geht ohne.
 
 1. „KI-Zugang“ anklicken.
 2. Den Zugangscode einfügen. Er beginnt mit `tga1.`
