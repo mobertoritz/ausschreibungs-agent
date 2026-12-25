@@ -230,7 +230,7 @@ def gleiche_dialog(s, ids):
     """Fragt, was übereinstimmen soll: {merkmale, geschoss} oder None."""
     typen = {e["typ"] for e in s.projekt["elemente"] if e["id"] in ids}
     d, l, k, _ = dialoge._rahmen("Gleiche auswählen", "Auswählen")
-    t = QLabel("Wählt alles aus, was der jetzigen Auswahl gleicht. Danach lassen sich zum Beispiel Nennweite oder Material rechts im Eigenschaften-Fenster für alle auf einmal ändern."); t.setWordWrap(True); l.addWidget(t)
+    t = QLabel("Wählt alles aus, was der jetzigen Auswahl gleicht. Danach lassen sich zum Beispiel Nennweite oder Rohrart links unten im Eigenschaften-Fenster für alle auf einmal ändern."); t.setWordWrap(True); l.addWidget(t)
     m = kern.ruf("hilfen", "MERKMALE")
     da = {a: b for typ in m if typ in typen for a, b in m[typ].items()}
     haken = dialoge._haken(l, "Das muss übereinstimmen", list(da.items()), {"medium", "dn", "art"}) if da else {}
