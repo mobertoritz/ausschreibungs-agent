@@ -783,12 +783,26 @@ export function geometrieLeser(A, T, R, lf, wf = 1) {
     const fest = reps.filter((r) => /solid|brep|tessellation|mapped|clipping|surface|csg/.test(art(r)));
     return fest.length ? fest : reps.filter((r) => art(r) === "boundingbox" || ident(r) === "box");
   };
+  // Größter geschlossener Linienzug der Darstellung „FootPrint“
+  const fussabdruck = (id) => {
+    let best = null;
+    for (const r of (A(R(A(id)[6]))[2] || []).map(R)) if (/^footprint$/i.test(String(A(r)[1] || ""))) for (const it of A(r)[3] || []) for (const c of /SET$/.test(T(R(it))) ? A(R(it))[0] || [] : [it]) {
+      const k = kurve(R(c)).map((p) => [p[0], p[1]]); if (k.length > 3 && Math.hypot(k[0][0] - k[k.length - 1][0], k[0][1] - k[k.length - 1][1]) < 1e-4) k.pop(); else continue;
+      let f = 0; for (let i = 0; i < k.length; i++) { const q = k[(i + 1) % k.length]; f += k[i][0] * q[1] - q[0] * k[i][1]; }
+      if (Math.abs(f) > 0.02 && (!best || Math.abs(f) > best.f)) best = { f: Math.abs(f), k };
+    }
+    return best && best.k;
+  };
   return {
     platz: (id) => platzierung(R(A(id)[5])), kurve, koerper, darstellungen,
     dreiecke(id) {
       const reps = darstellungen(id);
       if (!reps.length) return null;
-      const m = platzierung(R(A(id)[5])), aus = [];
+      const m = platzierung(R(A(id)[5])), aus = [], nurKasten = !/box/i.test(`${A(reps[0])[1]}${A(reps[0])[2]}`) ? null : R((A(reps[0])[3] || [])[0]);
+      if (T(nurKasten) === "IFCBOUNDINGBOX") { // Nur ein Umkasten: mit der Grundfläche daneben (FootPrint) wird daraus die echte Form
+        const b = A(nurKasten), p = punkt(R(b[0])), h = (Number(b[3]) || 0) * lf, f = fussabdruck(id);
+        if (f && h > 0) { extrusion([f], mal(m, achsen([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, p[2]])), [0, 0, 1], h, aus); return aus; }
+      }
       for (const r of reps) for (const it of A(r)[3] || []) koerper(R(it), m, aus);
       return aus;
     },

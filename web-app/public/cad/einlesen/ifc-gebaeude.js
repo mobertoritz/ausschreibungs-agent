@@ -107,6 +107,10 @@ export function gebaeudeAusIfc(text, opt = {}) {
   if (zonen.size) sagen(`${wieviele(zonen.size, "Fläche fasst", "Flächen fassen")} nur andere Räume zusammen und ${zonen.size === 1 ? "ist" : "sind"} weggelassen.`);
   const raumListe = raeume.filter((r) => !zonen.has(r));
 
+  // --- Decken und Bodenplatten ---
+  const platten = alle(...PLATTE).filter(gehoert).filter((id) => { const a = A(id); return !(a[8] && a[8].e === "ROOF") && T(eltern.get(id)) !== "IFCROOF"; }).map((id) => { const t = koerper(id); if (!t.length) return null; let z0 = Infinity, z1 = -Infinity; for (let i = 2; i < t.length; i += 3) { if (t[i] < z0) z0 = t[i]; if (t[i] > z1) z1 = t[i]; } const o = grundflaeche(t, true); return { id, z0, z1, dicke: z1 - z0, umriss: o ? o.umriss : null, flaeche: o ? Math.abs(flaeche(o.umriss)) : 0 }; }).filter(Boolean);
+  const tragend = platten.filter((p) => p.dicke >= 0.1 && p.dicke <= 0.8 && p.flaeche > 4), unter = (zb) => tragend.filter((p) => zb - p.z1 > -0.06 && zb - p.z1 < 0.45), groesste = (l) => l.reduce((b, p) => (!b || p.flaeche > b.flaeche ? p : b), null);
+
   // --- Welche Ebenen sind echte Geschosse? ---
   const nachId = new Map(ebenen.map((e) => [e.id, e]));
   if (ebenen[0].id == null) ebenen[0].z = Math.min(...stuecke.map((w) => w.z0), ...raumListe.map((r) => r.z0));
@@ -114,9 +118,12 @@ export function gebaeudeAusIfc(text, opt = {}) {
   for (const w of stuecke) { const e = nachId.get(w.ebene); if (e && w.z1 - w.z0 > 1.8) e.waende++; }
   for (const id of tueren) { const e = nachId.get(ebeneVon(id)); if (e) e.sonst++; }
   ebenen.sort((a, b) => a.z - b.z);
-  let echt = ebenen.filter((e) => e.id == null || e.raeume || e.sonst || e.waende > 2); if (!echt.length) echt = ebenen.filter((e) => e.waende); if (!echt.length) echt = ebenen.slice(0, 1);
+  // Hohe Wände und Fassaden laufen in manchen Dateien durch: Ebene zählt, wenn dort eine Decke liegt und mehrere Wände weitergehen
+  for (const e of ebenen) if (e.id != null && !e.raeume && !e.sonst && e.waende <= 2 && (!tragend.length || tragend.some((p) => p.flaeche > 20 && Math.abs(p.z1 - e.z) < 0.3))) e.durch = stuecke.filter((w) => w.z0 < e.z - 1.5 && w.z1 > e.z + 1.8).length;
+  let echt = ebenen.filter((e) => e.id == null || e.raeume || e.sonst || e.waende > 2 || e.durch > 2); if (!echt.length) echt = ebenen.filter((e) => e.waende); if (!echt.length) echt = ebenen.slice(0, 1);
   // Fußboden: Unterkante der Räume, wenn sie nahe an der Geschosshöhe liegt
   for (const e of echt) { const z0 = median(raumListe.filter((r) => r.ebene === e.id).map((r) => r.z0)); e.boden = z0 != null && Math.abs(z0 - e.z) < 0.6 ? z0 : e.z; }
+  for (const e of echt) { const d = groesste(tragend.filter((p) => p.dicke < 0.45 && p.z0 < e.boden + 0.02 && p.z1 > e.boden + 0.03 && p.z1 < e.boden + 0.35)), r = d && Math.max(0, ...raumListe.filter((x) => Math.abs(x.z0 - e.boden) < 0.6).map((x) => Math.abs(flaeche(x.umriss)))); if (d && d.flaeche > Math.max(20, r)) e.boden = d.z1; } // Platte liegt auf der Ebene: begehbar ist ihre Oberseite
   const zusammen = [];
   echt = echt.reduce((l, e) => { const u = l[l.length - 1]; if (u && e.boden - u.boden < 1.8) { const g = (x) => x.raeume * 5 + x.sonst * 2 + x.waende, [bleibt, geht] = g(e) > g(u) ? [e, u] : [u, e]; zusammen.push(`„${geht.name}“ in „${bleibt.name}“`); bleibt.auch = [...(bleibt.auch || []), geht.id, ...(geht.auch || [])]; l[l.length - 1] = bleibt; } else l.push(e); return l; }, []);
   if (zusammen.length) sagen(`Ebenen mit weniger als 1,80 m Abstand sind zusammengelegt: ${zusammen.join(", ")}.`);
@@ -137,10 +144,9 @@ export function gebaeudeAusIfc(text, opt = {}) {
   for (const r of raumListe) { r.umriss = r.umriss.map(hin); r.mitte = hin(r.mitte); r.z0 -= lage.z; r.z1 -= lage.z; }
   for (const e of echt) { e.boden -= lage.z; e.z -= lage.z; }
 
+  for (const p of platten) { p.z0 -= lage.z; p.z1 -= lage.z; if (p.umriss) p.umriss = p.umriss.map(hin); }
+
   // --- Decken: Dicke, Unterkante, Fußbodenaufbau ---
-  const platten = alle(...PLATTE).filter(gehoert).filter((id) => { const a = A(id); return !(a[8] && a[8].e === "ROOF") && T(eltern.get(id)) !== "IFCROOF"; }).map((id) => { const t = koerper(id); if (!t.length) return null; let z0 = Infinity, z1 = -Infinity; for (let i = 2; i < t.length; i += 3) { if (t[i] < z0) z0 = t[i]; if (t[i] > z1) z1 = t[i]; } const o = grundflaeche(t, true); return { id, z0: z0 - lage.z, z1: z1 - lage.z, dicke: z1 - z0, umriss: o ? o.umriss.map(hin) : null, flaeche: o ? Math.abs(flaeche(o.umriss)) : 0 }; }).filter(Boolean);
-  const tragend = platten.filter((p) => p.dicke >= 0.1 && p.dicke <= 0.8 && p.flaeche > 4), unter = (zb) => tragend.filter((p) => zb - p.z1 > -0.06 && zb - p.z1 < 0.45);
-  const groesste = (l) => l.reduce((b, p) => (!b || p.flaeche > b.flaeche ? p : b), null);
   const aufbauten = [], dicken = [];
   echt.forEach((e, i) => {
     const o = echt[i + 1], d = o && groesste(unter(o.boden)), hoch = median(raumListe.filter((r) => r.ebene === e.id || (e.auch || []).includes(r.ebene)).map((r) => r.z1 - r.z0)), wandhoch = median(stuecke.filter((w) => w.ebene === e.id && w.z1 - w.z0 > 1.8).map((w) => w.z1 - e.boden)); // e.auch: zusammengelegte Ebenen
@@ -205,12 +211,42 @@ export function gebaeudeAusIfc(text, opt = {}) {
     const t = koerper(l), f = fuellung.get(l); if (!t.length) continue;
     if (setzen(kasten(t), id, f == null ? null : FENSTER.includes(T(f)) ? "fenster" : TUER.includes(T(f)) ? "tuer" : null, A(f ?? l)[0]) && f != null) benutzt.add(f);
   }
+  // Wände, die am Fenster einfach aufhören und dahinter weitergehen: Lücke schließen, dann passt das Fenster hinein
+  const luecke = (k, art, guid) => {
+    const m = [0, 1].map((i) => (Math.min(...k.p.map((q) => q[i])) + Math.max(...k.p.map((q) => q[i]))) / 2); let n = 0;
+    for (const e of echt) {
+      const oben = e.boden + (e.gesamt || Infinity), o = ueberlappung(k.z0, k.z1, e.boden, oben); if (o < 0.15 || (o < 0.8 && o < 0.6 * (k.z1 - k.z0))) continue;
+      const kand = [];
+      for (const w of e.waende) {
+        const [c, s] = wandRichtung(w), len = abstand(w.a, w.b), us = k.p.map((q) => (q[0] - w.a[0]) * c + (q[1] - w.a[1]) * s), vs = k.p.map((q) => -(q[0] - w.a[0]) * s + (q[1] - w.a[1]) * c), u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs), quer = Math.max(v0 - w.dicke / 2, -w.dicke / 2 - v1);
+        if (u1 - u0 < 0.3 || v1 - v0 > (u1 - u0) * 0.9 || quer > 0.2) continue;
+        const um = (m[0] - w.a[0]) * c + (m[1] - w.a[1]) * s; if (um > 0 && um < len) continue;
+        if (u0 > len - 0.3 && u0 < len + 0.35) kand.push({ w, ende: "b", u0, u1, len, c, s, quer }); else if (u1 < 0.3 && u1 > -0.35) kand.push({ w, ende: "a", u0, u1, len, c, s, quer });
+      }
+      if (!kand.length) continue;
+      const fertig = new Set();
+      for (const x of kand.sort((a, b) => a.quer - b.quer || b.len - a.len)) {
+        if (fertig.has(x.w)) continue;
+        const y = kand.find((q) => { if (q === x || fertig.has(q.w)) return false; const gleich = q.c * x.c + q.s * x.s, v = -(q.w.a[0] - x.w.a[0]) * x.s + (q.w.a[1] - x.w.a[1]) * x.c; return Math.abs(gleich) > 0.999 && (gleich > 0 ? q.ende !== x.ende : q.ende === x.ende) && Math.abs(v) < 0.03 && Math.abs(q.w.dicke - x.w.dicke) < 0.03; });
+        if (!y && (n || x.quer > 0.02)) continue; // Zweite Schale nur, wenn sie auf beiden Seiten weitergeht
+        const ziel = y && y.w[y.ende === "a" ? "b" : "a"], u = x.ende === "b" ? x.u1 + 0.02 : x.u0 - 0.02, alt = x.w[x.ende], neu = ziel || [x.w.a[0] + x.c * u, x.w.a[1] + x.s * u];
+        if (x.w.oben && x.ende === "a") { const d = abstand(alt, neu); x.w.oben = x.w.oben.map(([p, h]) => [p + d, h]); }
+        x.w[x.ende] = [...neu]; x.w.hoehe = Math.max(x.w.hoehe, y ? y.w.hoehe : 0, Math.min(k.z1, oben) - e.boden); if (y && (y.w.oben || x.w.oben)) delete x.w.oben;
+        for (const q of e.oeffnungen || []) { if (q.wand === x.w && x.ende === "a") q.mitte += abstand(alt, neu); if (y && q.wand === y.w) { const p = [y.w.a[0] + y.c * q.mitte, y.w.a[1] + y.s * q.mitte]; q.wand = x.w; q.mitte = abstand(x.w.a, p); } }
+        if (y) { e.waende = e.waende.filter((w) => w !== y.w); fertig.add(y.w); } fertig.add(x.w);
+        const a = x.w.a, u0 = Math.min(...k.p.map((q) => (q[0] - a[0]) * x.c + (q[1] - a[1]) * x.s)), u1 = Math.max(...k.p.map((q) => (q[0] - a[0]) * x.c + (q[1] - a[1]) * x.s)), br = Math.max(0, k.z0 - e.boden), stumm = br < 0.1 || (art === "tuer" && br < 0.35), z1 = Math.min(k.z1, oben) - e.boden;
+        (e.oeffnungen = e.oeffnungen || []).push({ guid, wand: x.w, art, mitte: (u0 + u1) / 2, breite: u1 - u0, hoehe: stumm ? z1 : z1 - br, bruestung: stumm ? 0 : br, unsicher: null }); n++;
+      }
+    }
+    return n;
+  };
   let ohneWand = 0;
   for (const [liste, art] of [[fenster, "fenster"], [tueren, "tuer"]]) for (const id of liste) {
     if (benutzt.has(id) || obenVon(eltern.get(id), "IFCCURTAINWALL") != null && art === "fenster") continue;
     const t = koerper(id), fassade = obenVon(eltern.get(id), "IFCCURTAINWALL"); if (!t.length) continue;
-    const k = kasten(t); k.p = schmal(k.p, Number(A(id)[9]) * lf); // Drücker und Aufschlag stehen über: auf die Breite der Tür begrenzen
-    if (!setzen(k, fassade, art, A(id)[0]) && !(fassade != null && setzen(k, null, art, A(id)[0]))) ohneWand++;
+    const k = kasten(t), gr = grenzen(k.p); if (k.z1 - k.z0 < 0.25 || Math.hypot(gr.x2 - gr.x1, gr.y2 - gr.y1) < 0.55) continue; // Fensterbank, Schwelle, Zarge: nur ein Einzelteil
+    k.p = schmal(k.p, Number(A(id)[9]) * lf); // Drücker und Aufschlag stehen über: auf die Breite der Tür begrenzen
+    if (!setzen(k, fassade, art, A(id)[0]) && !(fassade != null && setzen(k, null, art, A(id)[0])) && !luecke(k, art, A(id)[0])) ohneWand++;
   }
   if (ohneWand) sagen(`${wieviele(ohneWand, "Fenster oder Tür liegt", "Fenster oder Türen liegen")} in keiner Wand (zum Beispiel Dachfenster) und fehl${ohneWand === 1 ? "t" : "en"}.`);
   if (nischen) sagen(`${wieviele(nischen, "Nische", "Nischen")} in Wänden ${nischen === 1 ? "ist" : "sind"} nicht eingetragen.`);
@@ -232,7 +268,7 @@ export function gebaeudeAusIfc(text, opt = {}) {
       for (const w of g.waende) { const x = wl.find((y) => y.id === w.id); if (!w.unsicher) x.art = w.art; } // unsicher: grenzt an keinen Raum, dann gilt die Angabe der Datei
       if (!rl.length && g.raeume.length) { gefunden = true; ohneRaeume++; for (const r of g.raeume) rl.push({ id: `ir${i}_${r.id}`, nr: "", name: r.name, nutzung: "sonstiges", umriss: r.polygon, hoehe: runden(e.raumhoehe), beheizt: true, unsicher: "Aus den Wänden erkannt, Raumname fehlt", flaeche: r.flaeche }); }
     }
-    return { name: e.name, kurz: kurzname(e, i), z: runden(e.boden), raumhoehe: runden(e.raumhoehe), hoehe: e.gesamt ? runden(e.gesamt) : null, waende: wl, oeffnungen: ol.map(({ art, ...o }) => ({ ...o, art: art === "fenster" ? "fenster" : "tuer", ...(art === "durchgang" ? { durchgang: true } : {}) })), raeume: rl, erkannt: gefunden, _e: e };
+    return { name: e.name, kurz: kurzname(e, i, echt.indexOf(null0)), z: runden(e.boden), raumhoehe: runden(e.raumhoehe), hoehe: e.gesamt ? runden(e.gesamt) : null, waende: wl, oeffnungen: ol.map(({ art, ...o }) => ({ ...o, art: art === "fenster" ? "fenster" : "tuer", ...(art === "durchgang" ? { durchgang: true } : {}) })), raeume: rl, erkannt: gefunden, vorschlag: !(/roof|dach(?!g)|dak$/i.test(e.name) && !ol.length && wl.length < 4), _e: e };
   }).filter((g) => g.waende.length || g.raeume.length);
   if (!geschosse.length) throw new IfcFehler("ohne-form", "Die Wände in dieser Datei haben keine lesbare Form. Bitte die Datei noch einmal ausgeben lassen, am besten als „IFC4 Reference View“ oder „IFC2x3 Coordination View“.");
   if (ohneRaeume) sagen(`${ohneRaeume === geschosse.length ? "In der Datei fehlen die Räume" : `In ${wieviele(ohneRaeume, "Geschoss", "Geschossen")} fehlen die Räume`}. Sie sind aus den Wänden erkannt und heißen „Raum 1“, „Raum 2“. Namen kannst du nach dem Übernehmen in FreeCAD ändern. Oder den Architekten bitten, die Räume mit auszugeben.`, "warnung");
@@ -260,10 +296,11 @@ export function gebaeudeAusIfc(text, opt = {}) {
   return { schema: schema || "IFC", programm, projekt: String(A(alle("IFCPROJECT")[0])[2] || A(alle("IFCPROJECT")[0])[5] || "").trim(), einheit: { 0.001: "mm", 0.01: "cm", 1: "m" }[lf] || (Math.abs(lf - 0.3048) < 1e-4 ? "Fuß" : Math.abs(lf - 0.0254) < 1e-4 ? "Zoll" : `${lf} m`), gebaeude: haeuser.filter((h) => h.menge), gewaehlt: haus && haus.id, geschosse, decke, lage, nord, hinweise };
 }
 
-function kurzname(e, i) {
+function kurzname(e, i, null0) {
   const r = rangAusText(e.name) || rangAusText(e.lang);
   if (r) return r.rang >= 100 ? "DG" : r.rang === 0 ? "EG" : r.rang > 0 ? (r.genau ? `${r.rang}. OG` : "OG") : r.rang === -1 ? "KG" : `${-r.rang}. UG`;
-  return e.name.length <= 6 ? e.name : e.boden < -1 ? "UG" : Math.abs(e.boden) < 1 ? "EG" : `E${i}`;
+  if (/roof|dach|attic|dak$/i.test(e.name)) return "DG";
+  const rang = i - null0; return rang === 0 ? "EG" : rang > 0 ? `${rang}. OG` : rang === -1 ? "UG" : `${-rang}. UG`;
 }
 
 // Vorherrschende Richtung der Strecken (0 bis 90 Grad), als Drehung zwischen -45 und 45 Grad im Bogenmaß
@@ -370,19 +407,36 @@ function huelle(p) {
 // ---------------------------------------------------------------------
 //  Dreiecke → Grundfläche (Räume, Decken) und sichtbare Kanten (Hintergrund)
 // ---------------------------------------------------------------------
+// Höhe der größten waagerechten Fläche: Räume haben an Türen und Fassaden oft schmale tiefere Streifen
+function hauptebene(tri, z0, z1, oben) {
+  const l = new Map(), mitte = (z0 + z1) / 2;
+  for (let i = 0; i < tri.length; i += 9) {
+    const a = tri[i + 2], b = tri[i + 5], c = tri[i + 8], z = (a + b + c) / 3; if (Math.max(a, b, c) - Math.min(a, b, c) > 0.02 || (oben ? z < mitte - 1e-6 : z > mitte + 1e-6)) continue;
+    const k = Math.round((z - z0) * 50), f = Math.abs((tri[i + 3] - tri[i]) * (tri[i + 7] - tri[i + 1]) - (tri[i + 4] - tri[i + 1]) * (tri[i + 6] - tri[i])), e = l.get(k); if (e) { e.f += f; e.z += z * f; } else l.set(k, { f, z: z * f });
+  }
+  const b = [...l.values()].filter((e) => e.f > 0).sort((x, y) => y.f - x.f)[0]; return b ? b.z / b.f : oben ? z1 : z0;
+}
 // Rand der waagerechten Unterseite (oben = Oberseite). Größter Umriss, Ausschnitte im Inneren bleiben weg
 function grundflaeche(tri, oben = false) {
   const x0 = tri[0], y0 = tri[1]; let z0 = Infinity, z1 = -Infinity; for (let i = 2; i < tri.length; i += 3) { if (tri[i] < z0) z0 = tri[i]; if (tri[i] > z1) z1 = tri[i]; }
-  const ebene = oben ? z1 : z0, punkte = new Map(), P = [], nr = (x, y) => { const a = Math.round((x - x0) * 1000), b = Math.round((y - y0) * 1000); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = punkte.get(a + i + "|" + (b + j)); if (k != null) return k; } P.push([x - x0, y - y0]); punkte.set(a + "|" + b, P.length - 1); return P.length - 1; };
+  const ebene = hauptebene(tri, z0, z1, oben), punkte = new Map(), P = [], nr = (x, y) => { const a = Math.round((x - x0) * 1000), b = Math.round((y - y0) * 1000); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = punkte.get(a + i + "|" + (b + j)); if (k != null) return k; } P.push([x - x0, y - y0]); punkte.set(a + "|" + b, P.length - 1); return P.length - 1; };
   const zaehlen = new Map(); let n = 0;
   for (let i = 0; i < tri.length; i += 9) {
     if (Math.max(Math.abs(tri[i + 2] - ebene), Math.abs(tri[i + 5] - ebene), Math.abs(tri[i + 8] - ebene)) > 0.03) continue;
     let k = [nr(tri[i], tri[i + 1]), nr(tri[i + 3], tri[i + 4]), nr(tri[i + 6], tri[i + 7])]; const f = flaeche(k.map((j) => P[j])); if (Math.abs(f) < 1e-7 || k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue; if (f < 0) k = [k[0], k[2], k[1]]; n++;
     for (let j = 0; j < 3; j++) { const a = k[j], b = k[(j + 1) % 3], g = b + "|" + a; if (zaehlen.has(g)) zaehlen.delete(g); else zaehlen.set(a + "|" + b, [a, b]); }
   }
-  const hoehen = { z0, z1 }, sauber = (u) => { let p = u.filter((q, i) => abstand(q, u[(i + 1) % u.length]) > 0.002); for (let i = 0; i < p.length && p.length > 3;) { const a = p[(i + p.length - 1) % p.length], b = p[i], c = p[(i + 1) % p.length], q = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (abstand(a, c) || 1); if (q < 0.002) p.splice(i, 1); else i++; } return p; };
+  const hoehen = { z0: oben ? z0 : ebene, z1: oben ? ebene : z1 }, sauber = (u) => { let p = u.filter((q, i) => abstand(q, u[(i + 1) % u.length]) > 0.002); for (let i = 0; i < p.length && p.length > 3;) { const a = p[(i + p.length - 1) % p.length], b = p[i], c = p[(i + 1) % p.length], q = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (abstand(a, c) || 1); if (q < 0.002) p.splice(i, 1); else i++; } return p; };
   const fertig = (u) => ({ umriss: u.map((q) => [q[0] + x0, q[1] + y0]), ...hoehen });
   if (n) {
+    // Ecke einer Teilfläche mitten auf der Kante der nächsten: Kante dort teilen, sonst schließt der Rand nicht
+    const rand = [...zaehlen.values()], ecken = [...new Set(rand.flat())]; if (rand.length < 3000) {
+      zaehlen.clear();
+      for (const [a, b] of rand) {
+        const [ax, ay] = P[a], dx = P[b][0] - ax, dy = P[b][1] - ay, L = Math.hypot(dx, dy), auf = L < 1e-6 ? [] : ecken.filter((k) => k !== a && k !== b).map((k) => { const x = P[k][0] - ax, y = P[k][1] - ay; return { k, u: (x * dx + y * dy) / L, v: Math.abs(x * dy - y * dx) / L }; }).filter((q) => q.v < 0.002 && q.u > 0.001 && q.u < L - 0.001).sort((p, q) => p.u - q.u);
+        const kette = [a, ...auf.map((q) => q.k), b]; for (let i = 1; i < kette.length; i++) { const p = kette[i - 1], q = kette[i]; if (zaehlen.has(q + "|" + p)) zaehlen.delete(q + "|" + p); else zaehlen.set(p + "|" + q, [p, q]); }
+      }
+    }
     const ab = new Map(); for (const [a, b] of zaehlen.values()) { const l = ab.get(a); if (l) l.push(b); else ab.set(a, [b]); }
     let best = null;
     for (const start of [...ab.keys()]) while ((ab.get(start) || []).length) {
@@ -476,7 +530,8 @@ export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) 
 export function deckenVorschlag(haus) {
   const l = haus.geschosse.filter((g) => g.hoehe).map((g) => g.hoehe - g.raumhoehe).filter((x) => x > 0.08 && x < 1.2), gesamt = l.length ? median(l) : null, { dicke, aufbau } = haus.decke;
   if (dicke && aufbau >= 0.05) return { decke: dicke, aufbau, sicher: true, text: "Aus der Datei gelesen." };
-  const g = gesamt || dicke;
+  const g = dicke && gesamt > 0.6 ? dicke : gesamt || dicke;
+  if (!dicke && gesamt > 0.6) return { decke: 0.25, aufbau: 0.16, sicher: false, text: "Die Raumhöhe in der Datei reicht nur bis zur abgehängten Decke, die Rohdecke steht nicht drin. Angesetzt sind übliche Werte." };
   if (!g) return { decke: 0.2, aufbau: 0.16, sicher: false, text: "In der Datei stehen keine Decken, angesetzt sind übliche Werte." };
   const a = g >= 0.3 ? 0.16 : g >= 0.2 ? Math.max(0.05, runden(g - 0.18, 3)) : 0.05;
   return { decke: runden(Math.max(0.05, g - a), 3), aufbau: a, sicher: false, text: `In der Datei ist die Decke mit Fußboden ${String(runden(g * 100, 1)).replace(".", ",")} cm dick, ohne eigenen Fußbodenaufbau. Die Aufteilung ist geschätzt.` };
