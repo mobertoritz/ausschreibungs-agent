@@ -3,6 +3,7 @@
 #   test/freecad.sh pruefen            → Prüfungen ohne Oberfläche (test/dokument.py)
 #   test/freecad.sh zeichnen           → Werkzeuge mit Maus und Tasten bedienen (Bilder in /tmp/tga-bilder/)
 #   test/freecad.sh hilfen             → Paket, Teilen, Kreuzen, Durchbruch, Schnitt, Einfärben, IFC, Raumbuch
+#   test/freecad.sh ifc                → Haus als IFC ausgeben und wieder laden, Rückgängig, neue Fassung, Speichern, Öffnen
 #   test/freecad.sh durchlauf          → Beispielhaus von Anlegen bis Ausgabe, leere Zustände und Fehler
 #   test/freecad.sh gegenstaende       → jeden Entwässerungsgegenstand setzen, anschließen, in 3D, speichern
 #   test/freecad.sh rohre              → Reiter „Rohre“, Darstellungsstile, Rohrarten, Fehlerfälle
@@ -31,6 +32,7 @@ case "$1" in
   pruefen) "$fc/squashfs-root/AppRun" freecadcmd "$hier/test/dokument.py" 2>&1 | grep -v "locale\|^for more\|UTF-8" ;;
   zeichnen) rm -f /tmp/tga-zeichnen.txt; lauf "$hier/test/zeichnen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-zeichnen.txt ;;
   hilfen) rm -f /tmp/tga-hilfen.txt; lauf "$hier/test/hilfen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-hilfen.txt ;;
+  ifc) rm -f /tmp/tga-ifc.txt; lauf "$hier/test/ifc.py" >/tmp/tga-freecad-ifc.txt 2>&1 || true; cat /tmp/tga-ifc.txt ;;
   durchlauf) rm -f /tmp/tga-durchlauf.txt; lauf "$hier/test/durchlauf.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-durchlauf.txt ;;
   gegenstaende) rm -f /tmp/tga-gegenstaende.txt; lauf "$hier/test/gegenstaende.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-gegenstaende.txt ;;
   rohre) rm -f /tmp/tga-rohre.txt; lauf "$hier/test/rohre.py" >/tmp/tga-freecad-rohre.txt 2>&1 || true; cat /tmp/tga-rohre.txt ;;
