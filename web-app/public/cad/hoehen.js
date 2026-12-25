@@ -13,6 +13,9 @@
 //  Alle Zahlen sind Erfahrungs- und Internetwerte und nicht mit der Norm abgeglichen.
 // =====================================================================
 import { MEDIEN, PFEILE, TOLERANZ, abstand, anschluesse, dnBei, geschoss as geschossVon, geschosseSortiert, imUmriss, leitungLaenge, lot, neueId, passt, punktZ, rund } from "./modell.js";
+import { daemmungEng, daemmungVon } from "./daemmung.js";
+import { istKeller } from "./einbau.js";
+import { KATALOG } from "./katalog.js";
 import { rohrAussen } from "./rohre.js";
 import { anschlussListe, spur } from "./routing.js";
 import { stationBei } from "./szene.js";
@@ -37,14 +40,28 @@ export function bauAus(gespeichert) {
 // Außendurchmesser in m, übliche Rohre
 const AUSSEN = { abwasser: { 40: 40, 50: 50, 56: 56, 70: 75, 90: 90, 100: 110, 125: 125, 150: 160, 200: 200 }, druck: { 10: 12, 12: 15, 15: 18, 20: 22, 25: 28, 32: 35, 40: 42, 50: 54, 65: 76, 80: 89 } };
 export const radius = (medium, dn, daemmung = 0) => (AUSSEN[MEDIEN[medium].gewerk === "abwasser" ? "abwasser" : "druck"][dn] || dn || 15) / 2000 + daemmung;
-export const daemmungVon = (regeln, medium) => (regeln && regeln[MEDIEN[medium].gewerk] && regeln[MEDIEN[medium].gewerk].daemmung) || 0;
 
 // Lagen eines Geschosses: Bereich für die Unter- und Oberkante der Leitung über dem Fußboden
 export const LAGEN = { auto: "von selbst wählen", boden: "im Fußboden", vorwand: "in der Vorwand", decke: "unter der Decke", darunter: "unter dem Geschoss" };
 export function lagenVon(p, gid, bau) {
   const g = geschossVon(p, gid), sort = geschosseSortiert(p), unten = sort[0].id === gid, roh = -bau.aufbau, unterkante = roh - bau.decke;
   const raumOben = g.hoehe - bau.aufbau - bau.decke;
-  return { unten, roh, unterkante, raumOben, boden: [roh, -bau.estrich], vorwand: [0.01, 1.2], decke: [raumOben - bau.abhang, raumOben], darunter: unten ? [-6, unterkante] : [unterkante - bau.abhang, unterkante] };
+  const keller = istKeller(p, gid), drunter = sort[sort.findIndex((x) => x.id === gid) - 1], kalt = !keller && (unten || istKeller(p, drunter.id));
+  return { keller, kalt, unten, roh, unterkante, raumOben, boden: [roh, -bau.estrich], vorwand: [0.01, 1.2], decke: [raumOben - bau.abhang, raumOben], darunter: unten ? [-6, unterkante] : [unterkante - bau.abhang, unterkante] };
+}
+
+// Lage für die Dicke der Dämmung (daemmung.js), z = Höhe über dem Fußboden, L aus lagenVon
+export const daemmLage = (L, z, bau) => (L.keller ? "keller" : z < L.unterkante ? "decke" : z < 0 ? (L.kalt ? "bodenkalt" : "boden") : z > L.raumOben - bau.abhang - 0.05 ? "decke" : "wand");
+// Kreuzen sich zwei Leitungen? u, v = Richtungen im Raum mit Länge 1; ab 30° gilt es als Kreuzung und nicht als nebeneinander
+export const kreuzend = (u, v) => Math.abs(u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) < 0.866;
+// Richtung eines Körpers und sein Halbmesser: an Kreuzungen mit dünnerer Dämmung
+export const richtung = (k) => { const v = [k.b[0] - k.a[0], k.b[1] - k.a[1], k.b[2] - k.a[2]], l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+
+// Rund um Wärmeerzeuger und Speicher laufen die Rohre offen über dem Fußboden, dort geht es im Fußboden zu eng zu
+const NAH_AM_GERAET = 0.6;
+export function amWaermegeraet(p, gid) {
+  const l = p.elemente.filter((e) => e.typ === "gegenstand" && e.geschoss === gid && (KATALOG[e.art] || {}).quelle).flatMap((e) => anschluesse(e, p.massstab).filter((a) => MEDIEN[a.medium]).map((a) => a.p));
+  return (q) => l.some((x) => abstand(x, q) <= NAH_AM_GERAET + 1e-6);
 }
 
 // Senkrechter Bereich eines Strangs in seinem Geschoss (über dem Fußboden)
@@ -53,19 +70,19 @@ export function strangBereich(p, e) {
   return [0, pf.oben ? g.hoehe : 0.3, !!pf.unten];
 }
 
-// Alles, dem eine Leitung ausweichen muss, als Strecken in Höhen über ±0: { a, b, r, el, medium, geschoss, senkrecht }
-export function koerper(p, regeln) {
-  const aus = [];
+// Alles, dem eine Leitung ausweichen muss, als Strecken in Höhen über ±0: { a, b, r (mit Dämmung), eng (r an Kreuzungen), el, medium, geschoss, senkrecht }
+export function koerper(p, regeln, bau = bauAus((p.einstellungen || {}).routing)) {
+  const aus = [], lagen = new Map(), L = (gid) => { if (!lagen.has(gid)) lagen.set(gid, lagenVon(p, gid, bau)); return lagen.get(gid); };
   for (const e of p.elemente) {
     const g = geschossVon(p, e.geschoss);
     if (e.typ === "strang") {
-      const [u, o] = strangBereich(p, e), dn = e.dnFest ? e.dn : e.dnBerechnet || e.dn;
-      aus.push({ a: [e.p[0], e.p[1], g.z + u], b: [e.p[0], e.p[1], g.z + o], r: rohrAussen(p, e) / 2 + daemmungVon(regeln, e.medium), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: true, strang: e.strang || e.id });
+      const [u, o] = strangBereich(p, e), dn = e.dnFest ? e.dn : e.dnBerechnet || e.dn, r = rohrAussen(p, e) / 2, d = daemmungVon(regeln, e.medium, dn, "schacht");
+      aus.push({ a: [e.p[0], e.p[1], g.z + u], b: [e.p[0], e.p[1], g.z + o], r: r + d, eng: r + daemmungEng(d), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: true, strang: e.strang || e.id });
     } else if (e.typ === "leitung") {
-      let s = 0; const d = daemmungVon(regeln, e.medium);
+      let s = 0;
       for (let i = 1; i < e.punkte.length; i++) {
         const u = e.punkte[i - 1], v = e.punkte[i], a = [u[0], u[1], g.z + punktZ(e, u)], b = [v[0], v[1], g.z + punktZ(e, v)], l = Math.hypot(abstand(a, b), b[2] - a[2]);
-        if (l > 1e-6) { const dn = dnBei(e, s + l / 2); aus.push({ a, b, r: rohrAussen(p, e, s + l / 2) / 2 + d, dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: abstand(a, b) < 1e-4 }); }
+        if (l > 1e-6) { const dn = dnBei(e, s + l / 2), r = rohrAussen(p, e, s + l / 2) / 2, d = daemmungVon(regeln, e.medium, dn, daemmLage(L(e.geschoss), (a[2] + b[2]) / 2 - g.z, bau)); aus.push({ a, b, r: r + d, eng: r + daemmungEng(d), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: abstand(a, b) < 1e-4 }); }
         s += l;
       }
     }
@@ -95,7 +112,10 @@ export function hoehenVergeben(p, opt) {
   const rohre = p.elemente.filter((e) => set.has(e.id) && e.typ === "leitung" && e.punkte.length > 1);
   if (!rohre.length) return [];
   const freispiegel = MEDIEN[medium].gewerk === "abwasser" && medium !== "lu", gef = freispiegel ? R.gefaelle / 100 : 0;
-  const L = lagenVon(p, gid, bau), daemm = daemmungVon(regeln, medium);
+  const L = lagenVon(p, gid, bau);
+  // Halbmesser eines Rohrs mit Dämmung: u = unterhalb vom Fußboden, o = darüber, jeweils voll und an Kreuzungen
+  const lageU = L.keller ? "keller" : opt.lage === "darunter" ? "decke" : L.kalt ? "bodenkalt" : "boden", lageO = L.keller ? "keller" : opt.lage === "decke" ? "decke" : "wand";
+  const dick = (dn) => { const r = radius(medium, dn), u = daemmungVon(regeln, medium, dn, lageU), o = daemmungVon(regeln, medium, dn, lageO); return { u: r + u, o: r + o, ue: r + daemmungEng(u), oe: r + daemmungEng(o) }; };
 
   // 1) Knoten: Leitungsenden und Anschlüsse
   const { ziele, enden } = anschlussListe(p, gid, medium), knoten = [];
@@ -147,8 +167,8 @@ export function hoehenVergeben(p, opt) {
       w.kette.push({ k: x.k, p: x.p, ecke: true });
     });
     for (let i = 1; i < w.kette.length; i++) {
-      const a = w.kette[i - 1], b = w.kette[i], l = abstand(a.p, b.p), m = [(a.p[0] + b.p[0]) / 2, (a.p[1] + b.p[1]) / 2], r = radius(medium, dnBei(w.e, stationBei(w.e, m)), daemm);
-      a.k.nb.push({ k: b.k, l }); b.k.nb.push({ k: a.k, l }); a.k.r = Math.max(a.k.r, r); b.k.r = Math.max(b.k.r, r);
+      const a = w.kette[i - 1], b = w.kette[i], l = abstand(a.p, b.p), m = [(a.p[0] + b.p[0]) / 2, (a.p[1] + b.p[1]) / 2], dn = dnBei(w.e, stationBei(w.e, m)), ri = [(b.p[0] - a.p[0]) / (l || 1), (b.p[1] - a.p[1]) / (l || 1), 0];
+      a.k.nb.push({ k: b.k, l }); b.k.nb.push({ k: a.k, l }); for (const k of [a.k, b.k]) { if (!(dn <= k.dn)) { k.dn = dn; k.r = dick(dn); } (k.ri || (k.ri = [])).push(ri); }
     }
   }
   // 3) Baum vom Ziel aus (kürzeste Wege)
@@ -165,17 +185,17 @@ export function hoehenVergeben(p, opt) {
   for (const hand of [true, false]) for (const k of knoten) if (k.nb.length && !gesehen.has(k) && (!hand || k.an.some((a) => a.hand))) { k.start = true; lauf(k); }
 
   // 4) Hindernisse und erlaubte Lagen
-  const hindernisse = koerper(p, regeln).filter((h) => !set.has(h.el) && !(passt(h.medium, medium) && (h.geschoss === gid || h.strang))).map((h) => ({ ...h, a: [h.a[0], h.a[1], h.a[2] - g.z], b: [h.b[0], h.b[1], h.b[2] - g.z] }));
+  const hindernisse = koerper(p, regeln, bau).filter((h) => !set.has(h.el) && !(passt(h.medium, medium) && (h.geschoss === gid || h.strang))).map((h) => ({ ...h, ri: richtung(h), a: [h.a[0], h.a[1], h.a[2] - g.z], b: [h.b[0], h.b[1], h.b[2] - g.z] }));
   const waende = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid), oeff = p.elemente.filter((e) => e.typ === "oeffnung" && e.geschoss === gid);
   const oeffnungen = oeff.map((o) => { const w = waende.find((x) => x.id === o.wand); if (!w) return null; const l = abstand(w.a, w.b) || 1; return { w, u: [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l], s0: o.abstand - o.breite / 2, s1: o.abstand + o.breite / 2, z0: o.art === "tuer" ? 0 : o.bruestung || 0, z1: (o.art === "tuer" ? 0 : o.bruestung || 0) + o.hoehe }; }).filter(Boolean);
   const schaechte = p.elemente.filter((e) => e.typ === "bereich" && e.art === "schacht" && e.geschoss === gid);
   const lage = opt.lage || "auto", zonen = lage === "auto" ? [{ z: L.boden, preis: 0 }, { z: L.vorwand, preis: P.vorwand, wand: true }] : [{ z: L[lage], preis: 0, wand: lage === "vorwand" }];
-  const sperrenBei = (k) => {
+  const sperrenBei = (k, voll, eng) => {
     const l = [];
     const amWarm = muendung.some((q) => abstand(q, k.p) < 0.12);
     for (const h of hindernisse) {
       if (amWarm && h.medium === "tww") continue;
-      const D = k.r + h.r + bau.luft, d0 = Math.abs(h.a[0] - k.p[0]) - Math.abs(h.a[0] - h.b[0]) - D, d1 = Math.abs(h.a[1] - k.p[1]) - Math.abs(h.a[1] - h.b[1]) - D;
+      const quer = k.ri.every((r) => kreuzend(r, h.ri)), D = (quer ? eng + h.eng : voll + h.r) + bau.luft, d0 = Math.abs(h.a[0] - k.p[0]) - Math.abs(h.a[0] - h.b[0]) - D, d1 = Math.abs(h.a[1] - k.p[1]) - Math.abs(h.a[1] - h.b[1]) - D;
       if (d0 > 0 || d1 > 0) continue;
       if (h.senkrecht) { if (abstand(h.a, k.p) < D - 1e-4) l.push([Math.min(h.a[2], h.b[2]) - D, Math.max(h.a[2], h.b[2]) + D]); continue; }
       const q = lot(h.a, h.b, k.p); if (q.d >= D - 1e-4) continue;
@@ -184,30 +204,30 @@ export function hoehenVergeben(p, opt) {
     return l;
   };
   // 5) Höhenstufen. Freispiegel: Höhe = Stufe + Gefälle · Weg bis zum Ziel
-  const dMax = Math.max(...reihe.map((k) => k.d)), rMax = Math.max(...reihe.map((k) => k.r));
+  const dMax = Math.max(...reihe.map((k) => k.d)), rMax = Math.max(...reihe.map((k) => Math.max(k.r.u, k.r.o)));
   const wurzelZ = reihe.filter((k) => k.start).flatMap((k) => k.an.filter((a) => a.ziel && a.z0 === a.z1).map((a) => a.z0));
   const oben = Math.max(...zonen.map((z) => z.z[1])), tief = Math.min(...zonen.map((z) => z.z[0]));
   const start = freispiegel && lage === "darunter" && L.unten ? Math.min(L.unterkante - 0.5, ...wurzelZ) - gef * dMax - 0.2 : tief - gef * dMax;
   const anker = wurzelZ.length ? wurzelZ[0] : tief + rMax, n0 = Math.floor((start - anker) / STUFE), N = Math.ceil((oben - anker) / STUFE) - n0 + 1;
   const hoehe = (k, i) => anker + (n0 + i) * STUFE + gef * k.d;
   const sprung = freispiegel ? P.absturz : P.sprung;
-  const nurWand = zonen.some((z) => z.wand), wandNah = (q) => waende.some((w) => lot(w.a, w.b, q).d - w.dicke / 2 <= bau.vorwandtiefe + 1e-6) || schaechte.some((s) => imUmriss(s.umriss, q));
+  const nurWand = zonen.some((z) => z.wand), amGeraet = amWaermegeraet(p, gid), wandNah = (q) => (freispiegel ? false : amGeraet(q)) || waende.some((w) => lot(w.a, w.b, q).d - w.dicke / 2 <= bau.vorwandtiefe + 1e-6) || schaechte.some((s) => imUmriss(s.umriss, q));
   const zaehle = (l, a, b) => { let n = 0; const u = Math.min(a, b), o = Math.max(a, b); for (const x of l) if (x[0] < o && x[1] > u) n++; return n; };
   for (let j = reihe.length - 1; j >= 0; j--) {
-    const k = reihe[j], D = (k.D = new Float64Array(N)), belegt = (k.belegt = new Uint8Array(N)), sperren = sperrenBei(k), w = Math.max(0.005, k.l || SCHRITT), nah = nurWand && wandNah(k.p) && (!k.eltern || wandNah(k.eltern.p)) /* gilt für die ganze Strecke bis zum Nachbarn */, imSchacht = schaechte.some((s) => imUmriss(s.umriss, k.p));
-    const zu = nah ? oeffnungen.filter((o) => { const dx = k.p[0] - o.w.a[0], dy = k.p[1] - o.w.a[1], t = dx * o.u[0] + dy * o.u[1]; return t > o.s0 - k.r && t < o.s1 + k.r && Math.abs(dy * o.u[0] - dx * o.u[1]) < o.w.dicke / 2 + bau.vorwandtiefe; }) : [];
+    const k = reihe[j], D = (k.D = new Float64Array(N)), belegt = (k.belegt = new Uint8Array(N)), sperrenO = sperrenBei(k, k.r.o, k.r.oe), sperrenU = k.r.u === k.r.o ? sperrenO : sperrenBei(k, k.r.u, k.r.ue), w = Math.max(0.005, k.l || SCHRITT), nah = nurWand && wandNah(k.p) && (!k.eltern || wandNah(k.eltern.p)) /* gilt für die ganze Strecke bis zum Nachbarn */, imSchacht = schaechte.some((s) => imUmriss(s.umriss, k.p));
+    const zu = nah ? oeffnungen.filter((o) => { const dx = k.p[0] - o.w.a[0], dy = k.p[1] - o.w.a[1], t = dx * o.u[0] + dy * o.u[1]; return t > o.s0 - k.r.o && t < o.s1 + k.r.o && Math.abs(dy * o.u[0] - dx * o.u[1]) < o.w.dicke / 2 + bau.vorwandtiefe; }) : [];
     for (let i = 0; i < N; i++) {
-      const z = hoehe(k, i); let c = Infinity;
-      if (imSchacht && z - k.r > L.roh - 5e-4 && z + k.r < L.raumOben) c = 0; // im Schacht gibt es weder Estrich noch abgehängte Decke
+      const z = hoehe(k, i), r = z < 0 ? k.r.u : k.r.o, sperren = z < 0 ? sperrenU : sperrenO; let c = Infinity;
+      if (imSchacht && z - r > L.roh - 5e-4 && z + r < L.raumOben) c = 0; // im Schacht gibt es weder Estrich noch abgehängte Decke
       else for (const y of zonen) {
-        let v = Math.max(0, y.z[0] - (z - k.r), z + k.r - y.z[1]);
+        let v = Math.max(0, y.z[0] - (z - r), z + r - y.z[1]);
         if (v < 5e-4) v = 0;
         const knapp = v && v < 0.0045 && !y.wand; // wenige Millimeter duldet auch die Prüfung, besser als ein Umweg über dem Fußboden
-        if (y.wand && (!nah || zu.some((o) => z + k.r > o.z0 && z - k.r < o.z1))) v = Math.max(v, 1);
+        if (y.wand && (!nah || zu.some((o) => z + r > o.z0 && z - r < o.z1))) v = Math.max(v, 1);
         c = Math.min(c, y.preis * w + (knapp ? 2 * w : v ? (P.ausserhalb + 100 * v) * w : 0));
       }
       for (const s of sperren) if (z > s[0] && z < s[1]) { belegt[i] = 1; c += P.stoss * w; break; }
-      c += 0.03 * w * (lage === "decke" || lage === "darunter" ? (L.unten && lage === "darunter" ? z - start : Math.abs(oben - z - k.r)) : Math.abs(z - k.r - tief)); // dicht an die Decke bzw. unten auf die Rohdecke
+      c += 0.03 * w * (lage === "decke" || lage === "darunter" ? (L.unten && lage === "darunter" ? z - start : Math.abs(oben - z - r)) : Math.abs(z - r - tief)); // dicht an die Decke bzw. unten auf die Rohdecke
       for (const a of k.an) {
         const t = Math.min(a.z1, Math.max(a.z0, z)), d = z - t;
         if (freispiegel && (k.start && a.ziel ? d < -0.002 : d > 0.002)) c += P.unmoeglich + 300 * Math.abs(d);

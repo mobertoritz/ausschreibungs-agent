@@ -7,7 +7,7 @@
 import { einbauHinweise } from "./einbau.js";
 import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, lot, netz, passt, punktZ, raumBei, rund } from "./modell.js";
 import { anschlussListe, nameVon, regelnAus } from "./routing.js";
-import { bauAus, koerper, lagenVon, radius } from "./hoehen.js";
+import { amWaermegeraet, bauAus, koerper, kreuzend, lagenVon, radius, richtung } from "./hoehen.js";
 import { praxisPruefen } from "./praxis-pruefen.js";
 
 const cm = (x) => String(rund(x * 100, 1)).replace(".", ","), zahl = (x) => String(rund(x, 1)).replace(".", ",");
@@ -51,15 +51,16 @@ export function pruefen3d(p, opt = {}) {
     const x = K[i], y = K[j]; if (x.el === y.el) continue;
     if (!dabei(nachId.get(x.el)) && !dabei(nachId.get(y.el))) continue;
     const a = box[i], b = box[j]; if (a[1] < b[0] || b[1] < a[0] || a[3] < b[2] || b[3] < a[2] || a[5] < b[4] || b[5] < a[4]) continue;
-    const r = abstand3(x.a, x.b, y.a, y.b), fehlt = x.r + y.r - r.d; if (fehlt < 0.002) continue;
+    const r = abstand3(x.a, x.b, y.a, y.b); if (r.d > x.r + y.r) continue;
+    const quer = kreuzend(richtung(x), richtung(y)), rx = quer ? x.eng : x.r, ry = quer ? y.eng : y.r, fehlt = rx + ry - r.d; if (fehlt < 0.002) continue; // an Kreuzungen reicht die halbe Dämmung
     const s = [x.el, y.el].sort().join("|"), da = paare.get(s);
-    if (!da || fehlt > da.fehlt) paare.set(s, { x, y, fehlt, p: r.p });
+    if (!da || fehlt > da.fehlt) paare.set(s, { x, y, rx, ry, fehlt, p: r.p });
   }
-  for (const { x, y, fehlt, p: q } of [...paare.values()].sort((a, b) => b.fehlt - a.fehlt)) {
+  for (const { x, y, rx, ry, fehlt, p: q } of [...paare.values()].sort((a, b) => b.fehlt - a.fehlt)) {
     if (verbunden(x, y)) continue;
-    const e = nachId.get(will.has(nachId.get(x.el).geschoss) ? x.el : y.el), dx = radius(x.medium, x.dn), dy = radius(y.medium, y.dn), rohr = dx + dy - (x.r + y.r - fehlt);
-    const h = q[2] - geschossVon(p, e.geschoss).z, platz = bau.aufbau - bau.estrich, brauch = 2 * (x.r + y.r) + bau.luft; // übereinander im Fußboden
-    const zuEng = h < 0 && h > -bau.aufbau - 0.01 && brauch > platz + 0.001 ? ` Zum Kreuzen brauchen sie ${cm(brauch)} cm, im Fußboden sind nur ${cm(platz)} cm Platz. Andere Höhenlage wählen oder den Fußbodenaufbau anpassen.` : "";
+    const e = nachId.get(will.has(nachId.get(x.el).geschoss) ? x.el : y.el), dx = radius(x.medium, x.dn), dy = radius(y.medium, y.dn), rohr = dx + dy - (rx + ry - fehlt);
+    const h = q[2] - geschossVon(p, e.geschoss).z, platz = bau.aufbau - bau.estrich, brauch = 2 * (rx + ry) + bau.luft; // übereinander im Fußboden
+    const zuEng = !kreuzend(richtung(x), richtung(y)) ? ` Nebeneinander brauchen sie ${cm(rx + ry + bau.luft)} cm von Rohrmitte zu Rohrmitte.` : h < 0 && h > -bau.aufbau - 0.01 && brauch > platz + 0.001 ? ` Zum Kreuzen brauchen sie ${cm(brauch)} cm, im Fußboden sind nur ${cm(platz)} cm Platz. Andere Höhenlage wählen oder den Fußbodenaufbau anpassen.` : "";
     melde("stoss", "fehler", e, `${name(x)} und ${name(y)}${raum(e.geschoss, q)}: ${rohr > 0.002 ? `Die Rohre stoßen zusammen, sie liegen ${cm(rohr)} cm ineinander.` : `Die Dämmungen berühren sich, es fehlen ${cm(fehlt)} cm.`}${zuEng}`, [x.el, y.el], q);
   }
 
@@ -103,7 +104,7 @@ export function pruefen3d(p, opt = {}) {
   for (const gid of gids) {
     const L = lagenVon(p, gid, bau), g = geschossVon(p, gid), sort = geschosseSortiert(p), drunter = sort[sort.findIndex((x) => x.id === gid) - 1];
     const bauteile = (id) => { const w = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === id); return { waende: w.map((e) => { const l = abstand(e.a, e.b) || 1; return { e, l, u: [(e.b[0] - e.a[0]) / l, (e.b[1] - e.a[1]) / l], oeff: p.elemente.filter((o) => o.typ === "oeffnung" && o.wand === e.id) }; }), schaechte: p.elemente.filter((e) => e.geschoss === id && e.typ === "bereich" && e.art === "schacht") }; };
-    const eigen = bauteile(gid), unter = drunter ? bauteile(drunter.id) : null, straenge = p.elemente.filter((e) => e.typ === "strang" && e.geschoss === gid);
+    const amGeraet = amWaermegeraet(p, gid), eigen = bauteile(gid), unter = drunter ? bauteile(drunter.id) : null, straenge = p.elemente.filter((e) => e.typ === "strang" && e.geschoss === gid);
     const sammel = { frei: new Map(), decke: new Map(), estrich: new Map() }, merke = (m, e, q) => { if (!sammel[m].has(e.medium)) sammel[m].set(e.medium, { e, els: new Set(), q, stellen: [] }); const x = sammel[m].get(e.medium); x.els.add(e.id); if (!x.stellen.some((s) => abstand(s, q) < 0.4)) x.stellen.push(q); };
     for (const e of leitungen) {
       if (e.geschoss !== gid || !hatHoehen(e)) continue;
@@ -124,7 +125,7 @@ export function pruefen3d(p, opt = {}) {
           const imSchacht = eigen.schaechte.some((s) => imUmriss(s.umriss, q));
           if (z + r > L.unterkante + 0.005 && z - r < L.roh - 0.005 || z + r > L.raumOben + 0.005 && z - r < L.raumOben + bau.decke) merke("decke", e, q);
           else if (z - r >= L.roh - 0.005 && z + r > -bau.estrich + 0.005 && z - r < 0 && !imSchacht) merke("estrich", e, q);
-          else if (z - r >= 0 && z + r < L.raumOben - bau.abhang - 0.005 && !imSchacht && !B.waende.some((w) => lot(w.e.a, w.e.b, q).d - w.e.dicke / 2 <= bau.vorwandtiefe + 0.01)) merke("frei", e, q);
+          else if (z - r >= 0 && z + r < L.raumOben - bau.abhang - 0.005 && !imSchacht && !(gewerk !== "abwasser" && amGeraet(q)) && !B.waende.some((w) => lot(w.e.a, w.e.b, q).d - w.e.dicke / 2 <= bau.vorwandtiefe + 0.01)) merke("frei", e, q);
         }
         // Wände kreuzen
         const hoehe = (t) => za + (zb - za) * t + (tiefer ? g.z - drunter.z : 0);

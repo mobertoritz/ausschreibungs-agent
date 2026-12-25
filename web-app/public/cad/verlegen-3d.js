@@ -12,6 +12,7 @@ import { herkunft } from "./praxisregeln.js";
 import { BAUREGELN, bauAus } from "./hoehen.js";
 import { geplante, nachVerlegen } from "./durchbrueche.js";
 import { autoBeschriften } from "./bearbeiten.js";
+import { werteFehler } from "./rechnen/werte.js";
 
 // Schlitze für Rohre in der Wand gleich mit einzeichnen. Sind schon Durchbrüche geplant, ziehen sie mit und werden beschriftet wie die anderen.
 export function schlitzeDazu(p) {
@@ -48,7 +49,7 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
     ${alle.length ? `<div class="reihe"><button data-ansicht="dreid">3D ansehen</button><button data-ansicht="plan">Grundriss ansehen</button></div>` : ""}
     ${absturz()}<div aria-live="polite">${D.erg ? ergebnis(D.erg) : ""}</div>
     <h3>Prüfung</h3>${D.pruef ? pruefung() : `<p class="leise">Sucht Zusammenstöße, fehlendes Gefälle, Durchbrüche an falscher Stelle und was sich auf der Baustelle so nicht bauen lässt, auch bei selbst gezeichneten Leitungen.</p>`}
-    <div class="reihe"><button data-d3-pruefen ${sperre()}>${D.pruef ? "Noch einmal prüfen" : "Jetzt prüfen"}</button>${auto ? `<button data-d3-hoehen ${sperre()} title="Die Wege im Grundriss bleiben, nur die Höhen werden neu abgestimmt. Sinnvoll nach dem Berechnen.">Höhen neu ordnen</button>` : ""}</div>
+    <div class="reihe"><button data-d3-pruefen ${sperre()}>${D.pruef ? "Noch einmal prüfen" : "Jetzt prüfen"}</button>${auto ? `<button data-d3-hoehen ${sperre()} title="Die Wege im Grundriss bleiben, nur die Höhen werden neu abgestimmt. Sinnvoll nach dem Berechnen.">Höhen neu ordnen</button>` : ""}${eng() ? `<button class="haupt" data-d3-platz ${sperre()} title="Erst neue Höhen, dann neue Wege für die beteiligten Wasser- und Heizungsleitungen. Was du von Hand gezeichnet oder festgehalten hast, bleibt.">Enge Stellen lösen</button>` : ""}</div>${eng() ? `<p class="leise">Nach dem Berechnen sind Rohre oft dicker als beim Verlegen gedacht, dann wird es an Kreuzungen eng. „Enge Stellen lösen“ sucht neue Höhen und, wo nötig, neue Wege. Bei großen Häusern dauert das bis zu einer Minute.</p>` : ""}
     <p class="leise">Höhen, Platzbedarf und Abstände sind Erfahrungswerte und nicht mit der Norm geprüft. Um Heizkörper und Heizgeräte laufen die Leitungen herum, andere Möbel und Formstücke zählen nicht als Hindernis. Ändern unter <button class="link" data-tab="regeln">Einstellungen</button>.</p>`;
   }
   function ergebnis(e) {
@@ -65,6 +66,29 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
     return `${!D.pruef.leitungen ? `<p>Hier gibt es noch keine Leitungen.</p>` : f.length ? `<p>${f.length === 1 ? "Ein Mangel" : f.length + " Mängel"} an ${D.pruef.leitungen} Leitungen.</p>` : `<p>Keine Zusammenstöße, Gefälle und Lage in Ordnung (${D.pruef.leitungen} Leitungen geprüft).</p>`}
       ${f.length || h.length ? `<ul>${[...f, ...h].map(zeile).join("")}</ul>` : ""}
       ${d.length ? `<p class="leise">Durchbrüche: ${wand.length} in Wänden${wand.some((x) => x.fuss) ? ` (davon ${wand.filter((x) => x.fuss).length} am Wandfuß im Fußbodenaufbau)` : ""}${wand.length ? zeig(ids(wand)) : ""}, ${decke.length} in Decken und Bodenplatte${decke.length ? zeig(ids(decke)) : ""}</p>` : ""}`;
+  }
+  // Gibt es Zusammenstöße oder falsche Höhen an Leitungen, die das Programm selbst verlegt hat?
+  const eng = () => { if (!D.pruef) return false; const auto = new Set(P().elemente.filter((e) => istAuto(e) && !e.fest && !vonHandGeaendert(e)).map((e) => e.id)); return D.pruef.meldungen.some((m) => m.stufe === "fehler" && (m.art === "stoss" || m.art === "lage") && m.els.some((i) => auto.has(i))); };
+  // Eigene Rechenwerte des Büros, wie im Fenster „Berechnen“
+  async function eigeneWerte() {
+    if (!Z.cad.holen || !(Z.cad.verbunden || Z.cad.buero)) return null;
+    const t = ((await Z.cad.holen("/alles")).einstellungen || {}).cad_werte, w = t ? JSON.parse(t) : null;
+    return w && !werteFehler(w).length ? w : null;
+  }
+  async function loesen() {
+    const p = P(), offen = (x) => x.meldungen.filter((m) => m.stufe === "fehler").length, vorher = offen(D.pruef);
+    const berechnet = TG.filter((g) => p.elemente.some((e) => e.typ === "leitung" && MEDIEN[e.medium].gewerk === g && (e.abschnitte || []).length)); // nur was schon berechnet war, wird neu berechnet
+    const werte = berechnet.length ? await eigeneWerte() : null, stand = JSON.stringify(p.elemente);
+    const e = await new Promise((ok, nein) => { // rechnet im Hintergrund, die Zeichnung bleibt bedienbar
+      const w = new Worker(new URL("./ganzes-haus-rechnen.js", import.meta.url), { type: "module" }), ende = (fn, x) => { w.terminate(); fn(x); };
+      w.onmessage = ({ data: d }) => { if (d.melde) { Z.laeuft = d.melde; zeichnen(); } else if ("fehler" in d) ende(nein, new Error(d.fehler)); else if (d.erg) ende(ok, d.erg); };
+      w.onerror = (x) => ende(nein, new Error(x.message || "Rechnen im Hintergrund ging nicht"));
+      w.postMessage({ p, platz: { geschosse: gids(), gewerke: berechnet, werte } });
+    });
+    if (JSON.stringify(P().elemente) !== stand) throw new Error("Die Zeichnung wurde inzwischen geändert. Bitte noch einmal starten.");
+    const rest = offen(e.pruefung), wo = e.umwege.map((u) => `${geschossVon(p, u.geschoss).name}: ${u.medien.map((m) => MEDIEN[m].name).join(", ")}`);
+    const text = (rest ? (rest < vorher ? `Von ${vorher} engen Stellen ${rest === 1 ? "bleibt eine" : `bleiben ${rest}`}. ` : "Dafür hat das Programm keinen besseren Weg gefunden. ") + "Was dort helfen kann, steht unten bei jeder Stelle." : "Alle engen Stellen sind gelöst.") + (wo.length ? ` Neuer Weg in ${wo.join("; ")}.${berechnet.length ? " Die Nennweiten sind dafür neu berechnet." : ""}` : "");
+    await uebernehmen("Enge Stellen gelöst", rest < vorher ? { ...e, text } : { ...e, neu: [], entfernt: [], geaendert: [], text });
   }
   const uebernehmen = async (titel, e) => { if (e.neu.length || e.entfernt.length || e.geaendert.length) await Z.cad.aendern(titel, (p) => { anwenden3d(p, e); schlitzeDazu(p); }); D.erg = e; pruefen(); };
   const opt = () => ({ geschosse: gids(), medien: medien(), ersetzen: D.ersetzen, hinweis: Z.hinweis });
@@ -102,6 +126,7 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
     auf("[data-d3-loesungen]", "click", () => laeuft("Rechne Lösungen …", durchschalten));
     auf("[data-d3-pruefen]", "click", () => laeuft("Prüfe …", async () => { pruefen(); }));
     auf("[data-d3-hoehen]", "click", () => laeuft("Ordne Höhen …", async () => { const e = hoehenNeu(P(), { geschosse: gids() }); await uebernehmen("Höhen neu geordnet", { ...e, text: "Höhen neu abgestimmt, die Wege im Grundriss sind gleich geblieben." }); }));
+    auf("[data-d3-platz]", "click", () => laeuft("Suche Platz …", loesen));
     auf("[data-ansicht]", "click", (x) => Z.cad.ansicht(x.dataset.ansicht === "dreid"));
   }
 

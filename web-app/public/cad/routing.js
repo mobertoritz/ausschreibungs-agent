@@ -15,9 +15,10 @@
 //  Das Einstellungsfenster baut sich aus REGELN selbst auf. Zahlen sind Erfahrungswerte, kein Normtext.
 // =====================================================================
 import { zirkulationNoetig, zirkulationsEnden } from "./zirkulation.js";
-import { MEDIEN, PFEILE, neuesElement, netz, passt, anschluesse, insWelt, abstand, lot, imUmriss, rund, hindernis, durchGeraete, freieSeite, geschoss as geschossVon } from "./modell.js";
+import { MEDIEN, PFEILE, dnBei, punktZ, neuesElement, netz, passt, anschluesse, insWelt, abstand, lot, imUmriss, rund, hindernis, durchGeraete, freieSeite, geschoss as geschossVon } from "./modell.js";
 import { KATALOG } from "./katalog.js";
-import { daemmungVon, radius } from "./hoehen.js";
+import { daemmungVon } from "./daemmung.js";
+import { bauAus, radius } from "./hoehen.js";
 import { einbauen, setzeEinbau } from "./einbau.js";
 import { WERTE, vorwandZonen } from "./praxisregeln.js";
 import { praxisPruefen, praxisZahl } from "./praxis-pruefen.js";
@@ -58,7 +59,8 @@ export const REGELN = [
   // Nur beim Verlegen in 3D (hoehen.js, routing-3d.js)
   { id: "lage", drei: true, name: "Höhenlage", art: "wahl", wahl: [["auto", "von selbst wählen"], ["boden", "im Fußbodenaufbau"], ["vorwand", "in der Vorwand"], ["decke", "unter der Decke", ["trinkwasser", "heizung"]], ["darunter", "unter der Decke darunter bzw. Bodenplatte"]], standard: je("auto", "auto", "auto"), hilfe: "Von selbst: im Fußboden und an der Wand in der Vorwand. Im Keller Wasser und Heizung unter der Decke. Abwasser im untersten Geschoss unter der Bodenplatte. Passt Abwasser nicht in den Fußboden, geht es unter die Decke darunter." },
   { id: "deckendurchbruch", drei: true, name: "Decke außerhalb des Schachts durchbohren", art: "janein", standard: je(true, false, false), hilfe: "Aus: Leitungen gehen nur im Schacht oder direkt am Strang durch die Decke." },
-  { id: "daemmung", drei: true, name: "Dicke der Dämmung", art: "zahl", einheit: "cm", min: 0, max: 10, schritt: 0.1, faktor: 100, standard: je(0, 0.009, 0.009), hilfe: "Zählt beim Platzbedarf und bei den Zusammenstößen mit." },
+  { id: "daemmart", drei: true, gewerke: ["trinkwasser", "heizung"], name: "Dämmung der Rohre", art: "wahl", wahl: [["auto", "nach Rohr und Lage"], ["fest", "überall gleich dick"]], standard: je("fest", "auto", "auto"), hilfe: "Von selbst: in Schacht und Keller, unter der Decke und im Fußboden über dem Keller die volle Dicke (warme Rohre 20 mm, ab DN 25 dann 30 mm, ab DN 40 so dick wie das Rohr), im beheizten Bereich 9 mm. Kaltes Wasser 9 bis 13 mm. Werte aus dem Internet, nicht mit der Norm abgeglichen." },
+  { id: "daemmung", drei: true, name: "Dicke, wenn überall gleich", art: "zahl", einheit: "cm", min: 0, max: 10, schritt: 0.1, faktor: 100, standard: je(0, 0.009, 0.009), hilfe: "Gilt nur bei „überall gleich dick“. Zählt beim Platzbedarf und bei den Zusammenstößen mit." },
 ];
 export const standardRegeln = () => Object.fromEntries(["abwasser", "trinkwasser", "heizung"].map((g) => [g, Object.fromEntries(REGELN.map((r) => [r.id, r.standard[g]]))]));
 // Wert einer Regel prüfen: gibt ihn in erlaubten Grenzen zurück, undefined = Unsinn
@@ -90,6 +92,8 @@ export function regelnAus(gespeichert) {
     const w = regelWert(g, r.id, gespeichert && gespeichert[g] && gespeichert[g][r.id]);
     if (w !== undefined) s[g][r.id] = w;
   }
+  // Eine eigene Dicke gilt überall, auch in Projekten von früher ohne die Wahl „nach Rohr und Lage“
+  for (const g of Object.keys(s)) { const e = gespeichert && gespeichert[g]; if (e && Number.isFinite(e.daemmung) && !e.daemmart) s[g].daemmart = "fest"; }
   return s;
 }
 
@@ -311,7 +315,7 @@ class Raster {
       else if (tuer && R.tueren === "gern" && !drin.aussen) f = 1;
       else f = nah ? 2 : 1 + ((drin.aussen ? 2 : 1) * R.durchbruch) / drin.dicke;
       if (laibung && !nah) f += 3 / drin.dicke; // dicht an der Zarge: lieber mitten durch die Tür oder durch die Wand
-      if (!nah && !drin.aussen && u.trennt(drin, stelle)) f += 10 / drin.dicke; // jede Wohnung bleibt möglichst für sich
+      if (!nah && !drin.aussen && u.trennt(drin, stelle)) f += 80 / drin.dicke; // jede Wohnung bleibt für sich, auch wenn es am eigenen Strang eng ist
     } else if (o.zielDraussen && u.draussen(q)) return 2.5; // drinnen zusammenführen, draußen kurz; Bereiche gelten im Haus
     else {
       const eigen = R.raeume && u.raeume.find((r) => R.raeume.some((x) => r.name.includes(x.raum)) && imUmriss(r.umriss, q)), W = eigen ? { ...R, ...R.raeume.find((x) => eigen.name.includes(x.raum)) } : R; // Vorliebe für diesen Raum
@@ -355,13 +359,13 @@ class Raster {
         if (f.d < D - 0.005) s += lang * 8;
         else s *= 1 - (0.35 * lang) / l; // Partner
       }
-      for (const [x, m] of quer) if (x > a[achse] + 1e-6 && x <= b[achse] + 1e-6) s += this.kreuzt(m, a);
-      for (const f of schief) if (schneidet(a, b, f.a, f.b)) s += this.kreuzt(f.medium, a);
+      for (const [x, f] of quer) if (x > a[achse] + 1e-6 && x <= b[achse] + 1e-6) s += this.kreuzt(f, a);
+      for (const f of schief) if (schneidet(a, b, f.a, f.b)) s += this.kreuzt(f, a);
     }
     return (F[k] = s);
   }
   // Preis einer Kreuzung. War der Platz in der Höhe schon einmal zu knapp, wird das Kreuzen von Abwasser teuer: es füllt den Fußboden fast aus
-  kreuzt(m, q) { return this.R.kreuzung + (this.o.drei ? KREUZUNG_3D * (m && MEDIEN[m].gewerk === "abwasser" && this.o.engpass.some((x) => abstand(x, q) < 1.5) ? 12 : 1) : 0); }
+  kreuzt(f, q) { return this.R.kreuzung + (this.o.drei ? KREUZUNG_3D * (f.eng ?? (f.medium && MEDIEN[f.medium].gewerk === "abwasser" && this.o.engpass.some((x) => abstand(x, q) < 1.5)) ? 12 : 1) : 0); }
   // Fremde Leitungen, die eine Rasterlinie angehen: dicht daneben, quer darüber oder schräg
   nachbarn(nr, achse) {
     const s = achse * 1e6 + nr; let x = this.nb.get(s);
@@ -370,7 +374,7 @@ class Raster {
     for (const f of this.o.fremd) {
       if (Math.abs(f.a[q] - f.b[q]) < 1e-3) { const d = Math.abs(f.a[q] - v); if (d < D - 0.005 || (f.medium === this.o.partner && d < D * 1.5)) x.entlang.push({ d, lo: Math.min(f.a[achse], f.b[achse]), hi: Math.max(f.a[achse], f.b[achse]) }); }
       else if (v < Math.min(f.a[q], f.b[q]) - 1e-6 || v > Math.max(f.a[q], f.b[q]) + 1e-6) continue;
-      else if (Math.abs(f.a[achse] - f.b[achse]) < 1e-3) x.quer.push([f.a[achse], f.medium]);
+      else if (Math.abs(f.a[achse] - f.b[achse]) < 1e-3) x.quer.push([f.a[achse], f]);
       else x.schief.push(f);
     }
     this.nb.set(s, x); return x;
@@ -713,7 +717,10 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   const alle = [...gruppen.values()];
   if (!alle.length) { if (schon) erg.bilanz[medium] = { angeschlossen: 0, schon, laenge: 0, boegen: 0, neu: 0 }; return; }
 
-  const { hin, her } = u, strecken = (e) => e.punkte.slice(1).map((q, i) => ({ a: hin(e.punkte[i]), b: hin(q), medium: e.medium, el: e.id }));
+  const { hin, her } = u, bau = bauAus((p.einstellungen || {}).routing), dnHier = opt.dn || M.dn, eigenR = radius(medium, dnHier, daemmungVon(opt.regeln || regelnAus((p.einstellungen || {}).routing), medium, dnHier, "boden"));
+  // Ist das Abwasser schon berechnet, steht fest, wo eine Kreuzung im Fußboden passt (eng: false) und wo nie (eng: true)
+  const engAn = (e, i, s) => { const z = (punktZ(e, e.punkte[i]) + punktZ(e, e.punkte[i + 1])) / 2; return z < 0 && z > -bau.aufbau ? 2 * (radius(e.medium, dnBei(e, s)) + eigenR) + bau.luft > bau.aufbau - bau.estrich + 0.001 : false; };
+  const strecken = (e) => { let s = 0; const kennt = MEDIEN[e.medium].gewerk === "abwasser" && (e.abschnitte || []).length; return e.punkte.slice(1).map((q, i) => { const l = Math.hypot(abstand(e.punkte[i], q), punktZ(e, q) - punktZ(e, e.punkte[i])), eng = kennt ? engAn(e, i, s + l / 2) : null; s += l; return { a: hin(e.punkte[i]), b: hin(q), medium: e.medium, el: e.id, eng }; }); };
   const wurzelLeitungen = wunsch ? (wunsch.typ === "leitung" ? [wunsch] : []) : [...wurzelTeile].flatMap(leitungenVon), eigen = new Set([...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].map((e) => e.id));
   const fremd0 = [...p.elemente, ...erg.neu].filter((e) => e.typ === "leitung" && e.geschoss === gid && !eigen.has(e.id)).flatMap(strecken);
   const fremdPunkte = [];
@@ -735,7 +742,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   const zp = wunsch ? (wunsch.typ === "strang" ? [hin(wunsch.p)] : []) : ziele.map((x) => hin(x.p)), gp = alle.flatMap((g) => g.x.map((x) => hin(x.p)));
   const ecken = [...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].flatMap((e) => e.punkte.map(hin));
   // Leitungen im Fußboden halten mehr Abstand zur Wand (Praxisregel boden-wand)
-  const boden = (opt.boden ?? (R.hoehe < 0 && !nurWand && !opt.waendeVon)) && R.bodenabstand ? R.bodenabstand + (abw ? 0.045 : radius(medium, M.dn, daemmungVon(opt.regeln || regelnAus((p.einstellungen || {}).routing), medium))) : 0;
+  const boden = (opt.boden ?? (R.hoehe < 0 && !nurWand && !opt.waendeVon)) && R.bodenabstand ? R.bodenabstand + (abw ? 0.045 : radius(medium, M.dn, daemmungVon(opt.regeln || regelnAus((p.einstellungen || {}).routing), medium, M.dn, "boden"))) : 0;
   const o0 = { boden, engpass: ((opt && opt.enge) || []).map((x) => hin(x.p)), drei: !!abstandStrang, medium, modus, nurWand, saeulen, geraete, partner: PARTNER[medium], punkte: [...zp, ...gp, ...ecken], stichPunkte: [...zp, ...gp, ...ecken], fremdPunkte, fremd: fremd0,
     meiden: worte(R.meiden), bevorzugen: worte(R.bevorzugen), anders: (opt.anders || []).filter((e) => e.medium === medium).flatMap(strecken), wege: (plan.wege || []).map((l) => l.map(hin)).filter((l) => l.length > 1) };
   o0.zielDraussen = ziele.some((x) => x.el.typ === "gegenstand" && u.draussen(hin(x.p)));

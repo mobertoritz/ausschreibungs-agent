@@ -11,7 +11,8 @@ import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, geschoss as geschossVon, g
 import { KATALOG } from "./katalog.js";
 import { einstellung } from "./durchbrueche.js";
 import { EINBAU, istKeller, schlitzTiefeFuer, wandHinter } from "./einbau.js";
-import { bauAus, daemmungVon, lagenVon, radius } from "./hoehen.js";
+import { daemmungVon } from "./daemmung.js";
+import { bauAus, daemmLage, lagenVon, radius } from "./hoehen.js";
 import { WERTE, restwand, vorwandZonen } from "./praxisregeln.js";
 import { anschlussListe, laengeOhneLuft, nameVon, regelnAus } from "./routing.js";
 
@@ -31,7 +32,7 @@ function lageplan(p, gid, regeln, bau) {
     for (let i = 1; i < e.punkte.length; i++) {
       const a = e.punkte[i - 1], b = e.punkte[i], za = punktZ(e, a), zb = punktZ(e, b), l = abstand(a, b), ganz = Math.hypot(l, zb - za), dn = dnBei(e, s + ganz / 2); s += ganz;
       if (l < 0.002) continue;
-      const r = radius(e.medium, dn, daemmungVon(regeln, e.medium)), z = (za + zb) / 2, imBoden = z < 0 && z > L.unterkante;
+      const z = (za + zb) / 2, r = radius(e.medium, dn, daemmungVon(regeln, e.medium, dn, daemmLage(L, z, bau))), imBoden = z < 0 && z > L.unterkante;
       strecken.push({ e, i, a, b, za, zb, z, l, dn, r, u: richt(a, b), lage: imBoden ? "boden" : z < 0 ? "darunter" : z > L.raumOben - bau.abhang - 0.05 ? "decke" : "wand" });
     }
   }

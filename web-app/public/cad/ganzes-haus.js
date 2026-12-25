@@ -24,7 +24,7 @@ import { durchbruchLayouts, freierName, neuesLayout } from "./layout.js";
 import { ausstattungFuer, platzieren, straengeAnwenden, straengeSetzen } from "./platzieren.js";
 import { pruefen3d } from "./pruefen-3d.js";
 import { praxisZahl } from "./praxis-pruefen.js";
-import { anwenden3d, hoehenNeu, verlegen3d } from "./routing-3d.js";
+import { anwenden3d, platzSchaffen, verlegen3d } from "./routing-3d.js";
 import { REIHENFOLGE, anschlussStand, istAuto, medienMitBedarf, nameVon, regelnAus } from "./routing.js";
 import { verlegen3dMitKi } from "./routing-ki.js";
 import { berechne, einstellung, eintragen, raumTemperatur } from "./rechnen/netz-cad.js";
@@ -144,11 +144,13 @@ const TUN = {
     return { text: namen.size ? `${zahl(namen.size, "Steigstrang", "Steigstränge")}${kanalNeu ? " und Kanalanschluss" : ""} gesetzt` : kanalNeu ? "Kanalanschluss gesetzt, Steigstränge sind nicht nötig" : "Keine Steigstränge nötig", punkte };
   },
   abwasser: (q, w, h) => leitungen(q, "abwasser", w, h), trinkwasser: (q, w, h) => leitungen(q, "trinkwasser", w, h), heizung: (q, w, h) => (w.heizung ? leitungen(q, "heizung", w, h) : { text: "Heizung weggelassen", punkte: [] }),
-  berechnung(q, w, h) {
+  async berechnung(q, w, h) {
     const punkte = [];
     const opt = { hf: h.hf || null, ...(h.werte ? { werte: h.werte } : {}) }, e = berechne(q, opt); eintragen(q, e);
     if (h.melde) h.melde("Höhen neu ordnen");
-    if (q.elemente.some((x) => istAuto(x) && x.auto.dreid)) { const vor = schwer(q).length, k = klon(q); anwenden3d(k, hoehenNeu(k)); if (schwer(k).length <= vor) q.elemente = k.elemente; }
+    if (q.elemente.some((x) => istAuto(x) && x.auto.dreid)) {
+      const vor = schwer(q).length, k = klon(q); anwenden3d(k, await platzSchaffen(k, { rechnen: (x) => eintragen(x, berechne(x, opt)), melde: h.melde, verlegen: h.verlegen })); if (schwer(k).length <= vor) q.elemente = k.elemente;
+    }
     const e2 = berechne(q, opt); eintragen(q, e2);
     for (const g of ["abwasser", "trinkwasser", "heizung", ...(w.heizung === "fbh" ? ["fbh"] : [])]) for (const m of e2[g].meldungen) if (m.stufe !== "info" && (g !== "heizung" || w.heizung)) { const el = q.elemente.find((x) => x.id === m.el); punkte.push(P(m.stufe === "fehler" ? "fehlt" : "unsicher", (el ? `${geschossVon(q, el.geschoss).name}, ${el.typ === "raum" ? el.name || "Raum ohne Namen" : nameVon(q, el)}: ` : "") + m.text, el ? [el.id] : [], el && el.geschoss)); }
     const n = q.elemente.filter((x) => x.typ === "leitung" && (x.abschnitte || []).length).length;

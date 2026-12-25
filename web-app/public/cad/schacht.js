@@ -7,7 +7,8 @@
 // =====================================================================
 import { MEDIEN, geschosseSortiert, neuesElement, rund } from "./modell.js";
 import { regelnAus } from "./routing.js";
-import { daemmungVon, radius } from "./hoehen.js";
+import { daemmungVon } from "./daemmung.js";
+import { radius } from "./hoehen.js";
 import { autoBeschriften, naechsterStrang } from "./bearbeiten.js";
 import { einfuegen, einstellung, ermitteln } from "./durchbrueche.js";
 
@@ -23,7 +24,7 @@ export const ABSTAND = 0.05;
 export function schachtGroesse(p, rohre, { reihen = 1, abstand = ABSTAND, gedreht = false } = {}) {
   if (!rohre || !rohre.length) throw new Error("Bitte mindestens eine Leitung wählen.");
   const E = einstellung(p), regeln = regelnAus((p.einstellungen || {}).routing);
-  const l = [...rohre].sort((a, b) => REIHUNG.indexOf(a.medium) - REIHUNG.indexOf(b.medium) || b.dn - a.dn).map((x) => ({ medium: x.medium, dn: x.dn, r: radius(x.medium, x.dn, daemmungVon(regeln, x.medium)) }));
+  const l = [...rohre].sort((a, b) => REIHUNG.indexOf(a.medium) - REIHUNG.indexOf(b.medium) || b.dn - a.dn).map((x) => ({ medium: x.medium, dn: x.dn, r: radius(x.medium, x.dn, daemmungVon(regeln, x.medium, x.dn, "schacht")) }));
   const laenge = (z) => z.reduce((s, x) => s + 2 * x.r, 0) + abstand * Math.max(0, z.length - 1);
   let zeilen = [l];
   if (reihen === 2 && l.length > 1) { // so teilen, dass die längere Reihe möglichst kurz wird
