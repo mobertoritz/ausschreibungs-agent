@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { gebaeudeAusIfc, ifcUebernehmen, deckenVorschlag, zieleVorschlagen, passtZumProjekt, versatzZumProjekt, lageVersetzt } from "../public/cad/einlesen/ifc-gebaeude.js";
 import { gebaeudeIfc } from "../public/cad/einlesen/ifc.js";
 import { projektIfc } from "../public/cad/ifc-tga.js";
-import { neuesProjekt, neuesElement, pruefen } from "../public/cad/modell.js";
+import { schnittBild } from "../public/cad/schnitt.js";
+import { neuesProjekt, neuesElement, pruefen, wandHoeheBei } from "../public/cad/modell.js";
 import { straengeSetzen, straengeAnwenden, platzieren } from "../public/cad/platzieren.js";
 import { verlegen, anwenden } from "../public/cad/routing.js";
 import { abgleichen } from "../public/cad/durchbrueche.js";
@@ -127,4 +128,12 @@ test("IFC zu einem gezeichneten Grundriss: Haus wird an die vorhandenen Wände g
 test("Großes Gebäude: 20 Geschosse mit je fünf Wohnungen, in erträglicher Zeit", () => {
   const l = haus(20).map((g) => { const x = { ...g, waende: [], oeffnungen: [], raeume: [] }; for (let k = 0; k < 5; k++) { const v = (q) => [q[0] + k * 10, q[1]]; x.waende.push(...g.waende.map((w) => ({ ...w, id: w.id + k, a: v(w.a), b: v(w.b) }))); x.oeffnungen.push(...g.oeffnungen.map((o) => ({ ...o, id: o.id + k, wand: o.wand + k }))); x.raeume.push(...g.raeume.map((r) => ({ ...r, id: r.id + k, umriss: r.umriss.map(v) }))); } return x; });
   const t = gebaeudeIfc(l), t0 = Date.now(), h = gebaeudeAusIfc(t), ms = Date.now() - t0; assert.equal(h.geschosse.length, 20); assert.equal(h.geschosse.reduce((s, g) => s + g.raeume.length, 0), 300); assert.ok(ms < 8000, ms + " ms");
+});
+
+test("Wände unter dem Dach: schräge Oberkante überlebt Übernehmen und IFC-Ausgabe, Schnitt zeigt sie", () => {
+  const l = haus(1), giebel = [[0, 0.9], [3.85, 2.55], [7.7, 0.9]]; for (const i of ["o", "w"]) Object.assign(l[0].waende.find((w) => w.id === i), { oben: giebel }); for (const i of ["s", "n"]) l[0].waende.find((w) => w.id === i).hoehe = 0.9; l[0].oeffnungen = [];
+  const p = neuesProjekt("Test"); ifcUebernehmen(p, gebaeudeAusIfc(gebaeudeIfc(l))); const w = p.elemente.find((e) => e.typ === "wand" && e.oben); assert.ok(w); nah(Math.max(...w.oben.map((q) => q[1])), 2.55, 0.02); nah(wandHoeheBei(w, 0.2), 0.98, 0.1);
+  const z = gebaeudeAusIfc(projektIfc(p).text ?? projektIfc(p)).geschosse[0].waende.filter((x) => x.oben); assert.equal(z.length, 2); nah(Math.max(...z[0].oben.map((q) => q[1])), 2.55, 0.02);
+  const g = p.geschosse[0].id, x = { id: "x", typ: "schnitt", name: "A", geschoss: g, a: [6, -1], b: [6, 9], seite: -1, tiefe: 8 }; p.elemente.push(x);
+  const b = schnittBild(p, x), t = b.teile || b.formen || b; const kante = t.find((q) => q.e && q.e === p.elemente.filter((e) => e.oben).find((e) => q.e === e.id)?.id && q.p.length > 4); assert.ok(kante, "Giebel in der Ansicht");
 });

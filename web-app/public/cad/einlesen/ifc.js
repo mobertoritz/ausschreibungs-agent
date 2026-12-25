@@ -42,6 +42,12 @@ export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan
   const form = (r) => e(`IFCPRODUCTDEFINITIONSHAPE($,$,${liste(r)})`), darst = (k, n, typ, x) => e(`IFCSHAPEREPRESENTATION(${k},'${n}','${typ}',${liste(x)})`);
   const zug = (pts) => e(`IFCPOLYLINE(${liste(pts.map((p) => P(...p)))})`);
   const rechteck = (x, y, b, d, z, h) => e(`IFCEXTRUDEDAREASOLID(${e(`IFCRECTANGLEPROFILEDEF(.AREA.,$,${e(`IFCAXIS2PLACEMENT2D(${P(x, y)},$)`)},${f(b)},${f(d)})`)},${z ? lage(P(0, 0, z)) : NULLPUNKT},${Z},${f(h)})`);
+  // Wand unter dem Dach: Ansicht von der Seite, über die Dicke gezogen. oben = [[Weg ab a, Höhe], …]
+  const schraeg = (von, bis, oben, dicke) => {
+    const l = oben.filter(([, z], i) => z >= 0.01 || i === 0 || i === oben.length - 1).map(([s, z]) => [s, Math.max(0.01, z)]); l[0][0] = Math.min(l[0][0], von); l[l.length - 1][0] = Math.max(l[l.length - 1][0], bis);
+    const rand = [[l[0][0], 0], [l[l.length - 1][0], 0], ...l.reverse()];
+    return e(`IFCEXTRUDEDAREASOLID(${e(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${zug([...rand, rand[0]])})`)},${e(`IFCAXIS2PLACEMENT3D(${P(0, dicke / 2, 0)},${D(0, -1, 0)},${X})`)},${Z},${f(dicke)})`);
+  };
   const eigenschaften = (n, name, werte, objekt) => {
     const w = Object.entries(werte).filter(([, v]) => v != null).map(([k, v]) => e(`IFCPROPERTYSINGLEVALUE(${ifcText(k)},$,${typeof v === "boolean" ? `IFCBOOLEAN(.${v ? "T" : "F"}.)` : typeof v === "number" ? `IFCREAL(${f(v)})` : `IFCLABEL(${ifcText(v)})`},$)`));
     if (w.length) e(`IFCRELDEFINESBYPROPERTIES(${id("rel/" + name + n)},$,$,$,(${objekt}),${e(`IFCPROPERTYSET(${id(name + n)},$,'${name}',$,${liste(w)})`)})`);
@@ -57,7 +63,7 @@ export function gebaeudeIfc(geschosse, { projekt = "Gebäude", nord = null, plan
       const [c, sn] = wandRichtung(w), hw = w.hoehe || H, n = `${k}/${w.id}`;
       const ecke = (p) => { const x = g.waende.find((q) => q !== w && (abstand(q.a, p) < 0.06 || abstand(q.b, p) < 0.06)); return x ? x.dicke / 2 : 0; }, v = ecke(w.a), h = ecke(w.b);
       const oW = ort(oG, lage(P(w.a[0], w.a[1], 0), D(c, sn, 0)));
-      const wand = e(`IFCWALL(${id(n)},$,${ifcText(`${w.art === "aussen" ? "Außenwand" : "Innenwand"} ${w.id}`)},${ifcText(w.unsicher && `Bitte prüfen: ${w.unsicher}`)},$,${oW},${form([darst(ACHSE, "Axis", "Curve2D", [zug([[-v, 0], [len + h, 0]])]), darst(BODY, "Body", "SweptSolid", [rechteck((len + h - v) / 2, 0, len + h + v, w.dicke, 0, hw)])])},$,.STANDARD.)`);
+      const wand = e(`IFCWALL(${id(n)},$,${ifcText(`${w.art === "aussen" ? "Außenwand" : "Innenwand"} ${w.id}`)},${ifcText(w.unsicher && `Bitte prüfen: ${w.unsicher}`)},$,${oW},${form([darst(ACHSE, "Axis", "Curve2D", [zug([[-v, 0], [len + h, 0]])]), darst(BODY, "Body", "SweptSolid", [w.oben && w.oben.length > 1 ? schraeg(-v, len + h, w.oben, w.dicke) : rechteck((len + h - v) / 2, 0, len + h + v, w.dicke, 0, hw)])])},$,.STANDARD.)`);
       drin.push(wand); eigenschaften(n, "Pset_WallCommon", { IsExternal: w.art === "aussen" }, wand);
       for (const o of g.oeffnungen.filter((x) => x.wand === w.id)) {
         const br = Math.max(0, o.bruestung || 0), ho = Math.min(o.hoehe, hw - br), m = `${k}/${o.id}`; if (ho < 0.05 || o.breite < 0.05) continue;
