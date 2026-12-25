@@ -268,7 +268,7 @@ export function gebaeudeAusIfc(text, opt = {}) {
       for (const w of g.waende) { const x = wl.find((y) => y.id === w.id); if (!w.unsicher) x.art = w.art; } // unsicher: grenzt an keinen Raum, dann gilt die Angabe der Datei
       if (!rl.length && g.raeume.length) { gefunden = true; ohneRaeume++; for (const r of g.raeume) rl.push({ id: `ir${i}_${r.id}`, nr: "", name: r.name, nutzung: "sonstiges", umriss: r.polygon, hoehe: runden(e.raumhoehe), beheizt: true, unsicher: "Aus den Wänden erkannt, Raumname fehlt", flaeche: r.flaeche }); }
     }
-    return { name: e.name, kurz: kurzname(e, i, echt.indexOf(null0)), z: runden(e.boden), raumhoehe: runden(e.raumhoehe), hoehe: e.gesamt ? runden(e.gesamt) : null, waende: wl, oeffnungen: ol.map(({ art, ...o }) => ({ ...o, art: art === "fenster" ? "fenster" : "tuer", ...(art === "durchgang" ? { durchgang: true } : {}) })), raeume: rl, erkannt: gefunden, vorschlag: !(/roof|dach(?!g)|dak$/i.test(e.name) && !ol.length && wl.length < 4), _e: e };
+    return { name: e.name, kurz: kurzname(e, i, echt.indexOf(null0)), z: runden(e.boden), raumhoehe: runden(e.raumhoehe), hoehe: e.gesamt ? runden(e.gesamt) : null, waende: wl, oeffnungen: ol.map(({ art, ...o }) => ({ ...o, art: art === "fenster" ? "fenster" : "tuer", ...(art === "durchgang" ? { durchgang: true } : {}) })), raeume: rl, erkannt: gefunden, vorschlag: !(/roof|dach(?!g)|dak$/i.test(e.name) && !ol.length), _e: e };
   }).filter((g) => g.waende.length || g.raeume.length);
   if (!geschosse.length) throw new IfcFehler("ohne-form", "Die Wände in dieser Datei haben keine lesbare Form. Bitte die Datei noch einmal ausgeben lassen, am besten als „IFC4 Reference View“ oder „IFC2x3 Coordination View“.");
   if (ohneRaeume) sagen(`${ohneRaeume === geschosse.length ? "In der Datei fehlen die Räume" : `In ${wieviele(ohneRaeume, "Geschoss", "Geschossen")} fehlen die Räume`}. Sie sind aus den Wänden erkannt und heißen „Raum 1“, „Raum 2“. Namen kannst du nach dem Übernehmen in FreeCAD ändern. Oder den Architekten bitten, die Räume mit auszugeben.`, "warnung");
@@ -548,6 +548,6 @@ export function deckenVorschlag(haus) {
   const g = dicke && gesamt > 0.6 ? dicke : gesamt || dicke;
   if (!dicke && gesamt > 0.6) return { decke: 0.25, aufbau: 0.16, sicher: false, text: "Die Raumhöhe in der Datei reicht nur bis zur abgehängten Decke, die Rohdecke steht nicht drin. Angesetzt sind übliche Werte." };
   if (!g) return { decke: 0.2, aufbau: 0.16, sicher: false, text: "In der Datei stehen keine Decken, angesetzt sind übliche Werte." };
-  const a = g >= 0.3 ? 0.16 : g >= 0.2 ? Math.max(0.05, runden(g - 0.18, 3)) : 0.05;
+  const a = Math.min(0.16, Math.max(0.05, runden(g - (g >= 0.28 ? 0.2 : 0.18), 3)));
   return { decke: runden(Math.max(0.05, g - a), 3), aufbau: a, sicher: false, text: `In der Datei ist die Decke mit Fußboden ${String(runden(g * 100, 1)).replace(".", ",")} cm dick, ohne eigenen Fußbodenaufbau. Die Aufteilung ist geschätzt.` };
 }

@@ -18,7 +18,7 @@ export function schlitzeDazu(p) {
   if (mitText) for (const g of p.geschosse) { const neu = geplante(p).filter((x) => x.geschoss === g.id && ids.includes(x.id)).map((x) => x.id); if (neu.length) autoBeschriften(p, g.id, { ids: neu }); }
 }
 
-const TG = ["abwasser", "trinkwasser", "heizung"], ART = { stoss: "Zusammenstoß", gefaelle: "Gefälle", lage: "Lage", oeffnung: "Tür oder Fenster", durchbruch: "Durchbruch" };
+const TG = ["abwasser", "trinkwasser", "heizung"], ART = { stoss: "Zusammenstoß", gefaelle: "Gefälle", lage: "Lage", oeffnung: "Tür oder Fenster", durchbruch: "Durchbruch", schlitz: "Wandschlitz" };
 
 export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfText, absturz, kiText, frage, waehlen }) {
   const D = { haus: true, gewerke: new Set(TG), ersetzen: false, erg: null, pruef: null };
