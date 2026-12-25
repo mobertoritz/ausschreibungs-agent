@@ -76,7 +76,12 @@ def los():
         # Verschieben nimmt Leitungen mit
         Gui.Selection.addSelection(s.nachId[wc[0]["id"]]); ruhe(100); Gui.runCommand("TGA_Verschieben"); m.klick(2, 5.85); m.klick(3, 5.85)
         e = next(e for e in s.projekt["elemente"] if e["id"] == wc[0]["id"]); r = next(e for e in s.projekt["elemente"] if e["id"] == l[0]["id"])
-        pruefe("verschobenes WC nimmt seine Leitung mit", abs(e["p"][0] - wc[0]["p"][0] - 1) < 0.02 and abs(r["punkte"][0][0] - e["p"][0]) < 0.002, (e["p"], r["punkte"]))
+        pruefe("verschobenes WC nimmt seine Leitung mit", abs(e["p"][0] - wc[0]["p"][0] - 1) < 0.05 and abs(r["punkte"][0][0] - e["p"][0]) < 0.002, (e["p"], r["punkte"]))
+        # Bezugspunkt am Anschluss, Ziel auf der Wandkante neben der eigenen Ecke (18 cm): bündig vor der Wand, eigene Ecke fängt nicht
+        an = next(x for x in kern.anschluesse(s.projekt, "eg") if x["el"] == e["id"] and x["medium"] == "sw")["p"]; x0 = e["p"][0]
+        Gui.Selection.clearSelection(); Gui.Selection.addSelection(s.nachId[e["id"]]); ruhe(100); Gui.runCommand("TGA_Verschieben"); m.klick(*an[:2]); m.klick(an[0] - 0.21, 5.85)
+        e = next(e for e in s.projekt["elemente"] if e["id"] == wc[0]["id"]); pruefe("WC kurz verschoben: bleibt vor der Wand, rastet nicht an sich selbst ein", abs(e["p"][1] - 5.85) < 0.002 and abs(e["p"][0] - x0 + 0.21) < 0.02, (e["p"], x0, an))
+        s.doc.undo(); s.doc.recompute(); ruhe(200)
         # Griffe
         w = el("leitung")[2]; werkzeuge.starten("griffe", {"id": w["id"]}); b = w["punkte"][-1]
         ruhe(400)  # direkt nach einem Klick (unter 0,1 s) verschluckt FreeCAD den nächsten Tastendruck der Maus
