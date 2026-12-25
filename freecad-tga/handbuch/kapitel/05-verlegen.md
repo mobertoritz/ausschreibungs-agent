@@ -396,7 +396,8 @@ Zur Orientierung, im Dezember 2026 an kleinen Beispielen gemessen:
 |---|---|---|
 | Scan eines Erdgeschosses ablesen, ganzes Blatt | 13 Sekunden | 6,5 US-Cent |
 | Ein Erdgeschoss verlegen, alle Gewerke | 23 Sekunden | 5,5 US-Cent |
-| Ein freier Satz im Chat | 1 bis 2 Sekunden | rund 2 US-Cent |
+| Erster freier Satz im Chat | 1 bis 2 Sekunden | 2,6 US-Cent |
+| Jeder weitere Satz innerhalb von 5 Minuten | 1 bis 2 Sekunden | 0,4 US-Cent |
 
 Größere Geschosse und volle Pläne kosten mehr. Bei „In 3D“ und „Ganzes Haus“ kommt der Betrag mehrmals zusammen, weil je Geschoss gefragt wird.
 
