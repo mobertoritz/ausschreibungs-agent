@@ -19,12 +19,13 @@ class TGA(Gui.Workbench):
         anfang = t("Neu", "Beispiel", *([] if tga.BUERO else ["Verbinden"]), "KiZugang")
         self.appendToolbar("TGA Projekt", anfang)
         self.appendToolbar("TGA Ansicht", t("Plan", "DreiD", "Tiefer", "Hoeher", "Chat", "Sprechen"))
+        self.appendToolbar("TGA Verbinden", t("AutoVerbinden"))
         self.appendToolbar("TGA Bearbeiten", t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Teilen", "Umgehen", "Gleiche", "Uebertragen"))
         self.appendToolbar("TGA Beschriftung", t("Beschriften", "Massketten", "MassWand"))
         if x:
             self.appendToolbar("TGA Berechnung", x)
         self.appendToolbar("TGA Ausgabe", t("PDF", "DXF", "IFC", "Material", "Raumbuch"))
-        self.appendMenu("TGA", anfang + ["Separator"] + t("Plan", "DreiD", "Tiefer", "Hoeher", "Chat", "Sprechen") + ["Separator"] + t("Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Teilen", "Umgehen", "Gleiche", "Uebertragen") + ["Separator"] + t("Beschriften", "Massketten", "MassWand") + ["Separator"] + x + ["Separator"] + t("PDF", "DXF", "IFC", "Material", "Raumbuch"))
+        self.appendMenu("TGA", anfang + ["Separator"] + t("Plan", "DreiD", "Tiefer", "Hoeher", "Chat", "Sprechen") + ["Separator"] + t("AutoVerbinden", "Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Teilen", "Umgehen", "Gleiche", "Uebertragen") + ["Separator"] + t("Beschriften", "Massketten", "MassWand") + ["Separator"] + x + ["Separator"] + t("PDF", "DXF", "IFC", "Material", "Raumbuch"))
 
     def Activated(self):
         from tga import chat, start, tafel

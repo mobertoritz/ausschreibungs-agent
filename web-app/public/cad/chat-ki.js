@@ -43,7 +43,7 @@ export function antwortPruefen(roh, p, ctx = {}) {
     const wahl = { ...(was ? { was } : {}), ...(medien.length ? { medien } : {}), ...(raum ? { raum } : {}), ...(welcher ? { welcher } : {}), ...(g ? { geschoss: g } : {}), ...(art ? { art, was: "gegenstand" } : {}), ...(a.markiert ? { auswahl: true } : {}) };
     const ort = { ...(raum ? { raum } : {}), ...(welcher ? { welcher } : {}), ...(g ? { geschoss: g } : {}) }, leer = !raum && !medien.length && !art && !a.markiert;
     const b = { tun: a.tun };
-    if (["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "hoehe"].includes(a.tun) && leer) return { frage: roh.frage || "Was genau meinst du? Klick es an oder nenne Raum und Leitung." };
+    if (["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "hoehe", "festhalten"].includes(a.tun) && leer) return { frage: roh.frage || "Was genau meinst du? Klick es an oder nenne Raum und Leitung." };
     if (a.tun === "rand") Object.assign(b, { wahl, ...(cm != null ? { abstand: Math.abs(cm) / 100 } : {}), ...(["links", "rechts", "oben", "unten"].includes(a.richtung) ? { seite: a.richtung } : {}) });
     else if (a.tun === "verschieben") { if (!["links", "rechts", "oben", "unten"].includes(a.richtung) || !cm) return { frage: roh.frage || "In welche Richtung und um wie viel Zentimeter?" }; Object.assign(b, { wahl, richtung: a.richtung, weg: Math.abs(cm) / 100 }); }
     else if (a.tun === "drehen") Object.assign(b, { wahl, grad: zahl(a.grad, -360, 360) || 90 });
@@ -52,7 +52,8 @@ export function antwortPruefen(roh, p, ctx = {}) {
     else if (a.tun === "rohrart") { if (!ROHRARTEN[a.rohrart]) return null; Object.assign(b, { rohrart: a.rohrart }, leer || (!raum && !a.markiert) ? { gewerke: [...new Set(medien.map((m) => MEDIEN[m].gewerk))] } : { wahl }); }
     else if (a.tun === "setzen") { if (!art) return null; Object.assign(b, { art, ...ort, ...(zahl(a.anzahl, 1, 6) ? { anzahl: a.anzahl, nochEins: true } : {}) }); }
     else if (["ausstatten", "straenge", "masse"].includes(a.tun)) Object.assign(b, ort);
-    else if (a.tun === "verlegen") Object.assign(b, { wahl, neu: !!a.neu });
+    else if (a.tun === "verlegen") Object.assign(b, { wahl, neu: !!a.neu, ...(["markiert", "strang"].includes(a.ziel) ? { ziel: a.ziel } : {}) });
+    else if (a.tun === "festhalten") Object.assign(b, { wahl, an: a.an !== false });
     else if (a.tun === "ansicht") Object.assign(b, { ...(g && g !== "alle" ? { geschoss: g } : {}), ...(typeof a.dreid === "boolean" ? { dreid: a.dreid } : {}) });
     else if (a.tun === "layer") Object.assign(b, { layer: [...medien, ...ausListe(a.layer, (i) => p.layer.some((y) => y.id === i))], sichtbar: a.sichtbar !== false, nur: !!a.nur });
     else if (a.tun === "fenster") { if (!ERWEITERUNGEN.some((e) => e.id === a.fenster)) return null; b.id = a.fenster; }

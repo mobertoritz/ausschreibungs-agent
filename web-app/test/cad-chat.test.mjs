@@ -39,6 +39,16 @@ test("Sätze werden zu den richtigen Befehlen", () => {
     ["Öffne Berechnen", { tun: "fenster", id: "berechnen" }], ["rückgängig", { tun: "rueckgaengig" }],
   ];
   for (const [t, soll] of L) assert.deepEqual(b(t), [soll], t);
+  for (const [t, soll, ctx] of [
+    ["Verbinde das Waschbecken im Bad mit dem Schacht", { tun: "verlegen", wahl: { raum: "Bad", art: "waschtisch", was: "gegenstand" }, neu: false, ziel: "strang" }],
+    ["Schließ das WC an die markierte Leitung an", { tun: "verlegen", wahl: { art: "wc", was: "leitung" }, neu: false, ziel: "markiert" }, { auswahl: ["x"] }],
+    ["Schließ im Bad alles an", { tun: "verlegen", wahl: { raum: "Bad", was: "leitung" }, neu: false }],
+    ["Automatisch verbinden", { tun: "verlegen", wahl: { was: "leitung" }, neu: false }],
+    ["Halt die Heizungsleitungen im Flur fest", { tun: "festhalten", wahl: { medien: H, raum: "Flur", was: "leitung" }, an: true }],
+    ["Lass die Heizung im Flur wieder los", { tun: "festhalten", wahl: { medien: H, raum: "Flur", was: "leitung" }, an: false }],
+    ["Zeig einen anderen Weg", { tun: "verlegen", wahl: { raum: "Bad" }, weg: 2 }, { letzter: { tun: "verlegen", wahl: { raum: "Bad" }, weg: 1 } }],
+  ]) assert.deepEqual(b(t, ctx), [soll], t);
+  assert.equal(verstehen("Verbinde das", p, C()).offen.fehlt, "wahl"); assert.notEqual((b("Verleg die Heizung im Bad auf einem anderen Weg") || [])[0]?.tun, "loeschen");
   assert.deepEqual(b("schieb das WC im Bad 20 cm nach rechts und dreh es um 90 grad").map((x) => [x.tun, x.wahl.art]), [["verschieben", "wc"], ["drehen", "wc"]]);
   assert.deepEqual(b("noch mal", { letzter: { tun: "verschieben", richtung: "links", weg: 0.1, wahl: { auswahl: true } } }), [{ tun: "verschieben", richtung: "links", weg: 0.1, wahl: { auswahl: true } }]);
   for (const t of ["Der Raum gefällt mir nicht", "Man stolpert ja fast über die Wasserrohre vor den Zimmern, räum das mal auf", "", "???"]) assert.equal(verstehen(t, p, C()), null, t);
@@ -74,6 +84,17 @@ test("Schieben, setzen, löschen, Nennweite, Rohrart, Layer, zählen", () => {
   const h = sag(p, "Blende die Heizung aus"); assert.ok(h.sofort && !h.projekt.layer.find((x) => x.id === "hvl").sichtbar); assert.ok(sag(h.projekt, "Zeig alles").projekt.layer.every((x) => x.sichtbar));
   assert.match(sag(p, "Wie viele Meter Trinkwasser gibt es?").text, /13 Leitungen, zusammen \d+,\d m/); assert.match(sag(p, "Mach in der Garage die Leitungen an den Rand").text, /finde ich nicht\. Hier gibt es: .*Flur/i);
   assert.match(sag(p, "Verleg im Obergeschoss alles neu").text, /von Hand gezeichnet/);
+});
+
+test("Verbinden: nur das Offene, an ein Ziel, anderer Weg, Festgehaltenes bleibt", () => {
+  const p = beispielProjekt(); p.elemente = p.elemente.filter((e) => !(e.geschoss === "og" && e.typ === "leitung")); const wt = finde(p, "og", "gegenstand", { art: "waschtisch" })[0], strang = finde(p, "og", "strang", { medium: "twk" })[0];
+  const a = sag(p, "Verbinde das Waschbecken im Bad mit dem Schacht"); assert.match(a.text, /verlegt: \d+ Leitungen/); assert.ok(!/passt nicht/.test(a.text), a.text); assert.match(sag(p, "Verleg das Regenwasser").text, /braucht nichts einen Anschluss für Regenwasser/); assert.ok(a.bild && a.anders.weg === 1); assert.deepEqual([...new Set(finde(a.projekt, "og", "leitung").map((e) => e.medium))].sort(), ["sw", "twk", "tww"]);
+  const s = sag(a.projekt, "Verbinde das Waschbecken im Bad"); assert.match(s.text, /schon alles angeschlossen/); assert.equal(s.projekt, undefined); assert.equal(s.naechstes[0].name, "Neu verlegen");
+  const m = sag(p, "Verbinde das", C({ auswahl: [wt.id, strang.id] })); assert.ok(finde(m.projekt, "og", "leitung", { medium: "twk" }).length, "Gegenstand und Ziel zusammen markiert");
+  assert.match(sag(p, "Verbinde das", C({ auswahl: [strang.id] })).text, /Klick den Gegenstand dazu/); assert.match(sag(p, "Schließ das WC an die markierte Leitung an").text, /keine Leitung und kein Steigstrang markiert/);
+  const alles = sag(p, "Verleg die Heizung im Obergeschoss").projekt, lage = (q) => JSON.stringify(finde(q, "og", "leitung").map((e) => e.punkte)), weg = rechnen(p, [{ tun: "verlegen", wahl: { medien: ["hvl", "hrl"] }, weg: 1 }], C()); assert.ok(weg.projekt && (lage(weg.projekt) !== lage(alles) || /weiteren Weg finde ich nicht/.test(weg.zeilen[1].text)));
+  const f = sag(alles, "Halt die Heizung im Obergeschoss fest"); assert.ok(f.sofort && finde(f.projekt, "og", "leitung").every((e) => e.fest)); assert.equal(lage(sag(f.projekt, "Verleg die Heizung im Obergeschoss neu").projekt || f.projekt), lage(f.projekt));
+  const ohne = klon(p); ohne.elemente = ohne.elemente.filter((e) => e.typ !== "strang"); assert.ok(sag(ohne, "Verbinde das Waschbecken im Bad mit dem Schacht").text.includes("keinen Steigstrang"));
 });
 
 test("Gleiche Räume in einem Geschoss: Rückfrage links oder rechts", () => {

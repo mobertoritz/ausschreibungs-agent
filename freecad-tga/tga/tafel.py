@@ -62,6 +62,8 @@ class Tafel(QDockWidget):
         l.addWidget(self._schriftfeld())
         self.hinweis = QLabel(); self.hinweis.setObjectName("hinweis"); self.hinweis.setWordWrap(True); self.hinweis.setMinimumHeight(48); self.hinweis.setAlignment(Qt.AlignmentFlag.AlignTop)
         l.addWidget(self.hinweis)
+        self.auto = QPushButton("Automatisch verbinden"); self.auto.setObjectName("haupt"); self.auto.setMinimumHeight(32)
+        self.auto.setToolTip("Gegenstand, Raum oder ganze Etage anklicken, den Rest macht das Programm"); self.auto.clicked.connect(lambda: Gui.runCommand("TGA_AutoVerbinden")); l.addWidget(self.auto)
         self.reiter = QTabWidget(); l.addWidget(self.reiter, 1)
         self.reiter.addTab(_rollbar(self._zeichnen()), "Zeichnen")
         self.reiter.addTab(self._katalog(), "Gegenstände")
@@ -98,7 +100,7 @@ class Tafel(QDockWidget):
 
     def _vom_werkzeug(self, werkzeug, text):
         s = Sitzung.von()
-        self.reiter.setVisible(bool(s)); self.kopf.setVisible(bool(s)); self.start.setVisible(not s); self.rest.setVisible(not s)
+        self.reiter.setVisible(bool(s)); self.kopf.setVisible(bool(s)); self.auto.setVisible(bool(s)); self.start.setVisible(not s); self.rest.setVisible(not s)
         self.hinweis.setText(text or not s and "Noch kein TGA-Projekt offen. Neu anfangen, das Beispielhaus ausprobieren oder oben über „Öffnen“ eine Datei laden." or "Medium wählen und losklicken, oder unter „Gegenstände“ etwas in den Plan setzen.")
         an = werkzeug.name if werkzeug and text else ""
         for (n, m), b in self.knoepfe.items():

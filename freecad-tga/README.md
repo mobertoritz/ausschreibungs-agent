@@ -34,6 +34,7 @@ Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftrag
 Knopf „Chat“ in der Leiste „TGA Ansicht“ (oder nacheinander C und H). Schreib einfach, was du willst, zum Beispiel:
 - „Mach im Flur die Leitungen an den Rand“, „Heizung im Schlafen an die linke Wand, 8 cm Abstand“
 - „Verleg das Abwasser im Erdgeschoss neu“, „Setz noch ein Waschbecken ins Bad“, „Dreh das WC im linken Bad um 90 Grad“
+- „Verbinde das Waschbecken im Bad mit dem Schacht“, „Schließ im Bad alles an“, „Halt die Heizung im Flur fest“ (bleibt beim Neuverlegen liegen). In der Vorschau zeigt „Anderer Weg“ weitere Verläufe
 - Teil anklicken, dann „Schieb das 10 cm nach links“, „noch mal“, „Kaltwasser im Bad DN 20“
 - „Blende die Heizung aus“, „Zeig mir das Obergeschoss in 3D“, „Wie viele Meter Trinkwasser gibt es?“, „rückgängig“
 
@@ -96,6 +97,7 @@ Fenster „Leitungen verlegen“, Reiter „In 3D“: ganzes Haus oder ein Gesch
 2. Grundriss an die Heizlast geben, dort rechnen, unter „Berechnen“ die Raumwerte übernehmen.
 3. In einem Wohngeschoss Gegenstände setzen und Schächte zeichnen, dann übertragen. Technik im Keller setzen.
 4. Erst „Fehlende Steigstränge setzen“ (mit Zirkulation), dann unter „Leitungen verlegen → In 3D“ das ganze Haus verlegen.
+   Schneller Einstieg: rechts „Automatisch verbinden“ klicken, dann Gegenstand, Raum oder „Ganze Etage verbinden“. Oben in der Zeichnung steht, was als Nächstes kommt.
    Wer lieber je Geschoss auswählt, nimmt „Verlegen“ und schaltet die Vorschläge mit der Tab-Taste durch.
    Danach berechnen und beschriften.
 5. Schema Abwasser und Schema Trinkwasser erzeugen, Pläne, DXF und Materialliste ausgeben.
