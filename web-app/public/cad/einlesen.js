@@ -7,7 +7,7 @@
 import { planOeffnen, planAusBild, erkennen, pruefliste, fuerZeichenflaeche, hintergrund, ausrichtung, skalieren, scanDpi, DATEIARTEN } from "./einlesen/ablauf.js";
 import { raeumeErgaenzen, wandRichtung, wandUmriss, innenpunkt, nutzungAusName, beheiztAusName, STANDARD, de } from "./einlesen/erkennen.js";
 import { MASSSTAEBE, ausschnitt } from "./einlesen/plan.js";
-import { bildGroesse, kiInPlan } from "./einlesen/ki.js";
+import { bildGroesse, kiInPlan, kiRahmen } from "./einlesen/ki.js";
 import { erfassungAusGebaeude } from "./einlesen/heizlast.js";
 import { geschossWahl, neuesGeschoss } from "./einlesen/geschoss.js";
 import { bauAus } from "./hoehen.js";
@@ -184,7 +184,7 @@ export function oeffnen(cad) {
     const text = S.kiFehler ? `<div class="stand schlecht" style="margin-bottom:8px">${h(S.kiFehler)}</div>` : S.ki ? `<div class="stand gut" style="margin-bottom:8px">${h(S.ki)}</div>` : "";
     if (!fehlt && !text) return "";
     if (S.kiBereit !== true) return `<section><h3>KI-Hilfe</h3>${text}<p class="leise" style="margin-bottom:6px">${S.kiGrund ? h(S.kiGrund) + " Raumnamen kannst du auch von Hand eintragen: Raum anklicken und Namen schreiben." : "Prüfe, ob die KI erreichbar ist …"}</p>${S.kiGrund ? "<button data-kineu>Noch einmal prüfen</button>" : ""}</section>`;
-    return `<section><h3>KI-Hilfe</h3>${text}<p class="leise" style="margin-bottom:6px">Claude liest Raumnamen, Flächen, Maße und Fensterhöhen aus dem Bild. Der Plan wird dafür an Anthropic geschickt.</p>${S.kiFrage ? `<p style="margin-bottom:6px">Deine Korrekturen gehen dabei verloren.</p>` : ""}<button data-ki>${S.kiFrage ? "Trotzdem ablesen" : S.ki ? "Noch einmal ablesen" : "Mit KI ablesen"}</button></section>`;
+    return `<section><h3>KI-Hilfe</h3>${text}<p class="leise" style="margin-bottom:6px">Claude liest Raumnamen, Flächen, Maße und Fensterhöhen aus dem Bild. ${S.plan.ausschnitt ? "Nur der gewählte Ausschnitt wird dafür an Anthropic geschickt." : "Der Plan wird dafür an Anthropic geschickt. Soll das Schriftfeld nicht mit, wähle vorher mit „Ausschnitt“ nur den Grundriss."}</p>${S.kiFrage ? `<p style="margin-bottom:6px">Deine Korrekturen gehen dabei verloren.</p>` : ""}<button data-ki>${S.kiFrage ? "Trotzdem ablesen" : S.ki ? "Noch einmal ablesen" : "Mit KI ablesen"}</button></section>`;
   }
   function binden(r, l) {
     const $ = (s) => r.querySelector(s), auf = (s, ev, fn) => { for (const x of r.querySelectorAll(s)) x[ev] = (e) => fn(x, e); };
@@ -366,13 +366,15 @@ export function oeffnen(cad) {
     if (S.hand && !S.kiFrage) { S.kiFrage = true; return rand(); }
     const plan = S.voll; S.kiFrage = false; S.kiFehler = null; S.ki = "laeuft"; rand();
     try {
-      const quelle = plan.raster ? grauBild(plan.raster) : null, g = quelle ? bildGroesse(quelle.width, quelle.height) : bildGroesse(plan.breite * 4, plan.hoehe * 4);
+      // Nur der gewählte Ausschnitt ohne leeren Rand, bei PDF mit rund 200 dpi: reicht für kleine Schrift und spart Tokens
+      const quelle = plan.raster ? grauBild(plan.raster) : null, r = kiRahmen(S.plan), q = quelle ? quelle.width / plan.breite : Math.min(200 / 72, 9000 / Math.max(plan.breite, plan.hoehe)), g = bildGroesse(r.b * q, r.h * q), z = g.breite / r.b;
       const ziel = document.createElement("canvas"); ziel.width = g.breite; ziel.height = g.hoehe; const x = ziel.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, g.breite, g.hoehe); x.imageSmoothingQuality = "high";
-      x.drawImage(quelle || (await seiteMalen(S.original, S.seite, g.breite / plan.breite)), 0, 0, g.breite, g.hoehe);
+      const blatt = quelle || (await seiteMalen(S.original, S.seite, z)), f = blatt.width / plan.breite;
+      x.drawImage(blatt, r.x * f, r.y * f, r.b * f, r.h * f, 0, 0, g.breite, g.hoehe);
       const ki = await api("/cad-ki/lesen", "POST", { bild: ziel.toDataURL("image/jpeg", 0.88).split(",")[1], typ: "image/jpeg", ...g });
       if (S.voll !== plan) return; // inzwischen wurde eine andere Datei geöffnet
-      const je = plan.breite / g.breite; S.voll = kiInPlan(plan, ki, (px, py) => [px * je, plan.hoehe - (py * plan.hoehe) / g.hoehe], je); S.plan = S.plan.ausschnitt ? ausschnitt(S.voll, S.plan.ausschnitt) : S.voll;
-      neuErkennen(); S.ki = `Claude hat ${ki.raeume.length} Räume und ${ki.oeffnungen.length} Öffnungen gelesen${ki.kosten != null ? ` (etwa ${Math.max(1, Math.round(ki.kosten * 100))} US-Cent)` : ""}.${ki.hinweise.length ? " Hinweise: " + ki.hinweise.slice(0, 3).join(" ") : ""}`;
+      const je = r.b / g.breite; S.voll = kiInPlan(plan, ki, (px, py) => [r.x + px * je, plan.hoehe - r.y - (py * r.h) / g.hoehe], je, r); S.plan = S.plan.ausschnitt ? ausschnitt(S.voll, S.plan.ausschnitt) : S.voll;
+      neuErkennen(); sicht = null; S.ki = `Claude hat ${ki.raeume.length} Räume und ${ki.oeffnungen.length} Öffnungen gelesen${ki.kosten != null ? ` (etwa ${Math.max(1, Math.round(ki.kosten * 100))} US-Cent)` : ""}.${ki.hinweise.length ? " Hinweise: " + ki.hinweise.slice(0, 3).join(" ") : ""}`;
     } catch (e) { if (S.voll !== plan) return; S.ki = null; S.kiFehler = e.message; }
     if (cv && cv.isConnected) { leiste(); rand(); malen(); }
   }

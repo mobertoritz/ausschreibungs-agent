@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { planBildLesen, antwortPruefen, cadKiApi, CAD_KI_SCHEMA } from "../src/cad-ki.js";
-import { bildGroesse, passtInsBild, kiInPlan, massstabMitKi } from "../public/cad/einlesen/ki.js";
+import { bildGroesse, passtInsBild, kiInPlan, kiRahmen, massstabMitKi } from "../public/cad/einlesen/ki.js";
 import { erkennen, planAusBild, pruefliste } from "../public/cad/einlesen/ablauf.js";
 import { haus, zeichnen, bild } from "./hilfe/einlesen-haus.mjs";
 
@@ -80,4 +80,20 @@ test("KI widerspricht der sicheren Erkennung: nichts wird still geändert, sonde
 test("Leere KI-Antwort ändert am Ergebnis ohne KI nichts", () => {
   const { p, plan } = scanMitKi(() => leer), a = erkennen(p, { faktor: 1 / JE }), b = erkennen(plan, { faktor: 1 / JE });
   assert.deepEqual(b.gebaeude.waende, a.gebaeude.waende); assert.equal(erkennen(plan).massstab.faktor, null);
+});
+
+test("KI bekommt nur den bezeichneten Teil des Blatts", () => {
+  const l = (x1, y1, x2, y2) => ({ a: [x1, y1], b: [x2, y2] }), linien = Array.from({ length: 30 }, (_, i) => l(300, 200 + 20 * i, 1000, 200 + 20 * i)), p = { breite: 2480, hoehe: 1754, linien, texte: [] };
+  const r = kiRahmen(p); assert.deepEqual([r.x, r.y, r.b, r.h].map(Math.round), [244, 1754 - 780 - 56, 812, 692]);
+  const kacheln = (g) => Math.ceil(g.breite / 28) * Math.ceil(g.hoehe / 28); assert.ok(kacheln(bildGroesse(r.b, r.h)) < 0.25 * kacheln(bildGroesse(2480, 1754)));
+  const ganz = { x: 0, y: 0, b: 2480, h: 1754 };
+  assert.deepEqual(kiRahmen({ ...p, linien: [...linien, l(20, 20, 2460, 1740)] }), ganz, "Blattrahmen: ganzes Blatt"); assert.deepEqual(kiRahmen({ ...p, linien: [] }), ganz);
+  const k = kiRahmen({ ...p, linien: [...linien, l(20, 20, 2460, 1740)], ausschnitt: { x1: 280, y1: 180, x2: 1010, y2: 1000 } });
+  assert.ok(k.x >= 280 && k.x + k.b <= 1010 && k.y >= 754 && k.y + k.h <= 1574, "nie über den gewählten Ausschnitt hinaus: " + JSON.stringify(k));
+});
+test("Zweites Geschoss auf demselben Blatt ablesen lässt das erste stehen", () => {
+  const p = { breite: 2000, hoehe: 1000, linien: [], texte: [], masse: [] }, r = (name) => ({ raeume: [{ name, x: 50, y: 50 }], masse: [{ x1: 10, y1: 10, x2: 60, y2: 10, meter: 5, text: "5" }], oeffnungen: [{ art: "tuer", x: 20, y: 20 }], fehlende_waende: [], massstab: 100 });
+  const lies = (q, name, x) => kiInPlan(q, r(name), (a, b) => [x + a, 1000 - b], 1, { x, y: 0, b: 900, h: 1000 }), namen = (q) => q.texte.map((t) => t.text).sort();
+  const beide = lies(lies(p, "Küche", 0), "Bad", 1000); assert.deepEqual(namen(beide), ["Bad", "Küche", "M 1:100"]); assert.equal(beide.masse.length, 2); assert.equal(beide.ki.oeffnungen.length, 2);
+  const neu = lies(beide, "Wohnen", 0); assert.deepEqual(namen(neu), ["Bad", "M 1:100", "Wohnen"]); assert.equal(neu.ki.oeffnungen.length, 2);
 });
