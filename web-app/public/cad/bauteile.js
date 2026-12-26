@@ -15,7 +15,7 @@
 //    werte.anschlussart        siehe ANSCHLUSSARTEN
 //    werte.norm, exponent      Leistung vom Datenblatt, geht vor der Tabelle
 //    werte.anschluesse         „Eigenes Bauteil“: [{ medium, dn, seite, lage, hoehe }]
-//    bauteil                   Id des eigenen Typs in einstellungen.bauteile
+//    bauteil, typName          Id und Name des eigenen Typs in einstellungen.bauteile
 //    merkmale                  freie Eigenschaften [{ name, wert }]
 //
 //  Die Leistungen stammen aus frei zugänglichen Unterlagen der Hersteller (QUELLEN). Andere Fabrikate weichen einige Prozent ab.
@@ -255,6 +255,6 @@ export function masseText(e) {
 export const merkmal = (e, name) => ((e.merkmale || []).find((m) => m.name.toLowerCase() === name.toLowerCase()) || {}).wert || "";
 /** Zusatz hinter dem Namen in Listen: Maße, Fabrikat und Artikelnummer. Leer, wenn nichts Besonderes eingetragen ist */
 export function bauteilZusatz(e) {
-  return [masseText(e), [merkmal(e, "Hersteller"), merkmal(e, "Bezeichnung")].filter(Boolean).join(" "), merkmal(e, "Artikelnummer") && "Art.-Nr. " + merkmal(e, "Artikelnummer")].filter(Boolean).map((t) => ", " + t).join("");
+  return [masseText(e), [merkmal(e, "Hersteller"), merkmal(e, "Bezeichnung") || (e.art !== "eigenes" && e.typName) || ""].filter(Boolean).join(" "), merkmal(e, "Artikelnummer") && "Art.-Nr. " + merkmal(e, "Artikelnummer")].filter(Boolean).map((t) => ", " + t).join("");
 }
 export const bauteilText = (e) => ((KATALOG[e.art] || {}).name && e.art !== "eigenes" ? KATALOG[e.art].name : e.name || "Eigenes Bauteil") + bauteilZusatz(e);

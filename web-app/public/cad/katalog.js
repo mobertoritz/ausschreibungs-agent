@@ -81,6 +81,14 @@ const EINTRAEGE = {
   eigenes: san("Eigenes Bauteil", "eigene", 0.6, 0.6, { layer: "hz_geraete", zeichen: [["r", -0.3, 0, 0.6, 0.6], ["l", -0.3, 0, 0.3, 0.6], ["l", -0.3, 0.6, 0.3, 0]], werte: { anschluesse: [] }, anschluesse: [] }),
 };
 export const KATALOG_GRUPPEN = { sanitaer: "Sanitär", entwaesserung: "Entwässerung", regen: "Regenwasser", trinkwasser: "Trinkwasser", heizung: "Heizung", eigene: "Eigene Bauteile" };
+// Damit man findet, was im Alltag anders heißt, und Häufiges oben steht
+export const HAEUFIG = ["wc", "waschtisch", "dusche", "wanne", "spuele", "waschmaschine", "geschirrspueler", "heizkoerper", "badheizkoerper", "roehrenheizkoerper", "fbh_verteiler", "waermeerzeuger", "waermepumpe", "pufferspeicher", "speicher", "hausanschluss", "bodenablauf", "kanal"];
+export const SUCHWORTE = {
+  wc: "Toilette Klo", wc_stand: "Toilette Klo", waschtisch: "Waschbecken", doppelwaschtisch: "Waschbecken", handwaschbecken: "Waschbecken Gäste-WC", wanne: "Wanne Bad", dusche: "Brause Duschtasse", spuele: "Spülbecken Küche", geschirrspueler: "Spülmaschine", ausguss: "Putzbecken",
+  heizkoerper: "Plattenheizkörper Flachheizkörper Radiator Typ 10 11 20 21 22 33 Lamellen", badheizkoerper: "Handtuchheizkörper Handtuchtrockner Radiator", roehrenheizkoerper: "Gliederheizkörper Säulen Glieder Lamellen Radiator", fbh_verteiler: "Fußboden Heizkreisverteiler FBH",
+  waermeerzeuger: "Kessel Heizkessel Therme Gastherme Heizgerät Brennwert Gas Öl Pellets", waermepumpe: "Außengerät Monoblock Heizgerät", pufferspeicher: "Puffer Heizungspuffer", speicher: "Boiler Warmwasserbereiter Trinkwasserspeicher", durchlauferhitzer: "DLE Warmwasser", hausanschluss: "Wasserzähler Hauswasser",
+  hz_mag: "MAG Druckausgleich", tw_mag: "MAG", hz_pumpe: "Heizungspumpe", tw_absperr: "Kugelhahn Ventil", hz_absperr: "Kugelhahn Ventil", tw_filter: "Hauswasserstation", bodenablauf: "Gully", dachablauf: "Gully", revision: "Putzstück", kanal: "Abwasser Hausanschluss", aussenzapfstelle: "Gartenwasser Wasserhahn", eigenes: "Neu",
+};
 const NACH_GRUPPE = Object.keys(KATALOG_GRUPPEN);
 for (const [art, x] of Object.entries(DAZU)) Object.assign(EINTRAEGE[art], x);
 export const KATALOG = Object.fromEntries(Object.entries({ ...EINTRAEGE, ...NEU }).sort((a, b) => NACH_GRUPPE.indexOf(a[1].gruppe) - NACH_GRUPPE.indexOf(b[1].gruppe) || a[1].name.localeCompare(b[1].name, "de")));
