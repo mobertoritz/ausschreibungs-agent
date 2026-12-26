@@ -235,10 +235,10 @@ Die Hinweise **„Baustelle“** sagen, was sich schlecht bauen lässt: zum Beis
 2. **„Enge Stellen lösen“** sucht neue Höhen und, wo nötig, neue Wege für Wasser und Heizung. Die Nennweiten rechnet das Programm dabei neu.
 {: .nr}
 
-Nach etwa einer Minute hört die Suche auf. Bleibt etwas übrig, steht im Ergebnis, in welchem Geschoss und was hilft:
+Bleibt etwas übrig, steht im Ergebnis, in welchem Geschoss. Das hilft, am besten in dieser Reihenfolge:
 
-- Noch einmal „Enge Stellen lösen“ klicken. Dann sucht das Programm weiter.
-- Einen Gegenstand oder Steigstrang in der Nähe um 10 bis 20 cm verschieben und neu verlegen.
+- **„Die Suche hat nach knapp einer Minute aufgehört“:** noch einmal „Enge Stellen lösen“ klicken. Dann sucht das Programm weiter.
+- **„Kein besserer Weg gefunden“:** Noch einmal klicken bringt hier nichts. Verschiebe ein Gerät oder einen Steigstrang in der Nähe um 10 bis 20 cm. Dann neu verlegen, neu berechnen und noch einmal „Enge Stellen lösen“. Im Beispielhaus reichte es, den Wärmeerzeuger 20 cm zu verschieben.
 - Die Leitung dort von Hand außen herum zeichnen.
 - Unter „Maße für 3D“ einen höheren Fußbodenaufbau eintragen, wenn das am Bau möglich ist.
 
@@ -304,7 +304,7 @@ Die Leitung macht große Umwege
 : Meist ist ein Raum unter „Räume meiden“ eingetragen oder eine Sperrfläche im Weg. Für kurze Wege „An Wänden entlang“ auf „egal, kurzer Weg zählt“ stellen.
 
 Zusammenstoß oder „passt nicht unter den Estrich“
-: Erst „Enge Stellen lösen“, wenn nötig zweimal. Findet das Programm keinen besseren Weg, „Neu in 3D verlegen“ klicken, neu berechnen und noch einmal prüfen. Hilft das nicht, unter „Maße für 3D“ ansehen, ob Fußbodenaufbau und Vorwand groß genug sind.
+: „Enge Stellen lösen“ klicken. Bleibt etwas übrig, ein Gerät oder einen Steigstrang in der Nähe 10 bis 20 cm verschieben, siehe {{titel: Ergebnis prüfen und enge Stellen lösen}}. Unter „Maße für 3D“ prüfen, ob Fußbodenaufbau und Vorwand stimmen.
 
 [[Tab]] schaltet nicht weiter
 : Einmal in die Zeichnung klicken, damit sie die Tasten bekommt.
