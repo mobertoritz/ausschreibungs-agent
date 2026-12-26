@@ -10,6 +10,7 @@
 import { MEDIEN, geschosseSortiert, istSchlitz, rund } from "./modell.js";
 import { ARTEN, geplante } from "./durchbrueche.js";
 import { KATALOG } from "./katalog.js";
+import { bauteilText, bauteilZusatz, masseText } from "./bauteile.js";
 import { gefaessText, materialliste } from "./material.js";
 import { rohrName } from "./rohre.js";
 import { dbMasse } from "./szene.js";
@@ -34,10 +35,10 @@ export function leistungen(p) {
   if (E.daemmung) for (const z of m.rohre) if (gewerk(z) !== "abwasser") dazu(gewerk(z), ["daemmung", gewerk(z), z.dn].join("|"), { art: "daemmung", reihe: 3, einheit: "m", dn: z.dn }, z.je, z.medium);
   if (E.schellen) for (const z of m.schellen) dazu(gewerk(z), ["schelle", gewerk(z), z.da, z.material].join("|"), { art: "schelle", reihe: 2.5, einheit: "St", dn: z.dn, da: z.da, material: z.material }, z.je, z.medium);
   for (const z of m.formstuecke) dazu(gewerk(z), ["form", gewerk(z), z.art, z.dn, z.material].join("|"), { art: "form", reihe: 2, einheit: "St", dn: z.dn, name: z.art, material: z.material }, z.je, z.medium);
-  const GRUPPE = { sanitaer: "sanitaer", entwaesserung: "abwasser", regen: "abwasser", trinkwasser: "trinkwasser", heizung: "heizung" };
+  const GRUPPE = { sanitaer: "sanitaer", entwaesserung: "abwasser", regen: "abwasser", trinkwasser: "trinkwasser", heizung: "heizung", eigene: "sonst" };
   for (const e of p.elemente) if (e.typ === "gegenstand") {
-    const i = gs.findIndex((g) => g.id === e.geschoss), k = KATALOG[e.art] || {}, b = k.streckbar && (e.breite || k.breite), name = (k.name || e.name || e.art) + (b ? `, ${cm(b)} cm breit` : "") + gefaessText(e); if (i < 0) continue;
-    dazu(GRUPPE[k.gruppe] || "sonst", ["ding", e.art, k.name ? "" : e.name || "", b ? cm(b) : "", ...(gefaessText(e) ? [gefaessText(e)] : [])].join("|"), { art: "ding", reihe: 4, einheit: "St", dn: 0, name }, gs.map((_, n) => (n === i ? 1 : 0)));
+    const i = gs.findIndex((g) => g.id === e.geschoss), k = KATALOG[e.art] || {}, zusatz = bauteilZusatz(e), b = k.streckbar && !masseText(e) && (e.breite || k.breite), eigen = e.art === "eigenes", name = (eigen ? bauteilText(e) : (k.name || e.name || e.art) + (b ? `, ${cm(b)} cm breit` : "") + zusatz) + gefaessText(e); if (i < 0) continue;
+    dazu(GRUPPE[k.gruppe] || "sonst", ["ding", e.art, k.name && !eigen ? "" : e.name || "", b ? cm(b) : "", ...(zusatz ? [zusatz] : []), ...(gefaessText(e) ? [gefaessText(e)] : [])].join("|"), { art: "ding", reihe: 4, einheit: "St", dn: 0, name }, gs.map((_, n) => (n === i ? 1 : 0)));
   }
   for (const e of geplante(p)) if (!e.entfallen && e.status !== "abgelehnt") {
     const i = gs.findIndex((g) => g.id === e.geschoss); if (i < 0) continue;

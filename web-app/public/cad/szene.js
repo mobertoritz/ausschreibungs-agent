@@ -6,6 +6,7 @@
 //  v, vs = Höhe und Schrittweite (mm) für FreeCAD, nur bei Layern mit eigener Reihenfolge (reihenfolge.js)
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { eintrag, bauteilText, masseText } from "./bauteile.js";
 import { breite } from "./schrift.js";
 import { stilVon } from "./stile.js";
 import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, inWand, insWelt, istSchlitz, leitungLaenge, lot, mitte, punktZ, strangVerlauf, vorwandHoehe } from "./modell.js";
@@ -47,7 +48,7 @@ export function zeichenFormen(zeichen) {
     return { p: [...bogen(x + b - r, y + r, r, -90, 0), ...bogen(x + b - r, y + h - r, r, 0, 90), ...bogen(x + r, y + h - r, r, 90, 180), ...bogen(x + r, y + r, r, 180, 270)], zu: true, voll };
   });
 }
-export function gegenstandFormen(e) { const k = KATALOG[e.art]; return zeichenFormen(e.symbol || (k && k.zeichen)); }
+export function gegenstandFormen(e) { return zeichenFormen(e.symbol || eintrag(e).zeichen); }
 const masstabX = (e, k) => (k && k.streckbar && e.breite > 0 ? e.breite / k.breite : 1);
 
 // Wand als Viereck, an Ecken bis zur Außenkante der Nachbarwand verlängert, am Stoß auf eine durchgehende Wand bis zu deren Kante gekürzt
@@ -94,7 +95,7 @@ export function textInhalt(p, e, nachId) {
   const f = {
     dn, kurz: m.kurz, medium: m.name, gefaelle: b.gefaelle && b.medium !== "lu" ? zahlDe(b.gefaelle, 1).replace(/,0$/, "") + " %" : "", laenge: b.typ === "leitung" ? zahlDe(leitungLaenge(b)) : "",
     rechnung: (absch && absch.text) || (b.berechnet && b.berechnet.text) || "DN " + dn, strang: b.strang || m.kurz, pfeil: (PFEILE[b.pfeil] || {}).name,
-    name: b.name || k.name || "", nr: b.nr, leistung: w.leistung ? Math.round(w.leistung) + " W" : "", du: w.du != null ? zahlDe(w.du, 1) : "",
+    name: b.name || k.name || "", typ: b.typ === "gegenstand" ? masseText(b) : "", bauteil: b.typ === "gegenstand" ? bauteilText(b) : "", nr: b.nr, leistung: w.leistung ? Math.round(w.leistung) + " W" : "", du: w.du != null ? zahlDe(w.du, 1) : "",
     flaeche: b.umriss ? zahlDe(flaeche(b.umriss)) : "", temperatur: b.temperatur != null ? b.temperatur + " °C" : "", heizlast: b.heizlast ? Math.round(b.heizlast) + " W" : "", dicke: b.dicke ? zahlDe(b.dicke * 100, 1).replace(/,0$/, "") : "",
     ...(b.typ === "durchbruch" ? { masse: dbMasse(b), lage: dbLage(b), leitungen: b.leitungen || "" } : {}),
   };
@@ -166,7 +167,7 @@ function teile(p, e, x) {
     }
   } else if (e.typ === "linie") T({ p: e.punkte, zu: e.geschlossen, linie: e.linie, farbe: e.farbe });
   else if (e.typ === "gegenstand") {
-    const k = KATALOG[e.art] || {}, f = k.papier ? mm : 1, fx = masstabX(e, k), welt = (s) => s.p.map((q) => insWelt(e, [(s.m ? q[0] + s.m[0] * (fx - 1) : q[0] * fx) * f, q[1] * f]));
+    const k = eintrag(e), f = k.papier ? mm : 1, fx = masstabX(e, k), welt = (s) => s.p.map((q) => insWelt(e, [(s.m ? q[0] + s.m[0] * (fx - 1) : q[0] * fx) * f, q[1] * f]));
     if (e.vorwand) { const b = (k.breite * fx) / 2; T({ l: "wand", p: [[-b, -e.vorwand], [b, -e.vorwand], [b, 0], [-b, 0]].map((q) => insWelt(e, q)), zu: true, fuell: "#f1f5f9", linie: "voll", vorwand: vorwandHoehe(e) }); }
     // liegt der Gegenstand vor Leitungen, verdeckt er sie
     if (x.deckend && x.deckend(e)) for (const s of gegenstandFormen(e)) if (s.zu) T({ p: welt(s), zu: true, fuell: "papier", ohneRand: true });

@@ -8,6 +8,7 @@
 //  Nichts hier ändert p. Alle Vorgaben sind Erfahrungswerte, keine Normwerte.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { eintrag, leistungBei, normleistung } from "./bauteile.js";
 import { abstand, flaeche, geschoss as geschossVon, geschosseSortiert, imUmriss, insWelt, lot, mitte, neuesElement, rund } from "./modell.js";
 import { ausstattungFuer, deckt, drin, oeffnungenAn, querwaende, raumAusstatten } from "./platzieren.js";
 import { hauptwinkel, wohnungen } from "./routing.js";
@@ -116,7 +117,7 @@ export function schaechteSuchen(p, { rohre, hoechstens = 8 }) {
   const vorhanden = []; for (const e of p.elemente) if ((e.typ === "bereich" && e.art === "schacht") || (e.typ === "raum" && SCHACHT.test(e.name || "") && !/aufzug/i.test(e.name)) || e.typ === "strang") { const q = e.typ === "strang" ? e.p : mitte(e.umriss); if (!vorhanden.some((x) => abstand(x.m, q) < 1)) vorhanden.push({ m: q, da: true, c: 0 }); }
   const etagen = G.map((x) => {
     const raeume = raeumeVon(p, x.id), waende = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === x.id);
-    return { id: x.id, waende, wohnung: wohnungen(p, x.id), geraete: p.elemente.filter((e) => e.typ === "gegenstand" && e.geschoss === x.id && KATALOG[e.art] && !KATALOG[e.art].papier).map((e) => { const k = KATALOG[e.art], b = (e.breite || k.breite) / 2, w = ((e.drehung || 0) * Math.PI) / 180, u = [Math.cos(w), Math.sin(w)], m = k.mittig ? e.p : [e.p[0] - u[1] * (k.tiefe / 2 + (e.vorwand || 0)), e.p[1] + u[0] * (k.tiefe / 2 + (e.vorwand || 0))]; return rechteck(m, u, b * 2, k.tiefe); }),
+    return { id: x.id, waende, wohnung: wohnungen(p, x.id), geraete: p.elemente.filter((e) => e.typ === "gegenstand" && e.geschoss === x.id && KATALOG[e.art] && !KATALOG[e.art].papier).map((e) => { const k = eintrag(e), b = (e.breite || k.breite) / 2, w = ((e.drehung || 0) * Math.PI) / 180, u = [Math.cos(w), Math.sin(w)], m = k.mittig ? e.p : [e.p[0] - u[1] * (k.tiefe / 2 + (e.vorwand || 0)), e.p[1] + u[0] * (k.tiefe / 2 + (e.vorwand || 0))]; return rechteck(m, u, b * 2, k.tiefe); }),
       raeume: raeume.map((r) => ({ r, id: (ausstattungFuer(r) || {}).id, klein: schmal(r.umriss), quer: querwaende(p, r), oeff: oeffnungenAn(p, r).map((o) => { const tuer = o.art !== "fenster", t = o.dicke / 2 + (tuer ? Math.min(1, o.breite) : 0.35), h = o.breite / 2 + 0.05, n = [-o.u[1], o.u[0]]; return { tuer, R: [[-h, -t], [h, -t], [h, t], [-h, t]].map((q) => [o.m[0] + o.u[0] * q[0] + n[0] * q[1], o.m[1] + o.u[1] * q[0] + n[1] * q[1]]) }; }) })) };
   });
   // Preis eines Platzes auf einem Geschoss, null = geht nicht
@@ -215,20 +216,20 @@ export function verteilerSetzen(p, lauf) {
 }
 
 // Neue Heizkörper so groß wählen, dass sie die Raumheizlast schaffen: erst länger, dann dickerer Typ, dann ein zweiter Heizkörper.
-// auslegung: { hf: Heizflächen-Rechenkern, vorlauf, spreizung, temperatur(raum) }. Ändert p. → Räume, in denen es nicht reicht
+// auslegung: { vorlauf, spreizung, temperatur(raum) }. Ändert p. → Räume, in denen es nicht reicht
 const TYPEN = ["22", "33"], LAENGEN = [0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.4];
-export function heizkoerperGroesse(p, lauf, { hf, vorlauf, spreizung, temperatur }) {
+export function heizkoerperGroesse(p, lauf, { vorlauf, spreizung, temperatur }) {
   const zuKlein = [];
   for (const r of raeumeVon(p)) {
     const alle = () => p.elemente.filter((e) => e.typ === "gegenstand" && e.art === "heizkoerper" && e.geschoss === r.geschoss && imUmriss(r.umriss, insWelt(e, [0, 0.1]))), eigene = () => alle().filter((e) => (e.auto || {}).platziert === lauf && !e.haus);
     if (!eigene().length || !(r.heizlast > 0)) continue;
-    const ti = temperatur(r), kann = (e) => hf.leistungBei(Number((e.werte || {}).norm) || hf.plattenLeistung((e.werte || {}).typ || "22", ((e.werte || {}).hoehe || 0.6) * 1000, (e.breite || 1) * 1000), 1.3, vorlauf, vorlauf - spreizung, ti);
+    const ti = temperatur(r), kann = (e) => leistungBei(normleistung({ art: "heizkoerper", ...e }), vorlauf, vorlauf - spreizung, ti);
     const zu = [...oeffnungenAn(p, r).filter((o) => o.art !== "fenster").map((o) => { const t = o.dicke / 2 + Math.min(1, o.breite), h = o.breite / 2 + 0.05, n = [-o.u[1], o.u[0]]; return [[-h, -t], [h, -t], [h, t], [-h, t]].map((q) => [o.m[0] + o.u[0] * q[0] + n[0] * q[1], o.m[1] + o.u[1] * q[0] + n[1] * q[1]]); }), ...querwaende(p, r),
       ...p.elemente.filter((e) => e.typ === "bereich" && e.art === "schacht" && e.geschoss === r.geschoss).map((e) => e.umriss.slice(0, 4))];
     for (let runde = 0; runde < 3; runde++) {
       const l = eigene(), fremd = alle().filter((e) => !l.includes(e)).reduce((s, e) => s + kann(e), 0), soll = Math.max(0, r.heizlast - fremd) / l.length;
       for (const e of l) {
-        const andere = p.elemente.filter((x) => x !== e && x.typ === "gegenstand" && x.geschoss === r.geschoss && KATALOG[x.art] && !KATALOG[x.art].papier).map((x) => { const k = KATALOG[x.art], b = (x.breite || k.breite) / 2; return [[-b, 0], [b, 0], [b, k.tiefe], [-b, k.tiefe]].map((q) => insWelt(x, k.mittig ? [q[0], q[1] - k.tiefe / 2] : q)); });
+        const andere = p.elemente.filter((x) => x !== e && x.typ === "gegenstand" && x.geschoss === r.geschoss && KATALOG[x.art] && !KATALOG[x.art].papier).map((x) => { const k = eintrag(x), b = (x.breite || k.breite) / 2; return [[-b, 0], [b, 0], [b, k.tiefe], [-b, k.tiefe]].map((q) => insWelt(x, k.mittig ? [q[0], q[1] - k.tiefe / 2] : q)); });
         const passt = (b, dx) => { const s = e.spiegel ? -1 : 1, x = [-b / 2 - 0.05, b / 2 + 0.22].map((v) => v * s + dx), R = [[Math.min(...x), 0], [Math.max(...x), 0], [Math.max(...x), 0.2], [Math.min(...x), 0.2]].map((q) => insWelt({ ...e, spiegel: false }, q)); return drin(r.umriss, R) && ![...zu, ...andere].some((z) => deckt(z, R)); };
         const platz = (b) => { for (let d = 0; d <= 1.5; d += 0.1) for (const v of d ? [d, -d] : [0]) if (passt(b, v)) return v; return null; };
         let best = null;

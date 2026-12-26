@@ -10,6 +10,7 @@
 //  alles darunter (Kellerfenster, Kellertür) wie auf gleicher Höhe, weil das Gas nach unten sinkt.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { eintrag } from "./bauteile.js";
 import { abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, insWelt, lot, raumBei, rund } from "./modell.js";
 import { istKeller } from "./einbau.js";
 
@@ -46,7 +47,7 @@ function zwischen(A, B) {
   return Math.min(...A.flatMap((q) => kanten(B).map(([a, b]) => lot(a, b, q).d)), ...B.flatMap((q) => kanten(A).map(([a, b]) => lot(a, b, q).d)));
 }
 export function zuNah(p, e, stellen = schutzStellen(p, e.geschoss, e.z)) {
-  const k = KATALOG[e.art], b = (e.breite || k.breite) / 2, soll = schutzabstand(e), R = [[-b, 0], [b, 0], [b, k.tiefe], [-b, k.tiefe]].map((q) => insWelt(e, q));
+  const k = eintrag(e), b = (e.breite || k.breite) / 2, soll = schutzabstand(e), R = [[-b, 0], [b, 0], [b, k.tiefe], [-b, k.tiefe]].map((q) => insWelt(e, q));
   return stellen.map((s) => ({ el: s.el, name: s.name, luft: Math.hypot(zwischen(R, s.umriss), s.z) })).filter((x) => x.luft < soll - 0.005).sort((x, y) => x.luft - y.luft);
 }
 export function schutzText(e, l) {

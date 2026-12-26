@@ -9,7 +9,7 @@ import { KATALOG } from "./katalog.js";
 import { MEDIEN, abstand, anschluesse, geschoss as geschossVon, geschosseSortiert, inWand, insWelt, istSchlitz, vorwandHoehe } from "./modell.js";
 import { dxfText, pdfDatei, planSeite } from "./ausgabe.js";
 import { bauAus, koerper } from "./hoehen.js";
-import { HOEHEN } from "./schnitt.js";
+import { eintrag, hoeheVon } from "./bauteile.js";
 import { breite as textBreite } from "./schrift.js";
 import { bogen, hoehenText, massText } from "./szene.js";
 
@@ -33,7 +33,7 @@ export function waende(p, raum) {
   q.forEach((a, i) => {
     const b = q[(i + 1) % q.length], l = abstand(a, b); if (l < MIN) return;
     const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [u[1], -u[0]], S = (x) => (x[0] - a[0]) * u[0] + (x[1] - a[1]) * u[1], D = (x) => (x[0] - a[0]) * n[0] + (x[1] - a[1]) * n[1];
-    aus.push({ nr: aus.length + 1, a, b, u, n, l, S, D, dinge: dinge.map((e) => { const k = KATALOG[e.art] || {}, w = ((e.drehung || 0) * Math.PI) / 180, vorn = -Math.sin(w) * n[0] + Math.cos(w) * n[1], s = S(e.p), d = D(e.p); return { e, k, s, d, passt: vorn > 0.7 && d > -0.05 && d < NAH && s > 0 && s < l }; }).filter((x) => x.passt).sort((x, y) => x.s - y.s) });
+    aus.push({ nr: aus.length + 1, a, b, u, n, l, S, D, dinge: dinge.map((e) => { const k = eintrag(e), w = ((e.drehung || 0) * Math.PI) / 180, vorn = -Math.sin(w) * n[0] + Math.cos(w) * n[1], s = S(e.p), d = D(e.p); return { e, k, s, d, passt: vorn > 0.7 && d > -0.05 && d < NAH && s > 0 && s < l }; }).filter((x) => x.passt).sort((x, y) => x.s - y.s) });
   });
   return aus;
 }
@@ -78,7 +78,7 @@ export function wandAnsicht(p, raumId, opt = {}) {
     // Gegenstände als Umriss, damit die Leitungen dahinter zu sehen bleiben, dazu die Anschlüsse
     const spalten = [];
     for (const { e, k, s } of w.dinge) if (an.has(e.layer)) {
-      gegenstaende++; gesehen.add(e.id); const b = (e.breite || k.breite || 0.3) / 2, an2 = anschluesse(e, p.massstab), [z0, z1] = HOEHEN[e.art] || [0, Math.max(0.3, ...an2.map((a) => a.p[2] || 0))], z = e.z || 0; kasten(e.layer, s - b, s + b, Math.max(0, z + z0), Math.min(H, z + z1), { e: e.id, staerke: 0.35 });
+      gegenstaende++; gesehen.add(e.id); const b = (e.breite || k.breite || 0.3) / 2, an2 = anschluesse(e, p.massstab), [z0, z1] = hoeheVon(e) || [0, Math.max(0.3, ...an2.map((a) => a.p[2] || 0))], z = e.z || 0; kasten(e.layer, s - b, s + b, Math.max(0, z + z0), Math.min(H, z + z1), { e: e.id, staerke: 0.35 });
       const zeilen = [{ t: e.name || k.name || "" }];
       for (const a of an2) { const x = w.S(a.p), y = a.p[2] || 0, f = farbe[a.medium] || "#374151", c = 1.6 * mm; if (y >= 0 && y <= H && x >= 0 && x <= w.l) { if (a.scheibe) { T({ l: "wa_mass", e: e.id, p: bogen(x, y, 0.025, 0, 360).slice(0, -1), zu: true, farbe: f, fuell: hell(f), linie: "voll", staerke: 0.25 }); T({ l: "wa_mass", e: e.id, p: bogen(x, y, 0.011, 0, 360).slice(0, -1), zu: true, farbe: f, fuell: "#ffffff", linie: "voll", staerke: 0.18 }); } T({ l: "wa_mass", p: [[x - c, y], [x + c, y]], farbe: f, staerke: 0.35 }); T({ l: "wa_mass", p: [[x, y - c], [x, y + c]], farbe: f, staerke: 0.35 }); } zeilen.push({ t: `${MEDIEN[a.medium].kurz} DN ${a.dn}  ${hoehenText(y)}`, f }); }
       const ws = an2.filter((a) => a.scheibe).length; if (ws) zeilen.push({ t: ws > 1 ? `${ws} Wandscheiben` : "Wandscheibe" });

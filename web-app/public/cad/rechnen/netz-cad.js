@@ -9,6 +9,7 @@
 //  hf = Modul heizlast/heizflaechen.js (Leistung der Heizkörper), optional.
 // =====================================================================
 import { KATALOG } from "../katalog.js";
+import { HEIZKOERPER, eintrag, groesserVorschlag, hoeheVon, leistungBei, normleistung } from "../bauteile.js";
 import { netz, abschnitteSetzen, lot, anschluesse, raumBei, flaeche, mitte, geschoss, geschosseSortiert, imUmriss, punktZ, abstand } from "../modell.js";
 import { WERTE_STANDARD } from "./werte.js";
 import { rohrMass, rohrPruefen, rohrVorgabe, rohrartVon } from "../rohre.js";
@@ -341,8 +342,8 @@ function heizungGefaess(p, W, E, F, V, R, ev, er, koerper, vl, sp) {
   }
   if (fehlt.length) return mitGefaess({ liter: null, noetig: null, reicht: false, rechenweg: [], meldungen: [meldung("fehler", "Pufferspeicher: Bitte unten den Inhalt in Litern eintragen oder den Vorschlag für die Puffergröße übernehmen. Ohne ihn wäre das Gefäß viel zu klein.", { el: fehlt[0].id })] }, g, { posten });
   // Höhe: vom Gefäß (sonst Wärmeerzeuger, sonst tiefster Punkt) bis zur höchsten Stelle der Anlage
-  const gz = (e) => (geschoss(p, e.geschoss) || {}).z || 0, kn = [...V.n.knoten, ...R.n.knoten].map((k) => k.p[2]), HOCH = { heizkoerper: 0.6, badheizkoerper: 1.8, fbh_verteiler: 0.9 };
-  const oben = Math.max(...kn, ...ding(...Object.keys(HOCH)).map((e) => gz(e) + (e.art === "fbh_verteiler" ? HOCH[e.art] : 0.15 + (zahl((e.werte || {}).hoehe) || HOCH[e.art]))));
+  const gz = (e) => (geschoss(p, e.geschoss) || {}).z || 0, kn = [...V.n.knoten, ...R.n.knoten].map((k) => k.p[2]), HOCH = [...HEIZKOERPER, "fbh_verteiler"];
+  const oben = Math.max(...kn, ...ding(...HOCH).map((e) => gz(e) + hoeheVon(e)[1] + (e.art === "fbh_verteiler" ? 0 : 0.03)));
   const bezug = g.l[0] || ding("waermeerzeuger", "waermepumpe")[0], unten = bezug ? gz(bezug) + (g.l[0] ? 0.8 : 0.3) : Math.min(...kn);
   const temp = zahl(E.gefaess_temp) ?? Math.max(vl, H.temp_min), summe = posten.reduce((s, x) => s + x[1], 0);
   if (Math.max(vl, temp) - sp > H.temp_gefaess) meldungen.push(meldung("warnung", `Der Rücklauf kann wärmer als ${kz(H.temp_gefaess, 0)} °C werden. Dann gehört ein Vorschaltgefäß vor das Ausdehnungsgefäß.`));
@@ -431,7 +432,7 @@ function puffer_(p, W, E, F, koerper, sp) {
 // --- Heizkörper und Heizungsnetz -----------------------------------------------------
 function heizung(p, W, E, F, hf) {
   const V = aufbereiten(p, ["hvl"]), R = aufbereiten(p, ["hrl"]), meldungen = [], netze = [], vl = zahl(E.vorlauf) ?? W.heizung.vorlauf, sp = zahl(E.spreizung) ?? W.heizung.spreizung;
-  const HK = ["heizkoerper", "badheizkoerper"], koerper = p.elemente.filter((e) => e.typ === "gegenstand" && HK.includes(e.art)), last = new Map(), pruef = [];
+  const HK = HEIZKOERPER, koerper = p.elemente.filter((e) => e.typ === "gegenstand" && HK.includes(e.art)), last = new Map(), pruef = [];
   // Raumheizlast auf die Heizkörper verteilen (nach Normleistung, sonst nach Länge)
   const jeRaum = new Map();
   for (const e of koerper) { const r = raumBei(p, e.geschoss, e.p), k = r ? r.id : "_" + e.id; if (!jeRaum.has(k)) jeRaum.set(k, { r, l: [] }); jeRaum.get(k).l.push(e); }
@@ -439,20 +440,19 @@ function heizung(p, W, E, F, hf) {
     const ti = r ? raumTemperatur(r) : 20, fb = r && F.raeume.find((x) => x.id === r.id);
     let rest = r ? Math.max(0, (zahl(r.heizlast) || 0) - (fb ? fb.leistung || 0 : 0)) : 0;
     const x = l.map((e) => {
-      const w = e.werte || {}, br = zahl(e.breite) || (KATALOG[e.art] || {}).breite || 1;
-      const norm = zahl(w.norm) || (hf && w.typ ? hf.plattenLeistung(w.typ, (zahl(w.hoehe) || 0.6) * 1000, br * 1000) : null);
-      return { e, norm, br, w, hand: zahl(w.leistung) };
+      const w = e.werte || {}, br = eintrag(e).breite || 1, q = normleistung(e);
+      return { e, norm: q && q.watt, q, br, w, hand: zahl(w.leistung) };
     });
     for (const y of x) if (y.hand > 0) rest = Math.max(0, rest - y.hand);
     const offen = x.filter((y) => !(y.hand > 0)), ges = offen.reduce((s, y) => s + (y.norm || y.br * 1000), 0);
     for (const y of x) {
       const phi = y.hand > 0 ? y.hand : rest * (y.norm || y.br * 1000) / (ges || 1), name = fuerAnzeige(y.e) + (r ? ` (${r.name})` : "");
       last.set(y.e.id, { phi, name });
-      const kann = hf && y.norm ? hf.leistungBei(y.norm, 1.3, vl, vl - sp, ti) : null;
-      const z = { el: y.e.id, name, raum: r ? r.name : "", phi, hand: y.hand > 0, norm: y.norm, kann, ok: kann == null ? null : kann >= phi * 0.99 };
+      const kann = y.q ? leistungBei(y.q, vl, vl - sp, ti) : null;
+      const z = { el: y.e.id, name, raum: r ? r.name : "", phi, hand: y.hand > 0, norm: y.norm, kann, quelle: y.q ? y.q.quelle : "", geprueft: !!(y.q && y.q.geprueft), ok: kann == null ? null : kann >= phi * 0.99 };
       if (z.ok === false) {
-        const v = hf.tauschVorschlag(phi * y.norm / (kann || 1e-9), { typ: y.w.typ, hoehe: (zahl(y.w.hoehe) || 0.6) * 1000, laenge: y.br * 1000 });
-        z.vorschlag = v.text; meldungen.push(meldung("warnung", `${name} schafft bei ${kz(vl, 0)}/${kz(vl - sp, 0)} °C nur ${kz(kann, 0)} W, gebraucht werden ${kz(phi, 0)} W.${kann > 0 ? ` Passen würde ${v.text}.` : ""}`, { el: y.e.id }));
+        const v = groesserVorschlag(y.e, phi, vl, vl - sp, ti);
+        z.vorschlag = v ? v.text : ""; meldungen.push(meldung("warnung", `${name} schafft bei ${kz(vl, 0)}/${kz(vl - sp, 0)} °C nur ${kz(kann, 0)} W, gebraucht werden ${kz(phi, 0)} W.${v ? ` Passen würde ${v.text}.` : kann > 0 ? " Auch der größte reicht nicht, bitte einen zweiten Heizkörper setzen." : ""}`, { el: y.e.id }));
       }
       if (!r && !(y.hand > 0)) meldungen.push(meldung("fehler", `${name} liegt in keinem Raum. Bitte in einen Raum setzen oder die Leistung am Heizkörper eintragen.`, { el: y.e.id }));
       else if (!(phi > 0) && !(fb && fb.ok)) meldungen.push(meldung("fehler", `${name}: Die Heizlast des Raums fehlt. Bitte eintragen oder aus dem Heizlast-Projekt übernehmen.`, { el: y.e.id }));

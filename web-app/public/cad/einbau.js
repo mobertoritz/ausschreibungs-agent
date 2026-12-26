@@ -11,6 +11,7 @@
 //  Alle Maße sind übliche Baustellenwerte und NICHT mit der Norm abgeglichen. Ob ein Schlitz zulässig ist, entscheidet der Statiker.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { eintrag } from "./bauteile.js";
 import { MEDIEN, abstand, anschluesse, geschoss as geschossVon, imUmriss, insWelt, lot, passt, punktZ, raumBei, rund } from "./modell.js";
 import { bauAus, radius } from "./hoehen.js";
 import { einstellung } from "./durchbrueche.js";
@@ -41,7 +42,7 @@ export function schlitzTiefeFuer(p, e) {
 }
 // Sitzt auf der anderen Seite derselben Mauer schon etwas im Schlitz? Dann bliebe zu wenig Wand stehen.
 function gegenueber(p, e, w) {
-  const n = raus(e), breit = (x) => (x.breite || (KATALOG[x.art] || {}).breite || 0.3) / 2;
+  const n = raus(e), breit = (x) => (x.breite || eintrag(x).breite || 0.3) / 2;
   return p.elemente.some((x) => { if (x === e || x.id === e.id || x.typ !== "gegenstand" || x.einbau !== "wand" || x.geschoss !== e.geschoss) return false; const m = raus(x); return m[0] * n[0] + m[1] * n[1] < -0.99 && wandHinter(p, x) === w && Math.abs((x.p[0] - e.p[0]) * n[1] - (x.p[1] - e.p[1]) * n[0]) < breit(x) + breit(e); });
 }
 const restVon = (p, e, w) => w.dicke - schlitzTiefeFuer(p, e) - (gegenueber(p, e, w) ? schlitzTiefeFuer(p, e) : 0);
@@ -99,7 +100,7 @@ export function einbauWaehlen(p, ids, wahl) {
 const liste = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " und " + l[l.length - 1] : l[0]);
 // Hinweise zu Schlitzen und Vorwänden eines Geschosses: [{ text, els, p }]
 export function einbauHinweise(p, gid) {
-  const aus = [], hier = p.elemente.filter((e) => e.geschoss === gid && e.typ === "gegenstand"), rest0 = einstellung(p).rest, schl = [], kante = (e, y0) => { const k = KATALOG[e.art], b = (e.breite || k.breite) / 2 - 0.01; return [[-b, y0], [b, y0], [b, k.tiefe - 0.01], [-b, k.tiefe - 0.01]].map((q) => insWelt(e, q)); };
+  const aus = [], hier = p.elemente.filter((e) => e.geschoss === gid && e.typ === "gegenstand"), rest0 = einstellung(p).rest, schl = [], kante = (e, y0) => { const k = eintrag(e), b = (e.breite || k.breite) / 2 - 0.01; return [[-b, y0], [b, y0], [b, k.tiefe - 0.01], [-b, k.tiefe - 0.01]].map((q) => insWelt(e, q)); };
   for (const e of hier) {
     if (e.einbauWahl && !wandHinter(p, e)) { aus.push({ els: [e.id], p: e.p, text: `${nameVon(p, e)}: „${EINBAU[e.einbauWahl]}“ ist eingestellt, aber direkt dahinter steht keine Wand. Gegenstand mit dem Rücken an die Wand schieben, dann gilt die Einstellung.` }); continue; }
     const w = e.einbau && wandHinter(p, e); if (!w) continue;

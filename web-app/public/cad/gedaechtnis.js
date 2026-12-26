@@ -68,7 +68,7 @@ export function vorliebePruefen(v) {
   return null;
 }
 export const schluessel = (v) => (v.art === "notiz" ? "notiz|" + v.text.toLowerCase() : [v.art, v.gewerk || "", v.regel || "", v.raum || "", v.dazu ? v.wert : "", v.art === "ausstattung" ? GLEICH.findIndex((l) => l.includes(v.wert)) : ""].join("|"));
-const GLEICH = [["wanne", "wanne_eck", "wanne_frei", "dusche", "dusche_rinne", "dusche_stoepsel"], ["wc", "wc_stand", "wc_barrierefrei", "wc45", "wc9"], ["waschtisch", "doppelwaschtisch", "handwaschbecken", "waschtisch_barrierefrei"], ["heizkoerper", "badheizkoerper"], ["spuele", "spuele_gs"]];
+const GLEICH = [["wanne", "wanne_eck", "wanne_frei", "dusche", "dusche_rinne", "dusche_stoepsel"], ["wc", "wc_stand", "wc_barrierefrei", "wc45", "wc9"], ["waschtisch", "doppelwaschtisch", "handwaschbecken", "waschtisch_barrierefrei"], ["heizkoerper", "badheizkoerper", "roehrenheizkoerper"], ["spuele", "spuele_gs"]];
 export const gleicheArt = (a, b) => a === b || GLEICH.some((l) => l.includes(a) && l.includes(b));
 /** Neue Vorlieben aufnehmen. Was dasselbe regelt, wird ersetzt. → neue Liste */
 export function merken(liste, neu, tag = "") {

@@ -5,6 +5,7 @@
 import { MEDIEN, abstand, geschosseSortiert, lot, neueId, neuesElement, punktZ, raumBei, rund, flaeche } from "./modell.js";
 import { bereinigen, versetzt } from "./bearbeiten.js";
 import { KATALOG } from "./katalog.js";
+import { eintrag } from "./bauteile.js";
 import { rohrartVon } from "./rohre.js";
 
 // --- Pakete: Reihenfolge von links nach rechts in Zeichenrichtung
@@ -74,7 +75,7 @@ export function raumbuch(p) {
       const A = flaeche(r.umriss), h = r.hoehe || g.hoehe, l = im.get(r) || [], n = new Map(); for (const e of l) n.set(name(e), (n.get(name(e)) || 0) + 1);
       zeilen.push([...wo(r), zahl(A), zahl(h), zahl(A * h), zahl(r.temperatur, 1), zahl(r.heizlast, 0), r.heizlast ? zahl(r.heizlast / A, 1) : null, H[(r.heizflaeche || {}).art] || (l.some((e) => /heizkoerper/.test(e.art)) ? H.heizkoerper : ""), [...n].map(([t, z]) => (z > 1 ? z + " × " : "") + t).join(", ")]);
     }
-    for (const [r, l] of im) for (const e of l) dinge.push([...wo(r), name(e), zahl(e.breite ?? ((KATALOG[e.art] || {}).papier ? null : (KATALOG[e.art] || {}).breite)), zahl((e.werte || {}).leistung, 0)]);
+    for (const [r, l] of im) for (const e of l) dinge.push([...wo(r), name(e), zahl(e.breite ?? (eintrag(e).papier ? null : eintrag(e).breite)), zahl((e.werte || {}).leistung, 0)]);
   }
   return zeilen.length ? [["Räume", [kopf, ...zeilen]], ["Ausstattung", dinge]] : [];
 }
