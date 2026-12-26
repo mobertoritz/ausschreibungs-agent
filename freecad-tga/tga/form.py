@@ -99,7 +99,8 @@ def _gegenstand(e, g, teile):
     if not flaechen:
         return Part.Shape()
     gross = max(flaechen, key=lambda p: (max(q[0] for q in p) - min(q[0] for q in p)) * (max(q[1] for q in p) - min(q[1] for q in p)))
-    k3 = _prisma(gross, gz + z0, gz + z1)
+    z = gz + (e.get("z") or 0)  # z: Höhe über dem Fußboden, etwa bei der Wärmepumpe auf dem Gelände
+    k3 = _prisma(gross, z + z0, z + z1)
     # Kurzes Stück vom Gerät bis zum runden Anschluss, auf der Höhe des Anschlusses
     an = [a for a in k.get("anschluesse", []) if a.get("stutzen")]
     for a, x in zip(an, [x for x in teile if x.get("anschluss") and not x.get("zu")]):

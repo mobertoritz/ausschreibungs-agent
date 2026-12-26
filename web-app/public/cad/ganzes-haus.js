@@ -54,7 +54,8 @@ const zahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`, liste = (l) =
 const einst = (p) => (p.einstellungen || {}).ganzesHaus || {};
 
 // --- Fragen vorab ----------------------------------------------------------------------------------
-export const VORGABE = { heizung: "heizkoerper", erzeuger: "innen", schutzabstand: SCHUTZABSTAND, technikraum: "", watt: 60, ki: false };
+export const VORGABE = { heizung: "heizkoerper", erzeuger: "innen", schutzabstand: SCHUTZABSTAND, gelaende: 0, technikraum: "", watt: 60, ki: false };
+const GELAENDE = [0.3, 0.15, 0, -0.15, -0.3, -0.45, -0.6, -0.8, -1, -1.5, -2];
 const ABSTAENDE = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
 export function fragen(p) {
   const r = p.elemente.filter((e) => e.typ === "raum"), l = technikraeume(p), g = (id) => geschossVon(p, id).name, fbh = r.some((x) => (x.heizflaeche || {}).art === "fbh"), aussen = p.elemente.some((e) => e.art === "waermepumpe"), offen = heizlastFehlt(p).length + r.filter(nurAngenommen).length; // eigene Annahmen zählen mit, damit sich die Angabe später noch ändern lässt
@@ -62,7 +63,8 @@ export function fragen(p) {
   return [
     { id: "heizung", frage: "Wie wird geheizt?", art: "wahl", vorgabe: fbh ? "fbh" : "heizkoerper", auswahl: [["heizkoerper", "Heizkörper"], ["fbh", "Fußbodenheizung"], ["", "Heizung weglassen"]] },
     ...(da ? [] : [{ id: "erzeuger", frage: "Wo steht der Wärmeerzeuger?", art: "wahl", vorgabe: aussen ? "aussen" : "innen", auswahl: [["innen", "im Technikraum"], ["aussen", "Wärmepumpe draußen"]], nur: { heizung: ["heizkoerper", "fbh"] } },
-      { id: "schutzabstand", frage: "Wie weit soll die Wärmepumpe von Fenstern, Türen und Lichtschächten weg stehen?", art: "liste", vorgabe: SCHUTZABSTAND, auswahl: ABSTAENDE.map((x) => [x, kz(x, 1) + " m"]), hinweis: "1 m ist ungeprüft. Den Schutzbereich legt der Hersteller fest, bitte in seinen Unterlagen nachsehen.", nur: { heizung: ["heizkoerper", "fbh"], erzeuger: ["aussen"] } }]),
+      { id: "schutzabstand", frage: "Wie weit soll die Wärmepumpe von Fenstern, Türen und Lichtschächten weg stehen?", art: "liste", vorgabe: SCHUTZABSTAND, auswahl: ABSTAENDE.map((x) => [x, kz(x, 1) + " m"]), hinweis: "1 m ist ungeprüft. Den Schutzbereich legt der Hersteller fest, bitte in seinen Unterlagen nachsehen.", nur: { heizung: ["heizkoerper", "fbh"], erzeuger: ["aussen"] } },
+      { id: "gelaende", frage: "Wie hoch liegt das Gelände draußen?", art: "liste", vorgabe: 0, auswahl: GELAENDE.map((x) => [x, x ? `${kz(Math.abs(x) * 100)} cm ${x < 0 ? "tiefer" : "höher"} als der Fußboden im Erdgeschoss` : "wie der Fußboden im Erdgeschoss"]), hinweis: "Darauf steht die Wärmepumpe. Aus dem Grundriss lässt sich das nicht ablesen.", nur: { heizung: ["heizkoerper", "fbh"], erzeuger: ["aussen"] } }]),
     { id: "technikraum", frage: "In welchem Raum steht die Technik?", art: "liste", vorgabe: l[0] ? l[0].raum.id : "", auswahl: l.map((x) => [x.raum.id, `${x.raum.name || "ohne Namen"}, ${g(x.raum.geschoss)}`]), hinweis: l[0] && !l[0].sicher ? "Es gibt keinen Raum, der nach Technik klingt. Bitte prüfen." : "" },
     ...(offen ? [{ id: "watt", frage: offen === r.length ? "Heizlast ist noch nicht berechnet. Womit soll vorläufig gerechnet werden?" : `In ${zahl(offen, "Raum", "Räumen")} fehlt die Heizlast. Womit soll dort vorläufig gerechnet werden?`, art: "wahl", vorgabe: 60, auswahl: [[40, "Neubau, 40 W/m²"], [60, "gedämmt, 60 W/m²"], [100, "Altbau, 100 W/m²"]], hinweis: "Grobe Annahme, ungeprüft. Ersetzt keine Heizlastberechnung.", nur: { heizung: ["heizkoerper", "fbh"] } }] : []),
   ];
@@ -93,13 +95,15 @@ export function pruefenVorher(p) {
 const P = (stufe, t, els = [], geschoss, p) => ({ stufe, text: t, els: els.filter(Boolean), ...(geschoss ? { geschoss } : {}), ...(p ? { p } : {}) });
 const TUN = {
   technik(q, w) {
-    const punkte = [], t = technikSetzen(q, { raum: w.technikraum, heizung: w.heizung, erzeuger: w.erzeuger, schutzabstand: Number(w.schutzabstand), lauf: "haus" }); q.elemente.push(...t.neu);
+    const punkte = [], t = technikSetzen(q, { raum: w.technikraum, heizung: w.heizung, erzeuger: w.erzeuger, schutzabstand: Number(w.schutzabstand), gelaende: Number(w.gelaende), lauf: "haus" }); q.elemente.push(...t.neu);
     if (t.raum && !t.sicher) punkte.push(P("unsicher", `Die Technik steht in „${t.raum.name || "ohne Namen"}“, weil kein Raum nach Technik klingt.`, t.neu.map((e) => e.id), t.raum.geschoss));
     for (const n of t.fehlt) punkte.push(P("fehlt", `${n}: kein freier Platz im Technikraum. Bitte von Hand setzen.`, t.raum ? [t.raum.id] : [], t.raum && t.raum.geschoss));
     if (t.draussen) { // Außen-Wärmepumpe
       const { neu: wp, vor, wegen } = t.draussen, m = kz(Number(w.schutzabstand), 1), g = t.raum.geschoss;
       if (wp) punkte.push(P("angenommen", `Die Wärmepumpe steht mindestens ${m} m von Fenstern, Türen und Lichtschächten entfernt. Der Abstand ist ungeprüft: Den Schutzbereich legt der Hersteller fest. Lichtschächte zählen nur, wenn sie eingezeichnet sind.`, [wp.id], g));
-      if (wp && istKeller(q, g)) punkte.push(P("unsicher", "Die Technik ist im Keller. Die Wärmepumpe ist deshalb auf Kellerhöhe gezeichnet, steht aber draußen auf dem Gelände. Bitte Höhe und Leitungsweg durch die Kellerwand prüfen.", [wp.id], g));
+      if (wp) punkte.push(P("angenommen", `Die Wärmepumpe steht auf dem Gelände, angenommen ${Number(w.gelaende) ? `${kz(Math.abs(Number(w.gelaende)) * 100)} cm ${Number(w.gelaende) < 0 ? "unter" : "über"} dem` : "auf Höhe vom"} Fußboden im Erdgeschoss. Stimmt das nicht, ändere die Angabe „Wie hoch liegt das Gelände draußen?“.`, [wp.id], g));
+      if (wp && istKeller(q, g)) punkte.push(P("unsicher", "Die Technik ist im Keller. Die Rohre zur Wärmepumpe laufen draußen durchs Erdreich und unter der Kellerdecke durch die Außenwand. Abdichtung, Dämmung und Frostschutz bitte prüfen. Im Grundriss steht das Gerät beim Keller.", [wp.id], g));
+      if (wp && wp.z < -2) punkte.push(P("unsicher", "Die Technik ist in einem oberen Geschoss. Die Rohre zur Wärmepumpe laufen deshalb außen an der Fassade hinunter. Ist das nicht gewollt, wähle einen Technikraum weiter unten.", [wp.id], g));
       if (vor) punkte.push(P("unsicher", `Die Wärmepumpe steht vor „${vor.name || "ohne Namen"}“, weil am Technikraum kein Platz mit genug Abstand frei war.`, [wp.id], g));
       if (!wp) punkte.push(P("fehlt", wegen.length ? `Die Wärmepumpe ist nicht gesetzt: An keiner Außenwand ist ein Platz mit ${m} m Abstand zu Fenstern, Türen und Lichtschächten frei. Im Weg sind zum Beispiel ${liste(wegen.slice(0, 3).map((x) => x.name))}. Setze sie von Hand weiter weg vom Haus oder wähle einen kleineren Abstand, wenn der Hersteller ihn erlaubt.` : "Die Wärmepumpe ist nicht gesetzt: An keiner Außenwand ist genug Platz frei. Bitte von Hand setzen.", wegen.length ? wegen.slice(0, 3).map((x) => x.el) : [t.raum.id], g));
     }
