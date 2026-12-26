@@ -377,27 +377,42 @@ export async function platzSchaffen(p, opt = {}) {
   let q = klon(p); for (const gid of gids) if (maengel(q, [gid]).length) q = nurHoehen(q, [gid]);
   if (maengel(q).length && gids.length > 1 && !umZeit(bis)) q = nurHoehen(q, gids);
   const offen = (x) => maengel(q, [x]).length > 0;
-  for (const gid of gids) for (let runde = 0; runde < 3; runde++) {
-    const f = maengel(q, [gid]); if (!f.length) break;
-    if (umZeit(bis)) { zeitUm = true; break; }
-    await melde(`${geschossVon(p, gid).name}: Suche neue Wege um enge Stellen …`);
-    const nachId = new Map(q.elemente.map((e) => [e.id, e])), hier = q.elemente.filter((e) => e.typ === "leitung" && e.geschoss === gid), selbst = (m) => hier.some((e) => e.medium === m && istAuto(e) && !e.fest && !vonHandGeaendert(e));
-    const wer = new Set(f.flatMap((m) => m.els).map((i) => (nachId.get(i) || {}).medium).filter((m) => m && MEDIEN[m].gewerk !== "abwasser")); if (!wer.size) break;
+  // Versuche von einem Stand z aus, beste zuerst: [{ y, n: Mängel, u: Aufwand, medien }]. art „klein“: Vor- und Rücklauf
+  // zusammen und einzelne Leitungen, „groß“: ganze Gewerke und alles, „alles“: beides, „weiter“: einzelne Leitungen nach einem Zwischenstand, zuerst der Partner der eben verlegten (zuletzt)
+  const versuche = async (z, gid, dick, art, zuletzt = []) => {
+    const f = maengel(z, [gid]), nachId = new Map(z.elemente.map((e) => [e.id, e])), hier = z.elemente.filter((e) => e.typ === "leitung" && e.geschoss === gid), selbst = (m) => hier.some((e) => e.medium === m && istAuto(e) && !e.fest && !vonHandGeaendert(e)), aus = [];
+    const wer = new Set(f.flatMap((m) => m.els).map((i) => (nachId.get(i) || {}).medium).filter((m) => m && MEDIEN[m].gewerk !== "abwasser")); if (!wer.size) return aus;
     const partner = (m) => MEDIEN[m].gewerk === "heizung" ? ["hvl", "hrl"] : [m], dabei = (x, m) => x.els.some((i) => partner(m).includes((nachId.get(i) || {}).medium));
     const allein = [...new Set([...wer].flatMap(partner))].filter((m) => f.every((x) => dabei(x, m))).map((m) => [m]); // eine einzelne kann nur helfen, wenn sie oder ihr Partner an jeder Stelle beteiligt ist
-    const gewerke = new Set([...wer].map((m) => MEDIEN[m].gewerk)), druck = REIHENFOLGE.filter((m) => MEDIEN[m].gewerk !== "abwasser"), auswahl = [...(gewerke.has("heizung") ? [["hvl", "hrl"]] : allein), [...wer], REIHENFOLGE.filter((m) => gewerke.has(MEDIEN[m].gewerk)), druck, ...allein].map((l) => l.filter(selbst)).filter((l, i, a) => l.length && a.findIndex((x) => [...x].sort().join() === [...l].sort().join()) === i); // erst Vor- und Rücklauf zusammen oder die beteiligte Leitung allein. Hilft das nicht, alle Druckleitungen neu: Das gelingt eher als viele kleine Versuche
-    const weiten = weitenIn(q, gid);
-    let best = null;
+    const gewerke = new Set([...wer].map((m) => MEDIEN[m].gewerk)), druck = REIHENFOLGE.filter((m) => MEDIEN[m].gewerk !== "abwasser"), paar = gewerke.has("heizung") ? [["hvl", "hrl"]] : [];
+    const auswahl = (art === "weiter" ? [...allein.filter(([m]) => !zuletzt.includes(m) && zuletzt.some((x) => partner(x).includes(m))), ...allein, ...paar] : art === "klein" ? [...paar, ...allein] : [...(art === "groß" ? [] : paar.length ? paar : allein), [...wer], REIHENFOLGE.filter((m) => gewerke.has(MEDIEN[m].gewerk)), druck, ...(art === "groß" ? [] : allein)]).map((l) => l.filter(selbst)).filter((l, i, a) => l.length && a.findIndex((x) => [...x].sort().join() === [...l].sort().join()) === i);
+    const weiten = weitenIn(z, gid);
     for (const medien of auswahl) { // ein kleiner Versuch bekommt höchstens ein Drittel der Zeit
-      if (best && !best.n && (best.medien.length < 3 || gids.some((x) => x !== gid && offen(x)) /* erst soll es überall passen */ || bis - Date.now() < (opt.frist ?? 45) * 330)) break; // alles neu verlegt: Bei genug Zeit noch sehen, ob eine einzelne Leitung mit weniger Umwegen reicht
+      const best = aus[0];
+      if (best && !best.n && (art !== "alles" || best.medien.length < 3 || gids.some((x) => x !== gid && offen(x)) /* erst soll es überall passen */ || bis - Date.now() < (opt.frist ?? 45) * 330)) break; // alles neu verlegt: Bei genug Zeit noch sehen, ob eine einzelne Leitung mit weniger Umwegen reicht
       if (umZeit(bis)) { zeitUm = true; break; }
-      const x = klon(q), e = await verlege(x, { geschosse: [gid], medien, weiten, bis: medien.length > 2 ? bis : Math.min(bis, Date.now() + (opt.frist ?? 45) * 330), dick: runde > 0 }); if (e.fehler.length) continue;
+      const x = klon(z), e = await verlege(x, { geschosse: [gid], medien, weiten, bis: medien.length > 2 ? bis : Math.min(bis, Date.now() + (opt.frist ?? 45) * 330), dick }); if (e.fehler.length) continue;
       anwenden3d(x, e); if (opt.rechnen) opt.rechnen(x); let y = x;
       if (maengel(y).length) { y = versuch(x, (z) => hoehenNeu(z, { geschosse: [gid], bis })); if (menge(maengel(y)) > menge(maengel(x))) y = x; }
       if (fremd(y, gid) > fremd(q, gid) || quer(y, gid) > quer(q, gid)) continue;
-      const n = menge(maengel(y)), u = last(y, gid, druck); if (!best || n < best.n || (n === best.n && u < best.u)) best = { y, n, u, medien };
+      aus.push({ y, n: menge(maengel(y)), u: last(y, gid, druck), medien }); aus.sort((a, b) => a.n - b.n || a.u - b.u);
     }
-    if (!best || best.n >= menge(maengel(q))) break;
+    return aus;
+  };
+  for (const gid of gids) for (let runde = 0; runde < 3; runde++) {
+    const vorher = menge(maengel(q)); if (!maengel(q, [gid]).length) break;
+    if (umZeit(bis)) { zeitUm = true; break; }
+    await melde(`${geschossVon(p, gid).name}: Suche neue Wege um enge Stellen …`);
+    // Bei einer einzigen engen Stelle reicht oft eine Leitung. Bei mehreren gelingt es eher, alle Druckleitungen neu zu legen, als viele kleine Versuche
+    const eine = menge(maengel(q, [gid])) === 1; let l = await versuche(q, gid, runde > 0, eine ? "klein" : "alles"), best = l[0];
+    // Oft ist die alte enge Stelle weg und dafür woanders eine neue. Von dort aus weitersuchen, übernommen wird erst, was wirklich besser ist
+    const dazu = (neu) => { l = [...l, ...neu].sort((a, b) => a.n - b.n || a.u - b.u); best = l[0]; }, bild = (x) => maengel(x).map((m) => m.text).sort().join("|"), gesehen = new Set([bild(q)]);
+    for (let i = 0; i < 4 && best && best.n >= vorher && bis - Date.now() > (opt.frist ?? 45) * 200; i++) {
+      const z = l.find((x) => !gesehen.has(bild(x.y))); if (!z) break; gesehen.add(bild(z.y));
+      dazu((await versuche(z.y, gid, true, "weiter", z.medien)).map((x) => ({ ...x, medien: [...new Set([...z.medien, ...x.medien])] })));
+    }
+    if (eine && (!best || best.n)) dazu(await versuche(q, gid, runde > 0, "groß")); // alle Druckleitungen neu
+    if (!best || best.n >= vorher) break;
     q = best.y; umwege.push({ geschoss: gid, medien: best.medien });
   }
   if (!zeitUm) q = await glaetten(q);
