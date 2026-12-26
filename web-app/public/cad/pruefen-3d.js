@@ -9,6 +9,7 @@ import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, 
 import { anschlussListe, nameVon, regelnAus } from "./routing.js";
 import { amWaermegeraet, bauAus, koerper, kreuzend, lagenVon, radius, richtung } from "./hoehen.js";
 import { praxisPruefen } from "./praxis-pruefen.js";
+import { schutzText, zuNah } from "./schutzabstand.js";
 
 const cm = (x) => String(rund(x * 100, 1)).replace(".", ","), zahl = (x) => String(rund(x, 1)).replace(".", ",");
 const hatHoehen = (e) => e.punkte.some((q) => q.length > 2 && q[2] != null);
@@ -63,6 +64,9 @@ export function pruefen3d(p, opt = {}) {
     const zuEng = !kreuzend(richtung(x), richtung(y)) ? ` Nebeneinander brauchen sie ${cm(rx + ry + bau.luft)} cm von Rohrmitte zu Rohrmitte.` : h < 0 && h > -bau.aufbau - 0.01 && brauch > platz + 0.001 ? ` Zum Kreuzen brauchen sie ${cm(brauch)} cm, im Fußboden sind nur ${cm(platz)} cm Platz. Andere Höhenlage wählen oder den Fußbodenaufbau anpassen.` : "";
     melde("stoss", "fehler", e, `${name(x)} und ${name(y)}${raum(e.geschoss, q)}: ${rohr > 0.002 ? `Die Rohre stoßen zusammen, sie liegen ${cm(rohr)} cm ineinander.` : `Die Dämmungen berühren sich, es fehlen ${cm(fehlt)} cm.`}${zuEng}`, [x.el, y.el], q);
   }
+
+  // Außen-Wärmepumpe zu dicht an Fenster, Tür oder Lichtschacht
+  for (const e of p.elemente) if (e.typ === "gegenstand" && e.art === "waermepumpe" && dabei(e)) { const l = zuNah(p, e); if (l.length) melde("schutzabstand", "hinweis", e, schutzText(e, l), [e.id, ...l.map((x) => x.el)], e.p); }
 
   // 2) Gefälle beim Abwasser
   for (const gid of gids) for (const medium of ["sw", "mw", "rw"]) {

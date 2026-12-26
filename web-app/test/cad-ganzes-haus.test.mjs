@@ -41,7 +41,7 @@ test("Prüfliste: Annahmen sind als ungeprüft genannt, jeder Eintrag zeigt auf 
   for (const x of l) for (const i of x.els) assert.ok(ids.has(i), x.text);
   assert.match(t, /Heizlast in .* grob mit 60 W\/m².*Ungeprüft/); assert.match(t, /Schacht 1.*Brandschutz/); assert.match(t, /Kanalamt/);
   // Echte Heizlast eingetragen: Die Annahme verschwindet aus der Liste. Vorher lässt sich die Angabe noch ändern.
-  assert.deepEqual(fragen(fertig).map((f) => f.id), ["heizung", "erzeuger", "technikraum", "watt"]);
+  assert.deepEqual(fragen(fertig).map((f) => f.id), ["heizung", "erzeuger", "schutzabstand", "technikraum", "watt"]);
   const h = klon(fertig); for (const e of h.elemente) if (e.typ === "raum" && e.heizlast) e.heizlast += 5; assert.doesNotMatch(pruefliste(h).map((x) => x.text).join(), /grob mit/); assert.ok(!fragen(h).some((f) => f.id === "watt"));
   // Eine Leitung gelöscht: Die Liste nennt sofort, was jetzt fehlt
   const p = klon(fertig), weg = p.elemente.find((e) => e.typ === "leitung" && e.medium === "tww"); p.elemente = p.elemente.filter((e) => e !== weg); assert.ok(fehlt(p).some((x) => /Trinkwasser warm|Warmwasser|TWW/.test(x)), fehlt(p).join());
