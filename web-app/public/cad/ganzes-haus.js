@@ -162,6 +162,10 @@ const TUN = {
   async berechnung(q, w, h) {
     const punkte = [];
     const opt = { hf: h.hf || null, ...(h.werte ? { werte: h.werte } : {}) }, e = berechne(q, opt); eintragen(q, e);
+    // Speicherinhalt aus den Wohnungen. Eine eigene Zahl bleibt stehen, die eigene Annahme von vorher wird erneuert
+    const S = e.trinkwasser.speicher, sp = S && S.liter ? q.elemente.filter((x) => S.ids.includes(x.id) && (!(Number((x.werte || {}).inhalt) > 0) || x.werte.inhalt === x.werte.inhaltAngenommen)) : [];
+    for (const x of sp) x.werte = { ...x.werte, inhalt: S.liter, inhaltAngenommen: S.liter };
+    if (sp.length) punkte.push(P("angenommen", `Warmwasserspeicher mit ${kz(S.liter)} l, gerechnet für ${kz(S.personen, 1)} Personen in ${zahl(S.wohnungen.length, "Wohnung", "Wohnungen")}. Ungeprüft, die Leistungskennzahl im Datenblatt muss mindestens ${kz(Math.ceil(S.noetig * 10 - 1e-6) / 10, 1)} sein.`, sp.map((x) => x.id), sp[0].geschoss));
     if (h.melde) h.melde("Höhen neu ordnen");
     if (q.elemente.some((x) => istAuto(x) && x.auto.dreid)) {
       const vor = schwer(q).length, k = klon(q); anwenden3d(k, await platzSchaffen(k, { rechnen: (x) => eintragen(x, berechne(x, opt)), melde: h.melde, verlegen: h.verlegen })); if (schwer(k).length <= vor) q.elemente = k.elemente;

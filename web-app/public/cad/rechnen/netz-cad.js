@@ -19,8 +19,10 @@ import { zirkulationRechnen } from "./zirkulation.js";
 import { heizungRechnen, literProStunde } from "./heizung.js";
 import { fbhRechnen } from "./fussboden.js";
 import { gefaessHeizung, gefaessTrinkwasser } from "./ausdehnung.js";
+import { dehnung, geradeStrecken, schenkel } from "./waermedehnung.js";
+import { speicherGroesse, wohnungenAusZeichnung } from "./speicher.js";
 
-export const EINSTELLUNG_STANDARD = { nutzung: "wohnen", versorgungsdruck: null, rohr_aw: "", rohr_tw: "", rohr_hz: "", vorlauf: null, spreizung: null, fbh_vorlauf: null, fbh_rohr: "", regen_r: null, regen_r_not: null, gefaess_temp: null, gefaess_ventil: null, tw_ruhedruck: null, tw_ventil: null };
+export const EINSTELLUNG_STANDARD = { nutzung: "wohnen", versorgungsdruck: null, rohr_aw: "", rohr_tw: "", rohr_hz: "", vorlauf: null, spreizung: null, fbh_vorlauf: null, fbh_rohr: "", regen_r: null, regen_r_not: null, gefaess_temp: null, gefaess_ventil: null, tw_ruhedruck: null, tw_ventil: null, tw_temp: null, dehn_einbau: null, dehn_grenze: null, wohnungen: null };
 export const einstellung = (p) => ({ ...EINSTELLUNG_STANDARD, ...((p.einstellungen || {}).berechnung || {}) });
 
 // Wert am Gegenstand: von Hand geändert > eigene Werte-Datei > Katalog
@@ -270,7 +272,8 @@ function trinkwasser(p, W, E) {
   meldungen.push(...r.meldungen.flatMap(({ m, ...x }) => (m ? zuEl(wo[m], [x]) : [x])));
   const stellen = r.stellen.map((s) => ({ ...s, el: ersterEl(s.art === "warm" ? H : K, s.knoten) }));
   if (!basis && !meldungen.some((m) => m.stufe === "fehler")) meldungen.push(meldung("info", "Noch kein Trinkwassernetz gezeichnet."));
-  return { netze: [[K.n, r.twk], [H.n, r.tww], ...(Z ? [[Z.A.n, r.twz]] : [])], zirkulation, n: K.n, ergebnis: r.twk, meldungen, stellen, kritisch, gefaess: trinkwasserGefaess(p, W, E), versorgungsdruck: basis && basis.versorgungsdruck, dp_fest: basis && basis.dp_fest, rohr: basis && basis.rohr };
+  const warm = zahl(E.tw_temp) ?? W.trinkwasser.temp_warm, dehn = waermedehnung(p, W, E, [[H, r.tww, warm], ...(Z ? [[Z.A, r.twz, warm]] : [])]); if (dehn) meldungen.push(...dehn.meldungen);
+  return { dehnung: dehn, speicher: speicher(p, W, E), netze: [[K.n, r.twk], [H.n, r.tww], ...(Z ? [[Z.A.n, r.twz]] : [])], zirkulation, n: K.n, ergebnis: r.twk, meldungen, stellen, kritisch, gefaess: trinkwasserGefaess(p, W, E), versorgungsdruck: basis && basis.versorgungsdruck, dp_fest: basis && basis.dp_fest, rohr: basis && basis.rohr };
 }
 
 // --- Fußbodenheizung -------------------------------------------------------------
@@ -350,12 +353,63 @@ function trinkwasserGefaess(p, W, E) {
   const sp = p.elemente.filter((e) => e.typ === "gegenstand" && e.art === "speicher"), g = gezeichnet(p, "tw_mag"); if (!sp.length && !g.l.length) return null;
   if (!sp.length) return mitGefaess({ liter: null, reicht: false, rechenweg: [], meldungen: [meldung("info", "Ohne Warmwasserspeicher ist kein Ausdehnungsgefäß im Trinkwasser nötig.", { el: g.l[0].id })] }, g);
   const ohne = sp.find((e) => !(zahl((e.werte || {}).inhalt) > 0));
-  if (ohne) return mitGefaess({ liter: null, reicht: false, rechenweg: [], meldungen: [meldung("fehler", "Warmwasserspeicher: Bitte unten den Inhalt in Litern eintragen.", { el: ohne.id })] }, g);
-  const r = gefaessTrinkwasser({ speicher: sp.reduce((s, e) => s + zahl(e.werte.inhalt), 0), ruhedruck: zahl(E.tw_ruhedruck), ventil: zahl(E.tw_ventil), gewaehlt: g.gewaehlt }, { werte: W }), meldungen = [];
+  if (ohne) return mitGefaess({ liter: null, reicht: false, rechenweg: [], meldungen: [meldung("fehler", "Warmwasserspeicher: Bitte unten den Inhalt in Litern eintragen oder den Vorschlag für die Speichergröße übernehmen.", { el: ohne.id })] }, g);
+  const r = gefaessTrinkwasser({ speicher: sp.reduce((s, e) => s + zahl(e.werte.inhalt), 0), ruhedruck: zahl(E.tw_ruhedruck), temp: zahl(E.tw_temp), ventil: zahl(E.tw_ventil), gewaehlt: g.gewaehlt }, { werte: W }), meldungen = [];
   if (zahl(E.tw_ruhedruck) == null) meldungen.push(meldung("info", `Der Ruhedruck von ${kz(W.ausdehnung.trinkwasser.ruhedruck, 1)} bar ist angenommen. Bitte den Druck hinter dem Druckminderer eintragen.`));
   if (sp.length > 1) meldungen.push(meldung("info", `${sp.length} Speicher zusammen gerechnet.`));
   if (!g.l.length) meldungen.push(meldung("info", KEINS + "Trinkwasser."));
   return mitGefaess(r, g, { meldungen });
+}
+
+// --- Größe des Warmwasserspeichers ---------------------------------------------------
+/** Vorschlag aus den gezeichneten Wohnungen, eigene Angaben je Wohnung in E.wohnungen[id] = { personen, bad }. null = kein Speicher */
+function speicher(p, W, E) {
+  const sp = p.elemente.filter((e) => e.typ === "gegenstand" && e.art === "speicher"); if (!sp.length) return null;
+  const nichts = (stufe, text) => ({ liter: null, wohnungen: [], rechenweg: [], meldungen: [meldung(stufe, text, { el: sp[0].id })], ids: sp.map((e) => e.id) }), HAND = " Der Inhalt lässt sich von Hand eintragen.";
+  if (E.nutzung !== "wohnen") return nichts("info", "Einen Vorschlag gibt es nur für Wohnhäuser, das Verfahren gilt nicht für andere Gebäude." + HAND);
+  const l = wohnungenAusZeichnung(p); if (!l.length) return nichts("warnung", "Für einen Vorschlag fehlen die Räume mit ihren Namen, zum Beispiel Küche, Bad, Wohnen, Schlafen." + HAND);
+  const r = speicherGroesse({ wohnungen: l.map((w) => { const e = (E.wohnungen || {})[w.id] || {}; return { ...w, gezeichnet: w.bad, personen: zahl(e.personen) ?? undefined, bad: W.speicher.bedarf[e.bad] ? e.bad : w.bad }; }), temp: zahl(E.tw_temp), anzahl: sp.length }, { werte: W });
+  r.meldungen = r.meldungen.map((m) => ({ ...m, el: sp[0].id })); r.ids = sp.map((e) => e.id);
+  const leer = r.wohnungen.filter((w) => !w.raeume && !((E.wohnungen || {})[w.id] || {}).personen); if (leer.length) r.meldungen.push(meldung("warnung", `${leer.map((w) => w.name).join(", ")}: Kein Wohn- oder Schlafraum am Namen erkannt. Bitte die Personen eintragen.`, { el: leer[0].id }));
+  if (r.liter) for (const e of sp) {
+    const i = zahl((e.werte || {}).inhalt), kw = (zahl((e.werte || {}).leistung) || 0) / 1000;
+    if (i > 0 && i < r.liter) r.meldungen.push(meldung("warnung", `Der eingetragene Speicher mit ${kz(i, 0)} l ist kleiner als der Vorschlag von ${kz(r.liter, 0)} l. Es zählt die Leistungskennzahl im Datenblatt: Nötig ist ${kz(r.noetig, 1)}.`, { el: e.id }));
+    if (kw > 0 && kw < r.kw) r.meldungen.push(meldung("info", `Der Vorschlag gilt mit mindestens ${kz(r.kw, 0)} kW Heizleistung, eingetragen sind ${kz(kw, 0)} kW. Dann lädt der Speicher langsamer nach. Die Größe bitte mit dem Datenblatt prüfen.`, { el: e.id }));
+  }
+  return r;
+}
+
+// --- Wärmedehnung ----------------------------------------------------------------------
+const WARM = { tww: "Warmwasser", twz: "Zirkulation", hvl: "Vorlauf", hrl: "Rücklauf" };
+/** Längste gerade Strecke je Medium und Rohrart, Meldung für jede zu lange. netze = [[A, Ergebnis je Teilstrecke, °C]] */
+function waermedehnung(p, W, E, netze) {
+  const zeilen = [], meldungen = [], opt = { einbau: zahl(E.dehn_einbau), grenze: zahl(E.dehn_grenze) };
+  for (const [A, erg, temp] of netze) {
+    const jeArt = new Map(), dazu = (k, a, b) => {
+      const x = erg[k.id] || {}, art = artVon(p, A, k, W), dn = x.dn || k.dn; if (!jeArt.has(art)) jeArt.set(art, []);
+      jeArt.get(art).push({ a, b, el: k.el, medium: k.medium, strang: k.strang, da: rohrMass(art, dn, x.rohr).da, rohr: x.rohr || `DN ${dn}` });
+    };
+    for (const k of A.n.kanten) {
+      const e = A.el.get(k.el); if (k.strang) { dazu(k, A.kn.get(k.von).p, A.kn.get(k.nach).p); continue; } if (!e || e.typ !== "leitung") continue;
+      const gz = (geschoss(p, e.geschoss) || {}).z || 0; let s = 0;
+      for (let i = 1; i < e.punkte.length; i++) {
+        const [a, b] = [e.punkte[i - 1], e.punkte[i]].map((q) => [q[0], q[1], gz + punktZ(e, q)]), l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), von = Math.max(k.s0, s), bis = Math.min(k.s1, s + l), q = (t) => a.map((v, j) => v + (b[j] - v) * (t - s) / l);
+        if (l > 1e-6 && bis - von > 1e-6) dazu(k, q(von), q(bis)); s += l;
+      }
+    }
+    for (const [art, teile] of jeArt) {
+      const R = W.rohre[art] || {}, medium = teile[0].medium, dick = (l) => l.reduce((x, t) => (t.da > x.da ? t : x));
+      const rechne = (l, laenge) => dehnung({ laenge, rohr: art, da: dick(l).da, temp, ...opt }, { werte: W });
+      if (!rechne(teile, 1)) { meldungen.push(meldung("info", `${R.name || art}: In den Rechenwerten fehlt, wie stark sich das Rohr bei Wärme dehnt.`, { el: teile[0].el })); continue; }
+      const g = geradeStrecken(teile, (l, laenge) => schenkel(R.bogen || 0, dick(l).da, rechne(l, laenge).mm)).map((x) => ({ ...x, r: rechne(x.teile, x.laenge) })); if (!g.length) continue;
+      zeilen.push({ medium, name: WARM[medium], rohr: R.name || art, temp, laenge: g[0].laenge, mm: g[0].r.mm, el: g[0].teile[0].el, zuLang: g.filter((x) => x.r.zuLang).length, rechenweg: g[0].r.rechenweg });
+      for (const { teile: l, laenge, r } of g) if (r.zuLang) {
+        const t = dick(l), n = r.boegen === 1 ? "einen Dehnungsbogen" : `${r.boegen} Dehnungsbögen`;
+        meldungen.push(meldung("warnung", `${WARM[medium]}${l[0].strang ? `, Strang ${l[0].strang}` : ""}: ${kz(laenge, 1)} m gerade ohne Ausgleich. Das Rohr (${R.name || art} ${t.rohr}) wird warm ${kz(r.mm, 0)} mm länger. Bitte ${n}${r.schenkel ? ` mit ${kz(Math.ceil(r.schenkel * 20) / 20, 2)} m langen Schenkeln` : ""} einplanen oder ${r.boegen === 1 ? "einen Kompensator" : "Kompensatoren"}, dazwischen Festpunkte.`, { el: l[0].el }));
+      }
+    }
+  }
+  return zeilen.length || meldungen.length ? { zeilen: zeilen.sort((a, b) => b.mm - a.mm), meldungen } : null;
 }
 
 // --- Heizkörper und Heizungsnetz -----------------------------------------------------
@@ -449,7 +503,8 @@ function heizung(p, W, E, F, hf) {
     }
   }
   if (!netze.length && !koerper.length && !meldungen.some((m) => m.stufe === "fehler")) meldungen.push(meldung("info", "Noch kein Heizungsnetz gezeichnet."));
-  return { netze: [[V.n, ev], [R.n, er]], gefaess: heizungGefaess(p, W, E, F, V, R, ev, er, pruef, vl, sp), ergebnis: ev, meldungen, koerper: pruef, abnehmer: netze.flatMap((x) => x.abnehmer), pumpen, vorlauf: vl, spreizung: sp, rohr: (W.rohre[rohrVorgabe(p, "heizung", W)] || {}).name };
+  const dehn = waermedehnung(p, W, E, [[V, ev, vl], [R, er, vl - sp]]); if (dehn) meldungen.push(...dehn.meldungen);
+  return { dehnung: dehn, netze: [[V.n, ev], [R.n, er]], gefaess: heizungGefaess(p, W, E, F, V, R, ev, er, pruef, vl, sp), ergebnis: ev, meldungen, koerper: pruef, abnehmer: netze.flatMap((x) => x.abnehmer), pumpen, vorlauf: vl, spreizung: sp, rohr: (W.rohre[rohrVorgabe(p, "heizung", W)] || {}).name };
 }
 
 export function berechne(p, { werte = WERTE_STANDARD, hf = null } = {}) {

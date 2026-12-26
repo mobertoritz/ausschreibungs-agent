@@ -38,6 +38,10 @@ export const QUELLEN = {
   tga_entwurf: { name: "TGA+E Fachplaner 7/2025, Normentwurf Entwässerung", url: "https://www.tga-fachplaner.de/sanitaertechnik/abwassernorm-novellierung-von-din-1986-100-bringt-zahlreiche-aenderungen" },
   haustec_entwurf: { name: "haustec 5/2025, Normentwurf Entwässerung", url: "https://www.haustec.de/management/normen-recht/gebaeudeentwaesserung-din-1986-100-bringt-zahlreiche-aenderungen" },
   bosy_gefaess: { name: "bosy-online.de, Ausdehnungsgefäße und Druckhaltung", url: "http://www.bosy-online.de/Ausdehnungsgefaesse.htm" },
+  bosy_dehnung: { name: "bosy-online.de, Dehnungsausgleicher", url: "http://www.bosy-online.de/Dehnungsausgleicher.htm" },
+  bosy_warmwasser: { name: "bosy-online.de, Trinkwassererwärmung", url: "http://www.bosy-online.de/Trinkwassererwaermung.htm" },
+  sbz_dehnung: { name: "SBZ, Biegeschenkel für Trinkwasserrohre", url: "https://www.sbz-online.de/sites/default/files/ulmer/de-sbz/document/file_188531.pdf" },
+  viessmann_speicher: { name: "Viessmann, Datenblatt Vitocell 100-V (Beispiel)", url: "https://www.heizungsdiscount24.de/pdf/Viessmann-Vitocell-100-V-Datenblatt.pdf" },
   annahme: { name: "Annahme, bitte prüfen", url: "" },
 };
 
@@ -149,15 +153,29 @@ export const WERTE_STANDARD = {
       reihe: [8, 12, 18, 25, 33, 60, 80, 100, 200, 300, 400, 500], // handelsüblich (Annahme)
     },
   },
-  // Rohre: k in mm, reihe: [DN, Bezeichnung (außen x Wand), Innendurchmesser mm], gewerke: wofür es zur Auswahl steht.
+  // Wärmedehnung. Je Rohrart stehen dehnung und bogen unten bei rohre
+  dehnung: { einbau: 10, grenze: 10 }, // °C beim Einbau (Annahme); m, ab dieser geraden Länge braucht es einen Ausgleich
+  // Warmwasserspeicher: Bedarf je Wohnung nach dem Verfahren der DIN 4708
+  speicher: {
+    temp: 60,
+    personen: { 1: 2, 2: 2, 2.5: 2.3, 3: 2.7, 3.5: 3.1, 4: 3.5, 4.5: 3.9, 5: 4.3, 5.5: 4.6, 6: 5, 6.5: 5.4, 7: 5.6 }, // je Zimmerzahl
+    klein_bis: 2, klein_personen: 2.5, // gibt es im Haus nur so kleine Wohnungen, wird mit mehr Personen gerechnet
+    bedarf: { wanne: 5820, wanne_gross: 6510, dusche: 3660, dusche_spar: 1630, dusche_luxus: 7320 }, // Wh je Benutzung
+    normal_personen: 3.5,       // Normalwohnung: 3,5 Personen und eine Badewanne
+    temp_faktor: { 45: 0.3, 50: 0.55, 55: 0.75, 60: 1 }, // was von der Leistungskennzahl bei kälterem Speicher bleibt
+    // [Liter, Leistungskennzahl, Heizleistung in kW] bei 70 °C Heizwasser. 1000: Wert des Speichers mit 910 l
+    reihe: [[160, 2.2, 19], [200, 3.5, 19], [300, 8.7, 23], [500, 16.5, 33], [750, 25, 54], [1000, 39, 54]],
+    grossanlage: 400, liter_tag: [30, 50], // l; l je Person und Tag mit 45 °C
+  },
+  // Rohre: dehnung in mm je m und K, bogen = Beiwert für den Schenkel eines Dehnungsbogens, k in mm, reihe: [DN, Bezeichnung (außen x Wand), Innendurchmesser mm], gewerke: wofür es zur Auswahl steht.
   // Abwasser wird mit den kleineren Mindest-Innendurchmessern aus abwasser.di gerechnet, die Reihe sagt nur, welche Nennweiten es gibt.
   rohre: {
-    verbund: { name: "Verbundrohr", gewerke: ["trinkwasser", "heizung"], k: 0.007, reihe: [[12, "16x2,0", 12], [15, "20x2,0", 16], [20, "26x3,0", 20], [25, "32x3,0", 26], [32, "40x3,5", 33], [40, "50x4,0", 42], [50, "63x4,5", 54]] },
-    kupfer: { name: "Kupferrohr", gewerke: ["trinkwasser", "heizung"], k: 0.0015, reihe: [[10, "12x1", 10], [12, "15x1", 13], [15, "18x1", 16], [20, "22x1", 20], [25, "28x1,5", 25], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x2", 50], [65, "64x2", 60], [65, "76,1x2", 72.1], [80, "88,9x2", 84.9], [100, "108x2,5", 103]] },
-    edelstahl: { name: "Edelstahlrohr", gewerke: ["trinkwasser", "heizung"], k: 0.0015, reihe: [[12, "15x1,0", 13], [15, "18x1,0", 16], [20, "22x1,2", 19.6], [25, "28x1,2", 25.6], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x1,5", 51], [65, "76,1x2,0", 72.1], [80, "88,9x2,0", 84.9], [100, "108x2,0", 104]] },
-    cstahl: { name: "C-Stahl-Pressrohr", gewerke: ["heizung"], k: 0.01, reihe: [[10, "12x1,2", 9.6], [12, "15x1,2", 12.6], [15, "18x1,2", 15.6], [20, "22x1,5", 19], [25, "28x1,5", 25], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x1,5", 51], [65, "76,1x2,0", 72.1], [80, "88,9x2,0", 84.9], [100, "108x2,0", 104]] },
-    ppr: { name: "PP-R-Rohr", gewerke: ["trinkwasser"], k: 0.007, reihe: [[12, "16x2,2", 11.6], [15, "20x2,8", 14.4], [20, "25x3,5", 18], [25, "32x4,4", 23.2], [32, "40x5,5", 29], [40, "50x6,9", 36.2], [50, "63x8,6", 45.8]] },
-    stahl: { name: "Stahlrohr (Gewinderohr)", gewerke: ["heizung"], k: 0.045, reihe: [[10, "17,2x2,35", 12.5], [15, "21,3x2,65", 16], [20, "26,9x2,65", 21.6], [25, "33,7x3,25", 27.2], [32, "42,4x3,25", 35.9], [40, "48,3x3,25", 41.8], [50, "60,3x3,65", 53], [65, "76,1x3,65", 68.8], [80, "88,9x4,05", 80.8], [100, "114,3x4,5", 105.3]] },
+    verbund: { name: "Verbundrohr", gewerke: ["trinkwasser", "heizung"], dehnung: 0.026, bogen: 23.3, k: 0.007, reihe: [[12, "16x2,0", 12], [15, "20x2,0", 16], [20, "26x3,0", 20], [25, "32x3,0", 26], [32, "40x3,5", 33], [40, "50x4,0", 42], [50, "63x4,5", 54]] },
+    kupfer: { name: "Kupferrohr", gewerke: ["trinkwasser", "heizung"], dehnung: 0.017, bogen: 32, k: 0.0015, reihe: [[10, "12x1", 10], [12, "15x1", 13], [15, "18x1", 16], [20, "22x1", 20], [25, "28x1,5", 25], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x2", 50], [65, "64x2", 60], [65, "76,1x2", 72.1], [80, "88,9x2", 84.9], [100, "108x2,5", 103]] },
+    edelstahl: { name: "Edelstahlrohr", gewerke: ["trinkwasser", "heizung"], dehnung: 0.017, bogen: 32, k: 0.0015, reihe: [[12, "15x1,0", 13], [15, "18x1,0", 16], [20, "22x1,2", 19.6], [25, "28x1,2", 25.6], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x1,5", 51], [65, "76,1x2,0", 72.1], [80, "88,9x2,0", 84.9], [100, "108x2,0", 104]] },
+    cstahl: { name: "C-Stahl-Pressrohr", gewerke: ["heizung"], dehnung: 0.012, bogen: 20.5, k: 0.01, reihe: [[10, "12x1,2", 9.6], [12, "15x1,2", 12.6], [15, "18x1,2", 15.6], [20, "22x1,5", 19], [25, "28x1,5", 25], [32, "35x1,5", 32], [40, "42x1,5", 39], [50, "54x1,5", 51], [65, "76,1x2,0", 72.1], [80, "88,9x2,0", 84.9], [100, "108x2,0", 104]] },
+    ppr: { name: "PP-R-Rohr", gewerke: ["trinkwasser"], dehnung: 0.18, bogen: 21.2, k: 0.007, reihe: [[12, "16x2,2", 11.6], [15, "20x2,8", 14.4], [20, "25x3,5", 18], [25, "32x4,4", 23.2], [32, "40x5,5", 29], [40, "50x6,9", 36.2], [50, "63x8,6", 45.8]] },
+    stahl: { name: "Stahlrohr (Gewinderohr)", gewerke: ["heizung"], dehnung: 0.012, bogen: 20.5, k: 0.045, reihe: [[10, "17,2x2,35", 12.5], [15, "21,3x2,65", 16], [20, "26,9x2,65", 21.6], [25, "33,7x3,25", 27.2], [32, "42,4x3,25", 35.9], [40, "48,3x3,25", 41.8], [50, "60,3x3,65", 53], [65, "76,1x3,65", 68.8], [80, "88,9x4,05", 80.8], [100, "114,3x4,5", 105.3]] },
     ht: { name: "HT-Rohr", gewerke: ["abwasser"], reihe: [[40, "40x1,8", 36.4], [50, "50x1,8", 46.4], [70, "75x1,9", 71.2], [90, "90x2,2", 85.6], [100, "110x2,7", 104.6], [125, "125x3,1", 118.8], [150, "160x3,9", 152.2]] },
     kg: { name: "KG-Rohr", gewerke: ["abwasser"], reihe: [[100, "110x3,2", 103.6], [125, "125x3,2", 118.6], [150, "160x4,0", 152], [200, "200x4,9", 190.2]] },
     pe: { name: "PE-Abflussrohr", gewerke: ["abwasser"], reihe: [[40, "40x3,0", 34], [50, "50x3,0", 44], [56, "56x3,0", 50], [70, "75x3,0", 69], [90, "90x3,5", 83], [100, "110x4,2", 101.6], [125, "125x4,8", 115.4], [150, "160x6,2", 147.6], [200, "200x7,7", 184.6]] },
@@ -237,6 +255,10 @@ export const HERKUNFT = [
   { block: "fbh", titel: "Fußbodenheizung: Grenzen und Aufbau; Wärmeabgabe wird aus der Wärmeleitung im Estrich gerechnet", quellen: ["tece", "uponor", "annahme"] },
   { block: "fbh.unten", titel: "Fußbodenheizung: Dämmung je nach Lage; die Temperaturen darunter sind Annahmen", quellen: ["tece", "annahme"] },
   { block: "ausdehnung", titel: "Ausdehnungsgefäße: Ausdehnung, Vordruck, Wasservorlage; Gefäßgrößen und Mindesttemperatur sind Annahmen", quellen: ["bosy_gefaess", "annahme"] },
+  { block: "dehnung", titel: "Wärmedehnung: Grenze für gerade Strecken, Dehnung je Rohrart, Dehnungsbogen aus Kupfer und Stahl; Einbau bei 10 °C ist eine Annahme", quellen: ["bosy_dehnung", "annahme"] },
+  { block: "dehnung", titel: "Wärmedehnung: Dehnungsbogen aus Verbundrohr und PP-R, aus dem Biegeschenkel für die halbe Dehnung umgerechnet", quellen: ["sbz_dehnung"] },
+  { block: "speicher", titel: "Warmwasserspeicher: Personen je Wohnung, Bedarf je Benutzung, Speichertemperatur", quellen: ["bosy_warmwasser"] },
+  { block: "speicher.reihe", titel: "Warmwasserspeicher: Leistungskennzahl je Größe, Beispiel eines Herstellers", quellen: ["viessmann_speicher"] },
   { block: "rohre", titel: "Rohrmaße und Rauheiten", quellen: ["handel", "kemper", "aquatherm", "gewinderohr", "ostendorf_ht", "ostendorf_kg", "wavin_pe", "dueker", "geberit_db20"] },
 ];
 

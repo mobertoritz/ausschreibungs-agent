@@ -509,7 +509,17 @@ Oben steht die **ungünstigste Stelle** im Haus und welcher Druck dort noch anko
 - **Mindestdruck am Hausanschluss:** beim Wasserversorger erfragen. Ohne Eintrag rechnet das Programm mit 4 bar.
 - **Rohr:** gilt für alle Trinkwasserleitungen ohne eigene Rohrart.
 - Gibt es eine Zirkulation, stehen auch Fördermenge und Druck der **Zirkulationspumpe** da.
-- **Ausdehnungsgefäß am Warmwasserspeicher:** den Inhalt des Speichers in Litern eintragen, dazu Ruhedruck und Sicherheitsventil. Das Programm nennt Größe und Vordruck.
+- **Ausdehnungsgefäß am Warmwasserspeicher:** den Inhalt des Speichers in Litern eintragen oder den Vorschlag für die Speichergröße übernehmen, dazu Ruhedruck und Sicherheitsventil. Das Programm nennt Größe und Vordruck.
+
+### Größe des Warmwasserspeichers
+
+Das Programm erkennt die Wohnungen an ihren Küchen, zählt die Zimmer und sieht nach, ob eine Badewanne oder eine Dusche gezeichnet ist. Daraus schlägt es eine Größe vor. Personen und Bad kannst du je Wohnung ändern.
+
+Mit **„… l übernehmen“** steht der Inhalt am Speicher, und das Ausdehnungsgefäß wird gleich mitgerechnet. Die Literzahl ist ein Beispiel: Im Datenblatt deines Speichers muss die Leistungskennzahl mindestens so groß sein wie angezeigt. „Ganzes Haus“ trägt den Vorschlag selbst ein und nennt ihn in der Prüfliste.
+
+### Wärmedehnung
+
+Warme Rohre werden länger. Für Warmwasser, Zirkulation, Vorlauf und Rücklauf zeigt das Programm je Rohrart die längste gerade Strecke und um wie viele Millimeter sie wächst. Ab 10 m ohne Ausgleich kommt eine Meldung: Sie nennt, wie viele Dehnungsbögen nötig sind und wie lang ihre Schenkel sein müssen. Zeichnest du den Bogen in dieser Größe, verschwindet die Meldung. Die 10 m und die Temperatur beim Einbau kannst du ändern. Bei der Heizung steht der Abschnitt im Reiter „Heizung“.
 
 ## Heizung
 
