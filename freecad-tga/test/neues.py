@@ -37,7 +37,7 @@ def los():
         def dreid():
             auf("routing"); f.klick("[data-tab=dreid]"); bis(lambda: "Prüfung" in f.text(), 20)
         def check():
-            f.klick("[data-d3-pruefen]"); bis(lambda: "Leitungen geprüft" in f.text() or "an " in f.text() and "Mängel" in f.text() or "Ein Mangel" in f.text(), 120); ruhe(500)
+            bis(lambda: da("[data-d3-pruefen]"), 60); f.klick("[data-d3-pruefen]"); bis(lambda: "Leitungen geprüft" in f.text() or "an " in f.text() and "Mängel" in f.text() or "Ein Mangel" in f.text(), 120); ruhe(500)
             return f.js("document.querySelectorAll('li.fehler').length")
         # 1. verlegen
         dreid(); alt = {x["id"] for x in L()}
