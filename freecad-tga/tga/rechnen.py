@@ -16,7 +16,7 @@ import time
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 
 RUHE = 600  # Sekunden ohne Auftrag, dann endet die Rechenhilfe
-START = 25  # so lange darf der Browser zum Starten brauchen
+START = 45  # so lange darf der Browser zum Starten brauchen, dann ein zweiter Versuch. Nach „Abbrechen“ dauert das auf langsamen PCs
 
 _nr = itertools.count(1)
 _schlange = queue.Queue()
@@ -24,6 +24,7 @@ _offen = {}  # Auftrag → fertig(ergebnis, fehler)
 _prozess = _profil = None
 _gemeldet = 0.0  # letzte Nachfrage der Seite
 _zuletzt = 0.0
+_lauf = 0  # zählt die Starts: Eine Anfrage vom beendeten Browser darf dem neuen keinen Auftrag wegnehmen
 
 
 class _Bote(QObject):
@@ -49,7 +50,7 @@ def moeglich():
 
 
 def _starten():
-    global _prozess, _profil, _bote, _gemeldet, _uhr
+    global _prozess, _profil, _bote, _gemeldet, _uhr, _lauf
     if _prozess and _prozess.poll() is None:
         return True
     from . import bruecke
@@ -58,9 +59,9 @@ def _starten():
         _uhr = QTimer(); _uhr.timeout.connect(_aufraeumen); _uhr.start(30_000)
         atexit.register(beenden)
     beenden()
-    srv, _gemeldet = bruecke.server(), 0.0
+    srv, _gemeldet, _lauf = bruecke.server(), 0.0, _lauf + 1
     _profil = tempfile.mkdtemp(prefix="tga-rechnen")
-    url = f"http://127.0.0.1:{srv.port}/seiten/rechnen.html#{srv.schluessel}"
+    url = f"http://127.0.0.1:{srv.port}/seiten/rechnen.html#{srv.schluessel},{_lauf}"
     for b in bruecke._browser():
         try:
             _prozess = subprocess.Popen([b, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking", "--no-proxy-server",
@@ -109,10 +110,14 @@ def auftrag(name, werte, fertig):
     _offen[nr] = fertig
     _schlange.put({"nr": nr, "name": name, "werte": werte})
 
-    def pruefen():
-        if nr in _offen and not _gemeldet:
-            beenden()
-            _ankommen({"nr": nr, "fehler": "Die Rechenhilfe ist nicht gestartet."})
+    def pruefen(noch=1):
+        if nr not in _offen or _gemeldet:
+            return
+        beenden()
+        if noch and _starten():  # der Auftrag liegt noch in der Schlange
+            QTimer.singleShot(START * 1000, lambda: pruefen(0))
+        else:
+            _ankommen({"nr": nr, "fehler": "Die Rechenhilfe ist nicht gestartet. Bitte noch einmal versuchen."})
     QTimer.singleShot(START * 1000, pruefen)
 
     def lebt():
@@ -132,20 +137,26 @@ def abbrechen(nr):
         while not _schlange.empty():
             _schlange.get_nowait()
         beenden()
+        QTimer.singleShot(0, vorwaermen)  # gleich wieder bereit für den nächsten Satz
 
 
 # --- Seite des Browsers (läuft in Nebenfäden des Servers)
-def holen():
+def holen(lauf):
     global _gemeldet
+    if lauf != _lauf:
+        return {"nr": -1}  # Seite schließt sich
     _gemeldet = time.time()
     ende = time.time() + 15
     while time.time() < ende:
         try:
             a = _schlange.get(timeout=1)
         except queue.Empty:
-            if _prozess is None:
+            if _prozess is None or lauf != _lauf:
                 break
             continue
+        if lauf != _lauf:
+            _schlange.put(a)  # gehört dem neuen Browser
+            break
         if a["nr"] in _offen:
             return a
     return {"nr": 0}

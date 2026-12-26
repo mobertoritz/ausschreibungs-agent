@@ -19,7 +19,7 @@ def ruhe(ms=80):
     l = QtCore.QEventLoop(); QtCore.QTimer.singleShot(ms, l.quit); l.exec()
 
 
-def bis(fn, s=40):
+def bis(fn, s=120):  # langsame Laptops brauchen mehr Zeit
     t = time.time()
     while time.time() - t < s:
         if fn():
@@ -99,8 +99,12 @@ def los():
         # lang rechnen, abbrechen, Zeichnung währenddessen geändert
         bruecke._geschoss("og"); a = sag("Verleg im Obergeschoss alles neu"); pruefe("von Hand gezeichnete Leitungen bleiben, mit Hinweis", "von Hand" in a, a); sag("Lösch alle Leitungen im Obergeschoss"); foto("loeschen"); klick("Übernehmen"); t0 = time.time(); a = sag("Verleg im Obergeschoss alles neu"); pruefe(f"Verlegen neu: Vorschau nach {time.time() - t0:.1f} s", "verlegt" in a, a); foto("verlegt"); c.vorschau and klick("Übernehmen"); ruhe(300)
         n = len(finde("og", "leitung")); pruefe("Leitungen liegen im Projekt", n > 5, n)
-        sag("Verleg im Obergeschoss alles neu", False); ruhe(30); pruefe("während der Rechnung gesperrt, Abbrechen da", c.lauf.isVisible() and not c.feld.isEnabled()); c.abbrechen(); ruhe(200); pruefe("Abbrechen", c.feld.isEnabled() and "Abgebrochen." in texte(1), texte(2))
+        sag("Verleg im Obergeschoss alles neu", False); pruefe("während der Rechnung gesperrt, Abbrechen da", c.lauf.isVisible() and not c.feld.isEnabled()); c.abbrechen(); ruhe(200); pruefe("Abbrechen", c.feld.isEnabled() and "Abgebrochen." in texte(1), texte(2))
         a = sag("Verleg im Obergeschoss alles neu"); pruefe("„Anderer Weg“ angeboten", knoepfe() == ["Übernehmen", "Anderer Weg", "Verwerfen"], knoepfe()); klick("Anderer Weg"); bis(lambda: not c.auftrag); ruhe(300); pruefe("anderer Weg als neue Vorschau", bool(c.vorschau) and texte(2)[-1] != a, texte(4)); foto("anderer-weg"); sag("anderer Weg"); pruefe("anderer Weg geschrieben", bool(c.vorschau), texte(3)); klick("Verwerfen"); ruhe(200)
+        laeufe = rechnen._lauf; pruefe("alte Anfrage bekommt keinen Auftrag mehr", rechnen.holen(laeufe - 1) == {"nr": -1})
+        for _ in range(2):
+            sag("Verleg im Obergeschoss alles neu", False); c.abbrechen()
+        t0 = time.time(); a = sag("Verleg im Obergeschoss alles neu"); pruefe(f"zweimal abgebrochen, danach rechnet es wieder ({time.time() - t0:.1f} s)", "verlegt" in a and rechnen._lauf > laeufe, a); klick("Verwerfen"); ruhe(200)
         a = sag("Halt die Heizung im Flur fest"); fest = [e["id"] for e in s.projekt["elemente"] if e.get("fest")]; pruefe("festgehalten, sofort", bool(fest) and not c.vorschau, a); sag("rückgängig"); ruhe(200); pruefe("Festhalten zurückgenommen", not any(e.get("fest") for e in s.projekt["elemente"]))
         a = sag("Setz noch ein Waschbecken ins Bad"); pruefe("nach dem Abbrechen rechnet es wieder", "gesetzt" in a, a); foto("waschbecken"); klick("Übernehmen"); ruhe(200); pruefe("nächster Schritt angeboten", "Jetzt anschließen" in knoepfe(), knoepfe())
         klick("Jetzt anschließen"); bis(lambda: not c.auftrag); ruhe(200); pruefe("Anschließen rechnet", "verlegt" in " ".join(texte(3)), texte(3)); foto("anschliessen"); c.vorschau and klick("Übernehmen"); ruhe(200)
@@ -123,7 +127,7 @@ def los():
         sag("Nimm für Trinkwasser immer Edelstahl"); c.vorschau and klick("Übernehmen"); ruhe(200); pruefe("Rohrart gemerkt und hier umgestellt", kern.ruf("rohre", "rohrVorgabe", s.projekt, "trinkwasser") == "edelstahl", kern.ruf("rohre", "rohrVorgabe", s.projekt, "trinkwasser"))
         c.reiter.setCurrentIndex(1); ruhe(200); foto("gedaechtnis")
         haken = [k for k in c.findChildren(QtWidgets.QCheckBox) if k.objectName().startswith("an_") and k.isVisible()]; pruefe("Liste zeigt beide Regeln", len(haken) == 2, len(haken))
-        haken_name = haken[0].objectName(); haken[0].click(); ruhe(100); pruefe("einzeln abschalten", len(gedaechtnis.gueltig()) == 1); next(k for k in c.findChildren(QtWidgets.QCheckBox) if k.objectName() == haken_name and k.isVisible()).click(); ruhe(100)
+        haken_name = haken[0].objectName(); haken[0].click(); ruhe(100); pruefe("einzeln abschalten", len(gedaechtnis.gueltig()) == 1); da = lambda: [k for k in c.findChildren(QtWidgets.QCheckBox) if k.objectName() == haken_name and k.isVisible()]; bis(da, 10); da()[0].click(); ruhe(100)
         c.g_an.click(); ruhe(100); pruefe("ganz abschalten", gedaechtnis.gueltig() == [] and not gedaechtnis.an()); foto("gedaechtnis-aus"); c.g_an.click(); ruhe(100)
         c.g_neu.setText("Im Schlafzimmer nie Leitungen"); QtTest.QTest.keyClick(c.g_neu, QtCore.Qt.Key.Key_Return); ruhe(150); pruefe("Regel von Hand dazu", len(gedaechtnis.liste()) == 3, gedaechtnis.liste())
         chat.QInputDialog = type("I", (), {"getText": staticmethod(lambda *a: (a[4].replace("5 cm", "8 cm"), True))}); r = next(x for x in gedaechtnis.anzeige(s.projekt) if x.get("regel") == "wandabstand"); c.regel_aendern(r); ruhe(100)
@@ -139,13 +143,15 @@ def los():
         print("Kandidaten im Flur:", [(e["id"], e["medium"], e["punkte"]) for e in auto if any(innen(q) for q in e["punkte"])][:4], fl, file=LOG)
         geaendert = 0
         for e in auto:
-            for i in range(len(e["punkte"]) - 1):
+            # die längste Strecke im Flur, denn nach ihr richtet sich das Lernen
+            drin = lambda i: sum(max(0, min(max(e["punkte"][i][k], e["punkte"][i + 1][k]), max(p[k] for p in fl)) - max(min(e["punkte"][i][k], e["punkte"][i + 1][k]), min(p[k] for p in fl))) for k in (0, 1))
+            for i in sorted(range(len(e["punkte"]) - 1), key=drin, reverse=True):
                 a_, b_ = e["punkte"][i], e["punkte"][i + 1]; l = abs(a_[0] - b_[0]) + abs(a_[1] - b_[1])
                 if l > 0.8 and innen([(a_[0] + b_[0]) / 2, (a_[1] + b_[1]) / 2]) and geaendert < 2 and kern.medien()[e["medium"]]["gewerk"] == "heizung":
                     quer = abs(a_[0] - b_[0]) > abs(a_[1] - b_[1]); k = 1 if quer else 0; w = min((p[k] for p in fl), key=lambda x: abs(x - a_[k])); soll = w + (0.2 if a_[k] > w else -0.2)
-                    d_ = soll - a_[k]; s.kern_aendern("Strecke schieben", "bearbeiten", "streckeSchieben", e["id"], i, 0 if quer else d_, d_ if quer else 0); ruhe(150); geaendert += 1
+                    d_ = soll - a_[k]; s.kern_aendern("Strecke schieben", "bearbeiten", "streckeSchieben", e["id"], i, 0 if quer else d_, d_ if quer else 0); ruhe(150); geaendert += 1; print("Verbessert:", e["id"], e["medium"], round(d_, 3), gedaechtnis._lesen()["zaehler"], file=LOG)
                     break
-        l = gedaechtnis.liste(); pruefe("zweimal gleich verbessert: gelernt", geaendert == 2 and any(x["quelle"] == "gelernt" and x["raum"] == "flur" for x in l), (geaendert, l, gedaechtnis._lesen()["zaehler"])); foto("gelernt")
+        bis(lambda: gedaechtnis.liste(), 10); l = gedaechtnis.liste(); pruefe("zweimal gleich verbessert: gelernt", geaendert == 2 and any(x["quelle"] == "gelernt" and x["raum"] == "flur" for x in l), (geaendert, l, gedaechtnis._lesen()["zaehler"])); foto("gelernt")
         if "Nicht merken" in knoepfe():
             klick("Nicht merken"); pruefe("„Nicht merken“ löscht und lernt es nicht wieder", not gedaechtnis.liste() and gedaechtnis._lesen()["nie"], gedaechtnis._lesen())
 
