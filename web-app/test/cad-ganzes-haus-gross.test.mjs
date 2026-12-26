@@ -10,6 +10,7 @@ import { straengeSetzen } from "../public/cad/platzieren.js";
 import { pruefen3d } from "../public/cad/pruefen-3d.js";
 import { standardRegeln } from "../public/cad/routing.js";
 import { mehrfamilienhaus } from "./hilfe/grundrisse.mjs";
+import { wieEinMonteur } from "./hilfe/verlege-maengel.mjs";
 import * as hf from "../src/heizlast/heizflaechen.js";
 
 const regeln = standardRegeln(), platz = (a, b, dn) => [a, b].reduce((s, m) => s + radius(m, dn, daemmungVon(regeln, m, dn, "schacht")), 0);
@@ -32,7 +33,8 @@ test("Vor- und Rücklauf stehen auch im selbst gezeichneten Schacht weit genug a
 
 test("Mehrfamilienhaus von leer bis berechnet: nach jedem Schritt kein Zusammenstoß", async () => {
   const p = mehrfamilienhaus(true); p.elemente = p.elemente.filter((e) => ["wand", "raum", "oeffnung", "bereich"].includes(e.typ));
-  for (const { id } of SCHRITTE) { uebernehmen(p, (await schritt(p, id, {}, { hf })).aenderung); assert.deepEqual(fehler(p), [], id); }
+  for (const { id } of SCHRITTE) { uebernehmen(p, (await schritt(p, id, {}, { hf, frist: 900 })).aenderung); assert.deepEqual(fehler(p), [], id); }
   const dick = p.elemente.filter((e) => e.typ === "leitung" && e.geschoss === "kg" && e.medium === "hvl").flatMap((e) => (e.abschnitte || []).map((a) => a.dn));
   assert.ok(Math.max(...dick) >= 40, "die Rohre am Heizgerät sind wirklich dicker geworden");
+  wieEinMonteur(p, { treppen: { kg: 0, sonst: 2 }, kreuzungen: 21, zirkulation: { kg: 0.6, sonst: 0 }, kaltEng: { kg: 2, sonst: 4.5 } });
 });

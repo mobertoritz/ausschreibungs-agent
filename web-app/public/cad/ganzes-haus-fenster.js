@@ -26,7 +26,7 @@ function rechnen(w, daten) {
     w.onerror = (e) => nein(new Error("Das Rechnen konnte nicht starten. Bitte das Fenster schließen und neu öffnen. " + (e.message || "")));
     w.onmessage = ({ data: d }) => {
       if (d.melde) { Z.melde = d.melde; const m = document.querySelector("#gh-melde"); if (m) m.textContent = d.melde + " …"; }
-      else if (d.frage) cad.holen("/cad/routing-ki", "POST", { text: d.frage }).then((antwort) => w.postMessage({ antwort }), (e) => w.postMessage({ kiFehler: e.message || "keine Antwort" }));
+      else if (d.frage) cad.holen("/cad/routing-ki", "POST", { text: d.frage, ...(d.art ? { art: d.art } : {}) }).then((antwort) => w.postMessage({ antwort }), (e) => w.postMessage({ kiFehler: e.message || "keine Antwort" }));
       else if ("fehler" in d) nein(new Error(d.fehler)); else ok(d.erg);
     };
     w.abbruch = () => nein(new Error("abgebrochen"));
@@ -87,7 +87,7 @@ function malen() {
     cad.seite(`${S}<div class="cw gh"><div class="leer"><b>${esc(V.text)}</b><p>${esc(V.naechstes)}</p><div class="reihe"><button data-zu="einlesen">Grundriss einlesen</button><button data-zu="ifc_einlesen">IFC-Gebäude laden</button></div></div></div>`, binden); return;
   }
   const roh = { ...(T.wahl || {}), ...Z.wahl }, w = wahlAus(p, roh), F = fragen(p), anders = T.begonnen && T.wahl && Object.keys(Z.wahl).some((k) => String(w[k]) !== String(T.wahl[k]));
-  const fr = F.map((f) => frageHtml(f, w[f.id], w)).join("") + (cad.verbunden || cad.buero ? `<label><input type="checkbox" id="ki"${w.ki ? " checked" : ""}> KI beim Verlegen mitdenken lassen</label><p class="leise">Eine Anfrage je Geschoss und Gewerk, ${cad.buero ? "zählt zu eurer Monatsgrenze" : "kostet Tokens"}. Genommen wird ihr Weg nur, wenn er besser ist.</p>` : "");
+  const fr = F.map((f) => frageHtml(f, w[f.id], w)).join("") + (cad.verbunden || cad.buero ? `<label><input type="checkbox" id="ki"${w.ki ? " checked" : ""}> KI beim Verlegen mitdenken lassen</label><p class="leise">Eine Anfrage je Geschoss und Gewerk, am Ende eine für die Prüfung des ganzen Hauses, ${cad.buero ? "zählt zu eurer Monatsgrenze" : "kostet Tokens"}. Genommen wird ihr Weg nur, wenn er besser ist.</p>` : "");
   const L = Z.laeuft, jetzt = SCHRITTE.findIndex((s) => s.id === L), n = Z.liste;
   cad.seite(`${S}<div class="cw gh">
   ${T.begonnen || L ? "" : `<p>Aus dem Gebäude entsteht ein Vorschlag für die ganze Haustechnik, vom Gegenstand bis zum Plan. Du prüfst und änderst ihn danach wie jede andere Zeichnung.</p>${vonHand(p)}`}

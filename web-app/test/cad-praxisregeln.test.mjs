@@ -11,7 +11,7 @@ import { pruefen3d } from "../public/cad/pruefen-3d.js";
 import { verlegenMitKi } from "../public/cad/routing-ki.js";
 import { beispielProjekt as enges } from "../public/cad/beispiel-routing.js";
 import { beispielProjekt as haus } from "../public/cad/beispiel.js";
-import { mehrfamilienhaus } from "./hilfe/grundrisse.mjs";
+import { GRUNDRISSE, mehrfamilienhaus } from "./hilfe/grundrisse.mjs";
 
 // Ein Raum 6 × 4 m, oben die Außenwand (y = 4), unten eine Innenwand (y = 0). Leitungen mit echten Höhen.
 function raum(regel, name = "Bad") {
@@ -149,6 +149,6 @@ test("KI-Vorschlag, der sich schlechter bauen lässt, wird verworfen", () => {
   const e = verlegenMitPlan(enges(), { ...O, plan: schlimm }); assert.deepEqual(e.verworfen, ["twk"]); assert.equal(zahl(e), zahl(basis));
 });
 test("Abstand zur Wand im Fußboden lässt sich ausschalten", () => {
-  const O = { geschoss: "eg", medien: ["hvl"] }, nah = (h) => { const p = enges(), R = regelnAus({ heizung: h }); anwenden(p, verlegen(p, { ...O, regeln: R })); return praxisZahl(praxisPruefen(p, { regeln: ["boden-wand"] })); };
+  const O = { geschoss: "eg", medien: ["hvl"] }, nah = (h) => { const p = GRUNDRISSE.wohnung(), R = regelnAus({ heizung: h }); anwenden(p, verlegen(p, { ...O, regeln: R })); return praxisZahl(praxisPruefen(p, { regeln: ["boden-wand"] })); };
   assert.equal(nah({}), 0); assert.ok(nah({ bodenabstand: 0 }) > 0);
 });

@@ -50,10 +50,10 @@ test("Nichts anzuschließen oder kein Ziel: ein leerer Eintrag mit der Meldung s
 });
 
 test("Bevorzugter Raum zieht die Leitung an", () => {
-  const p = GRUNDRISSE.wohnung(), R = regelnAus({ heizung: { bevorzugen: "flur" } }), flur = p.elemente.find((e) => e.name === "Flur").umriss;
+  const p = GRUNDRISSE.wohnung(), ohne = regelnAus({ heizung: { bogen: 0.6 } }), R = regelnAus({ heizung: { bogen: 0.6, bevorzugen: "flur" } }), flur = p.elemente.find((e) => e.name === "Flur").umriss;
   const imFlur = (e) => { let n = 0; for (const x of e.neu) x.punkte.slice(1).forEach((q, i) => { const a = x.punkte[i], l = Math.hypot(q[0] - a[0], q[1] - a[1]); for (let k = 0; k < 100; k++) { const t = (k + 0.5) / 100; if (imUmriss(flur, [a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t])) n += l / 100; } }); return n; };
   const o = { geschoss: "eg", medien: ["hvl"] };
-  assert.ok(imFlur(verlegen(p, { ...o, regeln: R })) > imFlur(verlegen(p, o)) + 2);
+  assert.ok(imFlur(verlegen(p, { ...o, regeln: R })) > imFlur(verlegen(p, { ...o, regeln: ohne })) + 2);
 });
 
 test("Mehrfamilienhaus: jede Wohnung bekommt ihren Strangsatz, keine Leitung quert das Treppenhaus", () => {
