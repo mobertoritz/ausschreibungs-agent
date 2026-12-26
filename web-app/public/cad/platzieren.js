@@ -8,9 +8,11 @@
 import { einbauFuer } from "./einbau.js";
 import { MEDIEN, PFEILE, neuesElement, geschoss as geschossVon, geschosseSortiert, abstand, imUmriss, insWelt, lot, mitte, flaeche, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
-import { REIHENFOLGE, anschlussListe, vorliebenVon, wohnungen } from "./routing.js";
+import { REIHENFOLGE, anschlussListe, regelnAus, vorliebenVon, wohnungen } from "./routing.js";
 import { gleicheArt } from "./gedaechtnis.js";
 import { zirkulationNoetig } from "./zirkulation.js";
+import { daemmungVon } from "./daemmung.js";
+import { bauAus, radius } from "./hoehen.js";
 
 // Wort im Raumnamen oder in der Nutzung → Gegenstände. Reihenfolge = Reihenfolge beim Setzen (große zuerst).
 // ["a", "b"] = a, wenn Platz ist, sonst b. Erster Treffer gilt.
@@ -325,7 +327,9 @@ export function straengeSetzen(p, opt = {}) {
     const FOLGE = ["sw", "mw", "rw", "lu", "twk", "tww", "twz", "hvl", "hrl"], hier = reihe.filter((r) => r.schacht === s).sort((a, b) => FOLGE.indexOf(a.m) - FOLGE.indexOf(b.m));
     if (!hier.length) continue;
     const x = s.umriss.map((q) => q[0]), y = s.umriss.map((q) => q[1]), b = [Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)], i = b[0] >= b[1] ? 0 : 1;
-    const breite = (m) => (MEDIEN[m].gewerk === "abwasser" ? 0.16 : 0.08), ges = hier.reduce((a, r) => a + breite(r.m), 0), f = Math.min(1, (b[i] - 0.04) / ges);
+    // Platz je Strang: mindestens 8 cm, dicker gedämmte brauchen mehr, sonst wird es nach dem Berechnen eng
+    const regeln = regelnAus((p.einstellungen || {}).routing), luft = bauAus((p.einstellungen || {}).routing).luft, dn = (m) => (m === "twz" ? 15 : m === "tww" ? 20 : 25);
+    const breite = (m) => (MEDIEN[m].gewerk === "abwasser" ? 0.16 : Math.max(0.08, Math.ceil(100 * (2 * radius(m, dn(m), daemmungVon(regeln, m, dn(m), "schacht")) + luft) - 1e-6) / 100)), ges = hier.reduce((a, r) => a + breite(r.m), 0), f = Math.min(1, (b[i] - 0.04) / ges);
     let l = -(ges * f) / 2;
     for (const { m, neu } of hier) {
       const q = [...s.p]; q[i] += l + (breite(m) * f) / 2; l += breite(m) * f;
