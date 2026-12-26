@@ -15,7 +15,7 @@ Aus dem geladenen Gebäude macht das Programm einen Vorschlag für die ganze Hau
 {{bild: gh-fragen | Wenige Fragen vorab | mittel}}
 
 1. Heizkörper, Fußbodenheizung oder keine Heizung.
-2. Wärmeerzeuger im Haus oder Wärmepumpe draußen. Bei der Wärmepumpe dazu der Abstand zu Fenstern, Türen und Lichtschächten {{u}}. Den Schutzbereich legt der Hersteller fest, sieh in seinen Unterlagen nach.
+2. Wärmeerzeuger im Haus oder Wärmepumpe draußen. Bei der Wärmepumpe dazu der Abstand zu Fenstern, Türen und Lichtschächten {{u}}. Den Schutzbereich legt der Hersteller fest, sieh in seinen Unterlagen nach. Außerdem, wie hoch das Gelände draußen liegt {{u}}. Darauf steht das Gerät, auch wenn die Technik im Keller ist.
 3. Der Raum für Speicher, Hausanschluss und Wärmeerzeuger.
 4. Vorläufige Heizlast {{u}}. Die Frage kommt nur, wenn Räume noch keine haben. Übernimm besser vorher die berechneten Werte.
 5. **„Ganzes Haus zeichnen“** startet.

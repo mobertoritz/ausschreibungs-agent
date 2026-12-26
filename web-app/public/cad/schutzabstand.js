@@ -3,7 +3,8 @@
 //  Warum: Viele Geräte haben Propan als Kältemittel. Das brennt und ist schwerer als Luft. Läuft es aus, darf es nicht ins Haus gelangen.
 //  Wie groß der Schutzbereich ist, legt der Hersteller fest. 1 m ist nur eine übliche Größe und NICHT geprüft.
 //    schutzabstand(e)            Abstand in Meter: am Gerät eingestellt (werte.schutzabstand), sonst die Vorgabe
-//    schutzStellen(p, gid)       alles, wovon die Wärmepumpe Abstand hält: [{ el, name, a, b | umriss, z }]
+//    gelaendeHoehe(p, unterschied?) Höhe des Geländes über ±0,00 (angenommen)
+//    schutzStellen(p, gid, z?)   alles, wovon die Wärmepumpe Abstand hält: [{ el, name, a, b | umriss, z }]
 //    zuNah(p, e, stellen?)       [{ el, name, luft }], die engste Stelle zuerst; leer = alles frei
 //  Gemessen wird auf dem kürzesten Weg von der Gerätekante, auch ums Eck. Fenster weit über dem Gerät zählen mit ihrem Höhenunterschied,
 //  alles darunter (Kellerfenster, Kellertür) wie auf gleicher Höhe, weil das Gas nach unten sinkt.
@@ -16,14 +17,14 @@ export const SCHUTZABSTAND = KATALOG.waermepumpe.werte.schutzabstand;
 const GERAETEHOEHE = 1.2, LICHTSCHACHT = /lichtschacht|kellertreppe|kellerabgang/i;
 export function schutzabstand(e) { const v = (e.werte || {}).schutzabstand; return v != null && v !== "" && Number(v) >= 0 ? Number(v) : SCHUTZABSTAND; }
 
-// Höhe, auf der das Gerät draußen steht: sein Geschoss, bei einem Kellerraum das Gelände darüber
-function boden(p, gid) {
-  const G = geschosseSortiert(p), g = geschossVon(p, gid); if (!istKeller(p, gid)) return g.z;
-  return (G.find((x) => x.z > g.z && !istKeller(p, x.id)) || g).z;
-}
+// Geländehöhe über ±0,00: Fußboden des untersten Geschosses, das kein Keller ist, dazu der Unterschied draußen (Meter, negativ = tiefer).
+// Das Modell kennt das Gelände nicht, darum ist beides eine Annahme.
+export function gelaendeHoehe(p, unterschied = 0) { const G = geschosseSortiert(p); return rund((G.find((x) => !istKeller(p, x.id)) || G[G.length - 1]).z + unterschied, 3); }
+// Unterkante des Geräts über ±0,00. Ohne eigene Höhe zählt sein Geschoss, bei einem Kellerraum das Gelände.
+const standHoehe = (p, gid, z) => (z != null ? geschossVon(p, gid).z + z : istKeller(p, gid) ? gelaendeHoehe(p) : geschossVon(p, gid).z);
 
-export function schutzStellen(p, gid) {
-  const z0 = boden(p, gid), nach = new Map(p.elemente.map((e) => [e.id, e])), aus = [], ort = (g) => (g && g.id !== gid ? `, ${g.name}` : "");
+export function schutzStellen(p, gid, z) {
+  const z0 = standHoehe(p, gid, z), nach = new Map(p.elemente.map((e) => [e.id, e])), aus = [], ort = (g) => (g && g.id !== gid ? `, ${g.name}` : "");
   for (const e of p.elemente) {
     const g = geschossVon(p, e.geschoss); if (!g) continue;
     if (e.typ === "oeffnung") {
@@ -44,7 +45,7 @@ function zwischen(A, B) {
   if (A.some((q) => B.length > 2 && imUmriss(B, q)) || B.some((q) => imUmriss(A, q)) || kanten(A).some(([a, b]) => kanten(B).some(([c, d]) => kreuzt(a, b, c, d)))) return 0;
   return Math.min(...A.flatMap((q) => kanten(B).map(([a, b]) => lot(a, b, q).d)), ...B.flatMap((q) => kanten(A).map(([a, b]) => lot(a, b, q).d)));
 }
-export function zuNah(p, e, stellen = schutzStellen(p, e.geschoss)) {
+export function zuNah(p, e, stellen = schutzStellen(p, e.geschoss, e.z)) {
   const k = KATALOG[e.art], b = (e.breite || k.breite) / 2, soll = schutzabstand(e), R = [[-b, 0], [b, 0], [b, k.tiefe], [-b, k.tiefe]].map((q) => insWelt(e, q));
   return stellen.map((s) => ({ el: s.el, name: s.name, luft: Math.hypot(zwischen(R, s.umriss), s.z) })).filter((x) => x.luft < soll - 0.005).sort((x, y) => x.luft - y.luft);
 }

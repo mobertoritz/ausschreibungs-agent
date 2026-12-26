@@ -102,3 +102,30 @@ test("Vorlauf und Rücklauf am Gerät: Auch dicke gedämmte Rohre (DN 50) passen
   const p = haus([]), wp = neuesElement("gegenstand", { geschoss: "eg", art: "waermepumpe", p: [5, -0.8], drehung: 180 }), [v, r] = anschluesse(wp), rohr = (medium, a) => neuesElement("leitung", { geschoss: "eg", medium, dn: 50, punkte: [[a.p[0], a.p[1], 0.3], [a.p[0], a.p[1], 2]] });
   p.geschosse[0].name = "Keller"; p.elemente.push(wp, rohr("hvl", v), rohr("hrl", r)); assert.deepEqual(pruefen3d(p).meldungen.filter((m) => m.art === "stoss"), []); // im Keller gilt die dickste Dämmung
 });
+
+// Technik im Keller: Das Gerät gehört zum Geschoss Keller, steht aber auf dem Gelände
+function mitKeller() {
+  const p = haus([]); for (const e of p.elemente) e.geschoss = "kg";
+  p.geschosse.unshift({ id: "kg", name: "Keller", kurz: "KG", z: -2.6, hoehe: 2.6 }); return p;
+}
+const unten = (p, e) => p.geschosse.find((g) => g.id === e.geschoss).z + (e.z || 0);
+
+test("Technik im Keller: Die Wärmepumpe steht auf dem Gelände, die Höhe ist einstellbar", () => {
+  const p = mitKeller(); assert.ok(Math.abs(unten(p, wpVon(setze(p)))) < 1e-6); assert.ok(Math.abs(unten(p, wpVon(setze(p, { gelaende: -0.3 }))) + 0.3) < 1e-6);
+  const eg = haus([]); assert.equal(unten(eg, wpVon(setze(eg))), 0); assert.ok(Math.abs(unten(eg, wpVon(setze(eg, { gelaende: -0.45 }))) + 0.45) < 1e-6);
+  const f = fragen(p).find((x) => x.id === "gelaende"); assert.equal(f.vorgabe, 0); assert.deepEqual(f.nur.erzeuger, ["aussen"]);
+});
+
+test("Technik im Keller: Rohre gehen vom Gerät hinunter und unter der Kellerdecke durch die Wand, ohne Fehler", async () => {
+  for (const gelaende of [0, -0.45]) {
+    const p = mitKeller(); p.elemente.push(neuesElement("gegenstand", { geschoss: "kg", art: "heizkoerper", p: [9, 4], drehung: 180 }));
+    for (const s of ["technik", "heizung"]) uebernehmen(p, (await schritt(p, s, { erzeuger: "aussen", gelaende }, { hf })).aenderung);
+    const wp = p.elemente.find((e) => e.art === "waermepumpe"), z = wp.z + 0.3;
+    for (const a of anschluesse(wp)) {
+      const l = p.elemente.find((e) => e.typ === "leitung" && e.medium === a.medium && e.punkte.some((q) => Math.hypot(q[0] - a.p[0], q[1] - a.p[1]) < 0.011 && Math.abs(q[2] - z) < 0.01)); assert.ok(l, `${a.medium} endet oben am Gerät`);
+      const wand = pruefen3d(p).durchbrueche.filter((d) => d.art === "wand" && d.medium === a.medium && Math.hypot(d.p[0] - a.p[0], d.p[1] - a.p[1]) < 1.2); assert.equal(wand.length, 1); assert.ok(wand[0].z > 1.5 && wand[0].z < 2.3, `durch die Kellerwand bei ${wand[0].z} m`);
+    }
+    const pr = pruefen3d(p); assert.deepEqual(pr.meldungen.filter((m) => m.stufe === "fehler").map((m) => m.text), []); assert.ok(!pr.durchbrueche.some((d) => d.art === "decke"), "draußen gibt es keine Decke");
+    assert.match(pruefliste(p).map((x) => x.text).join("\n"), gelaende ? /45 cm unter dem Fußboden/ : /auf Höhe vom Fußboden/);
+  }
+});
