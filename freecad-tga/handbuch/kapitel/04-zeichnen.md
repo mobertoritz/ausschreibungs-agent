@@ -165,7 +165,13 @@ Das Programm schaut auf den Raumnamen und stellt die übliche Ausstattung an die
 
 Was schon steht, bleibt. Technik wie Wärmeerzeuger, Speicher, Hausanschluss und Kanalanschluss setzt du immer von Hand.
 
-Neben WC, Waschtisch, Handwaschbecken, Bidet, Urinal und Ausgussbecken bleibt Platz frei, zum Nachbarn und zur Wand. Wie viel, stellst du unter **„Seitenabstand zur Wand und zum Nachbarn“** für das Projekt ein. Die Vorgaben sind übliche Richtwerte und nicht mit einer Norm abgeglichen. Dusche, Wanne und Küche dürfen direkt an der Wand stehen.
+**Seitenabstand ändern:** Neben WC, Waschtisch, Handwaschbecken, Bidet, Urinal und Ausgussbecken bleibt Platz frei, zum Nachbarn und zur Wand. {{u}} Dusche, Wanne und Küche dürfen direkt an der Wand stehen.
+
+{{bild: geg-abstand | Hier ist das WC auf 30 cm geändert, Geändertes steht fett | schmal}}
+
+1. Weiter unten „Seitenabstand zur Wand und zum Nachbarn“ aufklappen.
+2. Maß eintragen. Es gilt für dieses Projekt.
+3. „Gegenstände setzen“ klicken. Was schon steht, rückt nicht nach: erst löschen, dann neu setzen.
 
 ::: fehler
 „WC steht nur 12 cm von der Seitenwand oder vom Schacht entfernt“
