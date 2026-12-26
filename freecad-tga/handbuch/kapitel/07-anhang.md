@@ -72,7 +72,8 @@ Diese Teile stehen in der Tafel im Reiter „Gegenstände“ bereit.
 - Nennweiten für Abwasser, Regenwasser, Trinkwasser, Zirkulation und Heizung
 - Auslegung der Fußbodenheizung und Leistung der Heizkörper
 - Regeln beim Verlegen: Abstände, Gefälle, längste Anschlussleitung, Höhen
-- Größe von Schächten, Durchbrüchen und Schlitzen
+- Größe von Schächten, Durchbrüchen und Schlitzen, dazu die Tabelle, welche Schlitze ohne Statiker gehen
+- Dicke der Dämmung und die Hinweise „Baustelle“ in der Prüfung
 - Vorgaben bei „Ganzes Haus“, etwa Heizlast je Quadratmeter, Speicher und Kanaltiefe
 - Bewegungsflächen beim automatischen Setzen
 - Hinweise und vorgeschlagene Armaturen in den Schemas
@@ -80,7 +81,7 @@ Diese Teile stehen in der Tafel im Reiter „Gegenstände“ bereit.
 ## Prüft das Programm nicht
 
 - Brandschutz und Schallschutz
-- Statik, also ob ein Schlitz oder Durchbruch zulässig ist
+- Statik. Zu Schlitzen gibt es nur eine ungeprüfte Auskunft, zu Durchbrüchen keine
 - ob Formstücke im engen Raum wirklich montierbar sind
 
 ## Geht noch nicht
