@@ -51,7 +51,7 @@ Die Technik setzt du von Hand. Geh zurück ins Erdgeschoss, öffne in der Tafel 
 {{bild: bsp-gegenstaende | Erdgeschoss mit allen Gegenständen | breit}}
 
 1. **Wärmeerzeuger innen** an die rechte Wand im Technikraum, in die obere Hälfte.
-2. **Warmwasserspeicher** an dieselbe Wand, unten in die Ecke. Lass gut 1,5 m Platz dazwischen, sonst wird es dort für die Rohre eng.
+2. **Warmwasserspeicher** an dieselbe Wand, unten in die Ecke.
 3. **Hausanschluss mit Zähler** an die linke Wand im Technikraum.
 4. **Kanalanschluss** draußen rechts neben dem Bad.
 {: .nr}
@@ -85,7 +85,7 @@ Die Steigstränge sind damit in beiden Geschossen da, der Durchbruch in der Deck
 {{bild: bsp-verlegen | Fertig verlegt, unten beginnt die Prüfung | schmal}}
 
 1. „Ganzes Haus“ wählen.
-2. **„In 3D verlegen“** klicken. Das dauert bei diesem Haus wenige Sekunden.
+2. **„In 3D verlegen“** klicken. Das kann bis zu einer Minute dauern.
 3. „3D ansehen“ zeigt dir das Ergebnis räumlich, „Grundriss ansehen“ bringt dich zurück.
 {: .nr}
 

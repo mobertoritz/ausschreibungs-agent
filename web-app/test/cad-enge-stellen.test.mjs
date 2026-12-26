@@ -24,6 +24,14 @@ test("Handbuch-Haus: „Enge Stellen lösen“ räumt die alten Fehler auf", asy
   assert.match(platzText(p, vorher, e), /^Alle engen Stellen sind gelöst\. Neuer Weg in Erdgeschoss/);
 });
 
+// Nach „Ganzes Haus“, verschobenem Heizkörper, neu verlegt und berechnet: Vor- und Rücklauf lagen 1 cm zu dicht. Jeder einzelne neue Weg
+// machte woanders eine neue enge Stelle, erst Vorlauf und danach Rücklauf löst es
+test("Handbuch-Haus: Hilft kein einzelner neuer Weg, wird von einem Zwischenstand aus weitergesucht", async () => {
+  const p = JSON.parse(readFileSync(new URL("./hilfe/handbuch-haus-eng.json", import.meta.url))), vorher = fehler(p); assert.equal(vorher.length, 1); assert.match(vorher[0], /Rücklauf DN 32 und Heizung Vorlauf DN 32/);
+  const e = await platzSchaffen(p, { rechnen, frist: 900, feinschliff: 5 }); anwenden3d(p, e); assert.deepEqual(fehler(p), []);
+  assert.deepEqual(e.umwege.map((u) => u.geschoss), ["eg"]); rechnen(p); assert.deepEqual(fehler(p), [], "auch nach dem Berechnen");
+});
+
 test("„Enge Stellen lösen“ hört nach der Zeitgrenze auf, verschlechtert nichts und sagt, was man tun kann", async () => {
   const p = haus(), t = Date.now(), e = await platzSchaffen(p, { frist: 0 }), dauer = Date.now() - t;
   assert.equal(e.zeitUm, true); assert.ok(dauer < 10000, `${dauer} ms`);
