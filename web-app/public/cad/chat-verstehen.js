@@ -140,7 +140,16 @@ const MERKEN = /\b(?:merk|merke|merken|immer|künftig\S*|zukünftig|ab jetzt|ab 
 const HOEFLICH = /\b(?:bitte|mal|doch|jetzt|gerne?|kannst du|könntest du|würdest du|ich möchte|ich will|ich hätte gern|dass|einfach|okay|ok|so|und zwar|hey|ja|jo|also|schnell|gleich|noch mal bitte)\b/g;
 const UNFERTIG = (frage, befehle, fehlt, optionen) => ({ frage, offen: { befehle, fehlt }, optionen: optionen || [] });
 
+// Gebäude laden oder alles auf einmal zeichnen → Name des Fensters. Geht auch, bevor ein Projekt offen ist.
+function ladeFenster(t) {
+  if (/^(?:(?:zeichn|erstell|mach|bau|start|öffn|plan)\S* )?(?:mir |uns )?(?:(?:das |die )?(?:ganze|komplette|gesamte)s? (?:haus|gebäude|haustechnik|technik)|(?:das |ein )?haus (?:automatisch|komplett))(?: (?:automatisch|komplett|fertig|zeichnen))*$/.test(t)) return "ganzes_haus";
+  if (!/\b(?:lad|lade|laden|hochladen|einladen|lies|lese|lesen|einlesen|importier\S*|hol|hole)\b/.test(t) && !/(?:^| )(?:öffne|öffnen) .*\b(?:ifc|dwg|dxf|pdf|scan)\b/.test(t)) return "";
+  return /\bifc\S*/.test(t) ? "ifc_einlesen" : /\b(?:\S*grundriss\S*|bauplan|plan|gebäude|haus|dwg|dxf|pdf|scan)\b/.test(t) ? "einlesen" : "";
+}
+export const ladeWunsch = (text) => ladeFenster(glaetten(text, []).replace(HOEFLICH, " ").replace(/\s+/g, " ").trim());
+
 function einzeln(t, p, ctx) {
+  const laden = ladeFenster(t); if (laden) return { befehle: [{ tun: "fenster", id: laden }] };
   const { w, fehltGeschoss, welche } = wahlAus(t, p), l = laengeAus(t), wohin = richtungAus(t), dn = t.match(/\bdn (\d+)/), auswahl = (ctx.auswahl || []).length > 0;
   const B = (b) => { if (fehltGeschoss) return { antwort: `Ein ${fehltGeschoss} gibt es in diesem Projekt nicht.` }; if (welche) return UNFERTIG("Welches Geschoss meinst du?", [b], "geschoss", welche); return { befehle: [b] }; };
   const ziel = () => { const z = { ...w }; if (!z.raum && !z.medien && !z.art && !z.dn && !z.geschoss && auswahl) z.auswahl = true; return z; }, unklar = (z) => !z.auswahl && !z.raum && !z.medien && !z.art && !z.dn && !(z.was && (z.geschoss || /\balle\b/.test(t)));

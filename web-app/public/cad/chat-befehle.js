@@ -19,7 +19,7 @@ import { anDenRand, imRaum } from "./chat-rand.js";
 import { merken, raumart, satz, schluessel, vorliebePruefen } from "./gedaechtnis.js";
 
 export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "festhalten", "zaehlen", "zeigen", "ansicht", "layer", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
-export const BEISPIELE = ["Mach im Flur die Leitungen an den Rand", "Verleg das Abwasser im Erdgeschoss neu", "Setz ein Waschbecken ins Bad", "Schieb das WC im Bad 10 cm nach links", "Leitungen immer mit 5 cm Abstand zur Wand", "Blende die Heizung aus"];
+export const BEISPIELE = ["Zeichne das ganze Haus", "Mach im Flur die Leitungen an den Rand", "Verleg das Abwasser im Erdgeschoss neu", "Setz ein Waschbecken ins Bad", "Schieb das WC im Bad 10 cm nach links", "Leitungen immer mit 5 cm Abstand zur Wand", "Blende die Heizung aus"];
 const klon = (x) => JSON.parse(JSON.stringify(x)), zahl = (n, e, m) => `${n} ${n === 1 ? e : m}`, komma = (x, n = 1) => String(rund(x, n)).replace(".", ","), cm = (m) => komma(m * 100) + " cm";
 const RICHTUNG = { links: [-1, 0], rechts: [1, 0], oben: [0, 1], unten: [0, -1] }, NACH = { links: "nach links", rechts: "nach rechts", oben: "nach oben", unten: "nach unten" };
 const liste = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " und " + l[l.length - 1]);

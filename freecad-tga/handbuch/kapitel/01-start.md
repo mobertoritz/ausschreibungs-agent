@@ -48,7 +48,7 @@ Nicht geprüft werden außerdem Brandschutz, Schallschutz und ob ein Durchbruch 
 2. FreeCAD einmal starten und wieder schließen. Dabei legt es seine Ordner an.
 3. Die ZIP-Datei mit TGA-CAD entpacken: Rechtsklick, „Alle extrahieren“.
 4. Im entpackten Ordner **„TGA einrichten.cmd“** doppelklicken.
-5. FreeCAD starten und oben in der Auswahl der Arbeitsbereiche **„TGA“** wählen.
+5. FreeCAD starten. Es öffnet gleich **„TGA“**, sonst oben in der Auswahl der Arbeitsbereiche wählen.
 
 Beim nächsten Start ist FreeCAD auf Deutsch und TGA-CAD gleich da.
 
@@ -87,7 +87,7 @@ Was die KI kann, was sie kostet und was dabei verschickt wird, steht unter {{tit
 
 {{bild: ui-ueberblick | TGA-CAD mit dem Beispielhaus | breit}}
 
-1. **Leisten** mit allen Befehlen, in sechs Gruppen. Den Namen siehst du, wenn du mit der Maus stehen bleibst.
+1. **Leisten** mit allen Befehlen, in sechs Gruppen. Sie stehen links im Fenster „TGA Werkzeuge“ mit Namen und Tastenkürzel. Wer sie lieber oben hat wie im Bild: „Wieder als Leiste oben“.
 2. **Arbeitsbereich.** Hier muss „TGA“ stehen.
 3. **Geschoss tiefer und höher.** Das geht auch mit [[Bild ab]] und [[Bild auf]].
 4. **Baum** mit allem, was im Projekt liegt, nach Geschoss und Gewerk sortiert.

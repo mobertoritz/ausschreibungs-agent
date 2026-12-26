@@ -3,15 +3,17 @@
 //  verstehen → rechnen → Vorschau in der Zeichnung → übernehmen. Ablauf: freecad-tga/tga/chat.py
 // =====================================================================
 import { BEISPIELE, ausfuehren, gehtSofort, unterschiede } from "./chat-befehle.js";
-import { verstehen as satzVerstehen, vorliebeAus } from "./chat-verstehen.js";
+import { ladeWunsch, verstehen as satzVerstehen, vorliebeAus } from "./chat-verstehen.js";
 import { anfrage, antwortPruefen } from "./chat-ki.js";
 import { einzelTeile } from "./szene.js";
 import { vorliebenSetzen } from "./routing.js";
 
-export { BEISPIELE, anfrage as kiAnfrage, antwortPruefen as kiAntwort };
+export { BEISPIELE, ladeWunsch, anfrage as kiAnfrage, antwortPruefen as kiAntwort };
 /** Satz in Befehle übersetzen, ohne KI. → siehe chat-verstehen.js, dazu sofort: ohne Wartezeit ausführbar */
 export function verstehen(text, p, ctx) { const r = satzVerstehen(text, p, ctx); return r && r.befehle ? { ...r, sofort: gehtSofort(r.befehle) } : r; }
 export const sofort = gehtSofort;
+/** Braucht der Befehl etwas, das schon gezeichnet ist? In einem leeren Projekt fragt der Chat dann zuerst nach dem Gebäude. */
+export const brauchtGebaeude = (befehle) => befehle.some((b) => (b.tun === "fenster" ? b.id === "ganzes_haus" : ["zaehlen", "zeigen"].includes(b.tun) || (b.tun !== "rohrart" && !gehtSofort([b]))));
 
 // Linien und Texte für die Vorschau in der Zeichnung (vorschau.py). Leitungen mit Höhe, damit sie auch in 3D stimmen.
 function bildTeile(p, ids, mehr = {}) {

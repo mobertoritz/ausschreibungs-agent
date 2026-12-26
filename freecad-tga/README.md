@@ -9,13 +9,17 @@ So lassen sich neue FreeCAD-Versionen einfach übernehmen.
 2. In diesem Ordner `npm ci && node bauen.mjs --paket` ausführen. Danach liegt `dist/TGA.zip` bereit.
 3. In FreeCAD unter „Makro → Makros“ den angezeigten Benutzerordner öffnen und daneben in den Ordner `Mod` entpacken,
    sodass es dort `Mod/TGA/InitGui.py` gibt.
-4. FreeCAD neu starten und oben in der Auswahl „TGA“ wählen. Beim nächsten Start ist die Oberfläche auf Deutsch.
+4. FreeCAD neu starten. Es öffnet gleich den Bereich „TGA“ mit offenem Chat, sonst oben in der Auswahl „TGA“ wählen. Beim nächsten Start ist die Oberfläche auf Deutsch.
+   Anderer Startbereich: in FreeCAD unter „Bearbeiten → Einstellungen → Allgemein“. Die Wahl bleibt dann so.
 
 ### Für andere Büros
 `node bauen.mjs --buero` baut `dist/TGA-CAD-Buero.zip`: Erweiterung, Einrichter zum Doppelklicken und Anleitung (`LIESMICH.txt`).
 Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftragsmanager an: Menü ⋮ → „KI-Zugänge für Büros“.
 
 ## Bedienen
+- **Werkzeuge** stehen links im eigenen Fenster „TGA Werkzeuge“, nach Gruppen und mit Text. Am Titel ziehen: frei hinschieben oder andocken. Eine Überschrift anklicken klappt die Gruppe zu.
+  Zurück zur Leiste oben: „Wieder als Leiste oben“, und wieder als Fenster: Menü „TGA → Werkzeuge als Fenster“ (Strg+F12).
+- **Tastenkürzel** hat jedes Werkzeug, es steht rechts am Knopf. Jedes ist ein einziger Griff und passt so auch auf ein Tastenfeld wie das Stream Deck („Hotkey“). Ändern in FreeCAD unter „Werkzeuge → Anpassen → Tastatur“.
 - **Beispielhaus öffnen** zeigt ein Einfamilienhaus mit zwei Geschossen zum Ausprobieren.
 - Rechts in der Tafel ein Medium wählen und im Plan klicken. Rechtsklick beendet, Esc bricht ab.
   Beim Zeichnen eine Länge eintippen und mit Eingabe bestätigen.
@@ -31,7 +35,9 @@ Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftrag
 - **DXF für AutoCAD** schreibt je Geschoss eine Datei. **Materialliste** schreibt Rohrmeter, Formstücke und Gegenstände je Geschoss nach Excel.
 
 ### Chat, Sprache und Gedächtnis
-Knopf „Chat“ in der Leiste „TGA Ansicht“ (oder nacheinander C und H). Schreib einfach, was du willst, zum Beispiel:
+Der Chat ist rechts gleich offen. Schließen und wieder öffnen: Werkzeug „Chat“ (Strg+Umschalt+C), das merkt sich das Programm.
+Ohne Gebäude bietet er „Grundriss laden“, „IFC-Gebäude laden“ und „Beispielhaus öffnen“ an. Schreib einfach, was du willst, zum Beispiel:
+- „Lade den Grundriss“, „Lade die IFC-Datei“, „Zeichne das ganze Haus“
 - „Mach im Flur die Leitungen an den Rand“, „Heizung im Schlafen an die linke Wand, 8 cm Abstand“
 - „Verleg das Abwasser im Erdgeschoss neu“, „Setz noch ein Waschbecken ins Bad“, „Dreh das WC im linken Bad um 90 Grad“
 - „Verbinde das Waschbecken im Bad mit dem Schacht“, „Schließ im Bad alles an“, „Halt die Heizung im Flur fest“ (bleibt beim Neuverlegen liegen). In der Vorschau zeigt „Anderer Weg“ weitere Verläufe
@@ -41,7 +47,7 @@ Knopf „Chat“ in der Leiste „TGA Ansicht“ (oder nacheinander C und H). Sc
 Änderungen kommen erst als Vorschau in die Zeichnung. „Übernehmen“ oder „ja“ setzt sie ein, „Verwerfen“, „nein“ oder Esc nicht. Jede Übernahme ist ein Schritt in „Rückgängig“. Fehlt etwas oder gibt es den Raum mehrmals, fragt der Chat nach.
 Diese Sätze gehen ohne Internet. Was so nicht verstanden wird, liest die KI, wenn ein KI-Zugang eingetragen ist. Sie sucht nur den passenden Befehl aus, gezeichnet und geprüft wird hier. Dabei gehen dein Satz, die letzten Sätze im Chat, Raum- und Gegenstandsnamen und deine gemerkten Regeln hinaus, kein Projektname und keine Zeichnung.
 
-**Sprechen:** Knopf mit dem Mikrofon (oder C und M). Beim ersten Mal lädt das Programm nach Rückfrage eine Spracherkennung (rund 510 MB, danach 0,7 GB auf der Platte). Sie läuft auf dem PC, kein Ton geht hinaus. Eine kurze Pause beendet den Satz. Nur Windows. Löschen: Ordner `%LOCALAPPDATA%\TGA-Sprache`.
+**Sprechen:** Knopf mit dem Mikrofon (oder Strg+Umschalt+M). Beim ersten Mal lädt das Programm nach Rückfrage eine Spracherkennung (rund 510 MB, danach 0,7 GB auf der Platte). Sie läuft auf dem PC, kein Ton geht hinaus. Eine kurze Pause beendet den Satz. Nur Windows. Löschen: Ordner `%LOCALAPPDATA%\TGA-Sprache`.
 
 **Gedächtnis** (zweiter Reiter im Chat): Sag „immer“ oder „nie“, zum Beispiel „Heizungsleitungen immer mit 5 cm Abstand zur Wand“, „Im Bad immer Dusche“, „Trinkwasser immer Edelstahl“. Verbesserst du automatisch verlegte Leitungen zweimal gleich, merkt sich das Programm die Regel von selbst und sagt es dir. Es wirkt beim nächsten automatischen Verlegen und Einrichten, auch im Fenster „Leitungen verlegen“. Was du dort für ein Projekt einstellst, geht vor. Jede Regel lässt sich ändern, löschen oder abschalten, auch alle zusammen. Gespeichert wird nur auf diesem PC, ohne Projektnamen.
 
