@@ -29,6 +29,7 @@ import { praxisZahl } from "./praxis-pruefen.js";
 import { anwenden3d, platzSchaffen, verlegen3d } from "./routing-3d.js";
 import { REIHENFOLGE, anschlussStand, istAuto, medienMitBedarf, nameVon, regelnAus } from "./routing.js";
 import { verlegen3dMitKi } from "./routing-ki.js";
+import { ANSCHLUSSARTEN, armaturenPlaetze } from "./heizkette.js";
 import { berechne, einstellung, eintragen, raumTemperatur } from "./rechnen/netz-cad.js";
 import { WERTE_STANDARD } from "./rechnen/werte.js";
 import { schemaAusProjekt } from "./schema-modell.js";
@@ -54,7 +55,7 @@ const zahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`, liste = (l) =
 const einst = (p) => (p.einstellungen || {}).ganzesHaus || {};
 
 // --- Fragen vorab ----------------------------------------------------------------------------------
-export const VORGABE = { heizung: "heizkoerper", erzeuger: "innen", schutzabstand: SCHUTZABSTAND, gelaende: 0, technikraum: "", watt: 60, ki: false };
+export const VORGABE = { heizung: "heizkoerper", erzeuger: "innen", puffer: "trenn", schutzabstand: SCHUTZABSTAND, gelaende: 0, technikraum: "", watt: 60, ki: false };
 const GELAENDE = [0.3, 0.15, 0, -0.15, -0.3, -0.45, -0.6, -0.8, -1, -1.5, -2];
 const ABSTAENDE = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
 export function fragen(p) {
@@ -63,6 +64,7 @@ export function fragen(p) {
   return [
     { id: "heizung", frage: "Wie wird geheizt?", art: "wahl", vorgabe: fbh ? "fbh" : "heizkoerper", auswahl: [["heizkoerper", "Heizkörper"], ["fbh", "Fußbodenheizung"], ["", "Heizung weglassen"]] },
     ...(da ? [] : [{ id: "erzeuger", frage: "Wo steht der Wärmeerzeuger?", art: "wahl", vorgabe: aussen ? "aussen" : "innen", auswahl: [["innen", "im Technikraum"], ["aussen", "Wärmepumpe draußen"]], nur: { heizung: ["heizkoerper", "fbh"] } },
+      { id: "puffer", frage: "Wie wird der Pufferspeicher angeschlossen?", art: "wahl", vorgabe: "trenn", auswahl: Object.entries(ANSCHLUSSARTEN), hinweis: "Der Reihenspeicher braucht eine Pumpe weniger, aber ein Überströmventil, und passt am besten zu reiner Fußbodenheizung. Vorgabe des Herstellers beachten.", nur: { heizung: ["heizkoerper", "fbh"], erzeuger: ["aussen"] } },
       { id: "schutzabstand", frage: "Wie weit soll die Wärmepumpe von Fenstern, Türen und Lichtschächten weg stehen?", art: "liste", vorgabe: SCHUTZABSTAND, auswahl: ABSTAENDE.map((x) => [x, kz(x, 1) + " m"]), hinweis: "1 m ist ungeprüft. Den Schutzbereich legt der Hersteller fest, bitte in seinen Unterlagen nachsehen.", nur: { heizung: ["heizkoerper", "fbh"], erzeuger: ["aussen"] } },
       { id: "gelaende", frage: "Wie hoch liegt das Gelände draußen?", art: "liste", vorgabe: 0, auswahl: GELAENDE.map((x) => [x, x ? `${kz(Math.abs(x) * 100)} cm ${x < 0 ? "tiefer" : "höher"} als der Fußboden im Erdgeschoss` : "wie der Fußboden im Erdgeschoss"]), hinweis: "Darauf steht die Wärmepumpe. Aus dem Grundriss lässt sich das nicht ablesen.", nur: { heizung: ["heizkoerper", "fbh"], erzeuger: ["aussen"] } }]),
     { id: "technikraum", frage: "In welchem Raum steht die Technik?", art: "liste", vorgabe: l[0] ? l[0].raum.id : "", auswahl: l.map((x) => [x.raum.id, `${x.raum.name || "ohne Namen"}, ${g(x.raum.geschoss)}`]), hinweis: l[0] && !l[0].sicher ? "Es gibt keinen Raum, der nach Technik klingt. Bitte prüfen." : "" },
@@ -95,7 +97,7 @@ export function pruefenVorher(p) {
 const P = (stufe, t, els = [], geschoss, p) => ({ stufe, text: t, els: els.filter(Boolean), ...(geschoss ? { geschoss } : {}), ...(p ? { p } : {}) });
 const TUN = {
   technik(q, w) {
-    const punkte = [], t = technikSetzen(q, { raum: w.technikraum, heizung: w.heizung, erzeuger: w.erzeuger, schutzabstand: Number(w.schutzabstand), gelaende: Number(w.gelaende), lauf: "haus" }); q.elemente.push(...t.neu);
+    const punkte = [], t = technikSetzen(q, { raum: w.technikraum, heizung: w.heizung, erzeuger: w.erzeuger, puffer: w.puffer, schutzabstand: Number(w.schutzabstand), gelaende: Number(w.gelaende), lauf: "haus" }); q.elemente.push(...t.neu);
     if (t.raum && !t.sicher) punkte.push(P("unsicher", `Die Technik steht in „${t.raum.name || "ohne Namen"}“, weil kein Raum nach Technik klingt.`, t.neu.map((e) => e.id), t.raum.geschoss));
     for (const n of t.fehlt) punkte.push(P("fehlt", `${n}: kein freier Platz im Technikraum. Bitte von Hand setzen.`, t.raum ? [t.raum.id] : [], t.raum && t.raum.geschoss));
     if (t.draussen) { // Außen-Wärmepumpe
@@ -107,6 +109,8 @@ const TUN = {
       if (vor) punkte.push(P("unsicher", `Die Wärmepumpe steht vor „${vor.name || "ohne Namen"}“, weil am Technikraum kein Platz mit genug Abstand frei war.`, [wp.id], g));
       if (!wp) punkte.push(P("fehlt", wegen.length ? `Die Wärmepumpe ist nicht gesetzt: An keiner Außenwand ist ein Platz mit ${m} m Abstand zu Fenstern, Türen und Lichtschächten frei. Im Weg sind zum Beispiel ${liste(wegen.slice(0, 3).map((x) => x.name))}. Setze sie von Hand weiter weg vom Haus oder wähle einen kleineren Abstand, wenn der Hersteller ihn erlaubt.` : "Die Wärmepumpe ist nicht gesetzt: An keiner Außenwand ist genug Platz frei. Bitte von Hand setzen.", wegen.length ? wegen.slice(0, 3).map((x) => x.el) : [t.raum.id], g));
     }
+    const pu = t.neu.find((e) => e.art === "pufferspeicher"); if (pu) punkte.push(P("angenommen", `Zwischen Wärmepumpe und Heizkreise ist ein Pufferspeicher gesetzt, angeschlossen als ${ANSCHLUSSARTEN[pu.werte.anschlussart].replace(/,.*/, "")}. Ob und wie der Hersteller ihn verlangt, steht in den Unterlagen der Wärmepumpe.`, [pu.id], pu.geschoss));
+    if (pu && !t.neu.some((e) => e.art === "hz_mag") && !q.elemente.some((e) => e.art === "hz_mag")) punkte.push(P("unsicher", "Das Ausdehnungsgefäß der Heizung hat im Technikraum keinen Platz gefunden. Bitte von Hand setzen, es gehört an den Rücklauf der Wärmepumpe.", [pu.id], pu.geschoss));
     const sp = t.neu.find((e) => e.art === "speicher"); if (sp) punkte.push(P("angenommen", `Warmwasserspeicher mit ${kz(sp.werte.leistung / 1000)} kW Ladeleistung für ${zahl(wohnungszahl(q), "Wohnung", "Wohnungen")}. Ungeprüft.`, [sp.id], sp.geschoss));
     const rohre = [["sw", 100], ["twk", 25], ["tww", 20], ...(zirkulationWahrscheinlich(q) ? [["twz", 15]] : []), ...(w.heizung ? [["hvl", 25], ["hrl", 25]] : [])].map(([medium, dn]) => ({ medium, dn }));
     const s = schaechteSuchen(q, { rohre }); punkte.push(...s.hinweise); let nr = 1;
@@ -162,12 +166,24 @@ const TUN = {
   async berechnung(q, w, h) {
     const punkte = [];
     const opt = { hf: h.hf || null, ...(h.werte ? { werte: h.werte } : {}) }, e = berechne(q, opt); eintragen(q, e);
+    // Speicherinhalt aus den Wohnungen. Eine eigene Zahl bleibt stehen, die eigene Annahme von vorher wird erneuert
+    const S = e.trinkwasser.speicher, sp = S && S.liter ? q.elemente.filter((x) => S.ids.includes(x.id) && (!(Number((x.werte || {}).inhalt) > 0) || x.werte.inhalt === x.werte.inhaltAngenommen)) : [];
+    for (const x of sp) x.werte = { ...x.werte, inhalt: S.liter, inhaltAngenommen: S.liter };
+    if (sp.length) punkte.push(P("angenommen", `Warmwasserspeicher mit ${kz(S.liter)} l, gerechnet für ${kz(S.personen, 1)} Personen in ${zahl(S.wohnungen.length, "Wohnung", "Wohnungen")}. Ungeprüft, die Leistungskennzahl im Datenblatt muss mindestens ${kz(Math.ceil(S.noetig * 10 - 1e-6) / 10, 1)} sein.`, sp.map((x) => x.id), sp[0].geschoss));
+    const U = e.heizung.puffer, pu = U && U.liter ? q.elemente.filter((x) => U.ids.includes(x.id) && (!(Number((x.werte || {}).inhalt) > 0) || x.werte.inhalt === x.werte.inhaltAngenommen)) : [];
+    for (const x of pu) x.werte = { ...x.werte, inhalt: U.liter, inhaltAngenommen: U.liter };
+    if (pu.length) punkte.push(P("angenommen", `Pufferspeicher mit ${kz(U.liter)} l, gerechnet mit ${kz(U.liter_kw, 1)} l je kW bei ${kz(U.kw, 1)} kW${U.sperrzeit ? ` und ${kz(U.sperrzeit, 1)} Stunden Sperrzeit` : ""}. Ungeprüft, die Angabe des Herstellers geht vor.`, pu.map((x) => x.id), pu[0].geschoss));
     if (h.melde) h.melde("Höhen neu ordnen");
     if (q.elemente.some((x) => istAuto(x) && x.auto.dreid)) {
       const vor = schwer(q).length, k = klon(q); anwenden3d(k, await platzSchaffen(k, { rechnen: (x) => eintragen(x, berechne(x, opt)), melde: h.melde, verlegen: h.verlegen })); if (schwer(k).length <= vor) q.elemente = k.elemente;
     }
+    if (w.heizung) { // erst jetzt liegen die Leitungen endgültig
+      const A = armaturenPlaetze(q), da = A.neu.map((x) => neuesElement("gegenstand", { ...x, auto: { platziert: "haus" } })); q.elemente.push(...da);
+      if (da.length) punkte.push(P("angenommen", `${liste(da.map((x) => ({ hz_umschalt: "Umschaltventil für Warmwasser oder Heizung", hz_pumpe: "Pumpe hinter dem Pufferspeicher" })[x.art]))} gesetzt. ${da.length > 1 ? "Beides steckt" : "Das steckt"} oft schon im Gerät oder in einer Pumpengruppe, dann bitte löschen.`, da.map((x) => x.id), da[0].geschoss));
+      for (const t of A.offen) punkte.push(P("unsicher", t));
+    }
     const e2 = berechne(q, opt); eintragen(q, e2);
-    for (const g of ["abwasser", "trinkwasser", "heizung", ...(w.heizung === "fbh" ? ["fbh"] : [])]) for (const m of e2[g].meldungen) if (m.stufe !== "info" && (g !== "heizung" || w.heizung)) { const el = q.elemente.find((x) => x.id === m.el); punkte.push(P(m.stufe === "fehler" ? "fehlt" : "unsicher", (el ? `${geschossVon(q, el.geschoss).name}, ${el.typ === "raum" ? el.name || "Raum ohne Namen" : nameVon(q, el)}: ` : "") + m.text, el ? [el.id] : [], el && el.geschoss)); }
+    for (const g of ["abwasser", "trinkwasser", "heizung", ...(w.heizung === "fbh" ? ["fbh"] : [])]) for (const m of e2[g].meldungen) if (m.stufe !== "info" && !m.kette /* meldet die Prüfung */ && (g !== "heizung" || w.heizung)) { const el = q.elemente.find((x) => x.id === m.el); punkte.push(P(m.stufe === "fehler" ? "fehlt" : "unsicher", (el ? `${geschossVon(q, el.geschoss).name}, ${el.typ === "raum" ? el.name || "Raum ohne Namen" : nameVon(q, el)}: ` : "") + m.text, el ? [el.id] : [], el && el.geschoss)); }
     const n = q.elemente.filter((x) => x.typ === "leitung" && (x.abschnitte || []).length).length;
     return { text: n ? `Nennweiten für ${zahl(n, "Leitung", "Leitungen")} berechnet` : "Es gab nichts zu berechnen", punkte };
   },

@@ -8,7 +8,7 @@
 //    hoehenNeu(p, opt)       vorhandene automatische Leitungen behalten ihren Weg, nur die Höhen werden neu geordnet
 // =====================================================================
 import { GEWERKE, MEDIEN, geschoss as geschossVon, geschosseSortiert, rund } from "./modell.js";
-import { REIHENFOLGE, anwenden, festText, istAuto, medienMitBedarf, regelnAus, seitenRichten, verlegen, vonHandGeaendert, wohnungen } from "./routing.js";
+import { REIHENFOLGE, anwenden, festText, istAuto, medienMitBedarf, pufferDazu, regelnAus, seitenRichten, verlegen, vonHandGeaendert, wohnungen } from "./routing.js";
 import { LAGEN, bauAus, hoehenVergeben, lagenVon, radius } from "./hoehen.js";
 import { autoBeschriften } from "./bearbeiten.js";
 import { pruefen3d } from "./pruefen-3d.js";
@@ -38,8 +38,9 @@ export function verlegen3d(p, opt) {
   const e3 = p.einstellungen && p.einstellungen.routing, regeln = opt.regeln || regelnAus(e3), bau = opt.bau || bauAus(e3);
   const gids = geschosseSortiert(p).map((g) => g.id).filter((id) => (opt.geschosse || [opt.geschoss]).includes(id)).reverse(); // von oben nach unten: was unter der Decke hängt, liegt vor den Leitungen darunter
   if (!gids.length) throw new Error("Geschoss nicht gefunden.");
-  const erg = { neu: [], entfernt: [], geaendert: [], fehler: [], hinweise: [], bilanz: {}, lagen: {}, pruefung: null }, lauf = opt.lauf || "r" + Date.now().toString(36), nur = opt.nur && new Set(opt.nur).size ? opt.nur : null;
-  const viele = p.geschosse.length > 1, vor = (gid) => (viele ? geschossVon(p, gid).name + ": " : ""), medien = (gid) => REIHENFOLGE.filter((m) => (opt.medien || medienMitBedarf(p, gid)).includes(m));
+  const erg = { neu: [], entfernt: [], geaendert: [], fehler: [], hinweise: [], bilanz: {}, lagen: {}, pruefung: null }, lauf = opt.lauf || "r" + Date.now().toString(36), mitNur = opt.nur && new Set(opt.nur).size; let nur = mitNur ? [...opt.nur] : null;
+  const ohneHeizung = new Set(); // Geschosse, auf denen für den Pufferspeicher kein Platz ist: lieber nicht verbinden als falsch
+  const viele = p.geschosse.length > 1, vor = (gid) => (viele ? geschossVon(p, gid).name + ": " : ""), medien = (gid) => REIHENFOLGE.filter((m) => (opt.medien || medienMitBedarf(p, gid)).includes(m) && !(ohneHeizung.has(gid) && MEDIEN[m].gewerk === "heizung"));
   const abstandStrang = (e, m) => radius(e.medium, e.dn, daemmungVon(regeln, e.medium, e.dn, "schacht")) + radius(m, MEDIEN[m].gewerk === "abwasser" ? 50 : MEDIEN[m].dn, daemmungVon(regeln, m, MEDIEN[m].dn, "boden")) + bau.luft;
   // Weg im Grundriss für ein Medium; enge = Stellen, an denen vorher der Platz nicht reichte
   const weg2d = (q, gid, m, lage, L, drunter, plan, enge) => {
@@ -52,6 +53,7 @@ export function verlegen3d(p, opt) {
   let arbeit = klon(p);
   for (const e of arbeit.elemente) if (kanalOhneHoehe(e) && gids.includes(e.geschoss)) { e.z = -bau.kanal; erg.geaendert.push({ id: e.id, z: e.z }); }
   for (const gid of gids) erg.geaendert.push(...seitenRichten(arbeit, gid));
+  for (const gid of gids) if (medien(gid).some((m) => MEDIEN[m].gewerk === "heizung")) { const r = pufferDazu(arbeit, gid, opt, erg); if (!r) ohneHeizung.add(gid); else if (r.id && nur) nur = [...nur, r.id]; }
   // Alte Leitungen zuerst überall heraus, sonst weichen die oberen Geschosse Leitungen aus, die es gleich nicht mehr gibt
   if (!nur) {
     const weg = (e) => !e.fest && e.typ === "leitung" && gids.includes(e.geschoss) && ((opt.medien || REIHENFOLGE).includes(e.medium) || (opt.ersetzen && e.medium === "mw" && (opt.medien || ["sw"]).includes("sw"))) && (opt.ersetzen || (istAuto(e) && (opt.alles || !vonHandGeaendert(e))));
@@ -131,6 +133,7 @@ export function verlegen3d(p, opt) {
   if (!nur) arbeit = ausweichen(arbeit);
   erg.neu = arbeit.elemente.filter((e) => e.typ === "leitung" && (!alt.has(e.id) || (vorher.has(e.id) && JSON.stringify(alt.get(e.id).punkte) !== JSON.stringify(e.punkte))));
   for (const e of erg.neu) if (alt.has(e.id)) erg.entfernt.push(e.id); // gleiche Id, neue Höhe
+  { const da = new Set(arbeit.elemente.map((e) => e.id)); for (const id of vorher) if (!da.has(id)) erg.entfernt.push(id); } // beim Höhenordnen durch ein neues Stück ersetzt, sonst läge es doppelt da
   for (const b of Object.values(bilanzen)) for (const [m, x] of Object.entries(b)) { const s = erg.bilanz[m] || (erg.bilanz[m] = { angeschlossen: 0, schon: 0, laenge: 0, boegen: 0, neu: 0 }); for (const k of Object.keys(s)) s[k] = rund(s[k] + (x[k] || 0), 2); }
   for (const m of Object.keys(erg.bilanz)) erg.bilanz[m].laenge = rund(erg.neu.filter((e) => e.medium === m && !alt.has(e.id)).reduce((s, e) => s + laenge3(e), 0), 2);
   erg.pruefung = pruefen3d({ ...arbeit, einstellungen: { ...p.einstellungen, routing: { ...regeln, bau } } }, { geschosse: gids, praxis: true });

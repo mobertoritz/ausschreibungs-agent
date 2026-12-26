@@ -185,7 +185,7 @@ export function anschluesse(e, massstab = 50) {
   const k = KATALOG[e.art];
   const f = k && k.papier ? massstab / 1000 : 1;
   const x = (v) => (f === 1 ? laengs(e, k, v) : v * f), tief = (a) => (a.wandseitig && ROHRMITTE[e.einbau] ? ROHRMITTE[e.einbau][MEDIEN[a.medium].gewerk !== "abwasser" ? 0 : a.dn < 80 ? 1 : 2] : a.p[1] * f);
-  return ((e.anschluesse || (k && k.anschluesse)) || []).map((a) => ({ id: a.id, medium: a.medium, dn: a.dn,
+  return ((e.anschluesse || (k && k.anschluesse)) || []).filter((a) => !(a.medium === "hvl" && e.art === "pufferspeicher" && e.werte && e.werte.anschlussart === "ruecklauf")).map((a) => ({ id: a.id, medium: a.medium, dn: a.dn, // Reihenspeicher: nur Rücklauf
     ...(a.scheibe && !e.ohneScheiben ? { scheibe: true } : {}),
     ...(a.stutzen ? { stutzen: a.stutzen.map((q) => insWelt(e, [x(q[0]), q[1] * f])) } : {}),
     ...(a.wandseitig ? { wandseitig: true } : {}), ...(a.wandseitig && e.einbau && e.einbau !== "putz" ? { inWand: true } : {}),

@@ -23,11 +23,13 @@ export function heizungRechnen(netz, opt = {}) {
   const rohrV = (s) => (s.rohr && alle.rohre[s.rohr]) || R, reiheV = (s) => reiheVon(rohrV(s)), meldungen = [], strecken = {}, istV = (k) => k.abnehmer != null;
   if (!(sp > 0)) return { strecken, abnehmer: [], meldungen: [meldung("fehler", "Die Spreizung muss größer als 0 sein.")], pumpe: null };
   const teile = [["vorlauf", vl], ["ruecklauf", vl - sp]].filter(([a]) => netz[a]).map(([art, temp]) => ({ art, temp, b: baum(netz[art], netz[art].wurzel, istV) }));
+  // Mit Umschaltventil laufen Warmwasser und Heizung nacheinander: Auf dem gemeinsamen Stück zählt die größere Menge
+  const teilMenge = (l) => l.reduce((x, k) => x + (zahl(k.lh) || 0), 0), menge = (l) => (opt.wechsel ? Math.max(teilMenge(l.filter((k) => k.laden)), teilMenge(l.filter((k) => !k.laden))) : teilMenge(l));
   for (const t of teile) {
     meldungen.push(...t.b.meldungen);
     for (const id of t.b.ordnung) {
       const s = t.b.s.get(id);
-      s.lh = s.verbraucher.reduce((x, k) => x + (zahl(t.b.knoten.get(k).lh) || 0), 0);
+      s.lh = menge(s.verbraucher.map((k) => t.b.knoten.get(k)));
       s.ls = s.lh / 3600;
       // Wassermenge gilt bei der Temperatur des Netzes; 1,163 Wh/(l·K) enthält bereits die übliche Rundung
       s.haupt = s.verbraucher.some((k) => t.b.knoten.get(k).haupt); // führt zum Speicher, keine Leitung in der Wohnung
@@ -48,6 +50,7 @@ export function heizungRechnen(netz, opt = {}) {
       const r = reiheV(s)[s.i], f = s.fest, di = (f && f.di) || r[2], name = f ? f.name || "DN " + f.dn : r[1], x = rohr(s.ls, di, rohrV(s).k, t.temp), w = [], warn = [];
       s.dp = x.r * s.laenge * (1 + H.einzel_zuschlag) / 100; // mbar
       w.push(`${kz(s.lh, 0)} l/h für ${s.verbraucher.length} ${s.verbraucher.length === 1 ? "Heizfläche" : "Heizflächen"} (${kz(s.lh * 1.163 * sp, 0)} W bei ${kz(sp, 0)} K)`);
+      if (opt.wechsel && new Set(s.verbraucher.map((k) => !!t.b.knoten.get(k).laden)).size > 1) w.push("Warmwasser und Heizung laufen abwechselnd (Umschaltventil), es zählt die größere Menge");
       if (rohrV(s) !== R) w.push(`Eigene Rohrart: ${rohrV(s).name}`);
       w.push(`${name} (innen ${kz(di, 1)} mm): ${kz(x.r, 0)} Pa/m, ${kz(x.v)} m/s`);
       w.push(`Grenzen: ${H.r_max} Pa/m und ${kz(s.vGrenze, 1)} m/s (${s.grund})`);
@@ -69,6 +72,6 @@ export function heizungRechnen(netz, opt = {}) {
   if (!abnehmer.length && !meldungen.some((m) => m.stufe === "fehler")) meldungen.push(meldung("fehler", "Es ist keine Heizfläche an den Vorlauf angeschlossen."));
   const kritisch = abnehmer.reduce((a, b) => (!a || b.dp > a.dp ? b : a), null);
   for (const a of abnehmer) { a.dp_ventil = dpVentil + kritisch.dp - a.dp; a.kv = kvWert(a.lh, a.dp_ventil); }
-  const lh = abnehmer.reduce((s, a) => s + a.lh, 0), mbar = kritisch ? kritisch.dp + dpErz : 0;
+  const lh = vt ? menge([...vt.b.knoten.values()].filter((k) => istV(k) && vt.b.besucht.has(k.id))) : 0, mbar = kritisch ? kritisch.dp + dpErz : 0;
   return { strecken, abnehmer, meldungen, kritisch, vorlauf: vl, spreizung: sp, rohr: R.name, pumpe: kritisch ? { lh, mbar, meter: mbar * 100 / (dichte(vl) * 9.81) } : null };
 }

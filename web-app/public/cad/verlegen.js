@@ -188,7 +188,7 @@ async function durchschalten(opt, ki) {
     geplant = geplant || liste.some((v) => v.ki);
     let i = 0;
     if (!rest && liste[0].erg.neu.length) {
-      const x = await waehlen(liste, { kopf, nr: nr + 1, von: schritte.length, gruende: (ki && ki.gruende) || {}, medien: s.medien, fest: sum.neu }); rest = x.rest;
+      const x = await waehlen(liste, { kopf, nr: nr + 1, von: schritte.length, gruende: (ki && ki.gruende) || {}, medien: s.medien, fest: [...sum.neu, ...(liste[0].erg.gesetzt || [])] }); rest = x.rest;
       if (x.abbruch != null) { Z.abbruch = x.abbruch + (ki && ki.kosten ? ` Die Anfrage an die KI hat etwa ${komma(ki.kosten * 100)} US-Cent gekostet.` : ""); return; }
       i = x.i;
     }
@@ -197,6 +197,7 @@ async function durchschalten(opt, ki) {
     for (const k of ["neu", "entfernt", "fehler"]) sum[k].push(...e[k]);
     for (const k of e.hinweise) if (!sum.hinweise.some((y) => y.text === k.text)) sum.hinweise.push(k);
     if (e.geaendert) sum.geaendert = [...(sum.geaendert || []), ...e.geaendert];
+    if (e.gesetzt) sum.gesetzt = [...(sum.gesetzt || []), ...e.gesetzt]; // Pufferspeicher, der gefehlt hat
     Object.assign(sum.bilanz, e.bilanz); anwenden(p, e);
   }
   if (ki) sum.ki = { ...ki, benutzt: ki.benutzt.filter((m) => kiMedien.includes(m)), gruende: Object.fromEntries(Object.entries(ki.gruende).filter(([m]) => kiMedien.includes(m))), nichtGewaehlt: geplant && !kiMedien.length };

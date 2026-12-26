@@ -15,7 +15,7 @@ Aus dem geladenen Gebäude macht das Programm einen Vorschlag für die ganze Hau
 {{bild: gh-fragen | Wenige Fragen vorab | mittel}}
 
 1. Heizkörper, Fußbodenheizung oder keine Heizung.
-2. Wärmeerzeuger im Haus oder Wärmepumpe draußen. Bei der Wärmepumpe dazu der Abstand zu Fenstern, Türen und Lichtschächten {{u}}. Den Schutzbereich legt der Hersteller fest, sieh in seinen Unterlagen nach. Außerdem, wie hoch das Gelände draußen liegt {{u}}. Darauf steht das Gerät, auch wenn die Technik im Keller ist.
+2. Wärmeerzeuger im Haus oder Wärmepumpe draußen. Bei der Wärmepumpe dazu der Abstand zu Fenstern, Türen und Lichtschächten {{u}}. Den Schutzbereich legt der Hersteller fest, sieh in seinen Unterlagen nach. Außerdem, wie hoch das Gelände draußen liegt {{u}}. Darauf steht das Gerät, auch wenn die Technik im Keller ist. Dazu kommt die Frage, wie der Pufferspeicher angeschlossen wird (siehe „Wärmepumpe und Pufferspeicher“ unter „Berechnen“).
 3. Der Raum für Speicher, Hausanschluss und Wärmeerzeuger.
 4. Vorläufige Heizlast {{u}}. Die Frage kommt nur, wenn Räume noch keine haben. Übernimm besser vorher die berechneten Werte.
 5. **„Ganzes Haus zeichnen“** startet.
@@ -78,6 +78,8 @@ Der Schacht liegt ungünstig
 Das Programm sucht den Weg von jedem Anschluss zum Strang oder zum Gerät: an Wänden entlang, mit wenigen Bögen und Durchbrüchen, um Heizkörper herum, ohne Zusammenstöße. Du bekommst mehrere Vorschläge und nimmst den besten.
 
 **Was vorher da sein muss:** ein Gebäude mit Räumen, die Gegenstände und zu jedem Medium ein Ziel. Ziele sind Steigstränge, Kanalanschluss, Hausanschluss, Speicher und Wärmeerzeuger.
+
+Eine **Wärmepumpe** wird nie direkt mit Heizkörpern oder Verteilern verbunden. Fehlt der Pufferspeicher, setzt ihn das Programm beim Verlegen der Heizung selbst dazu. Ist dafür kein Platz, bleibt die Heizung offen und du bekommst eine Meldung.
 
 | Reiter | Nimm ihn, wenn … |
 |---|---|
@@ -509,7 +511,17 @@ Oben steht die **ungünstigste Stelle** im Haus und welcher Druck dort noch anko
 - **Mindestdruck am Hausanschluss:** beim Wasserversorger erfragen. Ohne Eintrag rechnet das Programm mit 4 bar.
 - **Rohr:** gilt für alle Trinkwasserleitungen ohne eigene Rohrart.
 - Gibt es eine Zirkulation, stehen auch Fördermenge und Druck der **Zirkulationspumpe** da.
-- **Ausdehnungsgefäß am Warmwasserspeicher:** den Inhalt des Speichers in Litern eintragen, dazu Ruhedruck und Sicherheitsventil. Das Programm nennt Größe und Vordruck.
+- **Ausdehnungsgefäß am Warmwasserspeicher:** den Inhalt des Speichers in Litern eintragen oder den Vorschlag für die Speichergröße übernehmen, dazu Ruhedruck und Sicherheitsventil. Das Programm nennt Größe und Vordruck.
+
+### Größe des Warmwasserspeichers
+
+Das Programm erkennt die Wohnungen an ihren Küchen, zählt die Zimmer und sieht nach, ob eine Badewanne oder eine Dusche gezeichnet ist. Daraus schlägt es eine Größe vor. Personen und Bad kannst du je Wohnung ändern.
+
+Mit **„… l übernehmen“** steht der Inhalt am Speicher, und das Ausdehnungsgefäß wird gleich mitgerechnet. Die Literzahl ist ein Beispiel: Im Datenblatt deines Speichers muss die Leistungskennzahl mindestens so groß sein wie angezeigt. „Ganzes Haus“ trägt den Vorschlag selbst ein und nennt ihn in der Prüfliste.
+
+### Wärmedehnung
+
+Warme Rohre werden länger. Für Warmwasser, Zirkulation, Vorlauf und Rücklauf zeigt das Programm je Rohrart die längste gerade Strecke und um wie viele Millimeter sie wächst. Ab 10 m ohne Ausgleich kommt eine Meldung: Sie nennt, wie viele Dehnungsbögen nötig sind und wie lang ihre Schenkel sein müssen. Zeichnest du den Bogen in dieser Größe, verschwindet die Meldung. Die 10 m und die Temperatur beim Einbau kannst du ändern. Bei der Heizung steht der Abschnitt im Reiter „Heizung“.
 
 ## Heizung
 
@@ -521,9 +533,28 @@ Oben steht die **ungünstigste Stelle** im Haus und welcher Druck dort noch anko
 
 Außerdem bekommst du die Werte für die **Pumpe** und unter „Abgleich“ die Einstellung jedes Ventils.
 
+### Anlagenschema
+
+Das Bild zeigt den Weg vom Wärmeerzeuger bis zu den Heizflächen und entsteht aus deiner Zeichnung. Gestrichelt ist, was fehlt oder nicht verbunden ist. Darunter steht dasselbe als Liste.
+
+### Wärmepumpe und Pufferspeicher
+
+Zwischen Wärmepumpe und Heizkreise gehört ein **Pufferspeicher**. Er sorgt dafür, dass immer genug Wasser umläuft und beim Abtauen Wärme da ist. Hängt ein Heizkörper oder ein Verteiler direkt an der Wärmepumpe, meldet das Programm das in Rot, auch bei Leitungen, die du selbst gezeichnet hast. Gemeldet wird auch, wenn der Speicher verkehrt herum angeschlossen ist oder der Warmwasserspeicher hinter dem Puffer hängt.
+
+| Anschlussart | So läuft das Wasser |
+|---|---|
+| Trennspeicher (Vorgabe) | Die Wärmepumpe lädt den Speicher, die Heizkreise holen sich die Wärme mit eigener Pumpe |
+| Reihenspeicher | Der Vorlauf geht direkt zu den Heizkreisen, der Speicher sitzt nur im Rücklauf. Passt am besten zu reiner Fußbodenheizung. Es müssen immer genug Heizkreise offen sein, oder ein Überströmventil gehört dazu |
+
+Nach dem Wechsel der Anschlussart die Heizung neu verlegen.
+
+**Größe:** Das Programm schlägt 20 Liter je kW Heizlast vor {{u}}. Schaltet dein Stromversorger die Wärmepumpe zeitweise ab, trag die Stunden ein, dann wird der Speicher größer. Mit „… l übernehmen“ steht der Inhalt am Speicher. Was der Hersteller der Wärmepumpe verlangt, geht vor.
+
+**Umschaltventil und Pumpe:** Die Wärmepumpe macht entweder Warmwasser oder heizt. Deshalb zählt in der gemeinsamen Leitung nur die größere Wassermenge. „Ganzes Haus“ setzt Umschaltventil und Pumpe in die Leitungen. Stecken sie schon in deinem Gerät, lösche sie.
+
 ### Ausdehnungsgefäß
 
-Das Programm zählt das Wasser in Rohren, Heizkörpern und Fußbodenheizung zusammen und nennt Größe, Vordruck und Fülldruck. Gibt es einen Pufferspeicher, trag seinen Inhalt in Litern ein, sonst gibt es kein Ergebnis. Beim Wärmeerzeuger ist der Inhalt freiwillig.
+Das Programm zählt das Wasser in Rohren, Heizkörpern und Fußbodenheizung zusammen und nennt Größe, Vordruck und Fülldruck. Gibt es einen Pufferspeicher, trag seinen Inhalt in Litern ein oder übernimm den Vorschlag, sonst gibt es kein Ergebnis. Beim Wärmeerzeuger ist der Inhalt freiwillig.
 
 Setz das „Ausdehnungsgefäß“ aus dem Katalog in den Plan. Beim Eintragen bekommt es seine Größe, sie steht dann auch in den Mengen. Hast du schon ein Gefäß, trag seine Liter ein. Das Programm sagt, ob es reicht.
 

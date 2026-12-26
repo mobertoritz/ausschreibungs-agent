@@ -4,6 +4,7 @@
 //    pruefen3d(projekt, { geschosse?, nur?: Set von Leitungs-Ids, praxis?: true = auch die Praxisregeln, zählen als Hinweis })
 //      → { meldungen: [{ art, stufe: "fehler"|"hinweis", geschoss, text, els, p }], durchbrueche: [{ art: "wand"|"decke", … }], leitungen }
 // =====================================================================
+import { fremderKreis, kettePruefen } from "./heizkette.js";
 import { einbauHinweise } from "./einbau.js";
 import { MEDIEN, abstand, anschluesse, geschoss as geschossVon, geschosseSortiert, imUmriss, lot, netz, passt, punktZ, raumBei, rund } from "./modell.js";
 import { anschlussListe, nameVon, regelnAus } from "./routing.js";
@@ -39,7 +40,7 @@ export function pruefen3d(p, opt = {}) {
   const verbunden = (x, y) => {
     const a = nachId.get(x.el), b = nachId.get(y.el);
     const zirk = [a.medium, b.medium].sort().join() === "tww,twz"; // Zirkulation mündet in die Warmwasserleitung
-    if (!passt(a.medium, b.medium) && !zirk) return false;
+    if ((!passt(a.medium, b.medium) && !zirk) || fremderKreis(x.kreis, y.kreis)) return false;
     if (a.typ === "strang" && b.typ === "strang") return a.strang === b.strang;
     const enden = (e) => (e.typ === "strang" ? [e.p] : [e.punkte[0], e.punkte[e.punkte.length - 1]]), nah = (q, e) => (e.typ === "strang" ? abstand(q, e.p) <= 0.02 : e.punkte.some((_, i) => i && lot(e.punkte[i - 1], e.punkte[i], q).d <= 0.02));
     if (zirk) { const [z, w] = a.medium === "twz" ? [a, b] : [b, a]; return z.typ === "leitung" && enden(z).some((q) => nah(q, w)); }
@@ -65,6 +66,9 @@ export function pruefen3d(p, opt = {}) {
     const zuEng = !kreuzend(richtung(x), richtung(y)) ? ` Nebeneinander brauchen sie ${cm(rx + ry + bau.luft)} cm von Rohrmitte zu Rohrmitte.` : h < 0 && h > -bau.aufbau - 0.01 && brauch > platz + 0.001 ? ` Zum Kreuzen brauchen sie ${cm(brauch)} cm, im Fußboden sind nur ${cm(platz)} cm Platz. Andere Höhenlage wählen oder den Fußbodenaufbau anpassen.` : "";
     melde("stoss", "fehler", e, `${name(x)} und ${name(y)}${raum(e.geschoss, q)}: ${rohr > 0.002 ? `Die Rohre stoßen zusammen, sie liegen ${cm(rohr)} cm ineinander.` : `Die Dämmungen berühren sich, es fehlen ${cm(fehlt)} cm.`}${zuEng}`, [x.el, y.el], q);
   }
+
+  // Grundsätzlich falsch verbunden: Wärmepumpe ohne Pufferspeicher, Speicher verdreht oder umgangen
+  for (const m of kettePruefen(p)) if (m.els.some((i) => dabei(nachId.get(i)))) melde("kette", "fehler", { geschoss: m.geschoss }, m.text, m.els, nachId.get(m.el).p);
 
   // Außen-Wärmepumpe zu dicht an Fenster, Tür oder Lichtschacht
   for (const e of p.elemente) if (e.typ === "gegenstand" && e.art === "waermepumpe" && dabei(e)) { const l = zuNah(p, e); if (l.length) melde("schutzabstand", "hinweis", e, schutzText(e, l), [e.id, ...l.map((x) => x.el)], e.p); }

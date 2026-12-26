@@ -15,7 +15,7 @@ import { schachtGroesse } from "./schacht.js";
 import { gelaendeHoehe, schutzStellen, zuNah } from "./schutzabstand.js";
 import { istKeller } from "./einbau.js";
 
-const LUFTIG = { waermeerzeuger: [0.4, 0.7], speicher: [0.4, 0.6], hausanschluss: [0.35, 0.7] };
+const LUFTIG = { waermeerzeuger: [0.4, 0.7], pufferspeicher: [0.35, 0.6], hz_mag: [0.15, 0.4], speicher: [0.4, 0.6], hausanschluss: [0.35, 0.7] };
 const raeumeVon = (p, gid) => p.elemente.filter((e) => e.typ === "raum" && (!gid || e.geschoss === gid));
 const name = (r) => `${r.name || ""} ${r.nutzung || ""}`;
 const HAR = /hausanschluss|\bhar\b/i, TREPPE = /treppe/i, SCHACHT = /schacht|aufzug/i;
@@ -31,7 +31,7 @@ export function technikraeume(p) {
   }).sort((a, b) => a.punkte - b.punkte);
 }
 
-// opt: { raum: Id des Technikraums, heizung: ""|"heizkoerper"|"fbh", erzeuger: "innen"|"aussen", schutzabstand: Meter, gelaende: Meter über dem Fußboden im EG, lauf }
+// opt: { raum: Id des Technikraums, heizung: ""|"heizkoerper"|"fbh", erzeuger: "innen"|"aussen", puffer: "trenn"|"ruecklauf", schutzabstand: Meter, gelaende: Meter über dem Fußboden im EG, lauf }
 // → { neu, fehlt: [Namen], raum, sicher, draussen: Ergebnis von draussenSetzen oder null }. Was es schon gibt, bleibt und wird nicht doppelt gesetzt.
 export function technikSetzen(p, opt = {}) {
   const l = technikraeume(p), wahl = l.find((x) => x.raum.id === opt.raum) || l[0]; if (!wahl) return { neu: [], fehlt: [], raum: null, sicher: false };
@@ -50,9 +50,20 @@ export function technikSetzen(p, opt = {}) {
   const geraete = []; let draussen = null;
   if (opt.heizung && !da("waermeerzeuger", "waermepumpe")) { if (opt.erzeuger === "aussen") { draussen = draussenSetzen({ ...p, elemente: [...p.elemente, ...neu] }, wahl.raum, "waermepumpe", opt.lauf, opt.schutzabstand, opt.gelaende); if (draussen.neu) neu.push(draussen.neu); } else geraete.push("waermeerzeuger"); }
   if (!da("speicher", "durchlauferhitzer")) geraete.push("speicher");
+  const mitPuffer = draussen && draussen.neu && !da("pufferspeicher"); if (mitPuffer) geraete.push("pufferspeicher");
   if (geraete.length) setze(geraete);
+  const pu = neu.find((e) => e.art === "pufferspeicher"); if (pu) pu.werte = { ...(pu.werte || {}), anschlussart: opt.puffer === "ruecklauf" ? "ruecklauf" : "trenn" };
+  if (mitPuffer && !da("hz_mag")) { const vor = fehlt.length; setze(["hz_mag"]); fehlt.length = vor; } // nur, wenn noch Platz ist
   const s = neu.find((e) => e.art === "speicher"); if (s) s.werte = { ...(s.werte || {}), leistung: 6000 + 4000 * wohnungszahl(p) };
   return { neu, fehlt, raum: wahl.raum, sicher: wahl.sicher || wahl.raum.id === opt.raum, draussen, wo: [...new Set(wo)] };
+}
+
+// Pufferspeicher auf einem Geschoss nachsetzen: neben den Warmwasserspeicher, sonst in den Technikraum → { neu, raum: Name } oder { neu: null }
+export function pufferSetzen(p, gid, lauf) {
+  const l = technikraeume(p).filter((x) => x.raum.geschoss === gid && x.rang <= 5).map((x) => x.raum), sp = p.elemente.find((e) => e.art === "speicher" && e.geschoss === gid), bei = sp && raeumeVon(p, gid).find((r) => imUmriss(r.umriss, insWelt(sp, [0, 0.1])));
+  const raeume = [bei, ...l].filter((x, i, a) => x && a.indexOf(x) === i), mehr = technikraeume(p).find((x) => x.raum.geschoss === gid); if (!raeume.length && mehr) raeume.push(mehr.raum);
+  for (const platz of [LUFTIG, undefined]) for (const r of raeume) { const [e] = raumAusstatten(p, r, ["pufferspeicher"], { nochEins: true, lauf: lauf || true, platz }).neu; if (e) return { neu: e, raum: r.name || "Technikraum" }; }
+  return { neu: null };
 }
 
 // Außenwände eines Raums mit der Richtung nach draußen
