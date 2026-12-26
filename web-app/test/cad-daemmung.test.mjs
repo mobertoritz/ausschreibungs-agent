@@ -43,7 +43,7 @@ for (const [name, haus, gids] of [["Beispielhaus", beispielProjekt, ["eg", "og"]
   test(`${name}: verlegen, berechnen, Platz schaffen, noch einmal berechnen – kein Zusammenstoß`, async () => {
     const p = haus(); anwenden3d(p, verlegen3d(p, { geschosse: gids, ersetzen: true })); assert.deepEqual(fehler(p), []);
     rechnen(p); const hand = p.elemente.find((e) => e.typ === "leitung" && e.medium === "sw").id;
-    const vorher = JSON.stringify(p.elemente), e = await platzSchaffen(p, { rechnen, frist: 900 }); assert.equal(JSON.stringify(p.elemente), vorher, "ändert das Projekt nicht selbst");
+    const vorher = JSON.stringify(p.elemente), e = await platzSchaffen(p, { rechnen, frist: 900, feinschliff: 15 }); assert.equal(JSON.stringify(p.elemente), vorher, "ändert das Projekt nicht selbst");
     if (e.umwege.length) assert.ok(e.umwege.every((u) => gids.includes(u.geschoss) && u.medien.every((m) => m !== "sw")), "Abwasser behält seinen Weg");
     anwenden3d(p, e); assert.ok(p.elemente.some((x) => x.id === hand)); assert.deepEqual(fehler(p), []);
     rechnen(p); assert.deepEqual(fehler(p), []);

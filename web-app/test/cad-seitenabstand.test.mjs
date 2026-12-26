@@ -3,25 +3,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { KATALOG } from "../public/cad/katalog.js";
 import { ausfuehren } from "../public/cad/chat-befehle.js";
-import { SCHRITTE, pruefliste, schritt, uebernehmen } from "../public/cad/ganzes-haus.js";
-import { durchGeraete, imUmriss, insWelt, neuesElement, neuesProjekt } from "../public/cad/modell.js";
-import { SEITENABSTAND, deckt, drin, platzieren, raumAusstatten, seitenabstand } from "../public/cad/platzieren.js";
-import { pruefen3d } from "../public/cad/pruefen-3d.js";
+import { neuesElement, neuesProjekt } from "../public/cad/modell.js";
+import { SEITENABSTAND, platzieren, raumAusstatten, seitenabstand } from "../public/cad/platzieren.js";
 import { GRUNDRISSE, mehrfamilienhaus } from "./hilfe/grundrisse.mjs";
-import * as hf from "../src/heizlast/heizflaechen.js";
+import { frei, mitAbstand } from "./hilfe/haus-pruefen.mjs";
 
 function zimmer(b, t, name = "WC") {
   const p = neuesProjekt("Test"), gid = p.geschosse[0].id;
   p.elemente.push(neuesElement("raum", { id: "r", geschoss: gid, name, umriss: [[0, 0], [b, 0], [b, t], [0, t]] })); return p;
 }
 const setze = (p) => platzieren(p, { geschoss: p.geschosse[0].id });
-// Steht der Gegenstand samt seinem Seitenabstand frei im Raum? 1 cm Spiel
-function frei(p, e) {
-  const k = KATALOG[e.art], s = Math.max(0, seitenabstand(p, e.art) - 0.01), R = [[-k.breite / 2 - s, 0], [k.breite / 2 + s, 0], [k.breite / 2 + s, k.tiefe], [-k.breite / 2 - s, k.tiefe]].map((q) => insWelt(e, q));
-  const raum = p.elemente.find((x) => x.typ === "raum" && x.geschoss === e.geschoss && imUmriss(x.umriss, insWelt(e, [0, k.tiefe / 2]))), schacht = p.elemente.filter((x) => x.typ === "bereich" && x.art === "schacht" && x.geschoss === e.geschoss);
-  return drin(raum.umriss, R) && !schacht.some((x) => deckt(x.umriss, R));
-}
-const mitAbstand = (p) => p.elemente.filter((e) => e.typ === "gegenstand" && e.auto && seitenabstand(p, e.art));
 
 test("WC, Waschtisch und Co. halten in allen Musterhäusern Abstand zur Seitenwand und zum Schacht", () => {
   for (const [name, bauen] of [...Object.entries(GRUNDRISSE), ["Mehrfamilienhaus", mehrfamilienhaus]]) {
@@ -60,13 +51,4 @@ test("Der Chat sagt es auch, wenn ein einzelnes WC zu eng steht", () => {
   assert.match(JSON.stringify(r), /steht nur \d+ cm von der Seitenwand/);
 });
 
-for (const [name, bauen] of [["Bungalow", GRUNDRISSE.bungalow], ["Mehrfamilienhaus", () => mehrfamilienhaus(true)]]) test(`Ganzes Haus, ${name}: kein Zusammenstoß, nichts fehlt, kein Gegenstand zu nah an der Wand`, async () => {
-  const p = bauen(); p.elemente = p.elemente.filter((e) => ["wand", "raum", "oeffnung", "bereich"].includes(e.typ));
-  for (const s of SCHRITTE) uebernehmen(p, (await schritt(p, s.id, {}, { hf })).aenderung);
-  // Bekannt und unabhängig vom Einrichten: Im Mehrfamilienhaus liegen Vor- und Rücklauf nach dem Berechnen zum Teil zu dicht nebeneinander
-  const bekannt = (t) => name === "Mehrfamilienhaus" && /(Heizung Vorlauf|HVL).*(Heizung Rücklauf|HRL).*Dämmungen berühren sich/.test(t);
-  assert.deepEqual(pruefen3d(p).meldungen.filter((m) => m.stufe === "fehler" && !bekannt(m.text)).map((m) => m.text), []);
-  for (const g of p.geschosse) assert.equal(durchGeraete(p, g.id).length, 0);
-  assert.deepEqual(pruefliste(p).filter((x) => x.stufe === "fehlt" && !bekannt(x.text)).map((x) => x.text), []);
-  const l = mitAbstand(p); assert.ok(l.length >= 4); for (const e of l) assert.ok(frei(p, e), `${e.art} bei ${e.p}`);
-});
+// Ganze Häuser (Bungalow, Mehrfamilienhaus) prüft einrichtungFrei() in hilfe/haus-pruefen.mjs, aufgerufen dort, wo das Haus ohnehin gerechnet wird

@@ -6,12 +6,8 @@ import { speicherGroesse, tempFaktor, wohnungenAusZeichnung } from "../public/ca
 import { WERTE_STANDARD, werteFehler, werteMischen } from "../public/cad/rechnen/werte.js";
 import { berechne } from "../public/cad/rechnen/netz-cad.js";
 import { neuesElement, neuesProjekt, pruefen } from "../public/cad/modell.js";
-import { SCHRITTE, pruefliste, schritt, uebernehmen } from "../public/cad/ganzes-haus.js";
-import { pruefen3d } from "../public/cad/pruefen-3d.js";
-import { beispielProjekt } from "../public/cad/beispiel.js";
 import * as hf from "../src/heizlast/heizflaechen.js";
 import { musterhaus } from "./hilfe/cad-musterhaus.mjs";
-import { GRUNDRISSE, mehrfamilienhaus } from "./hilfe/grundrisse.mjs";
 
 const nah = (a, b, t, was) => assert.ok(Math.abs(a - b) <= t, `${was || ""} ${a} statt ${b}`), texte = (x) => x.meldungen.map((m) => m.text).join("|"), el = (p, id) => p.elemente.find((e) => e.id === id);
 
@@ -71,10 +67,4 @@ test("Musterhaus: Wohnung erkennen, Angaben ändern, Vorschlag füttert das Ausd
   p.elemente = p.elemente.filter((e) => e.art !== "speicher"); assert.equal(T().speicher, null);
 });
 
-for (const [name, bauen, zahl] of [["Beispielhaus", beispielProjekt, 1], ["Bungalow", GRUNDRISSE.bungalow, 1], ["Mehrfamilienhaus", () => mehrfamilienhaus(true), 4]]) test(`Ganzes Haus, ${name}: Speicher und Gefäß gerechnet, Wärmedehnung geprüft, keine Fehler`, async () => {
-  const p = bauen(); p.elemente = p.elemente.filter((e) => ["wand", "raum", "oeffnung", "bereich"].includes(e.typ)); p.layouts = [];
-  for (const { id } of SCHRITTE.slice(0, SCHRITTE.findIndex((s) => s.id === "berechnung") + 1)) uebernehmen(p, (await schritt(p, id, {}, { hf })).aenderung);
-  const { trinkwasser: t, heizung: h } = berechne(p, { hf }); assert.equal(t.speicher.wohnungen.length, zahl); assert.ok(!t.speicher.wohnungen.some((w) => w.angenommen)); assert.ok(t.gefaess.liter > 0); assert.equal(p.elemente.find((e) => e.art === "speicher").werte.inhalt, t.speicher.liter);
-  assert.ok(t.dehnung.zeilen.length && h.dehnung.zeilen.length); for (const x of [t, h]) { assert.deepEqual(x.meldungen.filter((m) => m.stufe === "fehler"), []); for (const z of x.dehnung.zeilen) assert.equal(z.zuLang > 0, z.laenge >= 10 - 1e-6, z.name); }
-  const l = pruefliste(p); assert.ok(l.some((x) => x.stufe === "angenommen" && /Warmwasserspeicher mit \d+ l/.test(x.text))); assert.deepEqual(l.filter((x) => x.stufe === "fehlt").map((x) => x.text), []); assert.deepEqual(pruefen3d(p).meldungen.filter((m) => m.stufe === "fehler").map((m) => m.text), []);
-});
+// Ganze Häuser (Beispielhaus, Bungalow, Mehrfamilienhaus) prüft speicherUndDehnung() in hilfe/haus-pruefen.mjs, aufgerufen dort, wo das Haus ohnehin gerechnet wird

@@ -1,7 +1,7 @@
 // Prüft ein fertig verlegtes Haus so, wie ein Monteur hinschauen würde. Grenzen je Geschoss, siehe CAD.md „Wie ein Monteur verlegen“
 import assert from "node:assert/strict";
 import { SCHRITTE, schritt, uebernehmen } from "../../public/cad/ganzes-haus.js";
-import { anschluesse, insWelt } from "../../public/cad/modell.js";
+import { anschluesse, durchGeraete, insWelt } from "../../public/cad/modell.js";
 import { KATALOG } from "../../public/cad/katalog.js";
 import { pruefen3d } from "../../public/cad/pruefen-3d.js";
 import { verlegeGuete } from "../../public/cad/verlege-guete.js";
@@ -15,12 +15,16 @@ export async function ganzesHaus(p) {
 }
 const lot = (a, b, q) => { const d = [b[0] - a[0], b[1] - a[1]], l = d[0] ** 2 + d[1] ** 2, t = l ? Math.max(0, Math.min(1, ((q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1]) / l)) : 0; return Math.hypot(a[0] + d[0] * t - q[0], a[1] + d[1] * t - q[1]); };
 
-export function wieEinMonteur(p, { treppen = 0, kreuzungen, paar = 0.9, zirkulation = 0.9, kaltEng = 1.5 }) {
+// AUS=1: gemessene Werte ausgeben, um Grenzen nachzuziehen
+export function wieEinMonteur(p, { treppen = 0, kreuzungen, paar = 0.9, zirkulation = 0.9, kaltEng = 1.5, abwasser = 99 }) {
   assert.deepEqual(pruefen3d(p).meldungen.filter((m) => m.stufe === "fehler").map((m) => m.text), [], "keine Zusammenstöße");
   for (const g of p.geschosse) {
     const q = verlegeGuete(p, g.id), n = (x) => (typeof x === "object" ? x[g.id] ?? x.sonst : x);
+    if (process.env.AUS) console.log(g.name, JSON.stringify({ treppen: q.treppen.length, kreuzungen: q.kreuzungen.length, abwasser: q.abwasser, doppelt: q.doppelt, paar: q.paar.davon / q.paar.laenge, zirkulation: q.zirkulation.davon / q.zirkulation.laenge, kaltEng: q.kaltEng }));
+    assert.deepEqual(durchGeraete(p, g.id).map((x) => `${x.el.medium} durch ${x.geraet.art}`), [], g.name);
     assert.ok(q.treppen.length <= n(treppen), `${g.name}: ${q.treppen.length} Treppenwege ${JSON.stringify(q.treppen)}`);
     assert.ok(q.kreuzungen.length <= n(kreuzungen), `${g.name}: ${q.kreuzungen.length} Kreuzungen`);
+    assert.ok(q.abwasser <= n(abwasser), `${g.name}: ${q.abwasser} Kreuzungen mit Abwasser`);
     assert.ok(q.doppelt <= 1, `${g.name}: ${q.doppelt} mal kreuzen sich dieselben Leitungen doppelt`);
     if (q.paar.laenge) assert.ok(q.paar.davon >= n(paar) * q.paar.laenge, `${g.name}: Vor- und Rücklauf nur ${q.paar.davon.toFixed(1)} von ${q.paar.laenge.toFixed(1)} m nebeneinander`);
     if (q.zirkulation.laenge > 1) assert.ok(q.zirkulation.davon >= n(zirkulation) * q.zirkulation.laenge, `${g.name}: Zirkulation nur ${q.zirkulation.davon.toFixed(1)} von ${q.zirkulation.laenge.toFixed(1)} m neben dem Warmwasser`);

@@ -6,6 +6,8 @@ import { verschieben } from "../public/cad/bearbeiten.js";
 import { SCHRITTE, ausHaus, fragen, pruefenVorher, pruefliste, schritt, stand, uebernehmen, zuruecknehmen } from "../public/cad/ganzes-haus.js";
 import { durchGeraete, neuesElement, pruefen } from "../public/cad/modell.js";
 import { pruefen3d } from "../public/cad/pruefen-3d.js";
+import { speicherUndDehnung } from "./hilfe/haus-pruefen.mjs";
+import { wieEinMonteur } from "./hilfe/verlege-maengel.mjs";
 import * as hf from "../src/heizlast/heizflaechen.js";
 
 const klon = (x) => JSON.parse(JSON.stringify(x));
@@ -18,7 +20,7 @@ async function lauf(p, wahl = {}, ab = SCHRITTE[0].id, bis = "plaene", hilfe = {
 }
 const stoesse = (p) => pruefen3d(p).meldungen.filter((m) => m.stufe === "fehler").map((m) => m.text), fehlt = (p) => pruefliste(p).filter((x) => x.stufe === "fehlt").map((x) => x.text);
 const anzahl = (p, typ) => p.elemente.filter((e) => e.typ === typ).length;
-const start = leeresHaus(), fertig = await lauf(klon(start)); // einmal rechnen, alle Prüfungen teilen es sich
+const start = leeresHaus(), fertig = await lauf(klon(start), {}, undefined, undefined, { frist: 900 }); // einmal rechnen, alle Prüfungen teilen es sich
 
 test("vom leeren Gebäude bis zu den Plänen: alles da, nichts stößt zusammen, nichts fehlt", () => {
   assert.equal(stand(fertig).fertig, true);
@@ -29,6 +31,10 @@ test("vom leeren Gebäude bis zu den Plänen: alles da, nichts stößt zusammen,
   assert.doesNotThrow(() => pruefen(fertig));
   assert.equal(new Set(fertig.elemente.map((e) => e.id)).size, fertig.elemente.length, "jede Id nur einmal");
 });
+
+// Dasselbe Haus gleich mit den Augen eines Monteurs, die anderen Häuser: cad-verlegen-monteur*.test.mjs
+test("Beispielhaus: verlegt, wie ein Monteur es bauen würde", () => wieEinMonteur(fertig, { kreuzungen: 9, abwasser: 3, kaltEng: 0.5 }));
+test("Beispielhaus: Speicher und Gefäß gerechnet, Wärmedehnung geprüft", () => speicherUndDehnung(fertig, 1));
 
 test("die Abwasserleitung läuft gerade zum Kanalanschluss", () => {
   const k = fertig.elemente.find((e) => e.art === "kanal"), l = fertig.elemente.find((e) => e.typ === "leitung" && e.medium === "sw" && [e.punkte[0], e.punkte.at(-1)].some((q) => Math.hypot(q[0] - k.p[0], q[1] - k.p[1]) < 0.02));
@@ -54,7 +60,7 @@ test("alles zurücknehmen: Gebäude wieder genau wie vorher", () => {
 test("von Hand Verschobenes bleibt, die mitgezogenen Leitungen werden neu verlegt", async () => {
   const p = klon(fertig), hk = p.elemente.find((e) => e.art === "heizkoerper"); verschieben(p, [hk.id], 0.2, 0); const ort = [...hk.p];
   assert.equal(ausHaus(hk), false); assert.deepEqual(p.elemente.filter((e) => e.typ === "leitung" && !ausHaus(e)), [], "nur mitgezogen ist nicht von Hand geändert");
-  await lauf(p, {}, "heizung"); assert.deepEqual(p.elemente.find((e) => e.id === hk.id).p, ort); assert.deepEqual(fehlt(p), []);
+  await lauf(p, {}, "heizung", "plaene", { frist: 900, feinschliff: 10 }); assert.deepEqual(p.elemente.find((e) => e.id === hk.id).p, ort); assert.deepEqual(fehlt(p), []);
   zuruecknehmen(p); assert.deepEqual(p.elemente.filter((e) => ["gegenstand", "leitung", "strang", "text"].includes(e.typ)).map((e) => e.id), [hk.id]);
 });
 
@@ -70,10 +76,7 @@ test("wer während der Rechnung zeichnet, verliert nichts", async () => {
   assert.ok(uebernehmen(p, r.aenderung) >= 1); assert.equal(p.elemente.find((e) => e.id === l.id).status, "frei"); assert.ok(p.elemente.some((e) => e.id === neu.id));
 });
 
-test("Fußbodenheizung und Wärmepumpe draußen", async () => {
-  const p = await lauf(leeresHaus(), { heizung: "fbh", erzeuger: "aussen" }, "technik", "berechnung");
-  assert.ok(p.elemente.some((e) => e.art === "waermepumpe")); assert.ok(!p.elemente.some((e) => e.art === "heizkoerper")); assert.ok(p.elemente.some((e) => (e.heizflaeche || {}).art === "fbh")); assert.deepEqual(stoesse(p), []); assert.deepEqual(fehlt(p), []);
-});
+// Fußbodenheizung und Wärmepumpe draußen: cad-pufferspeicher.test.mjs, dort wird das Haus ohnehin gerechnet
 
 test("nicht genug Gebäude: verständlicher Grund und nächster Schritt", () => {
   const nur = (...t) => { const p = leeresHaus(); p.elemente = p.elemente.filter((e) => t.includes(e.typ)); return pruefenVorher(p); };
