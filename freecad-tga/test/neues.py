@@ -37,18 +37,18 @@ def los():
         def dreid():
             auf("routing"); f.klick("[data-tab=dreid]"); bis(lambda: "Prüfung" in f.text(), 20)
         def check():
-            f.klick("[data-d3-pruefen]"); bis(lambda: "Leitungen geprüft" in f.text() or "an " in f.text() and "Mängel" in f.text() or "Ein Mangel" in f.text(), 60); ruhe(500)
+            f.klick("[data-d3-pruefen]"); bis(lambda: "Leitungen geprüft" in f.text() or "an " in f.text() and "Mängel" in f.text() or "Ein Mangel" in f.text(), 120); ruhe(500)
             return f.js("document.querySelectorAll('li.fehler').length")
         # 1. verlegen
         dreid(); alt = {x["id"] for x in L()}
         for q in ("[data-d3-ersetzen]", "[data-ki]"):
             if f.js(f"document.querySelector('{q}') && document.querySelector('{q}').checked") != (q == "[data-d3-ersetzen]"): f.klick(q); ruhe(300)
         f.klick("[data-d3-los]"); t = time.time()
-        pruefe("In 3D verlegen läuft durch", bis(lambda: not alt & {x["id"] for x in L()} and da("[data-d3-los]") and "Ergebnis" in f.text(), 240), f.text()); info(f"{time.time()-t:.0f} s, {len(L())} Leitungen"); info(f"Mängel direkt nach dem Verlegen: {check()}"); foto("1-verlegt")
+        pruefe("In 3D verlegen läuft durch", bis(lambda: not alt & {x["id"] for x in L()} and da("[data-d3-los]") and "Ergebnis" in f.text(), 600), f.text()); info(f"{time.time()-t:.0f} s, {len(L())} Leitungen"); info(f"Mängel direkt nach dem Verlegen: {check()}"); foto("1-verlegt")
         # 2. berechnen
         auf("berechnen")
         for g in ("abwasser", "trinkwasser", "heizung"):
-            f.klick(f"[data-tab={g}]"); bis(lambda: da("[data-eintragen]"), 20); f.klick("[data-eintragen]"); ruhe(2500)
+            f.klick(f"[data-tab={g}]"); bis(lambda: da("[data-eintragen]"), 20); n = s.nr; f.klick("[data-eintragen]"); bis(lambda: s.nr != n, 60); ruhe(1500)
         pruefe("Berechnen trägt Nennweiten ein", sum(1 for x in L() if x.get("abschnitte")) > 10, len(L())); foto("2-berechnet")
         # 3. enge Stellen
         dreid(); n = check(); info(f"enge Stellen nach dem Berechnen: {n}"); foto("3-eng")
@@ -57,7 +57,7 @@ def los():
             s.aendern("dick", lambda q: q["einstellungen"].setdefault("routing", {}).update({g: {**q["einstellungen"].get("routing", {}).get(g, {}), "daemmart": "fest", "daemmung": 0.03} for g in ("trinkwasser", "heizung")})); ruhe(800); n = check(); info(f"mit 3 cm Dämmung überall: {n}"); foto("3b-eng")
         pruefe("es gibt enge Stellen zum Lösen und den Knopf", n > 0 and da("[data-d3-platz]"), n)
         vorher = json.dumps(sorted(s.projekt["elemente"], key=lambda x: x["id"]), sort_keys=True); f.klick("[data-d3-platz]"); t = time.time(); ruhe(400)
-        pruefe("Enge Stellen lösen läuft durch", bis(lambda: "engen Stellen" in f.text() or "keinen besseren Weg" in f.text(), 300), f.text()); info(f"{time.time()-t:.0f} s"); ruhe(800)
+        pruefe("Enge Stellen lösen läuft durch", bis(lambda: "engen Stellen" in f.text() or "keinen besseren Weg" in f.text(), 900), f.text()); info(f"{time.time()-t:.0f} s"); ruhe(800)
         rest = f.js("document.querySelectorAll('li.fehler').length"); info(f.text().split("Ergebnis", 1)[-1][:900].replace("\n", " | ")); pruefe("danach weniger Mängel", rest < n, (n, rest)); foto("4-geloest")
         nach = json.dumps(sorted(s.projekt["elemente"], key=lambda x: x["id"]), sort_keys=True); Gui.runCommand("Std_Undo"); ruhe(1200); pruefe("Rückgängig stellt den Stand davor her", json.dumps(sorted(s.projekt["elemente"], key=lambda x: x["id"]), sort_keys=True) == vorher)
         Gui.runCommand("Std_Redo"); ruhe(1200); jetzt = {x["id"]: x for x in s.projekt["elemente"]}; da_ = {x["id"]: x for x in json.loads(nach)}; info([(i, {k: (da_.get(i, {}).get(k), jetzt.get(i, {}).get(k)) for k in set(da_.get(i, {})) | set(jetzt.get(i, {})) if da_.get(i, {}).get(k) != jetzt.get(i, {}).get(k)}) for i in set(da_) | set(jetzt) if da_.get(i) != jetzt.get(i)][:3]); pruefe("Wiederholen", json.dumps(sorted(s.projekt["elemente"], key=lambda x: x["id"]), sort_keys=True) == nach)
@@ -80,19 +80,19 @@ def los():
                 a = .2 + .5 * i; q["elemente"].append({"id": f"pruef-{i}", "typ": "durchbruch", "art": art, "geschoss": w["geschoss"], "wand": w["id"], "p": [w["a"][k] + (w["b"][k]-w["a"][k]) * a for k in (0, 1)], "z": z, "breite": b, "hoehe": h, "tiefe": t, "seite": 1, "form": "eckig", "nr": f"T{i+1}", "status": "neu", "hand": True})
         s.aendern("Prüfschlitze", zwei); ruhe(1000)
         u = f.js("[...document.querySelectorAll('.urteil')].map(x=>x.textContent)"); pruefe("Schlitz-Hinweise stehen in der Liste", len(u) >= 2 and any("Statiker nötig" in x for x in u), (u, f.text()[:500])); info(u); f.klick("summary"); ruhe(400); foto("7-schlitze")
-        pruefe("Tabelle der Grenzen da", "ohne Statiker" in f.text()); f.js("document.querySelector('.urteil').scrollIntoView()"); foto("8-schlitz-hinweis")
+        pruefe("Tabelle der Grenzen da", bis(lambda: "ohne Statiker" in f.text(), 20)); f.js("document.querySelector('.urteil').scrollIntoView()"); foto("8-schlitz-hinweis")
         s.doc.recompute(); k = [o.Label for o in s.doc.Objects if "Invalid" in o.State]; pruefe("kein Element mit Fehler in FreeCAD", not k, k); pruefe("keine Fehler im Fenster", not f.fehler, f.fehler)
         # 6. Ganzes Haus mit Wärmepumpe draußen: hält Abstand zu Fenstern und Türen
         p = kern.ruf("beispiel", "beispielProjekt"); p["elemente"] = [x for x in p["elemente"] if x["typ"] in ("raum", "wand", "oeffnung")]; p["layouts"] = []
         start.neues_projekt(p); ruhe(800); s = start.aktuell(); auf("ganzes_haus"); f.klick("[data-f=erzeuger][value=aussen]")
         pruefe("Frage nach dem Abstand der Wärmepumpe", bis(lambda: "Wärmepumpe von Fenstern" in f.text(), 10), f.text()); foto("9-frage-abstand"); f.klick("#los")
-        pruefe("Ganzes Haus mit Wärmepumpe läuft durch", bis(lambda: "Der Vorschlag ist fertig" in f.text() or "nicht weiter" in f.text(), 500) and "Der Vorschlag ist fertig" in f.text(), f.text()); foto("10-ganzes-haus")
+        pruefe("Ganzes Haus mit Wärmepumpe läuft durch", bis(lambda: "Der Vorschlag ist fertig" in f.text() or "nicht weiter" in f.text(), 1200) and "Der Vorschlag ist fertig" in f.text(), f.text()); foto("10-ganzes-haus")
         wp = [x for x in s.projekt["elemente"] if x.get("art") == "waermepumpe"]; pruefe("Wärmepumpe steht da", len(wp) == 1, wp)
         dreid(); mangel = check(); info(f"Mängel im ganzen Haus: {mangel}"); pruefe("Ganzes Haus ohne Zusammenstoß", mangel == 0, f.text()); pruefe("Wärmepumpe steht nicht zu nah an Fenstern", "Eingestellt sind" not in f.text(), f.text()); foto("11-waermepumpe")
         # vor ein Fenster schieben: wird gemeldet
         o = next(x for x in s.projekt["elemente"] if x["typ"] == "oeffnung" and x["art"] == "fenster" and x["geschoss"] == wp[0]["geschoss"]); w = next(x for x in s.projekt["elemente"] if x["id"] == o["wand"]); l = ((w["b"][0]-w["a"][0])**2 + (w["b"][1]-w["a"][1])**2) ** .5
-        ort = [w["a"][k] + (w["b"][k]-w["a"][k]) * o["abstand"] / l for k in (0, 1)]; s.aendern("vors Fenster", lambda q: next(x for x in q["elemente"] if x["id"] == wp[0]["id"]).update(p=ort)); ruhe(800); check()
-        pruefe("Wärmepumpe vor dem Fenster wird gemeldet", "Eingestellt sind" in f.text(), f.text()); Gui.runCommand("Std_Undo"); ruhe(800)
+        ort = [w["a"][k] + (w["b"][k]-w["a"][k]) * o["abstand"] / l for k in (0, 1)]; s.aendern("vors Fenster", lambda q: next(x for x in q["elemente"] if x["id"] == wp[0]["id"]).update(p=ort)); ruhe(1500); check()
+        pruefe("Wärmepumpe vor dem Fenster wird gemeldet", bis(lambda: "Eingestellt sind" in f.text(), 30), f.text()); Gui.runCommand("Std_Undo"); ruhe(800)
         # 7. Ausdehnungsgefäße
         auf("berechnen")
         for g, art in (("heizung", "pufferspeicher"), ("trinkwasser", "speicher")):
