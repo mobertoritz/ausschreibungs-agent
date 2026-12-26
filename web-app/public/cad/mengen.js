@@ -3,14 +3,14 @@
 //  Macht aus der Zeichnung ein einfaches Leistungsverzeichnis: Titel je Gewerk, Positionen mit Menge, Kurz- und Langtext.
 //  Grundlage sind materialliste() und die Durchbruchsliste. Die Texte sind eigene, schlichte Vorschläge, keine Standardleistungstexte.
 //
-//  einstellungen.mengen = { zuschlag (%), daemmung (bool), auftraggeber, aus: { key: true }, texte: { key: { kurz, lang } },
+//  einstellungen.mengen = { zuschlag (%), daemmung (bool), schellen (bool), schellen_abstand: { rohrart: m }, auftraggeber, aus: { key: true }, texte: { key: { kurz, lang } },
 //                           eigene: [{ id, titel, kurz, lang, menge, einheit }] }
 //  key bleibt gleich, solange es die Position gibt. Ordnungszahlen werden jedes Mal neu vergeben.
 // =====================================================================
 import { MEDIEN, geschosseSortiert, istSchlitz, rund } from "./modell.js";
 import { ARTEN, geplante } from "./durchbrueche.js";
 import { KATALOG } from "./katalog.js";
-import { materialliste } from "./material.js";
+import { gefaessText, materialliste } from "./material.js";
 import { rohrName } from "./rohre.js";
 import { dbMasse } from "./szene.js";
 
@@ -19,7 +19,7 @@ export const EINHEITEN = ["m", "m²", "St", "h", "kg", "psch"];
 export const KURZ_MAX = 70;
 export function einstellung(p) {
   const s = (p.einstellungen || {}).mengen || {}, z = Number(s.zuschlag);
-  return { zuschlag: Number.isFinite(z) ? Math.min(50, Math.max(0, z)) : 0, daemmung: s.daemmung !== false, auftraggeber: s.auftraggeber ?? ((p.plankopf || {}).bauherr || ""), aus: s.aus || {}, texte: s.texte || {}, eigene: s.eigene || [] };
+  return { zuschlag: Number.isFinite(z) ? Math.min(50, Math.max(0, z)) : 0, daemmung: s.daemmung !== false, schellen: s.schellen !== false, schellen_abstand: s.schellen_abstand || {}, auftraggeber: s.auftraggeber ?? ((p.plankopf || {}).bauherr || ""), aus: s.aus || {}, texte: s.texte || {}, eigene: s.eigene || [] };
 }
 const zahl = (x, n = 2) => (+x).toLocaleString("de-DE", { maximumFractionDigits: n }), cm = (x) => zahl(x * 100, 1);
 const plus = (a, b) => a.map((x, i) => x + b[i]), und = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " und " + l[l.length - 1] : l[0] || "");
@@ -32,11 +32,12 @@ export function leistungen(p) {
   const gewerk = (z) => MEDIEN[z.medium].gewerk;
   for (const z of m.rohre) dazu(gewerk(z), ["rohr", gewerk(z), z.dn, z.rohr, z.material].join("|"), { art: "rohr", reihe: 1, einheit: "m", dn: z.dn, rohr: z.rohr, material: z.material }, z.je, z.medium);
   if (E.daemmung) for (const z of m.rohre) if (gewerk(z) !== "abwasser") dazu(gewerk(z), ["daemmung", gewerk(z), z.dn].join("|"), { art: "daemmung", reihe: 3, einheit: "m", dn: z.dn }, z.je, z.medium);
+  if (E.schellen) for (const z of m.schellen) dazu(gewerk(z), ["schelle", gewerk(z), z.da, z.material].join("|"), { art: "schelle", reihe: 2.5, einheit: "St", dn: z.dn, da: z.da, material: z.material }, z.je, z.medium);
   for (const z of m.formstuecke) dazu(gewerk(z), ["form", gewerk(z), z.art, z.dn, z.material].join("|"), { art: "form", reihe: 2, einheit: "St", dn: z.dn, name: z.art, material: z.material }, z.je, z.medium);
   const GRUPPE = { sanitaer: "sanitaer", entwaesserung: "abwasser", regen: "abwasser", trinkwasser: "trinkwasser", heizung: "heizung" };
   for (const e of p.elemente) if (e.typ === "gegenstand") {
-    const i = gs.findIndex((g) => g.id === e.geschoss), k = KATALOG[e.art] || {}, b = k.streckbar && (e.breite || k.breite), name = (k.name || e.name || e.art) + (b ? `, ${cm(b)} cm breit` : ""); if (i < 0) continue;
-    dazu(GRUPPE[k.gruppe] || "sonst", ["ding", e.art, k.name ? "" : e.name || "", b ? cm(b) : ""].join("|"), { art: "ding", reihe: 4, einheit: "St", dn: 0, name }, gs.map((_, n) => (n === i ? 1 : 0)));
+    const i = gs.findIndex((g) => g.id === e.geschoss), k = KATALOG[e.art] || {}, b = k.streckbar && (e.breite || k.breite), name = (k.name || e.name || e.art) + (b ? `, ${cm(b)} cm breit` : "") + gefaessText(e); if (i < 0) continue;
+    dazu(GRUPPE[k.gruppe] || "sonst", ["ding", e.art, k.name ? "" : e.name || "", b ? cm(b) : "", ...(gefaessText(e) ? [gefaessText(e)] : [])].join("|"), { art: "ding", reihe: 4, einheit: "St", dn: 0, name }, gs.map((_, n) => (n === i ? 1 : 0)));
   }
   for (const e of geplante(p)) if (!e.entfallen && e.status !== "abgelehnt") {
     const i = gs.findIndex((g) => g.id === e.geschoss); if (i < 0) continue;
@@ -44,7 +45,7 @@ export function leistungen(p) {
     dazu("bau", ["bau", e.art, mass, s ? "" : cm(e.tiefe)].join("|"), { art: "bau", reihe: s ? 2 : 1, einheit: s ? "m" : "St", dn: Math.max(e.breite, e.hoehe), name: ARTEN[e.art].name, bau: e.art, mass, tiefe: e.tiefe }, gs.map((_, k) => (k === i ? (s ? (e.art === "senkrecht" ? e.hoehe : e.breite) : 1) : 0)));
   }
   const alle = [...topf.values()].map((x) => {
-    const lang = x.einheit === "m" && ["rohr", "daemmung"].includes(x.art), je = x.je.map((v) => rund(v * (lang ? faktor : 1), 2)), menge = rund(x.je.reduce((a, b) => a + b, 0) * (lang ? faktor : 1), 2), t = vorschlag(x), eigen = E.texte[x.key] || {};
+    const lang = x.einheit === "m" && ["rohr", "daemmung"].includes(x.art), je = x.je.map((v) => rund(v * (lang ? faktor : 1), 2)), menge = rund(x.je.reduce((a, b) => a + b, 0) * (lang ? faktor : 1), 2), t = vorschlag(x, E), eigen = E.texte[x.key] || {};
     return { titel: x.titel, reihe: x.reihe, art: x.art, name: x.name || "", dn: x.dn, key: x.key, einheit: x.einheit, je, menge, kurz: eigen.kurz || t.kurz, lang: eigen.lang ?? t.lang, vorschlag: t, geaendert: !!E.texte[x.key], aus: !!E.aus[x.key], eigen: false };
   }).filter((x) => x.menge > 0);
   for (const x of E.eigene) alle.push({ titel: TITEL[x.titel] ? x.titel : "sonst", reihe: 9, art: "eigen", name: "", dn: 0, key: x.id, einheit: x.einheit, je: null, menge: rund(x.menge, 3), kurz: x.kurz, lang: x.lang || "", geaendert: false, aus: !!E.aus[x.id], eigen: true });
@@ -57,12 +58,14 @@ export function leistungen(p) {
   }
   const rohre = p.elemente.filter((e) => (e.typ === "leitung" || e.typ === "strang") && MEDIEN[e.medium]), vorgabe = [...new Set(rohre.filter((e) => !e.material && !e.rohrart).map((e) => rohrName(p, e)))], unber = rohre.filter((e) => !e.dnFest && !e.dnBerechnet && !(e.abschnitte || []).length && !e.berechnet).length;
   if (unber) hinweise.push(`${unber} ${unber === 1 ? "Leitung ist" : "Leitungen sind"} noch nicht berechnet. Dort zählt die Nennweite aus der Zeichnung.`);
+  if (E.schellen && m.schellen.length) hinweise.push("Rohrschellen: Die Abstände kommen aus freien Quellen und sind noch nicht mit Norm oder Hersteller abgeglichen.");
   if (vorgabe.length) hinweise.push(`Wo keine Rohrart gewählt ist, gilt die Vorgabe: ${und(vorgabe)}.`);
   return { geschosse: gs.map((g) => g.name), titel, hinweise };
 }
-function vorschlag(x) {
+function vorschlag(x, E) {
   const fuer = x.medien.size ? ` für ${und([...x.medien])}` : "", mass = x.rohr ? String(x.rohr).replace(/x/g, " × ") : "";
-  if (x.art === "rohr") return { kurz: kuerzen(["Rohr DN " + x.dn, mass, x.material].filter(Boolean).join(", ")), lang: `Rohrleitung DN ${x.dn}${fuer}. Werkstoff: ${x.material}${mass ? `, Abmessung ${mass} mm` : ""}. Liefern und montieren, mit Verbindungs- und Befestigungsmaterial. Formstücke in eigenen Positionen.` };
+  if (x.art === "rohr") return { kurz: kuerzen(["Rohr DN " + x.dn, mass, x.material].filter(Boolean).join(", ")), lang: `Rohrleitung DN ${x.dn}${fuer}. Werkstoff: ${x.material}${mass ? `, Abmessung ${mass} mm` : ""}. Liefern und montieren, ${E.schellen ? "mit Verbindungsmaterial. Formstücke und Rohrschellen" : "mit Verbindungs- und Befestigungsmaterial. Formstücke"} in eigenen Positionen.` };
+  if (x.art === "schelle") return { kurz: kuerzen(`Rohrschelle für Rohr ${zahl(x.da, 1)} mm, ${x.material}`), lang: `Rohrschelle mit Schalldämmeinlage für Rohr mit ${zahl(x.da, 1)} mm Außendurchmesser (${x.material})${fuer}. Mit Gewindestange, Dübel und Zubehör liefern und montieren. Abstände nach Angabe des Rohrherstellers.` };
   if (x.art === "daemmung") return { kurz: `Rohrdämmung für Rohr DN ${x.dn}`, lang: `Dämmung der Rohrleitung DN ${x.dn}${fuer}. Dicke nach den gesetzlichen Vorgaben und Angabe des Planers. Liefern und montieren, Stöße dicht verklebt.` };
   if (x.art === "form") return { kurz: kuerzen([`${x.name} DN ${x.dn}`, x.material].filter(Boolean).join(", ")), lang: `${x.name} DN ${x.dn}${fuer}, passend zum Rohr${x.material ? ` (${x.material})` : ""}. Liefern und montieren.` };
   if (x.art === "bau") { const s = x.reihe === 2, wo = { wand: "Wand", decke: "Decke", boden: "Bodenplatte" }[x.bau]; return s ? { kurz: `${x.name} ${x.mass}`, lang: `${x.name} in der Wand, ${x.mass} (${x.bau === "senkrecht" ? "Breite" : "Höhe"} × Tiefe), herstellen. Schutt entsorgen. Ausführung erst nach Freigabe durch den Statiker.` } : { kurz: kuerzen(`${x.name} ${x.mass}, ${wo} ${cm(x.tiefe)} cm`), lang: `${x.name}, ${x.mass}, Dicke ${wo === "Wand" ? "der Wand" : wo === "Decke" ? "der Decke" : "der Bodenplatte"} ${cm(x.tiefe)} cm, herstellen. Schutt entsorgen. Ausführung erst nach Freigabe durch den Statiker.` }; }

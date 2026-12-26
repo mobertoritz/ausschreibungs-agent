@@ -269,14 +269,36 @@ export function netz(p, opt = {}) {
   const will = opt.medien ? new Set(opt.medien) : null, M = p.massstab;
   const knoten = [], kanten = [], offen = [], raster = new Map();
   const r = (v) => Math.round(v / TOLERANZ);
-  const finde = (gid, medium, pt) => {
+  const lt = p.elemente.filter((e) => e.typ === "leitung" && e.punkte.length > 1 && (!will || will.has(e.medium)));
+  // Leitungen, die nur senkrecht verlaufen: Im Grundriss liegen beide Enden auf einem Punkt. Dort gibt es je Höhe einen eigenen Knoten.
+  const saeulen = [], senkrecht = (e) => e.punkte.every((q) => abstand(q, e.punkte[0]) <= TOLERANZ);
+  const saeule = (gid, medium, pt) => saeulen.find((x) => x.gid === gid && passt(x.medium, medium) && abstand(x.p, pt) <= TOLERANZ);
+  for (const e of lt) {
+    if (!senkrecht(e)) continue;
+    const z = [e.punkte[0], e.punkte[e.punkte.length - 1]].map((q) => hoeheAbs(p, e, q)); if (Math.abs(z[0] - z[1]) <= TOLERANZ) continue;
+    let x = saeule(e.geschoss, e.medium, e.punkte[0]); if (!x) saeulen.push(x = { gid: e.geschoss, medium: e.medium, p: e.punkte[0], hoehen: [], belegt: new Set() });
+    for (const h of z) if (!x.hoehen.some((y) => Math.abs(y - h) <= TOLERANZ)) x.hoehen.push(h);
+  }
+  const naechste = (l, z) => l.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a));
+  for (const e of saeulen.length ? p.elemente : []) if (e.typ === "gegenstand") for (const a of anschluesse(e, M)) {
+    const x = (!will || will.has(a.medium)) && saeule(e.geschoss, a.medium, a.p); if (x) x.belegt.add(naechste(x.hoehen, hoeheAbs(p, e, a.p)));
+  }
+  // Höhe des Knotens in der Säule (null = keine Säule). art: "anschluss", "strang", "ende" (Ende einer senkrechten Leitung) oder "leitung".
+  // Eine andere Leitung hängt nur dann oben am Gegenstand, wenn sie wirklich auf dessen Höhe liegt.
+  const stufe = (gid, medium, pt, z, art) => {
+    const x = saeulen.length ? saeule(gid, medium, pt) : null; if (!x) return null;
+    const frei = x.hoehen.filter((h) => !x.belegt.has(h)), nah = naechste(x.hoehen, z);
+    return art === "anschluss" || art === "ende" || !frei.length || (art === "leitung" && Math.abs(nah - z) <= 0.05) ? nah : naechste(frei, z);
+  };
+  const finde = (gid, medium, pt, h) => {
     const [x, y] = [r(pt[0]), r(pt[1])];
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
-      for (const k of raster.get(gid + "|" + (x + i) + "|" + (y + j)) || []) if (passt(k.medium, medium) && abstand(k.p, pt) <= TOLERANZ) return k;
+      for (const k of raster.get(gid + "|" + (x + i) + "|" + (y + j)) || []) if (passt(k.medium, medium) && abstand(k.p, pt) <= TOLERANZ && (h == null || k.stufe === h)) return k;
     return null;
   };
-  const neu = (gid, medium, pt, z, art) => {
+  const neu = (gid, medium, pt, z, art, h) => {
     const k = { id: "k" + knoten.length, p: [rund(pt[0]), rund(pt[1]), rund(z)], geschoss: gid, medium, art, grad: 0, an: [] };
+    if (h != null) Object.defineProperty(k, "stufe", { value: h });
     knoten.push(k);
     const s = gid + "|" + r(pt[0]) + "|" + r(pt[1]);
     if (!raster.has(s)) raster.set(s, []);
@@ -288,26 +310,34 @@ export function netz(p, opt = {}) {
     if (e.typ !== "gegenstand" && e.typ !== "strang") continue;
     for (const a of anschluesse(e, M)) {
       if (will && !will.has(a.medium)) continue;
-      const k = finde(e.geschoss, a.medium, a.p) || neu(e.geschoss, a.medium, a.p, hoeheAbs(p, e, a.p), e.typ === "strang" ? "strang" : "anschluss");
+      const art = e.typ === "strang" ? "strang" : "anschluss", z = hoeheAbs(p, e, a.p), h = stufe(e.geschoss, a.medium, a.p, z, art);
+      const k = finde(e.geschoss, a.medium, a.p, h) || neu(e.geschoss, a.medium, a.p, z, art, h);
       if (e.typ === "strang") k.art = "strang";
       k.an.push({ el: e.id, anschluss: a.id });
     }
   }
   // 2) Leitungsenden
-  const lt = p.elemente.filter((e) => e.typ === "leitung" && e.punkte.length > 1 && (!will || will.has(e.medium)));
-  for (const e of lt) for (const pt of [e.punkte[0], e.punkte[e.punkte.length - 1]])
-    if (!finde(e.geschoss, e.medium, pt)) neu(e.geschoss, e.medium, pt, hoeheAbs(p, e, pt), "ende");
+  for (const e of lt) for (const pt of [e.punkte[0], e.punkte[e.punkte.length - 1]]) {
+    const z = hoeheAbs(p, e, pt), h = stufe(e.geschoss, e.medium, pt, z, senkrecht(e) ? "ende" : "leitung");
+    if (!finde(e.geschoss, e.medium, pt, h)) neu(e.geschoss, e.medium, pt, z, "ende", h);
+  }
   // 3) Leitungen an allen Knoten teilen, die auf ihnen liegen
   const jeG = new Map();
   for (const k of knoten) { if (!jeG.has(k.geschoss)) jeG.set(k.geschoss, []); jeG.get(k.geschoss).push(k); }
   for (const e of lt) {
-    const auf = []; let s = 0;
-    for (let i = 1; i < e.punkte.length; i++) {
+    const auf = [], enden = [e.punkte[0], e.punkte[e.punkte.length - 1]]; let s = 0;
+    if (senkrecht(e) && Math.abs(punktZ(e, enden[1]) - punktZ(e, enden[0])) > TOLERANZ) { // je Höhe ein Knoten, auch dazwischen
+      const z0 = hoeheAbs(p, e, enden[0]), z1 = hoeheAbs(p, e, enden[1]);
+      for (const k of jeG.get(e.geschoss) || []) if (k.stufe != null && passt(k.medium, e.medium) && abstand(k.p, enden[0]) <= TOLERANZ) {
+        const t = (k.stufe - z0) / (z1 - z0); if (t > -0.02 && t < 1.02) auf.push({ k, s: Math.min(1, Math.max(0, t)) * Math.abs(z1 - z0) });
+      }
+    } else for (let i = 1; i < e.punkte.length; i++) {
       const a = e.punkte[i - 1], b = e.punkte[i], l = Math.hypot(abstand(a, b), punktZ(e, b) - punktZ(e, a));
       for (const k of jeG.get(e.geschoss) || []) {
         if (!passt(k.medium, e.medium)) continue;
         const q = lot(a, b, k.p);
         if (q.d > TOLERANZ) continue;
+        if (k.stufe != null) { const am = enden.find((x) => abstand(x, k.p) <= TOLERANZ), z = am ? hoeheAbs(p, e, am) : hoeheAbs(p, e, a) + (punktZ(e, b) - punktZ(e, a)) * q.t; if (stufe(e.geschoss, e.medium, k.p, z, "leitung") !== k.stufe) continue; }
         // Endet die Leitung mit einem senkrechten Stück, gehört dessen Länge dazu
         const da = auf.find((x) => x.k === k), t = abstand(a, b) < 1e-6 ? 1 : q.t;
         if (!da) auf.push({ k, s: s + (abstand(a, b) < 1e-6 ? 0 : q.t) * l });
