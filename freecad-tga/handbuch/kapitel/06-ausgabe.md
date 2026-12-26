@@ -167,10 +167,21 @@ Macht aus der Zeichnung ein Leistungsverzeichnis ohne Preise: Rohre, Bögen, Abz
 
 - Position abwählen: Haken davor wegnehmen.
 - Text ändern: auf den Kurztext klicken. Kurz- und Langtext sind Vorschläge, lies sie vor dem Verschicken.
-- „Dämmung als eigene Positionen“ abwählen, wenn sie im Rohrpreis stecken soll. „Rohrschellen als eigene Positionen“ geht genauso.
-- „Schellenabstände …“: eigenen größten Abstand je Rohrart eintragen. Die Vorgaben sind noch nicht mit Norm oder Hersteller abgeglichen.
+- „Dämmung als eigene Positionen“ abwählen, wenn sie im Rohrpreis stecken soll.
 
 {{bild: men-position | Eigene Position | klein}}
+
+## Rohrschellen
+
+Das Programm zählt die Schellen aus der Rohrlänge und dem größten erlaubten Abstand. Leitungen im Erdreich bekommen keine. {{u}}
+
+1. „Schellenabstände …“ klicken.
+2. Je Rohrart den Abstand vom Hersteller eintragen, 0,3 bis 10 m. Leere Felder nehmen die Vorgabe, sie steht grau darin.
+3. „Übernehmen“. Die Stückzahlen ändern sich sofort.
+
+{{bild: men-schellen | Für HT-Rohr ist 1 m eingetragen | klein}}
+
+Sollen die Schellen im Rohrpreis stecken, nimm den Haken bei „Rohrschellen als eigene Positionen“ weg.
 
 ::: ungeprueft
 Die GAEB-Dateien wurden bisher in keinem Ausschreibungsprogramm eingelesen. Probier sie einmal in deinem eigenen Programm, bevor du sie verschickst.

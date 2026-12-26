@@ -15,7 +15,7 @@ Aus dem geladenen Gebäude macht das Programm einen Vorschlag für die ganze Hau
 {{bild: gh-fragen | Wenige Fragen vorab | mittel}}
 
 1. Heizkörper, Fußbodenheizung oder keine Heizung.
-2. Wärmeerzeuger im Haus oder Wärmepumpe draußen. Bei der Wärmepumpe dazu der Abstand zu Fenstern, Türen und Lichtschächten {{u}}. Den Schutzbereich legt der Hersteller fest, sieh in seinen Unterlagen nach. Außerdem, wie hoch das Gelände draußen liegt {{u}}. Darauf steht das Gerät, auch wenn die Technik im Keller ist.
+2. Wärmeerzeuger im Haus oder Wärmepumpe draußen. Bei der Wärmepumpe kommen zwei Fragen dazu, siehe {{titel: Wärmepumpe draußen}}.
 3. Der Raum für Speicher, Hausanschluss und Wärmeerzeuger.
 4. Vorläufige Heizlast {{u}}. Die Frage kommt nur, wenn Räume noch keine haben. Übernimm besser vorher die berechneten Werte.
 5. **„Ganzes Haus zeichnen“** startet.
@@ -37,11 +37,29 @@ Unten im Fenster steht die **Prüfliste**. Ein Klick auf einen Eintrag zeigt die
 
 Steht ganz oben „Fehlt oder stimmt nicht“, fang damit an. Dort findest du zum Beispiel Anschlüsse ohne Leitung oder eine Wärmepumpe, für die kein Platz mit genug Abstand frei war.
 
-Den Abstand der Wärmepumpe änderst du später unter „Berechnen“, Reiter „Heizung“. Gemessen wird zu allem, was eingezeichnet ist. Lichtschächte erkennt das Programm am Gegenstand „Ablauf Lichtschacht“ oder am Namen der Fläche.
 
 ::: ungeprueft
 Alle Vorgaben sind Erfahrungswerte und nicht mit einer Norm abgeglichen. Schächte, Schlitze und Durchbrüche müssen Architekt, Statiker und Brandschutz freigeben. Lage und Tiefe des Kanals erfragst du beim Kanalamt.
 :::
+
+## Wärmepumpe draußen
+
+{{bild: gh-waermepumpe | Die Fragen zur Wärmepumpe | mittel}}
+
+1. „Wärmepumpe draußen“ wählen.
+2. **Abstand** zu Fenstern, Türen und Lichtschächten. 1 m ist nur eine Vorgabe {{u}}. Den Schutzbereich legt der Hersteller fest, sieh in seinen Unterlagen nach.
+3. **Wie hoch liegt das Gelände draußen?** Aus dem Grundriss lässt sich das nicht ablesen. Auf dieser Höhe steht das Gerät, auch wenn die Technik im Keller ist.
+{: .nr}
+
+Nach „Ganzes Haus zeichnen“ steht das Gerät an einer Außenwand, möglichst nah am Technikraum:
+
+{{bild: gh-waermepumpe-plan | Wärmepumpe vor dem Technikraum | mittel}}
+
+Gezeichnet ist es im Geschoss der Technik. Liegt die Technik im Keller, findest du die Wärmepumpe also im Kellerplan.
+
+**Abstand später ändern:** „Berechnen“, Reiter „Heizung“, „Abstand zu Fenstern, Türen und Lichtschächten“. Steht das Gerät zu dicht, melden es die Prüfliste und „Jetzt prüfen“ im Reiter „In 3D“. Gemessen wird zu allem, was eingezeichnet ist. Lichtschächte erkennt das Programm am Gegenstand „Ablauf Lichtschacht“ oder am Namen der Fläche.
+
+**Geländehöhe später ändern:** unter „Angaben“ neu wählen, dann „Mit diesen Angaben neu zeichnen“.
 
 ## Ändern und neu rechnen
 
@@ -61,6 +79,9 @@ Andere Antworten gibst du unter „Angaben“, dann „Mit diesen Angaben neu ze
 Mit einem KI-Zugang erscheint zusätzlich „KI beim Verlegen mitdenken lassen“. Ihr Weg wird nur genommen, wenn er nicht schlechter ist, siehe {{titel: Die KI nutzen}}.
 
 ::: fehler
+„Die Wärmepumpe ist nicht gesetzt“
+: An keiner Außenwand ist mit diesem Abstand Platz. Selbst setzen, etwas weiter weg vom Haus, oder einen kleineren Abstand wählen, wenn der Hersteller ihn erlaubt.
+
 Ein Raum bleibt leer
 : Der Name sagt nichts über die Einrichtung, zum Beispiel „Ankleide“. Raum umbenennen und bei „Gegenstände“ auf „ab hier neu“ klicken, oder von Hand einrichten.
 
@@ -525,7 +546,24 @@ Außerdem bekommst du die Werte für die **Pumpe** und unter „Abgleich“ die 
 
 Das Programm zählt das Wasser in Rohren, Heizkörpern und Fußbodenheizung zusammen und nennt Größe, Vordruck und Fülldruck. Gibt es einen Pufferspeicher, trag seinen Inhalt in Litern ein, sonst gibt es kein Ergebnis. Beim Wärmeerzeuger ist der Inhalt freiwillig.
 
-Setz das „Ausdehnungsgefäß“ aus dem Katalog in den Plan. Beim Eintragen bekommt es seine Größe, sie steht dann auch in den Mengen. Hast du schon ein Gefäß, trag seine Liter ein. Das Programm sagt, ob es reicht.
+So kommt es in den Plan:
+
+{{bild: ber-gefaess | Ausdehnungsgefäß im Reiter „Heizung“ | breit}}
+
+1. Höchste Wassertemperatur prüfen.
+2. Sicherheitsventil wählen, meist 3 bar.
+3. Hast du schon ein Gefäß, trag hier seine Liter ein. Das Programm sagt, ob es reicht. Bleibt das Feld leer, gilt die berechnete Größe.
+{: .nr}
+
+Dann in der Zeichnung:
+
+1. Tafel, Reiter „Gegenstände“: „Ausdehnungsgefäß“ wählen und neben den Wärmeerzeuger setzen. Beim Warmwasserspeicher heißt es „Ausdehnungsgefäß Trinkwasser“.
+2. Mit „Automatisch verbinden“ anschließen.
+3. Im Fenster „Berechnen“ auf „Berechnen und Dimensionen eintragen“ klicken. Das Gefäß bekommt seine Größe, sie steht dann auch in den Mengen.
+
+::: ungeprueft
+Die Rechnung ist nicht mit der Norm abgeglichen. Aufgeklappt zeigt „Rechenweg“ jeden Schritt zum Nachrechnen.
+:::
 
 ## Fußbodenheizung
 
