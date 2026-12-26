@@ -47,6 +47,8 @@ export function baum(netz, wurzel, istVerbraucher) {
     if (!besucht.has(k.id)) { meldungen.push(meldung("fehler", `${k.name || "Gegenstand"} ist nicht mit dem Netz verbunden.`, { knoten: k.id })); continue; }
     for (let id = letzte.get(k.id); id; id = s.get(id).eltern) s.get(id).verbraucher.push(k.id);
   }
+  // Leitung zum Ausdehnungsgefäß: kein Verbraucher, aber auch kein offenes Ende
+  for (const k of knoten.values()) if (k.gefaess && besucht.has(k.id)) for (let id = letzte.get(k.id); id; id = s.get(id).eltern) s.get(id).gefaess = true;
   for (const st of netz.strecken || []) {
     if (st.a === st.b || ring.has(st.id) || s.has(st.id) || !knoten.has(st.a) || !knoten.has(st.b)) continue;
     meldungen.push(meldung("warnung", "Diese Leitung hängt nicht am Netz und wird nicht gerechnet.", { strecke: st.id }));
@@ -54,7 +56,7 @@ export function baum(netz, wurzel, istVerbraucher) {
   for (const id of ordnung) {
     const x = s.get(id);
     if (!(zahl(x.laenge) >= 0)) { x.laenge = 0; meldungen.push(meldung("fehler", "Länge der Leitung fehlt.", { strecke: id })); }
-    if (!x.verbraucher.length) meldungen.push(meldung("warnung", "Am Ende dieser Leitung ist nichts angeschlossen.", { strecke: id }));
+    if (!x.verbraucher.length && !x.gefaess) meldungen.push(meldung("warnung", "Am Ende dieser Leitung ist nichts angeschlossen.", { strecke: id }));
   }
   return { knoten, s, ordnung, letzte, besucht, meldungen, ring: ring.size > 0 };
 }

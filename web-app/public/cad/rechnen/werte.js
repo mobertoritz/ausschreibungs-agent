@@ -37,6 +37,7 @@ export const QUELLEN = {
   sbz_abwasser11: { name: "SBZ Monteur 3/2011, Schmutzwasserleitungen (belüftete Anschlussleitungen)", url: "https://www.sbz-monteur.de/sites/default/files/wp-content/uploads/2011/03/Download-Bemessung-von-Schmutzwasserleitungen.pdf" },
   tga_entwurf: { name: "TGA+E Fachplaner 7/2025, Normentwurf Entwässerung", url: "https://www.tga-fachplaner.de/sanitaertechnik/abwassernorm-novellierung-von-din-1986-100-bringt-zahlreiche-aenderungen" },
   haustec_entwurf: { name: "haustec 5/2025, Normentwurf Entwässerung", url: "https://www.haustec.de/management/normen-recht/gebaeudeentwaesserung-din-1986-100-bringt-zahlreiche-aenderungen" },
+  bosy_gefaess: { name: "bosy-online.de, Ausdehnungsgefäße und Druckhaltung", url: "http://www.bosy-online.de/Ausdehnungsgefaesse.htm" },
   annahme: { name: "Annahme, bitte prüfen", url: "" },
 };
 
@@ -129,6 +130,25 @@ export const WERTE_STANDARD = {
     rohr: "fbh16",
     kh_tabelle: {},             // eigene K_H-Werte, z. B. { "150": [K_H bei Belag 0, 0.05, 0.10, 0.15] }; leer = gerechnet
   },
+  // Ausdehnungsgefäße. Drücke in bar Überdruck
+  ausdehnung: {
+    prozent: { 40: 0.72, 50: 1.15, 60: 1.66, 70: 2.24, 80: 2.88, 90: 3.58, 100: 4.34 }, // Wasser ab 10 °C
+    heizung: {
+      temp_min: 70,             // °C, gerechnet wird mindestens damit (Annahme: Störfall, Warmwasserladung)
+      vordruck_zuschlag: 0.3, vordruck_min: 1.0, fuell_zuschlag: 0.3,
+      ventil: 3, ventil_abstand: 0.5,
+      vorlage_anteil: 0.005, vorlage_min: 3, klein_bis: 15, klein_vorlage: 0.2, // Wasservorlage; kleine Gefäße: Anteil ihrer Größe
+      liter_je_kw: 9,           // Plattenheizkörper, je kW Normleistung
+      leitung: [[20, 12], [350, 20], [2100, 25], [3600, 32]], // Ausdehnungsleitung bis 10 m: [bis kW, Innendurchmesser mm]
+      temp_gefaess: 70,         // °C, darüber gehört ein Vorschaltgefäß davor
+      reihe: [8, 12, 18, 25, 35, 50, 80, 100, 140, 200, 250, 300, 400, 500, 600, 800, 1000], // handelsüblich (Annahme)
+    },
+    trinkwasser: {
+      temp: 60, ruhedruck: 4, ventil: 10,
+      vordruck_abstand: 0.2, ende_anteil: 0.8, ruhe_max: 0.67, zuschlag: 1.03, // so eingestellt, dass die Tabelle der Quelle herauskommt
+      reihe: [8, 12, 18, 25, 33, 60, 80, 100, 200, 300, 400, 500], // handelsüblich (Annahme)
+    },
+  },
   // Rohre: k in mm, reihe: [DN, Bezeichnung (außen x Wand), Innendurchmesser mm], gewerke: wofür es zur Auswahl steht.
   // Abwasser wird mit den kleineren Mindest-Innendurchmessern aus abwasser.di gerechnet, die Reihe sagt nur, welche Nennweiten es gibt.
   rohre: {
@@ -216,6 +236,7 @@ export const HERKUNFT = [
   { block: "heizung", titel: "Heizung: Geschwindigkeiten; Druckgefälle 100 Pa/m und Zuschlag sind Faustwerte", quellen: ["geberit_heizung", "annahme"] },
   { block: "fbh", titel: "Fußbodenheizung: Grenzen und Aufbau; Wärmeabgabe wird aus der Wärmeleitung im Estrich gerechnet", quellen: ["tece", "uponor", "annahme"] },
   { block: "fbh.unten", titel: "Fußbodenheizung: Dämmung je nach Lage; die Temperaturen darunter sind Annahmen", quellen: ["tece", "annahme"] },
+  { block: "ausdehnung", titel: "Ausdehnungsgefäße: Ausdehnung, Vordruck, Wasservorlage; Gefäßgrößen und Mindesttemperatur sind Annahmen", quellen: ["bosy_gefaess", "annahme"] },
   { block: "rohre", titel: "Rohrmaße und Rauheiten", quellen: ["handel", "kemper", "aquatherm", "gewinderohr", "ostendorf_ht", "ostendorf_kg", "wavin_pe", "dueker", "geberit_db20"] },
 ];
 

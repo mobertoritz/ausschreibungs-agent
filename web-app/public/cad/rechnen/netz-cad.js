@@ -11,15 +11,16 @@
 import { KATALOG } from "../katalog.js";
 import { netz, abschnitteSetzen, lot, anschluesse, raumBei, flaeche, mitte, geschoss, geschosseSortiert, imUmriss, punktZ, abstand } from "../modell.js";
 import { WERTE_STANDARD } from "./werte.js";
-import { rohrPruefen, rohrVorgabe, rohrartVon } from "../rohre.js";
+import { rohrMass, rohrPruefen, rohrVorgabe, rohrartVon } from "../rohre.js";
 import { komma as kz, meldung, zahl, baum } from "./netz.js";
 import { abwasserRechnen } from "./abwasser.js";
 import { trinkwasserRechnen } from "./trinkwasser.js";
 import { zirkulationRechnen } from "./zirkulation.js";
 import { heizungRechnen, literProStunde } from "./heizung.js";
 import { fbhRechnen } from "./fussboden.js";
+import { gefaessHeizung, gefaessTrinkwasser } from "./ausdehnung.js";
 
-export const EINSTELLUNG_STANDARD = { nutzung: "wohnen", versorgungsdruck: null, rohr_aw: "", rohr_tw: "", rohr_hz: "", vorlauf: null, spreizung: null, fbh_vorlauf: null, fbh_rohr: "", regen_r: null, regen_r_not: null };
+export const EINSTELLUNG_STANDARD = { nutzung: "wohnen", versorgungsdruck: null, rohr_aw: "", rohr_tw: "", rohr_hz: "", vorlauf: null, spreizung: null, fbh_vorlauf: null, fbh_rohr: "", regen_r: null, regen_r_not: null, gefaess_temp: null, gefaess_ventil: null, tw_ruhedruck: null, tw_ventil: null };
 export const einstellung = (p) => ({ ...EINSTELLUNG_STANDARD, ...((p.einstellungen || {}).berechnung || {}) });
 
 // Wert am Gegenstand: von Hand geändert > eigene Werte-Datei > Katalog
@@ -216,7 +217,7 @@ export function trinkwasserAusNetz(p, W = WERTE_STANDARD, alles = false) {
   const bauen = (A, t, feld, start) => ({ wurzel: start,
     knoten: t.knoten.map((id) => {
       const k = A.kn.get(id), l = A.an(k), z = l.filter(zapf(feld)), e = z[0] && z[0].e, T = (e && W.gegenstaende[e.art]) || {}, r = e && raumBei(p, e.geschoss, e.p), sp = feld === "vr_k" && l.find(erw);
-      return { id, z: k.p[2], name: e && fuerAnzeige(e) + (r ? ` (${r.name})` : ""), vr: z.reduce((s, a) => s + wertVon(a.e, feld, W), 0) || undefined, p: T.p, dauer: !!T.dauer, gruppe: T.gruppe, einheit: e ? e.werte.einheit || (r && r.id) || undefined : undefined, speicher: sp ? sp.el : undefined };
+      return { id, gefaess: l.some((a) => a.e.art === "tw_mag"), z: k.p[2], name: e && fuerAnzeige(e) + (r ? ` (${r.name})` : ""), vr: z.reduce((s, a) => s + wertVon(a.e, feld, W), 0) || undefined, p: T.p, dauer: !!T.dauer, gruppe: T.gruppe, einheit: e ? e.werte.einheit || (r && r.id) || undefined : undefined, speicher: sp ? sp.el : undefined };
     }),
     strecken: [...t.kanten].map((id) => { const k = A.kante.get(id); return { id, a: k.von, b: k.nach, laenge: A.laenge(k), rohr: artVon(p, A, k, W), fest: festVon(A, k, reiheZu(p, A, k, W)) }; }) });
   for (const [A, feld, was] of [[K, "vr_k", "Kaltwasser"], [H, "vr_w", "Warmwasser"]]) for (const a of A.einzeln) if (zapf(feld)(a)) meldungen.push(meldung("fehler", `${fuerAnzeige(a.e)} hat keinen Anschluss an ${was}.`, { el: a.el }));
@@ -269,7 +270,7 @@ function trinkwasser(p, W, E) {
   meldungen.push(...r.meldungen.flatMap(({ m, ...x }) => (m ? zuEl(wo[m], [x]) : [x])));
   const stellen = r.stellen.map((s) => ({ ...s, el: ersterEl(s.art === "warm" ? H : K, s.knoten) }));
   if (!basis && !meldungen.some((m) => m.stufe === "fehler")) meldungen.push(meldung("info", "Noch kein Trinkwassernetz gezeichnet."));
-  return { netze: [[K.n, r.twk], [H.n, r.tww], ...(Z ? [[Z.A.n, r.twz]] : [])], zirkulation, n: K.n, ergebnis: r.twk, meldungen, stellen, kritisch, versorgungsdruck: basis && basis.versorgungsdruck, dp_fest: basis && basis.dp_fest, rohr: basis && basis.rohr };
+  return { netze: [[K.n, r.twk], [H.n, r.tww], ...(Z ? [[Z.A.n, r.twz]] : [])], zirkulation, n: K.n, ergebnis: r.twk, meldungen, stellen, kritisch, gefaess: trinkwasserGefaess(p, W, E), versorgungsdruck: basis && basis.versorgungsdruck, dp_fest: basis && basis.dp_fest, rohr: basis && basis.rohr };
 }
 
 // --- Fußbodenheizung -------------------------------------------------------------
@@ -306,6 +307,55 @@ function fussboden(p, W, E) {
   if (raeume.length && !mitV) meldungen.push(meldung("warnung", `Es ist kein Verteiler gesetzt. Für die Anbindung sind ${kz(W.fbh.anbindung, 0)} m je Weg angenommen.`));
   if (!raeume.length) meldungen.push(meldung("info", "Noch kein Raum mit Fußbodenheizung. Am Raum die Heizfläche „Fußbodenheizung“ wählen."));
   return { raeume: erg, zuVerteiler, meldungen: [...meldungen, ...erg.flatMap((r) => r.meldungen).map((m) => ({ ...m, el: m.raum }))], kreise: erg.reduce((s, r) => s + (r.kreise || 0), 0), rohr_m: erg.reduce((s, r) => s + (r.rohr_m || 0), 0), lh: erg.reduce((s, r) => s + (r.lh || 0), 0) };
+}
+
+// --- Ausdehnungsgefäße ----------------------------------------------------------------
+// Gezeichnete Gefäße einer Art: von Hand eingetragene Größe, Element zum Eintragen
+function gezeichnet(p, art) {
+  const l = p.elemente.filter((e) => e.typ === "gegenstand" && e.art === art), hand = l.map((e) => zahl((e.werte || {}).liter) || 0);
+  const alle = l.length > 0 && hand.every((x) => x > 0), meldungen = [];
+  if (l.length > 1 && !alle) meldungen.push(meldung("warnung", "Mehrere Ausdehnungsgefäße gezeichnet. Die Größe gilt für alle zusammen. Bitte an jedem Gefäß die Liter eintragen.", { el: l[1].id }));
+  return { l, gewaehlt: alle ? hand.reduce((a, b) => a + b, 0) : null, meldungen };
+}
+const mitGefaess = (r, g, mehr = {}) => ({ ...r, ...mehr, el: g.l.length === 1 ? g.l[0].id : null, gezeichnet: g.l.length, meldungen: [...g.meldungen, ...(mehr.meldungen || []), ...r.meldungen] });
+const KEINS = "In der Zeichnung ist noch keins gesetzt. Es steht im Katalog unter ";
+/** Ausdehnungsgefäß der Heizung: Wasserinhalt aus Rohren, Heizkörpern, Fußbodenheizung und Geräten. null = kein Heizungsnetz */
+function heizungGefaess(p, W, E, F, V, R, ev, er, koerper, vl, sp) {
+  if (!V.n.kanten.length) return null;
+  const H = W.ausdehnung.heizung, g = gezeichnet(p, "hz_mag"), meldungen = [], posten = [], ding = (...a) => p.elemente.filter((e) => e.typ === "gegenstand" && a.includes(e.art));
+  const inhalt = (di, l) => Math.PI * (di / 2000) ** 2 * l * 1000; let rohr = 0;
+  for (const [A, erg] of [[V, ev], [R, er]]) for (const k of A.n.kanten) { const x = erg[k.id] || {}, dn = x.dn || k.dn, di = rohrMass(artVon(p, A, k, W), dn, x.rohr).di || dn; rohr += inhalt(di, A.laenge(k)); }
+  posten.push(["Rohre", rohr]);
+  if (!R.n.kanten.length) meldungen.push(meldung("warnung", "Der Rücklauf ist noch nicht gezeichnet. Sein Wasser fehlt in der Rechnung."));
+  const kw = koerper.reduce((s, k) => s + (k.norm || k.phi || 0), 0) / 1000; if (kw) posten.push([`Heizkörper (${kz(kw, 1)} kW × ${kz(H.liter_je_kw, 0)} l)`, kw * H.liter_je_kw]);
+  const ohne = koerper.filter((k) => !(k.norm || k.phi)); if (ohne.length) meldungen.push(meldung("warnung", `${ohne.length === 1 ? "Bei einem Heizkörper" : `Bei ${ohne.length} Heizkörpern`} ist keine Leistung bekannt. Das Wasser darin fehlt in der Rechnung.`, { el: ohne[0].el }));
+  const fr = W.rohre[E.fbh_rohr] || W.rohre[W.fbh.rohr]; if (F.rohr_m) posten.push(["Fußbodenheizung", inhalt(fr.di, F.rohr_m)]);
+  const fehlt = [];
+  for (const e of ding("pufferspeicher", "waermeerzeuger", "waermepumpe")) {
+    const l = zahl((e.werte || {}).inhalt); if (l > 0) posten.push([fuerAnzeige(e), l]); else if (e.art === "pufferspeicher") fehlt.push(e); else meldungen.push(meldung("info", `${fuerAnzeige(e)}: Wasserinhalt nicht eingetragen, er fehlt in der Rechnung.`, { el: e.id }));
+  }
+  if (fehlt.length) return mitGefaess({ liter: null, noetig: null, reicht: false, rechenweg: [], meldungen: [meldung("fehler", "Pufferspeicher: Bitte unten den Inhalt in Litern eintragen. Ohne ihn wäre das Gefäß viel zu klein.", { el: fehlt[0].id })] }, g, { posten });
+  // Höhe: vom Gefäß (sonst Wärmeerzeuger, sonst tiefster Punkt) bis zur höchsten Stelle der Anlage
+  const gz = (e) => (geschoss(p, e.geschoss) || {}).z || 0, kn = [...V.n.knoten, ...R.n.knoten].map((k) => k.p[2]), HOCH = { heizkoerper: 0.6, badheizkoerper: 1.8, fbh_verteiler: 0.9 };
+  const oben = Math.max(...kn, ...ding(...Object.keys(HOCH)).map((e) => gz(e) + (e.art === "fbh_verteiler" ? HOCH[e.art] : 0.15 + (zahl((e.werte || {}).hoehe) || HOCH[e.art]))));
+  const bezug = g.l[0] || ding("waermeerzeuger", "waermepumpe")[0], unten = bezug ? gz(bezug) + (g.l[0] ? 0.8 : 0.3) : Math.min(...kn);
+  const temp = zahl(E.gefaess_temp) ?? Math.max(vl, H.temp_min), summe = posten.reduce((s, x) => s + x[1], 0);
+  if (Math.max(vl, temp) - sp > H.temp_gefaess) meldungen.push(meldung("warnung", `Der Rücklauf kann wärmer als ${kz(H.temp_gefaess, 0)} °C werden. Dann gehört ein Vorschaltgefäß vor das Ausdehnungsgefäß.`));
+  const r = gefaessHeizung({ inhalt: summe, hoehe: Math.max(0, oben - unten), temp, ventil: zahl(E.gefaess_ventil), gewaehlt: g.gewaehlt }, { werte: W });
+  if (!g.l.length) meldungen.push(meldung("info", KEINS + "Heizung."));
+  return mitGefaess({ ...r, rechenweg: [...posten.map(([t, l]) => `${t}: ${kz(l, 1)} l`), ...r.rechenweg] }, g, { posten, temp, meldungen });
+}
+/** Ausdehnungsgefäß im Trinkwasser, für alle Warmwasserspeicher zusammen. null = kein Speicher */
+function trinkwasserGefaess(p, W, E) {
+  const sp = p.elemente.filter((e) => e.typ === "gegenstand" && e.art === "speicher"), g = gezeichnet(p, "tw_mag"); if (!sp.length && !g.l.length) return null;
+  if (!sp.length) return mitGefaess({ liter: null, reicht: false, rechenweg: [], meldungen: [meldung("info", "Ohne Warmwasserspeicher ist kein Ausdehnungsgefäß im Trinkwasser nötig.", { el: g.l[0].id })] }, g);
+  const ohne = sp.find((e) => !(zahl((e.werte || {}).inhalt) > 0));
+  if (ohne) return mitGefaess({ liter: null, reicht: false, rechenweg: [], meldungen: [meldung("fehler", "Warmwasserspeicher: Bitte unten den Inhalt in Litern eintragen.", { el: ohne.id })] }, g);
+  const r = gefaessTrinkwasser({ speicher: sp.reduce((s, e) => s + zahl(e.werte.inhalt), 0), ruhedruck: zahl(E.tw_ruhedruck), ventil: zahl(E.tw_ventil), gewaehlt: g.gewaehlt }, { werte: W }), meldungen = [];
+  if (zahl(E.tw_ruhedruck) == null) meldungen.push(meldung("info", `Der Ruhedruck von ${kz(W.ausdehnung.trinkwasser.ruhedruck, 1)} bar ist angenommen. Bitte den Druck hinter dem Druckminderer eintragen.`));
+  if (sp.length > 1) meldungen.push(meldung("info", `${sp.length} Speicher zusammen gerechnet.`));
+  if (!g.l.length) meldungen.push(meldung("info", KEINS + "Trinkwasser."));
+  return mitGefaess(r, g, { meldungen });
 }
 
 // --- Heizkörper und Heizungsnetz -----------------------------------------------------
@@ -363,7 +413,7 @@ function heizung(p, W, E, F, hf) {
     const o = { wurzel: start, knoten: t.knoten.map((id) => {
       const l = A.an(A.kn.get(id)), pu = l.find((a) => a.e.art === "pufferspeicher" && /_e$/.test(a.anschluss)), g = l.map((a) => abnehmer(a, seite)).find(Boolean);
       if (g && g.schon) schon.add(g.name);
-      return pu ? { id, abnehmer: pu.el, name: "Pufferspeicher", haupt: true, lh: puffer.get(pu.el) || 0 } : { id, ...(g || {}) };
+      return pu ? { id, abnehmer: pu.el, name: "Pufferspeicher", haupt: true, lh: puffer.get(pu.el) || 0 } : { id, ...(g || {}), gefaess: l.some((a) => a.e.art === "hz_mag") };
     }), strecken: [...t.kanten].map((id) => { const k = A.kante.get(id); return { id, a: k.von, b: k.nach, laenge: A.laenge(k), senkrecht: !!k.strang, rohr: artVon(p, A, k, W), fest: festVon(A, k, reiheZu(p, A, k, W)) }; }) };
     return { o, schon };
   };
@@ -388,8 +438,18 @@ function heizung(p, W, E, F, hf) {
     if (e.pumpe) pumpen.push({ ...e.pumpe, ab: pv ? "Pufferspeicher" : qv ? fuerAnzeige(qv.e) : "Anfang", kritisch: e.kritisch.name });
     netze.push(e); if (e.kritisch && (!kritisch || e.kritisch.dp > kritisch.dp)) kritisch = e.kritisch;
   }
+  // Leitung zum Ausdehnungsgefäß: Dort fließt fast nichts, die Größe richtet sich nach der Leistung
+  const kw = Math.max(0, ...pumpen.map((x) => x.lh)) * 1.163 * sp / 1000, soll = W.ausdehnung.heizung.leitung.find(([bis]) => kw <= bis);
+  if (kw && soll) for (const [A, erg] of [[V, ev], [R, er]]) for (const t of A.teile) for (const id of t.knoten.filter((i) => A.an(A.kn.get(i)).some((a) => a.e.art === "hz_mag"))) {
+    for (let von = id, schritt = 0; schritt < 200; schritt++) { // vom Gefäß bis zur ersten berechneten Leitung
+      const l = [...t.kanten].map((i) => A.kante.get(i)).filter((k) => !erg[k.id] && (k.von === von || k.nach === von)); if (l.length !== 1) break;
+      const k = l[0], f = festVon(A, k, reiheZu(p, A, k, W)), r = f ? [f.dn, f.name, f.di] : (reiheZu(p, A, k, W) || []).find((x) => x[2] >= soll[1]); if (!r) break;
+      erg[k.id] = { dn: r[0], rohr: r[1], text: r[1], durchfluss: null, geschwindigkeit: null, rechenweg: [`Leitung zum Ausdehnungsgefäß, Anlage bis ${kz(soll[0], 0)} kW: innen mindestens ${soll[1]} mm`], warnung: r[2] < soll[1] ? "Diese Leitung ist zu klein." : "" };
+      von = k.von === von ? k.nach : k.von;
+    }
+  }
   if (!netze.length && !koerper.length && !meldungen.some((m) => m.stufe === "fehler")) meldungen.push(meldung("info", "Noch kein Heizungsnetz gezeichnet."));
-  return { netze: [[V.n, ev], [R.n, er]], ergebnis: ev, meldungen, koerper: pruef, abnehmer: netze.flatMap((x) => x.abnehmer), pumpen, vorlauf: vl, spreizung: sp, rohr: (W.rohre[rohrVorgabe(p, "heizung", W)] || {}).name };
+  return { netze: [[V.n, ev], [R.n, er]], gefaess: heizungGefaess(p, W, E, F, V, R, ev, er, pruef, vl, sp), ergebnis: ev, meldungen, koerper: pruef, abnehmer: netze.flatMap((x) => x.abnehmer), pumpen, vorlauf: vl, spreizung: sp, rohr: (W.rohre[rohrVorgabe(p, "heizung", W)] || {}).name };
 }
 
 export function berechne(p, { werte = WERTE_STANDARD, hf = null } = {}) {
@@ -407,6 +467,9 @@ export function eintragen(p, e, nur = ["abwasser", "trinkwasser", "heizung", "fb
   for (const g of nur) {
     if (g === "fbh") { for (const r of e.fbh.raeume) { const el = p.elemente.find((x) => x.id === r.id); if (!el) continue; if (!r.lh) { delete el.heizflaeche.berechnet; continue; }
       el.heizflaeche.berechnet = { abstand: r.abstand, kreise: r.kreise, rohr_m: Math.round(r.rohr_m), lmin_kreis: Math.round(r.lmin_kreis * 10) / 10, vorlauf: r.vorlauf, ruecklauf: Math.round(r.ruecklauf * 10) / 10, rest: Math.round(r.rest), text: `FBH ${kz(r.abstand / 10, 0)} cm, ${r.kreise} HK` }; zahlTeile++; } continue; }
+    // Größe ans gezeichnete Gefäß schreiben, veraltete entfernen
+    const G = e[g].gefaess, art = { heizung: "hz_mag", trinkwasser: "tw_mag" }[g];
+    if (art) for (const el of p.elemente) if (el.typ === "gegenstand" && el.art === art) { if (G && G.liter && G.el === el.id) el.berechnet = { liter: G.liter, vordruck: Math.round(G.vordruck * 10) / 10, text: `${kz(G.liter, 0)} l` }; else delete el.berechnet; }
     for (const [n, erg] of e[g].netze) {
       zahlTeile += Object.keys(erg).length; abschnitteSetzen(p, n, erg);
       // Strangsymbol am anderen Ende (oft das unterste): gleiche Dimension wie die Leitung, die dort ankommt

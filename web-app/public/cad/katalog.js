@@ -57,6 +57,7 @@ const EINTRAEGE = {
   speicher: san("Warmwasserspeicher", "trinkwasser", 0.65, 0.65, { layer: "tw_geraete", zeichen: [["k", 0, 0.325, 0.325], ["k", 0, 0.325, 0.27], ["t", 0, 0.325, "TWW", 0.11]], hindernis: "rund", anschluesse: [k(-0.25, 0.1, 0.2, 20), w(0.25, 0.1, 1.5, 20), { id: "twz", medium: "twz", dn: 15, p: [0, 0.655, 1.0], richtung: 90 }, hz("hvl", 0.325, 0.4, 1.0, 0, 20), hz("hrl", 0.325, 0.25, 0.3, 0, 20)], quelle: "tww", kurz: "WWS", seite: [["z", [-4.4, 0, 4.4, 0, 4.4, 10, 3, 11, -3, 11, -4.4, 10]], ["l", [-2.4, 2, 2.4, 3, -2.4, 4, 2.4, 5, -2.4, 6, 2.4, 7]]] }),
   durchlauferhitzer: san("Durchlauferhitzer", "trinkwasser", 0.24, 0.14, { layer: "tw_geraete", zeichen: [["r", -0.12, 0, 0.24, 0.14], ["t", 0, 0.07, "DLE", 0.06]], anschluesse: [k(0.05, 0, 1.4), w(-0.05, 0, 1.4)], quelle: "tww", kurz: "DLE", seite: [["z", [-2.6, 2.5, 2.6, 2.5, 2.6, 8, -2.6, 8]], ["l", [0.5, 7.2, -0.8, 5.2, 0.8, 5.2, -0.5, 3.2]]] }),
   aussenzapfstelle: san("Außenzapfstelle", "trinkwasser", 0.12, 0.16, { layer: "tw_geraete", zeichen: [["l", 0, 0, 0, 0.1], ["K", 0, 0.12, 0.035]], werte: { vr_k: 0.3 }, anschluesse: [k(0, 0, 0.6)], kurz: "AZ", seite: [["l", [0, 7, 0, 5, 2.4, 5, 2.4, 3.6]], ["l", [1, 5, 1, 6.2]], ["l", [0.2, 6.2, 1.8, 6.2]]] }),
+  tw_mag: san("Ausdehnungsgefäß Trinkwasser", "trinkwasser", 0.35, 0.35, { layer: "tw_geraete", gefaess: true, zeichen: [["k", 0, 0.175, 0.175], ["l", -0.175, 0.175, 0.175, 0.175]], anschluesse: [k(0, 0, 0.8, 20)], kurz: "AG", seite: [["k", 0, 5, 2.4], ["l", [-2.4, 5, 2.4, 5]]] }),
   tw_absperr: inLeitung("Absperrventil", "trinkwasser", "tw_geraete", ventil),
   tw_rv: inLeitung("Rückflussverhinderer", "trinkwasser", "tw_geraete", [["p", [-2, 1.5, -2, -1.5, 2, 0], true], ["l", 2, 1.5, 2, -1.5]]),
   tw_filter: inLeitung("Filter mit Druckminderer", "trinkwasser", "tw_geraete", [["r", -2.5, -1.5, 5, 3], ["l", 0, -1.5, 0, 1.5], ["l", -2.5, -1.5, 0, 1.5]]),
@@ -72,7 +73,7 @@ const EINTRAEGE = {
   hz_absperr: inLeitung("Absperrventil", "heizung", "hz_geraete", ventil),
   hz_regulier: inLeitung("Strangregulierventil", "heizung", "hz_geraete", [...ventil, ["l", 0, 0, 0, 2.2], ["l", -1.2, 2.2, 1.2, 2.2]]),
   hz_pumpe: inLeitung("Umwälzpumpe", "heizung", "hz_geraete", [["k", 0, 0, 2], ["p", [-1, 1.7, -1, -1.7, 2, 0], true]]),
-  hz_mag: san("Ausdehnungsgefäß", "heizung", 0.4, 0.4, { layer: "hz_geraete", zeichen: [["k", 0, 0.2, 0.2], ["l", -0.2, 0.2, 0.2, 0.2]], anschluesse: [hz("hrl", 0, 0, 0.8)] }),
+  hz_mag: san("Ausdehnungsgefäß", "heizung", 0.4, 0.4, { layer: "hz_geraete", gefaess: true, zeichen: [["k", 0, 0.2, 0.2], ["l", -0.2, 0.2, 0.2, 0.2]], anschluesse: [hz("hrl", 0, 0, 0.8)] }),
 };
 export const KATALOG_GRUPPEN = { sanitaer: "Sanitär", entwaesserung: "Entwässerung", regen: "Regenwasser", trinkwasser: "Trinkwasser", heizung: "Heizung" };
 const NACH_GRUPPE = Object.keys(KATALOG_GRUPPEN);

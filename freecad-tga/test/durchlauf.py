@@ -72,7 +72,7 @@ def los():
         pruefe("Plankopf bleibt im Projekt", s.projekt["plankopf"]["nummer"] == "TGA-07" and s.projekt["plankopf"]["bauherr"] == "Müller", s.projekt["plankopf"])
         antwort["datei"] = f"{ZIEL}/material.xlsx"; Gui.runCommand("TGA_Material")
         import zipfile
-        with zipfile.ZipFile(antwort["datei"]) as z: pruefe("Materialliste als Excel", "Schmutzwasser" in z.read("xl/worksheets/sheet1.xml").decode() and "WC" in z.read("xl/worksheets/sheet3.xml").decode())
+        with zipfile.ZipFile(antwort["datei"]) as z: pruefe("Materialliste als Excel", "Schmutzwasser" in z.read("xl/worksheets/sheet1.xml").decode() and "WC" in z.read("xl/worksheets/sheet3.xml").decode() and "Kupferrohr" in z.read("xl/worksheets/sheet4.xml").decode())
         # Maßstab der Zeichnung wechseln: Beschriftung passt sich an, von Hand Verschobenes bleibt je Maßstab stehen
         t = tafel._tafel; texte = lambda: {e["id"]: e for e in s.projekt["elemente"] if e["typ"] == "text"}
         def massstab(m): i = t.massstab.findData(m); t.massstab.setCurrentIndex(i); t.massstab.activated.emit(i); ruhe(200)

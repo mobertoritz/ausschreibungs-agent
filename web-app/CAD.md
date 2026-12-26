@@ -410,6 +410,7 @@ Läuft ohne Oberfläche und ohne Browser. Abwasser, Regenwasser, Trinkwasser, Zi
 | `zirkulation.js` | `zirkulationRechnen({ warm, zirkulation, verbindungen }, …)`: Wärmeverlust, Wassermenge je Ast, Dimension, Pumpe, Drosselung |
 | `heizung.js` | `heizungRechnen({ vorlauf, ruecklauf }, …)`: Dimension, Pumpe, Abgleich |
 | `fussboden.js` | `fbhRaum(raum, …)`: Verlegeabstand, Heizkreise, Durchfluss, fehlende Leistung |
+| `ausdehnung.js` | `gefaessHeizung()`, `gefaessTrinkwasser()`: Größe, Vordruck und Rechenweg des Ausdehnungsgefäßes |
 | `netz-cad.js` | `berechne(projekt, { werte, hf })` und `eintragen(projekt, ergebnis)` |
 | `hydraulik.js`, `netz.js` | Rohrreibung, teilgefüllte Rohre, Leitungsnetz als Baum mit Fehlermeldungen |
 
@@ -435,4 +436,6 @@ Annahmen, die auffallen können:
 - Grundleitung außen (`abwasser.aussen`): `liegtAussen()` erkennt sie an den Räumen aller Geschosse. Sie darf zu 70 % gefüllt sein und muss mindestens 0,7 m/s erreichen. Liegt nur ein Teil draußen, gilt weiter die kleinere Füllung.
 - Belüftete Anschlussleitung (`abwasser.belueftet`): Warnung über 10 m Länge oder 3 m Höhenunterschied.
 - Fußbodenheizung (`fbh.unten`): `lageUnten()` erkennt, was unter dem Raum liegt (unterstes Geschoss = Erdreich, sonst der Raum darunter, unbeheizt bis 15 °C). Am Raum umstellbar. Die Temperaturen darunter sind Annahmen.
-- Nicht enthalten: Druckleitungen von Hebeanlagen, Ringnetze, Rückhaltung und Überflutungsnachweis.
+- Ausdehnungsgefäß Heizung (`heizung.gefaess`): Der Inhalt kommt aus Rohren, Fußbodenheizung und Heizkörpern (9 l je kW Normleistung), dazu `werte.inhalt` an Puffer, Wärmeerzeuger und Wärmepumpe. Ohne Pufferinhalt gibt es kein Ergebnis. Gerechnet wird mindestens mit 70 °C und wie für eine einzige Anlage. Trinkwasser (`trinkwasser.gefaess`): nur mit `werte.inhalt` am Speicher, Ruhedruck 4 bar ist angenommen, die Leitung zum Gefäß wird nicht bemessen. Beide sind gegen die Tabellen von bosy-online gerechnet (`test/cad-ausdehnung.test.mjs`). `werte.liter` am Gefäß (`hz_mag`, `tw_mag`) legt die Größe von Hand fest, sonst schreibt „Eintragen“ sie nach `berechnet.liter`.
+- Rohrschellen (`schellen.js`): je gerades Stück ab 0,5 m Länge geteilt durch Abstand, aufgerundet. Fallleitungen mindestens zwei je Geschoss, KG und Leitungen im Erdreich keine. Eigene Abstände in `einstellungen.mengen.schellen_abstand`, nicht in der Werte-Datei.
+- Nicht enthalten: Vorschaltgefäß, Druckleitungen von Hebeanlagen, Ringnetze, Rückhaltung und Überflutungsnachweis.

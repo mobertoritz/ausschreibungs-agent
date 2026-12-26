@@ -2,6 +2,10 @@
 //  TGA-CAD – Fenster „Mengen“: Positionen aus der Zeichnung ansehen, anpassen und als GAEB-Datei oder Excel ausgeben. Gerechnet wird in mengen.js.
 // =====================================================================
 import { EINHEITEN, KURZ_MAX, TITEL, eigeneLoeschen, eigeneSetzen, einstellung, gaeb, leistungen, setze, tabelle, textSetzen, weglassen } from "./mengen.js";
+import { vorgabeText } from "./schellen.js";
+import { rohrartVon } from "./rohre.js";
+import { WERTE_STANDARD } from "./rechnen/werte.js";
+import { MEDIEN } from "./modell.js";
 import { STIL, esc, inRuhe, zahlAus } from "./stil.js";
 
 let cad;
@@ -17,7 +21,7 @@ function malen() {
   const zeile = (x) => `<tr data-key="${esc(x.key)}" class="${x.aus ? "aus" : ""}"><td><input type="checkbox" class="an" aria-label="${esc(x.kurz)} ausschreiben"${x.aus ? "" : " checked"}></td><td class="oz">${x.oz || "–"}</td><td><button class="link text" title="Text ansehen und ändern">${esc(x.kurz)}</button>${x.eigen ? ` <span class="leise">von Hand</span>` : x.geaendert ? ` <span class="leise">Text geändert</span>` : ""}</td><td class="m">${zahl(x.menge)}</td><td>${esc(x.einheit)}</td>${L.geschosse.length > 1 ? `<td class="leise">${x.je ? esc(x.je.map((v, i) => (v ? `${L.geschosse[i]} ${zahl(v)}` : "")).filter(Boolean).join(", ")) : ""}</td>` : ""}</tr>`;
   cad.seite(`${S}<div class="cw mg"><p class="leise">Aus der Zeichnung wird ein Leistungsverzeichnis ohne Preise. Die Texte sind Vorschläge, bitte vor dem Verschicken prüfen.</p>
   <div class="reihe"><button class="haupt" id="x83"${aus} title="Austauschphase 83: Firmen lesen die Datei ein und tragen ihre Preise ein">GAEB für Angebote (X83)</button><button id="x81"${aus} title="Austauschphase 81, zum Weiterbearbeiten in einem Ausschreibungsprogramm">GAEB nur Leistungen (X81)</button><button id="excel"${aus}>Excel</button><button id="neu">Eigene Position …</button></div>
-  <div class="reihe"><label for="ag">Auftraggeber</label><input id="ag" maxlength="40" size="26" value="${esc(E.auftraggeber)}" placeholder="steht in der GAEB-Datei"><label for="zu">Zuschlag für Verschnitt</label><span><input id="zu" inputmode="decimal" size="4" value="${zahl(E.zuschlag)}"> %</span><label><input type="checkbox" id="dae"${E.daemmung ? " checked" : ""}> Dämmung als eigene Positionen</label></div>
+  <div class="reihe"><label for="ag">Auftraggeber</label><input id="ag" maxlength="40" size="26" value="${esc(E.auftraggeber)}" placeholder="steht in der GAEB-Datei"><label for="zu">Zuschlag für Verschnitt</label><span><input id="zu" inputmode="decimal" size="4" value="${zahl(E.zuschlag)}"> %</span><label><input type="checkbox" id="dae"${E.daemmung ? " checked" : ""}> Dämmung als eigene Positionen</label><label><input type="checkbox" id="sch"${E.schellen ? " checked" : ""}> Rohrschellen als eigene Positionen</label>${E.schellen && rohrarten(p).length ? `<button id="abst">Schellenabstände …</button>` : ""}</div>
   ${L.hinweise.length ? `<div class="hinweis">${L.hinweise.map(esc).join("<br>")}</div>` : ""}
   ${alle.length ? `<p class="leise">${an.length} von ${alle.length} Positionen werden ausgeschrieben.</p><table><thead><tr><th></th><th>Pos.</th><th>Kurztext</th><th class="m">Menge</th><th>Einheit</th>${L.geschosse.length > 1 ? "<th>je Geschoss</th>" : ""}</tr></thead><tbody>${L.titel.map((t) => `<tr class="titel" data-titel="${t.id}"><td><input type="checkbox" class="ganz" aria-label="${esc(t.name)} ganz ausschreiben"${t.positionen.every((x) => !x.aus) ? " checked" : ""}></td><td class="oz">${t.nr || "–"}</td><td colspan="4">${esc(t.name)}</td></tr>${t.positionen.map(zeile).join("")}`).join("")}</tbody></table>`
     : `<div class="leer">Es ist noch nichts gezeichnet, was man ausschreiben könnte. Erst Leitungen und Gegenstände setzen. Eigene Positionen gehen auch jetzt.</div>`}</div>`, (s) => {
@@ -27,6 +31,7 @@ function malen() {
     $("#ag").onchange = (e) => { const v = e.target.value.trim(); mach("Auftraggeber eintragen", (q) => setze(q, { auftraggeber: v })); };
     $("#zu").onchange = (e) => { const v = zahlAus(e.target.value); if (!(v >= 0 && v <= 50)) { cad.meldung("Zuschlag: bitte 0 bis 50 % eingeben."); return malen(); } mach("Zuschlag ändern", (q) => setze(q, { zuschlag: v })); };
     $("#dae").onchange = (e) => { const v = e.target.checked; mach("Dämmung ausschreiben", (q) => setze(q, { daemmung: v })); };
+    $("#sch").onchange = (e) => { const v = e.target.checked; mach("Rohrschellen ausschreiben", (q) => setze(q, { schellen: v })); }; if ($("#abst")) $("#abst").onclick = abstaende;
     s.querySelectorAll(".an").forEach((b) => { b.onchange = (e) => { const k = key(e), v = !e.target.checked; mach("Position wählen", (q) => weglassen(q, [k], v)); }; });
     s.querySelectorAll(".ganz").forEach((b) => { const t = L.titel.find((x) => x.id === b.closest("tr").dataset.titel), n = t.positionen.filter((x) => !x.aus).length; b.indeterminate = n > 0 && n < t.positionen.length; b.onchange = (e) => { const v = !e.target.checked; mach("Positionen wählen", (q) => weglassen(q, t.positionen.map((x) => x.key), v)); }; });
     s.querySelectorAll(".text").forEach((b) => { b.onclick = (e) => { const x = alle.find((z) => z.key === key(e)); x.eigen ? eigene(x) : texte(x); }; });
@@ -34,6 +39,18 @@ function malen() {
   document.scrollingElement.scrollTop = y;
 }
 
+const rohrarten = (p) => [...new Set(p.elemente.filter((e) => (e.typ === "leitung" || e.typ === "strang") && MEDIEN[e.medium]).map((e) => rohrartVon(p, e)))].filter((a) => a !== "kg");
+function abstaende() {
+  const alt = einstellung(cad.projekt).schellen_abstand, l = rohrarten(cad.projekt);
+  fenster(`<h2>Größter Abstand der Rohrschellen</h2><p class="leise">Leeres Feld = Vorgabe je nach Durchmesser. Die Vorgaben kommen aus freien Quellen und sind noch nicht mit Norm oder Hersteller abgeglichen. Leitungen im Erdreich bekommen keine Schellen.</p>
+    ${l.map((a) => `<div class="hoch"><label for="a_${a}">${esc((WERTE_STANDARD.rohre[a] || {}).name || a)}, Abstand in m</label><input id="a_${a}" inputmode="decimal" value="${alt[a] ? zahl(alt[a]) : ""}" placeholder="${esc(vorgabeText(a))}"></div>`).join("")}${FUSS()}`, (d, $) => {
+    $("#ok").onclick = () => {
+      const neu = { ...alt };
+      for (const a of l) { const t = $("#a_" + a).value.trim(), v = zahlAus(t); if (!t) delete neu[a]; else if (v >= 0.3 && v <= 10) neu[a] = v; else { $("#f_fehler").textContent = "Abstand: bitte 0,3 bis 10 m eingeben oder leer lassen."; return; } }
+      d.remove(); mach("Schellenabstände ändern", (q) => setze(q, { schellen_abstand: neu }));
+    };
+  });
+}
 const TEXTFELDER = (kurz, lang) => `<div class="hoch"><label for="k">Kurztext (höchstens ${KURZ_MAX} Zeichen)</label><input id="k" maxlength="${KURZ_MAX}" value="${esc(kurz)}"></div><div class="hoch"><label for="l">Langtext</label><textarea id="l" rows="6">${esc(lang)}</textarea></div>`;
 function fenster(html, ok) {
   cad.dialog(`<div class="cw mg">${html}</div>`, (d) => { ok(d, (q) => d.querySelector(q)); d.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); d.querySelector("#ok").click(); } }); });

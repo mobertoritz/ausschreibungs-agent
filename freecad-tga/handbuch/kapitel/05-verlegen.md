@@ -472,6 +472,7 @@ Oben steht die **ungünstigste Stelle** im Haus und welcher Druck dort noch anko
 - **Mindestdruck am Hausanschluss:** beim Wasserversorger erfragen. Ohne Eintrag rechnet das Programm mit 4 bar.
 - **Rohr:** gilt für alle Trinkwasserleitungen ohne eigene Rohrart.
 - Gibt es eine Zirkulation, stehen auch Fördermenge und Druck der **Zirkulationspumpe** da.
+- **Ausdehnungsgefäß am Warmwasserspeicher:** den Inhalt des Speichers in Litern eintragen, dazu Ruhedruck und Sicherheitsventil. Das Programm nennt Größe und Vordruck.
 
 ## Heizung
 
@@ -482,6 +483,12 @@ Oben steht die **ungünstigste Stelle** im Haus und welcher Druck dort noch anko
 5. Eintragen.
 
 Außerdem bekommst du die Werte für die **Pumpe** und unter „Abgleich“ die Einstellung jedes Ventils.
+
+### Ausdehnungsgefäß
+
+Das Programm zählt das Wasser in Rohren, Heizkörpern und Fußbodenheizung zusammen und nennt Größe, Vordruck und Fülldruck. Gibt es einen Pufferspeicher, trag seinen Inhalt in Litern ein, sonst gibt es kein Ergebnis. Beim Wärmeerzeuger ist der Inhalt freiwillig.
+
+Setz das „Ausdehnungsgefäß“ aus dem Katalog in den Plan. Beim Eintragen bekommt es seine Größe, sie steht dann auch in den Mengen. Hast du schon ein Gefäß, trag seine Liter ein. Das Programm sagt, ob es reicht.
 
 ## Fußbodenheizung
 
