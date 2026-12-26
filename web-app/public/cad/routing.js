@@ -29,6 +29,7 @@ import { praxisPruefen, praxisZahl } from "./praxis-pruefen.js";
 export const REIHENFOLGE = ["sw", "mw", "rw", "lu", "tww", "twk", "twz", "hvl", "hrl"]; // große, unflexible Leitungen zuerst
 const PARTNER = { hvl: "hrl", hrl: "hvl", twk: "tww", tww: "twz", twz: "tww" };
 const WARM = new Set(["tww", "twz", "hvl", "hrl"]), KALT_NAH = 0.6; // Aufpreis je Meter, den Kaltwasser zu dicht neben einer warmen Leitung läuft
+const GEIST = 1; // so viel Umweg in m (an der Wand die Hälfte), den das Abwasser macht, um später eine Kreuzung mit Wasser oder Heizung zu sparen
 const KREUZUNG_3D = 1.2; // in 3D braucht jede Kreuzung Platz in der Höhe, im Fußboden ist davon wenig
 // So lang darf eine Anschlussleitung ohne Belüftung sein: große Rohre laufen seltener voll, dort ist mehr erlaubt
 export const laengeOhneLuft = (R, dn) => (dn >= 80 ? Math.max(R.laengeMax, WERTE.anschlussGross) : R.laengeMax);
@@ -239,10 +240,10 @@ function umgebung(p, eigenes, waendeVon) {
 class Halde {
   constructor() { this.k = []; this.v = []; }
   rein(k, v) { const K = this.k, V = this.v; let i = K.length; K.push(k); V.push(v); while (i) { const j = (i - 1) >> 1; if (K[j] <= k) break; K[i] = K[j]; V[i] = V[j]; i = j; } K[i] = k; V[i] = v; }
-  raus() {
-    const K = this.k, V = this.v, r = [K[0], V[0]], k = K.pop(), v = V.pop(), n = K.length;
+  raus() { const r = [this.k[0], this.v[0]]; this.weg(); return r; }
+  weg() { // das kleinste Stück entfernen
+    const K = this.k, V = this.v, k = K.pop(), v = V.pop(), n = K.length;
     if (n) { let i = 0; for (;;) { let j = 2 * i + 1; if (j >= n) break; if (j + 1 < n && K[j + 1] < K[j]) j++; if (K[j] >= k) break; K[i] = K[j]; V[i] = V[j]; i = j; } K[i] = k; V[i] = v; }
-    return r;
   }
   get leer() { return !this.k.length; }
 }
@@ -264,7 +265,7 @@ class Raster {
       const v = b.umriss.map((q) => q[i]), lo = Math.min(...v), hi = Math.max(...v);
       weich[i].push((lo + hi) / 2, (lo + hi) / 2 - R.abstand, (lo + hi) / 2 + R.abstand, ...v.flatMap((x) => [x - 0.03, x + 0.03]));
     } else for (const q of b.umriss) for (const i of [0, 1]) weich[i].push(q[i] - 0.05, q[i] + 0.05);
-    for (const f of o.fremd) for (const i of [0, 1]) if (Math.abs(f.a[i] - f.b[i]) < 1e-3) for (const n of [-2, -1, 1, 2]) weich[i].push(f.a[i] + n * (f.soll || R.abstand));
+    for (const f of o.fremd) if (!f.geist) for (const i of [0, 1]) if (Math.abs(f.a[i] - f.b[i]) < 1e-3) for (const n of [-2, -1, 1, 2]) weich[i].push(f.a[i] + n * (f.soll || R.abstand));
     for (const x of o.saeulen || []) for (const i of [0, 1]) weich[i].push(x.p[i] - x.r - 0.005, x.p[i] + x.r + 0.005);
     for (const g of o.geraete || []) if (!g.schmal) for (const i of [0, 1]) for (const n of [0, 1, 2]) weich[i].push(g.box[i] - 0.03 - n * R.abstand, g.box[i + 2] + 0.03 + n * R.abstand);
     for (const l of o.wege) for (const q of l) for (const i of [0, 1]) weich[i].push(q[i]);
@@ -380,6 +381,7 @@ class Raster {
   // Preis einer Kreuzung. War der Platz in der Höhe schon einmal zu knapp, wird das Kreuzen von Abwasser teuer: es füllt den Fußboden fast aus
   // Dicht an der Wand kann die Leitung in der Vorwand über das dicke Rohr steigen, das kostet nur ein paar Bögen.
   kreuzt(f, q) {
+    if (f.geist) return this.o.steigt(q) ? GEIST / 2 : GEIST; // an der Wand steigt die andere Leitung darüber hinweg, im Fußboden ist dafür kaum Platz
     if (this.o.drei && f.eng && this.o.steigt(q)) return this.R.kreuzung + KREUZUNG_3D * 2;
     return this.R.kreuzung + (this.o.drei ? KREUZUNG_3D * (f.eng ?? (f.medium && MEDIEN[f.medium].gewerk === "abwasser" && this.o.engpass.some((x) => abstand(x, q) < 1.5)) ? 12 : 1) : 0);
   }
@@ -392,7 +394,7 @@ class Raster {
   nachbarnBei(v, achse) {
     const q = 1 - achse, x = { entlang: [], quer: [], schief: [] };
     for (const f of this.o.fremd) {
-      if (Math.abs(f.a[q] - f.b[q]) < 1e-3) { const d = Math.abs(f.a[q] - v); const D = f.soll || this.R.abstand, kalt = d < this.o.kaltabstand - 0.005 && (this.o.medium === "twk" ? WARM.has(f.medium) : f.medium === "twk" && WARM.has(this.o.medium)), soll = f.medium === this.o.partner ? (this.o.medium === "twk" ? this.o.kaltabstand : D) : -1;
+      if (Math.abs(f.a[q] - f.b[q]) < 1e-3) { if (f.geist) continue; const d = Math.abs(f.a[q] - v); const D = f.soll || this.R.abstand, kalt = d < this.o.kaltabstand - 0.005 && (this.o.medium === "twk" ? WARM.has(f.medium) : f.medium === "twk" && WARM.has(this.o.medium)), soll = f.medium === this.o.partner ? (this.o.medium === "twk" ? this.o.kaltabstand : D) : -1;
         if (d < D - 0.005 || kalt || (soll >= 0 && Math.abs(d - Math.max(D, soll)) < D * 0.5)) x.entlang.push({ d, D, kalt, lo: Math.min(f.a[achse], f.b[achse]), hi: Math.max(f.a[achse], f.b[achse]) }); }
       else if (v < Math.min(f.a[q], f.b[q]) - 1e-6 || v > Math.max(f.a[q], f.b[q]) + 1e-6) continue;
       else if (Math.abs(f.a[achse] - f.b[achse]) < 1e-3) x.quer.push([f.a[achse], f]);
@@ -410,8 +412,8 @@ class Raster {
   // Aufpreis für Wege dicht neben der eigenen Leitung: eine gemeinsame Leitung mit Abzweigen ist besser als zwei nebeneinander.
   // nb: Baum als Map Knoten → Nachbarknoten
   nebenSetzen(nb) {
-    const { nx, X, Y } = this, m = (this.neben = new Map()), spur = (L, i, n, k, schritt, achse, l) => {
-      for (const v of [-1, 1]) for (let j = i + v; j >= 0 && j < n && Math.abs(L[j] - L[i]) < WERTE.parallel; j += v) m.set((k + (j - i) * schritt) * 2 + achse, PARALLEL * l);
+    const { nx, X, Y } = this, m = (this.neben = new Float64Array(nx * this.ny * 2)), spur = (L, i, n, k, schritt, achse, l) => {
+      for (const v of [-1, 1]) for (let j = i + v; j >= 0 && j < n && Math.abs(L[j] - L[i]) < WERTE.parallel; j += v) m[(k + (j - i) * schritt) * 2 + achse] = PARALLEL * l;
     };
     for (const [a, n] of nb) for (const b of n) if (b > a) {
       const x = a % nx, y = (a / nx) | 0;
@@ -421,12 +423,12 @@ class Raster {
   // Günstigster Weg von einem der Startknoten zu einem der Zielknoten: { kosten, ziel, weg:[Knoten Start→Ziel] }
   // grenze: teurere Wege interessieren nicht, dann null. vor/nach: Aufpreis je Start- und Zielknoten (Map)
   suche(start, ziel, grenze = Infinity, vor = null, nach = null) {
-    const { nx, ny } = this, D = this.DD.fill(Infinity), V = this.VV.fill(-1), fertig = this.FF.fill(0), Z = this.ZZ.fill(0), H = new Halde(), bogen = this.R.bogen;
+    const { nx, ny, kx, ky, kn, neben } = this, D = this.DD.fill(Infinity), V = this.VV.fill(-1), fertig = this.FF.fill(0), Z = this.ZZ.fill(0), H = new Halde(), bogen = this.R.bogen;
     for (const k of ziel.keys()) Z[k] = 1;
     let best = null;
     for (const k of start) for (const r of [0, 1]) { const v = vor ? vor.get(k) : 0; D[k * 2 + r] = v; H.rein(v, k * 2 + r); }
-    while (!H.leer) {
-      const [d, z] = H.raus();
+    while (H.k.length) {
+      const d = H.k[0], z = H.v[0]; H.weg();
       if (d > grenze) return best;
       if (fertig[z]) continue;
       fertig[z] = 1;
@@ -444,11 +446,11 @@ class Raster {
         if (i === 0 ? x + 1 >= nx : i === 1 ? !x : i === 2 ? y + 1 >= ny : !y) continue;
         const achse = i >> 1, k2 = i === 0 ? k + 1 : i === 1 ? k - 1 : i === 2 ? k + nx : k - nx, z2 = k2 * 2 + achse;
         if (fertig[z2]) continue;
-        let ek = this.kante(i & 1 ? k2 : k, achse);
+        const k0 = i & 1 ? k2 : k; let ek = (achse ? ky : kx)[k0]; if (ek < 0) ek = this.kante(k0, achse); // -1 = noch nicht gerechnet
         if (ek === Infinity) continue;
-        if (this.neben) ek += this.neben.get((i & 1 ? k2 : k) * 2 + achse) || 0;
-        const d2 = d + ek + (achse !== r ? bogen : 0) + (Z[k2] ? 0 : this.aufschlag(k2)) + 1e-6;
-        if (d2 < D[z2]) { D[z2] = d2; V[z2] = z; H.rein(d2, z2); }
+        if (neben) ek += neben[k0 * 2 + achse];
+        const auf = Z[k2] ? 0 : kn[k2] >= 0 ? kn[k2] : this.aufschlag(k2), d2 = d + ek + (achse !== r ? bogen : 0) + auf + 1e-6;
+        if (d2 < D[z2] && d2 <= grenze) { D[z2] = d2; V[z2] = z; H.rein(d2, z2); }
       }
     }
     return best;
@@ -572,7 +574,7 @@ function nachbessern(r, wege, wurzel, enden, nah) {
   const nb = new Map(), an = (a, b) => { if (!nb.has(a)) nb.set(a, new Set()); nb.get(a).add(b); };
   const verbinde = (w) => { for (let i = 1; i < w.length; i++) { an(w[i - 1], w[i]); an(w[i], w[i - 1]); } };
   const kante = (a, b) => (Math.abs(a - b) === 1 ? r.kante(Math.min(a, b), 0) : r.kante(Math.min(a, b), 1));
-  const preis = (w) => { let s = 0; for (let i = 1; i < w.length; i++) { s += kante(w[i - 1], w[i]) + (r.neben.get(Math.min(w[i - 1], w[i]) * 2 + (Math.abs(w[i] - w[i - 1]) === 1 ? 0 : 1)) || 0) + (i < w.length - 1 ? r.aufschlag(w[i]) : 0); if (i > 1 && (Math.abs(w[i] - w[i - 1]) === 1) !== (Math.abs(w[i - 1] - w[i - 2]) === 1)) s += r.R.bogen; } return s; };
+  const preis = (w) => { let s = 0; for (let i = 1; i < w.length; i++) { s += kante(w[i - 1], w[i]) + (r.neben[Math.min(w[i - 1], w[i]) * 2 + (Math.abs(w[i] - w[i - 1]) === 1 ? 0 : 1)]) + (i < w.length - 1 ? r.aufschlag(w[i]) : 0); if (i > 1 && (Math.abs(w[i] - w[i - 1]) === 1) !== (Math.abs(w[i - 1] - w[i - 2]) === 1)) s += r.R.bogen; } return s; };
   wege.forEach(verbinde);
   const fest = new Set(enden), wichtig = (k) => fest.has(k) || wurzel.has(k) || nb.get(k).size !== 2;
   const teil = (k) => { const da = new Set([k]), l = [k]; const dazu = (x) => { if (!da.has(x)) { da.add(x); l.push(x); } }; while (l.length) { const x = l.pop(); (nb.get(x) || []).forEach(dazu); if (wurzel.has(x)) wurzel.forEach(dazu); } return da; };
@@ -774,7 +776,7 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   const sollAbstand = (e, s) => { if (abw || !opt.abstandStrang || MEDIEN[e.medium].gewerk === "abwasser") return 0; const dn = (e.abschnitte || []).length ? dnBei(e, s) : echt(e.medium, e.dn); return Math.max(R.abstand, volleR(e.medium, dn) + volleR(medium, PARTNER[medium] === e.medium && medium !== "twk" ? dn : Math.max(M.dn, weiten[medium] || 0)) + bau.luft); };
   const strecken = (e) => { let s = 0; const kennt = (e.abschnitte || []).length; return e.punkte.slice(1).map((q, i) => { const l = Math.hypot(abstand(e.punkte[i], q), punktZ(e, q) - punktZ(e, e.punkte[i])), eng = engAn(e, i, s + l / 2) || (kennt ? false : null); s += l; return { a: hin(e.punkte[i]), b: hin(q), medium: e.medium, el: e.id, eng, soll: sollAbstand(e, s - l / 2) }; }); };
   const wurzelLeitungen = wunsch ? (wunsch.typ === "leitung" ? [wunsch] : []) : [...wurzelTeile].flatMap(leitungenVon), eigen = new Set([...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].map((e) => e.id));
-  const fremd0 = [...p.elemente, ...erg.neu].filter((e) => e.typ === "leitung" && e.geschoss === gid && !eigen.has(e.id)).flatMap(strecken);
+  const fremd0 = [...p.elemente, ...erg.neu].filter((e) => e.typ === "leitung" && e.geschoss === gid && !eigen.has(e.id)).flatMap(strecken); if (abw && opt.geist) fremd0.push(...opt.geist.filter((e) => e.geschoss === gid).flatMap((e) => e.punkte.slice(1).map((q, i) => ({ a: hin(e.punkte[i]), b: hin(q), medium: e.medium, geist: true }))));
   const stamm = stufe === "heizen" && !schon && !wurzelLeitungen.length ? erg.neu.filter((e) => e.typ === "leitung" && e.geschoss === gid && e.medium === medium) : [];
   const fremdPunkte = [];
   for (const e of p.elemente) if (e.geschoss === gid && (e.typ === "strang" || e.typ === "gegenstand")) for (const a of anschluesse(e, p.massstab))
@@ -809,9 +811,9 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   };
   const reihe = (plan.reihenfolge || []).filter((id) => alle.some((g) => g.x.some((x) => x.el.id === id)));
   const V0 = vorbereiten(o0); // gleiches Raster für alle Reihenfolgen, die Preise werden nur einmal gerechnet
-  // Ein Durchlauf: Gruppen nacheinander anschließen, `erste` zuerst
-  const durchlauf = (erste) => {
-    let o = o0, V = V0, offen = V.g.map((_, i) => i), kosten = 0;
+  // Ein Durchlauf: Gruppen nacheinander anschließen, `erste` zuerst. Wird er teurer als hoechstens, bricht er ab und liefert null
+  const durchlauf = (erste, hoechstens = Infinity) => {
+    let o = o0, V = V0, offen = V.g.map((_, i) => i), kosten = 0, zuerst = null;
     const pfade = [], knoten = [], fehlt = [];
     let start = new Set(stamm.length ? stamm.flatMap(strecken).flatMap((s) => V.r.aufStrecke(s.a, s.b)) : V.start);
     while (offen.length) {
@@ -819,13 +821,14 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
       if (erste != null && !pfade.length && offen.includes(erste)) will = [erste];
       if (verlegeart === "reihe" && reihe.length) { const n = offen.find((i) => alle[i].x.some((x) => x.el.id === reihe.find((id) => offen.some((j) => alle[j].x.some((y) => y.el.id === id))))); if (n != null) will = [n]; }
       const ziel = new Map(); for (const i of will) for (const k of V.g[i].k) ziel.set(k, i);
-      const treffer = V.r.suche(start, ziel);
+      const treffer = V.r.suche(start, ziel, hoechstens - kosten);
+      if (!treffer && hoechstens < Infinity) return null;
       if (!treffer) {
         if (will.length < offen.length) { fehlt.push(will[0]); offen = offen.filter((i) => i !== will[0]); continue; }
         fehlt.push(...offen); break;
       }
       const i = ziel.get(treffer.ziel), pts = glatt(treffer.weg.map((k) => V.r.punkt(k)).reverse());
-      kosten += treffer.kosten; offen = offen.filter((j) => j !== i);
+      kosten += treffer.kosten; zuerst ??= i; offen = offen.filter((j) => j !== i);
       if (pts.length > 1) pfade.push(pts), knoten.push(treffer.weg);
       if (stamm.length && pfade.length === 1) start = new Set(treffer.weg.slice(1)); // ab hier nur noch an die eigene Leitung
       if (verlegeart === "baum") { for (const k of [...treffer.weg, ...V.g[i].k]) start.add(k); }
@@ -835,11 +838,12 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
         start = new Set(verlegeart === "reihe" ? V.g[i].k : V.start);
       }
     }
-    return { pfade, knoten, fehlt, kosten, r: V.r };
+    return { pfade, knoten, fehlt, kosten, zuerst, r: V.r };
   };
-  let best = durchlauf(null);
+  let best = durchlauf(null); const vonSelbst = best.fehlt.length ? null : best.zuerst;
   if (verlegeart === "baum" && alle.length > 1) for (let i = 0; i < Math.min(alle.length, opt.schnell ? 2 : 6); i++) {
-    const d = durchlauf(i);
+    if (i === vonSelbst) continue; // diese Reihenfolge war schon dran
+    const d = durchlauf(i, best.fehlt.length ? Infinity : best.kosten); if (!d) continue;
     if (d.fehlt.length < best.fehlt.length || (d.fehlt.length === best.fehlt.length && d.kosten < best.kosten - 1e-6)) best = d;
   }
   if (verlegeart === "baum" && best.pfade.length > 1 && !wurzelLeitungen.length && !stamm.length && V0.g.every((g) => new Set(g.k).size === 1)) {

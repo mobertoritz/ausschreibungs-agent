@@ -26,7 +26,7 @@ import { durchbruchLayouts, freierName, neuesLayout } from "./layout.js";
 import { ausstattungFuer, platzieren, straengeAnwenden, straengeSetzen } from "./platzieren.js";
 import { pruefen3d } from "./pruefen-3d.js";
 import { praxisZahl } from "./praxis-pruefen.js";
-import { anwenden3d, platzSchaffen, verlegen3d, weitenSchaetzen } from "./routing-3d.js";
+import { anwenden3d, platzSchaffen, verlegen3d, vorahnung, weitenSchaetzen } from "./routing-3d.js";
 import { REIHENFOLGE, anschlussStand, istAuto, medienMitBedarf, nameVon, regelnAus } from "./routing.js";
 import { verlegen3dMitKi } from "./routing-ki.js";
 import { kiPruefung } from "./ki-pruefung.js";
@@ -36,7 +36,7 @@ import { WERTE_STANDARD } from "./rechnen/werte.js";
 import { schemaAusProjekt } from "./schema-modell.js";
 import { twAusProjekt } from "./schema-tw-modell.js";
 import { aufwand, kennwerte } from "./vorschlaege.js";
-import { DRUCK, umstand } from "./verlege-guete.js";
+import { DRUCK, umstand, verlegeGuete } from "./verlege-guete.js";
 
 export { ausHaus, spurVon };
 export const SCHRITTE = [
@@ -177,7 +177,7 @@ const TUN = {
     if (pu.length) punkte.push(P("angenommen", `Pufferspeicher mit ${kz(U.liter)} l, gerechnet mit ${kz(U.liter_kw, 1)} l je kW bei ${kz(U.kw, 1)} kW${U.sperrzeit ? ` und ${kz(U.sperrzeit, 1)} Stunden Sperrzeit` : ""}. Ungeprüft, die Angabe des Herstellers geht vor.`, pu.map((x) => x.id), pu[0].geschoss));
     if (h.melde) h.melde("Höhen neu ordnen");
     if (q.elemente.some((x) => istAuto(x) && x.auto.dreid)) {
-      const vor = schwer(q).length, k = klon(q), e3 = await platzSchaffen(k, { glaetten: true, frist: h.frist ?? 90, rechnen: (x) => eintragen(x, berechne(x, opt)), melde: h.melde, verlegen: h.verlegen });
+      const vor = schwer(q).length, k = klon(q), e3 = await platzSchaffen(k, { glaetten: true, frist: h.frist ?? 90, feinschliff: h.feinschliff, rechnen: (x) => eintragen(x, berechne(x, opt)), melde: h.melde, verlegen: h.verlegen });
       anwenden3d(k, e3); if (schwer(k).length <= vor) q.elemente = k.elemente;
       if (e3.zeitUm) punkte.push(P("unsicher", "Die Suche nach Platz für enge Stellen hat nach anderthalb Minuten aufgehört. Unter „Leitungen verlegen“, „In 3D“ kannst du mit „Enge Stellen lösen“ weitersuchen lassen."));
     }
@@ -234,12 +234,13 @@ const ANDERS = [
   { gw: "abwasser", r: { wandnah: 0.8, meiden: "Schlaf, Kind" }, malus: 0.95 }, // unter der Bodenplatte stört das Treppenhaus nicht
   { gw: "druck", mangel: true, r: { lage: "decke" }, malus: 1 }, { gw: "druck", mangel: true, r: { lage: "vorwand" }, malus: 1 }, // passt es nicht in den Fußboden
 ];
-function guete(q, erg, malus = 1) {
+function guete(q, erg, malus = 1, geist = []) {
   const eigene = new Set(erg.neu.map((e) => e.id)), offen = erg.fehler.reduce((s, f) => s + (f.els ? f.els.length : 1), 0), mangel = erg.pruefung.meldungen.filter((m) => m.stufe === "fehler" && m.els.some((i) => eigene.has(i))).length;
   let k = 0; for (const g of q.geschosse) { const neu = erg.neu.filter((e) => e.geschoss === g.id); if (neu.length) k += aufwand(kennwerte(q, g.id, { neu, entfernt: erg.entfernt, bilanz: {} })); }
   k += Object.values(erg.bilanz).reduce((s, b) => s + (b.boegen || 0) * 0.7, 0);
   const nachher = { elemente: [...q.elemente.filter((e) => !erg.entfernt.includes(e.id)), ...erg.neu] }, medien = [...new Set(erg.neu.map((e) => e.medium))].filter((m) => DRUCK.includes(m));
   if (medien.length) for (const g of q.geschosse) k += umstand(nachher, g.id, medien); // Kreuzungen, Treppen, Vor- und Rücklauf getrennt
+  else if (geist.length) for (const g of q.geschosse) k += verlegeGuete({ elemente: [...erg.neu, ...geist] }, g.id).abwasser * 0.8; // hier kreuzen später Wasser und Heizung
   k += praxisZahl(erg.pruefung.meldungen.filter((m) => m.art === "praxis" && m.els.some((i) => eigene.has(i)))) * 2; // was sich schlecht bauen lässt, ist zwei Meter Umweg wert
   return { punkte: offen * 1000 + mangel * 100 + k * malus, offen, mangel };
 }
@@ -260,10 +261,11 @@ async function leitungen(q, gw, w, h) {
   const passend = ANDERS.filter((x, i) => (!x.gw || (x.gw === "druck") === (gw !== "abwasser")) && !(i && Object.keys(x.r).some((k) => eigene[k] != null))); // eigene Vorgaben des Nutzers gelten
   const rechne = h.verlegen || (async (p, opt) => verlegen3d(p, opt)), suche = (l) => Promise.all(l.map(async ({ r, malus }) => {
     const mit = { ...regeln, [gw]: { ...regeln[gw], ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, k === "bogen" || k === "durchbruch" ? regeln[gw][k] * v : v])) } };
-    const erg = await rechne(q, { geschosse, medien, regeln: mit, lauf: "haus", weiten }); return { erg, g: guete(q, erg, malus), regeln: mit };
+    const erg = await rechne(q, { geschosse, medien, regeln: mit, lauf: "haus", weiten, geist }); return { erg, g: guete(q, erg, malus, geist), regeln: mit };
   }));
   if (gw !== "abwasser" && h.melde) h.melde("Nennweiten abschätzen");
   const weiten = gw === "abwasser" ? undefined : await weitenSchaetzen(q, { geschosse, medien, regeln, lauf: "haus" }, (x) => eintragen(x, berechne(x, { hf: h.hf || null, ...(h.werte ? { werte: h.werte } : {}) })), rechne);
+  const geist = gw === "abwasser" ? vorahnung(q, { geschosse, medien, regeln }) : [];
   const nimm = (l) => { for (const x of l) if (!best || x.g.punkte < best.g.punkte - 0.01) best = x; }, erste = passend.filter((x) => !x.mangel), rest = passend.filter((x) => x.mangel);
   if (h.melde) h.melde(`${zahl(erste.length, "Weg wird", "Wege werden")} gerechnet und verglichen`);
   nimm(await suche(erste));

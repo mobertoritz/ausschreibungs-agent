@@ -10,6 +10,7 @@ import { straengeSetzen } from "../public/cad/platzieren.js";
 import { pruefen3d } from "../public/cad/pruefen-3d.js";
 import { standardRegeln } from "../public/cad/routing.js";
 import { mehrfamilienhaus } from "./hilfe/grundrisse.mjs";
+import { einrichtungFrei, nichtsOffen, speicherUndDehnung } from "./hilfe/haus-pruefen.mjs";
 import { wieEinMonteur } from "./hilfe/verlege-maengel.mjs";
 import * as hf from "../src/heizlast/heizflaechen.js";
 
@@ -31,10 +32,13 @@ test("Vor- und Rücklauf stehen auch im selbst gezeichneten Schacht weit genug a
   assert.ok(von("hvl").length); for (const v of von("hvl")) assert.ok(Math.min(...von("hrl").map((r) => abstand(r.p, v.p))) >= platz("hvl", "hrl", 25) + bauAus().luft - 1e-6);
 });
 
+const p = mehrfamilienhaus(true); // einmal rechnen, die Prüfungen danach teilen es sich
 test("Mehrfamilienhaus von leer bis berechnet: nach jedem Schritt kein Zusammenstoß", async () => {
-  const p = mehrfamilienhaus(true); p.elemente = p.elemente.filter((e) => ["wand", "raum", "oeffnung", "bereich"].includes(e.typ));
+  p.elemente = p.elemente.filter((e) => ["wand", "raum", "oeffnung", "bereich"].includes(e.typ));
   for (const { id } of SCHRITTE) { uebernehmen(p, (await schritt(p, id, {}, { hf, frist: 900 })).aenderung); assert.deepEqual(fehler(p), [], id); }
   const dick = p.elemente.filter((e) => e.typ === "leitung" && e.geschoss === "kg" && e.medium === "hvl").flatMap((e) => (e.abschnitte || []).map((a) => a.dn));
   assert.ok(Math.max(...dick) >= 40, "die Rohre am Heizgerät sind wirklich dicker geworden");
-  wieEinMonteur(p, { treppen: { kg: 0, sonst: 2 }, kreuzungen: 21, zirkulation: { kg: 0.6, sonst: 0 }, kaltEng: { kg: 2, sonst: 4.5 } });
+  wieEinMonteur(p, { treppen: { kg: 0, sonst: 2 }, kreuzungen: 18, abwasser: { kg: 9, sonst: 13 }, paar: { kg: 0.86, sonst: 0.9 }, zirkulation: { kg: 0.94, sonst: 0 }, kaltEng: { kg: 1.2, sonst: 5 } });
 });
+test("Mehrfamilienhaus: nichts offen, kein Gegenstand zu nah an der Wand", () => { nichtsOffen(p); einrichtungFrei(p); });
+test("Mehrfamilienhaus: Speicher und Gefäß für vier Wohnungen gerechnet, Wärmedehnung geprüft", () => speicherUndDehnung(p, 4));

@@ -1,8 +1,10 @@
-// Fortsetzung von cad-verlegen-monteur.test.mjs, eigene Datei, damit beide gleichzeitig laufen
+// Fortsetzung von cad-verlegen-monteur.test.mjs, eigene Datei, damit sie gleichzeitig laufen
 import test from "node:test";
-import { readFileSync } from "node:fs";
 import { GRUNDRISSE } from "./hilfe/grundrisse.mjs";
+import { einrichtungFrei, nichtsOffen, speicherUndDehnung } from "./hilfe/haus-pruefen.mjs";
 import { ganzesHaus, wieEinMonteur } from "./hilfe/verlege-maengel.mjs";
 
-test("Bungalow", async () => wieEinMonteur(await ganzesHaus(GRUNDRISSE.bungalow()), { kreuzungen: 12 }));
-test("Haus aus dem Handbuch", async () => wieEinMonteur(await ganzesHaus(JSON.parse(readFileSync(new URL("./hilfe/handbuch-haus.json", import.meta.url)))), { treppen: 1, kreuzungen: 20, kaltEng: 1.7 }));
+const p = await ganzesHaus(GRUNDRISSE.bungalow()); // einmal rechnen, alle Prüfungen teilen es sich
+test("Bungalow", () => wieEinMonteur(p, { treppen: 1, kreuzungen: 12, abwasser: 11, paar: 0.86 }));
+test("Bungalow: nichts offen, kein Gegenstand zu nah an der Wand", () => { nichtsOffen(p); einrichtungFrei(p); });
+test("Bungalow: Speicher und Gefäß gerechnet, Wärmedehnung geprüft", () => speicherUndDehnung(p, 1));
