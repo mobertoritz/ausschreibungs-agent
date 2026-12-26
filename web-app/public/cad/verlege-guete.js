@@ -10,6 +10,7 @@ import { REIHENFOLGE } from "./routing.js";
 import { MEDIEN, abstand } from "./modell.js";
 
 export const DRUCK = REIHENFOLGE.filter((m) => MEDIEN[m].gewerk !== "abwasser");
+export const ABWASSER = ["sw", "mw"];
 const NEBEN = 0.2, SCHRITT = 0.05; // bis 20 cm (dicke Dämmung) von Mitte zu Mitte gilt als „nebeneinander“
 const key = (q) => q[0].toFixed(3) + "," + q[1].toFixed(3), kreuz = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
@@ -42,6 +43,7 @@ function schnitt(a, b, c, d) {
   const e = 1e-6, v = (x) => (Math.abs(x) < e ? 0 : Math.sign(x)), A = kreuz(a, b, c), B = kreuz(a, b, d);
   return v(A) * v(B) < 0 && v(kreuz(c, d, a)) * v(kreuz(c, d, b)) < 0 ? [c[0] + ((d[0] - c[0]) * A) / (A - B), c[1] + ((d[1] - c[1]) * A) / (A - B)] : null;
 }
+const schnitte = (A, B) => { let n = 0; for (const a of A) for (let j = 1; j < a.length; j++) for (const b of B) for (let k = 1; k < b.length; k++) if (schnitt(a[j - 1], a[j], b[k - 1], b[k])) n++; return n; };
 // Länge der Züge in m und wie viel davon parallel neben den anderen liegt, mit min bis max m Abstand
 function neben(zuegeA, zuegeB, min, max) {
   const B = zuegeB.flatMap((z) => z.slice(1).map((q, i) => { const a = z[i], l = abstand(a, q); return { a, l, u: [(q[0] - a[0]) / l, (q[1] - a[1]) / l] }; })); let laenge = 0, davon = 0;
@@ -55,10 +57,10 @@ function neben(zuegeA, zuegeB, min, max) {
   return { laenge, davon };
 }
 
-// { laenge, boegen, treppen:[{ medium, p }], kreuzungen:[{ medien, p }], doppelt, paar, zirkulation: { laenge, davon }, kaltEng (m) }
+// { laenge, boegen, treppen:[{ medium, p }], kreuzungen:[{ medien, p }], abwasser (Kreuzungen mit Abwasser), doppelt, doppelte (deren Medien), paar, zirkulation: { laenge, davon }, kaltEng (m) }
 // treppen = mindestens drei Bögen hintereinander abwechselnd nach links und rechts; doppelt = zwei Züge kreuzen sich mehr als einmal
 export function verlegeGuete(p, gid, medien = DRUCK) {
-  const Z = Object.fromEntries(DRUCK.map((m) => [m, zuege(p, gid, m)])), r = { laenge: 0, boegen: 0, treppen: [], kreuzungen: [], doppelt: 0 };
+  const Z = Object.fromEntries(DRUCK.map((m) => [m, zuege(p, gid, m)])), r = { laenge: 0, boegen: 0, treppen: [], kreuzungen: [], abwasser: 0, doppelt: 0, doppelte: [] };
   for (const m of medien) for (const z of Z[m] || []) {
     r.boegen += z.length - 2; for (let i = 1; i < z.length; i++) r.laenge += abstand(z[i - 1], z[i]);
     for (let i = 1, folge = 1; i < z.length - 1; i++) {
@@ -68,8 +70,9 @@ export function verlegeGuete(p, gid, medien = DRUCK) {
   }
   DRUCK.forEach((m, i) => { for (const n of DRUCK.slice(i + 1)) if (medien.includes(m) || medien.includes(n)) for (const a of Z[m]) for (const b of Z[n]) {
     let zahl = 0; for (let j = 1; j < a.length; j++) for (let k = 1; k < b.length; k++) { const q = schnitt(a[j - 1], a[j], b[k - 1], b[k]); if (q) { zahl++; r.kreuzungen.push({ medien: [m, n], p: q }); } }
-    if (zahl > 1) r.doppelt += zahl - 1;
+    if (zahl > 1) { r.doppelt += zahl - 1; r.doppelte.push(m, n); }
   } });
+  for (const m of medien) for (const n of ABWASSER) r.abwasser += schnitte(Z[m] || [], zuege(p, gid, n));
   r.paar = neben(Z.hrl || [], Z.hvl || [], 0.03, NEBEN); r.zirkulation = neben(Z.twz || [], Z.tww || [], 0.03, NEBEN);
   r.kaltEng = neben(Z.twk || [], ["tww", "twz", "hvl", "hrl"].flatMap((m) => Z[m] || []), 0, 0.145).davon;
   return r;
@@ -77,7 +80,7 @@ export function verlegeGuete(p, gid, medien = DRUCK) {
 // Eine Zahl zum Vergleichen in Metern Umweg, kleiner ist besser. Länge und Bögen zählen die Aufrufer selbst.
 export function umstand(p, gid, medien, g = verlegeGuete(p, gid, medien)) {
   const abseits = (x) => x.laenge - x.davon;
-  return g.kreuzungen.length * 0.8 + g.doppelt * 2 + g.treppen.length * 4 + (medien.includes("hrl") ? abseits(g.paar) * 0.6 : 0) + (medien.includes("twz") ? abseits(g.zirkulation) * 0.8 : 0) + (medien.includes("twk") ? g.kaltEng * 0.4 : 0);
+  return (g.kreuzungen.length + g.abwasser) * 0.8 + g.doppelt * 2 + g.treppen.length * 4 + (medien.includes("hrl") ? abseits(g.paar) * 0.6 : 0) + (medien.includes("twz") ? abseits(g.zirkulation) * 0.8 : 0) + (medien.includes("twk") ? g.kaltEng * 0.4 + Math.max(0, g.kaltEng - 1) * 0.8 : 0);
 }
 // Dasselbe samt Länge und Bögen: der ganze Aufwand, zum Vergleichen zweier Wege im selben Geschoss
 export function aufwand(p, gid, medien = DRUCK) { const g = verlegeGuete(p, gid, medien); return g.laenge + g.boegen * 0.9 + umstand(p, gid, medien, g); }

@@ -6,7 +6,8 @@ import { aufwand, verlegeGuete } from "../public/cad/verlege-guete.js";
 import { HOECHSTENS, kiPruefung, pruefText } from "../public/cad/ki-pruefung.js";
 import { schritt } from "../public/cad/ganzes-haus.js";
 import { beispielProjekt } from "../public/cad/beispiel.js";
-import { anwenden3d, verlegen3d } from "../public/cad/routing-3d.js";
+import { anwenden3d, verlegen3d, vorahnung } from "../public/cad/routing-3d.js";
+import { GRUNDRISSE } from "./hilfe/grundrisse.mjs";
 import { PRUEF_SCHEMA, routingKi } from "../src/cad/routing-ki.js";
 
 const mit = (...l) => { const p = neuesProjekt("Geheimer Name"), geschoss = p.geschosse[0].id; for (const [medium, ...punkte] of l) p.elemente.push(neuesElement("leitung", { geschoss, medium, dn: 15, punkte: punkte.map((q) => [...q, -0.1]) })); return p; };
@@ -17,6 +18,19 @@ test("Treppenweg wird erkannt, ein einfacher Winkel nicht", () => {
   assert.equal(guete(treppe).treppen.length, 1); assert.equal(guete(treppe).boegen, 3);
   assert.equal(guete(winkel).treppen.length, 0); assert.equal(guete(winkel).boegen, 1);
   assert.ok(aufwand(winkel, winkel.geschosse[0].id) < aufwand(treppe, treppe.geschosse[0].id));
+});
+test("Abwasser: Kreuzungen mit Druckleitungen zählen als Umstand", () => {
+  const quer = mit(["sw", [2, -1], [2, 1]], ["twk", [0, 0], [4, 0]]), daneben = mit(["sw", [5, -1], [5, 1]], ["twk", [0, 0], [4, 0]]), g = guete(quer);
+  assert.equal(g.abwasser, 1); assert.equal(g.kreuzungen.length, 0, "zählt getrennt von den Kreuzungen untereinander"); assert.equal(guete(daneben).abwasser, 0);
+  assert.ok(aufwand(quer, quer.geschosse[0].id) > aufwand(daneben, daneben.geschosse[0].id));
+});
+test("Vorahnung: grobe Wege für Wasser und Heizung, ohne das Projekt zu ändern, und das Abwasser kreuzt damit seltener", () => {
+  const p = GRUNDRISSE.wohnung(), geschosse = p.geschosse.map((x) => x.id); p.elemente = p.elemente.filter((e) => e.typ !== "leitung");
+  const leer = JSON.stringify(p), geist = vorahnung(p, { geschosse }); assert.equal(JSON.stringify(p), leer);
+  assert.ok(geist.length && geist.every((e) => e.typ === "leitung" && !["sw", "mw"].includes(e.medium)));
+  const zahl = (g) => { const e = verlegen3d(p, { geschosse, medien: ["sw"], geist: g }); return geschosse.reduce((s, id) => s + verlegeGuete({ elemente: [...e.neu, ...geist] }, id).abwasser, 0); }, mitIhr = zahl(geist), ohne = zahl([]);
+  assert.ok(mitIhr < ohne, `${mitIhr} statt ${ohne}`);
+  assert.deepEqual(vorahnung(p, { geschosse, nur: ["x"] }), [], "einzelne Leitung: keine Vorahnung nötig");
 });
 test("Kreuzungen, doppelte Kreuzungen und Abstände werden gemessen", () => {
   const p = mit(["tww", [0, 0], [4, 0]], ["twk", [1, -1], [1, 1], [3, 1], [3, -1]]); assert.equal(guete(p).kreuzungen.length, 2); assert.equal(guete(p).doppelt, 1);

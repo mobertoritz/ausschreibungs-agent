@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { beispielProjekt } from "../public/cad/beispiel.js";
-import { schritt, uebernehmen } from "../public/cad/ganzes-haus.js";
+import { pruefliste, schritt, uebernehmen } from "../public/cad/ganzes-haus.js";
 import { anlage, armaturenPlaetze, kettePruefen } from "../public/cad/heizkette.js";
 import { heizschemaSvg, kettenText } from "../public/cad/heizschema.js";
 import { anschluesse, neuesElement, neuesProjekt, netz } from "../public/cad/modell.js";
@@ -12,10 +12,11 @@ import { pufferGroesse } from "../public/cad/rechnen/puffer.js";
 import { anwenden, anschlussStand, verlegen } from "../public/cad/routing.js";
 import { anwenden3d, verlegen3d } from "../public/cad/routing-3d.js";
 import { GRUNDRISSE, mehrfamilienhaus } from "./hilfe/grundrisse.mjs";
+import * as hf from "../src/heizlast/heizflaechen.js";
 
 const HAEUSER = { Beispielhaus: beispielProjekt, ...GRUNDRISSE, Mehrfamilienhaus: () => mehrfamilienhaus(true) }, FLAECHEN = ["heizkoerper", "badheizkoerper", "fbh_verteiler"];
 const leer = (p) => { p.elemente = p.elemente.filter((e) => ["wand", "raum", "oeffnung"].includes(e.typ)); p.layouts = []; return p; };
-async function bis(p, wahl, letzter = "straenge") { for (const id of ["technik", "gegenstaende", "straenge", "abwasser", "trinkwasser", "heizung", "berechnung"]) { uebernehmen(p, (await schritt(p, id, wahl, {})).aenderung); if (id === letzter) return p; } }
+async function bis(p, wahl, letzter = "straenge", hilfe = {}) { for (const id of ["technik", "gegenstaende", "straenge", "abwasser", "trinkwasser", "heizung", "berechnung"]) { uebernehmen(p, (await schritt(p, id, wahl, hilfe)).aenderung); if (id === letzter) return p; } }
 // Unabhängig von heizkette.js: Welche Anschlüsse hängen im selben Netz wie dieser?
 function dran(p, medium, el, id = medium) {
   const n = netz(p, { medien: [medium] }), kn = new Map(n.knoten.map((k) => [k.id, k])), t = n.netze.find((x) => x.knoten.some((k) => kn.get(k).an.some((a) => a.el === el.id && a.anschluss === id)));
@@ -46,7 +47,8 @@ test("Alle Testhäuser: Wärmepumpe, Puffer, dann erst die Heizflächen", async 
 });
 
 test("Ganzes Haus in 3D bis zur Berechnung: keine Mängel, Puffer mit Inhalt, Schema vollständig", async () => {
-  const p = await bis(leer(beispielProjekt()), { heizung: "fbh", erzeuger: "aussen" }, "berechnung"); pruefeHaus(p, "Beispielhaus");
+  const p = await bis(leer(beispielProjekt()), { heizung: "fbh", erzeuger: "aussen" }, "berechnung", { hf, frist: 900, feinschliff: 10 }); pruefeHaus(p, "Beispielhaus");
+  assert.ok(!eins(p, "heizkoerper")); assert.ok(p.elemente.some((e) => (e.heizflaeche || {}).art === "fbh")); assert.deepEqual(pruefliste(p).filter((x) => x.stufe === "fehlt").map((x) => x.text), []);
   assert.deepEqual(pruefen3d(p).meldungen.filter((m) => m.stufe === "fehler").map((m) => m.text), []);
   assert.ok(eins(p, "pufferspeicher").werte.inhalt >= 50); const A = anlage(p);
   assert.ok(A.pufferDa && A.wwVorne && A.umschalt && A.pumpe && A.gefaess && A.fbDa === A.verteiler, JSON.stringify(A)); assert.ok(kettenText(A).every((x) => x.ok));
