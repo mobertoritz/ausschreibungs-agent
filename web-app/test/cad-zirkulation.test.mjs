@@ -32,7 +32,8 @@ test("Mehrfamilienhaus: neben jedem Warmwasserstrang ein Zirkulationsstrang, all
   assert.deepEqual([...new Set(st("twz", "og").map((e) => e.pfeil)), ...new Set(st("twz", "kg").map((e) => e.pfeil))], ["start_ab", "ende_von_oben"], "fließt nach unten zum Speicher");
   assert.equal(twz(fertig, "eg").length, 0, "im Durchgangsgeschoss nichts"); assert.equal(twz(fertig, "og").length, 2); assert.ok(twz(fertig, "og").every((l) => aufWarm(fertig, l)));
   const n = netz(fertig, { medien: ["twz"] }); assert.equal(n.offen.length, 0); assert.equal(n.netze.length, 1);
-  const r = berechne(fertig).trinkwasser; assert.deepEqual(r.meldungen.filter((m) => m.stufe === "fehler" || /Zirkulation/.test(m.text)), []);
+  const r = berechne(fertig).trinkwasser, gerade = r.dehnung.zeilen.find((z) => z.medium === "twz"); // die lange Sammelleitung im Keller meldet zu Recht die Wärmedehnung, sonst nichts
+  assert.ok(gerade.laenge > 10 && gerade.zuLang === 1); assert.deepEqual(r.meldungen.filter((m) => m.stufe === "fehler" || (/Zirkulation/.test(m.text) && !/gerade ohne Ausgleich/.test(m.text))), []);
   assert.equal(r.zirkulation.anschluesse.length, 2); assert.ok(r.zirkulation.pumpe.lh > 50 && r.zirkulation.pumpe.lh < 500); assert.ok(r.zirkulation.anschluesse.every((a) => a.lh > 0));
 });
 

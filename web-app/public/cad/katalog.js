@@ -69,10 +69,11 @@ const EINTRAEGE = {
   waermepumpe: san("Wärmepumpe außen", "heizung", 1.1, 0.5, { layer: "hz_geraete", zeichen: [["r", -0.55, 0, 1.1, 0.5], ["k", -0.15, 0.25, 0.2], ["l", -0.35, 0.25, 0.05, 0.25], ["l", -0.15, 0.05, -0.15, 0.45], ["t", 0.33, 0.25, "WP", 0.13]], werte: { leistung: null, schutzabstand: 1 }, hindernis: true, anschluesse: [hz("hvl", 0.25, 0, 0.3, 270, 25), hz("hrl", 0.4, 0, 0.3, 270, 25)], quelle: "hvl" }),
   waermeerzeuger: san("Wärmeerzeuger innen", "heizung", 0.6, 0.6, { layer: "hz_geraete", zeichen: [["r", -0.3, 0, 0.6, 0.6], ["t", 0, 0.3, "WE", 0.16]], werte: { leistung: null }, hindernis: true, anschluesse: seitlich(0.3, 0.25, 0.33, 0.25, 1.6, 25), quelle: "hvl" }),
   // Speicher mit zwei Seiten: Erzeugerkreis links, Heizkreis rechts
-  pufferspeicher: san("Pufferspeicher", "heizung", 0.7, 0.7, { layer: "hz_geraete", zeichen: [["k", 0, 0.35, 0.35], ["t", 0, 0.35, "PS", 0.16]], hindernis: "rund", anschluesse: [hz("hvl", -0.35, 0.42, 1.4, 180, 25, "hvl_e"), hz("hrl", -0.35, 0.28, 0.3, 180, 25, "hrl_e"), hz("hvl", 0.35, 0.42, 1.4, 0, 25, "hvl_v"), hz("hrl", 0.35, 0.28, 0.3, 0, 25, "hrl_v")] }),
+  pufferspeicher: san("Pufferspeicher", "heizung", 0.7, 0.7, { layer: "hz_geraete", zeichen: [["k", 0, 0.35, 0.35], ["t", 0, 0.35, "PS", 0.16]], werte: { inhalt: null, anschlussart: "trenn" }, hindernis: "rund", anschluesse: [hz("hvl", -0.35, 0.42, 1.4, 180, 25, "hvl_e"), hz("hrl", -0.35, 0.28, 0.3, 180, 25, "hrl_e"), hz("hvl", 0.35, 0.42, 1.4, 0, 25, "hvl_v"), hz("hrl", 0.35, 0.28, 0.3, 0, 25, "hrl_v")] }),
   hz_absperr: inLeitung("Absperrventil", "heizung", "hz_geraete", ventil),
   hz_regulier: inLeitung("Strangregulierventil", "heizung", "hz_geraete", [...ventil, ["l", 0, 0, 0, 2.2], ["l", -1.2, 2.2, 1.2, 2.2]]),
   hz_pumpe: inLeitung("Umwälzpumpe", "heizung", "hz_geraete", [["k", 0, 0, 2], ["p", [-1, 1.7, -1, -1.7, 2, 0], true]]),
+  hz_umschalt: inLeitung("Umschaltventil Warmwasser", "heizung", "hz_geraete", [["p", [-2.5, 1.5, 0, 0, -2.5, -1.5], true], ["p", [2.5, 1.5, 0, 0, 2.5, -1.5], true], ["p", [-1.5, 2.5, 0, 0, 1.5, 2.5], true]]),
   hz_mag: san("Ausdehnungsgefäß", "heizung", 0.4, 0.4, { layer: "hz_geraete", gefaess: true, zeichen: [["k", 0, 0.2, 0.2], ["l", -0.2, 0.2, 0.2, 0.2]], anschluesse: [hz("hrl", 0, 0, 0.8)] }),
 };
 export const KATALOG_GRUPPEN = { sanitaer: "Sanitär", entwaesserung: "Entwässerung", regen: "Regenwasser", trinkwasser: "Trinkwasser", heizung: "Heizung" };
