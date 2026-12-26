@@ -20,7 +20,8 @@ export function zirkulationWahrscheinlich(p) {
 
 // Neue Stränge in einem automatischen Schacht so aufreihen, wie seine Größe berechnet wurde (Rohr, Dämmung, Zwischenraum)
 export function inPlaetze(p, alt) {
-  const schaechte = []; let gut = true; // wahr, wenn alle Schächte neu gereiht sind for (const e of p.elemente) if (e.typ === "bereich" && e.art === "schacht" && e.haus && !schaechte.some((x) => abstand(mitte(x.umriss), mitte(e.umriss)) < 0.05)) schaechte.push(e);
+  const schaechte = []; let gut = true; // wahr, wenn alle Schächte neu gereiht sind
+  for (const e of p.elemente) if (e.typ === "bereich" && e.art === "schacht" && e.haus && !schaechte.some((x) => abstand(mitte(x.umriss), mitte(e.umriss)) < 0.05)) schaechte.push(e);
   for (const s of schaechte) {
     const im = p.elemente.filter((e) => e.typ === "strang" && imUmriss(s.umriss, e.p)); if (!im.length || im.some((e) => alt.has(e.id))) { if (im.length) gut = false; continue; } // steht schon etwas darin, bleibt die Reihe
     const namen = [...new Set(im.map((e) => e.strang))]; if (new Set(im.map((e) => e.medium)).size !== namen.length) { gut = false; continue; }

@@ -9,6 +9,7 @@ import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, 
 import { anschlussListe, nameVon, regelnAus } from "./routing.js";
 import { amWaermegeraet, bauAus, koerper, kreuzend, lagenVon, radius, richtung } from "./hoehen.js";
 import { praxisPruefen } from "./praxis-pruefen.js";
+import { schutzText, zuNah } from "./schutzabstand.js";
 
 const cm = (x) => String(rund(x * 100, 1)).replace(".", ","), zahl = (x) => String(rund(x, 1)).replace(".", ",");
 const hatHoehen = (e) => e.punkte.some((q) => q.length > 2 && q[2] != null);
@@ -47,12 +48,13 @@ export function pruefen3d(p, opt = {}) {
     const amSelben = () => leitungen.some((c) => c !== a && c !== b && [a, b].every((e) => e.typ === "strang" || e.geschoss === c.geschoss) && passt(c.medium, a.medium) && enden(a).some((q) => nah(q, c) && enden(b).some((r) => abstand(q, r) < Math.max(0.12, 1.5 * (x.r + y.r)) && nah(r, c))));
     return beruehrt(a, b) || amSelben() || kurz.some((c) => passt(c.medium, a.medium) && c.geschoss === a.geschoss && c.geschoss === b.geschoss && beruehrt(a, c) && beruehrt(c, b)); // zwei Abzweige dicht hintereinander
   };
+  const nahe = new Map(), geraetNah = (gid) => { if (!nahe.has(gid)) nahe.set(gid, amWaermegeraet(p, gid, 0.03)); return nahe.get(gid); };
   for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) {
     const x = K[i], y = K[j]; if (x.el === y.el) continue;
     if (!dabei(nachId.get(x.el)) && !dabei(nachId.get(y.el))) continue;
     const a = box[i], b = box[j]; if (a[1] < b[0] || b[1] < a[0] || a[3] < b[2] || b[3] < a[2] || a[5] < b[4] || b[5] < a[4]) continue;
     const r = abstand3(x.a, x.b, y.a, y.b); if (r.d > x.r + y.r) continue;
-    const quer = kreuzend(richtung(x), richtung(y)), rx = quer ? x.eng : x.r, ry = quer ? y.eng : y.r, fehlt = rx + ry - r.d; if (fehlt < 0.002) continue; // an Kreuzungen reicht die halbe Dämmung
+    const quer = kreuzend(richtung(x), richtung(y)) || (x.geschoss === y.geschoss && geraetNah(x.geschoss)(r.p)), rx = quer ? x.eng : x.r, ry = quer ? y.eng : y.r, fehlt = rx + ry - r.d; if (fehlt < 0.002) continue; // an Kreuzungen und dicht an Heizgerät und Speicher reicht die halbe Dämmung
     const s = [x.el, y.el].sort().join("|"), da = paare.get(s);
     if (!da || fehlt > da.fehlt) paare.set(s, { x, y, rx, ry, fehlt, p: r.p });
   }
@@ -63,6 +65,9 @@ export function pruefen3d(p, opt = {}) {
     const zuEng = !kreuzend(richtung(x), richtung(y)) ? ` Nebeneinander brauchen sie ${cm(rx + ry + bau.luft)} cm von Rohrmitte zu Rohrmitte.` : h < 0 && h > -bau.aufbau - 0.01 && brauch > platz + 0.001 ? ` Zum Kreuzen brauchen sie ${cm(brauch)} cm, im Fußboden sind nur ${cm(platz)} cm Platz. Andere Höhenlage wählen oder den Fußbodenaufbau anpassen.` : "";
     melde("stoss", "fehler", e, `${name(x)} und ${name(y)}${raum(e.geschoss, q)}: ${rohr > 0.002 ? `Die Rohre stoßen zusammen, sie liegen ${cm(rohr)} cm ineinander.` : `Die Dämmungen berühren sich, es fehlen ${cm(fehlt)} cm.`}${zuEng}`, [x.el, y.el], q);
   }
+
+  // Außen-Wärmepumpe zu dicht an Fenster, Tür oder Lichtschacht
+  for (const e of p.elemente) if (e.typ === "gegenstand" && e.art === "waermepumpe" && dabei(e)) { const l = zuNah(p, e); if (l.length) melde("schutzabstand", "hinweis", e, schutzText(e, l), [e.id, ...l.map((x) => x.el)], e.p); }
 
   // 2) Gefälle beim Abwasser
   for (const gid of gids) for (const medium of ["sw", "mw", "rw"]) {

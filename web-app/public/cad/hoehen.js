@@ -59,9 +59,9 @@ export const richtung = (k) => { const v = [k.b[0] - k.a[0], k.b[1] - k.a[1], k.
 
 // Rund um Wärmeerzeuger und Speicher laufen die Rohre offen über dem Fußboden, dort geht es im Fußboden zu eng zu
 const NAH_AM_GERAET = 0.6;
-export function amWaermegeraet(p, gid) {
+export function amWaermegeraet(p, gid, spiel = 0) {
   const l = p.elemente.filter((e) => e.typ === "gegenstand" && e.geschoss === gid && (KATALOG[e.art] || {}).quelle).flatMap((e) => anschluesse(e, p.massstab).filter((a) => MEDIEN[a.medium]).map((a) => a.p));
-  return (q) => l.some((x) => abstand(x, q) <= NAH_AM_GERAET + 1e-6);
+  return (q) => l.some((x) => abstand(x, q) <= NAH_AM_GERAET + spiel + 1e-6);
 }
 
 // Senkrechter Bereich eines Strangs in seinem Geschoss (über dem Fußboden)
@@ -190,12 +190,13 @@ export function hoehenVergeben(p, opt) {
   const oeffnungen = oeff.map((o) => { const w = waende.find((x) => x.id === o.wand); if (!w) return null; const l = abstand(w.a, w.b) || 1; return { w, u: [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l], s0: o.abstand - o.breite / 2, s1: o.abstand + o.breite / 2, z0: o.art === "tuer" ? 0 : o.bruestung || 0, z1: (o.art === "tuer" ? 0 : o.bruestung || 0) + o.hoehe }; }).filter(Boolean);
   const schaechte = p.elemente.filter((e) => e.typ === "bereich" && e.art === "schacht" && e.geschoss === gid);
   const lage = opt.lage || "auto", zonen = lage === "auto" ? [{ z: L.boden, preis: 0 }, { z: L.vorwand, preis: P.vorwand, wand: true }] : [{ z: L[lage], preis: 0, wand: lage === "vorwand" }];
+  const amGeraet = amWaermegeraet(p, gid); // an Verteilern und Anschlüssen reicht wie an Kreuzungen die halbe Dämmung
   const sperrenBei = (k, voll, eng) => {
     const l = [];
     const amWarm = muendung.some((q) => abstand(q, k.p) < 0.12);
     for (const h of hindernisse) {
       if (amWarm && h.medium === "tww") continue;
-      const quer = k.ri.every((r) => kreuzend(r, h.ri)), D = (quer ? eng + h.eng : voll + h.r) + bau.luft, d0 = Math.abs(h.a[0] - k.p[0]) - Math.abs(h.a[0] - h.b[0]) - D, d1 = Math.abs(h.a[1] - k.p[1]) - Math.abs(h.a[1] - h.b[1]) - D;
+      const quer = amGeraet(k.p) || k.ri.every((r) => kreuzend(r, h.ri)), D = (quer ? eng + h.eng : voll + h.r) + bau.luft, d0 = Math.abs(h.a[0] - k.p[0]) - Math.abs(h.a[0] - h.b[0]) - D, d1 = Math.abs(h.a[1] - k.p[1]) - Math.abs(h.a[1] - h.b[1]) - D;
       if (d0 > 0 || d1 > 0) continue;
       if (h.senkrecht) { if (abstand(h.a, k.p) < D - 1e-4) l.push([Math.min(h.a[2], h.b[2]) - D, Math.max(h.a[2], h.b[2]) + D]); continue; }
       const q = lot(h.a, h.b, k.p); if (q.d >= D - 1e-4) continue;
@@ -211,7 +212,7 @@ export function hoehenVergeben(p, opt) {
   const anker = wurzelZ.length ? wurzelZ[0] : tief + rMax, n0 = Math.floor((start - anker) / STUFE), N = Math.ceil((oben - anker) / STUFE) - n0 + 1;
   const hoehe = (k, i) => anker + (n0 + i) * STUFE + gef * k.d;
   const sprung = freispiegel ? P.absturz : P.sprung;
-  const nurWand = zonen.some((z) => z.wand), amGeraet = amWaermegeraet(p, gid), wandNah = (q) => (freispiegel ? false : amGeraet(q)) || waende.some((w) => lot(w.a, w.b, q).d - w.dicke / 2 <= bau.vorwandtiefe + 1e-6) || schaechte.some((s) => imUmriss(s.umriss, q));
+  const nurWand = zonen.some((z) => z.wand), wandNah = (q) => (freispiegel ? false : amGeraet(q)) || waende.some((w) => lot(w.a, w.b, q).d - w.dicke / 2 <= bau.vorwandtiefe + 1e-6) || schaechte.some((s) => imUmriss(s.umriss, q));
   const zaehle = (l, a, b) => { let n = 0; const u = Math.min(a, b), o = Math.max(a, b); for (const x of l) if (x[0] < o && x[1] > u) n++; return n; };
   for (let j = reihe.length - 1; j >= 0; j--) {
     const k = reihe[j], D = (k.D = new Float64Array(N)), belegt = (k.belegt = new Uint8Array(N)), sperrenO = sperrenBei(k, k.r.o, k.r.oe), sperrenU = k.r.u === k.r.o ? sperrenO : sperrenBei(k, k.r.u, k.r.ue), w = Math.max(0.005, k.l || SCHRITT), nah = nurWand && wandNah(k.p) && (!k.eltern || wandNah(k.eltern.p)) /* gilt für die ganze Strecke bis zum Nachbarn */, imSchacht = schaechte.some((s) => imUmriss(s.umriss, k.p));

@@ -12,6 +12,7 @@ import { abstand, flaeche, geschosseSortiert, imUmriss, insWelt, lot, mitte, neu
 import { ausstattungFuer, deckt, drin, oeffnungenAn, querwaende, raumAusstatten } from "./platzieren.js";
 import { hauptwinkel, wohnungen } from "./routing.js";
 import { schachtGroesse } from "./schacht.js";
+import { schutzStellen, zuNah } from "./schutzabstand.js";
 import { istKeller } from "./einbau.js";
 
 const LUFTIG = { waermeerzeuger: [0.4, 0.7], speicher: [0.4, 0.6], hausanschluss: [0.35, 0.7] };
@@ -30,8 +31,8 @@ export function technikraeume(p) {
   }).sort((a, b) => a.punkte - b.punkte);
 }
 
-// opt: { raum: Id des Technikraums, heizung: ""|"heizkoerper"|"fbh", erzeuger: "innen"|"aussen", lauf }
-// → { neu, fehlt: [Namen], raum, sicher }. Was es schon gibt, bleibt und wird nicht doppelt gesetzt.
+// opt: { raum: Id des Technikraums, heizung: ""|"heizkoerper"|"fbh", erzeuger: "innen"|"aussen", schutzabstand: Meter, lauf }
+// → { neu, fehlt: [Namen], raum, sicher, draussen: Ergebnis von draussenSetzen oder null }. Was es schon gibt, bleibt und wird nicht doppelt gesetzt.
 export function technikSetzen(p, opt = {}) {
   const l = technikraeume(p), wahl = l.find((x) => x.raum.id === opt.raum) || l[0]; if (!wahl) return { neu: [], fehlt: [], raum: null, sicher: false };
   const da = (...arten) => p.elemente.some((e) => e.typ === "gegenstand" && arten.includes(e.art)), neu = [], fehlt = [], wo = [];
@@ -46,12 +47,12 @@ export function technikSetzen(p, opt = {}) {
     fehlt.push(...offen.map((a) => KATALOG[a].name));
   };
   if (!da("hausanschluss") && !p.elemente.some((e) => e.typ === "strang" && e.medium === "twk" && /start/.test(e.pfeil || ""))) setze(["hausanschluss"], l.find((x) => HAR.test(name(x.raum)) && x.raum.geschoss === wahl.raum.geschoss));
-  const geraete = [];
-  if (opt.heizung && !da("waermeerzeuger", "waermepumpe")) { if (opt.erzeuger === "aussen") { const w = draussenSetzen({ ...p, elemente: [...p.elemente, ...neu] }, wahl.raum, "waermepumpe", opt.lauf); if (w) neu.push(w); else fehlt.push(KATALOG.waermepumpe.name); } else geraete.push("waermeerzeuger"); }
+  const geraete = []; let draussen = null;
+  if (opt.heizung && !da("waermeerzeuger", "waermepumpe")) { if (opt.erzeuger === "aussen") { draussen = draussenSetzen({ ...p, elemente: [...p.elemente, ...neu] }, wahl.raum, "waermepumpe", opt.lauf, opt.schutzabstand); if (draussen.neu) neu.push(draussen.neu); } else geraete.push("waermeerzeuger"); }
   if (!da("speicher", "durchlauferhitzer")) geraete.push("speicher");
   if (geraete.length) setze(geraete);
   const s = neu.find((e) => e.art === "speicher"); if (s) s.werte = { ...(s.werte || {}), leistung: 6000 + 4000 * wohnungszahl(p) };
-  return { neu, fehlt, raum: wahl.raum, sicher: wahl.sicher || wahl.raum.id === opt.raum, wo: [...new Set(wo)] };
+  return { neu, fehlt, raum: wahl.raum, sicher: wahl.sicher || wahl.raum.id === opt.raum, draussen, wo: [...new Set(wo)] };
 }
 
 // Außenwände eines Raums mit der Richtung nach draußen
@@ -75,13 +76,19 @@ function schnitt(a, b, c, d) {
   const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / n, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / n;
   return t >= -1e-9 && t <= 1 + 1e-9 && u >= -1e-9 && u <= 1 + 1e-9 ? t : null;
 }
-function draussenSetzen(p, raum, art, lauf) {
-  let l = aussenseiten(p, raum); if (!l.length) for (const r of raeumeVon(p, raum.geschoss)) l.push(...aussenseiten(p, r));
-  const oeff = p.elemente.filter((e) => e.typ === "oeffnung" && e.geschoss === raum.geschoss), m = mitte(raum.umriss);
-  l = l.filter((x) => !oeff.some((o) => o.wand === x.w.id && Math.abs(o.abstand - x.s) < o.breite / 2 + 0.65)).sort((a, b) => abstand(a.m, m) - abstand(b.m, m));
-  if (!l.length) return null;
-  const { m: q, n, d } = l[0]; // Rückseite zur Wand, 40 cm Luft
-  return neuesElement("gegenstand", { geschoss: raum.geschoss, art, p: [rund(q[0] + n[0] * (d + 0.4)), rund(q[1] + n[1] * (d + 0.4))], drehung: rund((Math.atan2(n[1], n[0]) * 180) / Math.PI - 90, 3), auto: { platziert: lauf || true } });
+// Platz an der Außenwand, möglichst nah am Technikraum. Mit Abstand zu Fenstern, Türen und Lichtschächten (schutzabstand.js), sonst an einem anderen Raum desselben Geschosses.
+// → { neu, vor: Raum, wenn es nicht am Technikraum steht } oder { neu: null, wegen: [Namen der Öffnungen, die im Weg sind] }
+function draussenSetzen(p, raum, art, lauf, abstandM) {
+  const m = mitte(raum.umriss), stellen = schutzStellen(p, raum.geschoss), wegen = new Map(), werte = abstandM == null ? {} : { schutzabstand: abstandM };
+  const oeff = p.elemente.filter((e) => e.typ === "oeffnung" && e.geschoss === raum.geschoss), davor = (x) => oeff.some((o) => o.wand === x.w.id && Math.abs(o.abstand - x.s) < o.breite / 2 + KATALOG[art].breite / 2 + 0.1); // direkt davor steht es nie, auch bei Abstand 0
+  for (const r of [raum, ...raeumeVon(p, raum.geschoss).filter((x) => x !== raum).sort((a, b) => abstand(mitte(a.umriss), m) - abstand(mitte(b.umriss), m))]) {
+    for (const { m: q, n, d } of aussenseiten(p, r).filter((x) => !davor(x)).sort((a, b) => abstand(a.m, m) - abstand(b.m, m))) { // Rückseite zur Wand, 40 cm Luft
+      const e = neuesElement("gegenstand", { geschoss: raum.geschoss, art, p: [rund(q[0] + n[0] * (d + 0.4)), rund(q[1] + n[1] * (d + 0.4))], drehung: rund((Math.atan2(n[1], n[0]) * 180) / Math.PI - 90, 3), werte, auto: { platziert: lauf || true } });
+      const nah = zuNah(p, e, stellen); if (!nah.length) return { neu: e, ...(r === raum ? {} : { vor: r }) };
+      wegen.set(nah[0].name, nah[0].el);
+    }
+  }
+  return { neu: null, wegen: [...wegen].map(([name, el]) => ({ name, el })) };
 }
 
 // --- Schächte ---------------------------------------------------------------------------------------

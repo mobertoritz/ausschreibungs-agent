@@ -12,10 +12,10 @@ Aus dem geladenen Gebäude macht das Programm einen Vorschlag für die ganze Hau
 2. Raumnamen prüfen. Am Namen erkennt das Programm, was in den Raum gehört: Bad, WC, Küche, Wohnen, Technik.
 3. „Ganzes Haus“ öffnen und die Fragen durchgehen. Überall ist schon etwas eingetragen.
 
-{{bild: gh-fragen | Höchstens vier Fragen vorab | mittel}}
+{{bild: gh-fragen | Wenige Fragen vorab | mittel}}
 
 1. Heizkörper, Fußbodenheizung oder keine Heizung.
-2. Wärmeerzeuger im Haus oder Wärmepumpe draußen.
+2. Wärmeerzeuger im Haus oder Wärmepumpe draußen. Bei der Wärmepumpe dazu der Abstand zu Fenstern, Türen und Lichtschächten {{u}}. Den Schutzbereich legt der Hersteller fest, sieh in seinen Unterlagen nach.
 3. Der Raum für Speicher, Hausanschluss und Wärmeerzeuger.
 4. Vorläufige Heizlast {{u}}. Die Frage kommt nur, wenn Räume noch keine haben. Übernimm besser vorher die berechneten Werte.
 5. **„Ganzes Haus zeichnen“** startet.
@@ -35,7 +35,9 @@ Unten im Fenster steht die **Prüfliste**. Ein Klick auf einen Eintrag zeigt die
 2. **„Angenommen“:** Werte, die es selbst gewählt hat, etwa Schachtgröße oder Heizlast.
 {: .nr}
 
-Steht ganz oben „Fehlt oder stimmt nicht“, fang damit an. Dort findest du zum Beispiel Anschlüsse ohne Leitung.
+Steht ganz oben „Fehlt oder stimmt nicht“, fang damit an. Dort findest du zum Beispiel Anschlüsse ohne Leitung oder eine Wärmepumpe, für die kein Platz mit genug Abstand frei war.
+
+Den Abstand der Wärmepumpe änderst du später unter „Berechnen“, Reiter „Heizung“. Gemessen wird zu allem, was eingezeichnet ist. Lichtschächte erkennt das Programm am Gegenstand „Ablauf Lichtschacht“ oder am Namen der Fläche.
 
 ::: ungeprueft
 Alle Vorgaben sind Erfahrungswerte und nicht mit einer Norm abgeglichen. Schächte, Schlitze und Durchbrüche müssen Architekt, Statiker und Brandschutz freigeben. Lage und Tiefe des Kanals erfragst du beim Kanalamt.
