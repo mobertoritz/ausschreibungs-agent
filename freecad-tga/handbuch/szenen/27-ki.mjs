@@ -33,14 +33,20 @@ ruhe(200); start.neues_projekt(json.loads(${JSON.stringify(JSON.stringify(beispi
   await f.locator("[data-tab=verlegen]").first().click(); await f.locator("[data-ki]").first().check(); await f.locator("[data-mehrere]").check(); await warte(300);
   await seitenbild(f, "ki-verlegen", { marken: ["[data-gewerk=abwasser]", "[data-ki]", "[data-hinweis]", "[data-los]"], ausschnitt: [0, 0, 560, 720] });
   const los = f.locator("[data-los]").click();
-  for (let i = 0; i < 12; i++) { // jedes Gewerk: den Vorschlag der KI nehmen, wo es einen gibt
+  for (let i = 0; i < 12; i++) { // jedes Gewerk: den ersten Vorschlag nehmen
     await bis(f, () => /Vorschlag \d+ von/.test(document.body.innerText) || /Ergebnis/.test(document.body.innerText)); const s = await text(f); if (/Ergebnis/.test(s)) break;
-    if (/Trinkwasser: Vorschlag/.test(s)) { await seitenbild(f, "ki-vorschlag", { ausschnitt: [0, 0, 560, 590] }); await bild("ki-vorschlag-plan", { ausschnitt: "zeichnung" }); }
     await f.locator("[data-nehmen]").click(); await warte(700);
   }
   await los; const e = await text(f);
-  pruefe("Trinkwasser nach dem Vorschlag der KI verlegt", /Die KI hat .*geplant/.test(e) && /Kosten der Anfrage: etwa 5,5 US-Cent/.test(e));
+  // Die aufgezeichnete Antwort gehört zu einem früheren Stand der Wege, das Programm verlegt inzwischen besser und lehnt sie ab
+  pruefe("schlechterer Weg der KI wird abgelehnt, Hinweise und Kosten stehen da", /Der Vorschlag der KI war schlechter/.test(e) && /Hinweis der KI: .*Badewanne/.test(e) && /Kosten der Anfrage: etwa 5,5 US-Cent/.test(e), e.slice(0, 2500));
   await f.getByText("Kosten der Anfrage").scrollIntoViewIfNeeded(); await warte(300); await seitenbild(f, "ki-ergebnis"); await f.close();
+  // KI drüberschauen lassen: hier mit ausgedachter Antwort, nur um den Knopf zu prüfen. Deshalb kein Bild davon im Handbuch
+  f = await fenster("routing"); await f.route(/\/cad\/routing-ki$/, (r) => json(r, { antwort: { befunde: [{ text: "Nur ein Testhinweis.", teile: ["G1"] }] }, kosten: 0 }));
+  await f.locator("[data-tab=dreid]").first().click(); await warte(400); pruefe("ohne Zugang kein Knopf für die KI-Prüfung", await f.locator("[data-d3-blick]").count() === 0);
+  await f.evaluate(() => { cad.verbunden = true; }); await f.locator("[data-d3-pruefen]").click(); await bis(f, () => document.body.innerText.includes("Noch einmal prüfen")); const zahlVor = await fc(`r = len(s().projekt["elemente"])`);
+  await f.locator("[data-d3-blick]").click(); await bis(f, () => document.body.innerText.includes("Nur ein Testhinweis"));
+  pruefe("KI-Prüfung zeigt Hinweise und ändert nichts", /Hinweise der KI, bitte selbst prüfen/.test(await text(f)) && await fc(`r = len(s().projekt["elemente"])`) === zahlVor); await f.close();
   // Freie Sätze im Chat: der Weg nach außen wird durch die aufgezeichneten Antworten ersetzt, danach wieder zurückgestellt
   await fc(`from tga import verbindung as _v; import tga.chat as _ch; _alt = (_v.holen, _v.verbunden); _ki = {x["satz"]: x for x in json.loads(${JSON.stringify(JSON.stringify(antwort("chat")))})}; _fragen = []
 def _holen(pfad, *a):
