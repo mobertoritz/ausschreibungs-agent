@@ -104,6 +104,21 @@ def los():
         auf("mengen"); pruefe("Mengen nennt Rohrschellen", bis(lambda: "Rohrschelle für Rohr" in f.text(), 30), f.text()[:600]); info([x for x in f.text().split("\n") if "schelle" in x.lower()][:6]); f.js("[...document.querySelectorAll('td,div')].filter(h=>h.textContent.startsWith('Rohrschelle für'))[0]?.scrollIntoView({block:'center'})"); foto("13-schellen")
         f.klick("#sch"); pruefe("Rohrschellen abwählen", bis(lambda: "Rohrschelle für Rohr" not in f.text(), 20)); f.klick("#sch"); bis(lambda: "Rohrschelle für Rohr" in f.text(), 20)
         f.klick("#abst"); pruefe("Abstände der Schellen einstellbar", bis(lambda: "Größter Abstand der Rohrschellen" in f.js("document.body.innerText"), 10)); foto("14-abstaende"); pruefe("keine Fehler in diesen Fenstern", not f.fehler, f.fehler)
+        # 9. Technik im Keller: Die Wärmepumpe steht auf dem Gelände, auch in 3D
+        import copy
+        p = kern.ruf("beispiel", "beispielProjekt"); p["elemente"] = [x for x in p["elemente"] if x["typ"] in ("raum", "wand", "oeffnung")]; p["layouts"] = []; unten = []
+        for x in p["elemente"]:
+            if x["geschoss"] == "eg" and not (x["typ"] == "oeffnung" and x["art"] == "fenster"):
+                y = copy.deepcopy(x); y.update(id="kg" + x["id"], geschoss="kg"); y.update({"wand": "kg" + x["wand"]} if "wand" in x else {}); unten.append(y)
+                if x["typ"] == "raum": y.update(name="Technik" if x["name"] == "Technik" else "Keller " + x["nummer"] if x.get("nummer") else "Keller"); x["name"] = "Abstellraum" if x["name"] == "Technik" else x["name"]
+        p["elemente"] += unten; p["geschosse"].insert(0, {**p["geschosse"][0], "id": "kg", "name": "Keller", "kurz": "KG", "z": -2.6, "hoehe": 2.6})
+        start.neues_projekt(p); ruhe(800); s = start.aktuell(); auf("ganzes_haus"); f.klick("[data-f=erzeuger][value=aussen]")
+        pruefe("Frage nach der Geländehöhe", bis(lambda: "Wie hoch liegt das Gelände" in f.text(), 10), f.text()); f.js("(()=>{const e=document.querySelector('[data-f=gelaende]');e.value='-0.3';e.dispatchEvent(new Event('change',{bubbles:true}))})()"); ruhe(800); foto("15-keller-fragen"); f.klick("#los")
+        pruefe("Haus mit Keller läuft durch", bis(lambda: "Der Vorschlag ist fertig" in f.text() or "nicht weiter" in f.text(), 1200) and "Der Vorschlag ist fertig" in f.text(), f.text()); foto("16-keller-fertig")
+        wp = [x for x in s.projekt["elemente"] if x.get("art") == "waermepumpe"]; pruefe("Wärmepumpe gehört zum Keller", len(wp) == 1 and wp[0]["geschoss"] == "kg", wp)
+        o = s.doc.getObject(s.nachId[wp[0]["id"]].Name); f.klick("#dreid"); ruhe(1500); pruefe("in 3D steht sie 30 cm unter dem Erdgeschoss auf dem Gelände", abs(o.Shape.BoundBox.ZMin / 1000 + 0.3) < 0.15, (o.Shape.BoundBox.ZMin, wp[0].get("z"))); info(f"Unterkante in 3D: {o.Shape.BoundBox.ZMin:.0f} mm")
+        Gui.SendMsgToActiveView("ViewFit"); ruhe(500); foto("17-keller-3d"); Gui.ActiveDocument.ActiveView.viewLeft(); Gui.SendMsgToActiveView("ViewFit"); ruhe(500); foto("18-keller-seite")
+        dreid(); mangel = check(); info(f"Mängel im Haus mit Keller: {mangel}"); pruefe("Haus mit Keller ohne Zusammenstoß", mangel == 0, f.text()); pruefe("keine Fehler im Fenster (Keller)", not f.fehler, f.fehler)
     except Exception:
         fehler += 1; print(traceback.format_exc(), file=LOG)
     if f: f.zu()
