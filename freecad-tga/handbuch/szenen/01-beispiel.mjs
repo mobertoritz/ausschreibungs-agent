@@ -39,13 +39,13 @@ geschoss("eg"); zeig(-0.8, -0.8, 13.6, 10.3)`);
   }
   await f.close();
   await fc(`geschoss("eg"); tafel._tafel.reiter.setCurrentIndex(1)
-for a, x, y in (("waermeerzeuger", 7.2, 1.6), ("speicher", 7.2, 0.75), ("hausanschluss", 4.85, 3.2), ("kanal", 12.6, 5)):
+for a, x, y in (("waermeerzeuger", 7.2, 2.8), ("speicher", 7.2, 0.75), ("hausanschluss", 4.85, 3.2), ("kanal", 12.6, 5)):
     li = tafel._tafel.findChildren(QtWidgets.QListWidget)[0]; i = next(li.item(k) for k in range(li.count()) if li.item(k).data(Qt.ItemDataRole.UserRole) == a); li.itemClicked.emit(i); ruhe(100)
     m = maus(); m.klick(x, y); m.rechts(6, -0.5)
 werkzeuge.beenden(); Gui.Selection.clearSelection()`);
   const da = await fc(`r = [e["art"] for e in elemente("gegenstand")]`);
   pruefe("alle Gegenstände stehen", ["waermeerzeuger", "speicher", "hausanschluss", "kanal", "wanne", "spuele"].every((a) => da.includes(a)) && da.length === 21, da);
-  await bild("bsp-gegenstaende", { ausschnitt: "arbeit", marken: ["lage_plan(6.6, 1.6)", "lage_plan(6.6, 0.75)", "lage_plan(5.3, 3.2)", "lage_plan(12.6, 5.5)"] });
+  await bild("bsp-gegenstaende", { ausschnitt: "arbeit", marken: ["lage_plan(6.6, 2.8)", "lage_plan(6.6, 0.75)", "lage_plan(5.3, 3.2)", "lage_plan(12.6, 5.5)"] });
   // Schritt 5: Schacht
   await fc(`tafel._tafel.reiter.setCurrentIndex(0); druecke("Schacht setzen …", tafel._tafel)`); await warte(500);
   await fc(`f = fenster(); f.findChild(QtWidgets.QSpinBox, "anzahl_hvl").setValue(1); f.findChild(QtWidgets.QSpinBox, "anzahl_hrl").setValue(1); ruhe(100)`);

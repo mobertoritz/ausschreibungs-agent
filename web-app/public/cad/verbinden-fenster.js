@@ -54,7 +54,7 @@ export function reiterVerbinden({ Z, esc, komma, auf, zeichnen, frage }) {
     return { nr: Z.cad.nr(), titel: l.titel, text: l.text || "", schritt: l.schritt, warnung: (l.fehler || []).slice(0, 3).map((f) => f.text), knoepfe: l.knoepfe, wahl: !!l.wahl, belegt: !!(gewaehlt() || V.leit.size), rechnet: V.rechnet,
       ringe: alle.filter((x) => !V.ohne.has(x.medium)).filter((x) => !x.verbunden || wer.has(x.el)).map((x) => ({ el: x.el, p: [x.p[0], x.p[1]], farbe: farbe(x.medium), voll: wer.has(x.el) })),
       namen: Object.fromEntries(Object.entries(namen).map(([i, n]) => [i, n.name + (n.offen.length ? `: ${n.offen.join(", ")} offen` : ": verbunden")])), markiert: [...V.ids, ...V.leit], raum: r ? r.umriss : null, weg,
-      teile: w ? Z.cad.teile(w.neu) : [], fest: p().elemente.filter((e) => e.typ === "leitung" && e.geschoss === gid() && e.fest).map((e) => e.id) };
+      teile: w ? Z.cad.teile([...(w.gesetzt || []), ...w.neu]) : [], fest: p().elemente.filter((e) => e.typ === "leitung" && e.geschoss === gid() && e.fest).map((e) => e.id) };
   }
   const zeig = async () => { zeichnen(); if (V.h) await V.h.bild(bild()).catch((e) => { if (e.netz) Z.cad.meldung(e.message); }); };
 

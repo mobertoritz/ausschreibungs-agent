@@ -12,6 +12,7 @@
 //
 //  Alle Zahlen sind Erfahrungs- und Internetwerte und nicht mit der Norm abgeglichen.
 // =====================================================================
+import { fremderKreis, kreisAn } from "./heizkette.js";
 import { MEDIEN, PFEILE, TOLERANZ, abstand, anschluesse, dnBei, geschoss as geschossVon, geschosseSortiert, imUmriss, leitungLaenge, lot, neueId, passt, punktZ, rund } from "./modell.js";
 import { daemmungEng, daemmungVon } from "./daemmung.js";
 import { istKeller } from "./einbau.js";
@@ -60,7 +61,7 @@ export const richtung = (k) => { const v = [k.b[0] - k.a[0], k.b[1] - k.a[1], k.
 // Rund um Wärmeerzeuger und Speicher laufen die Rohre offen über dem Fußboden, dort geht es im Fußboden zu eng zu
 const NAH_AM_GERAET = 0.6;
 export function amWaermegeraet(p, gid, spiel = 0) {
-  const l = p.elemente.filter((e) => e.typ === "gegenstand" && e.geschoss === gid && (KATALOG[e.art] || {}).quelle).flatMap((e) => anschluesse(e, p.massstab).filter((a) => MEDIEN[a.medium]).map((a) => a.p));
+  const l = p.elemente.filter((e) => e.typ === "gegenstand" && e.geschoss === gid && ((KATALOG[e.art] || {}).quelle || e.art === "pufferspeicher")).flatMap((e) => anschluesse(e, p.massstab).filter((a) => MEDIEN[a.medium]).map((a) => a.p));
   return (q) => l.some((x) => abstand(x, q) <= NAH_AM_GERAET + spiel + 1e-6);
 }
 
@@ -77,12 +78,12 @@ export function koerper(p, regeln, bau = bauAus((p.einstellungen || {}).routing)
     const g = geschossVon(p, e.geschoss);
     if (e.typ === "strang") {
       const [u, o] = strangBereich(p, e), dn = e.dnFest ? e.dn : e.dnBerechnet || e.dn, r = rohrAussen(p, e) / 2, d = daemmungVon(regeln, e.medium, dn, "schacht");
-      aus.push({ a: [e.p[0], e.p[1], g.z + u], b: [e.p[0], e.p[1], g.z + o], r: r + d, eng: r + daemmungEng(d), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: true, strang: e.strang || e.id });
+      aus.push({ a: [e.p[0], e.p[1], g.z + u], b: [e.p[0], e.p[1], g.z + o], r: r + d, eng: r + daemmungEng(d), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: true, strang: e.strang || e.id, kreis: kreisAn(p, e) });
     } else if (e.typ === "leitung") {
       let s = 0;
       for (let i = 1; i < e.punkte.length; i++) {
         const u = e.punkte[i - 1], v = e.punkte[i], a = [u[0], u[1], g.z + punktZ(e, u)], b = [v[0], v[1], g.z + punktZ(e, v)], l = Math.hypot(abstand(a, b), b[2] - a[2]);
-        if (l > 1e-6) { const dn = dnBei(e, s + l / 2), r = rohrAussen(p, e, s + l / 2) / 2, d = daemmungVon(regeln, e.medium, dn, daemmLage(L(e.geschoss), (a[2] + b[2]) / 2 - g.z, bau)); aus.push({ a, b, r: r + d, eng: r + daemmungEng(d), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: abstand(a, b) < 1e-4 }); }
+        if (l > 1e-6) { const dn = dnBei(e, s + l / 2), r = rohrAussen(p, e, s + l / 2) / 2, d = daemmungVon(regeln, e.medium, dn, daemmLage(L(e.geschoss), (a[2] + b[2]) / 2 - g.z, bau)); aus.push({ a, b, r: r + d, eng: r + daemmungEng(d), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: abstand(a, b) < 1e-4, kreis: kreisAn(p, e) }); }
         s += l;
       }
     }
@@ -111,6 +112,13 @@ export function hoehenVergeben(p, opt) {
   const { geschoss: gid, medium, regeln, bau } = opt, set = new Set(opt.ids), R = regeln[MEDIEN[medium].gewerk], g = geschossVon(p, gid);
   const rohre = p.elemente.filter((e) => set.has(e.id) && e.typ === "leitung" && e.punkte.length > 1);
   if (!rohre.length) return [];
+  // Zwei Heizkreise (vor und hinter dem Pufferspeicher) nacheinander: Der zweite weicht dem ersten aus
+  const kreise = [...new Set(rohre.map((e) => kreisAn(p, e)))].sort(), eigener = kreise[0];
+  if (kreise.length > 1) {
+    let q = { ...p, elemente: p.elemente.filter((e) => !set.has(e.id)) }; const aus = [];
+    for (const k of kreise) { const l = rohre.filter((e) => kreisAn(p, e) === k), neu = hoehenVergeben({ ...q, elemente: [...q.elemente, ...l] }, { ...opt, ids: l.map((e) => e.id) }); aus.push(...neu); q = { ...q, elemente: [...q.elemente, ...neu] }; }
+    return aus;
+  }
   const freispiegel = MEDIEN[medium].gewerk === "abwasser" && medium !== "lu", gef = freispiegel ? R.gefaelle / 100 : 0;
   const L = lagenVon(p, gid, bau);
   // Halbmesser eines Rohrs mit Dämmung: u = unterhalb vom Fußboden, o = darüber, jeweils voll und an Kreuzungen
@@ -118,7 +126,7 @@ export function hoehenVergeben(p, opt) {
   const dick = (dn) => { const r = radius(medium, dn), u = daemmungVon(regeln, medium, dn, lageU), o = daemmungVon(regeln, medium, dn, lageO); return { u: r + u, o: r + o, ue: r + daemmungEng(u), oe: r + daemmungEng(o) }; };
 
   // 1) Knoten: Leitungsenden und Anschlüsse
-  const { ziele, enden } = anschlussListe(p, gid, medium), knoten = [];
+  const l0 = anschlussListe(p, gid, medium), [ziele, enden] = [l0.ziele, l0.enden].map((l) => l.filter((x) => !fremderKreis(x.kreis, eigener))), knoten = [];
   const finde = (q) => knoten.find((k) => k.fest && abstand(k.p, q) <= TOLERANZ);
   const fest = (q) => { let k = finde(q); if (!k) knoten.push(k = { p: [q[0], q[1]], fest: true, an: [], nb: [], r: 0 }); return k; };
   const wege = rohre.map((e) => ({ e, pts: flach(e.punkte) })).filter((w) => w.pts.length > 1);
@@ -133,7 +141,7 @@ export function hoehenVergeben(p, opt) {
   for (const x of ziele) anschluss(x, true);
   for (const x of enden) anschluss(x, false);
   // Von Hand gezeichnete Leitungen desselben Mediums behalten ihre Höhe, angeschlossen wird auf dieser Höhe
-  for (const e of p.elemente) if (e.typ === "leitung" && e.geschoss === gid && !set.has(e.id) && passt(e.medium, medium)) {
+  for (const e of p.elemente) if (e.typ === "leitung" && e.geschoss === gid && !set.has(e.id) && passt(e.medium, medium) && !fremderKreis(kreisAn(p, e), eigener)) {
     for (const k of knoten) for (let i = 1; i < e.punkte.length; i++) {
       const l = lot(e.punkte[i - 1], e.punkte[i], k.p); if (l.d > TOLERANZ) continue;
       const a = punktZ(e, e.punkte[i - 1]), z = a + (punktZ(e, e.punkte[i]) - a) * l.t; k.an.push({ z0: z, z1: z, ziel: !k.wurzel, hand: true }); break;
@@ -185,7 +193,7 @@ export function hoehenVergeben(p, opt) {
   for (const hand of [true, false]) for (const k of knoten) if (k.nb.length && !gesehen.has(k) && (!hand || k.an.some((a) => a.hand))) { k.start = true; lauf(k); }
 
   // 4) Hindernisse und erlaubte Lagen
-  const hindernisse = koerper(p, regeln, bau).filter((h) => !set.has(h.el) && !(passt(h.medium, medium) && (h.geschoss === gid || h.strang))).map((h) => ({ ...h, ri: richtung(h), a: [h.a[0], h.a[1], h.a[2] - g.z], b: [h.b[0], h.b[1], h.b[2] - g.z] }));
+  const hindernisse = koerper(p, regeln, bau).filter((h) => !set.has(h.el) && !(passt(h.medium, medium) && (h.geschoss === gid || h.strang) && !fremderKreis(h.kreis, eigener))).map((h) => ({ ...h, ri: richtung(h), a: [h.a[0], h.a[1], h.a[2] - g.z], b: [h.b[0], h.b[1], h.b[2] - g.z] }));
   const waende = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === gid), oeff = p.elemente.filter((e) => e.typ === "oeffnung" && e.geschoss === gid);
   const oeffnungen = oeff.map((o) => { const w = waende.find((x) => x.id === o.wand); if (!w) return null; const l = abstand(w.a, w.b) || 1; return { w, u: [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l], s0: o.abstand - o.breite / 2, s1: o.abstand + o.breite / 2, z0: o.art === "tuer" ? 0 : o.bruestung || 0, z1: (o.art === "tuer" ? 0 : o.bruestung || 0) + o.hoehe }; }).filter(Boolean);
   const schaechte = p.elemente.filter((e) => e.typ === "bereich" && e.art === "schacht" && e.geschoss === gid);
@@ -193,10 +201,12 @@ export function hoehenVergeben(p, opt) {
   const amGeraet = amWaermegeraet(p, gid); // an Verteilern und Anschlüssen reicht wie an Kreuzungen die halbe Dämmung
   const sperrenBei = (k, voll, eng) => {
     const l = [];
-    const amWarm = muendung.some((q) => abstand(q, k.p) < 0.12);
+    const nah = amGeraet(k.p), amWarm = muendung.some((q) => abstand(q, k.p) < 0.12);
     for (const h of hindernisse) {
       if (amWarm && h.medium === "tww") continue;
-      const quer = amGeraet(k.p) || k.ri.every((r) => kreuzend(r, h.ri)), D = (quer ? eng + h.eng : voll + h.r) + bau.luft, d0 = Math.abs(h.a[0] - k.p[0]) - Math.abs(h.a[0] - h.b[0]) - D, d1 = Math.abs(h.a[1] - k.p[1]) - Math.abs(h.a[1] - h.b[1]) - D;
+      const Dv = Math.max(voll + h.r, eng + h.eng) + bau.luft; // weit weg: gar nicht erst genau rechnen
+      if (Math.abs(h.a[0] - k.p[0]) - Math.abs(h.a[0] - h.b[0]) > Dv || Math.abs(h.a[1] - k.p[1]) - Math.abs(h.a[1] - h.b[1]) > Dv) continue;
+      const quer = nah || k.ri.every((r) => kreuzend(r, h.ri)), D = (quer ? eng + h.eng : voll + h.r) + bau.luft, d0 = Math.abs(h.a[0] - k.p[0]) - Math.abs(h.a[0] - h.b[0]) - D, d1 = Math.abs(h.a[1] - k.p[1]) - Math.abs(h.a[1] - h.b[1]) - D;
       if (d0 > 0 || d1 > 0) continue;
       if (h.senkrecht) { if (abstand(h.a, k.p) < D - 1e-4) l.push([Math.min(h.a[2], h.b[2]) - D, Math.max(h.a[2], h.b[2]) + D]); continue; }
       const q = lot(h.a, h.b, k.p); if (q.d >= D - 1e-4) continue;

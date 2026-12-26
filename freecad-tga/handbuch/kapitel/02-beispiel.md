@@ -50,8 +50,8 @@ Die Technik setzt du von Hand. Geh zurück ins Erdgeschoss, öffne in der Tafel 
 
 {{bild: bsp-gegenstaende | Erdgeschoss mit allen Gegenständen | breit}}
 
-1. **Wärmeerzeuger innen** an die rechte Wand im Technikraum.
-2. **Warmwasserspeicher** darunter in die Ecke.
+1. **Wärmeerzeuger innen** an die rechte Wand im Technikraum, in die obere Hälfte.
+2. **Warmwasserspeicher** an dieselbe Wand, unten in die Ecke. Lass gut 1,5 m Platz dazwischen, sonst wird es dort für die Rohre eng.
 3. **Hausanschluss mit Zähler** an die linke Wand im Technikraum.
 4. **Kanalanschluss** draußen rechts neben dem Bad.
 {: .nr}

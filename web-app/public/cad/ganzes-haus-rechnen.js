@@ -21,7 +21,7 @@ self.onmessage = async ({ data: d }) => {
       return self.postMessage({ erg: await platzSchaffen(d.p, { geschosse, rechnen, melde: (melde) => self.postMessage({ melde }) }) });
     }
     if (!d.id) return self.postMessage({ erg: pruefliste(d.p) });
-    const hilfe = { hf, verlegen: neben, melde: (melde) => self.postMessage({ melde }), frage: (text) => new Promise((ok, nein) => { warten = { ok, nein }; self.postMessage({ frage: text }); }) };
+    const hilfe = { hf, verlegen: neben, melde: (melde) => self.postMessage({ melde }), frage: (text, art) => new Promise((ok, nein) => { warten = { ok, nein }; self.postMessage({ frage: text, art }); }) };
     self.postMessage({ erg: await schritt(d.p, d.id, d.wahl, hilfe) });
   } catch (e) { console.error(e); self.postMessage({ fehler: String((e && e.message) || e) }); }
 };

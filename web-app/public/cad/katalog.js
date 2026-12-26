@@ -21,7 +21,7 @@ const w = (x, y, z, dn = 15) => ({ id: "tww", medium: "tww", dn, p: [x, y, z], r
 const hz = (medium, x, y, z, r = 270, dn = 15, id = medium) => ({ id, medium, dn, p: [x, y, z], richtung: r });
 // Zwei runde Anschlüsse neben dem Gerät: Vorlauf 8 cm, Rücklauf 16 cm neben der Kante, in der Tiefe 8 cm versetzt (y = Tiefe des Rücklaufs).
 // So laufen beide Leitungen ohne Kreuzung heran, an der Wand entlang wie aus dem Raum. y = 0,10 ist die Spur, auf der Leitungen an der Wand liegen.
-// av, ar = Tiefe, in der die Stutzen am Gerät sitzen
+// av, ar = Tiefe, in der die Stutzen am Gerät sitzen. Am Heizkörper genau in der Tiefe der Anschlüsse: Beide Stutzen sind gerade und parallel, ohne Knick.
 const seitlich = (kante, y, av, ar, z, dn = 15, zr = z) => { const s = Math.sign(kante), r = s > 0 ? 0 : 180, ein = (m, weg, t, a, h) => ({ ...hz(m, kante + s * weg, t, h, r, dn), stutzen: [[kante, a], ...(a === t ? [] : [[kante + s * weg, a]])] });
   return [ein("hvl", 0.08, y + 0.08, av, z), ein("hrl", 0.16, y, ar, zr)]; };
 const san = (name, gruppe, breite, tiefe, mehr) => ({ name, gruppe, breite, tiefe, layer: "sanitaer", ...mehr });
@@ -63,16 +63,17 @@ const EINTRAEGE = {
   tw_filter: inLeitung("Filter mit Druckminderer", "trinkwasser", "tw_geraete", [["r", -2.5, -1.5, 5, 3], ["l", 0, -1.5, 0, 1.5], ["l", -2.5, -1.5, 0, 1.5]]),
   tw_pumpe: inLeitung("Zirkulationspumpe", "trinkwasser", "tw_geraete", [["k", 0, 0, 2], ["p", [-1, 1.7, -1, -1.7, 2, 0], true]]),
   // --- Heizung ---
-  heizkoerper: san("Heizkörper", "heizung", 1.0, 0.14, { layer: "hz_geraete", streckbar: true, zeichen: [["r", -0.5, 0.04, 1.0, 0.1], ["l", -0.5, 0.09, 0.5, 0.09]], werte: { leistung: null, hoehe: 0.6, typ: "22" }, hindernis: [-0.5, 0.04, 1.0, 0.1], anschluesse: seitlich(0.5, 0.1, 0.12, 0.06, 0.15) }),
-  badheizkoerper: san("Badheizkörper", "heizung", 0.6, 0.14, { layer: "hz_geraete", streckbar: true, zeichen: [["r", -0.3, 0.04, 0.6, 0.1], ["k", -0.27, 0.09, 0.02], ["k", 0.27, 0.09, 0.02]], werte: { leistung: null, hoehe: 1.8 }, hindernis: [-0.3, 0.04, 0.6, 0.1], anschluesse: seitlich(0.3, 0.1, 0.12, 0.06, 0.15) }),
+  heizkoerper: san("Heizkörper", "heizung", 1.0, 0.19, { layer: "hz_geraete", streckbar: true, zeichen: [["r", -0.5, 0.05, 1.0, 0.14], ["l", -0.5, 0.12, 0.5, 0.12]], werte: { leistung: null, hoehe: 0.6, typ: "22" }, hindernis: [-0.5, 0.05, 1.0, 0.14], anschluesse: seitlich(0.5, 0.1, 0.18, 0.1, 0.15) }),
+  badheizkoerper: san("Badheizkörper", "heizung", 0.6, 0.19, { layer: "hz_geraete", streckbar: true, zeichen: [["r", -0.3, 0.05, 0.6, 0.14], ["k", -0.27, 0.12, 0.02], ["k", 0.27, 0.12, 0.02]], werte: { leistung: null, hoehe: 1.8 }, hindernis: [-0.3, 0.05, 0.6, 0.14], anschluesse: seitlich(0.3, 0.1, 0.18, 0.1, 0.15) }),
   fbh_verteiler: san("Verteiler Fußbodenheizung", "heizung", 0.8, 0.12, { layer: "hz_geraete", streckbar: true, zeichen: [["r", -0.4, 0, 0.8, 0.12], ["l", -0.36, 0.04, 0.36, 0.04], ["l", -0.36, 0.08, 0.36, 0.08], ["k", -0.2, 0.06, 0.02], ["k", 0, 0.06, 0.02], ["k", 0.2, 0.06, 0.02]], werte: { kreise: null }, hindernis: true, anschluesse: seitlich(-0.4, 0.1, 0.08, 0.04, 0.6, 20, 0.4) }),
   waermepumpe: san("Wärmepumpe außen", "heizung", 1.1, 0.5, { layer: "hz_geraete", zeichen: [["r", -0.55, 0, 1.1, 0.5], ["k", -0.15, 0.25, 0.2], ["l", -0.35, 0.25, 0.05, 0.25], ["l", -0.15, 0.05, -0.15, 0.45], ["t", 0.33, 0.25, "WP", 0.13]], werte: { leistung: null, schutzabstand: 1 }, hindernis: true, anschluesse: [hz("hvl", 0.25, 0, 0.3, 270, 25), hz("hrl", 0.4, 0, 0.3, 270, 25)], quelle: "hvl" }),
   waermeerzeuger: san("Wärmeerzeuger innen", "heizung", 0.6, 0.6, { layer: "hz_geraete", zeichen: [["r", -0.3, 0, 0.6, 0.6], ["t", 0, 0.3, "WE", 0.16]], werte: { leistung: null }, hindernis: true, anschluesse: seitlich(0.3, 0.25, 0.33, 0.25, 1.6, 25), quelle: "hvl" }),
   // Speicher mit zwei Seiten: Erzeugerkreis links, Heizkreis rechts
-  pufferspeicher: san("Pufferspeicher", "heizung", 0.7, 0.7, { layer: "hz_geraete", zeichen: [["k", 0, 0.35, 0.35], ["t", 0, 0.35, "PS", 0.16]], hindernis: "rund", anschluesse: [hz("hvl", -0.35, 0.42, 1.4, 180, 25, "hvl_e"), hz("hrl", -0.35, 0.28, 0.3, 180, 25, "hrl_e"), hz("hvl", 0.35, 0.42, 1.4, 0, 25, "hvl_v"), hz("hrl", 0.35, 0.28, 0.3, 0, 25, "hrl_v")] }),
+  pufferspeicher: san("Pufferspeicher", "heizung", 0.7, 0.7, { layer: "hz_geraete", zeichen: [["k", 0, 0.35, 0.35], ["t", 0, 0.35, "PS", 0.16]], werte: { inhalt: null, anschlussart: "trenn" }, hindernis: "rund", anschluesse: [hz("hvl", -0.35, 0.42, 1.4, 180, 25, "hvl_e"), hz("hrl", -0.35, 0.28, 0.3, 180, 25, "hrl_e"), hz("hvl", 0.35, 0.42, 1.4, 0, 25, "hvl_v"), hz("hrl", 0.35, 0.28, 0.3, 0, 25, "hrl_v")] }),
   hz_absperr: inLeitung("Absperrventil", "heizung", "hz_geraete", ventil),
   hz_regulier: inLeitung("Strangregulierventil", "heizung", "hz_geraete", [...ventil, ["l", 0, 0, 0, 2.2], ["l", -1.2, 2.2, 1.2, 2.2]]),
   hz_pumpe: inLeitung("Umwälzpumpe", "heizung", "hz_geraete", [["k", 0, 0, 2], ["p", [-1, 1.7, -1, -1.7, 2, 0], true]]),
+  hz_umschalt: inLeitung("Umschaltventil Warmwasser", "heizung", "hz_geraete", [["p", [-2.5, 1.5, 0, 0, -2.5, -1.5], true], ["p", [2.5, 1.5, 0, 0, 2.5, -1.5], true], ["p", [-1.5, 2.5, 0, 0, 1.5, 2.5], true]]),
   hz_mag: san("Ausdehnungsgefäß", "heizung", 0.4, 0.4, { layer: "hz_geraete", gefaess: true, zeichen: [["k", 0, 0.2, 0.2], ["l", -0.2, 0.2, 0.2, 0.2]], anschluesse: [hz("hrl", 0, 0, 0.8)] }),
 };
 export const KATALOG_GRUPPEN = { sanitaer: "Sanitär", entwaesserung: "Entwässerung", regen: "Regenwasser", trinkwasser: "Trinkwasser", heizung: "Heizung" };
