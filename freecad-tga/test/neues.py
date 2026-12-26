@@ -12,6 +12,8 @@ def pruefe(was, ok, mehr=""):
 def info(t): print("        " + str(t), file=LOG)
 def foto(n, fenster=True):
     ruhe(700); os.makedirs("/tmp/tga-bilder", exist_ok=True); w = Gui.getMainWindow(); w.screen().grabWindow(w.winId()).save(f"/tmp/tga-bilder/neues-{n}.png")
+    v = Gui.ActiveDocument and Gui.ActiveDocument.ActiveView
+    if hasattr(v, "saveImage"): v.saveImage(f"/tmp/tga-bilder/neues-{n}-zeichnung.png", 1600, 1000, "White")  # geht auch bei dunklem Bildschirm
     if fenster: f.foto(f"/tmp/tga-bilder/neues-{n}-fenster.png")
 def bis(fn, s=60):
     e = time.time() + s
@@ -22,7 +24,7 @@ def bis(fn, s=60):
 def auf(i, h=1500):
     global f
     if f: f.zu(); ruhe(500)
-    f = Seite(bruecke.fenster(i, 760, h), 760, h); bis(lambda: len(f.text()) > 40, 20)
+    f = Seite(bruecke.fenster(i, 760, h), 760, h); bis(lambda: f.js("!!document.querySelector('#seite') && document.querySelector('#seite').innerText.length > 40"), 60)
 def los():
     global fehler, bruecke
     try:
