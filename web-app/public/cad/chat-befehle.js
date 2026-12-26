@@ -13,7 +13,7 @@ import { MEDIEN, GEWERKE, abstand, anschluesse, geschoss, imUmriss, insWelt, lay
 import { autoBeschriften, autoMasse, drehen, hoeheAendern, loeschen, schwerpunkt, spiegeln, streckeSchieben, verschieben } from "./bearbeiten.js";
 import { istAuto } from "./routing.js";
 import { anschlussBild, festhalten, loesungen, verbinden, verbindenAnwenden } from "./verbinden.js";
-import { platzieren, raumAusstatten, straengeAnwenden, straengeSetzen } from "./platzieren.js";
+import { engText, platzieren, raumAusstatten, straengeAnwenden, straengeSetzen } from "./platzieren.js";
 import { dnPassend, rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartSetzen, rohrartVon, rohrarten } from "./rohre.js";
 import { anDenRand, imRaum } from "./chat-rand.js";
 import { merken, raumart, satz, schluessel, vorliebePruefen } from "./gedaechtnis.js";
@@ -181,11 +181,11 @@ const T = {
     if (KATALOG[b.art].inLeitung) return F(`${kurzname(b.art)} sitzt in einer Leitung. Nimm dafür die Tafel „Gegenstände“ und klick auf die Stelle.`);
     const r = waehlen(p, { wahl: { raum: b.raum, welcher: b.welcher, geschoss: b.geschoss, was: "gegenstand" } }, ctx); if (r.fehler) return F(r.fehler); if (!r.raeume.length) return F("In welchen Raum? Nenne ihn bitte dazu.");
     if (r.raeume.length > 1 && !b.welcher) return welcherFrage(p, r.raeume, b);
-    const da = r.raeume.filter((q) => r.el.some((e) => artPasst(e.art, b.art) && imRaumStehen(q, e))), neu = [], voll = [], n = Math.min(6, Math.max(1, b.anzahl || 1));
-    for (const q of r.raeume) { if (da.includes(q) && !b.nochEins && n === 1) continue; for (let i = 0; i < n; i++) { const x = raumAusstatten(p, q, [b.art], { nochEins: true }); if (x.neu.length) { p.elemente.push(...x.neu); neu.push(...x.neu); } else { voll.push(q.name); break; } } }
+    const da = r.raeume.filter((q) => r.el.some((e) => artPasst(e.art, b.art) && imRaumStehen(q, e))), neu = [], voll = [], knapp = [], n = Math.min(6, Math.max(1, b.anzahl || 1));
+    for (const q of r.raeume) { if (da.includes(q) && !b.nochEins && n === 1) continue; for (let i = 0; i < n; i++) { const x = raumAusstatten(p, q, [b.art], { nochEins: true }); if (x.neu.length) { p.elemente.push(...x.neu); neu.push(...x.neu); knapp.push(...x.eng); } else { voll.push(q.name); break; } } }
     const schon = da.length && !b.nochEins && n === 1 ? H(`${kurzname(b.art)} gibt es ${r.wo} schon. Schreib „noch ein …“, wenn du ein weiteres willst.`) : null, eng = voll.length ? H(`In „${voll[0]}“ ist kein freier Platz für ${kurzname(b.art)}, bitte von Hand setzen.`) : null;
     if (!neu.length) return { zeilen: [schon || eng] };
-    return { ...OK(`${nennen(neu)} ${r.wo} gesetzt.`, schon, eng), zeigen: neu.map((e) => e.id), naechstes: r.raeume.length === 1 ? [{ name: "Jetzt anschließen", befehle: [{ tun: "verlegen", wahl: { raum: b.raum, art: b.art, geschoss: r.gid, ...(b.welcher ? { welcher: b.welcher } : {}) } }] }] : undefined };
+    return { ...OK(`${nennen(neu)} ${r.wo} gesetzt.`, schon, eng, ...knapp.map((x) => H(engText(x)))), zeigen: neu.map((e) => e.id), naechstes: r.raeume.length === 1 ? [{ name: "Jetzt anschließen", befehle: [{ tun: "verlegen", wahl: { raum: b.raum, art: b.art, geschoss: r.gid, ...(b.welcher ? { welcher: b.welcher } : {}) } }] }] : undefined };
   },
   ausstatten(p, b, ctx) {
     const gid = b.geschoss && b.geschoss !== "alle" ? b.geschoss : ctx.geschoss, r = b.raum ? waehlen(p, { wahl: { raum: b.raum, welcher: b.welcher, geschoss: b.geschoss } }, ctx) : { gid, raeume: [], wo: `im ${gname(p, gid)}` }; if (r.fehler) return F(r.fehler);

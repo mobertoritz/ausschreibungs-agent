@@ -12,7 +12,7 @@ import { reiter3d, schlitzeDazu } from "./verlegen-3d.js";
 import { reiterVerbinden } from "./verbinden-fenster.js";
 import { praxisPruefen } from "./praxis-pruefen.js";
 import { herkunft } from "./praxisregeln.js";
-import { platzieren, straengeSetzen, straengeAnwenden, ausstattungFuer } from "./platzieren.js";
+import { platzieren, straengeSetzen, straengeAnwenden, ausstattungFuer, SEITENABSTAND, seitenabstand } from "./platzieren.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const komma = (x, n = 1) => (Math.round(x * 10 ** n) / 10 ** n).toString().replace(".", ",");
@@ -249,12 +249,31 @@ function seitePlatzieren() {
   const fehlt = [...je].map(([m, g]) => MEDIEN[m].name + (G.length > 1 ? ` (${G.filter((x) => g.has(x.id)).map((x) => x.kurz || x.name).join(", ")})` : ""));
   return `<p class="leise">Das Programm wählt die Gegenstände nach dem Raumnamen und stellt sie an die Wände. Was schon steht, bleibt.</p>
     ${r.length ? r.map((x) => { const a = ausstattungFuer(x); return `<label class="z"><input type="checkbox" data-raum="${esc(x.id)}" ${a && Z.raeume.has(x.id) ? "checked" : ""} ${a ? "" : "disabled"}><span>${esc(x.name || "Raum ohne Namen")}</span><span class="leise" style="flex:none">${a ? esc(a.name) : "keine Ausstattung hinterlegt"}</span></label>`; }).join("") : `<ul><li class="warn">Auf diesem Geschoss gibt es noch keine Räume. Lies zuerst einen Grundriss ein.</li></ul>`}
+    ${abstaende()}
     <div class="reihe"><button class="haupt" data-setzen ${moeglich.some((x) => Z.raeume.has(x.id)) && !Z.laeuft ? "" : "disabled"}>${knopfText("Gegenstände setzen")}</button></div>
     <h3>Steigstränge</h3><p class="leise">${fehlt.length ? esc(`Es fehlt noch ein durchgehender Strang für: ${fehlt.join(", ")}. Die Stränge kommen in den Schacht oder an die Stelle aus dem Nachbargeschoss, gleich in allen nötigen Geschossen.${je.has("twz") && plan.zirkulation ? ` Zirkulation, weil: ${plan.zirkulation}. Abschalten kannst du sie in den Einstellungen unter Trinkwasser.` : ""}`) : "Kein Steigstrang fehlt."}</p>
     ${fehlt.length ? `<div class="reihe"><button data-straenge ${sperre()}>Fehlende Steigstränge setzen</button>${hier("bereich").some((b) => b.art === "schacht") ? "" : `<button data-schacht ${sperre()}>Schacht zeichnen</button>`}</div>` : ""}
     ${absturz()}<div aria-live="polite">${e ? `<h3>Ergebnis</h3><p>${e.text}</p>${e.hinweise.length ? `<ul>${e.hinweise.map((h) => `<li class="warn">${esc(h)}</li>`).join("")}</ul>` : ""}<button data-tab="verbinden">Weiter zum Verbinden</button>` : ""}</div>`;
 }
+// Seitenabstände: gelten zwischen den Gegenständen und zur Wand
+function abstaende() {
+  const p = Z.cad.projekt, v = SEITENABSTAND.map((x) => ({ ...x, wert: seitenabstand(p, x.id) })), anders = v.some((x) => x.wert !== x.vorgabe), zahl = (x) => Math.round(x * 1000) / 10;
+  return `<details data-abstaende ${Z.abstaende ? "open" : ""}><summary>Seitenabstand zur Wand und zum Nachbarn</summary>
+    <p class="leise">So viel Platz bleibt links und rechts frei. Dusche, Wanne und Küche dürfen direkt an der Wand stehen. Ungeprüfte Richtwerte, nicht mit einer Norm abgeglichen. Gilt für dieses Projekt und wirkt beim nächsten Setzen.</p>
+    ${v.map((x) => `<div class="regel ${x.wert !== x.vorgabe ? "geaendert" : ""}"><div><label for="cv-sa-${x.id}">${esc(x.name)}</label><div class="einheit"><input type="number" id="cv-sa-${x.id}" data-abstand="${x.id}" min="0" max="${x.max * 100}" step="1" value="${zahl(x.wert)}"><span>cm</span></div></div></div>`).join("")}
+    <div class="reihe"><button data-abstand-vorgabe ${anders ? "" : "disabled"}>Vorgaben wiederherstellen</button></div></details>`;
+}
 function bindePlatzieren() {
+  const speichern = (titel, fn) => Promise.resolve(Z.cad.aendern(titel, (p) => { const e = (p.einstellungen = p.einstellungen || {}); e.seitenabstand = { ...(e.seitenabstand || {}) }; fn(e.seitenabstand); if (!Object.keys(e.seitenabstand).length) delete e.seitenabstand; }))
+    .catch((e) => { console.error(e); Z.absturz = "Der Abstand wurde nicht gespeichert: " + e.message; })
+    .then(() => { const f = document.activeElement && document.activeElement.id; zeichnen(); Z.absturz = ""; const x = f && document.getElementById(f); if (x) x.focus(); });
+  auf("[data-abstaende]", "toggle", (x) => { Z.abstaende = x.open; });
+  auf("[data-abstand]", "change", (x) => {
+    if (x.value === "" || !Number.isFinite(x.valueAsNumber)) return zeichnen();
+    const z = SEITENABSTAND.find((q) => q.id === x.dataset.abstand), v = Math.round(Math.min(z.max * 100, Math.max(0, x.valueAsNumber)) * 10) / 1000;
+    speichern("Seitenabstand geändert", (s) => { if (v === z.vorgabe) delete s[z.id]; else s[z.id] = v; });
+  });
+  auf("[data-abstand-vorgabe]", "click", () => speichern("Seitenabstände auf Vorgabe", (s) => { for (const k of Object.keys(s)) delete s[k]; }));
   auf("[data-raum]", "change", (x) => { Z.raeume[x.checked ? "add" : "delete"](x.dataset.raum); zeichnen(); });
   auf("[data-schacht]", "click", () => laeuft("In der Zeichnung einzeichnen …", () => Z.cad.werkzeug("bereich", { art: "schacht", medien: [] })));
   auf("[data-setzen]", "click", () => laeuft("Setze Gegenstände …", async () => {

@@ -155,7 +155,7 @@ Eine Leitung hat im Plan keine Beschriftung
 
 {{wo: x_mengen | Leiste „Berechnung“, Knopf „Mengen“}}
 
-Macht aus der Zeichnung ein Leistungsverzeichnis ohne Preise: Rohre, Bögen, Abzweige, Wandscheiben, Dämmung, Gegenstände, Durchbrüche und Schlitze.
+Macht aus der Zeichnung ein Leistungsverzeichnis ohne Preise: Rohre, Bögen, Abzweige, Wandscheiben, Rohrschellen, Dämmung, Gegenstände, Durchbrüche und Schlitze.
 
 {{bild: men-fenster | Mengen für die Ausschreibung | breit}}
 
@@ -167,7 +167,8 @@ Macht aus der Zeichnung ein Leistungsverzeichnis ohne Preise: Rohre, Bögen, Abz
 
 - Position abwählen: Haken davor wegnehmen.
 - Text ändern: auf den Kurztext klicken. Kurz- und Langtext sind Vorschläge, lies sie vor dem Verschicken.
-- „Dämmung als eigene Positionen“ abwählen, wenn sie im Rohrpreis stecken soll.
+- „Dämmung als eigene Positionen“ abwählen, wenn sie im Rohrpreis stecken soll. „Rohrschellen als eigene Positionen“ geht genauso.
+- „Schellenabstände …“: eigenen größten Abstand je Rohrart eintragen. Die Vorgaben sind noch nicht mit Norm oder Hersteller abgeglichen.
 
 {{bild: men-position | Eigene Position | klein}}
 
@@ -213,7 +214,7 @@ Speichert das ganze Haus in 3D: Wände, Räume, Leitungen, Gegenstände und Durc
 
 {{wo: material | Leiste „Ausgabe“}}
 
-Excel-Datei mit Rohrmetern, Formstücken und Gegenständen, je Geschoss und zusammen. Für eine Bestellung reicht das, für eine Ausschreibung nimm „Mengen“.
+Excel-Datei mit Rohrmetern, Formstücken, Rohrschellen und Gegenständen, je Geschoss und zusammen. Für eine Bestellung reicht das, für eine Ausschreibung nimm „Mengen“.
 
 ## Raumbuch
 

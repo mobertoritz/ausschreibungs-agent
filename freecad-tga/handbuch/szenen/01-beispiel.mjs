@@ -61,7 +61,7 @@ werkzeuge.beenden(); Gui.Selection.clearSelection()`);
   f = await fenster("routing"); await f.locator("[data-tab=dreid]").first().click(); await warte(300); await f.locator("[data-ki]").first().uncheck();
   await f.locator("[data-d3-los]").click(); await bis(f, () => document.body.innerText.includes("Prüfung") && document.body.innerText.includes("angeschlossen"));
   const erg = await text(f); pruefe("alles angeschlossen, keine Zusammenstöße", erg.includes("Keine Zusammenstöße"), erg);
-  await seitenbild(f, "bsp-verlegen", { ganz: true, marken: ["input[value=haus]", "[data-d3-los]", "[data-ansicht=dreid]"] }); await f.close();
+  await seitenbild(f, "bsp-verlegen", { ganz: true, ausschnitt: [0, 0, 520, 1167], marken: ["input[value=haus]", "[data-d3-los]", "[data-ansicht=dreid]"] }); await f.close();
   await fc(`werkzeuge.beenden(); geschoss("eg"); zeig(-0.8, -0.8, 13.6, 10.3)`); await ruhig(true); await bild("bsp-leitungen-eg", { ausschnitt: "zeichnung" }); await ruhig(false);
   await fc(`Gui.runCommand("TGA_DreiD"); ruhe(500)`); await bild("bsp-3d", { ausschnitt: "zeichnung" }); await fc(`Gui.runCommand("TGA_Plan"); ruhe(200)`);
   await sichern("bsp-verlegt");

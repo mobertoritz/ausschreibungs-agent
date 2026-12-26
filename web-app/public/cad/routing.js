@@ -17,8 +17,8 @@
 import { zirkulationNoetig, zirkulationsEnden } from "./zirkulation.js";
 import { MEDIEN, PFEILE, dnBei, punktZ, neuesElement, netz, passt, anschluesse, insWelt, abstand, lot, imUmriss, rund, hindernis, durchGeraete, freieSeite, geschoss as geschossVon } from "./modell.js";
 import { KATALOG } from "./katalog.js";
-import { daemmungVon } from "./daemmung.js";
-import { bauAus, radius } from "./hoehen.js";
+import { daemmungEng, daemmungVon } from "./daemmung.js";
+import { bauAus, lagenVon, radius } from "./hoehen.js";
 import { einbauen, setzeEinbau } from "./einbau.js";
 import { WERTE, vorwandZonen } from "./praxisregeln.js";
 import { praxisPruefen, praxisZahl } from "./praxis-pruefen.js";
@@ -717,10 +717,10 @@ function mediumVerlegen(p, gid, medium, { u, modus, R, plan, nur, lauf, erg, opt
   const alle = [...gruppen.values()];
   if (!alle.length) { if (schon) erg.bilanz[medium] = { angeschlossen: 0, schon, laenge: 0, boegen: 0, neu: 0 }; return; }
 
-  const { hin, her } = u, bau = bauAus((p.einstellungen || {}).routing), dnHier = opt.dn || M.dn, eigenR = radius(medium, dnHier, daemmungVon(opt.regeln || regelnAus((p.einstellungen || {}).routing), medium, dnHier, "boden"));
-  // Ist das Abwasser schon berechnet, steht fest, wo eine Kreuzung im Fußboden passt (eng: false) und wo nie (eng: true)
-  const engAn = (e, i, s) => { const z = (punktZ(e, e.punkte[i]) + punktZ(e, e.punkte[i + 1])) / 2; return z < 0 && z > -bau.aufbau ? 2 * (radius(e.medium, dnBei(e, s)) + eigenR) + bau.luft > bau.aufbau - bau.estrich + 0.001 : false; };
-  const strecken = (e) => { let s = 0; const kennt = MEDIEN[e.medium].gewerk === "abwasser" && (e.abschnitte || []).length; return e.punkte.slice(1).map((q, i) => { const l = Math.hypot(abstand(e.punkte[i], q), punktZ(e, q) - punktZ(e, e.punkte[i])), eng = kennt ? engAn(e, i, s + l / 2) : null; s += l; return { a: hin(e.punkte[i]), b: hin(q), medium: e.medium, el: e.id, eng }; }); };
+  const { hin, her } = u, bau = bauAus((p.einstellungen || {}).routing), dnHier = opt.dn || M.dn, lageB = lagenVon(p, gid, bau).kalt ? "bodenkalt" : "boden", R0 = opt.regeln || regelnAus((p.einstellungen || {}).routing), engR = (m, dn) => radius(m, dn, daemmungEng(daemmungVon(R0, m, dn, lageB))), eigenR = engR(medium, dnHier);
+  // Sind die Leitungen schon berechnet, steht fest, wo eine Kreuzung im Fußboden passt (eng: false) und wo nie (eng: true)
+  const engAn = (e, i, s) => { const z = (punktZ(e, e.punkte[i]) + punktZ(e, e.punkte[i + 1])) / 2; return z < 0 && z > -bau.aufbau ? 2 * (engR(e.medium, dnBei(e, s)) + eigenR) + bau.luft > bau.aufbau - bau.estrich + 0.001 : false; };
+  const strecken = (e) => { let s = 0; const kennt = (e.abschnitte || []).length; return e.punkte.slice(1).map((q, i) => { const l = Math.hypot(abstand(e.punkte[i], q), punktZ(e, q) - punktZ(e, e.punkte[i])), eng = kennt ? engAn(e, i, s + l / 2) : null; s += l; return { a: hin(e.punkte[i]), b: hin(q), medium: e.medium, el: e.id, eng }; }); };
   const wurzelLeitungen = wunsch ? (wunsch.typ === "leitung" ? [wunsch] : []) : [...wurzelTeile].flatMap(leitungenVon), eigen = new Set([...wurzelLeitungen, ...alle.flatMap((g) => g.leitungen)].map((e) => e.id));
   const fremd0 = [...p.elemente, ...erg.neu].filter((e) => e.typ === "leitung" && e.geschoss === gid && !eigen.has(e.id)).flatMap(strecken);
   const fremdPunkte = [];

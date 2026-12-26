@@ -147,3 +147,35 @@ test("Gezeichnete Fallleitung mit seitlichem Versatz: Meldung zeigt auf die Leit
   assert.doesNotMatch(texte(bau(false).abwasser), /Bogen|versetzt/); assert.match(an(bau(false).abwasser, "vz").rechenweg.join(), /läuft 3,0 m versetzt weiter, darüber liegen 12,0 m Fallleitung/);
   const m = bau(true).abwasser.meldungen.find((x) => /zu nah am Bogen/.test(x.text)); assert.match(m.text, /weniger als 1,0 m nach dem oberen Bogen/); assert.equal(m.el, "vz");
 });
+test("Senkrechte Anschlussleitung: Gegenstand genau über der Leitung wird mitgerechnet", () => {
+  const gerade = berechne(musterhaus(), { hf });
+  const bau = (dreh) => {
+    const p = musterhaus(), ort = (id, m) => anschluesse(el(p, id), p.massstab).find((x) => x.medium === m).p, senk = (id, a, z) => { const q = [[a[0], a[1], a[2]], [a[0], a[1], z]]; el(p, id).punkte = dreh ? q.reverse() : q; };
+    // Schmutzwasser: Die Sammelleitung läuft in der Decke genau unter dem Waschtisch durch
+    const w = ort("wt", "sw"), [x0] = el(p, "sw_sammel").punkte[0], z = -0.2;
+    el(p, "sw_sammel").punkte = [[x0, -0.1, z], [8.5, -0.1, z], [w[0], w[1], z], [7.5, -0.1, z], [6.5, -0.1, z]]; senk("sw_wt", w, z);
+    // Kaltwasser: Die Leitung endet genau unter dem Anschluss des WC
+    const c = ort("wc", "twk"), l = el(p, "twk_og"); l.punkte = [[9.8, 4, 0.1], [9.8, 0.3, 0.1], [c[0] + 0.3, 0.3, 0.1], [c[0], c[1], 0.1]]; senk("twk_wc", c, 0.1);
+    return { p, w, c };
+  };
+  for (const dreh of [false, true]) {
+    const { p, w, c } = bau(dreh), n = netz(p);
+    for (const [id, l] of [["sw_wt", w[2] + 0.2], ["twk_wc", c[2] - 0.1]]) {
+      const k = n.kanten.filter((x) => x.el === id); assert.equal(k.length, 1, id);
+      assert.ok(Math.abs(k[0].laenge - l) < 0.001, `${id}: ${k[0].laenge} statt ${l}`); assert.ok(k[0].s1 > k[0].s0);
+    }
+    assert.deepEqual(n.offen.map((k) => k.p.slice(0, 2)), netz(musterhaus()).offen.map((k) => k.p.slice(0, 2)), "keine neuen offenen Enden");
+    const r = berechne(p, { hf }); eintragen(p, r);
+    for (const id of ["sw_wt", "twk_wc"]) { assert.ok(el(p, id).dn > 0 && el(p, id).abschnitte.length === 1, id); }
+    assert.equal(an(r.abwasser, "sw_wt").summeDu, an(gerade.abwasser, "sw_wt").summeDu); assert.equal(an(r.abwasser, "sw_o").summeDu, an(gerade.abwasser, "sw_o").summeDu);
+    assert.equal(an(r.trinkwasser, "twk_wc").summe, an(gerade.trinkwasser, "twk_wc").summe); assert.equal(an(r.trinkwasser, "twk_eg", 0).summe, an(gerade.trinkwasser, "twk_eg", 0).summe);
+    const wt = r.abwasser.netze.flatMap(([g]) => g.kanten).find((k) => k.el === "sw_wt"); assert.ok(Math.abs(wt.laenge - (w[2] + 0.2)) < 0.001, "Länge zählt einmal");
+  }
+});
+test("Senkrechte Anschlussleitung: Gegenstand genau über dem Strang", () => {
+  const p = musterhaus(), a = anschluesse(el(p, "wt"), p.massstab).find((x) => x.medium === "sw").p;
+  p.elemente = p.elemente.filter((e) => !["sw_du", "sw_wc", "sw_sammel", "du", "wc"].includes(e.id));
+  for (const id of ["sw_o", "sw_u"]) el(p, id).p = [a[0], a[1]];
+  el(p, "sw_wt").punkte = [[...a], [a[0], a[1], 0]]; el(p, "sw_grund").punkte = [[a[0], a[1]], [6.5, -1], [6.5, -4]];
+  const r = berechne(p, { hf }); assert.ok(an(r.abwasser, "sw_wt").dn > 0); assert.equal(an(r.abwasser, "sw_o").summeDu, an(r.abwasser, "sw_wt").summeDu);
+});

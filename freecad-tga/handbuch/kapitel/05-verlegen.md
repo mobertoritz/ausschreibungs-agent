@@ -12,10 +12,10 @@ Aus dem geladenen Gebäude macht das Programm einen Vorschlag für die ganze Hau
 2. Raumnamen prüfen. Am Namen erkennt das Programm, was in den Raum gehört: Bad, WC, Küche, Wohnen, Technik.
 3. „Ganzes Haus“ öffnen und die Fragen durchgehen. Überall ist schon etwas eingetragen.
 
-{{bild: gh-fragen | Höchstens vier Fragen vorab | mittel}}
+{{bild: gh-fragen | Wenige Fragen vorab | mittel}}
 
 1. Heizkörper, Fußbodenheizung oder keine Heizung.
-2. Wärmeerzeuger im Haus oder Wärmepumpe draußen.
+2. Wärmeerzeuger im Haus oder Wärmepumpe draußen. Bei der Wärmepumpe dazu der Abstand zu Fenstern, Türen und Lichtschächten {{u}}. Den Schutzbereich legt der Hersteller fest, sieh in seinen Unterlagen nach.
 3. Der Raum für Speicher, Hausanschluss und Wärmeerzeuger.
 4. Vorläufige Heizlast {{u}}. Die Frage kommt nur, wenn Räume noch keine haben. Übernimm besser vorher die berechneten Werte.
 5. **„Ganzes Haus zeichnen“** startet.
@@ -35,7 +35,9 @@ Unten im Fenster steht die **Prüfliste**. Ein Klick auf einen Eintrag zeigt die
 2. **„Angenommen“:** Werte, die es selbst gewählt hat, etwa Schachtgröße oder Heizlast.
 {: .nr}
 
-Steht ganz oben „Fehlt oder stimmt nicht“, fang damit an. Dort findest du zum Beispiel Anschlüsse ohne Leitung.
+Steht ganz oben „Fehlt oder stimmt nicht“, fang damit an. Dort findest du zum Beispiel Anschlüsse ohne Leitung oder eine Wärmepumpe, für die kein Platz mit genug Abstand frei war.
+
+Den Abstand der Wärmepumpe änderst du später unter „Berechnen“, Reiter „Heizung“. Gemessen wird zu allem, was eingezeichnet ist. Lichtschächte erkennt das Programm am Gegenstand „Ablauf Lichtschacht“ oder am Namen der Fläche.
 
 ::: ungeprueft
 Alle Vorgaben sind Erfahrungswerte und nicht mit einer Norm abgeglichen. Schächte, Schlitze und Durchbrüche müssen Architekt, Statiker und Brandschutz freigeben. Lage und Tiefe des Kanals erfragst du beim Kanalamt.
@@ -52,7 +54,7 @@ Verschiebe, lösche oder ergänze in der Zeichnung, was dir nicht passt. Danach:
 3. **„ab hier neu“** rechnet diesen Schritt und alle danach neu.
 {: .nr}
 
-Was du selbst gezeichnet oder geändert hast, bleibt in jedem Fall stehen. Hast du etwa einen Heizkörper verschoben, klicke bei „Heizung“ auf „ab hier neu“. Die Leitungen laufen dann zum neuen Platz.
+Was du selbst gezeichnet oder geändert hast, bleibt in jedem Fall stehen. Hast du etwa einen Heizkörper verschoben, klicke bei „Heizung“ auf „ab hier neu“. Die Leitungen laufen dann zum neuen Platz. Meldet die Prüfliste danach eine enge Stelle, hilft {{titel: Ergebnis prüfen und enge Stellen lösen}}.
 
 Andere Antworten gibst du unter „Angaben“, dann „Mit diesen Angaben neu zeichnen“. Jeder Schritt lässt sich mit [[Strg]] + [[Z]] einzeln zurücknehmen.
 
@@ -179,16 +181,35 @@ Knopf klicken, zwei gegenüberliegende Ecken anklicken, Rechtsklick. Die Bereich
 
 Hier bekommt jede Leitung eine echte Höhe: im Fußboden, in der Vorwand oder unter der Decke, Abwasser mit durchgehendem Gefälle. Kreuzende Leitungen weichen einander aus. Der Grundriss bleibt ein normaler Plan.
 
+{{bild: ver-3d-fenster | Reiter „In 3D“ | schmal}}
+
 1. „Ganzes Haus“ oder nur das gezeigte Geschoss wählen.
 2. Gewerke ankreuzen.
 3. „In 3D verlegen“ klicken, oder „Lösungen durchschalten“, wenn du auswählen möchtest.
 4. Unter „Prüfung“ die Liste ansehen. „In der Zeichnung zeigen“ springt zur Stelle.
 
-{{bild: ver-3d-fenster | Reiter „In 3D“ | schmal}}
+## Ergebnis prüfen und enge Stellen lösen
 
-**Nach dem Berechnen** sind Rohre oft dicker als vorher. Dann hier „Höhen neu ordnen“ klicken: Die Wege bleiben, nur die Höhen werden neu abgestimmt.
+{{wo: x_routing | Reiter „In 3D“, unten}}
 
-**„Jetzt prüfen“** sucht jederzeit Zusammenstöße, fehlendes Gefälle und Durchbrüche an falscher Stelle, auch bei selbst gezeichneten Leitungen. Möbel und Formstücke zählen dabei nicht als Hindernis.
+**„Jetzt prüfen“** geht jederzeit, auch bei selbst gezeichneten Leitungen. Möbel und Formstücke zählen dabei nicht als Hindernis.
+
+| Farbe | Beispiele | Was tun |
+|---|---|---|
+| rot | Zusammenstoß, fehlendes Gefälle, passt nicht unter den Estrich | muss weg, bevor der Plan rausgeht |
+| gelb | „Wandschlitz“, „Baustelle“ | ansehen und selbst entscheiden |
+
+Die Hinweise **„Baustelle“** sagen, was sich schlecht bauen lässt: zum Beispiel zu dicht an der Wand, zu nah an der Türzarge, zu viele Rohre nebeneinander oder keine Reinigungsöffnung. Darunter steht, woher die Regel kommt und wie sicher sie ist. {{u}}
+
+**Nach dem Berechnen** sind Rohre oft dicker als vorher, dann wird es an Kreuzungen eng:
+
+{{bild: ver-eng | Nach dem Berechnen berühren sich zwei Heizungsrohre | schmal}}
+
+1. „Jetzt prüfen“ klicken, beim nächsten Mal heißt der Knopf „Noch einmal prüfen“. Ist etwas eng, erscheint ein zweiter Knopf.
+2. **„Enge Stellen lösen“** sucht neue Höhen und, wo nötig, neue Wege für Wasser und Heizung. Die Nennweiten rechnet das Programm dabei neu. Bei großen Häusern dauert das bis zu einer Minute.
+{: .nr}
+
+Was du selbst gezeichnet oder festgehalten hast, bleibt liegen. Sollen auch die übrigen Wege genau so bleiben, nimm „Höhen neu ordnen“: Das ändert nur die Höhen.
 
 ## Fehlende Steigstränge setzen
 
@@ -208,6 +229,7 @@ Die Regeln gelten für dieses Projekt und wirken beim nächsten Verlegen. Geänd
 |---|---|---|---|
 | An Wänden entlang | möglichst immer | möglichst immer | lieber an der Wand |
 | Abstand zur Wand | 10 cm | 6 cm | 10 cm |
+| Abstand zur Wand im Fußboden | 20 cm | 20 cm | 20 cm |
 | Abstand zwischen Leitungen | 15 cm | 8 cm | 8 cm |
 | Ein Bogen weniger ist so viel Umweg wert | 1 m | 0,6 m | 0,6 m |
 | Ein Wanddurchbruch weniger | 2 m | 1,5 m | 2 m |
@@ -220,8 +242,23 @@ Die Regeln gelten für dieses Projekt und wirken beim nächsten Verlegen. Geänd
 | Höhe über Fußboden | −10 cm | −5 cm | −5 cm |
 | Gefälle | 1 % | – | – |
 | Hinweis ab Anschlusslänge | 4 m | – | – |
+| Dämmung der Rohre | – | nach Rohr und Lage | nach Rohr und Lage |
 
 Unter **„Maße für 3D“** stehen die Maße des Hauses: Fußbodenaufbau 16 cm, davon Estrich und Belag 5 cm, Rohdecke 20 cm, Platz unter der Decke 30 cm, Tiefe der Vorwand 25 cm, Kanalanschluss 80 cm unter dem Fußboden. Trag hier die echten Werte ein, bevor du in 3D verlegst.
+
+## Dämmung der Rohre
+
+Die Dämmung zählt beim Platz mit. „Nach Rohr und Lage“ rechnet so: {{u}}
+
+| Rohr | Wo | Dicke der Dämmung |
+|---|---|---|
+| Heizung und Warmwasser | Schacht, Keller, unter der Decke, Fußboden über Keller oder Erdreich | bis DN 20: 2 cm, DN 25 und 32: 3 cm, ab DN 40 so dick wie das Rohr |
+| Heizung und Warmwasser | sonst im beheizten Bereich | 0,9 cm |
+| Zirkulation | überall | wie in der ersten Zeile |
+| kaltes Trinkwasser | Schacht und unter der Decke | 1,3 cm |
+| kaltes Trinkwasser | sonst | 0,9 cm |
+
+Möchtest du eine feste Dicke, stell „Dämmung der Rohre“ auf „überall gleich dick“ und trag darunter das Maß ein.
 
 ::: fehler
 „Auf diesem Geschoss fehlt …, deshalb bleibt der Anschluss offen“
@@ -230,8 +267,8 @@ Unter **„Maße für 3D“** stehen die Maße des Hauses: Fußbodenaufbau 16 cm
 Die Leitung macht große Umwege
 : Meist ist ein Raum unter „Räume meiden“ eingetragen oder eine Sperrfläche im Weg. Für kurze Wege „An Wänden entlang“ auf „egal, kurzer Weg zählt“ stellen.
 
-Zusammenstoß im 3D-Ergebnis
-: „Lösungen durchschalten“ und eine andere nehmen, oder unter „Maße für 3D“ prüfen, ob Fußbodenaufbau und Vorwand groß genug sind.
+Zusammenstoß oder „passt nicht unter den Estrich“
+: Erst „Enge Stellen lösen“. Findet das Programm keinen besseren Weg, „Neu in 3D verlegen“ klicken, neu berechnen und noch einmal prüfen. Hilft das nicht, unter „Maße für 3D“ ansehen, ob Fußbodenaufbau und Vorwand groß genug sind.
 
 [[Tab]] schaltet nicht weiter
 : Einmal in die Zeichnung klicken, damit sie die Tasten bekommt.
@@ -472,6 +509,7 @@ Oben steht die **ungünstigste Stelle** im Haus und welcher Druck dort noch anko
 - **Mindestdruck am Hausanschluss:** beim Wasserversorger erfragen. Ohne Eintrag rechnet das Programm mit 4 bar.
 - **Rohr:** gilt für alle Trinkwasserleitungen ohne eigene Rohrart.
 - Gibt es eine Zirkulation, stehen auch Fördermenge und Druck der **Zirkulationspumpe** da.
+- **Ausdehnungsgefäß am Warmwasserspeicher:** den Inhalt des Speichers in Litern eintragen, dazu Ruhedruck und Sicherheitsventil. Das Programm nennt Größe und Vordruck.
 
 ## Heizung
 
@@ -482,6 +520,12 @@ Oben steht die **ungünstigste Stelle** im Haus und welcher Druck dort noch anko
 5. Eintragen.
 
 Außerdem bekommst du die Werte für die **Pumpe** und unter „Abgleich“ die Einstellung jedes Ventils.
+
+### Ausdehnungsgefäß
+
+Das Programm zählt das Wasser in Rohren, Heizkörpern und Fußbodenheizung zusammen und nennt Größe, Vordruck und Fülldruck. Gibt es einen Pufferspeicher, trag seinen Inhalt in Litern ein, sonst gibt es kein Ergebnis. Beim Wärmeerzeuger ist der Inhalt freiwillig.
+
+Setz das „Ausdehnungsgefäß“ aus dem Katalog in den Plan. Beim Eintragen bekommt es seine Größe, sie steht dann auch in den Mengen. Hast du schon ein Gefäß, trag seine Liter ein. Das Programm sagt, ob es reicht.
 
 ## Fußbodenheizung
 
@@ -544,6 +588,24 @@ Nach Änderungen klickst du **„Neu abgleichen“**. Nummern, Bemerkungen und H
 
 `WD-EG-03` ist also der dritte Wanddurchbruch im Erdgeschoss. „UK“ ist die Unterkante über dem fertigen Fußboden.
 
+## Darf der Schlitz in diese Wand?
+
+Bei jedem Schlitz steht in der Spalte „Größe“, wie viel Wand stehen bleibt und was damit geht:
+
+| Text | Bedeutung |
+|---|---|
+| „Darf gefräst werden.“ | geht auch nachträglich in der fertigen Wand |
+| „Nur beim Mauern aussparen …“ | zu groß zum Fräsen. Der Rohbauer lässt den Schlitz beim Mauern frei |
+| „Statiker nötig: …“ | braucht einen Nachweis. Der Grund steht dahinter |
+
+{{bild: dur-schlitze | Drei Schlitze von Hand, drei verschiedene Auskünfte | breit}}
+
+Das Programm weiß nicht, ob eine Wand trägt. Es rechnet deshalb immer so, als ob sie trägt.
+
+::: ungeprueft
+Die Grenzen stammen aus einem Merkblatt zum Eurocode 6 von 2015 und sind nicht mit der Norm abgeglichen. Sie ersetzen den Statiker nicht.
+:::
+
 ## Stand verfolgen
 
 Je Eintrag wählst du: geplant, beim Statiker/Architekten, freigegeben, abgelehnt. Mit den Filtern Geschoss, Art und Stand zeigst du nur einen Teil und setzt dann über „Alle gezeigten auf“ alle zusammen. Die „Excel-Liste“ enthält immer alles.
@@ -564,7 +626,7 @@ Für Durchbrüche ohne Leitung, zum Beispiel für den Elektriker.
 4. „In der Zeichnung platzieren“ und die Stelle anklicken: in einer Wand oder frei für die Decke.
 
 {{bild: dur-schlitz | Waagerechter Schlitz | schmal}}
-{{bild: dur-plan | Durchbruch WD-EG-10 und Schlitz SL-EG-01 von Hand gesetzt | mittel}}
+{{bild: dur-plan | Durchbruch WD-EG-12 und Schlitz SL-EG-01 von Hand gesetzt | mittel}}
 
 ## Durchbruchsplan
 
@@ -574,7 +636,7 @@ Das geht auch **ohne Gebäude**, nur aus den Pfeilen der Steigstränge. Dann ste
 
 ## Größen einstellen
 
-{{bild: dur-groessen | Diese Werte gelten beim nächsten Abgleichen | mittel}}
+{{bild: dur-groessen | „Größen einstellen“ mit der Tabelle für Schlitze | mittel}}
 
 | Wert | Vorgabe | Wirkung |
 |---|---|---|
@@ -583,6 +645,8 @@ Das geht auch **ohne Gebäude**, nur aus den Pfeilen der Steigstränge. Dann ste
 | Zusammenfassen bis Abstand | 10 cm | näher beieinander wird daraus einer |
 | Schlitze: warnen, wenn weniger Wand bleibt als | 11,5 cm | nur ein Hinweis |
 | Einzelne Rohre als runde Bohrung | an | aus: alles eckig |
+
+Darunter steht die Tabelle **„Schlitze in tragenden Wänden ohne Statiker“**: je Wanddicke, wie tief und breit ein Schlitz sein darf. Alles in cm, 0 heißt nicht erlaubt. Nennt dir dein Statiker andere Werte, trag sie hier ein, sie gelten sofort. „Tabelle zurücksetzen“ holt die Vorgaben zurück.
 
 ::: fehler
 Es werden keine Deckendurchbrüche gefunden
