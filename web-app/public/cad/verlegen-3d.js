@@ -5,9 +5,11 @@
 // =====================================================================
 import { MEDIEN, GEWERKE, geschoss as geschossVon, geschosseSortiert } from "./modell.js";
 import { REIHENFOLGE, anschlussListe, anwenden, istAuto, regelnAus, vonHandGeaendert } from "./routing.js";
-import { anwenden3d, hoehenNeu, unterschied3d, verlegen3d, vorschlaege3d } from "./routing-3d.js";
+import { anwenden3d, hoehenNeu, unterschied3d, vorschlaege3d } from "./routing-3d.js";
 import { verlegen3dMitKi } from "./routing-ki.js";
 import { pruefen3d } from "./pruefen-3d.js";
+import { platzText } from "./platz-text.js";
+import { kiPruefung } from "./ki-pruefung.js";
 import { herkunft } from "./praxisregeln.js";
 import { BAUREGELN, bauAus } from "./hoehen.js";
 import { geplante, nachVerlegen } from "./durchbrueche.js";
@@ -23,7 +25,7 @@ export function schlitzeDazu(p) {
 const TG = ["abwasser", "trinkwasser", "heizung"], ART = { stoss: "Zusammenstoß", gefaelle: "Gefälle", lage: "Lage", oeffnung: "Tür oder Fenster", durchbruch: "Durchbruch", schlitz: "Wandschlitz", praxis: "Baustelle", schutzabstand: "Wärmepumpe" };
 
 export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfText, absturz, kiText, frage, waehlen }) {
-  const D = { haus: true, gewerke: new Set(TG), ersetzen: false, erg: null, pruef: null };
+  const D = { haus: true, gewerke: new Set(TG), ersetzen: false, erg: null, pruef: null, blick: null };
   const P = () => Z.cad.projekt, gids = () => (D.haus || !Z.cad.geschoss ? geschosseSortiert(P()).map((g) => g.id) : [Z.cad.geschoss]);
   const routing = () => (P().einstellungen || {}).routing;
   const enden = (g) => { const s = new Set(); for (const m of REIHENFOLGE) if (m !== "mw" && MEDIEN[m].gewerk === g) for (const gid of gids()) for (const x of anschlussListe(P(), gid, m).enden) s.add(x.el.id); return s.size; };
@@ -49,7 +51,7 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
     ${alle.length ? `<div class="reihe"><button data-ansicht="dreid">3D ansehen</button><button data-ansicht="plan">Grundriss ansehen</button></div>` : ""}
     ${absturz()}<div aria-live="polite">${D.erg ? ergebnis(D.erg) : ""}</div>
     <h3>Prüfung</h3>${D.pruef ? pruefung() : `<p class="leise">Sucht Zusammenstöße, fehlendes Gefälle, Durchbrüche an falscher Stelle und was sich auf der Baustelle so nicht bauen lässt, auch bei selbst gezeichneten Leitungen.</p>`}
-    <div class="reihe"><button data-d3-pruefen ${sperre()}>${D.pruef ? "Noch einmal prüfen" : "Jetzt prüfen"}</button>${auto ? `<button data-d3-hoehen ${sperre()} title="Die Wege im Grundriss bleiben, nur die Höhen werden neu abgestimmt. Sinnvoll nach dem Berechnen.">Höhen neu ordnen</button>` : ""}${eng() ? `<button class="haupt" data-d3-platz ${sperre()} title="Erst neue Höhen, dann neue Wege für die beteiligten Wasser- und Heizungsleitungen. Was du von Hand gezeichnet oder festgehalten hast, bleibt.">Enge Stellen lösen</button>` : ""}</div>${eng() ? `<p class="leise">Nach dem Berechnen sind Rohre oft dicker als beim Verlegen gedacht, dann wird es an Kreuzungen eng. „Enge Stellen lösen“ sucht neue Höhen und, wo nötig, neue Wege. Bei großen Häusern dauert das bis zu einer Minute.</p>` : ""}
+    <div class="reihe"><button data-d3-pruefen ${sperre()}>${D.pruef ? "Noch einmal prüfen" : "Jetzt prüfen"}</button>${auto ? `<button data-d3-hoehen ${sperre()} title="Die Wege im Grundriss bleiben, nur die Höhen werden neu abgestimmt. Sinnvoll nach dem Berechnen.">Höhen neu ordnen</button>` : ""}${eng() ? `<button class="haupt" data-d3-platz ${sperre()} title="Erst neue Höhen, dann neue Wege für die beteiligten Wasser- und Heizungsleitungen. Was du von Hand gezeichnet oder festgehalten hast, bleibt.">Enge Stellen lösen</button>` : ""}${alle.length && (Z.cad.verbunden || Z.cad.buero) ? `<button data-d3-blick ${sperre()} title="Eine Anfrage fürs ganze Haus. Die KI ändert nichts, sie nennt nur, was fachlich nicht passt.">KI drüberschauen lassen</button>` : ""}</div>${blick()}${eng() ? `<p class="leise">Nach dem Berechnen sind Rohre oft dicker als beim Verlegen gedacht, dann wird es an Kreuzungen eng. „Enge Stellen lösen“ sucht neue Höhen und, wo nötig, neue Wege. Das dauert höchstens etwa eine Minute. Was dann noch offen ist, steht im Ergebnis.</p>` : ""}
     <p class="leise">Höhen, Platzbedarf und Abstände sind Erfahrungswerte und nicht mit der Norm geprüft. Um Heizkörper und Heizgeräte laufen die Leitungen herum, andere Möbel und Formstücke zählen nicht als Hindernis. Ändern unter <button class="link" data-tab="regeln">Einstellungen</button>.</p>`;
   }
   function ergebnis(e) {
@@ -67,6 +69,12 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
       ${f.length || h.length ? `<ul>${[...f, ...h].map(zeile).join("")}</ul>` : ""}
       ${d.length ? `<p class="leise">Durchbrüche: ${wand.length} in Wänden${wand.some((x) => x.fuss) ? ` (davon ${wand.filter((x) => x.fuss).length} am Wandfuß im Fußbodenaufbau)` : ""}${wand.length ? zeig(ids(wand)) : ""}, ${decke.length} in Decken und Bodenplatte${decke.length ? zeig(ids(decke)) : ""}</p>` : ""}`;
   }
+  // Was die KI zum fertigen Ergebnis sagt. Gilt für den Stand, den sie gesehen hat
+  function blick() {
+    const k = D.blick; if (!k) return "";
+    if (k.fehler) return `<p class="warn" role="status">Die KI konnte nicht prüfen: ${esc(k.fehler)} Die Prüfung mit festen Regeln gilt weiter.</p>`;
+    return k.befunde.length ? `<p role="status">Hinweise der KI, bitte selbst prüfen:</p><ul>${k.befunde.map((b) => `<li class="warn">${esc(b.text)}${zeig(b.els)}</li>`).join("")}</ul>` : `<p role="status">Der KI ist nichts aufgefallen.</p>`;
+  }
   // Gibt es Zusammenstöße oder falsche Höhen an Leitungen, die das Programm selbst verlegt hat?
   const eng = () => { if (!D.pruef) return false; const auto = new Set(P().elemente.filter((e) => istAuto(e) && !e.fest && !vonHandGeaendert(e)).map((e) => e.id)); return D.pruef.meldungen.some((m) => m.stufe === "fehler" && (m.art === "stoss" || m.art === "lage") && m.els.some((i) => auto.has(i))); };
   // Eigene Rechenwerte des Büros, wie im Fenster „Berechnen“
@@ -75,22 +83,23 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
     const t = ((await Z.cad.holen("/alles")).einstellungen || {}).cad_werte, w = t ? JSON.parse(t) : null;
     return w && !werteFehler(w).length ? w : null;
   }
+  // Rechnet im Hintergrund, die Zeichnung bleibt bedienbar
+  const imHintergrund = (auftrag) => new Promise((ok, nein) => {
+    const w = new Worker(new URL("./ganzes-haus-rechnen.js", import.meta.url), { type: "module" }), ende = (fn, x) => { w.terminate(); fn(x); };
+    w.onmessage = ({ data: d }) => { if (d.melde) { Z.laeuft = d.melde; zeichnen(); } else if ("fehler" in d) ende(nein, new Error(d.fehler)); else if (d.erg) ende(ok, d.erg); };
+    w.onerror = (x) => ende(nein, new Error(x.message || "Rechnen im Hintergrund ging nicht"));
+    w.postMessage(auftrag);
+  });
   async function loesen() {
     const p = P(), offen = (x) => x.meldungen.filter((m) => m.stufe === "fehler").length, vorher = offen(D.pruef);
     const berechnet = TG.filter((g) => p.elemente.some((e) => e.typ === "leitung" && MEDIEN[e.medium].gewerk === g && (e.abschnitte || []).length)); // nur was schon berechnet war, wird neu berechnet
     const werte = berechnet.length ? await eigeneWerte() : null, stand = JSON.stringify(p.elemente);
-    const e = await new Promise((ok, nein) => { // rechnet im Hintergrund, die Zeichnung bleibt bedienbar
-      const w = new Worker(new URL("./ganzes-haus-rechnen.js", import.meta.url), { type: "module" }), ende = (fn, x) => { w.terminate(); fn(x); };
-      w.onmessage = ({ data: d }) => { if (d.melde) { Z.laeuft = d.melde; zeichnen(); } else if ("fehler" in d) ende(nein, new Error(d.fehler)); else if (d.erg) ende(ok, d.erg); };
-      w.onerror = (x) => ende(nein, new Error(x.message || "Rechnen im Hintergrund ging nicht"));
-      w.postMessage({ p, platz: { geschosse: gids(), gewerke: berechnet, werte } });
-    });
+    const e = await imHintergrund({ p, platz: { geschosse: gids(), gewerke: berechnet, werte } });
     if (JSON.stringify(P().elemente) !== stand) throw new Error("Die Zeichnung wurde inzwischen geändert. Bitte noch einmal starten.");
-    const rest = offen(e.pruefung), wo = e.umwege.map((u) => `${geschossVon(p, u.geschoss).name}: ${u.medien.map((m) => MEDIEN[m].name).join(", ")}`);
-    const text = (rest ? (rest < vorher ? `Von ${vorher} engen Stellen ${rest === 1 ? "bleibt eine" : `bleiben ${rest}`}. ` : "Dafür hat das Programm keinen besseren Weg gefunden. ") + "Was dort helfen kann, steht unten bei jeder Stelle." : "Alle engen Stellen sind gelöst.") + (wo.length ? ` Neuer Weg in ${wo.join("; ")}.${berechnet.length ? " Die Nennweiten sind dafür neu berechnet." : ""}` : "");
+    const rest = offen(e.pruefung), text = platzText(p, vorher, e, berechnet.length > 0);
     await uebernehmen("Enge Stellen gelöst", rest < vorher ? { ...e, text } : { ...e, neu: [], entfernt: [], geaendert: [], text });
   }
-  const uebernehmen = async (titel, e) => { if (e.neu.length || e.entfernt.length || e.geaendert.length) await Z.cad.aendern(titel, (p) => { anwenden3d(p, e); schlitzeDazu(p); }); D.erg = e; pruefen(); };
+  const uebernehmen = async (titel, e) => { if (e.neu.length || e.entfernt.length || e.geaendert.length) await Z.cad.aendern(titel, (p) => { anwenden3d(p, e); schlitzeDazu(p); }); D.erg = e; D.blick = null; pruefen(); };
   const opt = () => ({ geschosse: gids(), medien: medien(), ersetzen: D.ersetzen, hinweis: Z.hinweis });
   // Je Gewerk mehrere Höhenlagen in der Zeichnung zeigen (Umschalttaste), eine wählen, dann das nächste auf diesem Stand
   async function durchschalten() {
@@ -113,18 +122,20 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
     await uebernehmen("In 3D verlegt", { ...sum, ...unterschied3d(vor, p) }); D.ersetzen = false;
   }
   function binde() {
-    const neu = () => { D.erg = D.pruef = null; zeichnen(); };
+    const neu = () => { D.erg = D.pruef = D.blick = null; zeichnen(); };
     auf("[name=d3-wo]", "change", (x) => { D.haus = x.value === "haus"; neu(); });
     auf("[data-d3-gewerk]", "change", (x) => { D.gewerke[x.checked ? "add" : "delete"](x.dataset.d3Gewerk); neu(); });
     auf("[data-d3-ersetzen]", "change", (x) => { D.ersetzen = x.checked; zeichnen(); });
     auf("[data-d3-los]", "click", () => laeuft(Z.ki ? "KI plant, das dauert etwas …" : "Suche Wege und Höhen …", async () => {
-      let gefragt = false;
-      const e = Z.ki ? await verlegen3dMitKi(P(), opt(), (t) => { gefragt = true; return frage(t); }) : verlegen3d(P(), opt());
+      let gefragt = false; const stand = JSON.stringify(P().elemente);
+      const e = Z.ki ? await verlegen3dMitKi(P(), opt(), (t) => { gefragt = true; return frage(t); }) : await imHintergrund({ verlegen: [P(), { ...opt(), bis: Date.now() + 45000 }] }); // danach wird nicht mehr nach besseren Wegen gesucht
+      if (JSON.stringify(P().elemente) !== stand) throw new Error("Die Zeichnung wurde inzwischen geändert. Bitte noch einmal starten.");
       if (e.ki) e.ki.gefragt = gefragt;
       await uebernehmen("In 3D verlegt", e); D.ersetzen = false;
     }));
     auf("[data-d3-loesungen]", "click", () => laeuft("Rechne Lösungen …", durchschalten));
     auf("[data-d3-pruefen]", "click", () => laeuft("Prüfe …", async () => { pruefen(); }));
+    auf("[data-d3-blick]", "click", () => laeuft("KI schaut auf das Ergebnis …", async () => { pruefen(); D.blick = null; D.blick = await kiPruefung(P(), { geschosse: gids() }, frage); }));
     auf("[data-d3-hoehen]", "click", () => laeuft("Ordne Höhen …", async () => { const e = hoehenNeu(P(), { geschosse: gids() }); await uebernehmen("Höhen neu geordnet", { ...e, text: "Höhen neu abgestimmt, die Wege im Grundriss sind gleich geblieben." }); }));
     auf("[data-d3-platz]", "click", () => laeuft("Suche Platz …", loesen));
     auf("[data-ansicht]", "click", (x) => Z.cad.ansicht(x.dataset.ansicht === "dreid"));
@@ -149,7 +160,8 @@ export function reiter3d({ Z, esc, komma, auf, laeuft, zeichnen, sperre, knopfTe
   // Zeichnung oder Einstellung geändert: Die Mängelliste zeigt immer den jetzigen Stand
   const projektNeu = () => {
     if (D.erg && D.erg.neu.length && !P().elemente.some((e) => e.id === D.erg.neu[0].id)) { D.erg = null; }
+    D.blick = null;
     if (D.pruef) pruefen();
   };
-  return { seite, binde, bauSeite, bauBinde, projektNeu, geschossNeu: () => { if (!D.haus) { D.erg = D.pruef = null; } } };
+  return { seite, binde, bauSeite, bauBinde, projektNeu, geschossNeu: () => { if (!D.haus) { D.erg = D.pruef = D.blick = null; } } };
 }

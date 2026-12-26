@@ -138,7 +138,7 @@ function ergebnis(e) {
     ${kiText(e.ki)}
     ${e.hinweise.length ? `<h3>Bitte prüfen</h3><ul>${e.hinweise.map((f) => `<li class="warn">${esc(f.text)}${zeig(f)}${f.regel ? `<br><span class="leise">${esc(herkunft(f.regel))}</span>` : ""}</li>`).join("")}</ul>` : ""}`;
 }
-const frage = (text) => Z.cad.holen("/cad/routing-ki", "POST", { text });
+const frage = (text, art) => Z.cad.holen("/cad/routing-ki", "POST", { text, ...(art ? { art } : {}) });
 function bindeGemeinsam() {
   auf("[data-ki]", "change", (x) => { Z.ki = x.checked; try { localStorage.setItem("cad-verlegen-ki", Z.ki ? "an" : "aus"); } catch { /* egal */ } zeichnen(); });
   auf("[data-hinweis]", "input", (x) => { Z.hinweis = x.value; });
