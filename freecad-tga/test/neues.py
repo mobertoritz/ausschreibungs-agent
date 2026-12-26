@@ -1,4 +1,5 @@
-"""3D verlegen, Berechnen, Enge Stellen loesen, Daemmung, Schlitz-Hinweise: alles mit echten Klicks im Fenster."""
+"""Läuft in FreeCAD mit Oberfläche: 3D verlegen, Berechnen, enge Stellen lösen, Dämmung, Schlitz-Hinweise,
+dann „Ganzes Haus“ mit Wärmepumpe draußen, Ausdehnungsgefäße und Rohrschellen. Alles mit echten Klicks im Fenster."""
 import json, os, sys, time, traceback
 sys.path[:0] = [os.environ["TGA_ORDNER"], os.path.join(os.environ["TGA_ORDNER"], "test")]
 import FreeCAD as App, FreeCADGui as Gui
@@ -81,6 +82,28 @@ def los():
         u = f.js("[...document.querySelectorAll('.urteil')].map(x=>x.textContent)"); pruefe("Schlitz-Hinweise stehen in der Liste", len(u) >= 2 and any("Statiker nötig" in x for x in u), (u, f.text()[:500])); info(u); f.klick("summary"); ruhe(400); foto("7-schlitze")
         pruefe("Tabelle der Grenzen da", "ohne Statiker" in f.text()); f.js("document.querySelector('.urteil').scrollIntoView()"); foto("8-schlitz-hinweis")
         s.doc.recompute(); k = [o.Label for o in s.doc.Objects if "Invalid" in o.State]; pruefe("kein Element mit Fehler in FreeCAD", not k, k); pruefe("keine Fehler im Fenster", not f.fehler, f.fehler)
+        # 6. Ganzes Haus mit Wärmepumpe draußen: hält Abstand zu Fenstern und Türen
+        p = kern.ruf("beispiel", "beispielProjekt"); p["elemente"] = [x for x in p["elemente"] if x["typ"] in ("raum", "wand", "oeffnung")]; p["layouts"] = []
+        start.neues_projekt(p); ruhe(800); s = start.aktuell(); auf("ganzes_haus"); f.klick("[data-f=erzeuger][value=aussen]")
+        pruefe("Frage nach dem Abstand der Wärmepumpe", bis(lambda: "Wärmepumpe von Fenstern" in f.text(), 10), f.text()); foto("9-frage-abstand"); f.klick("#los")
+        pruefe("Ganzes Haus mit Wärmepumpe läuft durch", bis(lambda: "Der Vorschlag ist fertig" in f.text() or "nicht weiter" in f.text(), 500) and "Der Vorschlag ist fertig" in f.text(), f.text()); foto("10-ganzes-haus")
+        wp = [x for x in s.projekt["elemente"] if x.get("art") == "waermepumpe"]; pruefe("Wärmepumpe steht da", len(wp) == 1, wp)
+        dreid(); mangel = check(); info(f"Mängel im ganzen Haus: {mangel}"); pruefe("Ganzes Haus ohne Zusammenstoß", mangel == 0, f.text()); pruefe("Wärmepumpe steht nicht zu nah an Fenstern", "Eingestellt sind" not in f.text(), f.text()); foto("11-waermepumpe")
+        # vor ein Fenster schieben: wird gemeldet
+        o = next(x for x in s.projekt["elemente"] if x["typ"] == "oeffnung" and x["art"] == "fenster" and x["geschoss"] == wp[0]["geschoss"]); w = next(x for x in s.projekt["elemente"] if x["id"] == o["wand"]); l = ((w["b"][0]-w["a"][0])**2 + (w["b"][1]-w["a"][1])**2) ** .5
+        ort = [w["a"][k] + (w["b"][k]-w["a"][k]) * o["abstand"] / l for k in (0, 1)]; s.aendern("vors Fenster", lambda q: next(x for x in q["elemente"] if x["id"] == wp[0]["id"]).update(p=ort)); ruhe(800); check()
+        pruefe("Wärmepumpe vor dem Fenster wird gemeldet", "Eingestellt sind" in f.text(), f.text()); Gui.runCommand("Std_Undo"); ruhe(800)
+        # 7. Ausdehnungsgefäße
+        auf("berechnen")
+        for g, art in (("heizung", "pufferspeicher"), ("trinkwasser", "speicher")):
+            f.klick(f"[data-tab={g}]"); pruefe(f"{g}: Abschnitt Ausdehnungsgefäß", bis(lambda: "Ausdehnungsgefäß" in f.text(), 20), f.text()[:400])
+            for x in s.projekt["elemente"]:
+                if x.get("art") == art: s.aendern("Inhalt", lambda p_, i=x["id"]: next(y for y in p_["elemente"] if y["id"] == i).setdefault("werte", {}).update(inhalt=200))
+            pruefe(f"{g}: Gefäß wird berechnet", bis(lambda: "Vordruck" in f.text(), 20), f.text()[-900:]); f.js("[...document.querySelectorAll('h3')].find(h=>h.textContent.includes('Ausdehnung')).scrollIntoView()"); foto("12-gefaess-" + g)
+        # 8. Rohrschellen in „Mengen“
+        auf("mengen"); pruefe("Mengen nennt Rohrschellen", bis(lambda: "Rohrschelle für Rohr" in f.text(), 30), f.text()[:600]); info([x for x in f.text().split("\n") if "schelle" in x.lower()][:6]); f.js("[...document.querySelectorAll('td,div')].filter(h=>h.textContent.startsWith('Rohrschelle für'))[0]?.scrollIntoView({block:'center'})"); foto("13-schellen")
+        f.klick("#sch"); pruefe("Rohrschellen abwählen", bis(lambda: "Rohrschelle für Rohr" not in f.text(), 20)); f.klick("#sch"); bis(lambda: "Rohrschelle für Rohr" in f.text(), 20)
+        f.klick("#abst"); pruefe("Abstände der Schellen einstellbar", bis(lambda: "Größter Abstand der Rohrschellen" in f.js("document.body.innerText"), 10)); foto("14-abstaende"); pruefe("keine Fehler in diesen Fenstern", not f.fehler, f.fehler)
     except Exception:
         fehler += 1; print(traceback.format_exc(), file=LOG)
     if f: f.zu()
