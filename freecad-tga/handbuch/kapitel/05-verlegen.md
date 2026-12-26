@@ -558,7 +558,7 @@ So kommt es in den Plan:
 Dann in der Zeichnung:
 
 1. Tafel, Reiter „Gegenstände“: „Ausdehnungsgefäß“ wählen und neben den Wärmeerzeuger setzen. Beim Warmwasserspeicher heißt es „Ausdehnungsgefäß Trinkwasser“.
-2. Mit „Automatisch verbinden“ anschließen.
+2. „Automatisch verbinden“ klicken und dann das Gefäß anklicken.
 3. Im Fenster „Berechnen“ auf „Berechnen und Dimensionen eintragen“ klicken. Das Gefäß bekommt seine Größe, sie steht dann auch in den Mengen.
 
 ::: ungeprueft
