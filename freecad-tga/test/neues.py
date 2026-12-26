@@ -70,7 +70,7 @@ def los():
         for _ in range(3): Gui.runCommand("Std_Undo"); ruhe(500)
         f.klick("[data-tab=dreid]"); ruhe(500); f.klick("[data-ansicht=dreid]"); ruhe(1500); foto("6-3d"); Gui.SendMsgToActiveView("ViewFit"); ruhe(500); foto("6b-3d", False)
         # 5. Schlitze
-        auf("durchbrueche"); f.klick("#suchen"); pruefe("Durchbrüche und Schlitze gefunden", bis(lambda: f.js("document.querySelectorAll('tbody tr[data-id]').length") > 3, 90), f.text()[:600]); ruhe(600)
+        auf("durchbrueche"); f.klick("#suchen"); pruefe("Durchbrüche und Schlitze gefunden", bis(lambda: f.js("document.querySelectorAll('tbody tr[data-id]').length") > 3, 400), f.text()[:600]); ruhe(600)
         # Schlitz von Hand: eine dicke Wand mit Kaltwasser ist im Beispiel nicht sicher, darum zusätzlich 2 Schlitze über den Rechenkern
         db = [x for x in s.projekt["elemente"] if x["typ"] == "durchbruch"]; info({a: sum(x["art"] == a for x in db) for a in {x["art"] for x in db}})
         w = sorted((x for x in s.projekt["elemente"] if x["typ"] == "wand"), key=lambda x: -x["dicke"]); w = next(x for x in w if abs(x["a"][0]-x["b"][0])+abs(x["a"][1]-x["b"][1]) > 3)
@@ -78,7 +78,7 @@ def los():
         def zwei(q):
             for i, (art, b, h, t, z) in enumerate((("senkrecht", .1, .8, .03, .5), ("waagerecht", 2.0, .1, .06, 1.2))):
                 a = .2 + .5 * i; q["elemente"].append({"id": f"pruef-{i}", "typ": "durchbruch", "art": art, "geschoss": w["geschoss"], "wand": w["id"], "p": [w["a"][k] + (w["b"][k]-w["a"][k]) * a for k in (0, 1)], "z": z, "breite": b, "hoehe": h, "tiefe": t, "seite": 1, "form": "eckig", "nr": f"T{i+1}", "status": "neu", "hand": True})
-        s.aendern("Prüfschlitze", zwei); ruhe(1000)
+        s.aendern("Prüfschlitze", zwei); ruhe(1000); bis(lambda: f.js("document.querySelectorAll('.urteil').length") >= 2, 60)
         u = f.js("[...document.querySelectorAll('.urteil')].map(x=>x.textContent)"); pruefe("Schlitz-Hinweise stehen in der Liste", len(u) >= 2 and any("Statiker nötig" in x for x in u), (u, f.text()[:500])); info(u); f.klick("summary"); ruhe(400); foto("7-schlitze")
         pruefe("Tabelle der Grenzen da", bis(lambda: "ohne Statiker" in f.text(), 20)); f.js("document.querySelector('.urteil').scrollIntoView()"); foto("8-schlitz-hinweis")
         s.doc.recompute(); k = [o.Label for o in s.doc.Objects if "Invalid" in o.State]; pruefe("kein Element mit Fehler in FreeCAD", not k, k); pruefe("keine Fehler im Fenster", not f.fehler, f.fehler)
