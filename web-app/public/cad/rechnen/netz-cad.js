@@ -17,6 +17,8 @@ import { abwasserRechnen } from "./abwasser.js";
 import { trinkwasserRechnen } from "./trinkwasser.js";
 import { zirkulationRechnen } from "./zirkulation.js";
 import { heizungRechnen, literProStunde } from "./heizung.js";
+import { pufferGroesse } from "./puffer.js";
+import { imRuecklauf, kettePruefen } from "../heizkette.js";
 import { fbhRechnen } from "./fussboden.js";
 import { gefaessHeizung, gefaessTrinkwasser } from "./ausdehnung.js";
 import { dehnung, geradeStrecken, schenkel } from "./waermedehnung.js";
@@ -337,7 +339,7 @@ function heizungGefaess(p, W, E, F, V, R, ev, er, koerper, vl, sp) {
   for (const e of ding("pufferspeicher", "waermeerzeuger", "waermepumpe")) {
     const l = zahl((e.werte || {}).inhalt); if (l > 0) posten.push([fuerAnzeige(e), l]); else if (e.art === "pufferspeicher") fehlt.push(e); else meldungen.push(meldung("info", `${fuerAnzeige(e)}: Wasserinhalt nicht eingetragen, er fehlt in der Rechnung.`, { el: e.id }));
   }
-  if (fehlt.length) return mitGefaess({ liter: null, noetig: null, reicht: false, rechenweg: [], meldungen: [meldung("fehler", "Pufferspeicher: Bitte unten den Inhalt in Litern eintragen. Ohne ihn wäre das Gefäß viel zu klein.", { el: fehlt[0].id })] }, g, { posten });
+  if (fehlt.length) return mitGefaess({ liter: null, noetig: null, reicht: false, rechenweg: [], meldungen: [meldung("fehler", "Pufferspeicher: Bitte unten den Inhalt in Litern eintragen oder den Vorschlag für die Puffergröße übernehmen. Ohne ihn wäre das Gefäß viel zu klein.", { el: fehlt[0].id })] }, g, { posten });
   // Höhe: vom Gefäß (sonst Wärmeerzeuger, sonst tiefster Punkt) bis zur höchsten Stelle der Anlage
   const gz = (e) => (geschoss(p, e.geschoss) || {}).z || 0, kn = [...V.n.knoten, ...R.n.knoten].map((k) => k.p[2]), HOCH = { heizkoerper: 0.6, badheizkoerper: 1.8, fbh_verteiler: 0.9 };
   const oben = Math.max(...kn, ...ding(...Object.keys(HOCH)).map((e) => gz(e) + (e.art === "fbh_verteiler" ? HOCH[e.art] : 0.15 + (zahl((e.werte || {}).hoehe) || HOCH[e.art]))));
@@ -412,6 +414,20 @@ function waermedehnung(p, W, E, netze) {
   return zeilen.length || meldungen.length ? { zeilen: zeilen.sort((a, b) => b.mm - a.mm), meldungen } : null;
 }
 
+// --- Größe des Pufferspeichers ---------------------------------------------------------
+/** Vorschlag aus der Leistung der Wärmepumpe, sonst aus der Heizlast. null = kein Pufferspeicher */
+function puffer_(p, W, E, F, koerper, sp) {
+  const l = p.elemente.filter((e) => e.typ === "gegenstand" && e.art === "pufferspeicher"); if (!l.length) return null;
+  const wp = p.elemente.filter((e) => e.typ === "gegenstand" && e.art === "waermepumpe"), geraet = wp.reduce((s, e) => s + (zahl((e.werte || {}).leistung) || 0), 0) / 1000;
+  const last = (koerper.reduce((s, k) => s + (k.phi || 0), 0) + F.raeume.reduce((s, r) => s + (r.leistung || 0), 0)) / 1000, kw = geraet || last;
+  const r = pufferGroesse({ kw, spreizung: sp, sperrzeit: zahl(E.puffer_sperrzeit), liter_kw: zahl(E.puffer_liter_kw), anzahl: l.length }, { werte: W });
+  r.rechenweg.unshift(geraet ? `Leistung der Wärmepumpe: ${kz(geraet, 1)} kW` : `Heizlast aller Heizflächen: ${kz(last, 1)} kW, die Leistung der Wärmepumpe ist nicht eingetragen`);
+  r.meldungen = r.meldungen.map((m) => ({ ...m, el: l[0].id })); r.ids = l.map((e) => e.id);
+  if (!wp.length) r.meldungen.push(meldung("info", "Der Vorschlag gilt für eine Wärmepumpe. Holzkessel und Solaranlagen brauchen deutlich größere Speicher.", { el: l[0].id }));
+  for (const e of l) { const i = zahl((e.werte || {}).inhalt); if (i > 0 && r.mindest && i < r.mindest) r.meldungen.push(meldung("warnung", `Der eingetragene Pufferspeicher mit ${kz(i, 0)} l ist zu klein. Mindestens ${kz(r.mindest, 0)} l müssen immer durchströmt sein.`, { el: e.id })); else if (i > 0 && r.noetig && i < r.noetig * 0.95) r.meldungen.push(meldung("info", `Der eingetragene Pufferspeicher mit ${kz(i, 0)} l ist kleiner als gerechnet, nötig sind ${kz(r.noetig, 0)} l. Bitte mit den Unterlagen der Wärmepumpe prüfen.`, { el: e.id })); }
+  return r;
+}
+
 // --- Heizkörper und Heizungsnetz -----------------------------------------------------
 function heizung(p, W, E, F, hf) {
   const V = aufbereiten(p, ["hvl"]), R = aufbereiten(p, ["hrl"]), meldungen = [], netze = [], vl = zahl(E.vorlauf) ?? W.heizung.vorlauf, sp = zahl(E.spreizung) ?? W.heizung.spreizung;
@@ -457,7 +473,7 @@ function heizung(p, W, E, F, hf) {
       if (misch && seite === "v") meldungen.push(meldung("info", `Verteiler: Netz ${kz(vl, 0)} °C, Fußbodenheizung ${kz(fvl, 0)} °C. Gerechnet mit Mischer und eigener Pumpe am Verteiler.`, { el: e.id }));
       return { abnehmer: e.id, name: "Verteiler Fußbodenheizung", lh: misch ? lhF * (fvl - rl) / (vl - rl) : lhF, dp: misch ? 0 : Math.max(...l.map((r) => r.dp)) };
     }
-    if (e.art === "speicher") { const phi = zahl(e.werte.leistung) || 0; if (!phi && seite === "v") meldungen.push(meldung("fehler", "Warmwasserspeicher: Bitte die Ladeleistung in W eintragen.", { el: e.id })); return { abnehmer: e.id, name: "Warmwasserspeicher", haupt: true, lh: literProStunde(phi, sp), schon: !phi }; }
+    if (e.art === "speicher") { const phi = zahl(e.werte.leistung) || 0; if (!phi && seite === "v") meldungen.push(meldung("fehler", "Warmwasserspeicher: Bitte die Ladeleistung in W eintragen.", { el: e.id })); return { abnehmer: e.id, name: "Warmwasserspeicher", haupt: true, laden: true, lh: literProStunde(phi, sp), schon: !phi }; }
     return null;
   };
   const puffer = new Map();
@@ -465,11 +481,20 @@ function heizung(p, W, E, F, hf) {
   const bauen = (A, t, start, seite) => {
     const schon = new Set();
     const o = { wurzel: start, knoten: t.knoten.map((id) => {
-      const l = A.an(A.kn.get(id)), pu = l.find((a) => a.e.art === "pufferspeicher" && /_e$/.test(a.anschluss)), g = l.map((a) => abnehmer(a, seite)).find(Boolean);
+      const l = A.an(A.kn.get(id)), pu = l.find((a) => a.e.art === "pufferspeicher" && /_e$/.test(a.anschluss) && !imRuecklauf(a.e)), g = l.map((a) => abnehmer(a, seite)).find(Boolean);
       if (g && g.schon) schon.add(g.name);
       return pu ? { id, abnehmer: pu.el, name: "Pufferspeicher", haupt: true, lh: puffer.get(pu.el) || 0 } : { id, ...(g || {}), gefaess: l.some((a) => a.e.art === "hz_mag") };
     }), strecken: [...t.kanten].map((id) => { const k = A.kante.get(id); return { id, a: k.von, b: k.nach, laenge: A.laenge(k), senkrecht: !!k.strang, rohr: artVon(p, A, k, W), fest: festVon(A, k, reiheZu(p, A, k, W)) }; }) };
     return { o, schon };
+  };
+  // Reihenspeicher: Er sitzt nur im Rücklauf. Für die Rechnung sind seine beiden Seiten ein durchgehender Weg
+  const verlaengern = (o, t) => {
+    const drin = new Set([t]);
+    for (const e of p.elemente.filter(imRuecklauf)) {
+      const seite = (s) => { for (const x of R.teile) { const id = x.knoten.find((i) => R.an(R.kn.get(i)).some((a) => a.el === e.id && a.anschluss === "hrl_" + s)); if (id) return { x, id }; } return null; }, a = seite("e"), b = seite("v");
+      if (!a || !b || !drin.has(a.x) || drin.has(b.x)) continue;
+      drin.add(b.x); const m = bauen(R, b.x, b.id, "r").o; o.knoten.push(...m.knoten); o.strecken.push(...m.strecken, { id: "puffer|" + e.id, a: a.id, b: b.id, laenge: 0 });
+    }
   };
   for (const e of [...koerper, ...p.elemente.filter((x) => x.art === "fbh_verteiler")]) if (V.einzeln.some((a) => a.el === e.id)) meldungen.push(meldung("fehler", `${last.has(e.id) ? last.get(e.id).name : "Verteiler Fußbodenheizung"} hat keinen Vorlauf.`, { el: e.id }));
   const starts = V.teile.map((t) => ({ t, start: null })), ev = {}, er = {}; let kritisch = null, pumpen = [];
@@ -480,8 +505,10 @@ function heizung(p, W, E, F, hf) {
     const v = bauen(V, s.t, s.start, "v"), qv = V.an(V.kn.get(s.start)).find(quelle), pv = vonPuffer(s);
     let r = null;
     if (qv) for (const t of R.teile) { const st = t.knoten.find((id) => R.an(R.kn.get(id)).some((a) => a.el === qv.el && (!pv || /_v$/.test(a.anschluss)))); if (st) r = { t, st }; }
-    const rn = r && bauen(R, r.t, r.st, "r"), mark = (x, m) => ({ ...x, wurzel: m + x.wurzel, knoten: x.knoten.map((k) => ({ ...k, id: m + k.id })), strecken: x.strecken.map((k) => ({ ...k, id: m + k.id, a: m + k.a, b: m + k.b })) });
-    const e = heizungRechnen({ vorlauf: mark(v.o, "v|"), ruecklauf: rn ? mark(rn.o, "r|") : undefined }, { werte: W, rohr: rohrVorgabe(p, "heizung", W), vorlauf: vl, spreizung: sp });
+    const rn = r && bauen(R, r.t, r.st, "r"), wechsel = !!qv && qv.e.art === "waermepumpe"; if (rn) verlaengern(rn.o, r.t);
+    const mark = (x, m) => ({ ...x, wurzel: m + x.wurzel, knoten: x.knoten.map((k) => ({ ...k, id: m + k.id })), strecken: x.strecken.map((k) => ({ ...k, id: m + k.id, a: m + k.a, b: m + k.b })) });
+    const e = heizungRechnen({ vorlauf: mark(v.o, "v|"), ruecklauf: rn ? mark(rn.o, "r|") : undefined }, { werte: W, rohr: rohrVorgabe(p, "heizung", W), vorlauf: vl, spreizung: sp, wechsel });
+    if (wechsel && !p.elemente.some((x) => x.art === "hz_umschalt") && v.o.knoten.some((k) => k.laden)) meldungen.push(meldung("info", "Gerechnet ist mit einem Umschaltventil: Die Wärmepumpe lädt entweder den Warmwasserspeicher oder heizt. Das Ventil ist noch nicht gezeichnet, es steht im Katalog unter Heizung.", { el: qv.el }));
     for (const [id, x] of Object.entries(e.strecken)) (id[0] === "v" ? ev : er)[id.slice(2)] = x;
     for (const m of e.meldungen) {
       if (/hat keine Leistung/.test(m.text) && [...v.schon].some((nm) => m.text.startsWith(nm))) continue; // schon genauer gemeldet
@@ -504,7 +531,8 @@ function heizung(p, W, E, F, hf) {
   }
   if (!netze.length && !koerper.length && !meldungen.some((m) => m.stufe === "fehler")) meldungen.push(meldung("info", "Noch kein Heizungsnetz gezeichnet."));
   const dehn = waermedehnung(p, W, E, [[V, ev, vl], [R, er, vl - sp]]); if (dehn) meldungen.push(...dehn.meldungen);
-  return { dehnung: dehn, netze: [[V.n, ev], [R.n, er]], gefaess: heizungGefaess(p, W, E, F, V, R, ev, er, pruef, vl, sp), ergebnis: ev, meldungen, koerper: pruef, abnehmer: netze.flatMap((x) => x.abnehmer), pumpen, vorlauf: vl, spreizung: sp, rohr: (W.rohre[rohrVorgabe(p, "heizung", W)] || {}).name };
+  meldungen.unshift(...kettePruefen(p).map((m) => ({ ...meldung("fehler", m.text, { el: m.el }), kette: true }))); // Grundsätzliches zuerst
+  return { puffer: puffer_(p, W, E, F, pruef, sp), dehnung: dehn, netze: [[V.n, ev], [R.n, er]], gefaess: heizungGefaess(p, W, E, F, V, R, ev, er, pruef, vl, sp), ergebnis: ev, meldungen, koerper: pruef, abnehmer: netze.flatMap((x) => x.abnehmer), pumpen, vorlauf: vl, spreizung: sp, rohr: (W.rohre[rohrVorgabe(p, "heizung", W)] || {}).name };
 }
 
 export function berechne(p, { werte = WERTE_STANDARD, hf = null } = {}) {

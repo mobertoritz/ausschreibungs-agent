@@ -15,7 +15,7 @@ V = App.Vector
 bau = {"aufbau": 0.15, "decke": 0.2}  # Fußbodenaufbau und Rohdecke des Projekts in m, setzt die Sitzung
 # Entwässerung: genauere Körper stehen im Katalog (Feld „koerper“), gebaut in koerper.py
 KOERPER = {"hausanschluss": (0.9, 1.1), "speicher": (0, 1.75), "durchlauferhitzer": (1.2, 1.7), "aussenzapfstelle": (0.55, 0.65), "heizkoerper": (0.12, 0.72), "badheizkoerper": (0.12, 1.8),
-           "fbh_verteiler": (0.3, 0.9), "waermepumpe": (0.1, 1.2), "waermeerzeuger": (0.5, 1.7)}
+           "fbh_verteiler": (0.3, 0.9), "waermepumpe": (0.1, 1.2), "waermeerzeuger": (0.5, 1.7), "pufferspeicher": (0, 1.75), "hz_mag": (0.6, 1.2), "tw_mag": (0.6, 1.1)}
 
 
 def stand(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):

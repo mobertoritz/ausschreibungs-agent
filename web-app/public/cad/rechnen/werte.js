@@ -42,6 +42,9 @@ export const QUELLEN = {
   bosy_warmwasser: { name: "bosy-online.de, Trinkwassererwärmung", url: "http://www.bosy-online.de/Trinkwassererwaermung.htm" },
   sbz_dehnung: { name: "SBZ, Biegeschenkel für Trinkwasserrohre", url: "https://www.sbz-online.de/sites/default/files/ulmer/de-sbz/document/file_188531.pdf" },
   viessmann_speicher: { name: "Viessmann, Datenblatt Vitocell 100-V (Beispiel)", url: "https://www.heizungsdiscount24.de/pdf/Viessmann-Vitocell-100-V-Datenblatt.pdf" },
+  bosy_puffer: { name: "bosy-online.de, Pufferspeicher und Wärmepumpen", url: "http://www.bosy-online.de/Pufferspeicher.htm" },
+  ikz_puffer: { name: "IKZ-Haustechnik 22/2014, Auslegung von Wärmepumpen, Teil 3", url: "https://www.ikz.de/fileadmin/Kundenbereich/Medien/IKZ-Haustechnik/IKZ_22_14/Auslegung_Teil_3.pdf" },
+  vdz_puffer: { name: "VdZ-Leitfaden Wärmepumpen", url: "https://www.shk-profi.de/download/1918450/VdZ_Waermepumpen_WEB_Einzelseiten.pdf" },
   annahme: { name: "Annahme, bitte prüfen", url: "" },
 };
 
@@ -167,6 +170,13 @@ export const WERTE_STANDARD = {
     reihe: [[160, 2.2, 19], [200, 3.5, 19], [300, 8.7, 23], [500, 16.5, 33], [750, 25, 54], [1000, 39, 54]],
     grossanlage: 400, liter_tag: [30, 50], // l; l je Person und Tag mit 45 °C
   },
+  // Pufferspeicher an der Wärmepumpe
+  puffer: {
+    liter_kw: 20,   // l je kW, Faustwert
+    mindest_kw: 3,  // l je kW, die immer durchströmt sein müssen
+    sperrzeit: 0,   // h, in denen der Stromversorger abschaltet
+    reihe: [50, 80, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000], // handelsüblich (Annahme)
+  },
   // Rohre: dehnung in mm je m und K, bogen = Beiwert für den Schenkel eines Dehnungsbogens, k in mm, reihe: [DN, Bezeichnung (außen x Wand), Innendurchmesser mm], gewerke: wofür es zur Auswahl steht.
   // Abwasser wird mit den kleineren Mindest-Innendurchmessern aus abwasser.di gerechnet, die Reihe sagt nur, welche Nennweiten es gibt.
   rohre: {
@@ -259,6 +269,8 @@ export const HERKUNFT = [
   { block: "dehnung", titel: "Wärmedehnung: Dehnungsbogen aus Verbundrohr und PP-R, aus dem Biegeschenkel für die halbe Dehnung umgerechnet", quellen: ["sbz_dehnung"] },
   { block: "speicher", titel: "Warmwasserspeicher: Personen je Wohnung, Bedarf je Benutzung, Speichertemperatur", quellen: ["bosy_warmwasser"] },
   { block: "speicher.reihe", titel: "Warmwasserspeicher: Leistungskennzahl je Größe, Beispiel eines Herstellers", quellen: ["viessmann_speicher"] },
+  { block: "puffer", titel: "Pufferspeicher: warum er nötig ist und wie er angeschlossen wird", quellen: ["bosy_puffer"] },
+  { block: "puffer", titel: "Pufferspeicher: 20 l je kW und mindestens 3 l je kW, bosy-online nennt dafür keine Zahl; die Größen im Handel sind eine Annahme", quellen: ["ikz_puffer", "vdz_puffer", "annahme"] },
   { block: "rohre", titel: "Rohrmaße und Rauheiten", quellen: ["handel", "kemper", "aquatherm", "gewinderohr", "ostendorf_ht", "ostendorf_kg", "wavin_pe", "dueker", "geberit_db20"] },
 ];
 

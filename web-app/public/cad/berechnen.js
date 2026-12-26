@@ -13,6 +13,8 @@ import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, raeu
 import { WERTE_STANDARD, QUELLEN, HERKUNFT, werteMischen, werteFehler, istGeprueft } from "./rechnen/werte.js";
 import { komma as kz, zahl } from "./rechnen/netz.js";
 import { BAD } from "./rechnen/speicher.js";
+import { ANSCHLUSSARTEN, anlage } from "./heizkette.js";
+import { heizschemaSvg, kettenText } from "./heizschema.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const GEWERK = { abwasser: "Abwasser", trinkwasser: "Trinkwasser", heizung: "Heizung", fbh: "Fußboden" };
@@ -143,6 +145,20 @@ function speicher(x, E) {
     ${S.wohnungen.length ? `<table class="cr-tab"><tr><th>Wohnung</th><th>Personen</th><th>Bad</th></tr>${S.wohnungen.map((w) => { const e = (E.wohnungen || {})[w.id] || {}; return `<tr><td>${esc(w.name)} <span class="meta">${w.raeume} Zimmer</span></td><td><input data-wohnung="${esc(w.id)}|personen" inputmode="decimal" aria-label="Personen, ${esc(w.name)}" value="${esc(e.personen == null ? "" : kz(e.personen, 1))}" placeholder="${kz(w.vorgabe, 1)}"></td><td style="width:270px"><select data-wohnung="${esc(w.id)}|bad" aria-label="Bad, ${esc(w.name)}">${[["", `wie gezeichnet (${w.gezeichnet ? BAD[w.gezeichnet] : "nichts, also Badewanne"})`], ...Object.entries(BAD)].map(([v, t]) => `<option value="${v}" ${v === (e.bad || "") ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></td></tr>`; }).join("")}</table>
     <p class="meta">Leeres Feld = übliche Belegung nach Zimmerzahl. Küche, Bad und Flur zählen nicht als Zimmer. Bei Wanne und Dusche zählt nur die Wanne.</p>` : ""}${weg("speicher", S.rechenweg)}`;
 }
+// Kette vom Wärmeerzeuger bis zu den Heizflächen: Bild und jedes Glied in einem Satz
+function schema() {
+  const A = anlage(Z.cad.projekt); if (!A) return "";
+  return `<h3>Anlagenschema</h3>${heizschemaSvg(A)}<ul class="cr-m" style="margin-top:8px">${kettenText(A).map((x) => `<li class="${x.ok === false ? "warnung" : ""}">${x.ok ? "✓" : x.ok === null ? "•" : "⚠"} ${esc(x.text)}</li>`).join("")}</ul><p class="meta">Das Bild entsteht aus der Zeichnung. Gestrichelt ist, was fehlt oder nicht verbunden ist.${A.mehr ? " Bei mehreren Geräten zeigt es das erste." : ""}</p>`;
+}
+// Größe und Anschlussart des Pufferspeichers
+function puffer(x, E) {
+  const S = x.puffer, P = Z.W.puffer; if (!S) return "";
+  const p = Z.cad.projekt, da = S.ids.map((id) => zahl((elem(p, id).werte || {}).inhalt) || 0), gleich = S.liter && da.every((l) => l === S.liter), je = S.ids.length > 1 ? "je Speicher" : "", art = (elem(p, S.ids[0]).werte || {}).anschlussart || "trenn";
+  return `<h3>Pufferspeicher</h3>${S.liter ? summe([["Vorschlag", kz(S.liter, 0) + " l", je || `nötig ${kz(S.noetig, 0)} l`], ["Leistung", kz(S.kw, 1) + " kW"], ["Eingetragen", da.every((l) => l > 0) ? da.map((l) => kz(l, 0) + " l").join(", ") : "noch nichts"]]) : ""}
+    ${S.liter ? `<p style="margin:8px 0"><button class="btn klein" data-puffer ${gleich ? "disabled" : ""}>${gleich ? "Vorschlag ist eingetragen" : `${kz(S.liter, 0)} l übernehmen`}</button></p>` : ""}${meldungen(S.meldungen)}
+    <div class="cr-gitter">${wahl("Anschlussart", "data-pufferart", Object.entries(ANSCHLUSSARTEN), art)}${feld("Liter je kW", 'data-e="puffer_liter_kw"', E.puffer_liter_kw, P.liter_kw)}${feld("Sperrzeit des Stromversorgers in Stunden", 'data-e="puffer_sperrzeit"', E.puffer_sperrzeit, P.sperrzeit)}</div>
+    <p class="meta">20 l je kW sind ein ungeprüfter Faustwert aus einer Fachzeitschrift. Es gilt, was der Hersteller der Wärmepumpe verlangt. Der Reihenspeicher passt am besten zu reiner Fußbodenheizung. Nach dem Wechsel der Anschlussart die Heizung neu verlegen.</p>${weg("puffer", S.rechenweg)}`;
+}
 // Wärmedehnung: längste gerade Strecke je Rohrart. Die Meldungen stehen oben
 function dehnung(x, E) {
   const D = x.dehnung, W = Z.W.dehnung; if (!D || !D.zeilen.length) return "";
@@ -190,8 +206,8 @@ function inhalt(x) {
     ${meldungenOben(x)}${x.kritisch ? summe([["Ungünstigste Stelle", x.kritisch.name || "–", x.kritisch.art === "warm" ? "Warmwasser" : "Kaltwasser"], ["Druck dort", kz(x.kritisch.druck, 1) + " bar", `nötig ${kz(x.kritisch.noetig, 1)} bar`], ["Weg", `${kz(x.kritisch.hoehe, 1)} bar Höhe`, `${kz(x.kritisch.dp_rohr, 1)} bar Rohre, ${kz(x.dp_fest + x.kritisch.geraet, 1)} bar Geräte`]]) : ""}${x.kritisch && E.versorgungsdruck == null ? `<p class="meta">Der Versorgungsdruck von ${kz(x.versorgungsdruck, 1)} bar ist angenommen. Bitte beim Wasserversorger erfragen.</p>` : ""}
     ${zp ? summe([["Zirkulationspumpe", `${kz(zp.lh, 0)} l/h, ${kz(zp.meter, 1)} m`, kz(zp.mbar, 0) + " mbar"], ["Wärmeverlust im Umlauf", kz(x.zirkulation.verlust, 0) + " W"]]) : ""}${speicher(x, E)}${gefaess(x, E)}${dehnung(x, E)}${teilstrecken(x)}${gegenstaende([["vr_k", "Kalt l/s"], ["vr_w", "Warm l/s"]])}`;
   if (Z.tab === "heizung") return `<div class="cr-gitter">${feld("Vorlauf in °C", 'data-e="vorlauf"', E.vorlauf, W.heizung.vorlauf)}${feld("Spreizung in K", 'data-e="spreizung"', E.spreizung, W.heizung.spreizung)}${wahl("Rohr", 'data-e="rohr_hz"', rohrWahl("heizung"), rohrVorgabe(Z.cad.projekt, "heizung", W))}</div>${eigeneRohre("heizung")}
-    ${meldungenOben(x)}${x.pumpen.length ? summe(x.pumpen.map((q) => ["Pumpe ab " + q.ab, `${kz(q.lh, 0)} l/h, ${kz(q.meter, 1)} m`, `${kz(q.mbar, 0)} mbar, ungünstigste Heizfläche: ${q.kritisch}`])) : ""}
-    ${x.abnehmer.length ? `<h3>Abgleich</h3><table class="cr-tab"><tr><th>Heizfläche</th><th>l/h</th><th>Ventil mbar</th><th>kv m³/h</th></tr>${x.abnehmer.map((a) => `<tr><td>${esc(a.name)}</td><td>${kz(a.lh, 0)}</td><td>${kz(a.dp_ventil, 0)}</td><td>${kz(a.kv, 3)}</td></tr>`).join("")}</table>` : ""}${gefaess(x, E)}${dehnung(x, E)}${teilstrecken(x)}${gegenstaende([["leistung", "Leistung W"]], "Leistung je Gerät", "Speicher: Ladeleistung. Heizkörper: Leeres Feld = Heizlast des Raums, sonst gilt der eingetragene Wert.")}${raumliste()}`;
+    ${meldungenOben(x)}${schema()}${x.pumpen.length ? summe(x.pumpen.map((q) => ["Pumpe ab " + q.ab, `${kz(q.lh, 0)} l/h, ${kz(q.meter, 1)} m`, `${kz(q.mbar, 0)} mbar, ungünstigste Heizfläche: ${q.kritisch}`])) : ""}
+    ${x.abnehmer.length ? `<h3>Abgleich</h3><table class="cr-tab"><tr><th>Heizfläche</th><th>l/h</th><th>Ventil mbar</th><th>kv m³/h</th></tr>${x.abnehmer.map((a) => `<tr><td>${esc(a.name)}</td><td>${kz(a.lh, 0)}</td><td>${kz(a.dp_ventil, 0)}</td><td>${kz(a.kv, 3)}</td></tr>`).join("")}</table>` : ""}${puffer(x, E)}${gefaess(x, E)}${dehnung(x, E)}${teilstrecken(x)}${gegenstaende([["leistung", "Leistung W"]], "Leistung je Gerät", "Speicher: Ladeleistung. Heizkörper: Leeres Feld = Heizlast des Raums, sonst gilt der eingetragene Wert.")}${raumliste()}`;
   return `<div class="cr-gitter">${feld("Vorlauf in °C", 'data-e="fbh_vorlauf"', E.fbh_vorlauf, W.fbh.vorlauf)}${wahl("Rohr", 'data-e="fbh_rohr"', rohrWahl("fbh"), E.fbh_rohr || W.fbh.rohr)}</div>${meldungenOben(x)}
     ${x.kreise ? summe([["Heizkreise", String(x.kreise)], ["Rohr", kz(x.rohr_m, 0) + " m"], ["Wasser", kz(x.lh, 0) + " l/h"]]) : ""}${raumliste()}
     <p class="meta">Die Wärmeabgabe wird aus der Wärmeleitung im Estrich gerechnet und liegt 0 bis 10 % unter den Tabellen von Uponor und TECE.</p>`;
@@ -206,7 +222,7 @@ function binden() {
   q("[data-zeig]", (b) => b.onclick = (ev) => { ev.preventDefault(); Z.cad.zeigen([b.dataset.zeig]); });
   q("details[data-t]", (d) => d.ontoggle = () => { d.open ? Z.auf.add(d.dataset.t) : Z.auf.delete(d.dataset.t); });
   const pruefe = (i, min = 0, max = Infinity) => { const v = lies(i); if (v === undefined || (v != null && (v < min || v > max))) { sag(max < Infinity ? `Bitte eine Zahl von ${min} bis ${max} eintragen.` : "Bitte eine Zahl eintragen, zum Beispiel 0,15."); rechnen(); return undefined; } return v; };
-  const GRENZE = { vorlauf: [20, 90], spreizung: [1, 40], fbh_vorlauf: [20, 60], versorgungsdruck: [0.5, 16], gefaess_temp: [30, 100], tw_ruhedruck: [1, 10], tw_temp: [45, 80], dehn_einbau: [0, 40], dehn_grenze: [2, 100], regen_r: [50, 1500], regen_r_not: [50, 2000] };
+  const GRENZE = { vorlauf: [20, 90], spreizung: [1, 40], fbh_vorlauf: [20, 60], versorgungsdruck: [0.5, 16], gefaess_temp: [30, 100], tw_ruhedruck: [1, 10], tw_temp: [45, 80], puffer_liter_kw: [1, 200], puffer_sperrzeit: [0, 12], dehn_einbau: [0, 40], dehn_grenze: [2, 100], regen_r: [50, 1500], regen_r_not: [50, 2000] };
   q("[data-e]", (i) => i.onchange = () => { const f = i.dataset.e; const rohr = { rohr_aw: "abwasser", rohr_tw: "trinkwasser", rohr_hz: "heizung" }[f]; if (rohr) return aendern("Rohrart", (p) => { if (rohrIds(rohr).includes(i.value)) rohrVorgabeSetzen(p, rohr, i.value); else p.einstellungen = { ...p.einstellungen, berechnung: { ...(p.einstellungen || {}).berechnung, [f]: i.value } }; }); if (i.tagName === "SELECT") return setze(f, "zahl" in i.dataset ? Number(i.value) : i.value); const v = pruefe(i, ...GRENZE[f]); if (v !== undefined) setze(f, v); });
   q("[data-wert]", (i) => i.onchange = () => {
     const [id, f] = i.dataset.wert.split("|"), v = pruefe(i, 0, LEER[f] ? 100000 : f === "c" ? 1 : 50); if (v === undefined) return;
@@ -217,6 +233,8 @@ function binden() {
     aendern("Angaben zur Wohnung", (p) => { p.einstellungen = p.einstellungen || {}; const b = p.einstellungen.berechnung || {}, l = b.wohnungen || {}; p.einstellungen.berechnung = { ...b, wohnungen: { ...l, [id]: { ...(l[id] || {}), [f]: v } } }; });
   });
   q("[data-speicher]", (b) => b.onclick = async () => { const { liter, ids } = Z.erg.trinkwasser.speicher; if (await aendern("Speichergröße übernommen", (p) => { for (const id of ids) { const e = elem(p, id); if (e) e.werte = { ...e.werte, inhalt: liter }; } })) sag(`${kz(liter, 0)} l am Speicher eingetragen. Das Ausdehnungsgefäß ist damit gerechnet.`); });
+  q("[data-puffer]", (b) => b.onclick = async () => { const { liter, ids } = Z.erg.heizung.puffer; if (await aendern("Puffergröße übernommen", (p) => { for (const id of ids) { const e = elem(p, id); if (e) e.werte = { ...e.werte, inhalt: liter }; } })) sag(`${kz(liter, 0)} l am Pufferspeicher eingetragen. Das Ausdehnungsgefäß ist damit gerechnet.`); });
+  q("[data-pufferart]", (i) => i.onchange = async () => { const { ids } = Z.erg.heizung.puffer, v = i.value; if (await aendern("Anschlussart des Pufferspeichers", (p) => { for (const id of ids) { const e = elem(p, id); if (e) e.werte = { ...e.werte, anschlussart: v }; } })) sag("Anschlussart geändert. Verlege die Heizung jetzt neu, damit die Leitungen dazu passen."); });
   q("[data-raum]", (i) => i.onchange = () => {
     const [id, f] = i.dataset.raum.split("|"), auswahl = i.tagName === "SELECT";
     const v = auswahl ? (f === "art" ? i.value : f === "unten" ? i.value || null : i.value === "" ? null : Number(i.value)) : pruefe(i, 0, f === "temperatur" ? 40 : 100000); if (v === undefined) return;
