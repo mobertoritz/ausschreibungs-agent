@@ -21,7 +21,7 @@ Aus dem geladenen Gebäude macht das Programm einen Vorschlag für die ganze Hau
 5. **„Ganzes Haus zeichnen“** startet.
 {: .nr}
 
-Ein Einfamilienhaus dauert meist unter einer Minute, ein großes Haus einige Minuten. Mit „Abbrechen“ hörst du jederzeit auf. Fertige Schritte bleiben stehen, „Weiter mit …“ macht dort weiter.
+Ein Einfamilienhaus dauert etwa zwei Minuten, ein großes Haus länger. Am längsten braucht der Schritt „Berechnung“, weil das Programm dort noch enge Stellen löst und Wege begradigt. Mit „Abbrechen“ hörst du jederzeit auf. Fertige Schritte bleiben stehen, „Weiter mit …“ macht dort weiter.
 
 ## Ergebnis prüfen
 
@@ -205,7 +205,7 @@ Knopf klicken, zwei gegenüberliegende Ecken anklicken, Rechtsklick. Die Bereich
 
 {{wo: x_routing | Reiter „In 3D“}}
 
-Hier bekommt jede Leitung eine echte Höhe: im Fußboden, in der Vorwand oder unter der Decke, Abwasser mit durchgehendem Gefälle. Kreuzende Leitungen weichen einander aus. Der Grundriss bleibt ein normaler Plan.
+Hier bekommt jede Leitung eine echte Höhe: im Fußboden, in der Vorwand oder unter der Decke, Abwasser mit durchgehendem Gefälle. Das Programm sucht gerade Wege mit wenig Bögen. Vorlauf und Rücklauf liegen nebeneinander, Warmwasser und Zirkulation möglichst auch. Kreuzende Leitungen weichen einander aus. Der Grundriss bleibt ein normaler Plan.
 
 {{bild: ver-3d-fenster | Reiter „In 3D“ | schmal}}
 
@@ -232,8 +232,15 @@ Die Hinweise **„Baustelle“** sagen, was sich schlecht bauen lässt: zum Beis
 {{bild: ver-eng | Nach dem Berechnen berühren sich zwei Heizungsrohre | schmal}}
 
 1. „Jetzt prüfen“ klicken, beim nächsten Mal heißt der Knopf „Noch einmal prüfen“. Ist etwas eng, erscheint ein zweiter Knopf.
-2. **„Enge Stellen lösen“** sucht neue Höhen und, wo nötig, neue Wege für Wasser und Heizung. Die Nennweiten rechnet das Programm dabei neu. Bei großen Häusern dauert das bis zu einer Minute.
+2. **„Enge Stellen lösen“** sucht neue Höhen und, wo nötig, neue Wege für Wasser und Heizung. Die Nennweiten rechnet das Programm dabei neu.
 {: .nr}
+
+Nach etwa einer Minute hört die Suche auf. Bleibt etwas übrig, steht im Ergebnis, in welchem Geschoss und was hilft:
+
+- Noch einmal „Enge Stellen lösen“ klicken. Dann sucht das Programm weiter.
+- Einen Gegenstand oder Steigstrang in der Nähe um 10 bis 20 cm verschieben und neu verlegen.
+- Die Leitung dort von Hand außen herum zeichnen.
+- Unter „Maße für 3D“ einen höheren Fußbodenaufbau eintragen, wenn das am Bau möglich ist.
 
 Was du selbst gezeichnet oder festgehalten hast, bleibt liegen. Sollen auch die übrigen Wege genau so bleiben, nimm „Höhen neu ordnen“: Das ändert nur die Höhen.
 
@@ -257,6 +264,7 @@ Die Regeln gelten für dieses Projekt und wirken beim nächsten Verlegen. Geänd
 | Abstand zur Wand | 10 cm | 6 cm | 10 cm |
 | Abstand zur Wand im Fußboden | 20 cm | 20 cm | 20 cm |
 | Abstand zwischen Leitungen | 15 cm | 8 cm | 8 cm |
+| Kaltwasser neben warmen Leitungen | – | 15 cm | – |
 | Ein Bogen weniger ist so viel Umweg wert | 1 m | 0,6 m | 0,6 m |
 | Ein Wanddurchbruch weniger | 2 m | 1,5 m | 2 m |
 | Eine Kreuzung weniger | 0,5 m | 0,4 m | 0,4 m |
@@ -269,6 +277,8 @@ Die Regeln gelten für dieses Projekt und wirken beim nächsten Verlegen. Geänd
 | Gefälle | 1 % | – | – |
 | Hinweis ab Anschlusslänge | 4 m | – | – |
 | Dämmung der Rohre | – | nach Rohr und Lage | nach Rohr und Lage |
+
+**Kaltwasser** soll nicht neben warmen Leitungen liegen, damit es kalt bleibt. Die 15 cm zählen von Rohrmitte zu Rohrmitte. Fehlt der Platz, wird es enger. {{u}}
 
 Unter **„Maße für 3D“** stehen die Maße des Hauses: Fußbodenaufbau 16 cm, davon Estrich und Belag 5 cm, Rohdecke 20 cm, Platz unter der Decke 30 cm, Tiefe der Vorwand 25 cm, Kanalanschluss 80 cm unter dem Fußboden. Trag hier die echten Werte ein, bevor du in 3D verlegst.
 
@@ -294,7 +304,7 @@ Die Leitung macht große Umwege
 : Meist ist ein Raum unter „Räume meiden“ eingetragen oder eine Sperrfläche im Weg. Für kurze Wege „An Wänden entlang“ auf „egal, kurzer Weg zählt“ stellen.
 
 Zusammenstoß oder „passt nicht unter den Estrich“
-: Erst „Enge Stellen lösen“. Findet das Programm keinen besseren Weg, „Neu in 3D verlegen“ klicken, neu berechnen und noch einmal prüfen. Hilft das nicht, unter „Maße für 3D“ ansehen, ob Fußbodenaufbau und Vorwand groß genug sind.
+: Erst „Enge Stellen lösen“, wenn nötig zweimal. Findet das Programm keinen besseren Weg, „Neu in 3D verlegen“ klicken, neu berechnen und noch einmal prüfen. Hilft das nicht, unter „Maße für 3D“ ansehen, ob Fußbodenaufbau und Vorwand groß genug sind.
 
 [[Tab]] schaltet nicht weiter
 : Einmal in die Zeichnung klicken, damit sie die Tasten bekommt.
@@ -359,7 +369,8 @@ Die KI ist ein Helfer, kein Muss. Sie liest gescannte Pläne ab, denkt bei Leitu
 | Leitungen verlegen, „Verlegen“ | schlägt einen eigenen Weg vor | je Klick auf „Leitungen verlegen“ |
 | Leitungen verlegen, „In 3D“ | dasselbe, auch mit Höhenlage | je Geschoss |
 | Automatisch verbinden | sucht einen zusätzlichen Weg nach deinem Wunsch | je Klick auf „KI fragen“ |
-| Ganzes Haus | denkt beim Verlegen mit | je Geschoss und Gewerk |
+| Leitungen verlegen, „In 3D“, Prüfung | schaut auf das fertige Ergebnis | je Klick auf „KI drüberschauen lassen“ |
+| Ganzes Haus | denkt beim Verlegen mit und schaut am Ende drüber | je Geschoss und Gewerk, dazu eine am Ende |
 | Chat | übersetzt freie Sätze in Befehle | je Satz, den das Programm nicht selbst versteht |
 
 Zuerst brauchst du einen Zugang: {{titel: KI einschalten}}.
@@ -407,19 +418,30 @@ Lies zuerst mit der KI ab und verbessere danach. Beim Ablesen gehen eigene Korre
 4. „Leitungen verlegen“ klicken.
 {: .nr}
 
-Der „Vorschlag der KI“ steht in der Liste neben den Wegen des Programms, mit einer Begründung. Vergleich Länge, Bögen und Durchbrüche und nimm den, der dir am besten passt.
+Ist der Weg der KI gut, steht er als „Vorschlag der KI“ in der Liste neben den Wegen des Programms. Vergleich Länge, Bögen und Durchbrüche und nimm den, der dir am besten passt.
 
-{{bild: ki-vorschlag | Vorschlag der KI und vier Wege des Programms | schmal}}
+Ist ihr Weg schlechter oder ließe sich damit weniger anschließen, wird er nicht übernommen. Das Programm sagt es dir im Ergebnis:
 
-Hier führt die KI Kalt- und Warmwasser gemeinsam durch WC und Bad. Das gibt die wenigsten Kreuzungen. Der kürzeste Weg des Programms ist aber knapp 8 m kürzer. Die KI ist also ein zweiter Blick, nicht automatisch die beste Lösung.
+{{bild: ki-ergebnis | Hier war der Weg des Programms besser | schmal}}
 
-{{bild: ki-vorschlag-plan | Der Vorschlag der KI in der Zeichnung | schmal}}
+Die Hinweise der KI bekommst du trotzdem. Hier warnt sie, dass die Badewanne weit vom Fallstrang entfernt ist. Darunter stehen die Kosten.
 
-{{bild: ki-ergebnis | Ergebnis mit Gründen, Hinweisen und Kosten | schmal}}
+Steht dort „Die KI hatte am Weg nach den Regeln nichts zu ändern“, fand sie den Weg des Programms gut. Im Reiter „In 3D“ geht es genauso, dort wählt die KI auch die Höhenlage mit.
 
-Am Ende stehen im Ergebnis die Gründe, Hinweise auf Problemstellen und die Kosten. In diesem Beispiel warnt die KI zum Beispiel, dass die Badewanne weit vom Fallstrang entfernt ist. Im Reiter „In 3D“ geht es genauso, dort wählt die KI auch die Höhenlage mit.
+## KI drüberschauen lassen
 
-Die KI bekommt den Weg des Programms und nennt nur, was sie anders machen würde. Oft ändert sie nichts, dann steht dort „Die KI hatte am Weg nach den Regeln nichts zu ändern“. Ließe sich mit ihrem Weg weniger anschließen, wird er nicht übernommen.
+{{wo: x_routing | Reiter „In 3D“, Abschnitt „Prüfung“}}
+
+Abstände, Gefälle und Zusammenstöße prüft das Programm selbst. Die KI sucht, was feste Regeln nicht sehen: Fehlt ein Bauteil? Ist etwas falsch verbunden? Macht eine Leitung einen unnötigen Umweg?
+
+1. Oben „Ganzes Haus“ oder nur das gezeigte Geschoss wählen.
+2. „Jetzt prüfen“ klicken und Rotes zuerst beheben.
+3. **„KI drüberschauen lassen“** klicken. Der Knopf erscheint, wenn Leitungen da sind und die KI eingeschaltet ist.
+4. Die Hinweise lesen, höchstens sechs. „In der Zeichnung zeigen“ springt zur Stelle.
+
+Die KI ändert nichts an der Zeichnung. Ihre Hinweise sind {{u}}, entscheide selbst. Nach einer Änderung verschwinden sie, dann kannst du neu fragen.
+
+Mit echter KI ist das noch nicht ausprobiert.
 
 ## Einen Weg erfragen
 
@@ -476,7 +498,7 @@ So bleibt es günstig:
 | Funktion | Das wird geschickt |
 |---|---|
 | Ablesen | der gewählte Ausschnitt als Bild, ohne Ausschnitt das ganze Blatt. Stehen Name oder Adresse des Bauherrn darauf, gehen sie mit |
-| Verlegen, Verbinden, Ganzes Haus | Maße des Geschosses, Raum- und Gegenstandsnamen, Regeln, dein Wunsch |
+| Verlegen, Verbinden, Drüberschauen, Ganzes Haus | Maße des Geschosses, Raum- und Gegenstandsnamen, Regeln, dein Wunsch |
 | Chat | dein Satz, die letzten Sätze, Raum- und Gegenstandsnamen, gemerkte Regeln |
 
 Projektname, Bauherr und deine Zeichnungsdatei gehen beim Verlegen und im Chat nicht mit. Der Weg führt über den Server von BIM und CAD zu Anthropic, dem Anbieter der KI. Zieh vor dem Ablesen einen „Ausschnitt“ um den Grundriss, dann bleibt das Schriftfeld bei dir.
@@ -493,6 +515,9 @@ Der Bereich „KI-Hilfe“ fehlt beim Einlesen
 
 „Das Geschoss ist zu groß für einen KI-Vorschlag“
 : Einzelne Gewerke ankreuzen und nacheinander verlegen.
+
+„Das Haus ist zu groß für eine KI-Prüfung“
+: Oben auf das gezeigte Geschoss umstellen und die Geschosse einzeln prüfen lassen.
 
 Die KI hat einen Raum falsch gelesen
 : Raum anklicken und den Namen verbessern. Noch einmal ablesen lohnt nur bei einem besseren Bild.
