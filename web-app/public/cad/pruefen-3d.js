@@ -5,7 +5,7 @@
 //      → { meldungen: [{ art, stufe: "fehler"|"hinweis", geschoss, text, els, p }], durchbrueche: [{ art: "wand"|"decke", … }], leitungen }
 // =====================================================================
 import { einbauHinweise } from "./einbau.js";
-import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, lot, netz, passt, punktZ, raumBei, rund } from "./modell.js";
+import { MEDIEN, abstand, anschluesse, geschoss as geschossVon, geschosseSortiert, imUmriss, lot, netz, passt, punktZ, raumBei, rund } from "./modell.js";
 import { anschlussListe, nameVon, regelnAus } from "./routing.js";
 import { amWaermegeraet, bauAus, koerper, kreuzend, lagenVon, radius, richtung } from "./hoehen.js";
 import { praxisPruefen } from "./praxis-pruefen.js";
@@ -109,6 +109,7 @@ export function pruefen3d(p, opt = {}) {
   for (const gid of gids) {
     const L = lagenVon(p, gid, bau), g = geschossVon(p, gid), sort = geschosseSortiert(p), drunter = sort[sort.findIndex((x) => x.id === gid) - 1];
     const bauteile = (id) => { const w = p.elemente.filter((e) => e.typ === "wand" && e.geschoss === id); return { waende: w.map((e) => { const l = abstand(e.a, e.b) || 1; return { e, l, u: [(e.b[0] - e.a[0]) / l, (e.b[1] - e.a[1]) / l], oeff: p.elemente.filter((o) => o.typ === "oeffnung" && o.wand === e.id) }; }), schaechte: p.elemente.filter((e) => e.geschoss === id && e.typ === "bereich" && e.art === "schacht") }; };
+    const wpAn = p.elemente.filter((e) => e.art === "waermepumpe" && e.geschoss === gid).flatMap((e) => anschluesse(e, p.massstab)), draussen = (q) => wpAn.some((x) => abstand(x.p, q) < 0.02) && !raumBei(p, gid, q); // Rohre, die zur Außen-Wärmepumpe hinauf oder hinunter gehen
     const amGeraet = amWaermegeraet(p, gid), eigen = bauteile(gid), unter = drunter ? bauteile(drunter.id) : null, straenge = p.elemente.filter((e) => e.typ === "strang" && e.geschoss === gid);
     const sammel = { frei: new Map(), decke: new Map(), estrich: new Map() }, merke = (m, e, q) => { if (!sammel[m].has(e.medium)) sammel[m].set(e.medium, { e, els: new Set(), q, stellen: [] }); const x = sammel[m].get(e.medium); x.els.add(e.id); if (!x.stellen.some((s) => abstand(s, q) < 0.4)) x.stellen.push(q); };
     for (const e of leitungen) {
@@ -117,6 +118,7 @@ export function pruefen3d(p, opt = {}) {
       for (let i = 1; i < e.punkte.length; i++) {
         const a = e.punkte[i - 1], b = e.punkte[i], za = punktZ(e, a), zb = punktZ(e, b), l = abstand(a, b), lo = Math.min(za, zb), hi = Math.max(za, zb);
         if (l < 0.002) {
+          if (draussen(a)) continue; // dort gibt es weder Decke noch Bodenplatte
           for (const [von, bis, wo] of [[L.unterkante, L.roh, L.unten ? "platte" : "decke"], [L.raumOben, L.raumOben + bau.decke, "decke"]]) if (lo < von + 0.005 && hi > bis - 0.005) {
             const imSchacht = eigen.schaechte.some((s) => imUmriss(s.umriss, a)) || straenge.some((s) => abstand(s.p, a) < 0.05);
             durchbrueche.push({ art: "decke", platte: wo === "platte", oben: von === L.raumOben, geschoss: gid, el: e.id, medium: e.medium, dn: e.dn, p: [a[0], a[1]] });
