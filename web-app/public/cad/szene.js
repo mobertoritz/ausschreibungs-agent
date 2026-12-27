@@ -241,8 +241,9 @@ function teile(p, e, x) {
     const h = e.hoehe * mm, zeilen = textInhalt(p, e, x.nachId).split("\n"), w = e.drehung || 0, o = [-Math.sin(w * RAD), Math.cos(w * RAD)], b = x.nachId.get(e.bezug);
     const farbe = e.farbe || (st.farbe === "layer" && b && (b.typ === "leitung" || b.typ === "strang") ? x.farbe[b.layer] : null);
     if (e.ziel) { // Hinweislinie bis an den Rand des Textes
-      const br = Math.max(...zeilen.map((t) => breite(t, h / 0.72))) / 2 + h * 0.2, ho = zeilen.length * h * 0.72, c = Math.cos(w * RAD), s = Math.sin(w * RAD), d = [e.ziel[0] - e.p[0], e.ziel[1] - e.p[1]], u = d[0] * c + d[1] * s, v = d[1] * c - d[0] * s, f = Math.min(1, br / (Math.abs(u) || 1e-9), ho / (Math.abs(v) || 1e-9));
-      T({ p: [e.ziel, [e.p[0] + d[0] * f, e.p[1] + d[1] * f]], farbe }); T({ p: bogen(e.ziel[0], e.ziel[1], 0.5 * mm, 0, 360).slice(0, -1), zu: true, fuell: farbe || "layer", farbe }); }
+      const br = Math.max(...zeilen.map((t) => breite(t, h / 0.72))) / 2 + h * 0.2, ho = zeilen.length * h * 0.72, c = Math.cos(w * RAD), s = Math.sin(w * RAD), d = [e.ziel[0] - e.p[0], e.ziel[1] - e.p[1]], u = d[0] * c + d[1] * s, v = d[1] * c - d[0] * s, f = Math.min(1, br / (Math.abs(u) || 1e-9), ho / (Math.abs(v) || 1e-9)),
+        rand = Math.abs(u) > br ? [e.p[0] + Math.sign(u) * br * c, e.p[1] + Math.sign(u) * br * s] : [e.p[0] + d[0] * f, e.p[1] + d[1] * f]; // von der Seite kommend in die Mitte der Schmalseite, so bleiben Texte darüber und darunter frei
+      T({ p: [e.ziel, rand], farbe }); T({ p: bogen(e.ziel[0], e.ziel[1], 0.5 * mm, 0, 360).slice(0, -1), zu: true, fuell: farbe || "layer", farbe }); }
     zeilen.forEach((t, i) => { const v = ((zeilen.length - 1) / 2 - i) * h * 1.45; T({ t, x: e.p[0] + o[0] * v, y: e.p[1] + o[1] * v, h, w, anker: "m", farbe, maske: st.freistellen }); });
     if (e.rahmen) { const br = Math.max(...zeilen.map((t) => t.length)) * h * 0.31 + h * 0.6, ho = (zeilen.length * 1.45 * h) / 2 + h * 0.25, c = Math.cos(w * RAD), s = Math.sin(w * RAD); T({ p: [[-br, -ho], [br, -ho], [br, ho], [-br, ho]].map(([a, d]) => [e.p[0] + a * c - d * s, e.p[1] + a * s + d * c]), zu: true, farbe }); }
   }

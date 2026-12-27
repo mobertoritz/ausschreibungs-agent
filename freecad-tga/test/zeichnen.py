@@ -34,6 +34,12 @@ def los():
         werkzeuge.starten("gegenstand", {"art": "wc"}); m.klick(2, 5.7); m.klick(5, 5.7); m.rechts(3, 3)
         wc = el("gegenstand")
         pruefe("WC rastet an der Wand ein und zeigt in den Raum", len(wc) == 2 and abs(wc[0]["p"][1] - 5.85) < 0.002 and abs(wc[0]["drehung"] - 180) < 0.01, wc)
+        # Vorschau und gesetztes Teil liegen an derselben Stelle (sonst springt es beim Klick um die Vorwand)
+        werkzeuge.starten("gegenstand", {"art": "waschtisch"}); W = werkzeuge.aktiv; gezeigt = []; zeige = W.zeige; W.zeige = lambda teile, *r: (gezeigt.append(teile), zeige(teile, *r)); n0 = len(el("gegenstand"))
+        m.hin(3.4, 5.7); vorher = [x["p"] for x in gezeigt[-1]]; m.klick(3.4, 5.7); m.rechts(3, 3); neu = el("gegenstand")[-1]
+        nachher = [x["p"] for x in kern.ruf("szene", "einzelTeile", {"massstab": s.projekt["massstab"], "layer": s.projekt["layer"], "elemente": []}, neu) if x.get("p")]
+        pruefe("Vorschau zeigt den Gegenstand genau dort, wo er nach dem Klick steht", len(el("gegenstand")) == n0 + 1 and neu.get("vorwand") and vorher == nachher, (neu.get("einbau"), neu.get("vorwand"), vorher[:1], nachher[:1]))
+        s.doc.undo(); s.doc.recompute(); ruhe(200)
         werkzeuge.starten("gegenstand", {"art": "heizkoerper"}); m.klick(3.9, 0.3); m.rechts(3, 3)
         pruefe("Heizkörper setzt sich mittig unters Fenster", abs(el("gegenstand")[-1]["p"][0] - 4) < 0.002, el("gegenstand")[-1])
         # Leitungen von Hand an die beiden runden Anschlüsse

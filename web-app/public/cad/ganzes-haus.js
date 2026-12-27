@@ -218,8 +218,9 @@ const TUN = {
   plaene(q) {
     q.layouts = q.layouts || []; const vor = q.layouts.length;
     for (const g of geschosseSortiert(q)) {
-      raumtexteSetzen(q, g.id); autoBeschriften(q, g.id, { ids: q.elemente.filter((e) => e.typ !== "durchbruch").map((e) => e.id), weit: 43 }); // Durchbrüche beschriftet ihr eigener Plan, hier wäre es zu voll
-      if (q.elemente.some((e) => e.typ === "wand" && e.geschoss === g.id) && !q.elemente.some((e) => e.typ === "mass" && e.geschoss === g.id)) autoMasse(q, g.id, ["unten", "links"]);
+      raumtexteSetzen(q, g.id);
+      if (q.elemente.some((e) => e.typ === "wand" && e.geschoss === g.id) && !q.elemente.some((e) => e.typ === "mass" && e.geschoss === g.id)) autoMasse(q, g.id, ["unten", "links"]); // vor den Texten, damit sie den Maßketten ausweichen
+      autoBeschriften(q, g.id, { ids: q.elemente.filter((e) => e.typ !== "durchbruch").map((e) => e.id), weit: 43 }); // Durchbrüche beschriftet ihr eigener Plan, hier wäre es zu voll
       for (const [gw, name, inhalt] of [["abwasser", "Entwässerung", "Entwässerung"], ["trinkwasser", "Trinkwasser", "Trinkwasser"], ["heizung", "Heizung", "Heizung"]])
         if (q.elemente.some((e) => e.typ === "leitung" && e.geschoss === g.id && MEDIEN[e.medium].gewerk === gw) && !q.layouts.some((l) => l.geschoss === g.id && (l.gewerke || []).join() === gw)) q.layouts.push(neuesLayout(q, { geschoss: g.id, gewerke: [gw], name: freierName(q, `${name} ${g.name}`), inhalt }));
     }

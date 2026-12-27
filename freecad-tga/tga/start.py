@@ -72,6 +72,11 @@ class Dokumente:
 
     def slotCreatedObject(self, o): self._wenn(o.Document)
 
+    def slotStartSaveDocument(self, doc, _datei):
+        s = Sitzung.offen.get(doc.Name)
+        if s:
+            s.nachziehen()  # Strg+S, während im Eigenschaften-Fenster noch ein Wert getippt wird
+
     def slotDeletedDocument(self, doc):
         Sitzung.offen.pop(doc.Name, None)
         QTimer.singleShot(0, _tafel)
@@ -115,6 +120,22 @@ class Auswahl:
         tafel.auswahl()
 
 
+def teil_gewaehlt():
+    return any(getattr(o, "TgaArt", "") == "element" for o in Gui.Selection.getSelection())
+
+
+class Rechtsklick:
+    """Bei einem TGA-Teil fliegt aus FreeCADs Menü, was dort nichts bringt oder den Plan kaputt macht (Farbe, Material, Positionierung).
+    Sonst stehen 18 fremde Einträge über „Verschieben“. Eigene Einträge: ContextMenu in InitGui.py."""
+    WEG = ("Part_ColorPerFace", "Std_ClarifySelection", "Std_LinkSelectActions", "Std_LinkActions", "Std_AlignToSelection", "Std_DrawStyle", "Std_ToggleVisibility",
+           "Std_ToggleSelectability", "Std_TreeSelection", "Std_SetMaterial", "Std_SetAppearance", "Std_RandomColor", "Std_ToggleTransparency", "Std_SendToPythonConsole", "Std_TransformManip", "Std_Placement")
+
+    def modifyContextMenu(self, wo):
+        if Gui.activeWorkbench().__class__.__name__ != "TGA" or not teil_gewaehlt():
+            return []
+        return [{"remove": x} for x in self.WEG]
+
+
 _da = []
 
 
@@ -134,11 +155,12 @@ def _voreinstellen():
 def anmelden():
     if _da:
         return
-    _da.extend([Dokumente(), Auswahl()])
+    _da.extend([Dokumente(), Auswahl(), Rechtsklick()])
     _voreinstellen()
     App.ParamGet("User parameter:BaseApp/Preferences/Document").SetBool("DuplicateLabels", True)  # mehrere „SW DN 100“ sind normal
     App.addDocumentObserver(_da[0])
     Gui.Selection.addObserver(_da[1])
+    Gui.addWorkbenchManipulator(_da[2])
 
 
 def neues_projekt(projekt=None, name="TGA-Projekt"):

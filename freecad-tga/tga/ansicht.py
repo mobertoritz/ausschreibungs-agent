@@ -8,6 +8,7 @@ import math
 import FreeCAD as App
 import FreeCADGui as Gui
 from pivy import coin
+from PySide6.QtCore import QEvent, QObject, Qt
 
 from . import kern, stil
 
@@ -172,6 +173,7 @@ class ElementAnsicht:
 
     def onDelete(self, vobj, _):
         """Mit einer Wand verschwinden ihre Fenster, mit einer Leitung ihre Beschriftung (im selben Rückgängig-Schritt)."""
+        self.markieren(False)  # sonst bliebe das Teil nach „Rückgängig“ grün, obwohl nichts gewählt ist
         from .dokument import Sitzung
         s = Sitzung.von(vobj.Object.Document)
         if s and not s.beschaeftigt:
@@ -309,7 +311,7 @@ def sichtbar(s):
         _setze(v, "DisplayMode", "Plan" if not dreid else "Flat Lines" if e["typ"] in ("leitung", "strang", "heizkreis") else "Shaded")
         _setze(v, "Visibility", e.get("layer") in an and not (e["typ"] == "text" and e.get("bezug") in aus) and (dreid and e["typ"] not in NUR_PLAN or not dreid and e["geschoss"] == s.geschoss))
 
-
+    gebaut = {e["geschoss"] for e in s.projekt["elemente"] if e["typ"] == "wand"}  # in 3D stört der Plan, sobald die Wände stehen: Maße, Nordpfeil und Schriftfeld lägen im Haus
     for h in s.projekt.get("hintergrund", []):
         o = s.hintergrund.get(h["id"])
         if o:
@@ -317,7 +319,16 @@ def sichtbar(s):
             t = getattr(o.ViewObject.Proxy, "texte", None)
             if t:  # in 3D lägen die Texte aller Geschosse durcheinander
                 t.whichChild = coin.SO_SWITCH_NONE if dreid else coin.SO_SWITCH_ALL
-            _setze(o.ViewObject, "Visibility", h.get("sichtbar", True) and "plan" in an and (dreid or h["geschoss"] == s.geschoss))
+            _setze(o.ViewObject, "Visibility", h.get("sichtbar", True) and "plan" in an and (h["geschoss"] not in gebaut if dreid else h["geschoss"] == s.geschoss))
+
+
+class _Bildtasten(QObject):
+    """Bild auf und Bild ab wechseln das Geschoss. FreeCAD würde dabei zusätzlich zoomen, der Plan sprang bei jedem Wechsel."""
+    def eventFilter(self, _, ev):
+        return ev.type() in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and ev.key() in (Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
+
+
+_bildtasten = _Bildtasten()
 
 
 def papier(s):
@@ -326,6 +337,9 @@ def papier(s):
         b = v.getViewer()
         b.setGradientBackground("NO_GRADIENT")
         b.setBackgroundColor(*HELL)
+        g = v.graphicsView()
+        if not g.property("tgaTasten"):
+            g.setProperty("tgaTasten", True); g.installEventFilter(_bildtasten); g.viewport().installEventFilter(_bildtasten)
 
 
 def geschoss_zeigen(s, einpassen=False):
@@ -334,7 +348,7 @@ def geschoss_zeigen(s, einpassen=False):
     for f in list(wechsel):
         f(s)
     if einpassen:
-        Gui.SendMsgToActiveView("ViewFit")
+        blatt_fuellen(s)
 
 
 def ansicht_wechseln(s, dreid):
@@ -343,15 +357,35 @@ def ansicht_wechseln(s, dreid):
     papier(s)
     v = Gui.getDocument(s.doc.Name).activeView()
     v.setCameraType("Perspective" if dreid else "Orthographic")
-    v.viewIsometric() if dreid else v.viewTop()
-    v.fitAll()
+    if dreid:
+        v.viewIsometric()
+        v.fitAll()
+    else:  # ohne langsame Fahrt: Die läuft sonst noch, wenn wir das Blatt einpassen, und der Plan landet neben dem Bild
+        v.stopAnimating()
+        fahrt = v.isAnimationEnabled()
+        v.setAnimationEnabled(False)
+        v.viewTop()
+        blatt_fuellen(s)
+        v.setAnimationEnabled(fahrt)
     if not dreid and not any(s.planbild.get(e["id"]) for e in s.projekt["elemente"] if e["geschoss"] == s.geschoss) and not s.projekt.get("hintergrund"):
         k = v.getCameraNode(); k.position.setValue(6 * M, 4 * M, k.position.getValue()[2]); k.height = 12 * M  # leeres Blatt in Hausgröße
     for f in list(wechsel):
         f(s)
 
 
-def hinfahren(s, elemente, mindestens=4.0):
+def blatt_fuellen(s):
+    """Geschoss so groß wie möglich zeigen. FreeCADs „Alles einpassen“ rechnet mit der Kugel ums ganze Haus und lässt rundum viel Platz.
+    Das bleibt nur für leere Geschosse."""
+    v = Gui.getDocument(s.doc.Name).activeView()
+    hier = [e for e in s.projekt["elemente"] if e["geschoss"] == s.geschoss]
+    if not any(s.planbild.get(e["id"]) for e in hier):
+        return v.fitAll()
+    k = v.getCameraNode()
+    k.position.setValue(0, 0, max(g["z"] for g in s.projekt["geschosse"]) * M + 1e5)  # über dem höchsten Geschoss, sonst wird etwas abgeschnitten
+    hinfahren(s, hier, rand=1.08)
+
+
+def hinfahren(s, elemente, mindestens=4.0, rand=1.5):
     """Elemente ins Bild holen, mit etwas Umgebung (mindestens so viele Meter hoch)."""
     v = Gui.getDocument(s.doc.Name).activeView()
     if getattr(s, "dreid", False):
@@ -363,7 +397,7 @@ def hinfahren(s, elemente, mindestens=4.0):
     k = v.getCameraNode()
     b, h = v.getSize()
     k.position.setValue((min(x) + max(x)) / 2 * M, (min(y) + max(y)) / 2 * M, k.position.getValue()[2])
-    k.height = max(mindestens, (max(y) - min(y)) * 1.5, (max(x) - min(x)) * 1.5 * h / max(b, 1)) * M
+    k.height = max(mindestens, (max(y) - min(y)) * rand, (max(x) - min(x)) * rand * h / max(b, 1)) * M
 
 
 wechsel = []  # Funktionen, die beim Wechsel von Geschoss oder Ansicht laufen (Leiste, Tafeln)

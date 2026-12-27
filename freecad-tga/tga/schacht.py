@@ -88,7 +88,7 @@ def dialog(s):
 class Schacht(werkzeuge.Werkzeug):
     """opt: rohre … aus dialog(). Ohne rohre fragt das Werkzeug zuerst."""
     name = "schacht"
-    gedreht = False
+    gedreht = wende = False  # wende: Leertaste, der Schacht steht mit der kurzen Seite an der Wand
 
     def an(self):
         super().an()
@@ -104,30 +104,47 @@ class Schacht(werkzeuge.Werkzeug):
             return self.aus()
         self.opt.update(o)
         self._rechnen()
+        werkzeuge.tasten_hierher(self)
 
     def _rechnen(self):
         self.g = kern.ruf("schacht", "schachtGroesse", {"einstellungen": self.s.projekt.get("einstellungen") or {}}, self.opt["rohre"], {**self.opt, "gedreht": self.gedreht})
-        self.hinweis = f"Schacht {masse(self.g)}: Stelle anklicken, an Wänden rastet er bündig ein. Leertaste dreht, Rechtsklick beendet."
+        self.hinweis = f"Schacht {masse(self.g)}: Stelle anklicken, an Wänden legt er sich mit der langen Seite an. Leertaste dreht, Rechtsklick beendet."
         self.sag()
 
-    def _lage(self):
-        """Mitte des Schachts. In der Nähe einer Wand liegt die Kante bündig an der Wandfläche."""
-        q, art, _ = self.fang(self.roh, None, rohr=False)
-        x, y = self.roh
-        b, t, nah = self.g["breite"] / 2, self.g["tiefe"] / 2, max(self.r() * 1.5, 0.08)
-        if not werkzeuge.optionen["fang_an"]:
-            return (x, y), []
-        dx, dy = [], []
-        for _, u in self.waende:
+    def _flaechen(self):
+        """Wandflächen neben dem Zeiger: [(Abstand, Achse, Lage, Richtung in den Raum)]. Stirnseiten zählen nicht."""
+        aus = []
+        for w, u in self.waende:
+            achse = 0 if abs(w["b"][1] - w["a"][1]) > abs(w["b"][0] - w["a"][0]) else 1  # 0: Wand läuft senkrecht, Flächen links und rechts
+            mitte, z, quer = w["a"][achse], self.roh[achse], self.roh[1 - achse]
             for a, c in zip(u, u[1:] + u[:1]):
-                if abs(a[0] - c[0]) < 0.002 and min(a[1], c[1]) < y + t and max(a[1], c[1]) > y - t:
-                    dx += [a[0] + b - x, a[0] - b - x]
-                if abs(a[1] - c[1]) < 0.002 and min(a[0], c[0]) < x + b and max(a[0], c[0]) > x - b:
-                    dy += [a[1] + t - y, a[1] - t - y]
-        dx, dy = min(dx, key=abs, default=9), min(dy, key=abs, default=9)
-        if abs(dx) < nah or abs(dy) < nah:
-            return (x + (dx if abs(dx) < nah else 0), y + (dy if abs(dy) < nah else 0)), []
-        return q if art not in ("frei", "kante", "ecke") else (x, y), self.marke(q, art) if art not in ("frei", "kante", "ecke") else []
+                if abs(a[achse] - c[achse]) > 0.002 or abs(a[1 - achse] - c[1 - achse]) < 0.02 or not min(a[1 - achse], c[1 - achse]) - 0.05 <= quer <= max(a[1 - achse], c[1 - achse]) + 0.05:
+                    continue
+                r = 1 if a[achse] > mitte else -1
+                if (z - mitte) * r >= 0:  # nur die Seite, auf der der Zeiger steht: sonst läge der Schacht quer über einer dünnen Wand
+                    aus.append((abs(z - a[achse]), achse, a[achse], r))
+        return sorted(aus)
+
+    def _lage(self):
+        """Mitte des Schachts. An einer Wand liegt er bündig davor im Raum, mit der langen Seite an der Wand."""
+        x = list(self.roh)
+        if not werkzeuge.optionen["fang_an"]:
+            return tuple(x), []
+        nah, flaechen = max(self.r() * 1.5, 0.08), self._flaechen()
+        halb = lambda achse: (self.g["breite"], self.g["tiefe"])[achse] / 2
+        if flaechen and flaechen[0][0] < max(halb(0), halb(1)) + nah and abs(halb(0) - halb(1)) > 0.001:
+            lang = 0 if self.g["breite"] >= self.g["tiefe"] else 1
+            if (lang == flaechen[0][1]) != self.wende:
+                self.gedreht = not self.gedreht
+                self._rechnen()
+        fest = set()
+        for d, achse, wert, r in flaechen:
+            if achse not in fest and d < halb(achse) + nah:
+                x[achse] = wert + r * halb(achse); fest.add(achse)
+        if fest:
+            return tuple(x), []
+        q, art, _ = self.fang(self.roh, None, rohr=False)
+        return (tuple(x), []) if art in ("frei", "kante", "ecke") else (q, self.marke(q, art))
 
     def bewegen(self):
         if self.roh is None or not getattr(self, "g", None):
@@ -141,7 +158,7 @@ class Schacht(werkzeuge.Werkzeug):
     def taste(self, k, z):
         if z != " ":
             return False
-        self.gedreht = not self.gedreht
+        self.wende, self.gedreht = not self.wende, not self.gedreht
         self._rechnen(); self.bewegen()
         return True
 

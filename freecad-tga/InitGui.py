@@ -29,6 +29,12 @@ class TGA(Gui.Workbench):
             self.appendToolbar("TGA " + n, l)
         self.appendMenu("TGA", anfang + ["Separator"] + t("Plan", "DreiD", "Tiefer", "Hoeher", "Chat", "Sprechen") + ["Separator"] + t("AutoVerbinden", "Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Teilen", "Umgehen", "Gleiche", "Uebertragen") + ["Separator"] + t("Beschriften", "Massketten", "MassWand") + ["Separator"] + x + ["Separator"] + t("PDF", "DXF", "IFC", "Material", "Raumbuch") + ["Separator"] + t("Werkzeuge"))
 
+    def ContextMenu(self, wo):
+        """Rechtsklick: was man mit dem gewählten Teil machen kann. FreeCADs eigene Einträge bleiben darunter."""
+        from tga import start
+        if start.teil_gewaehlt():
+            self.appendContextMenu("", ["Separator"] + ["TGA_" + x for x in ("Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Gleiche", "MassWand")] + ["Std_Delete"])
+
     def Activated(self):
         from tga import chat, direkt, start, tafel, werkzeugfenster
         direkt.einschalten(True)

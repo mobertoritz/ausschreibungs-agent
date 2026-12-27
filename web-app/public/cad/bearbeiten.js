@@ -356,7 +356,7 @@ export function autoBeschriften(p, gid, opt = {}) {
   const box = (x, y, w, len, hh) => { const c = Math.abs(Math.cos((w * Math.PI) / 180)), s = Math.abs(Math.sin((w * Math.PI) / 180)); const bx = (len * c + hh * s) / 2, by = (len * s + hh * c) / 2; return [x - bx, y - by, x + bx, y + by]; };
   for (const t of szene(p, gid)) if (t.t) texte.push(box(t.x, t.y, t.w, breite(t.t, t.h / 0.72) + 0.8 * mm, t.h * 1.2));
   for (const e of p.elemente) if (e.geschoss === gid && e.typ === "gegenstand") { // nicht über Gegenstände schreiben
-    const k = eintrag(e), b = e.breite || k.breite || 0.3, t = k.tiefe || 0.3, q = [[-b / 2, 0], [b / 2, 0], [b / 2, t], [-b / 2, t]].map((x) => insWelt(e, x)), x = q.map((r) => r[0]), y = q.map((r) => r[1]);
+    const q = gegenstandEcken(e), x = q.map((r) => r[0]), y = q.map((r) => r[1]);
     kasten.push([Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]);
   }
   for (const e of p.elemente) if (e.geschoss === gid && e.typ === "strang") { const r = 1.8 * mm * stil.symbol; kasten.push([e.p[0] - r, e.p[1] - r, e.p[0] + r, e.p[1] + r]); }
@@ -402,6 +402,36 @@ export function autoBeschriften(p, gid, opt = {}) {
     p.elemente.push(t); texte.push(best.b); neu.push(t.id);
     if (best.ziel) strecken.push([best.ziel, best.p]);
   };
+  // Stränge am Schacht stehen dicht beieinander: Ihre Texte kommen als Liste daneben, sonst drängen sie sich rundherum und liegen auf den Hinweislinien
+  const schachtliste = (l) => {
+    const h = opt.hoehe || stil.strang.hoehe, vorlage = (opt.vorlagen || {}).strang || stil.strang.vorlage, probe = neuesElement("text", { geschoss: gid, vorlage, hoehe: h, p: [0, 0] });
+    const lang = l.map((e) => breite(textInhalt(p, { ...probe, bezug: e.id }, nachId), (h * mm) / 0.72) + 0.8 * mm), bx = Math.max(...lang), zeile = h * mm * 1.7, by = zeile * l.length;
+    const xs = l.map((e) => e.p[0]), ys = l.map((e) => e.p[1]), rand = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const folgen = [[0, 1], [0, -1], [1, -1]].map(([i, v]) => l.map((e, n) => ({ e, len: lang[n] })).sort((a, b) => v * (a.e.p[i] - b.e.p[i])));
+    let best = null;
+    for (let r = 6; r <= (opt.weit || 31); r += 4) for (const s of [1, -1]) for (let k = -4; k <= 4; k++) {
+      const m = [s > 0 ? rand[2] + r * mm + bx / 2 : rand[0] - r * mm - bx / 2, (rand[1] + rand[3]) / 2 + (k * by) / 4], grund = r * 0.05 + Math.abs(k) * 0.1, platz = 4; // so viel darf die Liste selbst verdecken
+      const n = stoert([m[0] - bx / 2, m[1] - by / 2, m[0] + bx / 2, m[1] + by / 2], grund, platz); if (n >= platz) continue;
+      const grenze = best ? best.n : platz + 2 * l.length; // die Hinweislinien kreuzen am Schacht immer ein paar Rohre
+      for (const folge of folgen) {
+        // linksbündig zum Schacht hin, so sind die Hinweislinien kurz
+        const x = folge.map((z, i) => ({ ...z, p: [m[0] - (s * (bx - z.len)) / 2, m[1] + by / 2 - (i + 0.5) * zeile] })); let q = n;
+        x.forEach((u, i) => x.forEach((v, j) => { if (i === j) return; if (i < j && kreuzen(u.e.p, u.p, v.e.p, v.p)) q += 4; if (schneidetBox(u.e.p, [u.p[0] - (s * u.len) / 2, u.p[1]], box(v.p[0], v.p[1], 0, v.len, h * mm * 1.2))) q += 4; }));
+        for (const u of x) if (q < grenze) q = linieStoert(u.e.p, [u.p[0] - (s * u.len) / 2, u.p[1]], q, Infinity);
+        if (q < (best ? best.n : grenze)) best = { n: q, x };
+      }
+    }
+    if (!best) return false;
+    for (const u of best.x) {
+      const t = neuesElement("text", { geschoss: gid, bezug: u.e.id, vorlage, hoehe: h, p: P(u.p), drehung: 0, auto: { p: P(u.p), vorlage }, ziel: P(u.e.p), ...(opt.alteIds && opt.alteIds.has(u.e.id) ? { id: opt.alteIds.get(u.e.id) } : {}) });
+      p.elemente.push(t); neu.push(t.id); hat.add(u.e.id); texte.push(box(u.p[0], u.p[1], 0, u.len, h * mm * 1.2)); strecken.push([u.e.p, u.p]); if (opt.alle) delete u.e.ohneText;
+    }
+    return true;
+  };
+  if (opt.immer || stil.strang.an) {
+    let offen = p.elemente.filter((e) => e.typ === "strang" && e.geschoss === gid && sicht.has(e.layer) && !hat.has(e.id) && (nur ? nur.has(e.id) : !e.ohneText || opt.alle));
+    while (offen.length) { const l = [offen.shift()]; for (const e of l) { const nah = offen.filter((x) => abstand(x.p, e.p) < 0.35); l.push(...nah); offen = offen.filter((x) => !nah.includes(x)); } if (l.length > 3) schachtliste(l); }
+  }
   // Erst die mit wenig Ausweichplatz: Stränge, dann kurze Leitungen
   const laengste = (e) => (e.typ === "leitung" ? Math.max(...e.punkte.slice(1).map((q, i) => abstand(e.punkte[i], q))) : 0);
   for (const e of p.elemente.filter((x) => ["strang", "leitung", "gegenstand", "durchbruch"].includes(x.typ) && (opt.immer || stil[x.typ].an)).sort((x, y) => laengste(x) - laengste(y))) {
@@ -454,6 +484,7 @@ function schneidetBox(a, b, k) {
   return true;
 }
 
+const gegenstandEcken = (e) => { const k = eintrag(e), b = e.breite || k.breite || 0.3, t = k.tiefe || 0.3; return [[-b / 2, 0], [b / 2, 0], [b / 2, t], [-b / 2, t]].map((x) => insWelt(e, x)); };
 // --- Automatische Maßketten ------------------------------------------------------------
 // Außenmaße: je Seite eine Kette mit Öffnungen/Wandecken und davor das Gesamtmaß
 export function autoMasse(p, gid, seiten = ["unten", "links"]) {
@@ -462,6 +493,7 @@ export function autoMasse(p, gid, seiten = ["unten", "links"]) {
   const ecken = waende.flatMap((w) => wandUmriss(w, waende)), xs = ecken.map((q) => q[0]), ys = ecken.map((q) => q[1]);
   const B = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], neu = [];
   p.elemente = p.elemente.filter((e) => !(e.typ === "mass" && e.geschoss === gid && e.auto && seiten.includes(e.auto)));
+  const draussen = p.elemente.filter((e) => e.typ === "gegenstand" && e.geschoss === gid).map((e) => gegenstandEcken(e)).filter((q) => q.some((r) => r[0] < B[0] || r[1] < B[1] || r[0] > B[2] || r[1] > B[3]));
   for (const s of seiten) {
     const quer = s === "unten" || s === "oben" ? 1 : 0, laengs = 1 - quer, kante = { unten: B[1], oben: B[3], links: B[0], rechts: B[2] }[s], raus = s === "unten" || s === "links" ? -1 : 1;
     const pk = [];
@@ -475,8 +507,12 @@ export function autoMasse(p, gid, seiten = ["unten", "links"]) {
     }
     const l = pk.map(P).sort((a, b) => a[laengs] - b[laengs]).filter((q, i, a) => !i || q[laengs] - a[i - 1][laengs] > 0.005);
     if (l.length < 2) continue;
-    const lage = (n) => { const v = kante + raus * n * mm; return quer ? [l[0][0], v] : [v, l[0][1]]; }, winkel = quer ? 0 : 90;
-    const kette = (punkte, n) => neu.push(neuesElement("mass", { geschoss: gid, auto: s, winkel, hoehe: st.hoehe, punkte, lage: P(lage(n)), spur: P(lage(n)) })), detail = st.detail && l.length > 2;
+    const detail = st.detail && l.length > 2, letzte = (st.abstand + (detail ? st.reihe : 0)) * mm;
+    // Steht dort etwas vor dem Haus (Wärmepumpe, Hebeanlage), rückt die Kette dahinter, sonst liefe sie mittendurch
+    let frei = 0;
+    for (const [von, bis] of draussen.map((q) => { const k = q.map((r) => (r[quer] - kante) * raus); return [Math.min(...k), Math.max(...k)]; }).sort((x, y) => x[0] - y[0])) if (bis > frei && von < frei + letzte + st.hoehe * 2 * mm) frei = bis;
+    const lage = (n) => { const v = kante + raus * (frei + n * mm); return quer ? [l[0][0], v] : [v, l[0][1]]; }, winkel = quer ? 0 : 90;
+    const kette = (punkte, n) => neu.push(neuesElement("mass", { geschoss: gid, auto: s, winkel, hoehe: st.hoehe, punkte, lage: P(lage(n)), spur: P(lage(n)) }));
     if (detail) kette(l, st.abstand);
     kette([l[0], l[l.length - 1]], st.abstand + (detail ? st.reihe : 0));
   }
