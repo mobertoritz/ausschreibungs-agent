@@ -8,6 +8,7 @@ import { KATALOG } from "./katalog.js";
 import { rohrarten } from "./rohre.js";
 import { ERWEITERUNGEN } from "./erweiterungen.js";
 import { raumart } from "./gedaechtnis.js";
+import { heizflaecheAus } from "./chat-heizflaeche.js";
 
 const ZAHLWORT = { null: 0, ein: 1, eins: 1, einen: 1, einem: 1, einer: 1, eine: 1, zwei: 2, zwo: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, dreizehn: 13, vierzehn: 14, fünfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, hundertzehn: 110, hundertfünfundzwanzig: 125, hundertachtzig: 180 };
 for (const [z, n] of Object.entries({ zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90 })) ["ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"].forEach((e, i) => { ZAHLWORT[`${e}und${z}`] = n + i + 1; });
@@ -22,7 +23,7 @@ export function unterschied(a, b, grenze = 3) {
 // Wörter, die bei Hör- und Tippfehlern ausgeglichen werden
 const BEKANNT = ("leitung leitungen abwasser abwasserleitung abwasserleitungen schmutzwasser regenwasser entwässerung trinkwasser trinkwasserleitung trinkwasserleitungen kaltwasser kaltwasserleitung warmwasser warmwasserleitung warmwasserleitungen zirkulation heizung heizungsleitung heizungsleitungen vorlauf rücklauf entlüftung "
   + "verschiebe verschieben schiebe schieben verlege verlegen drehe drehen spiegeln spiegele lösche löschen entferne entfernen beschrifte beschriften markiere markieren zeige zeigen öffne öffnen rückgängig wiederholen blende ausblenden einblenden setze setzen platziere platzieren richte einrichten vermaße bemaße bemaßen maßketten "
-  + "links rechts oben unten rand wand wände abstand zentimeter meter millimeter grad immer künftig erdgeschoss obergeschoss kellergeschoss dachgeschoss geschoss etage grundriss markierte markierten ausgewählte waschbecken waschtisch dusche badewanne heizkörper spüle küche flur keller wohnzimmer schlafzimmer kinderzimmer waschmaschine edelstahl kupfer verbundrohr decke fußboden vorwand außenwand nennweite festhalten verbinde verbinden anschließen automatisch").split(" ");
+  + "links rechts oben unten rand wand wände abstand zentimeter meter millimeter grad immer künftig erdgeschoss obergeschoss kellergeschoss dachgeschoss geschoss etage grundriss markierte markierten ausgewählte waschbecken waschtisch dusche badewanne heizkörper fußbodenheizung heizkreis spüle küche flur keller wohnzimmer schlafzimmer kinderzimmer waschmaschine edelstahl kupfer verbundrohr decke fußboden vorwand außenwand nennweite festhalten verbinde verbinden anschließen automatisch").split(" ");
 const FEST = new Set([...BEKANNT, "unter", "unterm", "untere", "leiter", "leitet", "über", "wieder", "sollen", "dritte", "dritten", "zweite", "zweiten", "ersten", "stück", "beide", "leiste", "setzt", "legen", "legt", "liegt", "leiten", "welche", "welches", "machen", "rechte", "rechten", "linke", "linken", "oberen", "unteren", "raeume", "räume", "heizkörpern", "etwas", "schacht", "decken", "wanne", "kannst", "bitte",
   // häufige Wörter, die Raumnamen ähneln („viele“ und „Diele“, „halte“ und „Halle“)
   ..."viele vieler vielen alles allen aller diese dieser diesen dieses diesem jeder jede jedes jeden meter immer nimmt nimmst nehme nehmen halte halten hallo lasse lassen suche suchen buche fluss lange langen länge länger breite höher höhe tiefer weiter weitere weiteren noch nochmal andere anderer anderen anderes gerade grade keine keinen keiner deine meine seine einen einem einer eines sofort jetzt danach dann darüber darunter durch gegen hinten vorne zeigt zieht ziehe ziehen drück rücke rücken stelle stellen stehen steht stück mache macht dabei dafür damit daran liege liegen bleibt bleiben gibts haben hätte hätten würde könnte müsste sollte wollen gerne genau ungefähr ganze ganzen ganzes unser unsere heute abends besser schöner größer kleiner kürzer kürzeste kürzesten anschließen vergiss merke nächste nächsten kellers".split(" ")]);
@@ -76,7 +77,7 @@ export function geschossAus(t, p) {
   if (nr) return oben[n - 1] ? { id: oben[n - 1].id } : { fehlt: `${n}. Obergeschoss` };
   if (hat(t, "erdgeschoss", "unten im haus") || (kurz && kurz[1] === "eg")) { const g = G.find((x) => /erd|eg/i.test(x.name + x.kurz)); return g ? { id: g.id } : { fehlt: "Erdgeschoss" }; }
   if (/kellergeschoss|untergeschoss/.test(t) || (hat(t, "keller") && !p.elemente.some((e) => e.typ === "raum" && /^keller$/i.test(e.name))) || (kurz && /kg|ug/.test(kurz[1]))) { const g = G.find((x) => /keller|unter|kg|ug/i.test(x.name + x.kurz)); return g ? { id: g.id } : { fehlt: "Kellergeschoss" }; }
-  if (/dachgeschoss/.test(t) || (kurz && kurz[1] === "dg")) { const g = G.find((x) => /dach|dg/i.test(x.name + x.kurz)); return g ? { id: g.id } : { fehlt: "Dachgeschoss" }; }
+  if (/dachgeschoss/.test(t) || (kurz && kurz[1] === "dg")) { const g = G.find((x) => /dach|dg$/i.test(x.name + x.kurz)); return g ? { id: g.id } : { fehlt: "Dachgeschoss" }; }
   if (/obergeschoss/.test(t) || (kurz && /og/.test(kurz[1]))) return oben.length === 1 ? { id: oben[0].id } : oben.length ? { welche: oben.map((g) => g.name) } : { fehlt: "Obergeschoss" };
   if (/(?:ganzen? haus|allen? geschosse?n?|überall|allen? etagen?)/.test(t)) return { alle: true };
   return {};
@@ -108,7 +109,7 @@ function wahlAus(t, p) {
   return { w, fehltGeschoss: g.fehlt, welche: g.welche };
 }
 const FENSTER = [["routing", /leitungen verlegen|verlegen/], ["berechnen", /berechn\S*/], ["schema_tw", /schema trinkwasser|trinkwasserschema/], ["schema", /schema\S*|abwasserschema/], ["plaene", /pläne|plan drucken|blatt/], ["mengen", /mengen|leistungsverzeichnis|\blv\b|gaeb/], ["schnitt", /schnitt/], ["durchbrueche", /durchbr[uü]ch\S*/], ["wandansicht", /wandansicht\S*/], ["einlesen", /einlesen|grundriss laden|plan laden/]].filter(([id]) => ERWEITERUNGEN.some((e) => e.id === id));
-const LAYERWORT = [["wand", /wände?\b/], ["raum", /räume\b|raumnamen/], ["oeffnung", /fenster und türen|türen\b/], ["mass", /maße?\b|maßketten?|bemaßung/], ["text", /beschriftung(?:en)?|texte?\b/], ["plan", /hinterlegt\S*|hintergrund|pdf|vorlage/], ["sanitaer", /sanitär\S*|gegenstände/], ["hz_geraete", /heizkörper|heizflächen/], ["durchbruch", /durchbrüche/], ["bereich", /bereiche?|schächte/]];
+const LAYERWORT = [["wand", /wände?\b/], ["raum", /räume\b|raumnamen/], ["oeffnung", /fenster und türen|türen\b/], ["mass", /maße?\b|maßketten?|bemaßung/], ["text", /beschriftung(?:en)?|texte?\b/], ["plan", /hinterlegt\S*|hintergrund|pdf|vorlage/], ["sanitaer", /sanitär\S*|gegenstände/], ["hz_geraete", /heizkörper|heizflächen/], ["hz_fbh", /fußbodenheizung|rohrschlangen|heizkreise/], ["durchbruch", /durchbrüche/], ["bereich", /bereiche?|schächte/]];
 
 // --- Vorlieben („merk dir …“, „immer …“) -----------------------------------------------------------
 /** Aus einem Satz eine oder mehrere Vorlieben → [{ art, … }] oder null */
@@ -249,6 +250,7 @@ const VERB = /^(?:und |dann |danach |anschließend )*(?:mach|verleg|setz|dreh|l�
 export function verstehen(text, p, ctx = {}) {
   const namen = p.elemente.filter((e) => e.typ === "raum").map((e) => e.name || ""), ganz = glaetten(text, namen);
   if (!ganz) return null;
+  if (!(ctx.offen && ctx.offen.fehlt && ganz.split(" ").length < 4)) { const h = heizflaecheAus(ganz.replace(HOEFLICH, " ").replace(/\s+/g, " ").trim(), p, ctx, (rest) => verstehen(rest, p, { ...ctx, offen: null })); if (h) return h; }
   if (ctx.ki && !ctx.offen && ganz.split(" ").length > 22) return null; // langer freier Satz: Das versteht die KI besser als feste Muster
   if (ctx.offen && !(VERB.test(ganz) && ganz.split(" ").length > 2)) { const r = ergaenzen(ganz, p, ctx); if (r) return r; }
   if (MERKEN.test(ganz) && !/\bnoch nie\b/.test(ganz)) { const v = vorliebeAus(text, p); if (v) return { befehle: [{ tun: "merken", vorlieben: v }] }; if (/^(?:bitte )?merke? dir\b/.test(ganz)) return { befehle: [{ tun: "merken", vorlieben: [{ art: "notiz", text: String(text).trim().replace(/^(?:bitte )?merke? dir,?:? ?(?:dass )?/i, "") }] }] }; return null; }

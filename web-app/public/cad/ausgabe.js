@@ -231,6 +231,7 @@ export function nurGewerke(p, gewerke) {
   const g = new Set(gewerke), layer = new Map(p.layer.map((l) => [l.id, l.gewerk])), weg = new Set();
   for (const e of p.elemente) {
     if ((e.typ === "leitung" || e.typ === "strang") && !g.has(MEDIEN[e.medium].gewerk)) weg.add(e.id);
+    if (e.typ === "heizkreis" && !g.has("heizung")) weg.add(e.id);
     if (e.typ === "gegenstand") { const a = e.anschluesse || (KATALOG[e.art] || {}).anschluesse || []; if (!(a.length ? a.some((x) => g.has(MEDIEN[x.medium].gewerk)) : g.has(layer.get(e.layer)))) weg.add(e.id); }
   }
   return { ...p, elemente: p.elemente.filter((e) => !weg.has(e.id) && !weg.has(e.bezug)) };
@@ -268,6 +269,8 @@ export function blattInhalt(p, gid, { plaene = {}, bilder = {}, plan = "ganz" } 
     const l = p.layer.find((x) => x.id === m), da = new Map(); for (const e of p.elemente) if ((e.typ === "leitung" || e.typ === "strang") && e.medium === m && e.geschoss === gid && sicht.has(e.layer)) { const a = rohrartVon(p, e), st = stilVon(p, e), k = a + "|" + st.id; if (!da.has(k)) da.set(k, [a, st]); }
     return [...da.values()].map(([a, st]) => ({ text: `${MEDIEN[m].kurz}  ${MEDIEN[m].name}, ${(ROHRARTEN[a] || { kurz: a }).kurz}`, farbe: l.farbe, linie: l.linie, staerke: l.staerke, bild: rohrProbe(st, a, { modus: darstellung(p).modus, farbe: l.farbe, linie: l.linie, staerke: l.staerke }) }));
   });
+  const kreise = p.elemente.filter((e) => e.typ === "heizkreis" && e.geschoss === gid && sicht.has(e.layer)), fl = p.layer.find((x) => x.id === "hz_fbh");
+  if (kreise.length && fl) legende.push({ text: "FBH  Fußbodenheizung, Vorlauf rot, Rücklauf blau", farbe: fl.farbe, linie: fl.linie, staerke: fl.staerke });
   if (p.durchbruchsplan) legende.push(...durchbruchLegende(p, gid));
   return { teile, legende, bilder: hg.filter((h) => bilder[h.id]).map((h) => ({ ...bilder[h.id], h })) };
 }

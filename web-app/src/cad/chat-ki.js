@@ -17,7 +17,7 @@ export const CHAT_SCHEMA = {
   properties: {
     befehle: { type: "array", items: { type: "object", additionalProperties: false, required: ["tun"], properties: {
       tun: aus(BEFEHLE), was: aus(["leitung", "strang", "gegenstand"]), medien: { type: "array", items: aus(Object.keys(MEDIEN)) }, raum: text, welcher: aus(["links", "rechts", "oben", "unten", "alle"]), geschoss: text, markiert: jaNein,
-      art: text, dn: ganz, richtung: aus(["links", "rechts", "oben", "unten"]), cm: ganz, bezug: aus(["relativ", "absolut"]), grad: ganz, anzahl: ganz, rohrart: aus(Object.keys(ROHRARTEN)), neu: jaNein, ziel: aus(["markiert", "strang"]), an: jaNein, layer: { type: "array", items: text }, sichtbar: jaNein, nur: jaNein, dreid: jaNein, fenster: aus(ERWEITERUNGEN.map((e) => e.id)), satz: text } } },
+      art: text, dn: ganz, richtung: aus(["links", "rechts", "oben", "unten"]), cm: ganz, bezug: aus(["relativ", "absolut"]), grad: ganz, anzahl: ganz, rohrart: aus(Object.keys(ROHRARTEN)), neu: jaNein, ziel: aus(["markiert", "strang"]), heizflaeche: aus(["fbh", "heizkoerper", "neu"]), raeume: { type: "array", items: text }, ausser: { type: "array", items: text }, an: jaNein, layer: { type: "array", items: text }, sichtbar: jaNein, nur: jaNein, dreid: jaNein, fenster: aus(ERWEITERUNGEN.map((e) => e.id)), satz: text } } },
     frage: text, antwort: text,
   },
 };
@@ -31,6 +31,7 @@ Befehle (Feld tun), dazu nur die Felder, die der Satz hergibt:
 - verschieben: richtung und cm. drehen: grad (gegen den Uhrzeigersinn, im Uhrzeigersinn negativ). spiegeln. loeschen
 - nennweite: dn. rohrart: rohrart, ohne raum und ohne markiert gilt es für das ganze Gewerk. hoehe: cm mit bezug relativ (höher plus, tiefer minus) oder absolut über dem Fußboden
 - verlegen: Gegenstände automatisch anschließen, neu = vorhandene Leitungen ersetzen, ziel = woran, wenn der Satz es sagt. Ohne raum, art und markiert das ganze Geschoss
+- heizflaeche: Heizkörper gegen Fußbodenheizung tauschen (heizflaeche = fbh), zurück zu Heizkörpern (heizkoerper) oder Rohrschlangen neu zeichnen (neu). raeume = Liste, leer = ganzes Geschoss, ausser = Räume, die bleiben, grad = Vorlauftemperatur, cm = Rohrabstand. Verteiler, eigener Heizkreis mit Mischer und Pumpe und die Leitungen entstehen dabei von selbst, dafür keine weiteren Befehle
 - festhalten: Leitungen bleiben beim Neuverlegen liegen, an = false löst sie wieder
 - setzen: Gegenstand art in raum, anzahl. ausstatten: Raum oder Geschoss passend einrichten. straenge: fehlende Steigstränge
 - beschriften, masse (Maßketten), zaehlen (Anzahl oder Länge), zeigen (markieren)

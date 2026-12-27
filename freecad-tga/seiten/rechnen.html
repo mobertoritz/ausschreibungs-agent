@@ -5,6 +5,7 @@
 <body>
 <script type="module">
 import * as chat from "/cad/chat.js";
+chat.heizflaechenKern(await import("/heizlast-kern/heizflaechen.js").catch(() => null)); // Leistung der Heizkörper
 const ruf = async (pfad, daten) => (await fetch("/api/tga/rechnen/" + pfad, { method: "POST", headers: { "X-TGA": location.hash.slice(1), "content-type": "application/json" }, body: JSON.stringify(daten || {}) })).json();
 for (let fehler = 0; fehler < 5;) {
   try {

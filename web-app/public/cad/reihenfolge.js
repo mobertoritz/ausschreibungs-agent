@@ -6,7 +6,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 
-export const REIHE = { bereich: 0, raum: 1, wand: 2, oeffnung: 3, linie: 4, durchbruch: 4.5, gegenstand: 5, leitung: 6, strang: 8, mass: 9, text: 10, schnitt: 11 };
+export const REIHE = { bereich: 0, raum: 1, wand: 2, oeffnung: 3, linie: 4, heizkreis: 3.5, durchbruch: 4.5, gegenstand: 5, leitung: 6, strang: 8, mass: 9, text: 10, schnitt: 11 };
 /** Feste Reihenfolge nach Art; Einbauteile (Ventile, Reinigungsöffnungen) liegen auf ihrem Rohr */
 export const rangVon = (e) => (e.typ === "gegenstand" && (KATALOG[e.art] || {}).inLeitung ? 7 : REIHE[e.typ]);
 /** Funktion Element → Stufe: Einstellung des Layers, sonst die feste Reihenfolge */
@@ -15,7 +15,7 @@ export function stufenVon(p) {
   return Object.assign((e) => fest.get(e.layer) ?? rangVon(e), { fest });
 }
 
-const NATUR = { plan: -1, wand: 2, oeffnung: 3, raum: 1, hilfe: 4, durchbruch: 4.5, sanitaer: 5, tw_geraete: 5, hz_geraete: 5, mass: 9, text: 10, schnitt: 11, bereich: 0 };
+const NATUR = { plan: -1, wand: 2, oeffnung: 3, raum: 1, hilfe: 4, durchbruch: 4.5, sanitaer: 5, tw_geraete: 5, hz_geraete: 5, hz_fbh: 3.5, mass: 9, text: 10, schnitt: 11, bereich: 0 };
 // Stufen, die ein Layer gerade belegt: [unterste, oberste]
 function belegt(p) {
   const aus = new Map(), stufe = stufenVon(p);

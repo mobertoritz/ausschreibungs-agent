@@ -10,7 +10,7 @@ import { breite } from "./schrift.js";
 import { stilVon } from "./stile.js";
 import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, flaeche, geschoss, inWand, insWelt, istSchlitz, leitungLaenge, lot, mitte, punktZ, strangVerlauf, vorwandHoehe } from "./modell.js";
 import { REIHE, hoehe, rangVon, stufenVon } from "./reihenfolge.js";
-import { abzweige, rohrMass, rohrName, rohrReihe, rohrTeile, rohrartVon } from "./rohre.js";
+import { abzweige, rohrMass, rohrName, rohrReihe, rohrTeile, rohrartVon, runden } from "./rohre.js";
 
 const RAD = Math.PI / 180;
 // Maße und Höhe eines Durchbruchs
@@ -48,6 +48,16 @@ export function zeichenFormen(zeichen) {
   });
 }
 export function gegenstandFormen(e) { const k = KATALOG[e.art]; return zeichenFormen(e.symbol || (k && k.zeichen)); }
+// Pumpe und Mischer am Verteiler der Fußbodenheizung, wenn das Heizungsnetz wärmer ist (steht nach dem Rechnen im Verteiler)
+const MISCHER = [["k", -0.31, 0.06, 0.05], ["p", [-0.345, 0.025, -0.26, 0.06, -0.345, 0.095], true], ["p", [-0.22, 0.02, -0.17, 0.06, -0.22, 0.1], true], ["p", [-0.12, 0.02, -0.17, 0.06, -0.12, 0.1], true], ["p", [-0.205, 0.01, -0.17, 0.06, -0.135, 0.01], true]];
+export const mitMischer = (e) => e.art === "fbh_verteiler" && !!(e.berechnet || {}).mischer;
+// Rohrschlange im Boden: vordere Hälfte Vorlauf, hintere Rücklauf. → [[Punkte, Medium], …]
+export function schlangenHaelften(e) {
+  const weg = runden(e.punkte.map((q) => [q[0], q[1], 0]), Math.min(0.08, (e.abstand || 0.15) / 2), 0.016).p.map((q) => [q[0], q[1]]), halb = weg.reduce((s, q, i) => s + (i ? abstand(weg[i - 1], q) : 0), 0) / 2;
+  let s = 0, i = 1; while (i < weg.length - 1 && s + abstand(weg[i - 1], weg[i]) < halb) { s += abstand(weg[i - 1], weg[i]); i++; }
+  const a = weg[i - 1], b = weg[i], t = Math.min(1, (halb - s) / (abstand(a, b) || 1)), m = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  return [[[...weg.slice(0, i), m], "hvl"], [[m, ...weg.slice(i)], "hrl"]];
+}
 const masstabX = (e, k) => (k && k.streckbar && e.breite > 0 ? e.breite / k.breite : 1);
 
 // Wand als Viereck, an Ecken bis zur Außenkante der Nachbarwand verlängert, am Stoß auf eine durchgehende Wand bis zu deren Kante gekürzt
@@ -174,6 +184,7 @@ function teile(p, e, x) {
       if (s.t) { const q = insWelt(e, [s.x * f * fx, s.y * f]); T({ t: s.t, x: q[0], y: q[1], h: s.h * f, w: leseWinkel(e.drehung || 0), anker: "m" }); }
       else T({ p: welt(s), zu: s.zu, fuell: s.voll ? "layer" : (k.papier || k.inLeitung) && s.zu ? "papier" : null });
     }
+    if (mitMischer(e)) { const b = ((e.breite || k.breite) - k.breite) / 2; for (const s of zeichenFormen(MISCHER)) T({ p: s.p.map((q) => insWelt(e, [q[0] - b, q[1]])), zu: s.zu, fuell: "papier" }); }
     const an = anschluesse(e, p.massstab), punkt = Math.min(0.7 * mm, ...an.flatMap((a, i) => an.slice(i + 1).map((b) => Math.max(0.012, abstand(a.p, b.p) * 0.35)))); // Punkte berühren sich nie
     // Anschluss mit Abstand zum Gerät: kurzes Stück und runder Anschluss gehören zum Zeichen und werden mitgedruckt
     for (const a of an) if (a.stutzen) {
@@ -185,6 +196,11 @@ function teile(p, e, x) {
       const [ab, bis] = a.inWand ? [-0.02, 0.04] : e.einbau ? [-0.03, 0.02] : [0, 1.3 * b], dick = ab + Math.min(0.45 * b, (bis - ab) * 0.4);
       T({ p: [[-1, ab], [1, ab], [1, dick], [0.42, dick], [0.42, bis], [-0.42, bis], [-0.42, dick], [-1, dick]].map(q), zu: true, linie: "voll", farbe: c, fuell: c, staerke: 0.13, anschluss: true, scheibe: { p: a.p, ab, bis: e.einbau ? bis : 0.034 } });
     } else T({ p: bogen(a.p[0], a.p[1], punkt, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true });
+  } else if (e.typ === "heizkreis") {
+    const h = schlangenHaelften(e); for (const [q, m] of h) T({ p: q, farbe: x.farbe[m] || null });
+    // Nummer und Länge in der Mitte der Schnecke, unter der Beschriftung des Raums, falls die dort steht
+    const r = x.nachId.get(e.raum), c = h[1][0][0], m = r && (r.textLage || mitte(r.umriss)), hoch = 1.8 * mm, nah = m && !x.texteZu.has(e.raum) && st.raum.an && Math.abs(m[0] - c[0]) < 14 * mm && Math.abs(m[1] - c[1]) < 9 * mm;
+    T({ t: `HK ${e.nr}  ${Math.round(leitungLaenge(e))} m`, x: nah ? m[0] : c[0], y: nah ? m[1] - 9 * mm : c[1], h: hoch, w: 0, anker: "m", maske: st.freistellen });
   } else if (e.typ === "leitung") rohrTeile(p, e, x, T);
   else if (e.typ === "strang") {
     const mm = (p.massstab / 1000) * st.symbol, [cx, cy] = e.p, r = 1.6 * mm, P = PFEILE[e.pfeil], q = Math.SQRT1_2, auf = (d) => [cx + q * d * mm, cy + q * d * mm];

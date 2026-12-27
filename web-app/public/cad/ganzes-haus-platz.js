@@ -204,7 +204,7 @@ export function verteilerSetzen(p, lauf) {
     const w = wohnungen(p, g.id), gruppen = new Map();
     for (const r of raeumeVon(p, g.id)) { const k = w ? w(mitte(r.umriss)) || 0 : 0; if (!gruppen.has(k)) gruppen.set(k, []); gruppen.get(k).push(r); }
     for (const l of gruppen.values()) {
-      const fbh = l.filter((r) => (r.heizflaeche || {}).art === "fbh"); if (!fbh.length || p.elemente.some((e) => e.art === "fbh_verteiler" && e.geschoss === g.id && l.some((r) => imUmriss(r.umriss, e.p)))) continue;
+      const fbh = l.filter((r) => (r.heizflaeche || {}).art === "fbh"); if (!fbh.length || p.elemente.some((e) => e.art === "fbh_verteiler" && e.geschoss === g.id && l.some((r) => imUmriss(r.umriss, e.p) || imUmriss(r.umriss, insWelt(e, [0, 0.1]))))) continue;
       const m = [0, 1].map((i) => fbh.reduce((s, r) => s + mitte(r.umriss)[i], 0) / fbh.length), rang = (r) => (/abstell|technik|hauswirt|\bhwr\b|ankleide/i.test(name(r)) ? 0 : /flur|diele/i.test(name(r)) ? 1 : GEWICHT[(ausstattungFuer(r) || {}).id] ? 5 : 8) + abstand(mitte(r.umriss), m) * 0.4;
       let gut = false;
       for (const r of l.filter((x) => !TREPPE.test(name(x)) && !SCHACHT.test(name(x))).sort((a, b) => rang(a) - rang(b))) { const e = raumAusstatten({ ...p, elemente: [...p.elemente, ...neu] }, r, ["fbh_verteiler"], { nochEins: true, lauf }); if (e.neu.length) { neu.push(...e.neu); gut = true; break; } }

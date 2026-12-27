@@ -74,6 +74,7 @@ export const STANDARD_LAYER = [
   L("twz", "TW_Zirkulation", "#c026d3", 6, 0.35, "strichpunkt", "trinkwasser"),
   L("hvl", "HZ_Vorlauf", "#be123c", 240, 0.35, "voll", "heizung"),
   L("hrl", "HZ_Ruecklauf", "#1d4ed8", 5, 0.35, "strich", "heizung"),
+  L("hz_fbh", "HZ_Fussbodenheizung", "#be123c", 240, 0.18, "voll", "heizung"),
   L("sanitaer", "SAN_Gegenstaende", "#111827", 7, 0.25, "voll", "abwasser"),
   L("tw_geraete", "TW_Armaturen", "#111827", 7, 0.25, "voll", "trinkwasser"),
   L("hz_geraete", "HZ_Heizflaechen_Geraete", "#111827", 7, 0.25, "voll", "heizung"),
@@ -89,7 +90,7 @@ export const STANDARD_LAYER = [
 export const TYPEN = {
   wand: "Wand", oeffnung: "Fenster/Tür", raum: "Raum", gegenstand: "Gegenstand", leitung: "Leitung", strang: "Steigstrang",
   text: "Beschriftung", mass: "Maßkette", linie: "Linie", bereich: "Leitungsbereich",
-  durchbruch: "Durchbruch", schnitt: "Schnittlinie",
+  durchbruch: "Durchbruch", schnitt: "Schnittlinie", heizkreis: "Heizkreis",
 };
 export const BEREICH_ARTEN = { trasse: "Leitungen hier führen", sperre: "Keine Leitungen", schacht: "Schacht" };
 
@@ -117,6 +118,7 @@ export function neuesElement(typ, felder = {}) {
     text: { layer: "text", hoehe: 2.5, drehung: 0, vorlage: "" }, mass: { layer: "mass", winkel: 0, hoehe: 2.5 },
     linie: { layer: "hilfe", geschlossen: false }, bereich: { layer: "bereich", art: "trasse", medien: [] },
     durchbruch: { layer: "durchbruch", art: "wand", form: "eckig", winkel: 0, status: "geplant", notiz: "", els: [], medien: [] }, schnitt: { layer: "schnitt", name: "A", seite: 1, tiefe: 3 },
+    heizkreis: { layer: "hz_fbh", raum: "", verteiler: "", nr: 1, abstand: 0.15, z: -0.04 }, // Rohrschlange der Fußbodenheizung: ein Rohr vom Verteiler durch den Raum und zurück (fbh-schlangen.js)
   }[typ];
   if (!std) throw new Error("Unbekannter Elementtyp: " + typ);
   const e = { id: neueId(), typ, geschoss: "", ...klon(std), ...felder };
@@ -402,6 +404,7 @@ const PFLICHT = {
   text: (e) => istP(e.p), mass: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP) && istP(e.lage),
   linie: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP), bereich: (e) => Array.isArray(e.umriss) && e.umriss.length > 2 && e.umriss.every(istP),
   durchbruch: (e) => istP(e.p) && e.breite > 0 && e.hoehe > 0 && e.tiefe > 0 && ["wand", "decke", "boden", "senkrecht", "waagerecht"].includes(e.art) && (!inWand(e) || Number.isFinite(e.z)), schnitt: (e) => istP(e.a) && istP(e.b) && abstand(e.a, e.b) > 0.1 && e.tiefe > 0,
+  heizkreis: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP),
 };
 // Liefert { projekt, probleme:[Text] }. Wirft nur, wenn es gar kein CAD-Projekt ist.
 export function pruefen(roh) {
