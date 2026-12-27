@@ -21,7 +21,7 @@ import { anschlussBild, festhalten, loesungen, verbinden, verbindenAnwenden } fr
 import { engText, platzieren, raumAusstatten, straengeAnwenden, straengeSetzen } from "./platzieren.js";
 import { dnPassend, rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartSetzen, rohrartVon, rohrarten } from "./rohre.js";
 import { anDenRand, imRaum } from "./chat-rand.js";
-import { antwortDicht, antwortOhne, antwortTeil, antwortZuKlein } from "./chat-auskunft.js";
+import { antwortAnschluss, antwortDicht, antwortOhne, antwortTeil, antwortVorgesehen, antwortZuKlein } from "./chat-auskunft.js";
 import { RICHTUNG, hinstellen, inRaum, stoesstAn, unterFenster, wieWeit, zielstelle } from "./chat-platz.js";
 import { farbeTun, geschossTun, massstabTun } from "./chat-geschosse.js";
 import { raeumeDafuer, umbauen } from "./fussboden-umbau.js";
@@ -393,6 +393,11 @@ const T = {
       const r = w.auswahl ? { raeume: [] } : waehlen(p, { wahl: { raum: w.raum, welcher: w.welcher, geschoss: w.geschoss } }, ctx, { genau: true }); if (r.fehler) return F(r.fehler);
       const ids = w.auswahl ? (ctx.auswahl || []) : r.raeume.length ? oeffnungenVon(p, r.raeume, b.von) : p.elemente.filter((e) => e.typ === "oeffnung" && e.geschoss === r.gid && (e.art === "tuer") === (b.von === "tuer")).map((e) => e.id), el = p.elemente.filter((e) => ids.includes(e.id) && e.typ === "oeffnung");
       if (!el.length) return F(`${b.von === "tuer" ? "Eine Tür" : "Ein Fenster"} finde ich dort nicht.`); return { zeilen: antwortTeil(p, el).zeilen, aktionen: [{ art: "zeigen", ids: el.map((e) => e.id) }] };
+    }
+    if (b.was === "anschluss") {
+      if (b.allgemein) return { zeilen: antwortVorgesehen(w.art), aktionen: [] };
+      const r = waehlen(p, b, ctx); if (r.fehler) return F(r.fehler); const el = r.el.filter((e) => e.typ === "gegenstand"); if (!el.length) return F(wasFehlt(b, r));
+      const x = antwortAnschluss(p, el, b.medien); return { zeilen: x.zeilen, aktionen: x.ids.length ? [{ art: "zeigen", ids: x.ids }] : [] };
     }
     if (b.was === "teil") {
       const r = waehlen(p, b, ctx); if (r.fehler) return F(r.fehler); const el = r.el.filter((e) => ["gegenstand", "leitung", "strang"].includes(e.typ)); if (!el.length) return F(wasFehlt(b, r));
