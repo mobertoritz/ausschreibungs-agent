@@ -2,7 +2,7 @@
 //  TGA-CAD – Zeichenhilfen: mehrere Leitungen nebeneinander, teilen, über- und unterqueren, gleiche auswählen (Rechenkern, testbar)
 //  Alle Funktionen außer gleiche() ändern das übergebene Projekt direkt.
 // =====================================================================
-import { MEDIEN, abstand, geschosseSortiert, lot, neueId, neuesElement, punktZ, raumBei, rund, flaeche } from "./modell.js";
+import { MEDIEN, abstand, geschosseSortiert, lot, neueId, neuesElement, punktZ, raumVon, rund, flaeche } from "./modell.js";
 import { bereinigen, versetzt } from "./bearbeiten.js";
 import { KATALOG } from "./katalog.js";
 import { rohrartVon } from "./rohre.js";
@@ -68,7 +68,7 @@ export function raumbuch(p) {
   const kopf = ["Geschoss", "Nr.", "Raum", "Fläche (m²)", "Höhe (m)", "Volumen (m³)", "Temperatur (°C)", "Heizlast (W)", "Heizlast (W/m²)", "Heizfläche", "Ausstattung"], dinge = [["Geschoss", "Nr.", "Raum", "Gegenstand", "Breite (m)", "Leistung (W)"]], zeilen = [], zahl = (x, n = 2) => (x == null || !Number.isFinite(+x) ? null : rund(+x, n));
   const H = { fbh: "Fußbodenheizung", heizkoerper: "Heizkörper" };
   for (const g of geschosseSortiert(p)) {
-    const im = new Map(); for (const e of p.elemente) if (e.typ === "gegenstand" && e.geschoss === g.id && !(KATALOG[e.art] || {}).inLeitung) { const r = raumBei(p, g.id, e.p); if (!im.has(r)) im.set(r, []); im.get(r).push(e); }
+    const im = new Map(); for (const e of p.elemente) if (e.typ === "gegenstand" && e.geschoss === g.id && !(KATALOG[e.art] || {}).inLeitung) { const r = raumVon(p, e); if (!im.has(r)) im.set(r, []); im.get(r).push(e); }
     const name = (e) => e.name || (KATALOG[e.art] || {}).name || e.art, wo = (r) => (r ? [g.name, r.nr || "", r.name || ""] : [g.name, "", "außerhalb der Räume"]);
     for (const r of p.elemente.filter((e) => e.typ === "raum" && e.geschoss === g.id).sort((a, b) => String(a.nr || "").localeCompare(String(b.nr || ""), "de", { numeric: true }))) {
       const A = flaeche(r.umriss), h = r.hoehe || g.hoehe, l = im.get(r) || [], n = new Map(); for (const e of l) n.set(name(e), (n.get(name(e)) || 0) + 1);

@@ -227,6 +227,19 @@ export function raumBei(p, gid, pt) {
   const l = p.elemente.filter((e) => e.typ === "raum" && e.geschoss === gid);
   return l.find((e) => imUmriss(e.umriss, pt)) || l.find((e) => e.umriss.some((q, i) => lot(q, e.umriss[(i + 1) % e.umriss.length], pt).d <= 0.02)) || null;
 }
+// Raum, in dem ein Gegenstand oder Steigstrang steht, sonst null (draußen). Es zählt, wo das Gerät steht, nicht nur der Punkt an der Wand:
+// Von Hand gesetzte Teile stecken oft ein Stück in der Wand, eingelesene Räume enden manchmal etwas davor.
+export function raumVon(p, e) {
+  if (!e || !e.p) return null;
+  const R = p.elemente.filter((x) => x.typ === "raum" && x.geschoss === e.geschoss), in_ = (q) => R.find((r) => imUmriss(r.umriss, q)) || null, k = e.typ === "gegenstand" && KATALOG[e.art];
+  if (k && !k.papier && !k.mittig && !k.inLeitung) {
+    const vorn = (y) => in_(insWelt(e, [0, y])), m = vorn(k.tiefe / 2), h = in_(e.p), r = m && m === h ? m : vorn(k.tiefe) || m || vorn(0.1) || h; if (r) return r; // die Vorderkante entscheidet, der Rücken kann durch eine dünne Wand ragen
+    for (let y = k.tiefe / 2; y <= k.tiefe + 0.3; y += 0.05) { const x = vorn(y); if (x) return x; } // steckt in der Wand: der Raum, in den er zeigt
+  }
+  const nah = R.map((r) => [Math.min(...r.umriss.map((q, i) => lot(q, r.umriss[(i + 1) % r.umriss.length], e.p).d)), r]).sort((a, b) => a[0] - b[0])[0], drin = in_(e.p); if (drin || !nah) return drin;
+  const inMauer = !(k && !k.papier && !k.mittig) && p.elemente.some((w) => { if (w.typ !== "wand" || w.geschoss !== e.geschoss) return false; const f = lot(w.a, w.b, e.p); return f.d <= w.dicke / 2 + 0.01; });
+  return nah[0] <= (inMauer ? 0.3 : 0.02) ? nah[1] : null;
+}
 // Fußpunkt auf Strecke a–b: { p, t (0..1), d }
 export function lot(a, b, p) {
   const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;

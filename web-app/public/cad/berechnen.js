@@ -7,7 +7,7 @@
 //  Mit cad.seite (FreeCAD) füllt es das Fenster, sonst liegt es rechts neben der Zeichnung.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, raumBei, geschoss, flaeche } from "./modell.js";
+import { MEDIEN, raumVon, geschoss, flaeche } from "./modell.js";
 import { rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartVon } from "./rohre.js";
 import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, raeumeZuordnen, heizlastLesen, lageUnten } from "./rechnen/netz-cad.js";
 import { WERTE_STANDARD, QUELLEN, HERKUNFT, werteMischen, werteFehler, istGeprueft } from "./rechnen/werte.js";
@@ -178,7 +178,7 @@ function gefaess(x, E) {
 function gegenstaende(felder, titel = "Werte je Gegenstand", hinweis = "Leeres Feld = Vorgabewert. Eigene Werte gelten nur für diesen Gegenstand.", arten = null) {
   const p = Z.cad.projekt, l = p.elemente.filter((e) => e.typ === "gegenstand" && (!arten || arten.includes(e.art)) && felder.some(([f]) => (e.werte || {})[f] > 0 || vorgabe(e, f) != null));
   if (!l.length) return "";
-  return `${titel ? `<h3>${titel}</h3>` : ""}<table class="cr-tab"><tr><th>Gegenstand</th>${felder.map(([, t]) => `<th>${t}</th>`).join("")}</tr>${l.map((e) => { const r = raumBei(p, e.geschoss, e.p); return `<tr><td>${esc(e.name || (KATALOG[e.art] || {}).name || "Gegenstand")}${r ? ` <span class="meta">${esc(r.name)}</span>` : ""}</td>${felder.map(([f, t]) => `<td>${vorgabe(e, f) == null && !(e.werte || {})[f] ? "" : `<input data-wert="${esc(e.id)}|${f}" inputmode="decimal" aria-label="${esc((KATALOG[e.art] || {}).name + " " + t)}" value="${esc(LEER[f] ? (e.werte || {})[f] || "" : kz(wertVon(e, f, Z.W)))}">`}</td>`).join("")}</tr>`; }).join("")}</table><p class="meta">${hinweis}</p>`;
+  return `${titel ? `<h3>${titel}</h3>` : ""}<table class="cr-tab"><tr><th>Gegenstand</th>${felder.map(([, t]) => `<th>${t}</th>`).join("")}</tr>${l.map((e) => { const r = raumVon(p, e); return `<tr><td>${esc(e.name || (KATALOG[e.art] || {}).name || "Gegenstand")}${r ? ` <span class="meta">${esc(r.name)}</span>` : ""}</td>${felder.map(([f, t]) => `<td>${vorgabe(e, f) == null && !(e.werte || {})[f] ? "" : `<input data-wert="${esc(e.id)}|${f}" inputmode="decimal" aria-label="${esc((KATALOG[e.art] || {}).name + " " + t)}" value="${esc(LEER[f] ? (e.werte || {})[f] || "" : kz(wertVon(e, f, Z.W)))}">`}</td>`).join("")}</tr>`; }).join("")}</table><p class="meta">${hinweis}</p>`;
 }
 const HF_WAHL = [["", "noch offen"], ["fbh", "Fußbodenheizung"], ["heizkoerper", "Heizkörper"]];
 // Steht im Reiter „Heizung“ vor den Räumen
@@ -187,7 +187,7 @@ function raumliste() {
   const p = Z.cad.projekt, l = p.elemente.filter((e) => e.typ === "raum");
   if (!l.length) return `${abstandDraussen()}<h3>Räume</h3><p class="meta">Noch keine Räume. Sie entstehen beim Einlesen des Grundrisses oder mit dem Werkzeug „Raum“.</p>`;
   return `${abstandDraussen()}<h3>Räume</h3>${Z.cad.buero ? "" : `<p style="margin:0 0 8px"><button class="btn klein" data-heizlast>Heizlast aus Projekt übernehmen</button></p>`}${l.map((r) => {
-    const h = r.heizflaeche || {}, f = Z.erg.fbh.raeume.find((x) => x.id === r.id), hk = Z.erg.heizung.koerper.filter((k) => k.raum === r.name && raumBei(p, elem(p, k.el).geschoss, elem(p, k.el).p) === r), g = geschoss(p, r.geschoss) || {}, at = (n) => `data-raum="${esc(r.id)}|${n}"`;
+    const h = r.heizflaeche || {}, f = Z.erg.fbh.raeume.find((x) => x.id === r.id), hk = Z.erg.heizung.koerper.filter((k) => k.raum === r.name && raumVon(p, elem(p, k.el)) === r), g = geschoss(p, r.geschoss) || {}, at = (n) => `data-raum="${esc(r.id)}|${n}"`;
     let t = "";
     if (f && f.lh) t += `<p>${f.ok ? "✓" : "⚠"} <b>Abstand ${kz(f.abstand / 10, 0)} cm, ${f.kreise} ${f.kreise === 1 ? "Heizkreis" : "Heizkreise"} zu ${kz(f.laenge_kreis, 0)} m</b><br>${kz(f.q_ist, 0)} W/m² bei ${kz(f.vorlauf, 0)}/${kz(f.ruecklauf, 0)} °C, je Kreis ${kz(f.lmin_kreis, 1)} l/min und ${kz(f.dp, 0)} mbar, Boden im Mittel ${kz(f.oberflaeche, 1)} °C${f.rest > 0.5 ? `<br>Es fehlen ${kz(f.rest, 0)} W` : ""}</p><details class="cr-t" data-t="fbh|${esc(r.id)}" ${Z.auf.has("fbh|" + r.id) ? "open" : ""}><summary><span class="n m">Rechenweg</span></summary><ol>${f.rechenweg.map((w) => `<li>${esc(w)}</li>`).join("")}</ol></details>`;
     for (const k of hk) t += `<p>${k.ok === false ? "⚠" : k.ok ? "✓" : "•"} Heizkörper: ${kz(k.phi, 0)} W gebraucht${k.kann != null ? `, schafft ${kz(k.kann, 0)} W bei ${kz(Z.erg.heizung.vorlauf, 0)}/${kz(Z.erg.heizung.vorlauf - Z.erg.heizung.spreizung, 0)} °C` : ", Leistung nicht geprüft (Typ fehlt)"}${k.vorschlag ? `. Vorschlag: ${esc(k.vorschlag)}` : ""}${k.hand && zahl(r.heizlast) != null ? `<br>Die ${kz(k.phi, 0)} W sind am Heizkörper fest eingetragen. <button class="cr-link" data-frei="${esc(k.el)}">Heizlast des Raums verwenden</button>` : ""}</p>`;

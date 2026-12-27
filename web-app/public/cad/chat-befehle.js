@@ -9,19 +9,20 @@
 //      frage?, optionen?, offen?: Rückfrage, naechstes: [{ name, befehle | satz }] = Knöpfe für den nächsten Schritt, anders?: Befehl für einen anderen Weg, sofort: true = ohne Vorschau übernehmen, titel: Name des Schritts in „Rückgängig“ }
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, GEWERKE, abstand, anschluesse, geschoss, imUmriss, insWelt, layerVon, leitungLaenge, mitte, passt, punktZ, rund } from "./modell.js";
+import { MEDIEN, GEWERKE, abstand, anschluesse, flaeche, geschoss, layerVon, leitungLaenge, mitte, passt, punktZ, raumVon, rund } from "./modell.js";
 import { autoBeschriften, autoMasse, drehen, hoeheAendern, loeschen, schwerpunkt, spiegeln, streckeSchieben, verschieben } from "./bearbeiten.js";
 import { istAuto } from "./routing.js";
 import { anschlussBild, festhalten, loesungen, verbinden, verbindenAnwenden } from "./verbinden.js";
 import { engText, platzieren, raumAusstatten, straengeAnwenden, straengeSetzen } from "./platzieren.js";
 import { dnPassend, rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartSetzen, rohrartVon, rohrarten } from "./rohre.js";
 import { anDenRand, imRaum } from "./chat-rand.js";
+import { RICHTUNG, hinstellen, inRaum, stoesstAn, wieWeit, zielstelle } from "./chat-platz.js";
 import { merken, raumart, satz, schluessel, vorliebePruefen } from "./gedaechtnis.js";
 
-export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "festhalten", "zaehlen", "zeigen", "ansicht", "layer", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
+export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "festhalten", "zaehlen", "auskunft", "zeigen", "ansicht", "layer", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
 export const BEISPIELE = ["Mach im Flur die Leitungen an den Rand", "Verleg das Abwasser im Erdgeschoss neu", "Setz ein Waschbecken ins Bad", "Schieb das WC im Bad 10 cm nach links", "Leitungen immer mit 5 cm Abstand zur Wand", "Blende die Heizung aus"];
-const klon = (x) => JSON.parse(JSON.stringify(x)), zahl = (n, e, m) => `${n} ${n === 1 ? e : m}`, komma = (x, n = 1) => String(rund(x, n)).replace(".", ","), cm = (m) => komma(m * 100) + " cm";
-const RICHTUNG = { links: [-1, 0], rechts: [1, 0], oben: [0, 1], unten: [0, -1] }, NACH = { links: "nach links", rechts: "nach rechts", oben: "nach oben", unten: "nach unten" };
+const klon = (x) => JSON.parse(JSON.stringify(x)), zahl = (n, e, m) => `${n} ${n === 1 ? e : m}`, komma = (x, n = 1) => String(rund(x, n)).replace(".", ","), cm = (m) => (Math.abs(m) >= 1 ? komma(m, 2) + " m" : komma(m * 100) + " cm");
+const NACH = { links: "nach links", rechts: "nach rechts", oben: "nach oben", unten: "nach unten" };
 const liste = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " und " + l[l.length - 1]);
 const gname = (p, id) => (geschoss(p, id) || {}).name || "";
 const kurzname = (art) => ((KATALOG[art] || {}).name || art).replace(/ \d.*$|,.*$/, "");
@@ -39,8 +40,6 @@ export function raeumeFinden(p, name, gid) {
   return { raeume: [], woanders: false };
 }
 const inhalt = (raum, e) => { let l = 0; for (let i = 1; i < e.punkte.length; i++) { const t = abstand(e.punkte[i - 1], e.punkte[i]) > 0.02 && imRaum(raum.umriss, e.punkte[i - 1], e.punkte[i]); if (t) l += t[1] - t[0]; } return l; };
-// Gegenstände stehen mit dem Rücken genau auf der Raumkante, deshalb zählt die Stelle 10 cm davor
-const imRaumStehen = (raum, e) => imUmriss(raum.umriss, e.p) || (e.typ === "gegenstand" && imUmriss(raum.umriss, insWelt(e, [0, 0.1])));
 // Der Raum, vor allem wenn es ihn im Geschoss mehrmals gibt: „im linken Bad“
 function welcher(raeume, w) {
   if (raeume.length < 2 || !w || w === "alle") return raeume;
@@ -61,32 +60,75 @@ function waehlen(p, b, ctx, opt = {}) {
     r.raeume = welcher(f.raeume, w.welcher); r.gid = r.raeume[0].geschoss; if (f.woanders) r.zeilen.push({ text: `„${r.raeume[0].name}“ gibt es im ${gname(p, r.gid)}.`, art: "" });
     r.wo = `${r.raeume.length > 1 ? `in ${r.raeume.length} Räumen „${r.raeume[0].name}“` : `in „${r.raeume[0].name}“`}`;
   } else r.wo = gid === "alle" ? "im ganzen Haus" : `im ${gname(p, gid)}`;
-  const aus = new Set(ctx.auswahl || []), was = opt.was || w.was;
+  const aus = new Set(ctx.auswahl || []), was = opt.was || w.was, orte = new Map(), imRaumStehen = (raum, e) => { if (!orte.has(e.id)) orte.set(e.id, raumVon(p, e)); return orte.get(e.id) === raum; };
   if (w.auswahl && !aus.size) return { ...r, fehler: "Es ist nichts markiert. Klick die Teile in der Zeichnung an und schreib es dann noch einmal." };
   const bedient = (q, e) => p.elemente.some((g) => g.typ === "gegenstand" && g.geschoss === e.geschoss && imRaumStehen(q, g) && anschluesse(g, p.massstab).some((a) => e.punkte.some((x) => abstand(x, a.p) <= 0.05)));
-  const suche = (drin) => p.elemente.filter((e) => {
+  const suche = (drin, art = w.art) => p.elemente.filter((e) => {
     if (w.auswahl ? !aus.has(e.id) : r.gid !== "alle" && e.geschoss !== r.gid) return false;
     if (was ? e.typ !== was : w.auswahl ? false : !["leitung", "strang", "gegenstand"].includes(e.typ)) if (!(w.auswahl && (!was || opt.auchAnderes))) return false;
     if (w.medien && w.medien.length && !(e.medium && w.medien.includes(e.medium))) return false;
-    if (w.art && !(e.typ === "gegenstand" && artPasst(e.art, w.art))) return false;
+    if (art && !(e.typ === "gegenstand" && artPasst(e.art, art))) return false;
     if (w.dn && e.dn !== w.dn) return false;
     if (r.raeume.length && !r.raeume.some((q) => q.geschoss === e.geschoss && (e.typ === "leitung" ? drin(q, e) : e.p && imRaumStehen(q, e)))) return false;
     return true;
   });
   r.el = suche((q, e) => inhalt(q, e) >= 0.3);
   if (!r.el.length && r.raeume.length) { r.el = suche(bedient); r.bedient = true; } // Rohre in der Wand oder im Nachbarraum, die hier etwas anschließen
+  if (!r.el.length && !w.auswahl && w.art && !opt.genau) sucheWeiter(p, b, ctx, r, (art) => suche(() => false, art), imRaumStehen);
+  if (!r.el.length) r.da = wasDa(p, r, w, imRaumStehen);
   if (w.auswahl) { r.wo = ""; const g = r.el[0]; if (g) r.gid = g.geschoss; }
   if (opt.eindeutig && r.raeume.length > 1 && !w.welcher && !w.auswahl && new Set(r.el.map((e) => r.raeume.findIndex((q) => (e.typ === "leitung" ? inhalt(q, e) >= 0.3 : imRaumStehen(q, e))))).size > 1) return { ...r, ...welcherFrage(p, r.raeume, b) };
   return r;
 }
+// Nicht gefunden: erst das Naheliegende im selben Raum („Waschbecken“ in der Küche = Spüle), dann im übrigen Haus, sonst nachfragen
+const VERWANDT = [["waschtisch", "handwaschbecken", "doppelwaschtisch", "waschrinne", "spuele", "spuele_gs", "gewerbespuele", "ausguss"], ["wc", "urinal", "bidet", "steckbecken"], ["dusche", "wanne"], ["heizkoerper", "badheizkoerper", "roehrenheizkoerper", "fbh_verteiler"], ["waschmaschine", "trockner", "geschirrspueler"], ["speicher", "pufferspeicher", "durchlauferhitzer"], ["waermeerzeuger", "waermepumpe"], ["bodenablauf", "kellerablauf", "bodenrinne", "ablauftrichter"]];
+const verwandt = (a, b) => VERWANDT.some((l) => [a, b].every((x) => l.some((y) => artPasst(x, y))));
+class Rueckfrage extends Error { constructor(r) { super(r.frage); this.r = r; } }
+const EIN = (art) => { const n = art === "waschtisch" ? "Waschbecken" : kurzname(art); return `${/^(?:Doppelwaschtisch|Heizkörper|Badheizkörper|Röhrenheizkörper|Boden|Keller|Verteiler|Warmwasser|Puffer|Trockner|Wäschetrockner|Geschirr|Wärmeerzeuger|Durchlauf|Hausanschluss|Kanal|Kontroll|Dach|Hof)/.test(n) ? "Einen" : /(?:e|maschine|anlage|pumpe|wanne|spüle|dusche)$/i.test(n) ? "Eine" : "Ein"} ${n}`; };
+function sucheWeiter(p, b, ctx, r, suche, imRaumStehen) {
+  const w = b.wahl, dort = suche(""), nah = dort.filter((e) => e.typ === "gegenstand" && verwandt(e.art, w.art)), arten = [...new Set(nah.map((e) => e.art))], notiz = (t) => ctx.notizen && ctx.notizen.push(t);
+  if (arten.length === 1) { r.el = nah; return notiz(`${EIN(w.art)} gibt es ${r.wo} nicht, ich nehme: ${kurzname(arten[0])}.`); }
+  const haus = p.elemente.filter((e) => e.typ === "gegenstand" && artPasst(e.art, w.art)), ort = (e) => raumVon(p, e), frage = (text, optionen, fehlt) => { throw new Rueckfrage({ frage: text, optionen: [...new Set(optionen)].slice(0, 6), offen: { befehle: [b], fehlt } }); };
+  if (!w.raum && !w.geschoss && haus.length) { // steht in einem anderen Geschoss
+    const g = [...new Set(haus.map((e) => e.geschoss))]; if (g.length > 1) frage(`${EIN(w.art)} gibt es hier nicht, aber in anderen Geschossen. Welches meinst du?`, g.map((x) => gname(p, x)), "geschoss");
+    r.el = haus; r.gid = g[0]; r.wo = `im ${gname(p, g[0])}`; return notiz(`Hier gibt es das nicht. Im ${gname(p, g[0])} schon, das nehme ich.`);
+  }
+  const da = [...new Set(p.elemente.filter((e) => e.typ === "gegenstand" && (r.raeume.length ? r.raeume.some((q) => imRaumStehen(q, e)) : r.gid === "alle" || e.geschoss === r.gid) && !(KATALOG[e.art] || {}).inLeitung).map((e) => e.art))];
+  const kopf = `${EIN(w.art)} finde ich ${r.wo} nicht.`; if (nah.length) frage(`${kopf} Was meinst du?`, arten.map(kurzname), "art");
+  const woanders = [...new Set(haus.map(ort).filter(Boolean))]; if (r.raeume.length && woanders.length && woanders.length <= 5) frage(`${kopf}${da.length ? ` Dort steht: ${liste(da.map(kurzname))}.` : ""} Ich kenne ${woanders.length === 1 ? "eins" : "welche"} hier:`, woanders.map((q) => q.name), "raum");
+  if (da.length) frage(`${kopf} Dort steht: ${liste(da.map(kurzname))}. Meinst du davon etwas?`, da.map(kurzname), "art");
+}
+function wasDa(p, r, w, imRaumStehen) {
+  const hier = p.elemente.filter((e) => (r.raeume.length ? r.raeume.some((q) => q.geschoss === e.geschoss && (e.typ === "leitung" ? inhalt(q, e) >= 0.3 : e.p && imRaumStehen(q, e))) : r.gid === "alle" || e.geschoss === r.gid));
+  const l = w.was === "gegenstand" || w.art ? [...new Set(hier.filter((e) => e.typ === "gegenstand" && !(KATALOG[e.art] || {}).inLeitung).map((e) => kurzname(e.art)))] : [medienName(hier.filter((e) => e.typ === (w.was === "strang" ? "strang" : "leitung")).map((e) => e.medium))].filter(Boolean);
+  return l.length ? ` Dort gibt es: ${liste(l)}.` : r.raeume.length ? " Dort ist noch nichts gezeichnet." : "";
+}
 // „WC“ meint auch das bodenstehende WC, „Dusche“ auch die bodengleiche
-const artPasst = (a, w) => a === w || a.startsWith(w + "_") || (w === "waschtisch" && /waschtisch|handwaschbecken/.test(a)) || (w === "heizkoerper" && a === "badheizkoerper") || (w === "wc" && /^wc/.test(a));
+const artPasst = (a, w) => !w || a === w || a.startsWith(w + "_") || (w === "waschtisch" && /waschtisch|handwaschbecken/.test(a)) || (w === "heizkoerper" && /heizkoerper$/.test(a)) || (w === "wc" && /^wc/.test(a));
 function nennen(el) {
   const l = el.filter((e) => e.typ === "leitung").length, s = el.filter((e) => e.typ === "strang").length, g = el.filter((e) => e.typ === "gegenstand"), rest = el.length - l - s - g.length, arten = [...new Set(g.map((e) => e.art))];
   return liste([...(l ? [zahl(l, "Leitung", "Leitungen")] : []), ...(s ? [zahl(s, "Steigstrang", "Steigstränge")] : []), ...(arten.length > 3 ? [`${g.length} Gegenstände`] : arten.map((a) => { const n = g.filter((e) => e.art === a).length; return n === 1 ? kurzname(a) : `${n} × ${kurzname(a)}`; })), ...(rest ? [zahl(rest, "weiteres Teil", "weitere Teile")] : [])]);
 }
 const STRAENGE = (geschoss) => ({ name: "Fehlende Steigstränge setzen", befehle: [{ tun: "straenge", geschoss }] });
-const wasFehlt = (b, r) => { const w = b.wahl || {}, t = w.art ? kurzname(w.art) : w.medien && w.medien.length ? `Leitungen für ${medienName(w.medien)}` : w.was === "gegenstand" ? "Gegenstände" : w.was === "strang" ? "Steigstränge" : "Leitungen"; return w.auswahl ? "Unter den markierten Teilen ist nichts Passendes." : `${r.wo.charAt(0).toUpperCase() + r.wo.slice(1)} finde ich ${w.art ? "nichts Passendes: " + t : "keine " + t}.`; };
+const wasFehlt = (b, r) => { const w = b.wahl || {}, t = w.art ? kurzname(w.art) : w.medien && w.medien.length ? `Leitungen für ${medienName(w.medien)}` : w.was === "gegenstand" ? "Gegenstände" : w.was === "strang" ? "Steigstränge" : "Leitungen"; return w.auswahl ? "Unter den markierten Teilen ist nichts Passendes." : `${r.wo.charAt(0).toUpperCase() + r.wo.slice(1)} finde ich ${w.art ? "nichts Passendes: " + t : "keine " + t}.${r.da || ""}`; };
+
+const eng = (p, teile) => teile.flatMap((t) => { const e = p.elemente.find((x) => x.id === t.id), l = e && e.typ === "gegenstand" ? stoesstAn(p, e).filter((x) => !teile.some((y) => y.id === x.id)) : []; return l.length ? [H(`${kurzname(e.art)} steht jetzt auf: ${liste(l.map((x) => kurzname(x.art)))}. Bitte prüfen.`)] : []; });
+// „ganz nach links“, „unter das Fenster“, „neben das WC“, „in die Küche“
+function umstellen(p, b, ctx, r) {
+  const el = r.el.filter((e) => e.typ === "gegenstand"); if (!el.length) return F(r.el.length ? "Das geht nur mit Gegenständen. Bei Leitungen nenne bitte Richtung und Länge, oder sag „an die Wand“." : wasFehlt(b, r));
+  const zu = b.zu || {}; if (el.length > 1 && !zu.raum && !b.ganz && !zu.fenster) return F(`Das passt auf ${nennen(el)}. Bitte sag genauer, welches du meinst, oder klick es an.`);
+  const zeilen = [], fertig = []; let raum;
+  if (zu.raum) { const f = raeumeFinden(p, zu.raum, zu.geschoss || el[0].geschoss); if (!f.raeume.length) return F(`Einen Raum „${zu.raum}“ finde ich nicht.`); raum = f.raeume[0]; }
+  for (const e of el) {
+    const name = kurzname(e.art);
+    if (raum) { if (raumVon(p, e) === raum) zeilen.push(H(`${name} steht schon in „${raum.name}“.`)); else if (inRaum(p, e.id, raum)) { fertig.push(e); zeilen.push({ text: `${name} nach „${raum.name}“ gebracht.`, art: "" }); } else zeilen.push({ text: `In „${raum.name}“ ist kein freier Platz für: ${name}.`, art: "fehler" }); continue; }
+    if (b.ganz) { const x = wieWeit(p, e, RICHTUNG[b.richtung], Infinity); if (x.weg < 0.005) { zeilen.push(H(`${name} steht ${b.richtung} schon so weit es geht.`)); continue; } verschieben(p, [e.id], RICHTUNG[b.richtung][0] * x.weg, RICHTUNG[b.richtung][1] * x.weg); fertig.push(e); zeilen.push({ text: `${name} ${cm(x.weg)} ${NACH[b.richtung]} geschoben, bis ${x.grenze && x.grenze !== "wand" ? "vor: " + kurzname(x.grenze.art) : "an die Wand"}.`, art: "" }); continue; }
+    let ziel = zu; if (zu.neben) { const alle = waehlen(p, { ...b, zu: undefined, wahl: { art: zu.neben, was: "gegenstand", ...((b.wahl || {}).raum ? { raum: b.wahl.raum } : {}), geschoss: e.geschoss } }, ctx).el.filter((x) => x.id !== e.id && raumVon(p, x) === raumVon(p, e)); if (!alle.length) return F(`${EIN(zu.neben)} steht nicht im selben Raum.`); ziel = { neben: alle.sort((x, y) => abstand(x.p, e.p) - abstand(y.p, e.p))[0].id, seite: zu.seite }; }
+    const x = zielstelle(p, e, ziel); if (x.fehler) { zeilen.push({ text: x.fehler, art: "fehler" }); continue; }
+    hinstellen(p, e.id, x); fertig.push(e); zeilen.push({ text: `${name} ${x.text} gestellt.`, art: "" });
+  }
+  const ids = fertig.map((e) => e.id); return { zeilen, zeigen: ids, naechstes: raum && ids.length ? [{ name: "Jetzt anschließen", befehle: [{ tun: "verlegen", neu: true, wahl: { raum: raum.name, geschoss: raum.geschoss, art: el[0].art } }] }] : undefined };
+}
 
 // --- Die Befehle: (p, b, ctx) → { zeilen, … }, p darf geändert werden -----------------------------------
 const F = (text) => ({ zeilen: [{ text, art: "fehler" }] }), OK = (text, ...mehr) => ({ zeilen: [{ text, art: "" }, ...mehr.filter(Boolean)] }), H = (text) => text && { text, art: "hinweis" };
@@ -102,10 +144,14 @@ const T = {
   },
   verschieben(p, b, ctx) {
     const r = waehlen(p, b, ctx, { eindeutig: true, auchAnderes: true }); if (r.frage) return r; if (r.fehler) return F(r.fehler); if (!r.el.length) return F(wasFehlt(b, r));
+    if (b.zu || b.ganz) return umstellen(p, b, ctx, r);
     const v = RICHTUNG[b.richtung]; if (!v || !(b.weg > 0)) return F("Dafür fehlt mir die Richtung oder die Länge.");
     if (b.weg > 20) return F("Mehr als 20 m schiebe ich nicht auf einmal. Stimmt die Zahl?");
     const rohre = r.raeume.length ? r.el.filter((e) => e.typ === "leitung") : [], teile = r.el.filter((e) => !rohre.includes(e)); let n = 0;
-    if (teile.length) verschieben(p, teile.map((e) => e.id), v[0] * b.weg, v[1] * b.weg);
+    // Ein Gegenstand bleibt in seinem Raum: An der Wand ist Schluss
+    let weg = b.weg, grenze = null; if (teile.length && teile.every((e) => e.typ === "gegenstand")) for (const e of teile) { const x = wieWeit(p, e, v, b.weg); if (x.weg < weg) { weg = x.weg; grenze = e; } }
+    if (weg < 0.005) return F(`${kurzname(grenze.art)} steht ${{ links: "links", rechts: "rechts", oben: "oben", unten: "unten" }[b.richtung]} schon an der Wand. Weiter geht es dort nicht.`);
+    if (teile.length) verschieben(p, teile.map((e) => e.id), v[0] * weg, v[1] * weg);
     for (const { id } of rohre) for (const raum of r.raeume) { // nur die Strecken in diesem Raum, die quer zur Richtung laufen
       const fertig = new Set();
       for (let runde = 0; runde < 40; runde++) {
@@ -116,7 +162,7 @@ const T = {
       }
     }
     if (rohre.length && !n && !teile.length) return F(`${r.wo.charAt(0).toUpperCase() + r.wo.slice(1)} läuft keine Strecke quer zu dieser Richtung. Schieben geht nur seitlich.`);
-    return { ...OK(`${teile.length ? nennen(teile) : zahl(n, "Strecke", "Strecken")} ${cm(b.weg)} ${NACH[b.richtung]} geschoben.`), zeigen: r.el.map((e) => e.id) };
+    return { ...OK(`${teile.length ? nennen(teile) : zahl(n, "Strecke", "Strecken")} ${cm(teile.length ? weg : b.weg)} ${NACH[b.richtung]} geschoben.`, grenze ? H(`Weiter geht es nicht, dort ist die Wand. Gewünscht waren ${cm(b.weg)}.`) : null, ...eng(p, teile)), zeigen: r.el.map((e) => e.id) };
   },
   drehen(p, b, ctx) {
     const r = waehlen(p, b, ctx, { eindeutig: true }); if (r.frage) return r; if (r.fehler) return F(r.fehler); const el = r.el.filter((e) => e.typ === "gegenstand"); if (!el.length) return F(r.el.length ? "Drehen geht nur bei Gegenständen." : wasFehlt(b, r));
@@ -181,7 +227,7 @@ const T = {
     if (KATALOG[b.art].inLeitung) return F(`${kurzname(b.art)} sitzt in einer Leitung. Nimm dafür die Tafel „Gegenstände“ und klick auf die Stelle.`);
     const r = waehlen(p, { wahl: { raum: b.raum, welcher: b.welcher, geschoss: b.geschoss, was: "gegenstand" } }, ctx); if (r.fehler) return F(r.fehler); if (!r.raeume.length) return F("In welchen Raum? Nenne ihn bitte dazu.");
     if (r.raeume.length > 1 && !b.welcher) return welcherFrage(p, r.raeume, b);
-    const da = r.raeume.filter((q) => r.el.some((e) => artPasst(e.art, b.art) && imRaumStehen(q, e))), neu = [], voll = [], knapp = [], n = Math.min(6, Math.max(1, b.anzahl || 1));
+    const da = r.raeume.filter((q) => r.el.some((e) => artPasst(e.art, b.art) && raumVon(p, e) === q)), neu = [], voll = [], knapp = [], n = Math.min(6, Math.max(1, b.anzahl || 1));
     for (const q of r.raeume) { if (da.includes(q) && !b.nochEins && n === 1) continue; for (let i = 0; i < n; i++) { const x = raumAusstatten(p, q, [b.art], { nochEins: true }); if (x.neu.length) { p.elemente.push(...x.neu); neu.push(...x.neu); knapp.push(...x.eng); } else { voll.push(q.name); break; } } }
     const schon = da.length && !b.nochEins && n === 1 ? H(`${kurzname(b.art)} gibt es ${r.wo} schon. Schreib „noch ein …“, wenn du ein weiteres willst.`) : null, eng = voll.length ? H(`In „${voll[0]}“ ist kein freier Platz für ${kurzname(b.art)}, bitte von Hand setzen.`) : null;
     if (!neu.length) return { zeilen: [schon || eng] };
@@ -231,11 +277,28 @@ const T = {
     return { ...OK(festhalten(p, r.el.map((e) => e.id), b.an !== false).text), sofort: true };
   },
   zaehlen(p, b, ctx) {
-    const w = b.wahl || {}, haus = !w.geschoss && !w.raum && !w.auswahl, r = waehlen(p, haus ? { ...b, wahl: { ...w, geschoss: "alle" } } : b, ctx); if (r.fehler) return F(r.fehler);
+    const w = b.wahl || {}, haus = !w.geschoss && !w.raum && !w.auswahl, r = waehlen(p, haus ? { ...b, wahl: { ...w, geschoss: "alle" } } : b, ctx, { genau: true }); if (r.fehler) return F(r.fehler);
     const l = r.el.filter((e) => e.typ === "leitung"), ort = r.wo || "markiert"; if (!r.el.length) return OK(`Keine ${ort}.`);
     const meter = (x) => komma(x.reduce((s, e) => s + leitungLaenge(e), 0)), je = [...new Set(l.map((e) => e.medium))].map((m) => `${MEDIEN[m].name} ${meter(l.filter((e) => e.medium === m))} m`);
     const g = r.el.filter((e) => e.typ !== "leitung"), eigen = r.raeume.length && l.length ? H("Gezählt ist jeweils die ganze Leitung, auch wo sie in andere Räume läuft.") : null;
     return { ...OK([l.length ? `${ort.charAt(0).toUpperCase() + ort.slice(1)}: ${zahl(l.length, "Leitung", "Leitungen")}, zusammen ${meter(l)} m${je.length > 1 ? ` (${je.join(", ")})` : ""}.` : "", g.length && (w.art || !l.length || w.was !== "leitung") ? `${ort.charAt(0).toUpperCase() + ort.slice(1)}: ${nennen(g)}.` : ""].filter(Boolean).join(" "), eigen), antwort: true };
+  },
+  // was: "wo" = in welchem Raum steht es, "inhalt" = was steht im Raum, "raum" = Fläche, Höhe, Temperatur, Heizlast
+  auskunft(p, b, ctx) {
+    const w = b.wahl || {};
+    if (b.was === "wo") {
+      const r = waehlen(p, { ...b, wahl: { ...w, geschoss: w.geschoss || "alle" } }, ctx, { genau: true }); if (r.fehler) return F(r.fehler); const el = r.el.filter((e) => e.typ === "gegenstand" || e.typ === "strang"); if (!el.length) return F(wasFehlt(b, r));
+      const orte = new Map(); for (const e of el) { const q = raumVon(p, e), k = q ? `„${q.name || "Raum ohne Namen"}“ (${gname(p, e.geschoss)})` : `im ${gname(p, e.geschoss)} außerhalb der Räume`; orte.set(k, [...(orte.get(k) || []), e]); }
+      return { ...OK([...orte].slice(0, 12).map(([k, l]) => `${nennen(l)}: ${k}`).join(", ") + ".", orte.size > 12 ? H(`Dazu ${orte.size - 12} weitere Stellen.`) : null), aktionen: [{ art: "zeigen", ids: el.map((e) => e.id) }] };
+    }
+    const r = waehlen(p, { ...b, wahl: { ...w, was: "gegenstand", art: undefined, medien: undefined } }, ctx, { genau: true }); if (r.fehler) return F(r.fehler);
+    const raeume = r.raeume.length ? r.raeume : p.elemente.filter((e) => e.typ === "raum" && (r.gid === "alle" || e.geschoss === r.gid)); if (!raeume.length) return F("Hier gibt es noch keine Räume.");
+    const orte = new Map(p.elemente.filter((e) => e.typ === "gegenstand" && !(KATALOG[e.art] || {}).inLeitung).map((e) => [e, raumVon(p, e)]));
+    const zeilen = raeume.slice(0, 15).map((q) => {
+      const l = [...orte].filter(([, x]) => x === q).map(([e]) => e), arten = [...new Set(l.map((e) => e.art))].map((a) => { const n = l.filter((e) => e.art === a).length; return n > 1 ? `${n} × ${kurzname(a)}` : kurzname(a); }), masse = [`${komma(flaeche(q.umriss))} m²`, q.temperatur != null ? `${komma(q.temperatur)} °C` : "", q.heizlast ? `${Math.round(q.heizlast)} W Heizlast` : "Heizlast noch nicht eingetragen"].filter(Boolean).join(", ");
+      return { text: `${q.name || "Raum ohne Namen"}${r.gid === "alle" ? ` (${gname(p, q.geschoss)})` : ""}: ${b.was === "raum" ? masse + (arten.length ? `. Darin: ${liste(arten)}` : "") : arten.length ? liste(arten) : "leer"}.`, art: "" };
+    });
+    return { zeilen, aktionen: r.raeume.length ? [{ art: "zeigen", ids: b.was === "raum" ? raeume.map((q) => q.id) : [...orte].filter(([, x]) => raeume.includes(x)).map(([e]) => e.id) }] : [] };
   },
   zeigen(p, b, ctx) {
     const r = waehlen(p, b, ctx); if (r.fehler) return F(r.fehler); const w = b.wahl || {};
@@ -286,7 +349,7 @@ export function ausfuehren(p, befehle, ctx = {}) {
   for (const [i, b] of befehle.slice(0, 12).entries()) {
     const fn = Object.hasOwn(T, b.tun) && T[b.tun]; if (!fn) { erg.zeilen.push({ text: "Das gehört nicht zu dem, was ich hier tun kann.", art: "fehler" }); continue; }
     const halt = JSON.stringify(q); let r;
-    try { r = fn(q, b, k); } catch (e) { q = JSON.parse(halt); r = F(`Das hat nicht geklappt: ${e.message}`); }
+    k.notizen = []; try { r = fn(q, b, k); if (k.notizen.length && r.zeilen) r = { ...r, zeilen: [...r.zeilen, ...k.notizen.map(H)] }; } catch (e) { q = JSON.parse(halt); r = e instanceof Rueckfrage ? e.r : F(`Das hat nicht geklappt: ${e.message}`); }
     if (r.frage) { erg.zeilen.length = 0; return { ...erg, aktionen: [], frage: r.frage, optionen: r.optionen, offen: { ...r.offen, befehle: [...befehle.slice(0, i), ...r.offen.befehle, ...befehle.slice(i + 1)], stelle: i }, sofort: false }; }
     erg.zeilen.push(...r.zeilen.filter(Boolean).map((z) => ({ ...z, text: z.text.charAt(0).toUpperCase() + z.text.slice(1) }))); erg.aktionen.push(...(r.aktionen || [])); erg.zeigen.push(...(r.zeigen || [])); if (r.naechstes) erg.naechstes = r.naechstes; if (r.anders && befehle.length === 1) erg.anders = r.anders;
     if (r.vorlieben) { erg.vorlieben = r.vorlieben; k.vorlieben = r.vorlieben; } if (r.verworfen) erg.verworfen = r.verworfen;
@@ -297,7 +360,7 @@ export function ausfuehren(p, befehle, ctx = {}) {
   return { ...erg, sofort: sofort && !!erg.projekt };
 }
 /** Geht der Befehl sofort (Ansicht, Zählen, Merken)? Alles andere rechnet FreeCAD nebenbei, damit das Fenster nicht stehen bleibt. */
-export const gehtSofort = (befehle) => befehle.every((b) => ["zaehlen", "zeigen", "ansicht", "layer", "festhalten", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"].includes(b.tun));
+export const gehtSofort = (befehle) => befehle.every((b) => ["zaehlen", "auskunft", "zeigen", "ansicht", "layer", "festhalten", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"].includes(b.tun));
 
 /** Unterschied für die Vorschau: { weg: [Ids], neu: [Ids], geschosse: [Ids], umriss } */
 export function unterschiede(alt, neu) {

@@ -4,7 +4,7 @@
 //  speicherGroesse(…)        Bedarfskennzahl N nach dem Verfahren der DIN 4708, dazu der kleinste passende Speicher
 //  Die Literzahl kommt aus Beispielwerten eines Herstellers (W.speicher.reihe): Jeder Speicher hat seine eigene Leistungskennzahl.
 // =====================================================================
-import { geschosseSortiert, mitte, raumBei } from "../modell.js";
+import { geschosseSortiert, mitte, raumVon } from "../modell.js";
 import { wohnungen } from "../routing.js";
 import { WERTE_STANDARD } from "./werte.js";
 import { komma as kz, meldung } from "./netz.js";
@@ -17,7 +17,7 @@ export const istZimmer = (r) => ZIMMER.test(name(r)) && !KEIN.test(name(r)); // 
 /** → [{ id, name, raeume, bad: Art oder "", stellen }]. Die Wohnung heißt nach ihrer Küche, id = Raum-id der Küche */
 export function wohnungenAusZeichnung(p) {
   const raeume = p.elemente.filter((e) => e.typ === "raum" && e.umriss && e.umriss.length > 2), kuechen = raeume.filter((r) => KUECHE.test(name(r)) && !/wasch/i.test(name(r))), aus = [];
-  const zapf = p.elemente.filter((e) => e.typ === "gegenstand" && ART[e.art]).map((e) => ({ art: ART[e.art], raum: raumBei(p, e.geschoss, e.p) }));
+  const zapf = p.elemente.filter((e) => e.typ === "gegenstand" && ART[e.art]).map((e) => ({ art: ART[e.art], raum: raumVon(p, e) }));
   const dazu = (id, titel, l, teiler = 1) => {
     const z = zapf.filter((x) => l.includes(x.raum));
     aus.push({ id, name: titel, raeume: Math.round(l.filter(istZimmer).length / teiler), bad: RANG.find((a) => z.some((x) => x.art === a)) || "", stellen: z.length / teiler });

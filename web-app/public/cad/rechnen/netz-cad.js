@@ -9,7 +9,7 @@
 //  hf = Modul heizlast/heizflaechen.js (Leistung der Heizkörper), optional.
 // =====================================================================
 import { KATALOG } from "../katalog.js";
-import { netz, abschnitteSetzen, lot, anschluesse, raumBei, flaeche, mitte, geschoss, geschosseSortiert, imUmriss, punktZ, abstand } from "../modell.js";
+import { netz, abschnitteSetzen, lot, anschluesse, raumVon, flaeche, mitte, geschoss, geschosseSortiert, imUmriss, punktZ, abstand } from "../modell.js";
 import { WERTE_STANDARD } from "./werte.js";
 import { rohrMass, rohrPruefen, rohrVorgabe, rohrartVon } from "../rohre.js";
 import { komma as kz, meldung, zahl, baum } from "./netz.js";
@@ -220,7 +220,7 @@ export function trinkwasserAusNetz(p, W = WERTE_STANDARD, alles = false) {
   const erw = (a) => ["speicher", "durchlauferhitzer"].includes(a.e.art);
   const bauen = (A, t, feld, start) => ({ wurzel: start,
     knoten: t.knoten.map((id) => {
-      const k = A.kn.get(id), l = A.an(k), z = l.filter(zapf(feld)), e = z[0] && z[0].e, T = (e && W.gegenstaende[e.art]) || {}, r = e && raumBei(p, e.geschoss, e.p), sp = feld === "vr_k" && l.find(erw);
+      const k = A.kn.get(id), l = A.an(k), z = l.filter(zapf(feld)), e = z[0] && z[0].e, T = (e && W.gegenstaende[e.art]) || {}, r = e && raumVon(p, e), sp = feld === "vr_k" && l.find(erw);
       return { id, gefaess: l.some((a) => a.e.art === "tw_mag"), z: k.p[2], name: e && fuerAnzeige(e) + (r ? ` (${r.name})` : ""), vr: z.reduce((s, a) => s + wertVon(a.e, feld, W), 0) || undefined, p: T.p, dauer: !!T.dauer, gruppe: T.gruppe, einheit: e ? e.werte.einheit || (r && r.id) || undefined : undefined, speicher: sp ? sp.el : undefined };
     }),
     strecken: [...t.kanten].map((id) => { const k = A.kante.get(id); return { id, a: k.von, b: k.nach, laenge: A.laenge(k), rohr: artVon(p, A, k, W), fest: festVon(A, k, reiheZu(p, A, k, W)) }; }) });
@@ -434,7 +434,7 @@ function heizung(p, W, E, F, hf) {
   const HK = ["heizkoerper", "badheizkoerper"], koerper = p.elemente.filter((e) => e.typ === "gegenstand" && HK.includes(e.art)), last = new Map(), pruef = [];
   // Raumheizlast auf die Heizkörper verteilen (nach Normleistung, sonst nach Länge)
   const jeRaum = new Map();
-  for (const e of koerper) { const r = raumBei(p, e.geschoss, e.p), k = r ? r.id : "_" + e.id; if (!jeRaum.has(k)) jeRaum.set(k, { r, l: [] }); jeRaum.get(k).l.push(e); }
+  for (const e of koerper) { const r = raumVon(p, e), k = r ? r.id : "_" + e.id; if (!jeRaum.has(k)) jeRaum.set(k, { r, l: [] }); jeRaum.get(k).l.push(e); }
   for (const { r, l } of jeRaum.values()) {
     const ti = r ? raumTemperatur(r) : 20, fb = r && F.raeume.find((x) => x.id === r.id);
     let rest = r ? Math.max(0, (zahl(r.heizlast) || 0) - (fb ? fb.leistung || 0 : 0)) : 0;

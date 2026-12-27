@@ -5,7 +5,7 @@
 //  Server-Teil: web-app/src/cad/chat-ki.js
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { MEDIEN, geschosseSortiert, imUmriss, insWelt } from "./modell.js";
+import { MEDIEN, geschosseSortiert, raumVon } from "./modell.js";
 import { ERWEITERUNGEN } from "./erweiterungen.js";
 import { ROHRARTEN } from "./rohre.js";
 import { BEFEHLE, raeumeFinden } from "./chat-befehle.js";
@@ -19,7 +19,7 @@ export function anfrage(p, text, ctx) {
   z.push("GESCHOSSE: " + geschosseSortiert(p).map((g) => `${g.kurz || g.name} = ${g.name}${g.id === gid ? " (gerade offen)" : ""}`).join(", "));
   z.push("RÄUME HIER:");
   for (const r of raeume.slice(0, 60)) {
-    const g = hier.filter((e) => e.typ === "gegenstand" && (imUmriss(r.umriss, e.p) || imUmriss(r.umriss, insWelt(e, [0, 0.1])))).map((e) => e.art), l = new Set(hier.filter((e) => e.typ === "leitung" && e.punkte.some((q, i) => { if (!i) return false; const t = Math.hypot(q[0] - e.punkte[i - 1][0], q[1] - e.punkte[i - 1][1]) > 0.02 && imRaum(r.umriss, e.punkte[i - 1], q); return t && t[1] - t[0] > 0.3; })).map((e) => e.medium));
+    const g = hier.filter((e) => e.typ === "gegenstand" && raumVon(p, e) === r).map((e) => e.art), l = new Set(hier.filter((e) => e.typ === "leitung" && e.punkte.some((q, i) => { if (!i) return false; const t = Math.hypot(q[0] - e.punkte[i - 1][0], q[1] - e.punkte[i - 1][1]) > 0.02 && imRaum(r.umriss, e.punkte[i - 1], q); return t && t[1] - t[0] > 0.3; })).map((e) => e.medium));
     z.push(`- ${r.name}${g.length ? "; " + [...new Set(g)].map((a) => (g.filter((x) => x === a).length > 1 ? g.filter((x) => x === a).length + "×" : "") + a).join(" ") : ""}${l.size ? "; Leitungen " + [...l].join(" ") : ""}`);
   }
   const andere = geschosseSortiert(p).filter((g) => g.id !== gid).map((g) => `${g.kurz || g.name}: ${[...new Set(p.elemente.filter((e) => e.typ === "raum" && e.geschoss === g.id).map((e) => e.name))].slice(0, 20).join(", ")}`); if (andere.length) z.push("ANDERE GESCHOSSE: " + andere.join(" | "));
@@ -45,6 +45,12 @@ export function antwortPruefen(roh, p, ctx = {}) {
     const b = { tun: a.tun };
     if (["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "hoehe", "festhalten"].includes(a.tun) && leer) return { frage: roh.frage || "Was genau meinst du? Klick es an oder nenne Raum und Leitung." };
     if (a.tun === "rand") Object.assign(b, { wahl, ...(cm != null ? { abstand: Math.abs(cm) / 100 } : {}), ...(["links", "rechts", "oben", "unten"].includes(a.richtung) ? { seite: a.richtung } : {}) });
+    else if (a.tun === "verschieben" && a.wohin) {
+      const nach = String(a.nach_raum || "").trim().slice(0, 60), seite = ["links", "rechts", "oben", "unten"].includes(a.richtung) ? a.richtung : "";
+      const zu = { fenster: { fenster: true }, tuer: { tuer: true }, mitte: { mitte: true }, ecke: { ecke: seite || true }, gegenueber: { wand: "gegenueber" }, wand: seite && { wand: seite }, neben: Object.hasOwn(KATALOG, a.neben || "") && { neben: a.neben, ...(seite ? { seite } : {}) }, raum: nach && raeumeFinden(p, nach, "alle").raeume.length && { raum: nach } }[a.wohin];
+      if (a.wohin === "ganz" ? !seite : !zu) return { frage: roh.frage || "Wohin genau?" }; Object.assign(b, { wahl }, a.wohin === "ganz" ? { richtung: seite, ganz: true } : { zu });
+    }
+    else if (a.tun === "auskunft") Object.assign(b, { wahl, was: ["wo", "inhalt", "raum"].includes(a.auskunft) ? a.auskunft : "inhalt" });
     else if (a.tun === "verschieben") { if (!["links", "rechts", "oben", "unten"].includes(a.richtung) || !cm) return { frage: roh.frage || "In welche Richtung und um wie viel Zentimeter?" }; Object.assign(b, { wahl, richtung: a.richtung, weg: Math.abs(cm) / 100 }); }
     else if (a.tun === "drehen") Object.assign(b, { wahl, grad: zahl(a.grad, -360, 360) || 90 });
     else if (a.tun === "nennweite") { if (!zahl(a.dn, 6, 600)) return null; Object.assign(b, { wahl, dn: a.dn }); }

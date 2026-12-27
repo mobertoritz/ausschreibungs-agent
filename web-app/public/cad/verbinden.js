@@ -11,7 +11,7 @@
 //         neu?: true legt Vorhandenes neu, dreid?: true/false (sonst wie im Geschoss schon verlegt), regeln? }
 //  Ohne ids und raum gilt die ganze Etage. text und naechstes sind fertige Sätze für den Nutzer.
 // =====================================================================
-import { MEDIEN, abstand, anschluesse, geschoss as geschossVon, imUmriss, insWelt, lot, passt, raumBei } from "./modell.js";
+import { MEDIEN, abstand, anschluesse, geschoss as geschossVon, imUmriss, insWelt, lot, passt, raumBei, raumVon } from "./modell.js";
 import { REIHENFOLGE, anschlussStand, istAuto, medienMitBedarf, nameVon, regelnAus, verlegen, vonHandGeaendert } from "./routing.js";
 import { anwenden3d, verlegen3d } from "./routing-3d.js";
 import { aufwand, gleich, kennText, kennwerte, offen as fehlend } from "./vorschlaege.js";
@@ -27,7 +27,7 @@ export const mediumName = (m) => KURZ[m] || MEDIEN[m].name;
 // Gegenstände und Stränge eines Raums
 export function imRaum(p, raum) {
   const r = p.elemente.find((e) => e.id === raum && e.typ === "raum"); if (!r) return [];
-  return p.elemente.filter((e) => e.geschoss === r.geschoss && ((e.typ === "gegenstand" && imUmriss(r.umriss, insWelt(e, [0, 0.1]))) || (e.typ === "strang" && imUmriss(r.umriss, e.p)))).map((e) => e.id);
+  return p.elemente.filter((e) => e.geschoss === r.geschoss && (e.typ === "gegenstand" || e.typ === "strang") && raumVon(p, e) === r).map((e) => e.id);
 }
 const wer = (p, opt) => (opt.ids && opt.ids.length ? new Set(opt.ids) : opt.raum ? new Set(imRaum(p, opt.raum)) : null);
 
