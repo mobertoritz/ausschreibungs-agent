@@ -6,18 +6,31 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6.QtWidgets import QFileDialog, QLineEdit
 
-from . import ansicht, bruecke, chat, dialoge, hilfen, kern, start, tabelle, tafel, verbindung, werkzeuge
+from . import ansicht, bruecke, chat, dialoge, hilfen, kern, start, tabelle, tafel, verbindung, werkzeuge, werkzeugfenster
 from .stil import QInputDialog, QMessageBox
 
 _liste = {}
+# Je Werkzeug eine Tastenkombination, auch zum Belegen von Tastenfeldern wie dem Stream Deck. Immer ein einziger Griff, ohne Strg+Alt
+# (das ist auf deutschen Tastaturen AltGr) und frei von FreeCADs eigenen Kürzeln: test/werkzeuge.py prüft das.
+# Umlegen kann man sie in FreeCAD unter „Werkzeuge → Anpassen → Tastatur“.
+TASTEN = {
+    "Neu": "Ctrl+F1", "Beispiel": "Ctrl+F2", "Verbinden": "Ctrl+F3", "KiZugang": "Ctrl+F5", "Werkzeuge": "Ctrl+F12",
+    "Plan": "Ctrl+Shift+G", "DreiD": "Ctrl+Shift+D", "Hoeher": "PgUp", "Tiefer": "PgDown", "Chat": "Ctrl+Shift+C", "Sprechen": "Ctrl+Shift+M",
+    "AutoVerbinden": "Ctrl+Shift+V", "Tafel": "Ctrl+Shift+T", "Verschieben": "Ctrl+Shift+B", "Kopieren": "Ctrl+Shift+K", "Drehen": "Ctrl+Shift+O", "Spiegeln": "Ctrl+Shift+E",
+    "Griffe": "Ctrl+Shift+H", "Teilen": "Ctrl+Shift+Q", "Umgehen": "Ctrl+Shift+X", "Gleiche": "Ctrl+Shift+L", "Uebertragen": "Ctrl+Shift+U",
+    "Beschriften": "Ctrl+Shift+N", "Massketten": "Ctrl+Shift+F", "MassWand": "Ctrl+Shift+W",
+    "X_einlesen": "Ctrl+Shift+F1", "X_ifc_einlesen": "Ctrl+Shift+F2", "X_ganzes_haus": "Ctrl+Shift+F3", "X_berechnen": "Ctrl+Shift+F4", "X_routing": "Ctrl+Shift+F5", "X_schema": "Ctrl+Shift+F6",
+    "X_schema_tw": "Ctrl+Shift+F7", "X_durchbrueche": "Ctrl+Shift+F8", "X_mengen": "Ctrl+Shift+F9", "X_wandansicht": "Ctrl+Shift+F10", "X_schnitt": "Ctrl+Shift+F11", "X_plaene": "Ctrl+Shift+F12",
+    "PDF": "Ctrl+F7", "DXF": "Ctrl+F8", "IFC": "Ctrl+F9", "Material": "Ctrl+F10", "Raumbuch": "Ctrl+F11",
+}
 
 
-def befehl(name, menue, hilfe, bild, braucht=True, taste="", fn=None):
+def befehl(name, menue, hilfe, bild, braucht=True, fn=None):
     """Legt einen FreeCAD-Befehl an. braucht: nur aktiv, wenn ein TGA-Projekt offen ist."""
     def rein(f):
         class B:
             def GetResources(self):
-                return {"MenuText": menue, "ToolTip": hilfe, "Pixmap": ansicht.bild(bild), **({"Accel": taste} if taste else {})}
+                return {"MenuText": menue, "ToolTip": hilfe, "Pixmap": ansicht.bild(bild), **({"Accel": TASTEN[name]} if name in TASTEN else {})}
 
             def IsActive(self):
                 from .dokument import Sitzung
@@ -70,8 +83,8 @@ def _nachbar(s, weiter):
         bruecke._geschoss(l[i]["id"])
 
 
-befehl("Hoeher", "Geschoss höher", "Nächstes Geschoss nach oben", "hoeher", taste="PgUp", fn=lambda s: _nachbar(s, 1))
-befehl("Tiefer", "Geschoss tiefer", "Nächstes Geschoss nach unten", "tiefer", taste="PgDown", fn=lambda s: _nachbar(s, -1))
+befehl("Hoeher", "Geschoss höher", "Nächstes Geschoss nach oben", "hoeher", fn=lambda s: _nachbar(s, 1))
+befehl("Tiefer", "Geschoss tiefer", "Nächstes Geschoss nach unten", "tiefer", fn=lambda s: _nachbar(s, -1))
 
 
 def _speicherort(s, endung, art):
@@ -136,7 +149,8 @@ def _material(s):
         ("Rohre", [["Leitung", "Nennweite", "Rohr", "Material", *(x + " (m)" for x in g)]] + [[x["name"], "DN " + str(x["dn"]), x["rohr"].replace("x", " × "), x["material"], *zahl(x, float)] for x in m["rohre"]]),
         ("Formstücke", [["Leitung", "Nennweite", "Teil", "Material", *g]] + [[x["name"], "DN " + str(x["dn"]), x["art"], x["material"], *zahl(x, round)] for x in m["formstuecke"]]),
         ("Gegenstände", [["Gegenstand", *g]] + [[x["name"], *zahl(x, round)] for x in m["gegenstaende"]]),
-        ("Rohrschellen", [["Leitung", "Nennweite", "für Rohr außen (mm)", "Material", *g]] + [[x["name"], "DN " + str(x["dn"]), x["da"], x["material"], *zahl(x, round)] for x in m["schellen"]])]))
+        ("Rohrschellen", [["Leitung", "Nennweite", "für Rohr außen (mm)", "Material", *g]] + [[x["name"], "DN " + str(x["dn"]), x["da"], x["material"], *zahl(x, round)] for x in m["schellen"]]),
+        ("Fußbodenheizung", [["Teil", "Einheit", *g]] + [[x["name"], x["einheit"], *zahl(x, float)] for x in m["fussboden"]])]))
     bruecke._meldung("Gespeichert: " + ziel)
 
 
@@ -251,12 +265,18 @@ def _tafel_():
     tafel.zeigen(not (tafel._tafel and tafel._tafel.isVisible()))
 
 
-@befehl("Chat", "Chat", "Anweisungen eintippen, zum Beispiel „Mach im Flur die Leitungen an den Rand“", "chat", braucht=False, taste="C, H")
+@befehl("Werkzeuge", "Werkzeuge als Fenster", "Die TGA-Knöpfe in einem eigenen Fenster mit Text zeigen, oder wieder als Leiste oben", "tafel", braucht=False)
+def _werkzeuge():
+    werkzeugfenster.umschalten(not werkzeugfenster.an())
+
+
+@befehl("Chat", "Chat", "Anweisungen eintippen, zum Beispiel „Mach im Flur die Leitungen an den Rand“", "chat", braucht=False)
 def _chat():
-    chat.zeigen(not (chat._fenster and chat._fenster.isVisible()))
+    an = not (chat._fenster and chat._fenster.isVisible())
+    chat.merken(an); chat.zeigen(an)
 
 
-@befehl("Sprechen", "Sprechen", "Anweisung ins Mikrofon sprechen. Eine kurze Pause beendet den Satz.", "mikro", braucht=False, taste="C, M")
+@befehl("Sprechen", "Sprechen", "Anweisung ins Mikrofon sprechen. Eine kurze Pause beendet den Satz.", "mikro", braucht=False)
 def _sprechen():
     chat.sprechen()
 

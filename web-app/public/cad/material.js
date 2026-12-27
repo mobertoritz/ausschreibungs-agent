@@ -1,6 +1,7 @@
 // Materialliste aus dem Plan: Rohrmeter je Medium und Nennweite, Formstücke, Gegenstände. Je Geschoss und als Summe.
-import { MEDIEN, anschluesse, netz, geschosseSortiert, punktZ, rund } from "./modell.js";
+import { MEDIEN, anschluesse, leitungLaenge, netz, geschosseSortiert, punktZ, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
+import { bauteilZusatz } from "./bauteile.js";
 import { rohrMass, rohrName, rohrartVon } from "./rohre.js";
 import { schellenZahl } from "./schellen.js";
 
@@ -18,7 +19,7 @@ export const gefaessText = (e) => { const l = (KATALOG[e.art] || {}).gefaess && 
 
 export function materialliste(p) {
   const gs = geschosseSortiert(p), nr = new Map(gs.map((g, i) => [g.id, i])), topf = () => new Map();
-  const rohre = topf(), form = topf(), gegen = topf(), schellen = topf(), eigen = ((p.einstellungen || {}).mengen || {}).schellen_abstand || {}, sohle = Math.min(...gs.map((g) => g.z || 0));
+  const rohre = topf(), form = topf(), gegen = topf(), boden = topf(), schellen = topf(), eigen = ((p.einstellungen || {}).mengen || {}).schellen_abstand || {}, sohle = Math.min(...gs.map((g) => g.z || 0));
   // Rohrart: am Rohr selbst gewählt, sonst die Vorgabe des Gewerks. Maß „22x1“ passend zur Nennweite.
   const stoff = (e) => e.material || rohrName(p, e), mass = (e, dn, bez) => rohrMass(rohrartVon(p, e), dn, bez).bez;
   const dazu = (m, felder, gid, wert) => { const k = JSON.stringify(felder); if (!m.has(k)) m.set(k, { ...felder, je: gs.map(() => 0), gesamt: 0 }); const z = m.get(k); z.je[nr.get(gid)] += wert; z.gesamt += wert; };
@@ -36,7 +37,9 @@ export function materialliste(p) {
         if (i < e.punkte.length - 1) { const w = knick(e.punkte[i - 1], e.punkte[i], e.punkte[i + 1]); if (w > 5) dazu(form, { medium: e.medium, dn: dnAn(e, s), material, art: `Bogen ${[15, 30, 45, 67, 90].reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a))}°` }, e.geschoss, 1); }
       }
     }
-    if (e.typ === "gegenstand") { const k = KATALOG[e.art] || {}; dazu(gegen, { name: (k.name || e.name || e.art) + gefaessText(e), gruppe: k.gruppe || "" }, e.geschoss, 1); }
+    if (e.typ === "heizkreis") { dazu(boden, { name: "Fußbodenheizungsrohr 16 × 2", einheit: "m" }, e.geschoss, leitungLaenge(e)); dazu(boden, { name: "Heizkreis am Verteiler anschließen", einheit: "St" }, e.geschoss, 1); }
+    if (e.art === "fbh_verteiler" && (e.berechnet || {}).mischer) dazu(boden, { name: "Mischer mit Pumpe am Verteiler der Fußbodenheizung", einheit: "St" }, e.geschoss, 1);
+    if (e.typ === "gegenstand") { const k = KATALOG[e.art] || {}; dazu(gegen, { name: (e.art === "eigenes" ? e.name || k.name : k.name || e.name || e.art) + bauteilZusatz(e) + gefaessText(e), gruppe: k.gruppe || "" }, e.geschoss, 1); }
   }
   const n = netz(p), kante = new Map(n.knoten.map((k) => [k.id, []])); for (const k of n.kanten) { kante.get(k.von)?.push(k); kante.get(k.nach)?.push(k); }
   // Stränge: Rohr von Geschoss zu Geschoss, gezählt im unteren
@@ -50,5 +53,5 @@ export function materialliste(p) {
   }
   const reihe = Object.keys(MEDIEN), nach = (a, b) => reihe.indexOf(a.medium) - reihe.indexOf(b.medium) || String(a.art || "").localeCompare(String(b.art || ""), "de", { numeric: true }) || a.dn - b.dn;
   const aus = (m) => [...m.values()].map((z) => ({ ...z, ...(z.medium ? { name: MEDIEN[z.medium].name } : {}), je: z.je.map((x) => rund(x, 2)), gesamt: rund(z.gesamt, 2) }));
-  return { projekt: p.name, geschosse: gs.map((g) => g.name), rohre: aus(rohre).sort(nach), formstuecke: aus(form).sort(nach), schellen: aus(schellen).sort(nach), gegenstaende: aus(gegen).sort((a, b) => a.gruppe.localeCompare(b.gruppe) || a.name.localeCompare(b.name, "de")) };
+  return { projekt: p.name, geschosse: gs.map((g) => g.name), rohre: aus(rohre).sort(nach), formstuecke: aus(form).sort(nach), schellen: aus(schellen).sort(nach), fussboden: aus(boden).sort((a, b) => a.einheit.localeCompare(b.einheit) || a.name.localeCompare(b.name, "de")), gegenstaende: aus(gegen).sort((a, b) => a.gruppe.localeCompare(b.gruppe) || a.name.localeCompare(b.name, "de")) };
 }

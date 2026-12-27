@@ -18,6 +18,7 @@ export function kettenText(A) {
   if (A.puffer && A.reihe) l.push({ ok: null, text: "Überströmventil zwischen Vorlauf und Rücklauf einplanen, damit die Wärmepumpe immer genug Wasser bekommt. Es wird nicht mitgezeichnet." });
   l.push({ ok: A.gefaess, text: A.gefaess ? "Ausdehnungsgefäß am Rücklauf" : "Das Ausdehnungsgefäß ist nicht gezeichnet oder nicht angeschlossen. Oft steckt es im Gerät." });
   l.push(n ? { ok: da === n, text: da === n ? `${ende}, alle angeschlossen` : `${ende}, davon ${da} richtig mit Vorlauf und Rücklauf angeschlossen` } : { ok: false, text: "Es sind noch keine Heizkörper oder Verteiler gezeichnet." });
+  if (A.mischer) l.push({ ok: true, text: `Eigener Heizkreis für die Fußbodenheizung: ${A.mischer === A.verteiler ? (A.mischer === 1 ? "Mischer und Pumpe am Verteiler" : "Mischer und Pumpe an jedem Verteiler") : `Mischer und Pumpe an ${A.mischer} von ${A.verteiler} Verteilern`}${A.fbVorlauf.length ? `, ${A.fbVorlauf.join(" und ")} °C im Vorlauf` : ""}` });
   return l;
 }
 
@@ -44,6 +45,9 @@ export function heizschemaSvg(A) {
   // Heizflächen
   const l = [A.heizkoerper && [A.heizkoerper, "Heizkörper", A.hkDa], A.verteiler && [A.verteiler, "Verteiler Fußboden", A.fbDa]].filter(Boolean); if (!l.length) l.push([0, "keine Heizflächen", 0]);
   l.forEach(([n, name, da], i) => { const x = X + 100, y = l.length > 1 ? 130 + i * 100 : 180, h = 80; if (l.length > 1) { L(`M${x - 24} ${i ? V : V}V${y + 25}H${x}`, VL, da > 0); L(`M${x - 12} ${R}V${y + 55}H${x}`, RL, da > 0); } else { L(`M${x - 1} ${V}V195H${x}`, VL, da > 0); L(`M${x - 1} ${R}V245H${x}`, RL, da > 0); }
-    form(`M${x} ${y}H${x + 150}V${y + h}H${x}Z`, n > 0); T(x + 75, y + 36, n ? `${n} ×` : "", M); T(x + 75, y + 54, name, M + (n ? "" : " " + G)); });
+    form(`M${x} ${y}H${x + 150}V${y + h}H${x}Z`, n > 0); T(x + 75, y + 36, n ? `${n} ×` : "", M); T(x + 75, y + 54, name, M + (n ? "" : " " + G));
+    if (name.startsWith("Verteiler") && A.mischer) { // eigener Heizkreis: Pumpe und Mischer im Vorlauf vor dem Verteiler
+      form(`M${x + 18} ${y + 25}a10 10 0 1 0 -20 0a10 10 0 1 0 20 0Z M${x + 1} ${y + 18}L${x + 17} ${y + 25}L${x + 1} ${y + 32}Z`, true); form(`M${x + 34} ${y + 25}l-11 -7v14Z M${x + 34} ${y + 25}l11 -7v14Z M${x + 34} ${y + 25}l-7 -11h14Z`, true);
+      T(x + 75, y + 72, `mit Mischer und Pumpe${A.fbVorlauf.length ? `, ${A.fbVorlauf.at(-1)} °C` : ""}`, M + ' font-size="11"'); } });
   return `<svg viewBox="0 0 ${X + 262} 356" role="img" aria-label="Anlagenschema der Heizung" style="width:100%;max-width:760px;background:#fff;display:block" font-family="inherit" font-size="13" fill="${INK}">${t.join("")}</svg>`;
 }

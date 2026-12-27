@@ -33,7 +33,7 @@ if errorlevel 8 (
   goto ende
 )
 echo.
-echo  Fertig. Jetzt FreeCAD starten und oben "TGA" wählen.
+echo  Fertig. Jetzt FreeCAD starten, es öffnet gleich den Bereich "TGA".
 echo  Für die KI dort auf "KI-Zugang" klicken und den Zugangscode einfügen.
 
 :ende
