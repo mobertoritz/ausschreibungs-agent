@@ -70,6 +70,19 @@ test("Automatisch beschriften: Texte liegen nicht übereinander, Hinweislinien w
   assert.ok(Math.abs(t.ziel[0] - vorher[0] - 0.2) < 1e-6);
 });
 
+test("Beschriftung am Schacht: Stränge dicht nebeneinander stehen als Liste, Hinweislinien kreuzen sich nicht", () => {
+  const p = M.neuesProjekt("x"), g = p.geschosse[0].id, medien = ["sw", "twk", "tww", "twz", "hvl", "hrl"];
+  p.elemente.push(M.neuesElement("wand", { geschoss: g, a: [0, 0], b: [6, 0], dicke: 0.2 }));
+  medien.forEach((m, i) => p.elemente.push(M.neuesElement("strang", { geschoss: g, medium: m, layer: m, dn: 20, strang: m + " 1", pfeil: "durch_ab", p: [3 + i * 0.12, 0.2] })));
+  B.autoBeschriften(p, g);
+  const l = von(p, "text").sort((a, b) => b.p[1] - a.p[1]);
+  assert.equal(l.length, medien.length);
+  const zeilen = l.slice(1).map((e, i) => l[i].p[1] - e.p[1]);
+  assert.ok(Math.max(...zeilen) - Math.min(...zeilen) < 0.003, "gleicher Zeilenabstand");
+  const s = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  for (const [i, u] of l.entries()) for (const v of l.slice(i + 1)) assert.ok(s(u.ziel, u.p, v.ziel) === s(u.ziel, u.p, v.p) || s(v.ziel, v.p, u.ziel) === s(v.ziel, v.p, u.p), `${u.bezug} / ${v.bezug}`);
+});
+
 test("Automatische Maßkette unten: Summe ist die Hausbreite", () => {
   const p = beispielProjekt();
   p.elemente = p.elemente.filter((e) => e.typ !== "mass");
@@ -78,6 +91,20 @@ test("Automatische Maßkette unten: Summe ist die Hausbreite", () => {
   assert.ok(m.length >= 1);
   const breite = Math.max(...m.map((e) => { const x = e.punkte.map((q) => q[0]); return Math.max(...x) - Math.min(...x); }));
   assert.ok(Math.abs(breite - 10.36) < 0.4, String(breite));
+});
+
+test("Automatische Maßketten laufen nicht durch eine Wärmepumpe vor dem Haus", () => {
+  const p = beispielProjekt();
+  p.elemente = p.elemente.filter((e) => e.typ !== "mass");
+  B.autoMasse(p, "eg", ["links", "unten"]);
+  const reihen = () => von(p, "mass", "eg").filter((e) => e.auto === "links").map((e) => e.lage[0]), unten = () => von(p, "mass", "eg").filter((e) => e.auto === "unten").map((e) => e.lage[1]);
+  const frei = reihen(), xs = von(p, "wand", "eg").flatMap((w) => [w.a[0], w.b[0]]), u = unten();
+  // Tiefe 0,5 m, 30 cm vor der Außenwand
+  p.elemente.push(M.neuesElement("gegenstand", { art: "waermepumpe", geschoss: "eg", p: [Math.min(...xs) - 0.5, 3], drehung: 90 }));
+  B.autoMasse(p, "eg", ["links", "unten"]);
+  assert.ok(Math.max(...reihen()) < Math.min(...xs) - 1, JSON.stringify([frei, reihen()]));
+  assert.ok(Math.abs(reihen()[0] - reihen()[1] - (frei[0] - frei[1])) < 0.002); // Abstand der Reihen bleibt
+  assert.deepEqual(unten(), u); // nur die betroffene Seite rückt
 });
 
 test("Plan: ausgeschalteter Layer verschwindet, leeres Geschoss macht keinen Fehler", () => {

@@ -145,12 +145,13 @@ def _material(s):
         return
     g = [*m["geschosse"], "Gesamt"]
     zahl = lambda x, k: [*(k(v) if v else None for v in x["je"]), k(x["gesamt"])]
-    _schreiben(ziel, tabelle.xlsx([
+    blaetter = [
         ("Rohre", [["Leitung", "Nennweite", "Rohr", "Material", *(x + " (m)" for x in g)]] + [[x["name"], "DN " + str(x["dn"]), x["rohr"].replace("x", " × "), x["material"], *zahl(x, float)] for x in m["rohre"]]),
         ("Formstücke", [["Leitung", "Nennweite", "Teil", "Material", *g]] + [[x["name"], "DN " + str(x["dn"]), x["art"], x["material"], *zahl(x, round)] for x in m["formstuecke"]]),
         ("Gegenstände", [["Gegenstand", *g]] + [[x["name"], *zahl(x, round)] for x in m["gegenstaende"]]),
         ("Rohrschellen", [["Leitung", "Nennweite", "für Rohr außen (mm)", "Material", *g]] + [[x["name"], "DN " + str(x["dn"]), x["da"], x["material"], *zahl(x, round)] for x in m["schellen"]]),
-        ("Fußbodenheizung", [["Teil", "Einheit", *g]] + [[x["name"], x["einheit"], *zahl(x, float)] for x in m["fussboden"]])]))
+        ("Fußbodenheizung", [["Teil", "Einheit", *g]] + [[x["name"], x["einheit"], *zahl(x, float)] for x in m["fussboden"]])]
+    _schreiben(ziel, tabelle.xlsx([x for x in blaetter if len(x[1]) > 1]))  # leere Blätter (keine Fußbodenheizung) weglassen
     bruecke._meldung("Gespeichert: " + ziel)
 
 
@@ -177,6 +178,13 @@ def _ifc(s):
         bruecke._meldung(f"Gespeichert mit {z['rohre']} Rohrstücken, {z['gegenstaende']} Gegenständen und {z['durchbrueche']} Durchbrüchen: {ziel}")
 
 
+def _plan_ohne_masse(p, geschosse):
+    """Der eingelesene Plan bringt oft eigene Maße mit. Neben unseren Maßketten stünden sie doppelt da."""
+    for h in p.get("hintergrund", []):
+        if h["geschoss"] in geschosse and h["art"] == "vektor":
+            h["ohneMasse"] = True
+
+
 @befehl("Uebertragen", "Geschoss übertragen", "Planung dieses Geschosses in andere Geschosse übernehmen", "uebertragen")
 def _uebertragen(s):
     if len(s.projekt["geschosse"]) < 2:
@@ -185,7 +193,12 @@ def _uebertragen(s):
         raise ValueError("In diesem Geschoss ist noch nichts geplant.")
     w = dialoge.uebertragen(s)
     if w:
-        n = s.kern_aendern("Geschoss übertragen", "bearbeiten", "geschossUebertragen", s.geschoss, w["nach"], w["was"], {"ersetzen": w["ersetzen"]})
+        def setzen(p):
+            q, n = kern.aendern(p, "bearbeiten", "geschossUebertragen", s.geschoss, w["nach"], w["was"], {"ersetzen": w["ersetzen"]})
+            _plan_ohne_masse(q, {e["geschoss"] for e in q["elemente"] if e["typ"] == "mass"} & set(w["nach"]))
+            p.clear(); p.update(q)
+            return n
+        n = s.aendern("Geschoss übertragen", setzen)
         bruecke._meldung(f"{n['neu']} Teile übertragen" + (f", {n['doppelt']} waren schon da" if n["doppelt"] else "") + ".")
 
 
@@ -199,9 +212,7 @@ def _beschriften(s):
 def _massketten(s):
     def setzen(p):
         q, n = kern.aendern(p, "bearbeiten", "autoMasse", s.geschoss, ["unten", "links"])
-        for h in q.get("hintergrund", []):  # der eingelesene Plan bringt oft eigene Maße mit: die stünden sonst doppelt da
-            if n and h["geschoss"] == s.geschoss and h["art"] == "vektor":
-                h["ohneMasse"] = True
+        _plan_ohne_masse(q, {s.geschoss} if n else ())
         p.clear(); p.update(q)
         return n
     n = s.aendern("Maßketten", setzen)

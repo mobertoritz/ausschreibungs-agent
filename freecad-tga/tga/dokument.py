@@ -29,7 +29,7 @@ FELDER = {
     "leitung": [("Nennweite", "App::PropertyInteger", "dn", "DN der Leitung. Von Hand geändert bleibt sie beim Berechnen stehen."), ("Hoehe", "App::PropertyFloat", "z", "Höhe über dem Fußboden in m"), ("Gefaelle", "App::PropertyFloat", "gefaelle", "Gefälle in %"), ("Rohrart", "App::PropertyEnumeration", "rohrart", ROHRART_HILFE), ("Festgehalten", "App::PropertyBool", "fest", "Bleibt liegen, wenn Leitungen automatisch neu verlegt werden")],
     "strang": [("Strang", "App::PropertyString", "strang", "Gleicher Name in allen Geschossen = ein Strang"), ("Nennweite", "App::PropertyInteger", "dn", "DN des Strangs"), ("Rohrart", "App::PropertyEnumeration", "rohrart", ROHRART_HILFE), ("Pfeil", "App::PropertyEnumeration", "pfeil", "Woher der Strang kommt und wohin er geht")],
     "gegenstand": [("Drehung", "App::PropertyFloat", "drehung", "Grad gegen den Uhrzeigersinn"), ("Gespiegelt", "App::PropertyBool", "spiegel", ""), ("OhneWandscheiben", "App::PropertyBool", "ohneScheiben", "Trinkwasseranschlüsse ohne Wandscheiben zeichnen und nicht in die Mengen aufnehmen"),
-                   ("Einbau", "App::PropertyEnumeration", "einbauWahl", "Wo Wandscheiben und Rohre sitzen. „automatisch“: im Wandschlitz, bei dünnen Wänden und beim WC in der Vorwand, im Keller sichtbar vor der Wand.")],
+                   ("Einbau", "App::PropertyEnumeration", "einbauWahl", "Wo Wandscheiben und Rohre sitzen. „automatisch“: an Außenwänden, dünnen Wänden und beim WC in der Vorwand, in dicken Innenwänden im Schlitz, im Keller sichtbar vor der Wand.")],
     "raum": [("Raumname", "App::PropertyString", "name", ""), ("Raumnummer", "App::PropertyString", "nr", ""), ("Temperatur", "App::PropertyFloat", "temperatur", "°C"), ("Heizlast", "App::PropertyFloat", "heizlast", "W")],
     "wand": [("Dicke", "App::PropertyFloat", "dicke", "m")],
     "oeffnung": [("Breite", "App::PropertyFloat", "breite", "m"), ("Hoehe", "App::PropertyFloat", "hoehe", "m"), ("Bruestung", "App::PropertyFloat", "bruestung", "m")],
@@ -169,6 +169,7 @@ class Sitzung:
         """neu = geändertes Projekt oder Funktion(projekt), die es ändert. Ein Schritt in „Rückgängig“. hintergrund: [(h, Inhalt)], kommt im selben Schritt dazu."""
         ergebnis = None
         if callable(neu):
+            self.nachziehen()  # eben getippte, noch nicht übernommene Werte gehen vor
             p = json.loads(_wert(self.projekt))
             ergebnis = neu(p)
             neu = p
@@ -186,6 +187,7 @@ class Sitzung:
         return ergebnis
 
     def kern_aendern(self, titel, modul, name, *argumente):
+        self.nachziehen()
         p, ergebnis = kern.aendern(self.projekt, modul, name, *argumente)
         self.aendern(titel, p)
         return ergebnis
@@ -289,7 +291,29 @@ class Sitzung:
         if App.GuiUp:
             from PySide6.QtCore import QTimer
             if len(self._warten) == 1 and len(self._warten[obj.Name]) == 1:
-                QTimer.singleShot(0, self.nachziehen)
+                QTimer.singleShot(0, self._nach_dem_tippen)
+
+    @staticmethod
+    def _tippt_noch():
+        """Steht der Zeiger noch in einem Zahlen- oder Textfeld des Eigenschaften-Fensters? FreeCAD meldet jede einzelne Ziffer.
+        Würden wir sofort übernehmen, baut sich das Fenster neu auf, das Feld ist weg und die restlichen Ziffern landen in der Zeichnung."""
+        from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QComboBox, QLineEdit
+        w = QApplication.focusWidget()
+        if not isinstance(w, (QAbstractSpinBox, QLineEdit)) or isinstance(w.parent(), QComboBox):
+            return False
+        while w := w.parentWidget():
+            if w.metaObject().className() == "Gui::PropertyEditor::PropertyEditor":
+                return True
+        return False
+
+    def _nach_dem_tippen(self):
+        if not self._warten or self.doc.Name not in App.listDocuments():
+            return
+        if self._tippt_noch():
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(80, self._nach_dem_tippen)
+        else:
+            self.nachziehen()
 
     def nachziehen(self):
         warten, self._warten = self._warten, {}

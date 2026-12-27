@@ -25,6 +25,7 @@ from . import ORDNER, WEB, stil
 ORTE = [("/seiten/", os.path.join(ORDNER, "seiten")), ("/bilder/", os.path.join(ORDNER, "bilder")), ("/cad/", os.path.join(WEB, "public", "cad")), ("/public/cad/", os.path.join(WEB, "public", "cad")),
         ("/cad-bausteine/", os.path.join(ORDNER, "cad-bausteine")), ("/heizlast-kern/", os.path.join(WEB, "src", "heizlast")), ("/cad-kern/", os.path.join(WEB, "src")), ("/ifc/", os.path.join(WEB, "public", "ifc")), ("/public/ifc/", os.path.join(WEB, "public", "ifc"))]
 NUR = {"/heizlast-kern/": {"heizflaechen.js"}, "/cad-kern/": {"pdf.js"}, "/ifc/": {"ifc-lesen.js"}, "/public/ifc/": {"ifc-lesen.js"}}
+LANG_WARTEN = 3  # so viele Fenster dürfen gleichzeitig auf Neues warten
 mimetypes.add_type("text/javascript", ".js"); mimetypes.add_type("text/javascript", ".mjs"); mimetypes.add_type("application/wasm", ".wasm")
 
 
@@ -153,13 +154,16 @@ class Server:
                 ab, f = int(frage.get("ab", 0)), frage.get("fenster", "")
                 if ab < 0:
                     return {"nr": s.zaehler, "ereignisse": []}
+                # Der Browser hält höchstens 6 Verbindungen zu einer Adresse offen. Würden alle Fenster lange warten, bliebe
+                # ab dem sechsten jedes neue Fenster auf „Wird geladen …“ stehen. Ab dem vierten fragt ein Fenster deshalb kurz und öfter nach.
+                viele = sum(s._wartend.values()) >= LANG_WARTEN
                 s._wartend[f] = s._wartend.get(f, 0) + 1
                 try:
                     with s.neu:
                         if ab > s.zaehler:
                             ab = 0
-                        s.neu.wait_for(lambda: any(n > ab and z in ("", f) for n, z, _ in s.ereignisse), 20)
-                        return {"nr": s.zaehler, "ereignisse": [e for n, z, e in s.ereignisse if n > ab and z in ("", f)]}
+                        s.neu.wait_for(lambda: any(n > ab and z in ("", f) for n, z, _ in s.ereignisse), 0 if viele else 20)
+                        return {"nr": s.zaehler, "ereignisse": [e for n, z, e in s.ereignisse if n > ab and z in ("", f)], "pause": 1000 if viele else 0}
                 finally:
                     s.lebt[f] = time.time()
                     s._wartend[f] -= 1

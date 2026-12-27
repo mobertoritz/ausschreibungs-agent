@@ -8,6 +8,7 @@ import math
 import FreeCAD as App
 import FreeCADGui as Gui
 from pivy import coin
+from PySide6.QtCore import QEvent, QObject, Qt
 
 from . import kern, stil
 
@@ -41,8 +42,8 @@ class ElementAnsicht:
         self.wurzel = coin.SoSeparator()
         licht = coin.SoLightModel()
         licht.model = coin.SoLightModel.BASE_COLOR
-        self.flaechen, self.linien, self.marke = coin.SoSeparator(), coin.SoSeparator(), coin.SoBaseColor()
-        for n in (licht, self.flaechen, self.linien):
+        self.flaechen, self.linien, self.marker, self.gewaehlt, self.umriss = coin.SoSeparator(), coin.SoSeparator(), coin.SoSeparator(), False, []
+        for n in (licht, self.marker, self.flaechen, self.linien):
             self.wurzel.addChild(n)
         vobj.addDisplayMode(self.wurzel, "Plan")
 
@@ -64,7 +65,7 @@ class ElementAnsicht:
     def zeichnen(self, teile, layer, z0, papier, stufe=1.0):
         self.flaechen.removeAllChildren()
         self.linien.removeAllChildren()
-        self.linien.addChild(self.marke)
+        self.umriss = []  # Linien und Textfelder mit ihrer Höhe, daraus wird der Marker, wenn das Teil gewählt ist
         e = json.loads(self.obj.Daten)
         z = z0 * M + RANG.get(e["typ"], 0)
         if e["typ"] == "leitung" and teile:
@@ -84,6 +85,7 @@ class ElementAnsicht:
             l = layer.get(t["l"]) or {}
             farbe = rgb(t.get("farbe") or l.get("farbe") or "#111827")
             z += schritt
+            self.umriss.append((t, z - schritt / 2))
             if "t" in t:
                 if t.get("maske") and t["t"]:  # helles Feld hinter dem Text, sonst läuft das Rohr durch die Schrift
                     self.flaechen.addChild(self._feld(t, HELL, z - schritt / 2))
@@ -110,6 +112,7 @@ class ElementAnsicht:
             for n in (c, d, _koord(p, z - 1 if e["typ"] == "wand" else z), ls):
                 s.addChild(n)
             self.linien.addChild(s)
+        self.markieren(self.gewaehlt)
 
     @classmethod
     def _feld(cls, t, farbe, z):
@@ -142,10 +145,26 @@ class ElementAnsicht:
         return s
 
     def markieren(self, an):
-        if an:
-            self.marke.rgb.setValue(0.0, 0.62, 0.2)
-        self.marke.setOverride(bool(an))
-        self.linien.touch()
+        """Gewählt: gelber Textmarker unter dem Teil. Die eigene Farbe bleibt, sonst sähe Gewähltes aus wie ein anderes Medium."""
+        self.gewaehlt = bool(an)
+        self.marker.removeAllChildren()
+        if not an:
+            return
+        gelb = rgb(stil.farbe("z-wahl"))
+        c, d = coin.SoBaseColor(), coin.SoDrawStyle()
+        c.rgb.setValue(gelb); d.lineWidth = 11
+        self.marker.addChild(c); self.marker.addChild(d)
+        for t, z in self.umriss:
+            if "t" in t:
+                if t["t"]:
+                    b = t.get("mb") or len(t["t"]) * t["h"] * 0.6
+                    self.marker.addChild(self._feld({**t, "mb": b + t["h"] * 0.5, "h": t["h"] * 1.25}, gelb, z - 0.02))
+                continue
+            p = t["p"] + ([t["p"][0]] if t.get("zu") else [])
+            if len(p) > 1 and not t.get("ohneRand"):
+                ls = coin.SoLineSet(); ls.numVertices.setValue(len(p))
+                s = coin.SoSeparator(); s.addChild(_koord(p, z - 1.5 if json.loads(self.obj.Daten)["typ"] == "wand" else z)); s.addChild(ls)
+                self.marker.addChild(s)
 
     def doubleClicked(self, vobj):
         from . import werkzeuge
@@ -154,6 +173,7 @@ class ElementAnsicht:
 
     def onDelete(self, vobj, _):
         """Mit einer Wand verschwinden ihre Fenster, mit einer Leitung ihre Beschriftung (im selben Rückgängig-Schritt)."""
+        self.markieren(False)  # sonst bliebe das Teil nach „Rückgängig“ grün, obwohl nichts gewählt ist
         from .dokument import Sitzung
         s = Sitzung.von(vobj.Object.Document)
         if s and not s.beschaeftigt:
@@ -291,7 +311,7 @@ def sichtbar(s):
         _setze(v, "DisplayMode", "Plan" if not dreid else "Flat Lines" if e["typ"] in ("leitung", "strang", "heizkreis") else "Shaded")
         _setze(v, "Visibility", e.get("layer") in an and not (e["typ"] == "text" and e.get("bezug") in aus) and (dreid and e["typ"] not in NUR_PLAN or not dreid and e["geschoss"] == s.geschoss))
 
-
+    gebaut = {e["geschoss"] for e in s.projekt["elemente"] if e["typ"] == "wand"}  # in 3D stört der Plan, sobald die Wände stehen: Maße, Nordpfeil und Schriftfeld lägen im Haus
     for h in s.projekt.get("hintergrund", []):
         o = s.hintergrund.get(h["id"])
         if o:
@@ -299,7 +319,16 @@ def sichtbar(s):
             t = getattr(o.ViewObject.Proxy, "texte", None)
             if t:  # in 3D lägen die Texte aller Geschosse durcheinander
                 t.whichChild = coin.SO_SWITCH_NONE if dreid else coin.SO_SWITCH_ALL
-            _setze(o.ViewObject, "Visibility", h.get("sichtbar", True) and "plan" in an and (dreid or h["geschoss"] == s.geschoss))
+            _setze(o.ViewObject, "Visibility", h.get("sichtbar", True) and "plan" in an and (h["geschoss"] not in gebaut if dreid else h["geschoss"] == s.geschoss))
+
+
+class _Bildtasten(QObject):
+    """Bild auf und Bild ab wechseln das Geschoss. FreeCAD würde dabei zusätzlich zoomen, der Plan sprang bei jedem Wechsel."""
+    def eventFilter(self, _, ev):
+        return ev.type() in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and ev.key() in (Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
+
+
+_bildtasten = _Bildtasten()
 
 
 def papier(s):
@@ -308,6 +337,9 @@ def papier(s):
         b = v.getViewer()
         b.setGradientBackground("NO_GRADIENT")
         b.setBackgroundColor(*HELL)
+        g = v.graphicsView()
+        if not g.property("tgaTasten"):
+            g.setProperty("tgaTasten", True); g.installEventFilter(_bildtasten); g.viewport().installEventFilter(_bildtasten)
 
 
 def geschoss_zeigen(s, einpassen=False):
@@ -316,7 +348,7 @@ def geschoss_zeigen(s, einpassen=False):
     for f in list(wechsel):
         f(s)
     if einpassen:
-        Gui.SendMsgToActiveView("ViewFit")
+        blatt_fuellen(s)
 
 
 def ansicht_wechseln(s, dreid):
@@ -325,15 +357,35 @@ def ansicht_wechseln(s, dreid):
     papier(s)
     v = Gui.getDocument(s.doc.Name).activeView()
     v.setCameraType("Perspective" if dreid else "Orthographic")
-    v.viewIsometric() if dreid else v.viewTop()
-    v.fitAll()
+    if dreid:
+        v.viewIsometric()
+        v.fitAll()
+    else:  # ohne langsame Fahrt: Die läuft sonst noch, wenn wir das Blatt einpassen, und der Plan landet neben dem Bild
+        v.stopAnimating()
+        fahrt = v.isAnimationEnabled()
+        v.setAnimationEnabled(False)
+        v.viewTop()
+        blatt_fuellen(s)
+        v.setAnimationEnabled(fahrt)
     if not dreid and not any(s.planbild.get(e["id"]) for e in s.projekt["elemente"] if e["geschoss"] == s.geschoss) and not s.projekt.get("hintergrund"):
         k = v.getCameraNode(); k.position.setValue(6 * M, 4 * M, k.position.getValue()[2]); k.height = 12 * M  # leeres Blatt in Hausgröße
     for f in list(wechsel):
         f(s)
 
 
-def hinfahren(s, elemente, mindestens=4.0):
+def blatt_fuellen(s):
+    """Geschoss so groß wie möglich zeigen. FreeCADs „Alles einpassen“ rechnet mit der Kugel ums ganze Haus und lässt rundum viel Platz.
+    Das bleibt nur für leere Geschosse."""
+    v = Gui.getDocument(s.doc.Name).activeView()
+    hier = [e for e in s.projekt["elemente"] if e["geschoss"] == s.geschoss]
+    if not any(s.planbild.get(e["id"]) for e in hier):
+        return v.fitAll()
+    k = v.getCameraNode()
+    k.position.setValue(0, 0, max(g["z"] for g in s.projekt["geschosse"]) * M + 1e5)  # über dem höchsten Geschoss, sonst wird etwas abgeschnitten
+    hinfahren(s, hier, rand=1.08)
+
+
+def hinfahren(s, elemente, mindestens=4.0, rand=1.5):
     """Elemente ins Bild holen, mit etwas Umgebung (mindestens so viele Meter hoch)."""
     v = Gui.getDocument(s.doc.Name).activeView()
     if getattr(s, "dreid", False):
@@ -345,7 +397,7 @@ def hinfahren(s, elemente, mindestens=4.0):
     k = v.getCameraNode()
     b, h = v.getSize()
     k.position.setValue((min(x) + max(x)) / 2 * M, (min(y) + max(y)) / 2 * M, k.position.getValue()[2])
-    k.height = max(mindestens, (max(y) - min(y)) * 1.5, (max(x) - min(x)) * 1.5 * h / max(b, 1)) * M
+    k.height = max(mindestens, (max(y) - min(y)) * rand, (max(x) - min(x)) * rand * h / max(b, 1)) * M
 
 
 wechsel = []  # Funktionen, die beim Wechsel von Geschoss oder Ansicht laufen (Leiste, Tafeln)

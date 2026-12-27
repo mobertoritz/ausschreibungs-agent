@@ -374,13 +374,15 @@ class Fenster(QDockWidget):
         self.b_typ_neu = QPushButton("Als eigenen Typ speichern …"); self.b_typ_neu.setObjectName("typ_neu"); self.b_typ_neu.clicked.connect(self._typ_speichern)
         self.b_typ = QPushButton("Typ bearbeiten …"); self.b_typ.setObjectName("typ_bearbeiten"); self.b_typ.clicked.connect(self._typ_bearbeiten)
         self.b_typ_weg = QPushButton("Löschen"); self.b_typ_weg.setObjectName("typ_loeschen"); self.b_typ_weg.setToolTip("Eigenen Typ löschen. Teile in der Zeichnung bleiben."); self.b_typ_weg.clicked.connect(self._typ_loeschen)
-        k = QHBoxLayout(); k.setSpacing(4); k.addWidget(self.b_typ_neu, 1); k.addWidget(self.b_typ, 1); k.addWidget(self.b_typ_weg); r.addLayout(k, 1, 0, 1, 3)
+        k = QHBoxLayout(); k.setSpacing(4); k.addWidget(self.b_typ, 1); k.addWidget(self.b_typ_weg); r.addWidget(self.b_typ_neu, 1, 0, 1, 3); r.addLayout(k, 2, 0, 1, 3)
         l.addWidget(self.typzeile)
         self.meldung = _meldung(); self.meldung.setObjectName("meldung_e"); l.addWidget(self.meldung)
         self.b_vorschlag = QPushButton(); self.b_vorschlag.setObjectName("vorschlag"); self.b_vorschlag.clicked.connect(self._vorschlag); self.b_vorschlag.hide(); l.addWidget(self.b_vorschlag)
         innen = QWidget(); i = QVBoxLayout(innen); i.setContentsMargins(0, 0, 4, 0); i.setSpacing(4); self.form = Formular(self._setze); i.addWidget(self.form)
         self.b_merkmal = QPushButton("Eigenschaft hinzufügen …"); self.b_merkmal.setObjectName("merkmal_neu"); self.b_merkmal.setToolTip("Eigene Angabe wie Farbe, Preis oder Wartung. Sie steht auch in der IFC-Datei."); self.b_merkmal.clicked.connect(self._merkmal); i.addWidget(self.b_merkmal); i.addStretch(1)
         self.rolle = _rollbar(innen); l.addWidget(self.rolle, 1); self.rest = QWidget(); l.addWidget(self.rest, 1)
+        for x in (self.titel, self.unter, self.typzeile, self.meldung, self.b_vorschlag, self.rolle):  # die Breite richtet sich nie nach dem Inhalt, sonst rutscht der Plan bei jedem Anklicken zur Seite
+            x.setSizePolicy(QSizePolicy.Policy.Ignored, x.sizePolicy().verticalPolicy())
         self.setWidget(w); self.setMinimumWidth(250); stil.anziehen(self); stil.nacharbeiten(self)
         self.ids, self.stand, self._nr, self._gerufen = [], None, None, False
         self._text = None  # Meldung nach einer Eingabe, bleibt bis zur nächsten Auswahl stehen
@@ -395,6 +397,8 @@ class Fenster(QDockWidget):
 
     def _los(self):
         self._gerufen = False
+        if werkzeuge.aktiv and werkzeuge.aktiv.name == "ziehen":
+            return  # erst nach dem Loslassen: sonst wird das Fenster breiter und die Zeichnung rutscht unter der Maus weg
         if self.isVisible():
             self.auffrischen()
 

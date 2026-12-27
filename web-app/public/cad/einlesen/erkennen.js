@@ -222,7 +222,7 @@ export function gebaeudeErkennen(plan, opt = {}) {
   const oeffnungen = [];
   for (const wand of w) for (const o of wand._x.oeffnungen || []) {
     oeffnungen.push({ id: "o" + ++nr, wand: wand.id, art: o.art, abstand: runden((o.u1 + o.u2) / 2 - wand._x.u1), breite: runden(o.u2 - o.u1),
-      hoehe: o.art === "fenster" ? STANDARD.fensterhoehe : STANDARD.tuerhoehe, bruestung: o.art === "fenster" ? STANDARD.bruestung : 0, unsicher: o.unsicher || null, hoehe_angenommen: true });
+      hoehe: o.art === "fenster" ? STANDARD.fensterhoehe : STANDARD.tuerhoehe, bruestung: o.art === "fenster" ? STANDARD.bruestung : 0, unsicher: o.unsicher || null, hoehe_angenommen: true, ...(o.art === "tuer" ? tuerAnschlag(plan, wand, o.u1 - wand._x.u1, o.u2 - wand._x.u1) : {}) });
   }
   // Kurze, schwach belegte Stücke, die keine Räume trennen (Stufen, Möbelkanten), wieder entfernen
   const r = rasterAnlegen(w); fuellen(r, 0, -2);
@@ -477,6 +477,25 @@ function tuerbogen(plan, g, v1, v2, u1, u2) {
     halb[links ? 0 : 1] = 1; // zweiflügelige Tür: Bogen an beiden Seiten
   }
   return halb[0] + halb[1] === 2;
+}
+// Auf welcher Seite hängt die Tür und wohin geht sie auf? Gemessen von wand.a nach wand.b, s0 und s1 sind die Laibungen.
+// Ohne Türbogen bleibt es offen. Sonst stünde die Tür in der Zeichnung andersherum als im Plan darunter, also doppelt.
+function tuerAnschlag(plan, wand, s0, s1) {
+  const [c, s] = wandRichtung(wand), l = s1 - s0, h = wand.dicke / 2, ort = (u, v) => [wand.a[0] + u * c - v * s, wand.a[1] + u * s + v * c];
+  const lage = (links, oben) => ({ anschlag: links ? "links" : "rechts", seite: oben ? "oben" : "unten" });
+  let best = null;
+  for (const b of plan.boegen || []) {
+    const fehler = Math.abs(b.r - l), spanne = Math.abs(b.w2 - b.w1); if (fehler > 0.2 * l || spanne < 0.5 || spanne > 3.5) continue;
+    const x = b.m[0] - wand.a[0], y = b.m[1] - wand.a[1], u = x * c + y * s, v = -x * s + y * c, w = (b.w1 + b.w2) / 2;
+    const links = Math.abs(u - s0) < 0.15, rechts = Math.abs(u - s1) < 0.15, auf = b.r * (-Math.cos(w) * s + Math.sin(w) * c), quer = b.r * (Math.cos(w) * c + Math.sin(w) * s);
+    if (!(links || rechts) || Math.abs(v) > h + 0.15 || (links ? quer < 0 : quer > 0)) continue;
+    if (!best || fehler < best.fehler) best = { fehler, ...lage(links, auf > 0) };
+  }
+  if (best) return { anschlag: best.anschlag, seite: best.seite };
+  if (plan.bogenAn) for (const links of [true, false]) for (const oben of [true, false]) for (const v of [oben ? h : -h, 0]) {
+    if (plan.bogenAn((t) => ort((links ? s0 : s1) + (links ? 1 : -1) * l * Math.cos(t), v + (oben ? 1 : -1) * l * Math.sin(t)))) return lage(links, oben);
+  }
+  return {};
 }
 
 // ---------------------------------------------------------------------
