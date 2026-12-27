@@ -166,6 +166,7 @@ Aus dem Architekturmodell (IFC2x3 bis IFC4.3) entsteht dasselbe Gebäude wie bei
 - `ifcUebernehmen(p, haus, { geschosse: [{ i, ziel, name, kurz }], aufbau, decke })` ersetzt nur Wände, Öffnungen und Räume. Temperatur, Heizlast und Kennungen gleicher Räume bleiben.
 - Hintergründe kommen im selben Rückgängig-Schritt mit: `cad.aendern(titel, fn, { anhang: (wert) => [{ h, inhalt }] })`.
 - Grenzen: Runde Wände werden Stücke. Treppen, Stützen und Sanitär liegen nur als Linien im Hintergrund, Dachflächen fehlen. `oben` kennen 3D, Schnitt und IFC-Ausgabe, Leitungen unter der Schräge werden nicht geprüft.
+- Revit (`*.rvt`): `cad.revit(datei, signal)` schickt die Datei an `freecad-tga/tga/revit.py`, dort macht der Umwandler (`freecad-tga/umwandler`, liest mit BIMCraft) daraus IFC. Danach läuft alles wie oben, nur bessert `einlesen/revit-haus.js` nach: Raumflächen aus den Wänden (der Umwandler misst bis zur Wandmitte), deutsche Meldungen zu allem, was fehlt. Ohne `cad.revit` sagt das Fenster, dass Revit nur im TGA-CAD auf dem PC geht. Prüfen: `test/cad-revit.test.mjs`, `freecad-tga/umwandler/pruefen.mjs`.
 - Prüfen: `test/cad-ifc.test.mjs` und `freecad-tga/test/freecad.sh ifc`. Fremde Beispieldateien nicht ins Repo legen, ihre Lizenz ist oft unklar.
 
 ## Leitungen automatisch verlegen

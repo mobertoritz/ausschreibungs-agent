@@ -1,8 +1,8 @@
 // =====================================================================
 //  Fenster „IFC-Gebäude laden“ (für den PC)
-//  1. Datei wählen  2. Geschosse ansehen und wählen  3. in den Plan übernehmen
+//  1. Datei wählen (Revit wandelt cad.revit vorher in IFC um)  2. Geschosse ansehen und wählen  3. in den Plan übernehmen
 //  Gelesen wird in einlesen/ifc-gebaeude.js (im Nebenfaden einlesen/ifc-arbeiter.js), hier ist nur die Bedienung.
-//  Von cad benutzt: seite, projekt, aendern (mit Anhang für die Hintergründe), ansicht, meldung.
+//  Von cad benutzt: seite, revit, projekt, aendern (mit Anhang für die Hintergründe), ansicht, meldung.
 // =====================================================================
 import { deckenVorschlag, ifcUebernehmen, istLeer, lageVersetzt, passtZumProjekt, versatzZumProjekt, zieleVorschlagen } from "./einlesen/ifc-gebaeude.js";
 import { grenzen } from "./einlesen/geometrie.js";
@@ -36,15 +36,15 @@ body:has(.ig) #seite{padding:0;height:calc(100vh - var(--kopf,0px))}.ig *{box-si
 // datei: aus „Grundriss einlesen“ weitergereicht, sonst fragt das Fenster danach
 export function oeffnen(cad, datei = null) {
   const S = { name: "", haus: null, wahl: [], zeigt: 0, opt: {}, art: "neu", aufbau: 0.16, decke: 0.2, rot: null, fertig: null, laeuft: false };
-  let el = null, arbeiter = null, offen = null, nr = 0, cv = null, sicht = null, ro = null; const umrisse = new WeakMap(); // Wände mit geschlossenen Ecken, je Geschoss einmal gerechnet
-  const weg = () => { if (arbeiter) arbeiter.terminate(); arbeiter = null; offen = null; if (ro) ro.disconnect(); ro = null; };
+  let el = null, arbeiter = null, offen = null, nr = 0, cv = null, sicht = null, ro = null, umwandler = null; const umrisse = new WeakMap(); // Wände mit geschlossenen Ecken, je Geschoss einmal gerechnet
+  const weg = () => { if (umwandler) umwandler.abort(); umwandler = null; if (arbeiter) arbeiter.terminate(); arbeiter = null; offen = null; if (ro) ro.disconnect(); ro = null; };
 
   // ---------- 1. Datei ----------
   function start(fehler = "") {
     weg();
     cad.seite(`${STIL}<div class="ig"><div class="ig-start"><div><h2>IFC-Gebäude laden</h2><p class="leise">Aus dem Modell des Architekten entsteht das Gebäude mit Geschossen, Wänden, Fenstern, Türen und Räumen. Danach kannst du darin sofort Leitungen verlegen.</p></div>
       ${fehler ? `<div class="stand schlecht" role="alert">${h(fehler)}</div>` : ""}
-      <div class="ig-ab"><b>IFC-Datei hier ablegen</b><button class="haupt" data-wahl>Datei wählen</button><span class="leise">*.ifc oder *.ifczip aus Revit, ArchiCAD, Allplan und anderen Programmen</span><input type="file" accept=".ifc,.ifczip" hidden></div>
+      <div class="ig-ab"><b>IFC- oder Revit-Datei hier ablegen</b><button class="haupt" data-wahl>Datei wählen</button><span class="leise">*.ifc oder *.ifczip aus ArchiCAD, Allplan, Revit und anderen Programmen<br>*.rvt aus Revit 2015 bis 2027</span><input type="file" accept=".ifc,.ifczip,.rvt" hidden></div>
       <p class="leise">Gebraucht wird das Architekturmodell mit Wänden, am besten mit Räumen. Die Datei bleibt auf diesem PC.</p></div></div>`, (w) => {
       el = w; const ab = w.querySelector(".ig-ab"), wahl = w.querySelector("input[type=file]");
       w.querySelector("[data-wahl]").onclick = () => wahl.click();
@@ -67,11 +67,14 @@ export function oeffnen(cad, datei = null) {
     });
   }
   async function lesen(d) {
-    if (/\.(rvt|rfa|pln|ndw|dwg|dxf|pdf)$/i.test(d.name)) return start(/\.(dwg|dxf|pdf)$/i.test(d.name) ? "Das ist keine IFC-Datei. DWG, DXF und PDF öffnest du mit „Grundriss einlesen“." : "Das ist die Projektdatei des CAD-Programms und keine IFC-Datei. Bitte dort als IFC ausgeben lassen.");
+    if (/\.(rfa|rft|rte)$/i.test(d.name)) return start("Das ist eine Revit-Familie oder Vorlage, also ein einzelnes Bauteil und kein Gebäude. Gebraucht wird die Projektdatei (*.rvt).");
+    if (/\.(pln|ndw|dwg|dxf|pdf)$/i.test(d.name)) return start(/\.(dwg|dxf|pdf)$/i.test(d.name) ? "Das ist keine IFC-Datei. DWG, DXF und PDF öffnest du mit „Grundriss einlesen“." : "Das ist die Projektdatei des CAD-Programms und keine IFC-Datei. Bitte dort als IFC ausgeben lassen.");
     if (!d.size) return start("Die Datei ist leer.");
-    weg(); arbeiter = new Worker(new URL("./einlesen/ifc-arbeiter.js", import.meta.url), { type: "module" }); arbeiter.postMessage({ datei: d });
-    Object.assign(S, { name: d.name, haus: null, opt: {}, art: "neu", zeigt: 0, rot: null, fertig: null, laeuft: false });
-    warten(`Lese „${d.name}“`);
+    weg(); let revit = null; const name = d.name;
+    if (/\.rvt$/i.test(name)) { const r = await umwandeln(d); if (!r) return; ({ datei: d, revit } = r); }
+    arbeiter = new Worker(new URL("./einlesen/ifc-arbeiter.js", import.meta.url), { type: "module" }); arbeiter.postMessage({ datei: d, revit });
+    Object.assign(S, { name, haus: null, opt: {}, art: "neu", zeigt: 0, rot: null, fertig: null, laeuft: false });
+    warten(`Lese „${name}“`);
     try {
       const p = cad.projekt, e = (p.einstellungen || {}).ifc, leer = istLeer(p);
       let haus = null;
@@ -80,6 +83,14 @@ export function oeffnen(cad, datei = null) {
       if (!leer && S.art === "neu") { const v = versatzZumProjekt(p, haus); if (v) { S.opt = { lage: lageVersetzt(haus.lage, v) }; haus = await rechnen(S.opt); S.art = v.sicher ? "angelegt" : "unsicher"; } }
       setzen(haus); pruefen();
     } catch (f) { console.warn(f); if (offen) start(f.message); }
+  }
+  // Revit → IFC. Das macht ein eigenes Programm auf diesem PC, hier wird nur gewartet. Liefert null bei Abbruch oder Fehler.
+  async function umwandeln(d) {
+    if (!cad.revit) { start("Revit-Dateien lassen sich nur im TGA-CAD auf dem PC laden. Bitte das Modell als IFC ausgeben lassen."); return null; }
+    const ab = (umwandler = new AbortController()); warten(`Lese „${d.name}“`);
+    const p = el.querySelector("progress"), t = el.querySelector("[data-schritt]"); p.removeAttribute("value"); t.textContent = "Revit-Datei wird umgewandelt. Das dauert je nach Größe einige Sekunden bis Minuten …";
+    try { const { ifc, ...revit } = await cad.revit(d, ab.signal); if (umwandler !== ab) return null; umwandler = null; return { datei: new Blob([ifc]), revit }; }
+    catch (f) { if (umwandler === ab) { console.warn(f); start(f.message); } return null; }
   }
   const warten = (t) => { cad.seite(`${STIL}<div class="ig"><div class="ig-start"><h2>${h(t)}</h2><progress max="1" value="0" aria-label="Fortschritt"></progress><p class="leise" role="status" data-schritt>Datei öffnen …</p><div><button data-ab>Abbrechen</button></div></div></div>`, (w) => { el = w; w.querySelector("[data-ab]").onclick = () => start(); }); };
   function setzen(haus) {

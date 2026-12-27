@@ -170,8 +170,8 @@ const UNFERTIG = (frage, befehle, fehlt, optionen) => ({ frage, offen: { befehle
 function ladeFenster(t) {
   if (/^(?:(?:zeichn|erstell|mach|bau|start|öffn|plan)\S* )?(?:mir |uns )?(?:(?:das |die )?(?:ganze|komplette|gesamte)s? (?:haus|gebäude|haustechnik|technik)|(?:das |ein )?haus (?:automatisch|komplett))(?: (?:automatisch|komplett|fertig|zeichnen))*$/.test(t)) return "ganzes_haus";
   if (/skizze|handzeichnung/.test(t) && /(?:^| )(?:\S*lad|lies|les|einles|importier|hol|öffne|übern)/.test(t)) return "skizze";
-  if (!/\b(?:lad|lade|laden|hochladen|einladen|lies|lese|lesen|einlesen|importier\S*|hol|hole)\b/.test(t) && !/(?:^| )(?:öffne|öffnen) .*\b(?:ifc|dwg|dxf|pdf|scan)\b/.test(t)) return "";
-  return /\bifc\S*/.test(t) ? "ifc_einlesen" : /\b(?:\S*grundriss\S*|bauplan|plan|gebäude|haus|dwg|dxf|pdf|scan)\b/.test(t) ? "einlesen" : "";
+  if (!/\b(?:lad|lade|laden|hochladen|einladen|lies|lese|lesen|einlesen|importier\S*|hol|hole)\b/.test(t) && !/(?:^| )(?:öffne|öffnen) .*\b(?:ifc|revit\S*|rvt|dwg|dxf|pdf|scan)\b/.test(t)) return "";
+  return /\b(?:ifc|revit|rvt)\S*/.test(t) ? "ifc_einlesen" : /\b(?:\S*grundriss\S*|bauplan|plan|gebäude|haus|dwg|dxf|pdf|scan)\b/.test(t) ? "einlesen" : "";
 }
 export const ladeWunsch = (text) => ladeFenster(glaetten(text, []).replace(HOEFLICH, " ").replace(/\s+/g, " ").trim());
 

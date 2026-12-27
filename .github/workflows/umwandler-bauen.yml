@@ -1,0 +1,42 @@
+name: Revit-Umwandler bauen
+
+# Baut den Umwandler für Revit-Dateien (freecad-tga/umwandler) unter echtem Windows und prüft ihn an einer echten Revit-Datei.
+# Das Ergebnis liegt 30 Tage beim Lauf unter „Artifacts“. Veröffentlicht wird nichts.
+on:
+  pull_request:
+    paths: ["freecad-tga/umwandler/**", "web-app/public/cad/einlesen/revit-haus.js", ".github/workflows/umwandler-bauen.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: freecad-tga/umwandler
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Rust bereitstellen
+        run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu && rustup default stable && rustc --version
+      - name: Bauen
+        env:
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        run: |
+          cargo build --release --locked --target x86_64-pc-windows-gnu
+          mkdir -p bin && cp target/x86_64-pc-windows-gnu/release/rvt-nach-ifc.exe bin/
+      - name: Lizenztexte sammeln
+        run: node lizenzen.mjs
+      - name: An einer echten Revit-Datei prüfen
+        run: node pruefen.mjs bin/rvt-nach-ifc.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revit-umwandler
+          path: freecad-tga/umwandler/bin/
+          retention-days: 30
