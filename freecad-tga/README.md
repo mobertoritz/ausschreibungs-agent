@@ -81,6 +81,16 @@ Reiter **Rohre** in der Tafel:
 - Kommt eine neue Fassung, die Datei einfach noch einmal laden: Die Geschosse werden ersetzt, Leitungen, Gegenstände und Durchbrüche bleiben liegen. Danach „Durchbrüche“ neu abgleichen.
 - Fehlen Räume in der Datei, erkennt das Programm sie aus den Wänden. Runde Wände werden in gerade Stücke geteilt. Treppen, Stützen und Sanitärgegenstände des Architekten liegen als Linien im Hintergrund, Dachflächen kommen nicht mit. Gebraucht wird das Architekturmodell, eine IFC-Datei nur mit Haustechnik reicht nicht.
 
+### Handskizze vom Papier übernehmen
+
+Grundriss ausdrucken, mit farbigen Stiften Leitungen, Gegenstände und Steigstränge einzeichnen, fotografieren oder scannen. Das Gebäude muss schon im Projekt sein.
+
+1. Werkzeug „Handskizze übernehmen“ (Strg+Umschalt+J, oder im Chat „Skizze laden“), Geschoss wählen, Foto ablegen (JPG, PNG, PDF; kein HEIC).
+2. Das Programm legt den Plan auf das Foto, auch wenn es schräg ist. Passt es nicht, die vier Punkte auf die Hausecken ziehen und „Einrasten“ klicken. In das Feld darunter kannst du schreiben, was deine Farben bedeuten.
+3. „Zeichnung erkennen“ (braucht die KI, das Bild geht dafür an Claude). Ohne KI kannst du das Foto hinter den Plan legen und nachzeichnen.
+4. Vorschau prüfen: Fragen beantworten, Haken wegnehmen, Teile anklicken und ändern oder verschieben. Was offen bleibt, wird nicht übernommen.
+5. „Ins Modell übernehmen“. Strg+Z in FreeCAD nimmt alles in einem Schritt zurück.
+
 ### Durchbrüche, Schnitte und Zeichenhilfen
 - **Schacht setzen …** (Reiter „Zeichnen“): Leitungen und Nennweiten wählen, die Schachtgröße steht sofort da. Ein Klick in den Grundriss setzt Schacht, Steigstränge und Deckendurchbrüche in allen gewählten Geschossen. An Wänden legt er sich bündig mit der langen Seite an, die Leertaste dreht ihn.
 - **Durchbruchsplan erstellen** (Fenster „Durchbrüche“): je Geschoss ein Plan nur mit Gebäude und Durchbrüchen, mit Größe, Leitungen und Maßen bis zur nächsten Wand, als PDF und DXF. Geht auch ohne Gebäude, nur aus den Pfeilen der Steigstränge: Dann stehen die Maße zwischen den Durchbrüchen.
