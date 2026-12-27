@@ -9,22 +9,51 @@ import { KATALOG } from "./katalog.js";
 import { istHeizkoerper, masseText } from "./bauteile.js";
 import { eigenschaften, heizkoerperStand } from "./eigenschaften.js";
 import { zeigen } from "./chat-aendern.js";
-import { MEDIEN, abstand, geschoss, punktZ, raumBei, raumVon, rund } from "./modell.js";
+import { MEDIEN, abstand, anschluesse, dnBei, geschoss, passt, punktZ, raumBei, raumVon, rund } from "./modell.js";
+import { rohrName } from "./rohre.js";
 import { regelnAus } from "./routing.js";
 
 const kz = (x, n = 0) => String(rund(x, n)).replace(".", ","), liste = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " und " + l[l.length - 1]);
 const Z = (text, art = "") => ({ text, art }), gname = (p, id) => (geschoss(p, id) || {}).name || "", kurz = (e) => e.name || (KATALOG[e.art] || {}).name || "Gegenstand", tausend = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, ".");
+
+/** Fragt der Satz nach Fachwissen oder Bedienung statt nach etwas in der Zeichnung? „Welches Rohr nimmt man beim WC?“, „Wie lösche ich eine Leitung?“ */
+export function wissensfrage(t, w, bewegen) {
+  const f = t.replace(/^(?:(?:und|aber|sag mir|weißt du|eigentlich) )+/, "");
+  if (w.auswahl || /räume/.test(f) || (w.raum && (!w.art || /heizkoerper$/.test(w.art)))) return false; // da geht es um dieses Haus
+  if (/^(?:warum|wieso|weshalb|wofür|wozu)(?= |$)|^was (?:ist|sind|bedeutet|heißt) (?:eine?|der unterschied|typ)(?= |$)|^wie (?:kann |muss )?(?:\S+ )?ich(?= |$)/.test(f)) return true;
+  if (/^kann man /.test(f)) return / eine?[nmr]? /.test(f) && !bewegen && !w.raum;
+  if (!/^(?:was|welche[rsnm]?|wie|wo|wann|darf|dürfen|muss|müssen|sollte|sollten|braucht|brauche?|gibt es)(?= |$)/.test(f)) return false;
+  return /(?:^| )(?:man|normalerweise|üblich\S*|gewöhnlich|in der regel|empf\S+|kostet|kosten|bedeutet|unterschied\S*|besser|am besten|sinnvoll|vorgeschrieben|erlaubt|braucht?|brauche|brauchen|muss|müssen|sollte|sollten|darf|dürfen|nehme)(?= |$)/.test(f);
+}
 
 /** Satz (geglättet) → { was, wahl } oder null. w = was der Satz meint, auswahl = es ist etwas angeklickt */
 export function auskunftAus(t, w, auswahl) {
   if (/\bzu (?:dicht|nah|nahe|eng)\b|\bdicht (?:an|bei|neben)\S*/.test(t) && /leitung|rohr|wasser|heizung|vorlauf|rücklauf/.test(t) && /\b(?:wo|welche|was|gibt|gibts|liegen|liegt|sind|zeig\S*|prüf\S*|ist)\b/.test(t)) return { was: "dicht", wahl: { ...(w.raum ? { raum: w.raum } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}), ...(w.medien ? { medien: w.medien } : {}) } };
   const oe = !w.art && /\bfenster\b/.test(t) ? "fenster" : !w.art && /(?:^| )tür(?= |$)/.test(t) ? "tuer" : ""; if (oe && /^(?:und |sag mir )*(?:wie (?:groß|breit|hoch)|welche größe|was für)(?= |$)/.test(t)) return { was: "teil", wahl: { ...(w.raum ? { raum: w.raum } : auswahl ? { auswahl: true } : {}), ...(w.welcher ? { welcher: w.welcher } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}) }, von: oe };
   const teil = () => (w.art ? { ...w } : w.medien || w.was === "leitung" || w.was === "strang" ? { ...w } : { ...w, auswahl: true }), da = w.art || w.medien || auswahl;
-  if (w.art && /\b(?:ohne|fehlt|fehlen|kein|keine|keinen)\b/.test(t) && (/\b(?:welche[mnrs]?|wo|in welche[mnr])\b/.test(t) || /räume|zimmer ohne/.test(t))) return { was: "ohne", wahl: { art: w.art, ...(w.geschoss ? { geschoss: w.geschoss } : {}) } };
+  if (w.art && /\b(?:ohne|fehlt|fehlen|kein|keine|keinen|brauch\S* noch)\b/.test(t) && (/\b(?:welche[mnrs]?|wo|in welche[mnr])\b/.test(t) || /räume|zimmer ohne/.test(t))) return { was: "ohne", wahl: { art: w.art, ...(w.geschoss ? { geschoss: w.geschoss } : {}) } };
   if (w.art === "heizkoerper" && /\bwelche\b|\bsind alle\b|\breichen (?:die|alle)\b|\breichen .*\baus\b/.test(t) && /zu (?:klein|schwach)|reich|groß genug|schaff|ausreichend/.test(t)) return { was: "teil", zuKlein: true, wahl: { ...w, geschoss: w.geschoss || (w.raum ? undefined : "alle") } };
   if (/^(?:und |sag mir |weißt du |ob )*(?:reicht|reichen|genügt|langt|schafft|schaffen|ist|sind)\b/.test(t) && (w.art === "heizkoerper" || w.art === "badheizkoerper" || (auswahl && !w.art)) && /reich|genüg|langt|schaff|groß genug|stark genug|ausreichend|zu (?:klein|groß|schwach)/.test(t)) return { was: "teil", wahl: teil() };
+  if (w.art && /leitung|rohr|nennweite/.test(t) && /^(?:und |sag mir |zeig mir )*(?:was für|welche[rsnm]?|wie (?:groß|dick|breit))(?= |$)/.test(t)) return { was: "anschluss", wahl: { ...w, was: "gegenstand", medien: undefined }, ...(w.medien ? { medien: w.medien } : {}) }; // das Rohr am Gegenstand, nicht der Gegenstand
   if (da && !/\bwie viele\b|\bwie viel m\b|\bwie lang/.test(t) && (/^(?:und |sag mir |zeig mir )*(?:was für|welche[rsnm]?|welchen typ|welche größe)\b/.test(t) || /^(?:und |sag mir )*(?:wie (?:groß|breit|hoch|dick|tief|stark|schwer|viel (?:watt|liter|leistung|inhalt|gefälle))|was (?:ist das|bringt|leistet|schafft|hat))(?= |$)/.test(t) || /\b(?:eigenschaften|daten|angaben)\b/.test(t) && /\b(?:zeig\S*|sag|nenn\S*|welche)\b/.test(t)) && !/räume|zimmer haben/.test(t)) return { was: "teil", wahl: teil() };
   return null;
+}
+
+/** Welche Rohre gehören an einen Gegenstand (allgemein) oder hängen wirklich daran? */
+export function antwortVorgesehen(art) {
+  const k = KATALOG[art] || {}, l = (k.anschluesse || []).map((a) => `${MEDIEN[a.medium].name} DN ${a.dn}`);
+  return [Z(l.length ? `Für „${k.name}“ sieht das Programm vor: ${liste([...new Set(l)])}.` : `„${k.name || art}“ hat im Programm keinen Rohranschluss.`), ...(l.length ? [Z("Das sind übliche Anschlussgrößen, keine Prüfung nach Norm. „Berechnen“ legt die Leitungen für dein Haus genau aus.", "hinweis")] : [])];
+}
+export function antwortAnschluss(p, el, medien) {
+  const ids = [], zeilen = el.filter((e) => e.typ === "gegenstand").slice(0, 12).map((e) => {
+    const r = raumVon(p, e), an = anschluesse(e, p.massstab).filter((a) => !medien || medien.includes(a.medium) || MEDIEN[a.medium].gewerk === "abwasser" && medien.some((m) => MEDIEN[m].gewerk === "abwasser"));
+    const teile = an.map((a) => {
+      const l = p.elemente.find((x) => x.typ === "leitung" && x.geschoss === e.geschoss && passt(a.medium, x.medium) && x.punkte.some((q) => abstand(q, a.p) < 0.06)); if (!l) return `${MEDIEN[a.medium].name} noch nicht angeschlossen, vorgesehen ist DN ${a.dn}`;
+      ids.push(l.id); const i = l.punkte.findIndex((q) => abstand(q, a.p) < 0.06), s = l.punkte.slice(1, i + 1).reduce((x, q, j) => x + abstand(q, l.punkte[j]), 0), art = rohrName(p, l); return `${MEDIEN[l.medium].name} DN ${dnBei(l, s)}${art ? ` (${art})` : ""}`;
+    });
+    return Z(`${kurz(e)}${r ? ` in „${r.name || "Raum ohne Namen"}“` : ""}: ${teile.length ? liste([...new Set(teile)]) : "kein passender Rohranschluss"}.`);
+  });
+  return { zeilen, ids: [...new Set(ids)] };
 }
 
 /** Größe, Leistung und ob es reicht */
