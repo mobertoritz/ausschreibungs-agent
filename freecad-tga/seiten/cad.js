@@ -112,6 +112,8 @@ const cad = {
     const fertig = (frueh.has(auftrag) ? Promise.resolve(frueh.get(auftrag)) : new Promise((ok) => auftraege.set(auftrag, ok))).then((x) => { frueh.delete(auftrag); ab(); return x; });
     return { fertig, zeige: (i) => sende({ i }), uebernehmen: (i) => sende({ ende: true, i }), abbrechen: () => sende({ ende: false }), bei: (f) => { an.push(f); } };
   },
+  // Räume oder Leitungen in der Zeichnung einfärben, Schlüssel wie NACH in faerbung.js, "" = aus. Liefert { legende, hinweis }
+  einfaerben: async (nach) => { await kette; return ruf("/tga/einfaerben", { nach }); },
   // Anderes Fenster öffnen, z. B. fenster("plaene")
   async fenster(id) { return ruf("/tga/fenster", { id }); },
   meldung(text, ms = 4500) { const m = $("#meldung"); m.textContent = text; m.classList.add("an"); clearTimeout(meldeUhr); meldeUhr = setTimeout(() => m.classList.remove("an"), ms); },

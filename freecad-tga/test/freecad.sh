@@ -2,6 +2,7 @@
 # Startet FreeCAD im Container (ohne Bildschirm) mit der TGA-Erweiterung.
 #   test/freecad.sh pruefen            → Prüfungen ohne Oberfläche (test/dokument.py)
 #   test/freecad.sh zeichnen           → Werkzeuge mit Maus und Tasten bedienen (Bilder in /tmp/tga-bilder/)
+#   test/freecad.sh heizlast           → Gebäude an den Auftragsmanager senden, Heizlast holen, Heizkörper auslegen, Räume einfärben, Heizkreisliste
 #   test/freecad.sh direkt [grundriss|dreid] → Teile im Beispielhaus direkt anklicken und ziehen, beides oder nur eine Hälfte
 #   test/freecad.sh hilfen             → Paket, Teilen, Kreuzen, Durchbruch, Schnitt, Einfärben, IFC, Raumbuch
 #   test/freecad.sh ifc                → Haus als IFC ausgeben und wieder laden, Rückgängig, neue Fassung, Speichern, Öffnen
@@ -36,6 +37,9 @@ lauf() { xvfb-run -a -s "-screen 0 ${TGA_GROESSE:-1600x950}x24" "$fc/squashfs-ro
 case "$1" in
   pruefen) "$fc/squashfs-root/AppRun" freecadcmd "$hier/test/dokument.py" 2>&1 | grep -v "locale\|^for more\|UTF-8" ;;
   zeichnen) rm -f /tmp/tga-zeichnen.txt; lauf "$hier/test/zeichnen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-zeichnen.txt ;;
+  heizlast) rm -f /tmp/tga-heizlast.txt; [ -d "$hier/../web-app/node_modules" ] || (cd "$hier/../web-app" && npm ci --silent)
+    export TGA_KI_PORT="${TGA_KI_PORT:-8796}" TGA_BROWSER="${TGA_BROWSER:-/opt/pw-browsers/chromium}"; node "$hier/../web-app/test/hilfe/ki-server.mjs" "$TGA_KI_PORT" >/dev/null 2>&1 & server=$!; trap 'kill $server' EXIT; sleep 2
+    lauf "$hier/test/heizlast.py" >/tmp/tga-freecad-heizlast.txt 2>&1 || true; cat /tmp/tga-heizlast.txt ;;
   direkt) export TGA_TEIL="$2"; rm -f "/tmp/tga-direkt$2.txt"; lauf "$hier/test/direkt.py" >"/tmp/tga-freecad-direkt$2.txt" 2>&1 || true; cat "/tmp/tga-direkt$2.txt" ;;
   hilfen) rm -f /tmp/tga-hilfen.txt; lauf "$hier/test/hilfen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-hilfen.txt ;;
   ifc) rm -f /tmp/tga-ifc.txt; lauf "$hier/test/ifc.py" >/tmp/tga-freecad-ifc.txt 2>&1 || true; cat /tmp/tga-ifc.txt ;;

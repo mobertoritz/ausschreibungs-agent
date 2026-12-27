@@ -603,3 +603,4 @@ export function heizlastLesen(ergebnis) {
   luecken.push(...rest.slice(0, 5)); if (rest.length > 5) luecken.push(`${rest.length - 5} weitere Angaben fehlen oder stimmen nicht`);
   return { raeume, luecken };
 }
+export { fussboden }; // auch für Raumfarben und Heizkreisliste

@@ -91,8 +91,13 @@ Reiter **Rohre** in der Tafel:
 - **Schnitt**: Anfang und Ende der Linie anklicken, dann auf die Seite klicken, in die man schaut. Das Fenster zeigt Decken, Wände und Leitungen auf ihrer echten Höhe, auch als PDF oder DXF.
 - **Mehrere nebeneinander** (Tafel „Zeichnen“): Vorlauf und Rücklauf oder Kalt, Warm und Zirkulation in einem Zug zeichnen.
 - **Leitung teilen**, **Leitung kreuzen** (auf einem Stück höher oder tiefer legen) und **Gleiche auswählen**, um zum Beispiel die Nennweite für alle auf einmal zu ändern.
-- **Leitungen einfärben** (Tafel „Layer“): nach Nennweite, Fließgeschwindigkeit, Druckverlust, Gefälle, Höhe oder danach, was schon berechnet ist. Das ändert nur die Anzeige.
+- **Leitungen oder Räume einfärben** (Tafel „Layer“): Räume nach Heizlast, Temperatur, ob der Heizkörper reicht oder nach dem Stand der Heizlast. Leitungen nach Nennweite, Fließgeschwindigkeit, Druckverlust, Gefälle, Höhe oder danach, was schon berechnet ist. Das ändert nur die Anzeige.
 - **IFC für Revit und Co.** schreibt das ganze Haus mit Leitungen, Gegenständen und Durchbrüchen. **Raumbuch** listet alle Räume mit Fläche, Temperatur, Heizlast und Ausstattung nach Excel.
+
+### Heizlast und Heizkreise
+- **Heizlast**: Der Auftragsmanager rechnet. „Gebäude senden“, dort die Angaben prüfen, dann „Heizlast holen“ und übernehmen. Ändert sich danach etwas, steht es am Raum und im Raumstempel: „732 W (neu 848 W)“.
+- **Heizkörper auslegen …** (im selben Fenster): setzt fehlende Heizkörper und vergrößert zu kleine, mit Liste vorab. Verlegte Rohre bleiben angeschlossen.
+- **Heizkreise**: Liste je Verteiler für den Monteur, als PDF und Excel.
 
 ### Pläne mit Maßstab und Beschriftungsstil
 Fenster „Pläne“: Maßstab wählen, Pläne für alle Geschosse anlegen, links einen Plan anklicken, rechts einstellen.
@@ -123,7 +128,7 @@ Gebäude laden (Grundriss oder IFC-Datei), dann oben „Ganzes Haus“ klicken, 
 
 ### Reihenfolge für ein ganzes Haus Schritt für Schritt
 1. Neues Projekt, unter „Einlesen“ die Grundrisse nacheinander übernehmen (das Geschoss wird aus Dateiname oder Plankopf erkannt).
-2. Grundriss an die Heizlast geben, dort rechnen, unter „Berechnen“ die Raumwerte übernehmen.
+2. Im Fenster „Heizlast“ das Gebäude senden, im Auftragsmanager prüfen, dann die Werte holen und übernehmen.
 3. In einem Wohngeschoss Gegenstände setzen und Schächte zeichnen, dann übertragen. Technik im Keller setzen.
 4. Erst „Fehlende Steigstränge setzen“ (mit Zirkulation), dann unter „Leitungen verlegen → In 3D“ das ganze Haus verlegen.
    Schneller Einstieg: rechts „Automatisch verbinden“ klicken, dann Gegenstand, Raum oder „Ganze Etage verbinden“. Oben in der Zeichnung steht, was als Nächstes kommt.

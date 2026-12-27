@@ -273,6 +273,8 @@ def einfaerben(s, nach):
 
 def legende_html(s):
     f = faerbung(s) if s else {"legende": [], "hinweis": ""}
-    if f["hinweis"]:
+    raeume = f["legende"] and "anzahl" in f["legende"][0]
+    if f["hinweis"] and not raeume:
         return f["hinweis"]
-    return "<table>" + "".join(f'<tr><td style="background:{x["farbe"]}">&nbsp;&nbsp;&nbsp;&nbsp;</td><td>&nbsp;{x["text"]}&nbsp;&nbsp;</td><td align="right">{x["meter"] + " m" if x["meter"] != "0,0" else ""}</td></tr>' for x in f["legende"]) + "</table>" if f["legende"] else ""
+    menge = lambda x: f'{x["anzahl"]} {"Raum" if x["anzahl"] == 1 else "Räume"}' if raeume else x["meter"] + " m" if x["meter"] != "0,0" else ""
+    return "<table>" + "".join(f'<tr><td style="background:{x["farbe"]}">&nbsp;&nbsp;&nbsp;&nbsp;</td><td>&nbsp;{x["text"]}&nbsp;&nbsp;</td><td align="right">{menge(x)}</td></tr>' for x in f["legende"]) + "</table>" + (f["hinweis"] if raeume else "") if f["legende"] else ""

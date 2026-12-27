@@ -119,6 +119,25 @@ Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenste
 - `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/einlesen-haus.mjs`.
 - Grenzen: Alte, möblierte Scans werden nur teilweise erkannt. Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.
 
+## Heizlast und Auftragsmanager
+
+Gerechnet wird nur im Auftragsmanager (`src/heizlast/`). Das CAD sendet das Gebäude und holt den Wärmebedarf.
+
+| Datei in `public/cad/` | Aufgabe |
+|---|---|
+| `heizlast-verbindung.js` | senden, vergleichen, übernehmen: `erfassungAusProjekt`, `abgleich`, `uebernehmen`, `merken`, `raumStaende` |
+| `heizlast-fenster.js` | Fenster „Heizlast“ |
+| `heizkoerper-auslegen.js` | `auslegen(p, { hand })` setzt fehlende Heizkörper und vergrößert zu kleine |
+| `raumfarben.js`, `chat-farben.js` | Räume einfärben, Sätze dazu im Chat |
+| `heizkreisliste.js`, `heizkreis-fenster.js` | Liste je Verteiler, PDF und Excel. Liest Elemente `heizkreis` (`nr`, `verteiler`, `raum`, `abstand`, `punkte`) oder rechnet ohne sie |
+
+- Räume haben im Auftragsmanager `cad_id` = Kennung im CAD. Erneutes Senden (`POST /api/heizlast/:id/cad`) ändert nur Räume, die sich im CAD geändert haben (`src/heizlast/cad.js`). Von Hand ergänzte Räume bleiben.
+- `GET /api/heizlast/:id/cad` rechnet frisch und speichert nichts.
+- Am Raum: `heizlastQuelle = { el, projekt, raum, wert, temperatur, zeit, form, neu? }`. `wert` weicht von `heizlast` ab = von Hand geändert, `neu` = im Auftragsmanager steht etwas anderes, `form` = Gebäudestand beim Senden. `beheizt: false` = unbeheizt.
+- Am Projekt: `einstellungen.heizlast = { projekt, name, nord, gesendet: { zeit, raeume } }`.
+- Räume mit fehlenden Angaben lassen sich nicht übernehmen, ihr Wert wäre zu klein.
+- Prüfen: `test/cad-heizlast-verbindung.test.mjs` und `freecad-tga/test/freecad.sh heizlast`.
+
 ## IFC-Gebäude laden
 
 Aus dem Architekturmodell (IFC2x3 bis IFC4.3) entsteht dasselbe Gebäude wie beim Grundriss. Fenster `public/cad/ifc-fenster.js`, gerechnet wird in `einlesen/ifc-gebaeude.js`, bei großen Dateien im Hintergrund (`einlesen/ifc-arbeiter.js`). Gelesen wird mit dem eigenen Leser `public/ifc/ifc-lesen.js`, ohne fremde Bausteine.
@@ -284,7 +303,7 @@ Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der W
 - `wandansicht.js`: `wandAnsicht(p, raumId, { massstab, alle, leitungen })` zeichnet die Wände eines Raums von innen gesehen, mit Achsmaßen und Anschlusshöhen. `wandPdf()`, `wandDxf()`. Nichts wird gespeichert. `bildflaeche()` in `bild-svg.js` ist die Zeichenfläche zum Zoomen und Ziehen für dieses Fenster und den Schnitt.
 - `mengen.js`: `leistungen(p)` macht aus `materialliste()` und den Durchbrüchen Titel und Positionen, `gaeb(p, { phase: 81 | 83 })` schreibt GAEB DA XML 3.2 ohne Preise, `tabelle(p)` Excel. Auswahl, Texte und eigene Positionen in `einstellungen.mengen`. Aufbau nach öffentlichen Beschreibungen, nicht gegen das amtliche Schema geprüft.
 - `schnitt.js`: `schnittBild(p, schnitt, { hinterWand, beschriften, gewerke, massstab })` liefert Teile wie `szene()`, `schnittPdf()`, `schnittDxf()`. Nur die Linie wird gespeichert, das Bild ist immer aktuell. `bild-svg.js` zeigt Teile im Fenster.
-- `hilfen.js`: `paketZeichnen`, `teilen`, `umgehen`, `gleiche`, `raumbuch`. `faerbung.js`: `faerbung(p, "dn" | "v" | "r" | "gefaelle" | "hoehe" | "stand")` nur für die Anzeige.
+- `hilfen.js`: `paketZeichnen`, `teilen`, `umgehen`, `gleiche`, `raumbuch`. `faerbung.js`: `faerbung(p, "dn" | "v" | "r" | "gefaelle" | "hoehe" | "stand" | "raum_heizlast" | "raum_temperatur" | "raum_heizung" | "raum_stand")` nur für die Anzeige, die Räume rechnet `raumfarben.js`.
 - `ifc-tga.js`: `projektIfc(p)` baut auf `einlesen/ifc.js` auf. Rohre, Bögen, Gegenstände, Durchbrüche (`PROVISIONFORVOID`), je Medium ein System. Mit IfcOpenShell geprüft, ohne Meldungen; in Revit nicht getestet.
 - FreeCAD: `tga/hilfen.py` (Werkzeuge, Einfärben), Fenster `durchbrueche-fenster.js` und `schnitt-fenster.js`, Prüfung mit `test/freecad.sh hilfen`.
 
@@ -314,6 +333,7 @@ Symbol: `freecad-tga/bilder/x_<id>.svg` (sonst ein allgemeines). Das Modul expor
 | `await cad.tabelle(name, [[Blatt, Zeilen]])` | Excel-Datei, erste Zeile = Überschriften |
 | `await cad.holen(pfad, methode, daten)` | Auftragsmanager, z. B. `/heizlast`. Auch `fetch("/api/…")` geht, dann mit Kopf `X-TGA` |
 | `cad.bei("projekt" \| "auswahl" \| "geschoss", fn)` | läuft bei Änderungen in FreeCAD |
+| `await cad.einfaerben(nach)` | Leitungen oder Räume einfärben wie im Reiter „Layer“, `""` = aus |
 | `cad.speichern()` | FreeCAD-Datei speichern |
 
 Ausgeliefert werden `/cad/`, `/heizlast-kern/heizflaechen.js`, `/cad-kern/pdf.js`, `/cad-bausteine/`. Nichts aus dem Internet laden.

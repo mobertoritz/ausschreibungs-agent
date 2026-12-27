@@ -251,6 +251,43 @@ Der Auftragsmanager ist das eigene Büroprogramm von BIM und CAD. Wer es nutzt, 
 2. Die Adresse eingeben, so wie sie im Browser steht.
 3. Das Passwort eingeben. Es wird nicht gespeichert.
 
-Danach erscheint im Fenster „Berechnen“ bei den Räumen „Heizlast aus Projekt übernehmen“. Unvollständige Räume werden genannt und nicht übernommen.
-
 In der Fassung für andere Büros fehlt dieser Knopf. Alles andere ist gleich.
+
+# Heizlast aus dem Auftragsmanager
+
+{{wo: x_heizlast | Leiste „Berechnung“, Knopf „Heizlast“}}
+
+Die Heizlast rechnet der Auftragsmanager. Das CAD schickt ihm das Gebäude und holt den Wärmebedarf jedes Raums zurück.
+
+1. „Heizlast“ öffnen. Unbeheizte Räume abwählen und „Norden im Plan“ prüfen.
+2. „Gebäude senden“. Das legt im Auftragsmanager ein Heizlast-Projekt an. Gibt es dort schon eins, wählst du es oben aus.
+3. Im Auftragsmanager unter „Heizlast“ die U-Werte und die Angaben zum Gebäude prüfen.
+4. Zurück im CAD „Heizlast holen“, dann „Heizlast für … Räume übernehmen“. Der Wert steht jetzt im Raumstempel.
+5. „Heizkörper auslegen …“ wählt je Raum die passende Größe.
+
+Das Programm merkt sich, woher jeder Wert kommt. In der Spalte „Stand“ steht, was los ist:
+
+- **im Auftragsmanager geändert**: Dort kommt jetzt ein anderer Wert heraus. Im Raumstempel stehen beide, zum Beispiel „732 W (neu 848 W)“.
+- **Seitdem hat sich ein Raum geändert**: Du hast im CAD etwas am Gebäude geändert. „Gebäude neu senden“ schickt es noch einmal. Was du im Auftragsmanager an den anderen Räumen eingetragen hast, bleibt.
+- **von Hand**: Diesen Wert hast du selbst eingetragen. Er wird nur ersetzt, wenn du den Haken setzt.
+
+Unter „Einfärben“ zeigst du im Grundriss die Heizlast, die Temperatur, ob der Heizkörper reicht oder den Stand jedes Raums.
+
+::: fehler
+„Die Heizlast ist noch nicht vollständig“
+: Im Auftragsmanager fehlen Angaben, zum Beispiel ein U-Wert. Die Liste nennt sie. Solche Räume lassen sich noch nicht übernehmen.
+
+„… gibt es im Auftragsmanager nicht mehr“
+: Das Heizlast-Projekt wurde dort gelöscht. „Anderes Projekt“ wählen und das Gebäude neu senden. Die Werte im CAD bleiben.
+:::
+
+# Heizkreisliste
+
+{{wo: x_heizkreise | Leiste „Berechnung“, Knopf „Heizkreise“}}
+
+Für jeden Verteiler der Fußbodenheizung eine Liste mit Raum, Rohrlänge, Abstand, Durchfluss und Druckverlust. Der Monteur stellt damit die Heizkreise ein.
+
+1. „Heizkreise“ öffnen. Ein Klick auf einen Raum zeigt den Kreis in der Zeichnung.
+2. „PDF für die Baustelle“ macht je Verteiler ein Blatt mit einer leeren Spalte zum Eintragen. „Excel“ speichert dieselben Zahlen als Tabelle.
+
+Steht vor der Länge „ca.“, ist sie gerechnet und noch nicht gezeichnet. Die Rechenwerte sind noch nicht mit der Norm abgeglichen.

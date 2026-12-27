@@ -341,13 +341,17 @@ class Tafel(QDockWidget):
             b = QPushButton(t); b.setToolTip(tip); b.setObjectName("reihe_" + k); b.clicked.connect(lambda _=False, k=k: self._layer_schieben(k)); r.addWidget(b, i // 2, i % 2); self.b_reihe[k] = b
         b = QPushButton("Übliche Reihenfolge für diesen Layer"); b.setObjectName("reihe_standard"); b.clicked.connect(lambda: self._layer_schieben("standard")); r.addWidget(b, 2, 0, 1, 2); self.b_reihe["standard"] = b
         self.t_layer.itemSelectionChanged.connect(self._reihe_zeigen); self._layer_wahl = None
-        l.addWidget(stil.Kopf("Leitungen einfärben nach"))
+        l.addWidget(stil.Kopf("Leitungen oder Räume einfärben"))
         self.f_farbe = QComboBox(); self.f_farbe.setObjectName("einfaerben")
         for k, n in kern.ruf("faerbung", "NACH").items():
             self.f_farbe.addItem(n, k)
         self.f_farbe.currentIndexChanged.connect(self._einfaerben); l.addWidget(self.f_farbe)
         self.legende = QLabel(); self.legende.setWordWrap(True); self.legende.setObjectName("legende"); l.addWidget(self.legende)
         return w
+
+    def _farbe_zeigen(self, s):
+        self.f_farbe.setCurrentIndex(max(0, self.f_farbe.findData(getattr(s, "faerben", ""))))
+        self.legende.setText(hilfen.legende_html(s))
 
     def _einfaerben(self, *_):
         s = Sitzung.von()
@@ -507,8 +511,7 @@ class Tafel(QDockWidget):
                 d = QTableWidgetItem(); d.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsUserCheckable); d.setCheckState(Qt.CheckState.Checked if l.get("drucken", True) else Qt.CheckState.Unchecked)
                 for j, x in enumerate((a, b, c, d)):
                     self.t_layer.setItem(i, j, x)
-            self.f_farbe.setCurrentIndex(max(0, self.f_farbe.findData(getattr(s, "faerben", ""))))
-            self.legende.setText(hilfen.legende_html(s))
+            self._farbe_zeigen(s)
             self._kopf_fuellen(s)
             g = self._reihen(s) if s else []
             self.t_g.setRowCount(len(g))
@@ -593,6 +596,14 @@ class LeereHuelle(QObject):
     @staticmethod
     def pruefen(w):
         w.clearMask() if w.findChild(QDockWidget) else w.setMask(QRegion(0, 0, 1, 1))
+
+
+def einfaerbung_zeigen(s):
+    """Auswahl und Legende nachführen, wenn ein Fenster eingefärbt hat."""
+    if _tafel is not None:
+        _tafel.f_farbe.blockSignals(True)
+        _tafel._farbe_zeigen(s)
+        _tafel.f_farbe.blockSignals(False)
 
 
 def _aufgaben_andocken():
