@@ -7,6 +7,7 @@
 #   test/freecad.sh hilfen             → Paket, Teilen, Kreuzen, Durchbruch, Schnitt, Einfärben, IFC, Raumbuch
 #   test/freecad.sh ifc                → Haus als IFC ausgeben und wieder laden, Rückgängig, neue Fassung, Speichern, Öffnen
 #   test/freecad.sh durchlauf          → Beispielhaus von Anlegen bis Ausgabe, leere Zustände und Fehler
+#   test/freecad.sh oeffnen            → gespeichertes Projekt mehrmals öffnen, Plan ist jedes Mal gezeichnet
 #   test/freecad.sh gegenstaende       → jeden Entwässerungsgegenstand setzen, anschließen, in 3D, speichern
 #   test/freecad.sh bauteile           → Teile anklicken, Fenster „Eigenschaften“, eigene Typen und Bauteile, Speichern
 #   test/freecad.sh rohre              → Reiter „Rohre“, Darstellungsstile, Rohrarten, Fehlerfälle
@@ -48,6 +49,7 @@ case "$1" in
   hilfen) rm -f /tmp/tga-hilfen.txt; lauf "$hier/test/hilfen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-hilfen.txt ;;
   ifc) rm -f /tmp/tga-ifc.txt; lauf "$hier/test/ifc.py" >/tmp/tga-freecad-ifc.txt 2>&1 || true; cat /tmp/tga-ifc.txt ;;
   durchlauf) rm -f /tmp/tga-durchlauf.txt; lauf "$hier/test/durchlauf.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-durchlauf.txt ;;
+  oeffnen) rm -f /tmp/tga-oeffnen.txt; lauf "$hier/test/oeffnen.py" >/tmp/tga-freecad-oeffnen.txt 2>&1 || true; cat /tmp/tga-oeffnen.txt ;;
   gegenstaende) rm -f /tmp/tga-gegenstaende.txt; lauf "$hier/test/gegenstaende.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-gegenstaende.txt ;;
   bauteile) rm -f /tmp/tga-bauteile.txt; lauf "$hier/test/bauteile.py" >/tmp/tga-freecad-bauteile.txt 2>&1 || true; cat /tmp/tga-bauteile.txt ;;
   werkzeuge) rm -f /tmp/tga-werkzeuge.txt; lauf "$hier/test/werkzeuge.py" >/tmp/tga-freecad-werkzeuge.txt 2>&1 || true; cat /tmp/tga-werkzeuge.txt ;;
@@ -74,5 +76,5 @@ case "$1" in
     rm -f "/tmp/tga-fussboden$TGA_NAME.txt"; lauf "$hier/test/fussboden.py" >"/tmp/tga-freecad-fussboden$TGA_NAME.txt" 2>&1 || true; cat "/tmp/tga-fussboden$TGA_NAME.txt" ;;
   fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
   skript) shift; lauf "$@" ;;
-  *) sed -n 2,25p "$0" ;;
+  *) sed -n 2,26p "$0" ;;
 esac
