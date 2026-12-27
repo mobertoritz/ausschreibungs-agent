@@ -22,7 +22,7 @@ import { raeumeDafuer, umbauen } from "./fussboden-umbau.js";
 import { merken, raumart, satz, schluessel, vorliebePruefen } from "./gedaechtnis.js";
 
 export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "heizflaeche", "festhalten", "zaehlen", "auskunft", "zeigen", "ansicht", "layer", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
-export const BEISPIELE = ["Mach im Flur die Leitungen an den Rand", "Verleg das Abwasser im Erdgeschoss neu", "Setz ein Waschbecken ins Bad", "Fußbodenheizung statt Heizkörpern in der Etage", "Schieb das WC im Bad 10 cm nach links", "Leitungen immer mit 5 cm Abstand zur Wand", "Blende die Heizung aus"];
+export const BEISPIELE = ["Zeichne das ganze Haus", "Mach im Flur die Leitungen an den Rand", "Verleg das Abwasser im Erdgeschoss neu", "Setz ein Waschbecken ins Bad", "Fußbodenheizung statt Heizkörpern in der Etage", "Schieb das WC im Bad 10 cm nach links", "Leitungen immer mit 5 cm Abstand zur Wand", "Blende die Heizung aus"];
 const klon = (x) => JSON.parse(JSON.stringify(x)), zahl = (n, e, m) => `${n} ${n === 1 ? e : m}`, komma = (x, n = 1) => String(rund(x, n)).replace(".", ","), cm = (m) => (Math.abs(m) >= 1 ? komma(m, 2) + " m" : komma(m * 100) + " cm");
 const NACH = { links: "nach links", rechts: "nach rechts", oben: "nach oben", unten: "nach unten" };
 const liste = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " und " + l[l.length - 1]);

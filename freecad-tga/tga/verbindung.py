@@ -50,14 +50,15 @@ def _fehlertext(x):
 # --- Auftragsmanager ---------------------------------------------------------------------
 def _ruf(pfad, methode="GET", daten=None, token=None):
     if not adresse():
-        raise ApiFehler("Der Auftragsmanager ist noch nicht verbunden. In FreeCAD oben auf „Auftragsmanager“ klicken.", 424)
+        raise ApiFehler("Der Auftragsmanager ist noch nicht verbunden. In FreeCAD im Menü „TGA“ auf „Auftragsmanager“ klicken.", 424)
     try:
         return _senden(adresse() + "/api" + pfad, methode, daten, token, 240,
                        ("Der Auftragsmanager ist nicht erreichbar. Besteht eine Internetverbindung?", "Unter dieser Adresse antwortet kein Auftragsmanager."))
     except urllib.error.HTTPError as x:
         text = _fehlertext(x)
         if x.code == 401 and token:
-            text = "Die Anmeldung beim Auftragsmanager ist abgelaufen. In FreeCAD oben auf „Auftragsmanager“ klicken."
+            abmelden()
+            text = "Die Anmeldung beim Auftragsmanager ist abgelaufen. In FreeCAD im Menü „TGA“ auf „Auftragsmanager“ klicken."
         raise ApiFehler(text or f"Der Auftragsmanager meldet Fehler {x.code}.", 424 if x.code == 401 else x.code)
 
 
@@ -128,15 +129,15 @@ def holen(pfad, methode="GET", daten=None):
         return _ohne_auftragsmanager(pfad, methode, daten)
     if not verbunden():
         if pfad in KI:
-            raise ApiFehler(f"Die KI ist noch nicht verbunden. In FreeCAD oben auf „Auftragsmanager“ oder „KI-Zugang“ klicken. {WEITER}", 424)
-        raise ApiFehler("Der Auftragsmanager ist noch nicht verbunden. In FreeCAD oben auf „Auftragsmanager“ klicken.", 424)
+            raise ApiFehler(f"Die KI ist noch nicht verbunden. In FreeCAD im Menü „TGA“ auf „Auftragsmanager“ oder „KI-Zugang“ klicken. {WEITER}", 424)
+        raise ApiFehler("Der Auftragsmanager ist noch nicht verbunden. In FreeCAD im Menü „TGA“ auf „Auftragsmanager“ klicken.", 424)
     return _ruf(pfad, methode, daten, P().GetString("Zugang", ""))
 
 
 def _ohne_auftragsmanager(pfad, methode, daten):
     """Fassung für Büros: eigene Rechenwerte liegen im FreeCAD-Benutzerprofil auf diesem PC."""
     if pfad in KI:
-        raise ApiFehler(f"Es ist noch kein KI-Zugang eingetragen. In FreeCAD oben auf „KI-Zugang“ klicken. {WEITER}", 424)
+        raise ApiFehler(f"Es ist noch kein KI-Zugang eingetragen. In FreeCAD im Menü „TGA“ auf „KI-Zugang“ klicken. {WEITER}", 424)
     if pfad == "/alles" and methode == "GET":
         return {"einstellungen": {"cad_werte": P().GetString("Rechenwerte", "")}}
     if pfad == "/einstellungen" and methode == "PUT" and set(daten or {}) == {"cad_werte"}:

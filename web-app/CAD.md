@@ -185,6 +185,7 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 | `public/cad/chat-ki.js`, `src/cad/chat-ki.js` | Kurztext und strenge Prüfung, Claude-Aufruf (`POST /api/cad/chat-ki`). Gemessen am 25.12.2026: rund 2 US-Cent je Satz, fast alles davon die feste Anweisung. Deshalb liegt sie 5 Minuten im Zwischenspeicher von Claude |
 | `public/cad/gedaechtnis.js` | Vorlieben: prüfen, als Satz zeigen, aus Verbesserungen lernen |
 | `public/cad/chat.js` | Eingang für FreeCAD: `verstehen`, `rechnen` (mit Vorschau-Bild) |
+| `freecad-tga/tga/werkzeugfenster.py`, `befehle.py` (`TASTEN`) | Werkzeuge als Fenster oder Leisten, Tastenkürzel. **Neues Werkzeug:** auch ein freies Kürzel eintragen, `freecad.sh werkzeuge` prüft es |
 | `freecad-tga/tga/chat.py`, `gedaechtnis.py` | Fenster, Speichern in `TGA-Gedaechtnis.json` im FreeCAD-Benutzerprofil |
 | `freecad-tga/tga/rechnen.py`, `seiten/rechnen.html` | Rechenhilfe: unsichtbarer Edge oder Chrome, dort läuft die Wegsuche rund 25-mal schneller als in FreeCADs eigener Maschine. Ohne Browser rechnet FreeCAD selbst |
 | `freecad-tga/tga/sprache.py`, `hoeren.py` | Spracherkennung laden (geprüfte Prüfsummen) und in eigenem Prozess aufnehmen |

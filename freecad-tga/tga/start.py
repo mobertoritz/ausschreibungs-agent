@@ -14,6 +14,7 @@ def bereit(s):
     if ansicht.darstellen not in s.hoerer:
         s.hoerer.append(ansicht.darstellen)
         s.hoerer.append(gedaechtnis.beobachten)
+        s.hoerer.append(_chat)
         gedaechtnis.beobachten(s)
         s.hoerer.append(bruecke._hoerer) if bruecke._hoerer not in s.hoerer else None
         ansicht.darstellen(s)
@@ -23,6 +24,14 @@ def bereit(s):
 def aktuell():
     s = Sitzung.von()
     return bereit(s) if s else None
+
+
+def geoeffnet(doc):
+    """Gespeichertes Projekt wurde geladen (Aufruf aus InitGui.py): Grundriss von oben zeigen"""
+    if doc is App.ActiveDocument or doc.Name == App.ActiveDocument.Name:
+        s = aktuell()
+        if s:
+            ansicht.ansicht_wechseln(s, False)
 
 
 def _spaeter(doc):
@@ -44,6 +53,12 @@ def _spaeter(doc):
 def _tafel():
     from . import eigenschaften, tafel
     tafel.verbinden(); eigenschaften.auswahl()
+    _chat()
+
+
+def _chat(_=None):
+    from . import chat
+    chat.lage_pruefen()
 
 
 class Dokumente:
@@ -54,9 +69,6 @@ class Dokumente:
         if getattr(o, "TgaArt", ""): self._wenn(o.Document)
 
     def slotCreatedObject(self, o): self._wenn(o.Document)
-
-    def slotFinishRestoreDocument(self, doc):
-        QTimer.singleShot(0, lambda: doc.Name in App.listDocuments() and aktuell() and ansicht.ansicht_wechseln(aktuell(), False))
 
     def slotDeletedDocument(self, doc):
         Sitzung.offen.pop(doc.Name, None)
@@ -135,4 +147,5 @@ def neues_projekt(projekt=None, name="TGA-Projekt"):
     rohrtafel.gemerkte_stile(s)
     tafel.verbinden()
     ansicht.ansicht_wechseln(s, False)
+    _chat()
     return s

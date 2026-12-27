@@ -83,6 +83,7 @@ class Chat(QDockWidget):
         self.setWidget(w)
         gedaechtnis.hoerer[:] = [self._gelernt]
         self.ki_bote = sprache._Melder(self._ki_da)
+        self.lage, self.lage_zeile = "", None  # ohne Projekt, leeres Projekt oder Haus: danach richten sich Hinweis und Knöpfe
         self.begruessen()
 
     # --- Aufbau ------------------------------------------------------------------------------
@@ -152,10 +153,50 @@ class Chat(QDockWidget):
 
     def begruessen(self):
         self._text("Schreib oder sag, was du brauchst. Du siehst jede Änderung erst als Vorschau.", "leise")
-        self.beispiele()
+        self.lage_pruefen()
 
     def beispiele(self):
         self.knoepfe([(b, lambda b=b: self.senden(b), False) for b in kern.ruf("chat", "BEISPIELE")])
+
+    # --- Womit geht es los? ---------------------------------------------------------------------
+    @staticmethod
+    def _lage():
+        s = start.aktuell()
+        return "ohne" if not s else "haus" if s.projekt["elemente"] else "leer"
+
+    def lage_pruefen(self):
+        """Projekt geöffnet, gewechselt oder Gebäude geladen: der Chat sagt, was jetzt geht."""
+        neu = self._lage()
+        if neu == self.lage or self.auftrag or self.ki_lauf or self.vorschau or self.hoert or self.einrichten:
+            return
+        self.lage, self.offen = neu, None
+        if self.lage_zeile:
+            self.liste.removeWidget(self.lage_zeile); self.lage_zeile.hide(); self.lage_zeile.deleteLater()
+        self._knoepfe_weg()
+        self.lage_zeile = self._text({"ohne": "Womit fangen wir an?", "leer": "Das Projekt ist noch leer. Lade zuerst das Gebäude, dann kann ich darin zeichnen.", "haus": "Was soll ich zeichnen? Zum Beispiel:"}[neu])
+        self.beispiele() if neu == "haus" else self.ladeknoepfe()
+
+    def ladeknoepfe(self):
+        self.knoepfe([("Grundriss laden", lambda: self.laden("einlesen"), True), ("IFC-Gebäude laden", lambda: self.laden("ifc_einlesen"), False), ("Beispielhaus öffnen", lambda: Gui.runCommand("TGA_Beispiel"), False)])
+
+    def laden(self, fenster):
+        """Fenster zum Einlesen öffnen. Ohne Projekt wird vorher nach dem Namen gefragt."""
+        if not start.aktuell():
+            Gui.runCommand("TGA_Neu")
+            if not start.aktuell():
+                return self.lage == "ohne" and self.ladeknoepfe()
+        self._aktionen(start.aktuell(), [{"art": "fenster", "id": fenster}])
+        self._text("Das Fenster zum Laden geht auf. Wähle dort die Datei.", "leise")
+        self._lage() == "leer" and self.ladeknoepfe()
+
+    def _erst_gebaeude(self, befehle):
+        """In einem leeren Projekt nicht mit „Raum nicht gefunden“ antworten, sondern sagen, was fehlt."""
+        if self._lage() == "haus" or not kern.ruf("chat", "brauchtGebaeude", befehle):
+            return False
+        self.offen = None
+        self.sagen([{"text": "Dafür brauche ich zuerst das Gebäude. Lade einen Grundriss oder eine IFC-Datei."}])
+        self.ladeknoepfe()
+        return True
 
     # --- Satz verarbeiten -----------------------------------------------------------------------
     def _beschaeftigt(self, text=""):
@@ -187,8 +228,11 @@ class Chat(QDockWidget):
             return self.sagen([{"text": "Gut, dann nicht."}])
         s = start.aktuell()
         if not s:
-            self.sagen([{"text": "Es ist noch kein Projekt offen."}])
-            return self.knoepfe([("Neues Projekt", lambda: Gui.runCommand("TGA_Neu"), False), ("Beispielhaus öffnen", lambda: Gui.runCommand("TGA_Beispiel"), False)])
+            wunsch = kern.ruf("chat", "ladeWunsch", t)
+            if wunsch in ("einlesen", "ifc_einlesen"):
+                return self.laden(wunsch)
+            self.sagen([{"text": "Es ist noch kein Projekt offen. Lade zuerst das Gebäude oder probier es am Beispielhaus aus."}])
+            return self.ladeknoepfe()
         try:
             r = kern.ruf("chat", "verstehen", t, s.projekt, self._ctx(s))
         except kern.KernFehler as x:
@@ -200,6 +244,8 @@ class Chat(QDockWidget):
             return self._ki(s, t)
         if r.get("frage"):
             self.offen = r.get("offen")
+            if self.offen and self._erst_gebaeude(self.offen["befehle"]):
+                return
             self.sagen([{"text": r["frage"]}])
             return self.knoepfe([(o, lambda o=o: self.senden(o), False) for o in r.get("optionen") or []])
         self.offen = None
@@ -209,6 +255,8 @@ class Chat(QDockWidget):
 
     def tun(self, s, befehle):
         self._knoepfe_weg()
+        if self._erst_gebaeude(befehle):
+            return
         werte, nr, auswahl = [s.projekt, befehle, self._ctx(s)], s.nr, self.auswahl(s)
         weiter = lambda r, f=None: self._fertig(s, nr, befehle, auswahl, r, f)
         if not kern.ruf("chat", "sofort", befehle):
@@ -233,6 +281,7 @@ class Chat(QDockWidget):
 
     def _fertig(self, s, nr, befehle, auswahl, r, fehler):
         self.auftrag = None; self._beschaeftigt()
+        QTimer.singleShot(0, self.lage_pruefen)
         try:
             self._auswerten(s, nr, befehle, auswahl, r, fehler)
         except Exception as x:  # nie stumm hängen bleiben
@@ -368,9 +417,8 @@ class Chat(QDockWidget):
     # --- KI für freie Sätze ---------------------------------------------------------------------------
     def _ki(self, s, t):
         if not (verbindung.ki_code() or verbindung.verbunden()):
-            self.sagen([{"text": "Das habe ich nicht verstanden. Sag es bitte einfacher, zum Beispiel so wie unten. Mit KI-Zugang verstehe ich auch freie Sätze."}])
-            b = kern.ruf("chat", "BEISPIELE")
-            return self.knoepfe([*[(x, lambda x=x: self.senden(x), False) for x in b[:3]], ("KI-Zugang eintragen", lambda: Gui.runCommand("TGA_KiZugang"), False)])
+            self.sagen([{"text": "Das habe ich ohne KI nicht verstanden. " + ("Mit KI-Zugang verstehe ich auch freie Sätze." if verbindung.BUERO else "Verbinde mich mit deinem Auftragsmanager, dann verstehe ich auch freie Sätze. Einen Zugangscode brauchst du dafür nicht.") + " Oder sag es einfacher, zum Beispiel so:"}])
+            return self.knoepfe([self._ki_knopf(t), *self._einfach()])
         frage, self.ki_lauf = kern.ruf("chat", "kiAnfrage", s.projekt, t, {**self._ctx(s), "vorlieben": gedaechtnis.gueltig()}), self.ki_lauf_neu()
         self._beschaeftigt("Die KI liest den Satz …")
         lauf, nr = self.ki_lauf, s.nr
@@ -381,6 +429,18 @@ class Chat(QDockWidget):
             except Exception as x:
                 self.ki_bote.da.emit({"lauf": lauf, "s": s, "nr": nr, "t": t, "fehler": str(x)})
         threading.Thread(target=fragen, daemon=True).start()
+
+    def _einfach(self):
+        return [(x, lambda x=x: self.senden(x), False) for x in kern.ruf("chat", "BEISPIELE")[:3]]
+
+    def _ki_knopf(self, satz):
+        """KI einrichten: eigene Fassung über den Auftragsmanager, andere Büros über ihren Code. Danach wird der Satz gleich noch einmal gelesen."""
+        name, befehl = ("KI-Zugang eintragen", "TGA_KiZugang") if verbindung.BUERO else ("Mit dem Auftragsmanager verbinden", "TGA_Verbinden")
+        def los():
+            Gui.runCommand(befehl)
+            if verbindung.ki_code() or not verbindung.BUERO and verbindung.verbunden():
+                self.senden(satz)
+        return (name, los, True)
 
     _lauf = 0
 
@@ -395,7 +455,8 @@ class Chat(QDockWidget):
         s = d["s"]
         if d.get("fehler"):
             self.sagen([{"text": d["fehler"], "art": "fehler"}, {"text": "Einfache Sätze gehen auch ohne KI, zum Beispiel:", "art": ""}])
-            return self.knoepfe([(x, lambda x=x: self.senden(x), False) for x in kern.ruf("chat", "BEISPIELE")[:3]])
+            weg = not verbindung.ki_code() and not verbindung.verbunden()  # Anmeldung abgelaufen
+            return self.knoepfe([*([self._ki_knopf(d["t"])] if weg else []), *self._einfach()])
         if s is not start.aktuell():
             return
         r = kern.ruf("chat", "kiAntwort", d["a"].get("antwort"), s.projekt, self._ctx(s))
@@ -531,6 +592,10 @@ class Chat(QDockWidget):
             gedaechtnis.alles_loeschen(); self.merkliste()
 
     # --- Tasten -----------------------------------------------------------------------------------------------
+    def closeEvent(self, e):
+        QTimer.singleShot(300, lambda: Gui.getMainWindow().isVisible() and merken(False))  # mit dem Kreuz geschlossen (nicht mit ganz FreeCAD): beim nächsten Start bleibt er zu
+        super().closeEvent(e)
+
     def eventFilter(self, w, e):
         if w is self.feld and e.type() == QEvent.Type.KeyPress:
             if e.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down) and self.eingaben:  # frühere Sätze zurückholen
@@ -557,15 +622,43 @@ def fenster():
 def zeigen(an=True):
     if not an and _fenster is None:
         return
-    neu, f = _fenster is None, fenster()
+    f = fenster()
     f.setVisible(an)
     if an:
-        if neu:  # sonst bekäme der Chat nur einen schmalen Rest unter der Tafel
-            t = Gui.getMainWindow().findChild(QDockWidget, "TGA_Tafel")
-            if t and t.isVisible():
-                QTimer.singleShot(0, lambda: Gui.getMainWindow().resizeDocks([t, f], [1, 1], Qt.Orientation.Vertical))
+        aufteilen()
         f.raise_(); f.feld.setFocus()
         rechnen.vorwaermen()
+
+
+def aufteilen(versuche=50):
+    """Tafel und Chat teilen sich die Höhe. Ohne Projekt braucht die Tafel kaum Platz. Beim Start wartet das, bis FreeCAD sein Fenster aufgebaut hat."""
+    mw = Gui.getMainWindow(); t = mw.findChild(QDockWidget, "TGA_Tafel")
+    if not mw.isVisible():
+        return versuche and QTimer.singleShot(200, lambda: aufteilen(versuche - 1))
+    if t and t.isVisible() and _fenster and _fenster.isVisible():
+        QTimer.singleShot(0, lambda: mw.resizeDocks([t, _fenster], [1, 3] if _fenster.lage == "ohne" else [1, 1], Qt.Orientation.Vertical))
+
+
+def _einstellung():
+    return App.ParamGet("User parameter:BaseApp/Preferences/Mod/TGA")
+
+
+def merken(offen):
+    _einstellung().SetBool("ChatOffen", offen)
+
+
+def oeffnen():
+    """Beim Wechsel in den Bereich „TGA“: Chat gleich zeigen, außer er wurde zuletzt geschlossen."""
+    if _einstellung().GetBool("ChatOffen", True):
+        zeigen()
+
+
+def lage_pruefen():
+    if _fenster:
+        vorher = _fenster.lage
+        _fenster.lage_pruefen()
+        if "ohne" in (vorher, _fenster.lage) and vorher != _fenster.lage:
+            aufteilen()
 
 
 def sprechen():

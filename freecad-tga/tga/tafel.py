@@ -229,7 +229,7 @@ class Tafel(QDockWidget):
     def _los(self, name, **opt):
         try:
             if start.aktuell() is None:
-                raise ValueError("Es ist noch kein TGA-Projekt offen. Oben links „Neues Projekt“ oder „Beispielhaus öffnen“ anklicken.")
+                raise ValueError("Es ist noch kein TGA-Projekt offen. Rechts „Neues Projekt“ oder „Beispielhaus öffnen“ anklicken.")
             werkzeuge.starten(name, opt)
         except Exception as x:
             for b in self.knoepfe.values():
@@ -586,6 +586,8 @@ class LeereHuelle(QObject):
 def _aufgaben_andocken():
     """FreeCAD legt sein Aufgaben-Fenster sonst über die Zeichnung, sobald etwas ausgewählt ist: links neben den Projektbaum damit."""
     mw = Gui.getMainWindow()
+    if not mw.isVisible():  # beim Start direkt in TGA gibt es die Hüllen von FreeCAD noch nicht
+        return QTimer.singleShot(200, _aufgaben_andocken)
     aufgaben, baum = mw.findChild(QDockWidget, "Tasks"), mw.findChild(QDockWidget, "Model")
     if aufgaben and baum and mw.dockWidgetArea(aufgaben) == Qt.DockWidgetArea.NoDockWidgetArea:
         mw.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, aufgaben)

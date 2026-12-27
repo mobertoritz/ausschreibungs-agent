@@ -47,7 +47,9 @@ def los():
         Gui.activateWorkbench("TGA"); ruhe(300)
         from tga import bruecke, chat, gedaechtnis, kern, rechnen, sprache, start, verbindung as v, werkzeuge
         v.ki_entfernen()
-        Gui.runCommand("TGA_Chat"); ruhe(200); c = chat._fenster
+        ruhe(300); c = chat._fenster; pruefe("Chat ist beim Wechsel in TGA gleich offen", c is not None and c.isVisible())
+        P = App.ParamGet("User parameter:BaseApp/Preferences/General"); pruefe("FreeCAD startet künftig in TGA", P.GetString("AutoloadModule") == "TGA", P.GetString("AutoloadModule"))
+        Gui.runCommand("TGA_Chat"); Gui.activateWorkbench("PartDesignWorkbench"); Gui.activateWorkbench("TGA"); ruhe(200); pruefe("geschlossener Chat bleibt zu", not c.isVisible()); Gui.runCommand("TGA_Chat"); ruhe(200)
         texte = lambda n=0: [c.liste.itemAt(i).widget().text() for i in range(1, c.liste.count()) if isinstance(c.liste.itemAt(i).widget(), QtWidgets.QLabel)][-n:]
         knoepfe = lambda: [k.text() for k in c.nr_knopf.k] if c.nr_knopf else []
         def klick(t):
@@ -65,9 +67,19 @@ def los():
         raum = lambda gid, n: finde(gid, "raum", name=n)[0]["umriss"]
 
         # leer
-        pruefe("Chat offen mit Beispielen", c.isVisible() and len(knoepfe()) >= 5, knoepfe()); foto("leer")
-        a = sag("Mach im Flur die Leitungen an den Rand")
-        pruefe("ohne Projekt: Hinweis und Knöpfe", "kein Projekt" in a and "Beispielhaus öffnen" in knoepfe(), a); klick("Beispielhaus öffnen"); ruhe(600)
+        laden = ["Grundriss laden", "IFC-Gebäude laden", "Beispielhaus öffnen"]; fenster = []; bruecke._fenster, echt = fenster.append, bruecke._fenster
+        pruefe("ohne Projekt: Knöpfe zum Laden", c.isVisible() and knoepfe() == laden, knoepfe()); pruefe("Chat hat mehr Platz als die Tafel", c.height() > Gui.getMainWindow().findChild(QtWidgets.QDockWidget, "TGA_Tafel").height(), c.height()); foto("leer")
+        a = sag("Mach im Flur die Leitungen an den Rand"); pruefe("ohne Projekt: Hinweis und Knöpfe", "kein Projekt" in a and knoepfe() == laden, a)
+        from tga import befehle
+        frage = befehle.QInputDialog; befehle.QInputDialog = type("I", (), {"getText": staticmethod(lambda *a: ("", False))}); klick("Grundriss laden"); pruefe("Name abgebrochen: kein Projekt, Knöpfe noch da", start.aktuell() is None and knoepfe() == laden and not fenster, (knoepfe(), fenster))
+        befehle.QInputDialog = type("I", (), {"getText": staticmethod(lambda *a: ("Haus Test", True))}); sag("Lade den Grundriss"); ruhe(300); befehle.QInputDialog = frage
+        pruefe("„Lade den Grundriss“ legt das Projekt an und öffnet das Fenster", start.aktuell() is not None and fenster == ["einlesen"], (fenster, texte(3))); foto("leeres-projekt")
+        for t in ("Setz ein Waschbecken ins Bad", "Setz ein Waschbecken", "Zeichne das ganze Haus"):
+            a = sag(t); pruefe(f"leeres Projekt, „{t}“: erst das Gebäude", "zuerst das Gebäude" in a and knoepfe() == laden and len(fenster) == 1, a)
+        klick("IFC-Gebäude laden"); pruefe("IFC-Fenster geöffnet", fenster[-1] == "ifc_einlesen", fenster); leer = App.ActiveDocument.Name
+        klick("Beispielhaus öffnen"); ruhe(600); pruefe("mit Gebäude: Beispielsätze", "Zeichne das ganze Haus" in knoepfe(), knoepfe()); foto("haus")
+        sag("Zeichne das ganze Haus"); pruefe("„Zeichne das ganze Haus“ öffnet das Fenster", fenster[-1] == "ganzes_haus", fenster); bruecke._fenster = echt
+        d = App.ActiveDocument.Name; App.closeDocument(leer); App.setActiveDocument(d); ruhe(300)
         s = start.aktuell(); pruefe("Beispielhaus offen", s is not None)
         Gui.runCommand("TGA_Hoeher"); ruhe(200)
 
@@ -111,7 +123,12 @@ def los():
         sag("Setz eine Dusche ins Bad", False); s.kern_aendern("Test", "bearbeiten", "verschieben", [wc["id"]], 0.0, 0.01); bis(lambda: not c.auftrag); ruhe(150); pruefe("inzwischen geändert: ehrlich gemeldet", "inzwischen" in " ".join(texte(2)) and knoepfe() == ["Noch einmal"], texte(2))
 
         # KI
-        a = sag("Man stolpert ja fast über die Wasserrohre vor den Zimmern, räum das mal auf"); pruefe("ohne KI-Zugang: Beispiele und Knopf", "nicht verstanden" in a and "KI-Zugang eintragen" in knoepfe(), a); foto("ohne-ki")
+        a = sag("Man stolpert ja fast über die Wasserrohre vor den Zimmern, räum das mal auf"); pruefe("ohne KI-Zugang: Beispiele und Knopf", "nicht verstanden" in a and "KI-Zugang eintragen" in knoepfe(), a)
+        satz = "Man stolpert ja fast über die Wasserrohre vor den Zimmern, räum das mal auf"; v.BUERO = False
+        a = sag(satz); pruefe("eigene Fassung: Auftragsmanager statt Code", "Zugangscode brauchst du dafür nicht" in a and knoepfe()[0] == "Mit dem Auftragsmanager verbinden" and "KI-Zugang eintragen" not in knoepfe(), (a, knoepfe())); foto("verbinden")
+        antworten = iter([(B, True), ("test-passwort", True)]); frage = befehle.QInputDialog, befehle.QMessageBox; befehle.QInputDialog = type("I", (), {"getText": staticmethod(lambda *a: next(antworten))}); befehle.QMessageBox = type("M", (), {"information": staticmethod(lambda *a: None)})
+        klick("Mit dem Auftragsmanager verbinden"); bis(lambda: not c.ki_lauf and not c.auftrag); ruhe(300); befehle.QInputDialog, befehle.QMessageBox = frage; pruefe("nach dem Verbinden liest die KI den Satz noch einmal", v.verbunden() and any(x in " ".join(texte(4)) for x in ("geschoben", "liegen", "quer", "läuft")), texte(4)); c.vorschau and klick("Verwerfen")
+        v.P().SetString("Zugang", "abgelaufen"); a = sag(satz); pruefe("Anmeldung abgelaufen: gleich neu verbinden", "abgelaufen" in a and knoepfe()[0] == "Mit dem Auftragsmanager verbinden", (a, knoepfe())); v.abmelden(); v.BUERO = True; foto("ohne-ki")
         code = mo("/api/cad-zugang", "POST", {"name": "Testbüro", "grenze": 5})["neu"]["code"]; v.ki_eintragen(code)
         a = sag("Man stolpert ja fast über die Wasserrohre vor den Zimmern, räum das mal auf"); pruefe("KI wählt Befehl, Vorschau aus eigenem Code", ("geschoben" in a or "liegen" in a or "quert" in a or "queren" in a or "läuft" in a) and "Fehler" not in a, a); c.vorschau and klick("Verwerfen")
         a = sag("Wie wird das Wetter wohl so"); pruefe("KI antwortet nur", "helfe dir beim Zeichnen" in a, a)
