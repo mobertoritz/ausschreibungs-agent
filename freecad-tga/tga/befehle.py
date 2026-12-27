@@ -19,7 +19,7 @@ TASTEN = {
     "AutoVerbinden": "Ctrl+Shift+V", "Tafel": "Ctrl+Shift+T", "Verschieben": "Ctrl+Shift+B", "Kopieren": "Ctrl+Shift+K", "Drehen": "Ctrl+Shift+O", "Spiegeln": "Ctrl+Shift+E",
     "Griffe": "Ctrl+Shift+H", "Teilen": "Ctrl+Shift+Q", "Umgehen": "Ctrl+Shift+X", "Gleiche": "Ctrl+Shift+L", "Uebertragen": "Ctrl+Shift+U",
     "Beschriften": "Ctrl+Shift+N", "Massketten": "Ctrl+Shift+F", "MassWand": "Ctrl+Shift+W",
-    "X_einlesen": "Ctrl+Shift+F1", "X_ifc_einlesen": "Ctrl+Shift+F2", "X_ganzes_haus": "Ctrl+Shift+F3", "X_berechnen": "Ctrl+Shift+F4", "X_routing": "Ctrl+Shift+F5", "X_schema": "Ctrl+Shift+F6",
+    "X_einlesen": "Ctrl+Shift+F1", "X_ifc_einlesen": "Ctrl+Shift+F2", "X_skizze": "Ctrl+Shift+J", "X_ganzes_haus": "Ctrl+Shift+F3", "X_berechnen": "Ctrl+Shift+F4", "X_routing": "Ctrl+Shift+F5", "X_schema": "Ctrl+Shift+F6",
     "X_schema_tw": "Ctrl+Shift+F7", "X_durchbrueche": "Ctrl+Shift+F8", "X_mengen": "Ctrl+Shift+F9", "X_wandansicht": "Ctrl+Shift+F10", "X_schnitt": "Ctrl+Shift+F11", "X_plaene": "Ctrl+Shift+F12",
     "PDF": "Ctrl+F7", "DXF": "Ctrl+F8", "IFC": "Ctrl+F9", "Material": "Ctrl+F10", "Raumbuch": "Ctrl+F11",
 }

@@ -11,6 +11,10 @@ export const ERWEITERUNGEN = [];
 ERWEITERUNGEN.push({ id: "einlesen", name: "Grundriss einlesen", titel: "DWG, PDF oder Scan öffnen und daraus das Gebäude erzeugen", datei: "/cad/einlesen.js", groesse: [1280, 860] });
 
 
+// --- Handskizze übernehmen ---
+ERWEITERUNGEN.push({ id: "skizze", name: "Handskizze übernehmen", titel: "Foto von einem ausgedruckten Grundriss laden und das von Hand Eingezeichnete ins Modell übernehmen", datei: "/cad/skizze.js", groesse: [1320, 880] });
+
+
 // --- IFC-Gebäude laden ---
 ERWEITERUNGEN.push({ id: "ifc_einlesen", name: "IFC-Gebäude laden", titel: "IFC-Datei vom Architekten öffnen: Geschosse, Wände, Fenster, Türen und Räume übernehmen", datei: "/cad/ifc-fenster.js", groesse: [1320, 880] });
 

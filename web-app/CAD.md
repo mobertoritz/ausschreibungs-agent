@@ -119,6 +119,23 @@ Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenste
 - `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/einlesen-haus.mjs`.
 - Grenzen: Alte, möblierte Scans werden nur teilweise erkannt. Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.
 
+## Handskizze übernehmen
+
+Foto oder Scan eines ausgedruckten Grundrisses mit Handzeichnung → Teile im Modell. Fenster `skizze`, setzt ein Gebäude im Projekt voraus.
+
+| Datei | Aufgabe |
+|---|---|
+| `public/cad/skizze.js` | Fenster: Foto wählen, Lage prüfen, Vorschau, übernehmen (ein Schritt in „Rückgängig“) |
+| `public/cad/skizze/lage.js` | Foto auf den Plan legen, ohne KI: gerade Linien, Fluchtpunkte, Wandabstände vergleichen, an den Wandkanten nachziehen. `H` = Matrix Plan (m) → Foto (Bildpunkte) |
+| `public/cad/skizze/teile.js` | Text für die KI, Antwort prüfen, Striche gerade ziehen, `anwenden(p, geschoss, teile)`. Die Vorschau ruft dieselbe Funktion auf einer Kopie auf |
+| `src/cad/skizze-ki.js` | Claude-Aufruf (`POST /api/cad/skizze-ki`), ein Aufruf je Klick. Bekommt nur den gerade gerückten Ausschnitt mit dem Gebäude |
+
+- Was die KI nicht sicher erkennt, kommt als Frage (`offen`) und ohne Antwort nicht ins Modell. Eine Leitung, unter der im Foto kaum Farbe liegt, wird auch dann gefragt, wenn die KI sicher ist (`strichbild`).
+- Was an derselben Stelle schon im Plan steht, ist abgewählt.
+- Wird die Lage nachträglich geändert, wandert das Erkannte mit. Ein neuer KI-Aufruf ist nicht nötig.
+- Sehr schräge Fotos gelten als unsicher: vier Punkte von Hand auf die Ecken ziehen, „Einrasten“ macht den Rest.
+- Testfoto neu malen: `node test/hilfe/skizze-beispiel.mjs test/hilfe/skizze-foto.jpg`. Prüfen: `test/cad-skizze.test.mjs` und `freecad.sh skizze` (Claude nachgestellt). Mit echter KI und echten Handyfotos noch nicht erprobt.
+
 ## IFC-Gebäude laden
 
 Aus dem Architekturmodell (IFC2x3 bis IFC4.3) entsteht dasselbe Gebäude wie beim Grundriss. Fenster `public/cad/ifc-fenster.js`, gerechnet wird in `einlesen/ifc-gebaeude.js`, bei großen Dateien im Hintergrund (`einlesen/ifc-arbeiter.js`). Gelesen wird mit dem eigenen Leser `public/ifc/ifc-lesen.js`, ohne fremde Bausteine.
