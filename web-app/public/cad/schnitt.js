@@ -7,7 +7,7 @@
 //  Blickrichtung: seite 1 = links der Linie von a nach b, tiefe = so weit reicht der Blick.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { koerperHoehe } from "./katalog-abwasser.js";
+import { eintrag, hoeheVon } from "./bauteile.js";
 import { MEDIEN, abstand, geschoss as geschossVon, geschosseSortiert, imUmriss, inWand, insWelt, vorwandHoehe, wandHoeheBei } from "./modell.js";
 import { breite as textBreite } from "./schrift.js";
 import { bogen, hoehenText, oeffnungLage, wandUmriss, zahlDe } from "./szene.js";
@@ -15,13 +15,7 @@ import { dxfText, pdfDatei, planSeite } from "./ausgabe.js";
 import { regelnAus } from "./routing.js";
 import { bauAus, koerper } from "./hoehen.js";
 
-// Unter- und Oberkante der Gegenstände über dem Fußboden, nur zur Anschauung (wie KOERPER in freecad-tga/tga/form.py)
-export const HOEHEN = { wc: [0, 0.95], waschtisch: [0.7, 0.86], doppelwaschtisch: [0.7, 0.86], handwaschbecken: [0.72, 0.86], dusche: [0, 0.04], wanne: [0, 0.58], bidet: [0, 0.42], urinal: [0.6, 1.2], spuele: [0, 0.9], geschirrspueler: [0, 0.85], waschmaschine: [0, 0.85],
-  ausguss: [0.5, 0.85], bodenablauf: [-0.05, 0.01], schacht: [-0.8, 0], hebeanlage: [0, 0.7], hausanschluss: [0.9, 1.1], speicher: [0, 1.75], durchlauferhitzer: [1.2, 1.7], aussenzapfstelle: [0.55, 0.65], heizkoerper: [0.12, 0.72], badheizkoerper: [0.12, 1.8],
-  fbh_verteiler: [0.3, 0.9], waermepumpe: [0.1, 1.2], waermeerzeuger: [0.5, 1.7], pufferspeicher: [0, 1.75], hz_mag: [0.6, 1.2], tw_mag: [0.6, 1.1],
-  dusche_rinne: [-0.09, 0.02], dusche_stoepsel: [0, 0.15] };
-// Alle übrigen Entwässerungsgegenstände: Höhe aus ihrem 3D-Körper
-for (const k of Object.values(KATALOG)) if (k.koerper && !HOEHEN[k.art]) HOEHEN[k.art] = koerperHoehe(k.koerper);
+export { HOEHEN } from "./bauteile.js"; // Unter- und Oberkanten, von hier haben sie andere schon immer geholt
 const EIGENE = [
   { id: "s_decke", name: "SCHN_Decken", farbe: "#4b5563", aci: 252, staerke: 0.5, linie: "voll", gewerk: "bau", sichtbar: true, drucken: true },
   { id: "s_ansicht", name: "SCHN_Ansicht", farbe: "#9ca3af", aci: 9, staerke: 0.18, linie: "voll", gewerk: "bau", sichtbar: true, drucken: true },
@@ -69,12 +63,12 @@ export function schnittBild(p, sch, opt = {}) {
     davor.push(x);
   }
   // Gegenstände, die weiter weg stehenden zuerst
-  const ding = p.elemente.filter((e) => e.typ === "gegenstand" && an.has(e.layer) && !(KATALOG[e.art] || {}).papier).map((e) => { const k = KATALOG[e.art] || {}, b = (e.breite || k.breite || 0.3) / 2, t = k.tiefe || 0.3, m = k.mittig ? t / 2 : 0, q = [[-b, -m], [b, -m], [b, t - m], [-b, t - m]].map((y) => insWelt(e, y)), d = q.map(D), s = q.map(S); return { e, k, d0: Math.min(...d), d1: Math.max(...d), s0: Math.min(...s), s1: Math.max(...s) }; })
+  const ding = p.elemente.filter((e) => e.typ === "gegenstand" && an.has(e.layer) && !(KATALOG[e.art] || {}).papier).map((e) => { const k = eintrag(e), b = (e.breite || k.breite || 0.3) / 2, t = k.tiefe || 0.3, m = k.mittig ? t / 2 : -(k.ab || 0), q = [[-b, -m], [b, -m], [b, k.mittig ? t - m : t], [-b, k.mittig ? t - m : t]].map((y) => insWelt(e, y)), d = q.map(D), s = q.map(S); return { e, k, d0: Math.min(...d), d1: Math.max(...d), s0: Math.min(...s), s1: Math.max(...s) }; })
     .filter((x) => x.d1 > 0 && x.d0 < tief && x.s1 > 0 && x.s0 < L).sort((a, b) => b.d0 - a.d0);
   const verdeckt = (s, z, d) => davor.some((w) => w.d + 0.01 < d && s > w.s0 && s < w.s1 && z > w.g.z && z < w.oben && !w.oeff.some((o) => s > o.s0 && s < o.s1 && z > o.z0 && z < o.z1)); // steht eine Wand davor?
   let gegenstaende = 0; const namen = [];
   for (const x of ding) {
-    const g = geschossVon(p, x.e.geschoss), zmax = Math.max(0.1, ...((x.k.anschluesse || []).map((a) => a.p[2] || 0))), [z0, z1] = HOEHEN[x.e.art] || [0, Math.max(0.3, zmax)], z = g.z + (x.e.z || 0), [s0, s1] = kappen(x.s0, x.s1), mitte = [(s0 + s1) / 2, z + (z0 + z1) / 2];
+    const g = geschossVon(p, x.e.geschoss), zmax = Math.max(0.1, ...((x.k.anschluesse || []).map((a) => a.p[2] || 0))), [z0, z1] = hoeheVon(x.e) || [0, Math.max(0.3, zmax)], z = g.z + (x.e.z || 0), [s0, s1] = kappen(x.s0, x.s1), mitte = [(s0 + s1) / 2, z + (z0 + z1) / 2];
     if (!opt.hinterWand && verdeckt(mitte[0], mitte[1], (x.d0 + x.d1) / 2)) continue;
     if (gewerke && x.k.anschluesse && x.k.anschluesse.length && !x.k.anschluesse.some((a) => gewerke.has(MEDIEN[a.medium].gewerk))) continue;
     if (x.e.vorwand && an.has("wand")) { const b = (x.e.breite || x.k.breite) / 2, l = [[-b, -x.e.vorwand], [b, -x.e.vorwand], [b, 0], [-b, 0]].map((q) => S(insWelt(x.e, q))), [v0, v1] = kappen(Math.min(...l), Math.max(...l)); if (v1 - v0 > 0.005) rechteck("s_ansicht", v0, v1, g.z, g.z + vorwandHoehe(x.e), { fuell: "#eef2f7", e: x.e.id }); }

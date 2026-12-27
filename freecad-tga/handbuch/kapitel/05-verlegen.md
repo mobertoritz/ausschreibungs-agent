@@ -312,7 +312,7 @@ Zusammenstoß oder „passt nicht unter den Estrich“
 
 # Chat, Sprache und Gedächtnis
 
-{{wo: chat | Leiste „Ansicht“, Knopf „Chat“, oder nacheinander [[C]] und [[H]]}}
+{{wo: chat | Leiste „Ansicht“, Knopf „Chat“, oder [[Strg]] + [[Umschalt]] + [[C]]}}
 
 Statt einen Knopf zu suchen, schreibst du, was du willst. Der Chat zeichnet es als Vorschau, du entscheidest.
 
@@ -343,7 +343,7 @@ Diese Sätze gehen ohne Internet und ohne KI. Versteht der Chat einen Satz nicht
 
 ## Sprechen
 
-{{wo: mikro | Mikrofon im Chat, oder nacheinander [[C]] und [[M]]}}
+{{wo: mikro | Mikrofon im Chat, oder [[Strg]] + [[Umschalt]] + [[M]]}}
 
 Nur unter Windows. Beim ersten Mal lädt das Programm nach Rückfrage eine Spracherkennung, rund 510 MB. Sie läuft auf deinem PC, dein Ton geht nicht ins Internet. Eine kurze Pause beendet den Satz. Mit einem echten Mikrofon ist das Sprechen noch nicht ausprobiert.
 

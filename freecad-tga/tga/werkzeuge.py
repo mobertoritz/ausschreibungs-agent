@@ -20,7 +20,7 @@ from .stil import QInputDialog
 M = 1000.0
 FANG = 14  # Pixel bei 100 % Bildschirmskalierung
 aktiv = None
-optionen = {"medium": "sw", "dn": {}, "z": {}, "rohrart": {}, "gefaelle": 1.0, "winkel": True, "beschriften": True, "fang_an": True, "fang": dict.fromkeys(fangen.ARTEN, True), "pfeil": "durch_ab", "art": "wc"}  # merkt sich die Tafel „Zeichnen“
+optionen = {"medium": "sw", "dn": {}, "z": {}, "rohrart": {}, "gefaelle": 1.0, "winkel": True, "beschriften": True, "fang_an": True, "fang": dict.fromkeys(fangen.ARTEN, True), "pfeil": "durch_ab", "art": "wc", "vorlagen": {}}  # merkt sich die Tafel „Zeichnen“
 hoerer = []  # Tafel: neuer Hinweis oder anderes Werkzeug
 
 
@@ -589,8 +589,20 @@ class Gegenstand(Werkzeug):
     def __init__(self, *a):
         super().__init__(*a)
         self.dreh, self.spiegel = 0, False
+        typ = next((t for t in ((self.s.projekt.get("einstellungen") or {}).get("bauteile") or []) if t["id"] == self.opt.get("typ")), None)
+        if typ:  # eigener Typ
+            f = kern.ruf("eigenschaften", "typVorlage", typ); self.opt["art"] = f["art"]
+        else:  # zuletzt gesetzte Größe dieser Art gilt weiter
+            f = optionen["vorlagen"].get(self.opt["art"]) or {}
         self.k = kern.katalog()[self.opt["art"]]
-        self.e = kern.ruf("modell", "neuesElement", "gegenstand", {"art": self.opt["art"], "p": [0, 0]})
+        self.e = kern.ruf("modell", "neuesElement", "gegenstand", {**f, "art": self.opt["art"], "p": [0, 0]})
+
+    def vorlage_setzen(self, e):
+        """Im Fenster „Eigenschaften“ geändert: gilt ab jetzt für alles, was gesetzt wird"""
+        self.e = e; self.opt["art"] = e["art"]; self.k = kern.katalog()[e["art"]]
+        if not e.get("bauteil"):
+            optionen["vorlagen"][e["art"]] = json.loads(json.dumps({k: e[k] for k in ("breite", "tiefe", "hoehe", "werte", "merkmale") if e.get(k)}))
+        self.bewegen()
 
     def lage(self):
         """(Punkt, Drehung, Art): an der Wand, in der Leitung oder frei."""
@@ -619,7 +631,7 @@ class Gegenstand(Werkzeug):
                         best = (_a(q, p), q, math.degrees(math.atan2(q[1] - c[1], q[0] - c[0])) - 90, w)
             if best:
                 _, q, grad, w = best
-                if self.opt["art"] in ("heizkoerper",):  # mittig unters Fenster
+                if self.opt["art"] in ("heizkoerper", "roehrenheizkoerper"):  # mittig unters Fenster
                     l = _a(w["a"], w["b"]) or 1
                     for o in self.oeffnungen:
                         if o["wand"] == w["id"] and o["art"] == "fenster":
@@ -649,7 +661,7 @@ class Gegenstand(Werkzeug):
             e["spiegel"] = kern.ruf("modell", "freieSeite", self.s.projekt, e)
         if self.k.get("anDerWand"):  # im Schlitz, in der Vorwand oder sichtbar davor
             e.update(kern.ruf("einbau", "einbauFuer", self.s.projekt, e))
-        self.s.aendern(self.k["name"] + " setzen", lambda p: p["elemente"].append(e))
+        self.s.aendern((e.get("name") or self.k["name"]) + " setzen", lambda p: p["elemente"].append(e))
         self.ergebnis = e["id"]
 
     def taste(self, k, z):

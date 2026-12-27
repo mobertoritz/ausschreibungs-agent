@@ -7,7 +7,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF, QRe
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QDoubleSpinBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
                                QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QPushButton, QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
-from . import ansicht, fangen, hilfen, kern, rohrtafel, schacht, start, stil, werkzeuge
+from . import ansicht, eigenschaften, fangen, hilfen, kern, rohrtafel, schacht, start, stil, werkzeuge
 from .dokument import Sitzung
 from .stil import QInputDialog, QMessageBox
 
@@ -47,9 +47,21 @@ def symbolbild(teile, groesse=64, farbe=""):
     return QIcon(p)
 
 
+class _Rollbar(QScrollArea):
+    """Nie schmaler als der Inhalt, auch wenn Schrift und Aussehen erst später dazukommen. Sonst sind rechts die Knöpfe abgeschnitten."""
+    def minimumSizeHint(self):
+        g = super().minimumSizeHint()
+        return QSize(max(g.width(), self.widget().minimumSizeHint().width() + 16), g.height()) if self.widget() else g
+
+    def eventFilter(self, o, e):
+        if o is self.widget() and e.type() == e.Type.LayoutRequest:
+            self.updateGeometry()
+        return super().eventFilter(o, e)
+
+
 def _rollbar(w):
     """Auf kleinen Bildschirmen lässt sich der Reiter rollen, statt das Fenster höher zu machen."""
-    r = QScrollArea(); r.setWidgetResizable(True); r.setFrameShape(r.Shape.NoFrame); r.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); r.setWidget(w); r.setMinimumWidth(w.minimumSizeHint().width() + 16)
+    r = _Rollbar(); r.setWidgetResizable(True); r.setFrameShape(r.Shape.NoFrame); r.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); r.setWidget(w)
     return r
 
 
@@ -107,8 +119,7 @@ class Tafel(QDockWidget):
             b.setChecked(n == an and (m is None or m == (werkzeug.opt.get("medium") or werkzeuge.optionen["medium"])))
         if werkzeug and an == "leitung":
             self._medium(werkzeuge.optionen["medium"])
-        if an != "gegenstand":
-            self.liste.clearSelection()
+        self._kachel(werkzeug if an == "gegenstand" else None)
 
     def _massstab_gewaehlt(self, i):
         s, m = Sitzung.von(), self.massstab.itemData(i)
@@ -230,7 +241,7 @@ class Tafel(QDockWidget):
     def _los(self, name, **opt):
         try:
             if start.aktuell() is None:
-                raise ValueError("Es ist noch kein TGA-Projekt offen. Oben links „Neues Projekt“ oder „Beispielhaus öffnen“ anklicken.")
+                raise ValueError("Es ist noch kein TGA-Projekt offen. Rechts „Neues Projekt“ oder „Beispielhaus öffnen“ anklicken.")
             werkzeuge.starten(name, opt)
         except Exception as x:
             for b in self.knoepfe.values():
@@ -250,22 +261,69 @@ class Tafel(QDockWidget):
             self.gruppe.addItem(n, k)
         self.gruppe.currentIndexChanged.connect(self._filtern)
         r = QHBoxLayout(); r.addWidget(self.suche, 2); r.addWidget(self.gruppe, 1); l.addLayout(r)
-        self.liste = QListWidget(); self.liste.setViewMode(QListView.ViewMode.IconMode); self.liste.setIconSize(QSize(64, 64)); self.liste.setGridSize(QSize(116, 124)); self.liste.setWordWrap(True); self.liste.setObjectName("katalog")
+        self.liste = QListWidget(); self.liste.setViewMode(QListView.ViewMode.IconMode); self.liste.setIconSize(QSize(64, 64)); self.liste.setGridSize(QSize(134, 124)); self.liste.setWordWrap(True); self.liste.setObjectName("katalog")
         self.liste.setResizeMode(QListView.ResizeMode.Adjust); self.liste.setMovement(QListView.Movement.Static)
-        for k, x in kern.katalog().items():
+        oft, self._worte = kern.ruf("katalog", "HAEUFIG"), kern.ruf("katalog", "SUCHWORTE")
+        for k, x in sorted(kern.katalog().items(), key=lambda q: oft.index(q[0]) if q[0] in oft else len(oft)):
+            if k == "eigenes":  # dafür gibt es den Knopf unter der Liste
+                continue
             i = QListWidgetItem(symbolbild(kern.ruf("szene", "zeichenFormen", x.get("zeichen"))), x["name"]); i.setData(Qt.ItemDataRole.UserRole, k); i.setToolTip(x["name"]); i.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
             self.liste.addItem(i)
-        self.liste.itemClicked.connect(lambda i: self._los("gegenstand", art=i.data(Qt.ItemDataRole.UserRole)))
-        l.addWidget(self.liste)
-        self.leer = QLabel("Nichts gefunden."); self.leer.hide(); l.addWidget(self.leer)
+        self.liste.itemClicked.connect(self._kachel_los)
+        self.leer = QLabel("Nichts gefunden. Anderes Wort oder „Alle“ versuchen. Was es im Katalog nicht gibt, kannst du unten selbst anlegen."); self.leer.setWordWrap(True); self.leer.setAlignment(Qt.AlignmentFlag.AlignTop); self.leer.hide(); l.addWidget(self.leer, 1)
+        l.addWidget(self.liste, 1)
+        b = QPushButton("Eigenes Bauteil anlegen …"); b.setObjectName("bauteil_neu"); b.setToolTip("Gerät mit eigenen Maßen und Anschlüssen, z. B. Enthärtungsanlage oder Frischwasserstation"); b.clicked.connect(self._bauteil_neu); l.addWidget(b)
+        self._typstand = None; self._typen_zeigen()
         return w
+
+    def _bauteil_neu(self):
+        try:
+            eigenschaften.anlegen(self)
+        except ValueError as x:
+            QMessageBox.information(self, "TGA", str(x))
+
+    def _typen_zeigen(self):
+        """Eigene Typen stehen als Kacheln vorn im Katalog"""
+        l = [t for t, _ in eigenschaften.eigene_typen(Sitzung.von())]
+        if l == self._typstand:
+            return
+        self._typstand = l
+        for i in reversed(range(self.liste.count())):
+            if self.liste.item(i).data(Qt.ItemDataRole.UserRole + 1):
+                self.liste.takeItem(i)
+        for n, t in enumerate(l):
+            f = kern.ruf("eigenschaften", "typVorlage", t)
+            i = QListWidgetItem(eigenschaften.bild(f), t["name"]); i.setData(Qt.ItemDataRole.UserRole, t["art"]); i.setData(Qt.ItemDataRole.UserRole + 1, t["name"]); i.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+            i.setToolTip(f"Eigener Typ: {kern.ruf('bauteile', 'bauteilText', {**f, 'typ': 'gegenstand'})}"); self.liste.insertItem(n, i)
+        self._filtern()
+
+    def _kachel_los(self, i):
+        name = i.data(Qt.ItemDataRole.UserRole + 1)
+        if not name:
+            return self._los("gegenstand", art=i.data(Qt.ItemDataRole.UserRole))
+        s = Sitzung.von()
+        if not s:
+            return self._los("gegenstand")
+        self._los("gegenstand", typ=eigenschaften.ins_projekt(s, next(t for t in self._typstand if t["name"] == name))["id"])
+
+    def _kachel(self, werkzeug):
+        """Markiert, was gerade an der Maus hängt"""
+        if not werkzeug:
+            return self.liste.clearSelection()
+        eigen = werkzeug.e.get("typName") if werkzeug.e.get("bauteil") else None
+        for i in range(self.liste.count()):
+            x = self.liste.item(i)
+            if x.data(Qt.ItemDataRole.UserRole + 1) == eigen and (eigen or x.data(Qt.ItemDataRole.UserRole) == werkzeug.opt["art"]):
+                self.liste.setCurrentItem(x)
+                return
 
     def _filtern(self, *_):
         t, g, n = self.suche.text().strip().lower(), self.gruppe.currentData(), 0
         for i in range(self.liste.count()):
             x = self.liste.item(i); k = kern.katalog()[x.data(Qt.ItemDataRole.UserRole)]
-            weg = bool((t and t not in x.text().lower()) or (g and k["gruppe"] != g)); x.setHidden(weg); n += not weg
-        self.leer.setVisible(not n)
+            eigen = x.data(Qt.ItemDataRole.UserRole + 1); worte = f"{x.text()} {'' if eigen else self._worte.get(k['art'], '')} {k['name'] if eigen else ''}".lower()
+            weg = bool((t and not all(y in worte for y in t.split())) or (g and k["gruppe"] != g and not (g == "eigene" and eigen))); x.setHidden(weg); n += not weg
+        self.leer.setVisible(not n); self.liste.setVisible(bool(n))
 
     # --- Layer
     def _layer(self):
@@ -460,7 +518,7 @@ class Tafel(QDockWidget):
             self.t_layer.clearSelection(); self.layer_waehlen(self._layer_wahl)
         finally:
             self._fuellt = False
-        self._reihe_zeigen()
+        self._reihe_zeigen(); self._typen_zeigen()
         self.rohre.auffrischen()
         if s and self.rohre._stand != getattr(self, "_rohrstand", None):  # andere Vorgabe oder anderes Projekt
             self._rohrstand = self.rohre._stand
@@ -513,6 +571,7 @@ def strang_dialog(s, e):
 
 def zeigen(an=True):
     global _tafel
+    eigenschaften.zeigen(an)
     if _tafel is None:
         if not an:
             return
@@ -539,6 +598,8 @@ class LeereHuelle(QObject):
 def _aufgaben_andocken():
     """FreeCAD legt sein Aufgaben-Fenster sonst über die Zeichnung, sobald etwas ausgewählt ist: links neben den Projektbaum damit."""
     mw = Gui.getMainWindow()
+    if not mw.isVisible():  # beim Start direkt in TGA gibt es die Hüllen von FreeCAD noch nicht
+        return QTimer.singleShot(200, _aufgaben_andocken)
     aufgaben, baum = mw.findChild(QDockWidget, "Tasks"), mw.findChild(QDockWidget, "Model")
     if aufgaben and baum and mw.dockWidgetArea(aufgaben) == Qt.DockWidgetArea.NoDockWidgetArea:
         mw.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, aufgaben)
@@ -552,6 +613,7 @@ def _aufgaben_andocken():
 
 def auswahl():
     """Im Plan wurde etwas an- oder abgewählt"""
+    eigenschaften.auswahl()
     if _tafel and _tafel.isVisible():
         _tafel.rohre.auswahl()
         g = [o for o in Gui.Selection.getSelection() if getattr(o, "TgaArt", "") == "element"]

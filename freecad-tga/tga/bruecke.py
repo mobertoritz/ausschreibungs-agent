@@ -84,7 +84,7 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(lambda: _hintergrund(daten), 300) if methode == "POST" else srv.gui(lambda: _hintergrund_lesen(frage.get("id")))
     if pfad == "/tga/rechnen/holen":
         from . import rechnen
-        return rechnen.holen()
+        return rechnen.holen(daten.get("lauf"))
     if pfad == "/tga/rechnen/fertig":
         from . import rechnen
         return rechnen.fertig(daten)
