@@ -145,12 +145,13 @@ def _material(s):
         return
     g = [*m["geschosse"], "Gesamt"]
     zahl = lambda x, k: [*(k(v) if v else None for v in x["je"]), k(x["gesamt"])]
-    _schreiben(ziel, tabelle.xlsx([
+    blaetter = [
         ("Rohre", [["Leitung", "Nennweite", "Rohr", "Material", *(x + " (m)" for x in g)]] + [[x["name"], "DN " + str(x["dn"]), x["rohr"].replace("x", " × "), x["material"], *zahl(x, float)] for x in m["rohre"]]),
         ("Formstücke", [["Leitung", "Nennweite", "Teil", "Material", *g]] + [[x["name"], "DN " + str(x["dn"]), x["art"], x["material"], *zahl(x, round)] for x in m["formstuecke"]]),
         ("Gegenstände", [["Gegenstand", *g]] + [[x["name"], *zahl(x, round)] for x in m["gegenstaende"]]),
         ("Rohrschellen", [["Leitung", "Nennweite", "für Rohr außen (mm)", "Material", *g]] + [[x["name"], "DN " + str(x["dn"]), x["da"], x["material"], *zahl(x, round)] for x in m["schellen"]]),
-        ("Fußbodenheizung", [["Teil", "Einheit", *g]] + [[x["name"], x["einheit"], *zahl(x, float)] for x in m["fussboden"]])]))
+        ("Fußbodenheizung", [["Teil", "Einheit", *g]] + [[x["name"], x["einheit"], *zahl(x, float)] for x in m["fussboden"]])]
+    _schreiben(ziel, tabelle.xlsx([x for x in blaetter if len(x[1]) > 1]))  # leere Blätter (keine Fußbodenheizung) weglassen
     bruecke._meldung("Gespeichert: " + ziel)
 
 

@@ -16,7 +16,7 @@ CAD für Entwässerung, Trinkwasser und Heizung. Grundlage ist **FreeCAD 26.3**.
 - `freecad-tga/tga/dokument.py`: Projekt ↔ FreeCAD-Dokument. Jedes Element ist ein FreeCAD-Objekt, sein Feld `Daten` (JSON) ist maßgebend. Dadurch gelten Speichern und Rückgängig von FreeCAD.
 - `freecad-tga/tga/ansicht.py`, `form.py`: Planbild (aus `szene.js`) und 3D-Körper.
 - `freecad-tga/tga/kern.py`: ruft die JavaScript-Kerne aus Python auf: `kern.ruf("modell", "netz", projekt)`.
-- `freecad-tga/tga/server.py`, `bruecke.py`: kleiner Server nur auf 127.0.0.1, liefert die Fenster aus und nimmt ihre Änderungen an.
+- `freecad-tga/tga/server.py`, `bruecke.py`: kleiner Server nur auf 127.0.0.1, liefert die Fenster aus und nimmt ihre Änderungen an. Der Browser erlaubt nur 6 Verbindungen je Adresse, darum warten höchstens `LANG_WARTEN` Fenster dauerhaft auf Neues, die übrigen fragen in kurzen Abständen nach.
 - `freecad-tga/seiten/`: Rahmen der Fenster und das Objekt `cad`.
 
 ## Starten und prüfen (Container ohne Bildschirm)

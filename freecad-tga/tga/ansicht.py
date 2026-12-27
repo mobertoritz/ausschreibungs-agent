@@ -8,6 +8,7 @@ import math
 import FreeCAD as App
 import FreeCADGui as Gui
 from pivy import coin
+from PySide6.QtCore import QEvent, QObject, Qt
 
 from . import kern, stil
 
@@ -154,6 +155,7 @@ class ElementAnsicht:
 
     def onDelete(self, vobj, _):
         """Mit einer Wand verschwinden ihre Fenster, mit einer Leitung ihre Beschriftung (im selben Rückgängig-Schritt)."""
+        self.markieren(False)  # sonst bliebe das Teil nach „Rückgängig“ grün, obwohl nichts gewählt ist
         from .dokument import Sitzung
         s = Sitzung.von(vobj.Object.Document)
         if s and not s.beschaeftigt:
@@ -302,12 +304,24 @@ def sichtbar(s):
             _setze(o.ViewObject, "Visibility", h.get("sichtbar", True) and "plan" in an and (h["geschoss"] not in gebaut if dreid else h["geschoss"] == s.geschoss))
 
 
+class _Bildtasten(QObject):
+    """Bild auf und Bild ab wechseln das Geschoss. FreeCAD würde dabei zusätzlich zoomen, der Plan sprang bei jedem Wechsel."""
+    def eventFilter(self, _, ev):
+        return ev.type() in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and ev.key() in (Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
+
+
+_bildtasten = _Bildtasten()
+
+
 def papier(s):
     """Gezeichnet wird immer auf hellem Blatt wie im Druck, sonst wären die Layerfarben im dunklen FreeCAD nicht zu lesen."""
     for v in Gui.getDocument(s.doc.Name).mdiViewsOfType("Gui::View3DInventor"):
         b = v.getViewer()
         b.setGradientBackground("NO_GRADIENT")
         b.setBackgroundColor(*HELL)
+        g = v.graphicsView()
+        if not g.property("tgaTasten"):
+            g.setProperty("tgaTasten", True); g.installEventFilter(_bildtasten); g.viewport().installEventFilter(_bildtasten)
 
 
 def geschoss_zeigen(s, einpassen=False):
