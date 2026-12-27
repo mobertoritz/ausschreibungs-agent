@@ -10,6 +10,7 @@
 #   test/freecad.sh rohre              → Reiter „Rohre“, Darstellungsstile, Rohrarten, Fehlerfälle
 #   test/freecad.sh verbinden [datei]  → „Automatisch verbinden“ mit Maus und Browser (Beispielhaus oder eigenes Projekt als JSON)
 #   test/freecad.sh ganzeshaus [datei] → „Ganzes Haus“: Ablauf, Abbrechen, neu ab Schritt, Rückgängig, Speichern (TGA_KURZ=1: nur ein Durchlauf)
+#   test/freecad.sh neues              → enge Stellen, Dämmung, Schlitze, Wärmepumpe, Ausdehnungsgefäße, Rohrschellen, Technik im Keller
 #   test/freecad.sh ki                 → KI-Zugang als fremdes Büro eintragen und benutzen (Claude nachgestellt)
 #   test/freecad.sh werkzeuge          → Werkzeugfenster, Umschalten auf Leisten, Tastenkürzel ohne Überschneidung
 #   test/freecad.sh chat               → Chat, Gedächtnis und Spracheingabe bedienen (Claude nachgestellt, Ton aus Dateien)
@@ -44,6 +45,7 @@ case "$1" in
   rohre) rm -f /tmp/tga-rohre.txt; lauf "$hier/test/rohre.py" >/tmp/tga-freecad-rohre.txt 2>&1 || true; cat /tmp/tga-rohre.txt ;;
   verbinden) rm -f /tmp/tga-verbinden.txt; [ -z "$2" ] || export TGA_PROJEKT="$(realpath "$2")" TGA_NAME="-$(basename "$2" .json)"
     lauf "$hier/test/verbinden.py" >/tmp/tga-freecad-verbinden.txt 2>&1 || true; cat /tmp/tga-verbinden.txt ;;
+  neues) rm -f /tmp/tga-neues.txt; lauf "$hier/test/neues.py" >/tmp/tga-freecad-neues.txt 2>&1 || true; cat /tmp/tga-neues.txt ;;
   ganzeshaus) rm -f /tmp/tga-ganzeshaus.txt; [ -z "$2" ] || export TGA_PROJEKT="$(realpath "$2")" TGA_NAME="-$(basename "$2" .json)"
     lauf "$hier/test/ganzeshaus.py" >/tmp/tga-freecad-ganzeshaus.txt 2>&1 || true; cat /tmp/tga-ganzeshaus.txt ;;
   ki) rm -f /tmp/tga-ki-zugang.txt; [ -d "$hier/../web-app/node_modules" ] || (cd "$hier/../web-app" && npm ci --silent)
@@ -55,5 +57,5 @@ case "$1" in
     lauf "$hier/test/chat.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-chat.txt ;;
   fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
   skript) shift; lauf "$@" ;;
-  *) sed -n 2,20p "$0" ;;
+  *) sed -n 2,21p "$0" ;;
 esac

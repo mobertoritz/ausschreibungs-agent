@@ -67,7 +67,7 @@ class Seite:
         return r.get("result", {}).get("value")
 
     def text(self):
-        return self.js("document.querySelector('#seite').innerText") or ""
+        return self.js("(document.querySelector('#seite')||{}).innerText") or ""  # leer, solange die Seite noch lädt
 
     def klick(self, wahl):
         """Echter Mausklick auf die Mitte des Elements"""
