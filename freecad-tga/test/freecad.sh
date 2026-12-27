@@ -57,5 +57,5 @@ case "$1" in
     lauf "$hier/test/chat.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-chat.txt ;;
   fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
   skript) shift; lauf "$@" ;;
-  *) sed -n 2,21p "$0" ;;
+  *) sed -n 2,20p "$0" ;;
 esac
