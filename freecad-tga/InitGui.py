@@ -30,7 +30,8 @@ class TGA(Gui.Workbench):
         self.appendMenu("TGA", anfang + ["Separator"] + t("Plan", "DreiD", "Tiefer", "Hoeher", "Chat", "Sprechen") + ["Separator"] + t("AutoVerbinden", "Tafel", "Verschieben", "Kopieren", "Drehen", "Spiegeln", "Griffe", "Teilen", "Umgehen", "Gleiche", "Uebertragen") + ["Separator"] + t("Beschriften", "Massketten", "MassWand") + ["Separator"] + x + ["Separator"] + t("PDF", "DXF", "IFC", "Material", "Raumbuch") + ["Separator"] + t("Werkzeuge"))
 
     def Activated(self):
-        from tga import chat, start, tafel, werkzeugfenster
+        from tga import chat, direkt, start, tafel, werkzeugfenster
+        direkt.einschalten(True)
         start.aktuell()
         chat.bereit()
         tafel.zeigen()
@@ -38,8 +39,9 @@ class TGA(Gui.Workbench):
         werkzeugfenster.zeigen()
 
     def Deactivated(self):
-        from tga import chat, tafel, werkzeuge, werkzeugfenster
+        from tga import chat, direkt, tafel, werkzeuge, werkzeugfenster
         werkzeuge.beenden()
+        direkt.einschalten(False)
         chat.zeigen(False)
         werkzeugfenster.verlassen()
         tafel.zeigen(False)

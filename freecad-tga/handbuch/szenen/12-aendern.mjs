@@ -4,7 +4,14 @@ import { bild, fc, projekt, pruefe, warte } from "../helfer.mjs";
 const zeichnung = { ausschnitt: "zeichnung" };
 export default async function () {
   await projekt("zei-stand");
-  await fc(`geschoss("eg"); tafel._tafel.reiter.setCurrentIndex(0); zeig(6.9, 3.7, 11.2, 6.7); wc = next(e for e in elemente("gegenstand") if e["art"] == "wc"); waehle(wc["id"]); befehl("TGA_Verschieben")`); await warte(300);
+  await fc(`geschoss("eg"); tafel._tafel.reiter.setCurrentIndex(0); zeig(6.9, 3.7, 11.2, 6.7); wc = next(e for e in elemente("gegenstand") if e["art"] == "wc"); ruhe(300)`);
+  // ohne Werkzeug: anfassen, ziehen, Esc
+  await fc(`L = QtCore.Qt.MouseButton; m = maus(); m.halte(8.6, 5.9, 100)
+for i in range(1, 9): m._e(QtCore.QEvent.Type.MouseMove, m.ort(8.6 + i * 0.1, 5.9), L.NoButton, L.LeftButton); ruhe(60)
+ruhe(300)`); await bild("aen-ziehen", zeichnung);
+  await fc(`m.lass(9.4, 5.9); ruhe(400)`); pruefe("WC gezogen, Leitung kommt mit", await fc(`n = next(e for e in elemente("gegenstand") if e["id"] == wc["id"]); r = n["p"][0] - wc["p"][0] > 0.6 and any(abs(e["punkte"][0][0] - n["p"][0]) < 0.01 for e in elemente("leitung"))`));
+  await fc(`Gui.runCommand("Std_Undo"); ruhe(400); r = next(e for e in elemente("gegenstand") if e["id"] == wc["id"])["p"] == wc["p"]`).then((r) => pruefe("Rückgängig holt das WC zurück", r));
+  await fc(`waehle(wc["id"]); befehl("TGA_Verschieben")`); await warte(300);
   await fc(`m = maus(); m.klick(8.6, 6.136); m.hin(9.45, 6.136); ruhe(200)`); await bild("aen-verschieben", zeichnung); await fc(`m = maus(); m.klick(9.45, 6.136); ruhe(200)`);
   pruefe("WC verschoben, Leitung kommt mit", await fc(`n = next(e for e in elemente("gegenstand") if e["id"] == wc["id"]); r = n["p"][0] - wc["p"][0] > 0.6 and any(abs(e["punkte"][0][0] - n["p"][0]) < 0.01 for e in elemente("leitung"))`));
   await fc(`waehle(wc["id"]); n0 = len(elemente("gegenstand")); befehl("TGA_Kopieren")`); await warte(300); await fc(`m = maus(); m.klick(9.45, 6.136); m.klick(9.45, 5.0); m.rechts(9, 5); werkzeuge.beenden()`);

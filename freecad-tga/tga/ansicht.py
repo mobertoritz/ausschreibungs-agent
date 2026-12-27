@@ -41,8 +41,8 @@ class ElementAnsicht:
         self.wurzel = coin.SoSeparator()
         licht = coin.SoLightModel()
         licht.model = coin.SoLightModel.BASE_COLOR
-        self.flaechen, self.linien, self.marke = coin.SoSeparator(), coin.SoSeparator(), coin.SoBaseColor()
-        for n in (licht, self.flaechen, self.linien):
+        self.flaechen, self.linien, self.marker, self.gewaehlt, self.umriss = coin.SoSeparator(), coin.SoSeparator(), coin.SoSeparator(), False, []
+        for n in (licht, self.marker, self.flaechen, self.linien):
             self.wurzel.addChild(n)
         vobj.addDisplayMode(self.wurzel, "Plan")
 
@@ -64,7 +64,7 @@ class ElementAnsicht:
     def zeichnen(self, teile, layer, z0, papier, stufe=1.0):
         self.flaechen.removeAllChildren()
         self.linien.removeAllChildren()
-        self.linien.addChild(self.marke)
+        self.umriss = []  # Linien und Textfelder mit ihrer Höhe, daraus wird der Marker, wenn das Teil gewählt ist
         e = json.loads(self.obj.Daten)
         z = z0 * M + RANG.get(e["typ"], 0)
         if e["typ"] == "leitung" and teile:
@@ -84,6 +84,7 @@ class ElementAnsicht:
             l = layer.get(t["l"]) or {}
             farbe = rgb(t.get("farbe") or l.get("farbe") or "#111827")
             z += schritt
+            self.umriss.append((t, z - schritt / 2))
             if "t" in t:
                 if t.get("maske") and t["t"]:  # helles Feld hinter dem Text, sonst läuft das Rohr durch die Schrift
                     self.flaechen.addChild(self._feld(t, HELL, z - schritt / 2))
@@ -110,6 +111,7 @@ class ElementAnsicht:
             for n in (c, d, _koord(p, z - 1 if e["typ"] == "wand" else z), ls):
                 s.addChild(n)
             self.linien.addChild(s)
+        self.markieren(self.gewaehlt)
 
     @classmethod
     def _feld(cls, t, farbe, z):
@@ -142,10 +144,26 @@ class ElementAnsicht:
         return s
 
     def markieren(self, an):
-        if an:
-            self.marke.rgb.setValue(0.0, 0.62, 0.2)
-        self.marke.setOverride(bool(an))
-        self.linien.touch()
+        """Gewählt: gelber Textmarker unter dem Teil. Die eigene Farbe bleibt, sonst sähe Gewähltes aus wie ein anderes Medium."""
+        self.gewaehlt = bool(an)
+        self.marker.removeAllChildren()
+        if not an:
+            return
+        gelb = rgb(stil.farbe("z-wahl"))
+        c, d = coin.SoBaseColor(), coin.SoDrawStyle()
+        c.rgb.setValue(gelb); d.lineWidth = 11
+        self.marker.addChild(c); self.marker.addChild(d)
+        for t, z in self.umriss:
+            if "t" in t:
+                if t["t"]:
+                    b = t.get("mb") or len(t["t"]) * t["h"] * 0.6
+                    self.marker.addChild(self._feld({**t, "mb": b + t["h"] * 0.5, "h": t["h"] * 1.25}, gelb, z - 0.02))
+                continue
+            p = t["p"] + ([t["p"][0]] if t.get("zu") else [])
+            if len(p) > 1 and not t.get("ohneRand"):
+                ls = coin.SoLineSet(); ls.numVertices.setValue(len(p))
+                s = coin.SoSeparator(); s.addChild(_koord(p, z - 1.5 if json.loads(self.obj.Daten)["typ"] == "wand" else z)); s.addChild(ls)
+                self.marker.addChild(s)
 
     def doubleClicked(self, vobj):
         from . import werkzeuge

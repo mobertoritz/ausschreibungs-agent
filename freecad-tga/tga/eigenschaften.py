@@ -395,6 +395,8 @@ class Fenster(QDockWidget):
 
     def _los(self):
         self._gerufen = False
+        if werkzeuge.aktiv and werkzeuge.aktiv.name == "ziehen":
+            return  # erst nach dem Loslassen: sonst wird das Fenster breiter und die Zeichnung rutscht unter der Maus weg
         if self.isVisible():
             self.auffrischen()
 

@@ -3,7 +3,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6.QtCore import QTimer
 
-from . import ansicht, bruecke, gedaechtnis, kern
+from . import ansicht, bruecke, direkt, gedaechtnis, kern
 from .dokument import Sitzung
 
 _faellig = set()
@@ -17,7 +17,9 @@ def bereit(s):
         s.hoerer.append(_chat)
         gedaechtnis.beobachten(s)
         s.hoerer.append(bruecke._hoerer) if bruecke._hoerer not in s.hoerer else None
+        s.hoerer.append(direkt.auffrischen)
         ansicht.darstellen(s)
+        direkt.auffrischen()
     return s
 
 
@@ -78,6 +80,7 @@ class Dokumente:
         s = Sitzung.offen.get(doc.Name)
         if s:
             bruecke._hoerer(s)
+        direkt.auffrischen()
         QTimer.singleShot(0, _tafel)
 
     @staticmethod
@@ -107,6 +110,7 @@ class Auswahl:
                 o.ViewObject.Proxy.markieren((d, n) in jetzt)
         self.an = jetzt
         bruecke.auswahl_melden()
+        direkt.auffrischen()
         from . import tafel
         tafel.auswahl()
 

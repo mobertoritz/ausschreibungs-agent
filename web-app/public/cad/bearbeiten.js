@@ -81,8 +81,32 @@ export function transformieren(p, ids, fn, opt = {}) {
   nachziehen(p, vorher, set);
   for (const e of bewegt) { anwenden(e, fn, opt.dreh, opt.spiegel); if (e.typ === "text" && set.has(e.bezug)) mitAuto(e, fn); delete e.abschnitte; }
   if (opt.halten && !opt.loesen) for (const alt of rohre) endenHalten(p, p.elemente.find((e) => e.id === alt.id), alt.punkte, set, steht, senkrecht);
-  aufstellen(senkrecht); mitgezogen(gezogen, set);
+  aufstellen(senkrecht); if (!opt.loesen) begradigen(p, vorher, set); mitgezogen(gezogen, set);
   return p;
+}
+export const istSchraeg = (a, b) => { const l = abstand(a, b); if (l < 0.02) return false; const w = Math.abs(((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI) % 45); return Math.min(w, 45 - w) > 0.5; };
+// Mitgezogene Leitungen, die dabei schräg geworden sind, wieder rechtwinklig legen: Der Abzweig rutscht auf der Hauptleitung mit, sonst kommt ein Bogen dazu
+function begradigen(p, vorher, set) {
+  for (const { e, alt } of vorher) {
+    if (set.has(e.id) || alt.some((q, i) => i && istSchraeg(alt[i - 1], q)) || !e.punkte.some((q, i) => i && istSchraeg(e.punkte[i - 1], q))) continue;
+    const haengt = (a, b) => p.elemente.some((x) => x !== e && x.geschoss === e.geschoss && (x.typ === "leitung" ? passt(x.medium, e.medium) && [x.punkte[0], x.punkte[x.punkte.length - 1]].some((q) => { const l = lot(a, b, q); return l.d <= TOLERANZ * 1.5 && !nahe(a, q) && !nahe(b, q); }) : x.typ === "gegenstand" && (KATALOG[x.art] || {}).inLeitung && lot(a, b, x.p).d <= TOLERANZ));
+    for (const vorn of [true, false]) { // Ende auf einer Hauptleitung: dort entlangrutschen
+      const l = vorn ? e.punkte : [...e.punkte].reverse(), q = l[0], j = l.findIndex((x) => abstand(x, q) > 1e-4), nb = l[j]; if (!nb || !istSchraeg(q, nb) || haengt(q, nb)) continue;
+      const s = haupt(p, e, q, new Set()); if (!s) continue;
+      const a = vorn ? alt : [...alt].reverse(), i = a.findIndex((x) => abstand(x, a[0]) > 1e-4), ziel = geraden(nb, richtung(a[0], a[i]), s.a, richtung(s.a, s.b));
+      if (drauf(s, ziel) && abstand(ziel, nb) > 0.02) for (const x of l.slice(0, j)) { x[0] = rund(ziel[0]); x[1] = rund(ziel[1]); }
+    }
+    const neu = [e.punkte[0]];
+    for (let i = 1; i < e.punkte.length; i++) {
+      const a = e.punkte[i - 1], b = e.punkte[i];
+      if (istSchraeg(a, b) && !haengt(a, b)) { // rechtwinklig, wo es geht in Verlängerung des Stücks davor
+        const c = neu.length > 1 ? neu[neu.length - 2] : null, u = c && abstand(c, a) > 1e-4 ? richtung(c, a) : null, weg = knick(a, b, u ? (Math.abs(u[0]) > Math.abs(u[1]) ? 2 : 3) : 3);
+        for (const m of weg.slice(1, -1)) neu.push(P([m[0], m[1], ...a.slice(2)]));
+      }
+      neu.push(b);
+    }
+    e.punkte = neu; delete e.abschnitte;
+  }
 }
 const aufstellen = (senkrecht) => { for (const [e, z] of senkrecht) e.punkte = e.punkte.flatMap((q, i) => z[i].map((h) => (h == null ? [q[0], q[1]] : [q[0], q[1], h]))); };
 // Liegt an q ein Anschluss oder Steigstrang, der nicht zur Auswahl gehört?
