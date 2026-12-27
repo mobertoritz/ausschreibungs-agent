@@ -12,6 +12,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from pivy import coin
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QLineEdit, QPlainTextEdit, QTextEdit
 
 from . import ansicht, fangen, kern, start, stil
 from .stil import QInputDialog
@@ -1093,7 +1094,15 @@ def starten(name, opt=None, fertig=None):
     aktiv.an()
     if not aktiv.opt.get("still"):
         Gui.getMainWindow().activateWindow()
+        tasten_hierher(aktiv)
     return aktiv
+
+
+def tasten_hierher(w):
+    """Tasten gehen an die Zeichnung, nicht mehr an den eben gedrückten Knopf: Sonst drückt die Leertaste ihn noch einmal, statt zu drehen.
+    Wer gerade in ein Feld schreibt, darf zu Ende schreiben."""
+    if not isinstance(QApplication.focusWidget(), (QAbstractSpinBox, QLineEdit, QPlainTextEdit, QTextEdit)):
+        w.view.graphicsView().setFocus()
 
 
 def beenden():

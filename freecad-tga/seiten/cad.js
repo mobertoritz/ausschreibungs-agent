@@ -156,6 +156,7 @@ async function lauschen() {
         await kette; const vor = stand.nr, doc = stand.doc; const s = await ruf("/tga/stand");
         if (s.nr !== vor || s.doc !== doc) { uebernehmen(s); melde("projekt", cad.projekt); }
       }
+      if (a.pause) await new Promise((r) => setTimeout(r, a.pause)); // viele Fenster offen: nicht alle dürfen eine Verbindung besetzen
     } catch (e) {
       const v = $("#verbindung"); v.textContent = e.status === 409 ? "In FreeCAD ist kein TGA-Projekt offen." : e.status === 401 ? e.message : "Keine Verbindung zu FreeCAD. Läuft es noch?"; v.hidden = false;
       if (e.status === 401) return;
@@ -168,6 +169,8 @@ const eintrag = ERWEITERUNGEN.find((e) => e.id === ICH);
 try {
   if (!eintrag) throw new Error("Diesen Bereich gibt es nicht.");
   document.title = "TGA – " + eintrag.name; $("#k-name").textContent = eintrag.name;
+  // Läuft der Browser schon, überhört er die gewünschte Größe und nimmt die des letzten Fensters: Tabellen und Pläne wären abgeschnitten.
+  if (eintrag.groesse && !sessionStorage.getItem("groesse")) { sessionStorage.setItem("groesse", "1"); window.resizeTo(Math.min(eintrag.groesse[0], screen.availWidth), Math.min(eintrag.groesse[1], screen.availHeight)); }
   nr = (await ruf("/tga/warten?ab=-1&fenster=" + encodeURIComponent(ICH)).catch(() => ({ nr: 0 }))).nr;
   await laden();
   lauschen();

@@ -11,6 +11,7 @@ import { geschossWahl, rangAusText } from "../public/cad/einlesen/geschoss.js";
 import { gebaeudeIfc } from "../public/cad/einlesen/ifc.js";
 import { ifcLesen } from "../public/ifc/ifc-lesen.js";
 import { heizlastApi, HEIZLAST_SCHEMA } from "../src/heizlast/api.js";
+import { einzelTeile } from "../public/cad/szene.js";
 import { d1, EINSTELLUNGEN } from "./hilfe/d1.mjs";
 
 const nahe = (a, b, tol, was) => assert.ok(Math.abs(a - b) <= tol, `${was}: ${a} statt ${b}`);
@@ -185,6 +186,17 @@ test("Hintergrund: Raumstempel stehen nicht doppelt im Plan", async () => {
   const s = erkennen(await planOeffnen(await dwg(zeichnen(haus("EG"))), "eg.dwg")), alle = hintergrund(s.m).texte.map((t) => t.text), ohne = hintergrund(s.m, { dx: 1, dy: 0 }, s.gebaeude.raeume).texte;
   assert.ok(alle.includes("Küche")); assert.ok(!ohne.some((t) => t.text === "Küche" || /m²/.test(t.text)));
   assert.ok(ohne.length > 5 && ohne.length < alle.length);
+});
+test("Türen gehen in der Zeichnung so auf wie im Plan darunter, sonst steht jede Tür doppelt da", async () => {
+  for (const [was, datei, name] of [["DWG", dwg, "eg.dwg"], ["PDF", pdf, "eg.pdf"]]) {
+    const s = erkennen(await planOeffnen(await datei(zeichnen(haus("EG"))), name)), g = s.gebaeude, tueren = g.oeffnungen.filter((o) => o.art === "tuer");
+    assert.ok(tueren.length > 3);
+    for (const o of tueren) {
+      const w = { ...g.waende.find((x) => x.id === o.wand), typ: "wand", geschoss: "g" }, bogen = einzelTeile({ massstab: 50, layer: [], elemente: [w] }, { ...o, typ: "oeffnung", geschoss: "g" }).filter((t) => t.p).at(-1).p;
+      const mitte = bogen[Math.floor(bogen.length / 2)], weg = Math.min(...s.m.boegen.map((b) => Math.abs(Math.hypot(mitte[0] - b.m[0], mitte[1] - b.m[1]) - b.r) + (Math.abs(Math.atan2(Math.sin(Math.atan2(mitte[1] - b.m[1], mitte[0] - b.m[0]) - (b.w1 + b.w2) / 2), Math.cos(Math.atan2(mitte[1] - b.m[1], mitte[0] - b.m[0]) - (b.w1 + b.w2) / 2))) > 0.6 ? 9 : 0)));
+      assert.ok(weg < 0.08, `${was}: Türbogen liegt ${weg.toFixed(2)} m neben dem Bogen im Plan (${o.anschlag}, ${o.seite})`);
+    }
+  }
 });
 test("Geschoss aus Dateiname und Plankopf: Mehrfamilienhaus überschreibt nichts", () => {
   const rang = (t) => rangAusText(t)?.rang;

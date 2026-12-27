@@ -169,6 +169,7 @@ class Sitzung:
         """neu = geändertes Projekt oder Funktion(projekt), die es ändert. Ein Schritt in „Rückgängig“. hintergrund: [(h, Inhalt)], kommt im selben Schritt dazu."""
         ergebnis = None
         if callable(neu):
+            self.nachziehen()  # eben getippte, noch nicht übernommene Werte gehen vor
             p = json.loads(_wert(self.projekt))
             ergebnis = neu(p)
             neu = p
@@ -186,6 +187,7 @@ class Sitzung:
         return ergebnis
 
     def kern_aendern(self, titel, modul, name, *argumente):
+        self.nachziehen()
         p, ergebnis = kern.aendern(self.projekt, modul, name, *argumente)
         self.aendern(titel, p)
         return ergebnis
@@ -289,7 +291,29 @@ class Sitzung:
         if App.GuiUp:
             from PySide6.QtCore import QTimer
             if len(self._warten) == 1 and len(self._warten[obj.Name]) == 1:
-                QTimer.singleShot(0, self.nachziehen)
+                QTimer.singleShot(0, self._nach_dem_tippen)
+
+    @staticmethod
+    def _tippt_noch():
+        """Steht der Zeiger noch in einem Zahlen- oder Textfeld des Eigenschaften-Fensters? FreeCAD meldet jede einzelne Ziffer.
+        Würden wir sofort übernehmen, baut sich das Fenster neu auf, das Feld ist weg und die restlichen Ziffern landen in der Zeichnung."""
+        from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QComboBox, QLineEdit
+        w = QApplication.focusWidget()
+        if not isinstance(w, (QAbstractSpinBox, QLineEdit)) or isinstance(w.parent(), QComboBox):
+            return False
+        while w := w.parentWidget():
+            if w.metaObject().className() == "Gui::PropertyEditor::PropertyEditor":
+                return True
+        return False
+
+    def _nach_dem_tippen(self):
+        if not self._warten or self.doc.Name not in App.listDocuments():
+            return
+        if self._tippt_noch():
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(80, self._nach_dem_tippen)
+        else:
+            self.nachziehen()
 
     def nachziehen(self):
         warten, self._warten = self._warten, {}
