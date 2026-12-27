@@ -39,7 +39,8 @@ Befehle (Feld tun), dazu nur die Felder, die der Satz hergibt:
 - festhalten: Leitungen bleiben beim Neuverlegen liegen, an = false löst sie wieder
 - setzen: Gegenstand art in raum, anzahl. Unter jedes Fenster: wohin = fenster, raum oder nur geschoss. ausstatten: Raum oder Geschoss passend einrichten. straenge: fehlende Steigstränge
 - beschriften, masse (Maßketten), zaehlen (Anzahl oder Länge), zeigen (markieren). auskunft: auskunft = wo (in welchem Raum steht es), inhalt (was steht im Raum) raum (Fläche, Temperatur, Heizlast), teil (Größe, Typ, Leistung und ob ein Heizkörper reicht; bei Fenstern und Türen mit oeffnung), ohne (Räume, in denen art fehlt) oder dicht (Leitungen zu nah beieinander). Diese Fragen beantwortet das Programm selbst, auch wenn du die Werte hier nicht siehst
-- ansicht: geschoss, dreid. layer: medien oder layer mit sichtbar, nur. fenster. rueckgaengig, wiederholen, hilfe
+- ansicht: geschoss, dreid. layer: medien oder layer mit sichtbar, nur; satz = neue Farbe, etwa „lila“. massstab: wert = 100 für 1:100. fenster. rueckgaengig, wiederholen, hilfe
+- geschoss: Geschosse selbst ändern, satz = kurz eins davon: „neues Obergeschoss darüber“, „neues Kellergeschoss darunter“, „Obergeschoss löschen“, „Obergeschoss heißt Dachgeschoss“, „Erdgeschoss 2,80 m hoch“
 - knopf: einen Knopf des Programms drücken, für Ausgaben und Sonstiges. knopf: ${Object.entries(KNOEPFE).map(([id, k]) => `${id} ${k.name}`).join(", ")}
 - zeichnen: ein Zeichenwerkzeug starten, der Anwender klickt dann selbst im Plan. werkzeug, bei leitung dazu medien
 - merken: satz = die Gewohnheit als kurzer klarer Satz, etwa „Im Flur Heizungsleitungen immer an der Wand mit 5 cm Abstand.“ Nur wenn der Anwender sagt, dass es künftig oder immer so sein soll. vergessen: satz. gedaechtnis: Liste zeigen

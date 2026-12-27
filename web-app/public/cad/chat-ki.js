@@ -10,7 +10,8 @@ import { MEDIEN, geschosseSortiert, raumVon } from "./modell.js";
 import { ERWEITERUNGEN } from "./erweiterungen.js";
 import { ROHRARTEN } from "./rohre.js";
 import { BEFEHLE, raeumeFinden } from "./chat-befehle.js";
-import { vorliebeAus, glaetten } from "./chat-verstehen.js";
+import { geschossAus, glaetten, laengeAus, vorliebeAus } from "./chat-verstehen.js";
+import { farbeAus, geschossSatzAus } from "./chat-geschosse.js";
 import { feldAus } from "./chat-felder.js";
 import { satz } from "./gedaechtnis.js";
 import { imRaum } from "./chat-rand.js";
@@ -82,7 +83,9 @@ export function antwortPruefen(roh, p, ctx = {}) {
     }
     else if (a.tun === "festhalten") Object.assign(b, { wahl, an: a.an !== false });
     else if (a.tun === "ansicht") Object.assign(b, { ...(g && g !== "alle" ? { geschoss: g } : {}), ...(typeof a.dreid === "boolean" ? { dreid: a.dreid } : {}) });
-    else if (a.tun === "layer") Object.assign(b, { layer: [...medien, ...ausListe(a.layer, (i) => p.layer.some((y) => y.id === i))], sichtbar: a.sichtbar !== false, nur: !!a.nur });
+    else if (a.tun === "layer") Object.assign(b, { layer: [...medien, ...ausListe(a.layer, (i) => p.layer.some((y) => y.id === i))], sichtbar: a.sichtbar !== false, nur: !!a.nur, ...(farbeAus(glaetten(String(a.satz || ""))) ? { farbe: farbeAus(glaetten(String(a.satz))) } : {}) });
+    else if (a.tun === "geschoss") { const s = String(a.satz || "").trim().slice(0, 120), t = glaetten(s), x = s && geschossSatzAus(t, s, { wo: g === "alle" ? "" : g || (geschossAus(t, p).id || ""), l: laengeAus(t) }); if (!x) return { frage: roh.frage || "Soll ich ein Geschoss anlegen, löschen oder umbenennen?" }; if (x.unklar) return { frage: "Welches Geschoss meinst du?" }; Object.assign(b, x); }
+    else if (a.tun === "massstab") { if (!zahl(a.wert, 1, 1000)) return null; b.wert = a.wert; }
     else if (a.tun === "knopf") { if (!Object.hasOwn(KNOEPFE, a.knopf || "")) return null; b.id = a.knopf; }
     else if (a.tun === "zeichnen") { if (!Object.hasOwn(ZEICHNEN, a.werkzeug || "")) return null; b.werkzeug = a.werkzeug; if ((a.medien || [])[0]) b.medium = a.medien[0]; }
     else if (a.tun === "fenster") { if (!ERWEITERUNGEN.some((e) => e.id === a.fenster)) return null; b.id = a.fenster; }

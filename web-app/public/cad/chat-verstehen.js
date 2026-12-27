@@ -5,6 +5,7 @@
 //  Kleine Hör- und Tippfehler werden ausgeglichen („Laitung“, „Heitzung“, „Beschriftet“).
 // =====================================================================
 import { auskunftAus } from "./chat-auskunft.js";
+import { farbeAus, geschossSatzAus, massstabAus } from "./chat-geschosse.js";
 import { feldAus } from "./chat-felder.js";
 import { knopfAus } from "./chat-knoepfe.js";
 import { KATALOG } from "./katalog.js";
@@ -187,7 +188,10 @@ function einzeln(t, p, ctx) {
 
   if (/^(?:(?:nimm|zeig|zeige|gibt es|such|suche|mach|mir|es|noch|auf|den|das|ein|einen|einem) )*(?:anders|(?:ander|nächst)e[rnm]? (?:weg|lösung|variante|vorschlag))(?: verlegen)?$/.test(t) && ctx.letzter && ctx.letzter.tun === "verlegen") return { befehle: [{ ...ctx.letzter, weg: (ctx.letzter.weg || 0) + 1 }] };
 
+  const farbe = farbeAus(t); if (farbe && !w.art && !w.raum && !auswahl && !/^(?:was|wo|welche|warum|wieso)/.test(t)) { const layer = [...(w.medien || []), ...LAYERWORT.filter(([, x]) => x.test(t)).map(([i]) => i)]; if (layer.length) return { befehle: [{ tun: "layer", layer, farbe }] }; }
+  const mst = massstabAus(t); if (mst) return { befehle: [mst] };
   const knopf = knopfAus(t, w); if (knopf) return { befehle: [knopf] };
+  const gs = geschossSatzAus(t, ctx.roh, { wo: w.geschoss === "alle" ? "" : w.geschoss, l, fremd: !!(w.art || w.medien || w.raum && !/keller/.test(t) || /leitung|rohr|fenster|tür|wand|strang|text|maßkette|bemaß/.test(t)) }); if (gs) { const { unklar, ...g } = gs; if (unklar && fehltGeschoss) return B(g); return unklar && p.geschosse.length > 1 ? UNFERTIG("Welches Geschoss meinst du?", [g], "geschoss", welche || p.geschosse.map((x) => x.name)) : { befehle: [g] }; }
   // Ansicht, Geschoss, Fenster, Layer
   const zeigen = /(?:^| )(?:zeig|zeige|zeigen|geh|gehe|wechsel|wechsle|wechseln|spring|öffne|öffnen|starte|ansicht|rüber)(?= |$)/.test(t) || (/(?:^| )auf(?= |$)/.test(t) && t.split(" ").length < 6);
   if (/(?:^| )(?:öffne|öffnen|starte|fenster)(?= |$)/.test(t) || (zeigen && /schema|mengen|wandansicht|schnitt/.test(t))) { const f = FENSTER.find(([, x]) => x.test(t)); if (f) return { befehle: [{ tun: "fenster", id: f[0] }] }; }
@@ -216,7 +220,6 @@ function einzeln(t, p, ctx) {
   // Fenster für das, was eine eigene Auswahl braucht
   if (/^(?:neu )?(?:berechne|rechne|berechnen)\b/.test(t) && !w.art) return { befehle: [{ tun: "fenster", id: "berechnen" }] };
   if (/\bdurchbr[uü]ch\S*/.test(t) && !/lösch|entfern|\bweg\b/.test(t)) return { befehle: [{ tun: "fenster", id: "durchbrueche" }] };
-  if (/\b(?:bau|baue|neues|leg|lege|erstell\S*|füg|füge|brauche?|noch ein)\b.*(?:geschoss|stockwerk|etage)\b/.test(t) && !w.medien && !w.art && !w.raum && !/leitung|rohr/.test(t)) return { antwort: "Ein neues Geschoss kann ich im Chat noch nicht anlegen. Das geht, wenn du den Grundriss dieses Geschosses lädst." };
 
   // Ändern
   const sonst = feldAus(t, ctx.roh, { auswahl, w }); if (sonst && (!/\b(?:lösch|entfern)\S*/.test(t) || sonst.feld === "ohneScheiben")) {

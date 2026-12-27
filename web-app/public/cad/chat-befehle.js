@@ -21,11 +21,12 @@ import { dnPassend, rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartSetzen, rohr
 import { anDenRand, imRaum } from "./chat-rand.js";
 import { antwortDicht, antwortOhne, antwortTeil, antwortZuKlein } from "./chat-auskunft.js";
 import { RICHTUNG, hinstellen, inRaum, stoesstAn, unterFenster, wieWeit, zielstelle } from "./chat-platz.js";
+import { farbeTun, geschossTun, massstabTun } from "./chat-geschosse.js";
 import { raeumeDafuer, umbauen } from "./fussboden-umbau.js";
 import { aendern, ersetzenDurch, geschossKopieren, kopieren, oeffnungenVon, platzTauschen } from "./chat-aendern.js";
 import { merken, raumart, satz, schluessel, vorliebePruefen } from "./gedaechtnis.js";
 
-export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "eigenschaft", "tauschen", "kopieren", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "heizflaeche", "festhalten", "zaehlen", "auskunft", "zeigen", "ansicht", "layer", "fenster", "knopf", "zeichnen", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
+export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "eigenschaft", "tauschen", "kopieren", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "heizflaeche", "festhalten", "zaehlen", "auskunft", "zeigen", "ansicht", "layer", "geschoss", "massstab", "fenster", "knopf", "zeichnen", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
 export const BEISPIELE = ["Zeichne das ganze Haus", "Mach im Flur die Leitungen an den Rand", "Verleg das Abwasser im Erdgeschoss neu", "Setz ein Waschbecken ins Bad", "Fußbodenheizung statt Heizkörpern in der Etage", "Mach alle Heizkörper 20 % größer", "Schieb das WC im Bad 10 cm nach links", "Leitungen immer mit 5 cm Abstand zur Wand", "Blende die Heizung aus"];
 const klon = (x) => JSON.parse(JSON.stringify(x)), zahl = (n, e, m) => `${n} ${n === 1 ? e : m}`, komma = (x, n = 1) => String(rund(x, n)).replace(".", ","), cm = (m) => (Math.abs(m) >= 1 ? komma(m, 2) + " m" : komma(m * 100) + " cm");
 const NACH = { links: "nach links", rechts: "nach rechts", oben: "nach oben", unten: "nach unten" };
@@ -421,11 +422,14 @@ const T = {
   },
   layer(p, b) {
     const mit = (b.layer || []).includes("hvl") && (b.layer || []).includes("hrl") ? ["hz_fbh"] : [], l = [...new Set([...(b.layer || []), ...mit])].filter((i) => layerVon(p, i)), an = b.sichtbar !== false; if ((b.layer || []).length && !l.length) return F("Diesen Layer gibt es nicht.");
+    if (b.farbe) { const r = farbeTun(p, l, b.farbe); return r.zeilen ? r : { ...OK(`${liste([...(l.some((i) => MEDIEN[i]) ? [medienName(l.filter((i) => MEDIEN[i]))] : []), ...l.filter((i) => !MEDIEN[i] && !mit.includes(i)).map((i) => layerVon(p, i).name.replace(/^[A-Z0-9]+_/, "").replace(/_/g, " "))])}: Farbe ist jetzt ${b.farbe}.`), sofort: true }; }
     if (!l.length) { if (!an) return F("Dann wäre nichts mehr zu sehen. Sag bitte, was ich ausblenden soll."); for (const x of p.layer) x.sichtbar = true; return { ...OK("Alles ist wieder eingeblendet."), sofort: true }; }
     if (b.nur) for (const x of p.layer) { if (MEDIEN[x.id] || x.id === "hz_fbh") x.sichtbar = l.includes(x.id); else if (l.includes(x.id)) x.sichtbar = true; } else for (const i of l) layerVon(p, i).sichtbar = an;
     const namen = liste([...(l.some((i) => MEDIEN[i]) ? [medienName(l.filter((i) => MEDIEN[i]))] : []), ...l.filter((i) => !MEDIEN[i] && !mit.includes(i)).map((i) => layerVon(p, i).name.replace(/^[A-Z0-9]+_/, "").replace(/_/g, " "))]);
     return { ...OK(b.nur ? `Von den Leitungen ist nur noch zu sehen: ${namen}.` : `${namen} ${an ? "eingeblendet" : "ausgeblendet"}.`), sofort: true };
   },
+  geschoss: (p, b, ctx) => geschossTun(p, b, ctx.geschoss),
+  massstab: (p, b) => massstabTun(p, b),
   fenster: (p, b) => ({ ...OK(`Das Fenster „${(ERWEITERUNGEN.find((e) => e.id === b.id) || {}).name || "Auswahl"}“ geht auf.`), aktionen: [{ art: "fenster", id: b.id }] }),
   knopf(p, b, ctx) {
     const k = Object.hasOwn(KNOEPFE, b.id || "") && KNOEPFE[b.id]; if (!k) return F("Diesen Knopf gibt es nicht.");
@@ -460,7 +464,7 @@ const T = {
     return { zeilen: [{ text: `Vergessen: ${weg.map(satz).join(" ")}`, art: "gut" }], vorlieben: alt.filter((v) => !weg.includes(v)), verworfen: weg.map(schluessel) };
   },
 };
-const TITEL = { rand: "Leitungen an den Rand", verschieben: "Verschieben", drehen: "Drehen", spiegeln: "Spiegeln", loeschen: "Löschen", nennweite: "Nennweite ändern", rohrart: "Rohrart ändern", hoehe: "Höhe ändern", eigenschaft: "Größe und Eigenschaften ändern", tauschen: "Gegenstände tauschen", kopieren: "Kopieren", beschriften: "Automatisch beschriften", masse: "Maßketten", setzen: "Gegenstand setzen", ausstatten: "Raum einrichten", straenge: "Steigstränge setzen", verlegen: "Leitungen verlegt", heizflaeche: "Heizflächen umgebaut", festhalten: "Leitungen festhalten", layer: "Layer ein- oder ausblenden", merken: "Rohrart ändern" };
+const TITEL = { rand: "Leitungen an den Rand", verschieben: "Verschieben", drehen: "Drehen", spiegeln: "Spiegeln", loeschen: "Löschen", nennweite: "Nennweite ändern", rohrart: "Rohrart ändern", hoehe: "Höhe ändern", eigenschaft: "Größe und Eigenschaften ändern", tauschen: "Gegenstände tauschen", kopieren: "Kopieren", beschriften: "Automatisch beschriften", masse: "Maßketten", setzen: "Gegenstand setzen", ausstatten: "Raum einrichten", straenge: "Steigstränge setzen", verlegen: "Leitungen verlegt", heizflaeche: "Heizflächen umgebaut", festhalten: "Leitungen festhalten", layer: "Layer ändern", geschoss: "Geschoss ändern", massstab: "Maßstab ändern", merken: "Rohrart ändern" };
 
 /** ctx: { geschoss, auswahl: [Ids], vorlieben, tag: "2026-12-25" } */
 export function ausfuehren(p, befehle, ctx = {}) {
@@ -479,7 +483,7 @@ export function ausfuehren(p, befehle, ctx = {}) {
   return { ...erg, sofort: sofort && !!erg.projekt };
 }
 /** Geht der Befehl sofort (Ansicht, Zählen, Merken)? Alles andere rechnet FreeCAD nebenbei, damit das Fenster nicht stehen bleibt. */
-export const gehtSofort = (befehle) => befehle.every((b) => ["zaehlen", "auskunft", "zeigen", "ansicht", "layer", "festhalten", "fenster", "knopf", "zeichnen", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"].includes(b.tun));
+export const gehtSofort = (befehle) => befehle.every((b) => ["zaehlen", "auskunft", "zeigen", "ansicht", "layer", "geschoss", "massstab", "festhalten", "fenster", "knopf", "zeichnen", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"].includes(b.tun));
 
 /** Unterschied für die Vorschau: { weg: [Ids], neu: [Ids], geschosse: [Ids], umriss } */
 export function unterschiede(alt, neu) {
