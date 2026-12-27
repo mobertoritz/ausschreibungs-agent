@@ -44,7 +44,7 @@ Ohne Gebäude bietet er „Grundriss laden“, „IFC-Gebäude laden“ und „B
 - Teil anklicken, dann „Schieb das 10 cm nach links“, „noch mal“, „Kaltwasser im Bad DN 20“
 - „Mach alle Heizkörper 20 % größer“ (der Chat nimmt die nächste lieferbare Größe und zeigt sie in der Vorschau), „Heizkörper im Bad 1000 Watt“, „Versetze das Waschbecken in der Küche nach rechts“
 - „Neues Geschoss darüber“, „Mach einen Keller drunter“, „Nenn das Obergeschoss Dachgeschoss“, „Maßstab 1:100“, „Mach die Heizung lila“
-- „Tausch die Dusche gegen eine Badewanne“, „Kopier das Waschbecken ins Gäste-WC“, „Kopier das Bad ins Obergeschoss“, „Im Erdgeschoss Fußbodenheizung statt Heizkörpern“
+- „Tausch die Dusche gegen eine Badewanne“, „Kopier das Waschbecken ins Gäste-WC“, „Kopier das Bad ins Obergeschoss“, „Im Erdgeschoss Fußbodenheizung statt Heizkörpern“ (zeichnet Rohrschlangen, Verteiler, Mischer und Pumpe), „Fußbodenheizung auf 35 Grad“, „Doch wieder Heizkörper“
 - „Blende die Heizung aus“, „Zeig mir das Obergeschoss in 3D“, „Wie viele Meter Trinkwasser gibt es?“, „rückgängig“
 
 Änderungen kommen erst als Vorschau in die Zeichnung. „Übernehmen“ oder „ja“ setzt sie ein, „Verwerfen“, „nein“ oder Esc nicht. Jede Übernahme ist ein Schritt in „Rückgängig“. Fehlt etwas oder gibt es den Raum mehrmals, fragt der Chat nach.

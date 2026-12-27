@@ -363,11 +363,11 @@ const T = {
     for (const [g, l] of los) {
       const vor = los.length > 1 ? gname(p, g) + ": " : "", halt = JSON.stringify(p), r = umbauen(p, { ziel: b.ziel, raeume: l, vorlauf: b.vorlauf, abstand: b.abstand, ohneZusatz: b.ohneZusatz });
       if (r.fehler) { Object.assign(p, JSON.parse(halt)); zeilen.push({ text: vor + r.fehler, art: "fehler" }); continue; }
-      gut++; for (const z of r.zeilen) zeilen.push(z.art === "hinweis" && zeilen.some((y) => y.text.endsWith(z.text)) ? null : { ...z, text: vor + z.text }); zeigen.push(...r.zeigen); if (r.zusatz) zusatz.push(...r.zusatz.map((i) => ist(i).name)); if (r.fehltStrang) strang.push(g);
+      gut++; for (const z of r.zeilen) { const y = z.art === "hinweis" && zeilen.find((y) => y.nur === z.text); if (y) { y.wo.push(gname(p, g)); y.text = `${liste(y.wo)}: ${z.text}`; } else zeilen.push({ ...z, text: vor + z.text, nur: z.text, wo: [gname(p, g)] }); } zeigen.push(...r.zeigen); if (r.zusatz) zusatz.push(...r.zusatz.map((i) => ist(i).name)); if (r.fehltStrang) strang.push(g);
     }
     const naechstes = [...(zusatz.length ? [{ name: "Trotzdem ohne Heizkörper", befehle: [{ tun: "heizflaeche", ziel: "fbh", ...(b.geschoss ? { geschoss: b.geschoss } : { geschoss: los[0][0] }), raeume: [...new Set(zusatz)], ohneZusatz: true }] }] : []),
       ...(strang.length ? [{ name: "Steigstränge setzen und anschließen", befehle: strang.flatMap((g) => [{ tun: "straenge", geschoss: g }, { tun: "verlegen", wahl: { geschoss: g, medien: ["hvl", "hrl"] } }]) }] : []), ...(gut && b.ziel !== "heizkoerper" ? [{ name: "Berechnung öffnen", befehle: [{ tun: "fenster", id: "berechnen" }] }] : [])];
-    return { zeilen: zeilen.filter(Boolean), zeigen, naechstes: gut ? naechstes : [] };
+    return { zeilen: zeilen.map(({ text, art }) => ({ text, art })), zeigen, naechstes: gut ? naechstes : [] };
   },
   festhalten(p, b, ctx) {
     const r = waehlen(p, b, ctx, { was: "leitung" }); if (r.fehler) return F(r.fehler); if (!r.el.length) return F(wasFehlt(b, r));

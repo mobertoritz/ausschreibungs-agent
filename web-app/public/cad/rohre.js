@@ -316,8 +316,14 @@ export function rohrkoerper(p) {
     const zweig = abzweige(p, g.id), hoch = (q) => n([q[0], q[1], q[2] + g.z]);
     for (const e of p.elemente) {
       if (e.geschoss === g.id && e.typ === "heizkreis") { // Rohrschlange im Estrich, flach
-        const r = 0.008, k = (aus[e.id] = { farbe: "", r, zylinder: [], bogen: [], kugeln: [] }), R = runden(e.punkte.map((q) => [q[0], q[1], e.z ?? -0.04]), Math.min(0.08, (e.abstand || 0.15) / 2), 2 * r);
-        for (const [a, b] of R.gerade) k.zylinder.push([hoch(a), hoch(b), r]); for (const b of R.bogen) k.bogen.push([hoch(b.a), n(b.u), hoch(b.mitte), Math.round((b.w * 18000) / Math.PI) / 100, r]);
+        const r = 0.008, k = (aus[e.id] = { farbe: "", r, zylinder: [], bogen: [], kugeln: [] }), halb = e.punkte.reduce((s, q, i) => s + (i ? abstand(e.punkte[i - 1], q) : 0), 0) / 2;
+        let s = 0, i = 1; while (i < e.punkte.length - 1 && s + abstand(e.punkte[i - 1], e.punkte[i]) < halb) { s += abstand(e.punkte[i - 1], e.punkte[i]); i++; }
+        const a0 = e.punkte[i - 1], b0 = e.punkte[i], t = Math.min(1, (halb - s) / (abstand(a0, b0) || 1)), mitte = [a0[0] + (b0[0] - a0[0]) * t, a0[1] + (b0[1] - a0[1]) * t];
+        for (const haelfte of [[...e.punkte.slice(0, i), mitte], [mitte, ...e.punkte.slice(i)]]) {
+          if (k.zylinder.length) k.ruecklauf = [k.zylinder.length, k.bogen.length]; // ab hier Rücklauf, damit 3D dieselben Farben zeigt wie der Plan
+          const R = runden(haelfte.map((q) => [q[0], q[1], e.z ?? -0.04]), Math.min(0.08, (e.abstand || 0.15) / 2), 2 * r);
+          for (const [a, b] of R.gerade) if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-4) k.zylinder.push([hoch(a), hoch(b), r]); for (const b of R.bogen) k.bogen.push([hoch(b.a), n(b.u), hoch(b.mitte), Math.round((b.w * 18000) / Math.PI) / 100, r]);
+        }
         continue;
       }
       if (e.geschoss !== g.id || (e.typ !== "leitung" && e.typ !== "strang")) continue;

@@ -72,6 +72,7 @@ Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node free
 | `raum` | `umriss: [[x,y]…]`, `name, nr, nutzung, temperatur` (°C), `heizlast` (W), `heizflaeche: { art: ""/"fbh"/"heizkoerper", vorlauf, ruecklauf, … }`, `beheizt?`, `hoehe?` |
 | `gegenstand` | `art` (Schlüssel im Katalog), `p, drehung, spiegel, breite?`, `werte: { du, vr_k, vr_w, leistung, … }` (je Gegenstand änderbar), `anschluesse?` (überschreibt Katalog) |
 | `leitung` | `medium`, `punkte`, `z`, `dn`, `dnFest?` (von Hand festgelegt), `gefaelle?` (%), `rohrart?`, `stil?` (siehe „Rohre: Arten und Darstellung“), `material?` (Freitext aus alten Dateien), `abschnitte?` (Rechenergebnis) |
+| `heizkreis` | Rohrschlange der Fußbodenheizung: `raum`, `verteiler` (Ids), `nr`, `punkte` (vom Verteiler durch den Raum und zurück), `abstand` (m), `flaeche` (m²), `laenge` (m), `z`. Layer `hz_fbh` |
 | `strang` | `medium`, `p`, `strang` (gleicher Schlüssel in allen Geschossen, z. B. „SW 1“), `pfeil`, `dn`, `dnFest?`, `dnBerechnet?`, `berechnet?` |
 | `text` | `p`, `text` oder `vorlage` + `bezug` (Element-Id, Text aktualisiert sich), `hoehe` (mm), `drehung`, `ziel?` (Hinweislinie), `rahmen?` |
 | `mass` | `punkte`, `lage` (Punkt auf der Maßlinie), `winkel`, `hoehe` (mm) |
@@ -189,6 +190,7 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 | `public/cad/chat-auskunft.js` | Fragen beantworten: Größe und Leistung, reicht der Heizkörper, Räume ohne …, Leitungen zu dicht |
 | `public/cad/chat-saetze.js` | Satzmuster dazu. Achtung: Die Rechenmaschine in FreeCAD kennt kein `(?<=…)` und kein `\p{…}`, sonst startet das ganze CAD nicht (geprüft in `test/cad-chat.test.mjs`) |
 | `public/cad/chat-ki.js`, `src/cad/chat-ki.js` | Kurztext und strenge Prüfung, Claude-Aufruf (`POST /api/cad/chat-ki`). Gemessen am 25.12.2026: rund 2 US-Cent je Satz, fast alles davon die feste Anweisung. Deshalb liegt sie 5 Minuten im Zwischenspeicher von Claude |
+| `public/cad/chat-heizflaeche.js` | Sätze zu „Fußbodenheizung statt Heizkörpern“ und zurück, ohne KI |
 | `public/cad/gedaechtnis.js` | Vorlieben: prüfen, als Satz zeigen, aus Verbesserungen lernen |
 | `public/cad/chat.js` | Eingang für FreeCAD: `verstehen`, `rechnen` (mit Vorschau-Bild) |
 | `freecad-tga/tga/werkzeugfenster.py`, `befehle.py` (`TASTEN`) | Werkzeuge als Fenster oder Leisten, Tastenkürzel. **Neues Werkzeug:** auch ein freies Kürzel eintragen, `freecad.sh werkzeuge` prüft es |
@@ -199,6 +201,16 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 - Gemerktes kommt über `vorliebenSetzen(liste)` in `routing.js`. Reihenfolge in `regelnAus`: Vorgabe, dann Vorliebe, dann Einstellung im Projekt. Je Raum: `regeln[gewerk].raeume`.
 - Bausteine der Sprache, erst beim Anwender geladen: sherpa-onnx (Apache 2.0), sounddevice/PortAudio und cffi (MIT), pycparser (BSD), Modell Parakeet TDT 0.6B v3 von NVIDIA (CC BY 4.0, Nennung im Fenster und in `fertig.txt`).
 - Prüfen: `node --test test/cad-chat.test.mjs`, `freecad-tga/test/freecad.sh chat`. Mit Ton: `TGA_SPRACHE` (Ordner mit `pakete/`, `modell/`, `fertig.txt`) und `TGA_TON` (Ordner mit WAV-Dateien).
+
+## Fußbodenheizung statt Heizkörpern
+Chat-Befehl `heizflaeche` mit `ziel`: `fbh` (hin), `heizkoerper` (zurück), `neu` (Rohrschlangen neu zeichnen), `kreis` (Auskunft zum eigenen Heizkreis). Dazu `geschoss`, `raeume`, `ausser`, `vorlauf`, `abstand`, `ohneZusatz`.
+
+- `fussboden-umbau.js`: `umbauen(p, { ziel, raeume, … })` ändert das Projekt. Vorlauf wählen, Heizkörper samt Leitungen weg, Verteiler setzen, Schlangen zeichnen, anschließen, rechnen. Reicht der Boden nicht, bleibt ein Heizkörper.
+- `fbh-schlangen.js`: `schlangenVerlegen()` legt je Heizkreis eine Spirale und sucht die Zuleitungen zum Verteiler. Bei 10 bis 15 cm Abstand kreuzen sich einzelne Zuleitungen, das wird gemeldet. „Ganzes Haus“ zeichnet die Schlangen im Schritt „Berechnung“.
+- Eigener Heizkreis: Mischer und Pumpe sitzen am Verteiler im Geschoss, nicht im Heizraum. Sie ergeben sich beim Rechnen, sobald das Netz wärmer ist als der Boden (`verteiler.berechnet.mischer`).
+- Genau zurück: `einstellungen.fbhUmbau` merkt sich je Umbau, was weg, geändert und neu ist. Hat dort jemand weitergezeichnet, setzt der Rückweg stattdessen neue Heizkörper.
+- Fremde Zuleitungen, die durch einen Raum laufen (oft der Flur), zählen in `netz-cad.js` mit 0,1 m² je Meter als beheizte Fläche. Das ist eine Annahme.
+- Prüfen: `node --test test/cad-fussbodenheizung.test.mjs`, `freecad-tga/test/freecad.sh fussboden [projekt.json]`.
 
 ## Automatisch verbinden
 
