@@ -12,7 +12,7 @@ ERWEITERUNGEN.push({ id: "einlesen", name: "Grundriss einlesen", titel: "DWG, PD
 
 
 // --- IFC-Gebäude laden ---
-ERWEITERUNGEN.push({ id: "ifc_einlesen", name: "IFC-Gebäude laden", titel: "IFC-Datei vom Architekten öffnen: Geschosse, Wände, Fenster, Türen und Räume übernehmen", datei: "/cad/ifc-fenster.js", groesse: [1320, 880] });
+ERWEITERUNGEN.push({ id: "ifc_einlesen", name: "IFC-Gebäude laden", titel: "IFC- oder Revit-Datei vom Architekten öffnen: Geschosse, Wände, Fenster, Türen und Räume übernehmen", datei: "/cad/ifc-fenster.js", groesse: [1320, 880] });
 
 
 // --- Ganzes Haus ---

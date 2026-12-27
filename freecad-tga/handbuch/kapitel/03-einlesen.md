@@ -10,7 +10,7 @@ Aus dem Plan des Architekten macht das Programm ein Gebäude mit Wänden, Fenste
 | PDF aus einem Zeichenprogramm | gut. Der Maßstab wird aus Plankopf und Maßzahlen gelesen |
 | Scan oder Foto (PDF, PNG, JPG) | brauchbar. Wände werden aus dem Bild erkannt, Raumnamen liest die KI oder du trägst sie ein |
 
-Hast du vom Architekten eine IFC-Datei, nimm {{titel: IFC-Gebäude laden}}. Größer als 80 MB darf eine Plandatei nicht sein.
+Hast du vom Architekten eine IFC- oder Revit-Datei, nimm {{titel: IFC-Gebäude laden}}. Größer als 80 MB darf eine Plandatei nicht sein.
 
 ## Einen Plan einlesen
 
@@ -93,7 +93,7 @@ Alle Maße sind um das Zehnfache falsch
 
 Arbeitet der Architekt in 3D, bekommst du von ihm eine IFC-Datei, zum Beispiel aus Revit, ArchiCAD oder Allplan. Daraus entstehen alle Geschosse auf einmal, mit echten Höhen. Das ist genauer als ein eingelesener Plan.
 
-1. *.ifc oder *.ifczip auf das Feld ziehen oder „Datei wählen“ klicken.
+1. *.ifc, *.ifczip oder *.rvt auf das Feld ziehen oder „Datei wählen“ klicken.
 2. Oben die Geschosse durchsehen und rechts die Angaben prüfen.
 
 {{bild: ifc-pruefen | Beide Geschosse des Beispielhauses vor dem Übernehmen | breit}}
@@ -106,6 +106,20 @@ Arbeitet der Architekt in 3D, bekommst du von ihm eine IFC-Datei, zum Beispiel a
 
 Liegt das Haus in der Datei schräg, dreht das Programm es gerade. Beim Ausgeben über „IFC für Revit und Co.“ liegt es wieder an der Stelle des Architekten.
 
+## Revit-Dateien
+
+Auch die Projektdatei aus Revit (*.rvt, Revit 2015 bis 2027) geht direkt. Revit brauchst du dafür nicht. Das Programm wandelt die Datei auf deinem PC um, das dauert einige Sekunden, bei großen Dateien länger. Kannst du wählen, nimm die IFC-Datei: Sie ist vollständiger.
+
+Schau vor dem Übernehmen auf die gelben Hinweise rechts:
+
+- **Glasfassaden** werden eine dünne Außenwand mit einem großen Fenster. Prüfe die Fensterflächen, bevor du die Heizlast rechnest.
+- **Räume ohne Namen** sind im Plan gelb. Meist fehlt dort in Revit eine Wand. Den Namen gibst du nach dem Übernehmen ein.
+- **Raumflächen** rechnet das Programm zwischen den Wänden.
+
+## Dateien aus mh-software
+
+Eine Projektdatei aus mh-software öffnet das CAD nicht. Gib das Gebäude dort als **IFC** aus und lade die IFC-Datei hier wie jede andere. Mit einer Datei aus mh-software wurde das noch nicht ausprobiert.
+
 ## Neue Fassung vom Architekten
 
 Die neue Datei einfach noch einmal laden. Die Geschosse werden ersetzt, **Leitungen, Gegenstände und Durchbrüche bleiben liegen**. Danach im Fenster „Durchbrüche“ neu abgleichen und in der Zeichnung ansehen, ob noch alles zu den Wänden passt.
@@ -113,6 +127,12 @@ Die neue Datei einfach noch einmal laden. Die Geschosse werden ersetzt, **Leitun
 ::: fehler
 „Das ist die Projektdatei des CAD-Programms und keine IFC-Datei“
 : Den Architekten bitten, das Modell als IFC auszugeben.
+
+„Diese Datei ist aus Revit …“, „beschädigt“ oder „kommt nicht zurecht“
+: Den Architekten um eine IFC-Datei bitten. Das geht in jeder Revit-Fassung.
+
+„Der Revit-Umwandler fehlt“ oder „lässt sich nicht starten“
+: Das TGA-CAD neu einrichten. Sperrt der Virenschutz das Programm, dort die genannte Datei freigeben.
 
 Es kommen kaum Wände an
 : Gebraucht wird das Architekturmodell. Eine IFC-Datei nur mit Haustechnik reicht nicht.

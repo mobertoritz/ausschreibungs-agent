@@ -27,6 +27,11 @@ if (buero || process.argv.includes("--paket")) {
   mkdirSync(join(ziel, "web/src"), { recursive: true }); cpSync(join(web, "src/pdf.js"), join(ziel, "web/src/pdf.js"));
   mkdirSync(join(ziel, "web/src/heizlast"), { recursive: true });
   cpSync(join(web, "src/heizlast/heizflaechen.js"), join(ziel, "web/src/heizlast/heizflaechen.js"));
+  // Umwandler für Revit-Dateien samt Lizenztexten (Bau: umwandler/README.md). Ohne ihn sagt das Fenster, dass er fehlt.
+  const uw = join(hier, "umwandler/bin"), exe = "rvt-nach-ifc.exe", texte = "LIZENZEN.txt";
+  if (!existsSync(join(uw, exe))) console.warn("Achtung: umwandler/bin/rvt-nach-ifc.exe fehlt, das Paket kann keine Revit-Dateien laden.");
+  else if (!existsSync(join(uw, texte))) throw new Error("umwandler/bin/LIZENZEN.txt fehlt (node umwandler/lizenzen.mjs). Ohne die Lizenztexte darf der Umwandler nicht mit.");
+  else for (const x of [exe, texte]) cpSync(join(uw, x), join(ziel, "umwandler/bin", x));
   if (buero) { // Windows braucht in beiden Dateien Zeilenenden mit CR
     writeFileSync(join(ziel, "buero.txt"), "Fassung für Büros: KI über den Knopf „KI-Zugang“.\n");
     const crlf = (q) => readFileSync(q, "utf8").replace(/\r?\n/g, "\r\n");

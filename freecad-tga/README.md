@@ -74,8 +74,9 @@ Reiter **Rohre** in der Tafel:
 - **Reihenfolge** (Reiter „Layer“): Layer in der Liste oder ein Teil in der Zeichnung anklicken, dann „Ganz nach vorne“, „Weiter vor“, „Weiter hinten“ oder „Ganz nach hinten“. Was vorn liegt, verdeckt das dahinter,
   zum Beispiel der Warmwasserspeicher die Abwasserleitung. Gilt auch für PDF. In der DXF-Datei stimmt die Reihenfolge, Gegenstände sind dort aber durchsichtig.
 
-### Gebäude aus einer IFC-Datei
+### Gebäude aus einer IFC- oder Revit-Datei
 - **IFC-Gebäude laden**: Datei des Architekten wählen oder ins Fenster ziehen (*.ifc, *.ifczip, zum Beispiel aus Revit, ArchiCAD oder Allplan). Vor dem Übernehmen siehst du jedes Geschoss mit Wänden, Fenstern, Türen und Räumen.
+- **Revit-Dateien** (*.rvt, Revit 2015 bis 2027) gehen im selben Fenster, Revit muss nicht installiert sein. Glasfassaden werden eine dünne Außenwand mit großem Fenster. Was fehlt oder unsicher ist, steht vor dem Übernehmen gelb im Fenster. Dafür braucht das Paket den Umwandler, siehe [umwandler/README.md](umwandler/README.md).
 - Geschosse, die du nicht brauchst, abwählen. Raumhöhe, Rohdecke und Fußbodenaufbau liest das Programm aus dem Modell. Die beiden Deckenmaße kannst du ändern.
 - Liegt das Haus schräg oder in Landeskoordinaten, wird es gerade auf den Plan gelegt. **IFC für Revit und Co.** gibt es wieder genau an der Stelle des Architekten aus.
 - Kommt eine neue Fassung, die Datei einfach noch einmal laden: Die Geschosse werden ersetzt, Leitungen, Gegenstände und Durchbrüche bleiben liegen. Danach „Durchbrüche“ neu abgleichen.

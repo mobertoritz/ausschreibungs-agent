@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import FreeCAD as App
 from PySide6.QtCore import QObject, Qt, Signal
 
-from . import ORDNER, WEB, stil
+from . import ORDNER, WEB, revit, stil
 
 # Adresse → Ordner. Nur diese Dateien sind erreichbar.
 ORTE = [("/seiten/", os.path.join(ORDNER, "seiten")), ("/bilder/", os.path.join(ORDNER, "bilder")), ("/cad/", os.path.join(WEB, "public", "cad")), ("/public/cad/", os.path.join(WEB, "public", "cad")),
@@ -119,6 +119,8 @@ class Server:
                         return self._json({"fehler": "Nicht erlaubt."}, 403)
                     u = urlsplit(self.path)
                     n = int(self.headers.get("Content-Length") or 0)
+                    if u.path == "/api/tga/revit" and self.command == "POST":
+                        return self._revit(n)
                     if n > 80_000_000:
                         self.close_connection = True
                         return self._json({"fehler": "Die Datei ist zu groß (höchstens 80 MB)."}, 413)
@@ -147,6 +149,24 @@ class Server:
                 except Exception as x:
                     App.Console.PrintError(f"TGA-Fenster: {type(x).__name__}: {x}\n")
                     self._json({"fehler": str(x) or type(x).__name__}, 500)
+
+            def _revit(self, n):
+                """Revit-Dateien sind oft größer als 80 MB: Sie gehen stückweise auf die Festplatte, nicht in den Speicher."""
+                if not secrets.compare_digest(self.headers.get("X-TGA") or "", s.schluessel):
+                    self.close_connection = True
+                    return self._json({"fehler": "Dieses Fenster gehört zu einer beendeten FreeCAD-Sitzung. Bitte schließen und in FreeCAD neu öffnen."}, 401)
+                rest = [n]
+                def lies(m):
+                    b = self.rfile.read(m)
+                    rest[0] -= len(b)
+                    return b
+                try:
+                    return self._json(revit.annehmen(lies, n, self.connection))
+                except revit.RevitFehler as x:
+                    # Erst zu Ende annehmen, sonst sieht das Fenster nur eine abgerissene Verbindung statt der Meldung
+                    while rest[0] > 0 and lies(min(1 << 20, rest[0])):
+                        pass
+                    return self._json({"fehler": str(x)}, x.status)
 
             do_GET = do_POST = do_PUT = do_DELETE = do_HEAD = _alles
 
