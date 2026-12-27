@@ -123,7 +123,7 @@ function wahlAus(t, p) {
   if (dn && /von dn|mit dn|alle dn/.test(t)) w.dn = Number(dn[1]);
   return { w, fehltGeschoss: g.fehlt, welche: g.welche };
 }
-const FENSTER = [["routing", /leitungen verlegen|verlegen/], ["berechnen", /berechn\S*/], ["schema_tw", /schema trinkwasser|trinkwasserschema/], ["schema", /schema\S*|abwasserschema/], ["plaene", /pläne|plan drucken|blatt/], ["mengen", /mengen|leistungsverzeichnis|\blv\b|gaeb/], ["schnitt", /schnitt/], ["durchbrueche", /durchbr[uü]ch\S*/], ["wandansicht", /wandansicht\S*/], ["einlesen", /einlesen|grundriss laden|plan laden/]].filter(([id]) => ERWEITERUNGEN.some((e) => e.id === id));
+const FENSTER = [["routing", /leitungen verlegen|verlegen/], ["berechnen", /berechn\S*/], ["schema_tw", /schema trinkwasser|trinkwasserschema/], ["schema", /schema\S*|abwasserschema/], ["plaene", /pläne|plan drucken|blatt|\bpdf\b|\b(?:aus)?druck(?:e|en|t)?\b/], ["mengen", /mengen|leistungsverzeichnis|\blv\b|gaeb/], ["schnitt", /schnitt/], ["durchbrueche", /durchbr[uü]ch\S*/], ["wandansicht", /wandansicht\S*/], ["einlesen", /einlesen|grundriss laden|plan laden/]].filter(([id]) => ERWEITERUNGEN.some((e) => e.id === id));
 const LAYERWORT = [["wand", /wände?\b/], ["raum", /räume\b|raumnamen/], ["oeffnung", /fenster und türen|türen\b/], ["mass", /maße?\b|maßketten?|bemaßung/], ["text", /beschriftung(?:en)?|texte?\b/], ["plan", /hinterlegt\S*|hintergrund|pdf|vorlage/], ["sanitaer", /sanitär\S*|gegenstände/], ["hz_geraete", /heizkörper|heizflächen/], ["hz_fbh", /fußbodenheizung|rohrschlangen|heizkreise/], ["durchbruch", /durchbrüche/], ["bereich", /bereiche?|schächte/]];
 
 // --- Vorlieben („merk dir …“, „immer …“) -----------------------------------------------------------
@@ -197,17 +197,25 @@ function einzeln(t, p, ctx) {
 
   // Zählen und nachsehen
   if (/^(?:(?:und |sag |zeig )?(?:mir )?)?was (?:steht|ist|liegt|gibt es|hängt|haben wir|alles)\b|^(?:sag |zeig |nenn )?(?:mir )?(?:welche|alle) (?:gegenstände|teile|sachen|geräte|objekte)\b.*\b(?:im|in|sind|gibt|stehen)\b/.test(t)) { const { was, art, medien, ...x } = w; return B(medien ? { tun: "zaehlen", wahl: { ...x, medien, was: "leitung" } } : { tun: "auskunft", was: "inhalt", wahl: x }); }
-  if (/^(?:und |sag mir |weißt du )?(?:wo|in welchem (?:raum|zimmer|geschoss))\b/.test(t) && (w.art || w.was === "strang" || auswahl)) return B({ tun: "auskunft", was: "wo", wahl: w.art || w.was === "strang" ? w : { auswahl: true } });
+  if (/^(?:und |sag mir |weißt du )?(?:wo|in welchem (?:raum|zimmer|geschoss))\b/.test(t) && (w.art || w.was === "strang" || auswahl && t.split(" ").length < 6)) return B({ tun: "auskunft", was: "wo", wahl: w.art || w.was === "strang" ? w : { auswahl: true } });
   if (/(?:^| )wie (?:groß|viel(?: (?:quadratmeter|m2|m²|heizlast|watt|fläche))?|warm|hoch)(?= |$)|\bfläche\b|\bheizlast\b|\bquadratmeter\b/.test(t) && /^(?:und |sag mir |zeig(?: mir)? )?(?:wie|was|welche|die|zeig)\b/.test(t) && w.raum && !w.art && !w.medien) return B({ tun: "auskunft", was: "raum", wahl: { raum: w.raum, ...(w.welcher ? { welcher: w.welcher } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}) } });
   if (/\bwie ?viele?\b|\bwie lang\b|\banzahl\b/.test(t)) return B({ tun: "zaehlen", wahl: ziel() });
   if (/\bmarkier\S*|\bwähl\S*\b|\bauswähl\S*|\bselektier\S*/.test(t) && !/markierte/.test(t)) return unklar(w) ? UNFERTIG("Was soll ich markieren?", [{ tun: "zeigen", wahl: w }], "wahl", ["Abwasser", "Trinkwasser", "Heizung"]) : B({ tun: "zeigen", wahl: w });
+
+  // Eine Frage ändert nie etwas: Was hier nicht beantwortet ist, liest die KI
+  if (/^(?:und |sag mir |weißt du )?(?:wo|warum|wieso|weshalb|welche[rsnm]?|was|wie|wer|wann|reicht|reichen|passt|passen|ist|sind|hat|haben|gibt es)\b/.test(t)) return null;
+  // Fenster für das, was eine eigene Auswahl braucht
+  if (/^(?:neu )?(?:berechne|rechne|berechnen)\b/.test(t) && !w.art) return { befehle: [{ tun: "fenster", id: "berechnen" }] };
+  if (/\bpdf\b|\b(?:aus)?druck(?:e|en|t)?\b/.test(t) && !/lösch|druckleitung|druckverlust/.test(t)) return { befehle: [{ tun: "fenster", id: "plaene" }] };
+  if (/\bdurchbr[uü]ch\S*/.test(t) && !/lösch|entfern|\bweg\b/.test(t)) return { befehle: [{ tun: "fenster", id: "durchbrueche" }] };
+  if (/\b(?:bau|baue|neues|leg|lege|erstell\S*|füg|füge|brauche?|noch ein)\b.*(?:geschoss|stockwerk|etage)\b/.test(t) && !w.medien && !w.art && !w.raum && !/leitung|rohr/.test(t)) return { antwort: "Ein neues Geschoss kann ich im Chat noch nicht anlegen. Das geht, wenn du den Grundriss dieses Geschosses lädst." };
 
   // Ändern
   if (/\bfesthalt\S*|\bhalt\S* .*\bfest\b|\bfixier\S*|\bloslassen\b|\blass\S* .*\blos\b/.test(t)) {
     const z = ziel(), b = { tun: "festhalten", wahl: { ...z, was: "leitung" }, an: !/loslassen|\blos\b|nicht (?:mehr )?fest/.test(t) };
     return unklar(z) ? UNFERTIG("Welche Leitung? Klick sie an oder nenne sie.", [b], "wahl") : B(b);
   }
-  if (/\b(?:lösch\S*|entfern\S*|raus|weg)\b/.test(t) && !/von der wand weg|weg von|(?:ander|kürz|nächst|neu)\S* weg\b/.test(t)) { const z = ziel(); return unklar(z) ? UNFERTIG("Was soll ich löschen? Klick es an oder nenne es, zum Beispiel „die Heizungsleitungen im Bad“.", [{ tun: "loeschen", wahl: z }], "wahl") : B({ tun: "loeschen", wahl: z }); }
+  if (/\b(?:lösch\S*|entfern\S*|raus|weg)\b/.test(t) && !/von der wand weg|weg (?:von|vom|zu)|\b(?:weit|weiter|möglichst|so|\d+(?:\.\d+)? (?:cm|m|mm)) weg\b|(?:ander|kürz|nächst|neu)\S* weg\b/.test(t)) { const z = ziel(); return unklar(z) ? UNFERTIG("Was soll ich löschen? Klick es an oder nenne es, zum Beispiel „die Heizungsleitungen im Bad“.", [{ tun: "loeschen", wahl: z }], "wahl") : B({ tun: "loeschen", wahl: z }); }
   const kopie = kopierenAus(t, p, ctx, { w, l, wohin, zielort, wahlAus, B, UNFERTIG }); if (kopie) return kopie;
   const tausch = tauschenAus(t, p, ctx, { w, B, UNFERTIG }); if (tausch) return tausch;
   const eigen = eigenschaftAus(t, p, ctx, { w, ziel, B, UNFERTIG, neues: NOCHEINS.test(t) && /\b(?:setz|setze|platzier\S*|stell|brauche?|füg)\b/.test(t) }); if (eigen) return eigen;
@@ -228,7 +236,9 @@ function einzeln(t, p, ctx) {
       return unklar(z) ? UNFERTIG("Was soll ich verschieben? Klick es an oder nenne es.", [b], "wahl") : B(b);
     }
   }
+  const neben = BEWEGEN.test(t) && t.match(/\bneben (?:den|die|das|dem|der) (\S+)/); if (neben && !artAus(neben[1]) && !/^(?:tür|fenster|wand)/.test(neben[1])) { const n = neben[1][0].toUpperCase() + neben[1].slice(1); return { antwort: `„${n}“ finde ich in der Zeichnung nicht. Sag mir stattdessen eine Richtung, zum Beispiel „20 cm nach links“, oder nenne ein Teil, das schon da ist.` }; }
   const rand = /\b(?:an|zu|zur|am|zum|bis|entlang|längs)\b(?: \S+){0,2} \b(?:rand|wand|wände|seite|außenwand|innenwand)\b|\brand\b|wandnah|an die (?:linke|rechte|obere|untere) (?:seite|wand)/.test(t);
+  if (rand && w.art && l == null && !/leitung|rohr|strang/.test(t) && !/von der wand|vom rand/.test(t)) { const z = { ...ziel(), was: "gegenstand" }; delete z.medien; return UNFERTIG("An welche Wand? Ich schiebe es, so weit es geht.", [{ tun: "verschieben", wahl: z, ganz: true }], "richtung", ["nach links", "nach rechts", "nach oben", "nach unten"]); }
   if (rand && !/von der wand|vom rand/.test(t) || (/abstand/.test(t) && /wand|rand/.test(t) && l != null)) {
     const z = ziel(), wand = t.match(/\b(linke|rechte|obere|untere)[rn]? (?:wand|seite|rand|kante|außenwand|innenwand)\b/), seite = wand ? WELCHER[wand[1]] : /\bnach (?:links|rechts|oben|unten)\b/.test(t) ? wohin : "";
     const b = { tun: "rand", wahl: { ...z, was: "leitung" }, ...(l != null ? { abstand: l } : {}), ...(seite ? { seite } : {}) }; delete b.wahl.art;
@@ -254,6 +264,7 @@ function einzeln(t, p, ctx) {
   }
   if (/\b(?:richte|einrichten|ausstatten|statte|möblier\S*)\b/.test(t)) return B({ tun: "ausstatten", ...(w.raum ? { raum: w.raum } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}) });
   if (/\b(?:setz|setze|setzen|platzier\S*|stell|stelle|füg|füge|brauche?|hinzu|rein|neue[rsn]?|noch (?:ein|eine|einen))\b/.test(t) && (w.art || w.raum)) {
+    if (!w.raum && /\bjede[snm]?\b/.test(t)) return null; // „unter jedes Fenster“, „in jedes Zimmer“: Räume sucht die KI heraus
     const neben = t.match(/\b(?:neben|gegenüber|zwischen)\b(?: (?:de[rmn]|die|das|eine[rmn]?))? \S+/); // „neben der Wanne ein Waschbecken“: gesetzt wird nicht die Wanne
     if (neben && artAus(neben[0])) { if (ctx.ki) return null; w.art = artAus(t.replace(neben[0], " ")); }
     if (!w.art) return UNFERTIG("Was soll ich setzen?", [{ tun: "setzen", raum: w.raum }], "art", ["WC", "Waschbecken", "Dusche", "Heizkörper"]);
@@ -262,7 +273,7 @@ function einzeln(t, p, ctx) {
   }
   if (/\bsteigstr[aä]nge?\b/.test(t) && /setz|fehl/.test(t)) return B({ tun: "straenge", ...(w.geschoss ? { geschoss: w.geschoss } : {}) });
   // Nur ein Geschoss oder Raum genannt: dorthin gehen
-  if (w.geschoss && w.geschoss !== "alle" && !w.medien && !w.art) return B({ tun: "ansicht", geschoss: w.geschoss });
+  if (w.geschoss && w.geschoss !== "alle" && !w.medien && !w.art && (zeigen || t.split(" ").length < 5)) return B({ tun: "ansicht", geschoss: w.geschoss });
   if (fehltGeschoss || welche) return B({ tun: "ansicht" });
   if (zeigen && !unklar(w)) return B({ tun: "zeigen", wahl: w });
   return null;
@@ -272,7 +283,7 @@ function einzeln(t, p, ctx) {
 function ergaenzen(t, p, ctx) {
   const o = ctx.offen, stelle = o.stelle || 0, b = { ...o.befehle[stelle] }, { w } = wahlAus(t, p), l = laengeAus(t) ?? (/^-?\d+(?:\.\d+)?$/.test(t) ? Number(t) / 100 : null), r = richtungAus(t);
   if (o.fehlt === "laenge" && l != null) { if (b.tun === "hoehe") { if (b.um) b.um = Math.sign(b.um) * l; else b.auf = l; } else b.weg = l; if (r && b.tun === "verschieben") b.richtung = r; }
-  else if (o.fehlt === "richtung" && r) { b.richtung = r; if (l != null) b.weg = l; if (b.weg == null) return UNFERTIG("Um wie viel Zentimeter?", [b], "laenge", LAENGEN); }
+  else if (o.fehlt === "richtung" && r) { b.richtung = r; if (l != null) b.weg = l; if (b.weg == null && !b.ganz) return UNFERTIG("Um wie viel Zentimeter?", [b], "laenge", LAENGEN); }
   else if (o.fehlt === "raum" && (w.raum || (ctx.auswahl || []).length)) { const x = w.raum ? { raum: w.raum } : { auswahl: true }; if (b.wahl) b.wahl = { ...b.wahl, ...x }; else Object.assign(b, x); if (w.geschoss) (b.wahl || b).geschoss = w.geschoss; }
   else if (o.fehlt === "wahl" && (w.raum || w.medien || w.art || ((ctx.auswahl || []).length && t.split(" ").length < 5))) b.wahl = { ...b.wahl, ...(w.raum || w.medien || w.art ? w : { auswahl: true }) };
   else if (o.fehlt === "welcher" && (r || /\b(?:beide\S*|alle)\b/.test(t) || /\b(?:linke|rechte|obere|untere)/.test(t))) { const x = /beide|alle/.test(t) ? "alle" : r || WELCHER[t.match(/(linke|rechte|obere|untere)/)[1]]; if (b.wahl) b.wahl = { ...b.wahl, welcher: x }; else b.welcher = x; }

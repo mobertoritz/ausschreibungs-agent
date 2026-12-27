@@ -95,7 +95,7 @@ function gegenstandGruppen(p, e) {
 }
 const lage = (p, e) => {
   const r = raumVon(p, e), f = [info("raum", "Raum", r ? [r.nr, r.name].filter(Boolean).join(" ") : "außerhalb der Räume")];
-  if (!istHeizkoerper(e.art) && !(KATALOG[e.art] || {}).inLeitung) f.push(feld("z", "Höhe über dem Boden", "zahl", e.z || 0, { ...M, min: -20, max: 30 }));
+  if (!istHeizkoerper(e.art) && !(KATALOG[e.art] || {}).inLeitung) f.push(feld("z", "Höher als üblich", "zahl", e.z || 0, { ...M, min: -20, max: 30 }));
   f.push(feld("drehung", "Drehung", "zahl", grad(e.drehung || 0), { einheit: "°", min: 0, max: 360, schritt: 15, stellen: 0 })); return { name: "Lage", felder: f };
 };
 

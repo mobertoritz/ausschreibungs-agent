@@ -341,14 +341,15 @@ export async function platzSchaffen(p, opt = {}) {
       const frei = (m) => { const l = q.elemente.filter((e) => e.typ === "leitung" && e.geschoss === gid && e.medium === m); return l.length > 0 && l.every((e) => istAuto(e) && !e.fest && !vonHandGeaendert(e)); };
       // Ein Satz Leitungen sucht zusammen neu, wandpreis: wie teuer es ist, im Fußboden dicht an der Wand zu laufen. Liefert false, wenn die Zeit um ist
       const erfolglos = new Set(); // solange sich nichts geändert hat, käme bei demselben Versuch wieder dasselbe heraus
-      const probiere = async (medien, wandpreis, bogen = 1) => {
+      const probiere = async (medien, wandpreis, bogen = 1, paarig = false) => {
         const was = [medien, wandpreis, bogen].join("|"); if (erfolglos.has(was)) return false;
         if (!umZeit(ende)) erfolglos.add(was);
         const x = klon(q), e = await verlege(x, { geschosse: [gid], medien, weiten: weitenIn(q, gid), wandpreis, bis: ende, ...(bogen === 1 ? {} : { regeln: teurer(q, bogen) }) }); if (e.fehler.length) return false;
         anwenden3d(x, e); if (opt.rechnen) opt.rechnen(x);
-        if (menge(maengel(x)) > menge(maengel(q)) || fremd(x, gid) > fremd(q, gid) || quer(x, gid) > quer(q, gid) || last(x, gid) > last(q, gid) - 0.3) return false;
+        if (menge(maengel(x)) > menge(maengel(q)) || fremd(x, gid) > fremd(q, gid) || quer(x, gid) > quer(q, gid) || last(x, gid) > last(q, gid) - 0.3 || (paarig && nebeneinander(x) < Math.min(0.9, nebeneinander(q)))) return false;
         q = x; erfolglos.clear(); return true;
       };
+      const nebeneinander = (x) => { const g = verlegeGuete(x, gid).paar; return g.laenge ? g.davon / g.laenge : 1; };
       const mit = (m) => (m === "tww" && frei("twz") ? ["tww", "twz"] : [m]);
       for (let runde = 0, besser = teil === "einzeln"; besser && runde < 2; runde++) {
         besser = false;
@@ -372,7 +373,7 @@ export async function platzSchaffen(p, opt = {}) {
       for (let runde = 0, besser = teil === "rest"; besser && runde < 3; runde++) {
         const g = verlegeGuete(q, gid); besser = false; if (g.kreuzungen.length + g.abwasser < 6 && g.kaltEng < 0.4) break;
         for (const l of [["twk"], mit("tww"), ["hrl"], ["hvl"], ["hvl", "hrl"], ["tww", "twz", "twk"], ["hvl", "hrl", "tww", "twz", "twk"]].map((x) => x.filter(frei)).filter((x) => x.length)) for (const [preis, bogen] of [[3], [undefined, 2], [1], [undefined, 0.6]]) {
-          if (umZeit(ende)) return q; await melde(`${geschossVon(p, gid).name}: Kreuzungen verringern …`); if (await probiere(l, preis, bogen)) besser = true;
+          if (umZeit(ende)) return q; await melde(`${geschossVon(p, gid).name}: Kreuzungen verringern …`); if (await probiere(l, preis, bogen, true)) besser = true;
         }
       }
     }

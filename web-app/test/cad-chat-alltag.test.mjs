@@ -59,3 +59,13 @@ test("Raum eines Gegenstands: auch in der Wand, gedreht und nach dem Verschieben
   const q = sag(p, "versetze die Waschmaschine in die Küche").projekt; assert.ok(raumbuch(q)[0][1].find((z) => z[2] === "Küche").at(-1).includes("Waschmaschine")); assert.ok(!raumbuch(q)[0][1].find((z) => z[2] === "Technik").at(-1).includes("Waschmaschine"));
   assert.match(projektIfc(q).text, /'Raum',\$,IFC\w+\('K\S*che'\)/);
 });
+
+test("Nichts falsch verstehen: weit weg heißt nicht löschen, Fragen ändern nichts, das WC ist kein Rohr", () => {
+  const p = beispielProjekt(), V = (t) => verstehen(t, p, { geschoss: "og", ki: true });
+  for (const t of ["Die Warmwasserleitung soll möglichst weit weg vom Kaltwasser liegen", "Wo ist die Leitung zu dicht an der anderen", "Reicht der Heizkörper im Schlafzimmer für die Heizlast", "Setz unter jedes Fenster im Obergeschoss einen Heizkörper"]) assert.equal(V(t), null, t); // liest die KI
+  const wc = V("Schieb das WC im Bad ganz an die Wand"); assert.equal(wc.offen.befehle[0].wahl.art, "wc"); assert.equal(wc.offen.befehle[0].tun, "verschieben"); assert.ok(wc.optionen.length === 4);
+  assert.equal(V("Mach die Badewanne weg").befehle[0].tun, "loeschen");
+  for (const [t, id] of [["Erstelle mir ein PDF vom Erdgeschoss", "plaene"], ["Berechne die Rohre neu", "berechnen"], ["Zeichne einen Durchbruch für die Leitung im Flur", "durchbrueche"]]) assert.deepEqual(V(t).befehle, [{ tun: "fenster", id }], t);
+  assert.match(V("Verschieb die Spüle neben den Kühlschrank").antwort, /Kühlschrank/); assert.match(V("Bau noch ein Dachgeschoss oben drauf").antwort, /noch nicht/);
+  assert.equal(V("Alle Waschbecken 10 cm höher").befehle[0].feld, "lage"); assert.equal(V("Geh ins Obergeschoss").befehle[0].tun, "ansicht");
+});

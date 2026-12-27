@@ -65,7 +65,7 @@ export function eigenschaftAus(t, p, ctx, h) {
   if (!v && pro == null) { if (auf && l != null && (heizt || hkGewaehlt) && !richtungAus(t)) return setz([{ feld: "groesse", wert: l }]); return null; }
   if (!v && !/(?:doppelt|dreimal|dreifach|halb|mal) (?:so )?(?:groß|lang|breit|hoch)|verdoppel|halbier/.test(t)) return null;
   let feld = v ? v[1] : /(?:^| )hoch(?= |$)/.test(t) ? "hoehe" : /(?:^| )(?:lang|breit)(?= |$)/.test(t) ? "breite" : "groesse"; const d = v ? v[2] : 1;
-  if ((feld === "hoehe" || feld === "tiefe") && (HAENGEN.test(t) || (feld === "tiefe" && !heizt))) { if (l == null && !HAENGEN.test(t)) return null; feld = "lage"; return setz([{ feld, ...(auf && l != null ? { wert: l } : { um: (v[1] === "tiefe" ? -1 : d) * (l ?? 0.1) }) }]); }
+  if ((feld === "hoehe" || feld === "tiefe") && (HAENGEN.test(t) || (feld === "hoehe" && /^(?:waschtisch|handwaschbecken|doppelwaschtisch|spuele|ausguss|wc|urinal|bidet)$/.test(w.art || "")) || (feld === "tiefe" && !heizt))) { if (l == null && !HAENGEN.test(t)) return null; feld = "lage"; return setz([{ feld, ...(auf && l != null ? { wert: l } : { um: (v[1] === "tiefe" ? -1 : d) * (l ?? 0.1) }) }]); }
   if (!alles && !z.raum && !z.geschoss) return UNFERTIG(`Was soll ${d > 0 ? "größer" : "kleiner"} werden? Klick es an oder nenne es.`, [{ tun: "eigenschaft", wahl: z, feld, ...(pro != null ? { prozent: d * Math.abs(pro) } : l != null ? { um: d * l } : { stufe: d }) }], "wahl", ["alle Heizkörper", "Dusche", "Waschbecken"]);
   return setz([{ feld, ...(pro != null ? { prozent: v ? d * Math.abs(pro) : pro } : l != null ? (auf ? { wert: l } : { um: d * l }) : { stufe: d * stufen(t) }) }]);
 }
