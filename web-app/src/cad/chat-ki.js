@@ -9,6 +9,7 @@ import { BEFEHLE } from "../../public/cad/chat-befehle.js";
 import { KATALOG } from "../../public/cad/katalog.js";
 import { ERWEITERUNGEN } from "../../public/cad/erweiterungen.js";
 import { ROHRARTEN } from "../../public/cad/rohre.js";
+import { EIGENSCHAFTEN } from "../../public/cad/chat-ki.js";
 import { MEDIEN, STANDARD_LAYER } from "../../public/cad/modell.js";
 
 const text = { type: "string" }, ganz = { type: "number" }, jaNein = { type: "boolean" }, aus = (l) => ({ type: "string", enum: l });
@@ -17,7 +18,7 @@ export const CHAT_SCHEMA = {
   properties: {
     befehle: { type: "array", items: { type: "object", additionalProperties: false, required: ["tun"], properties: {
       tun: aus(BEFEHLE), was: aus(["leitung", "strang", "gegenstand"]), medien: { type: "array", items: aus(Object.keys(MEDIEN)) }, raum: text, welcher: aus(["links", "rechts", "oben", "unten", "alle"]), geschoss: text, markiert: jaNein,
-      art: text, dn: ganz, richtung: aus(["links", "rechts", "oben", "unten"]), cm: ganz, bezug: aus(["relativ", "absolut"]), grad: ganz, anzahl: ganz, wohin: aus(["fenster", "tuer", "ecke", "mitte", "wand", "gegenueber", "neben", "raum", "ganz"]), neben: text, nach_raum: text, auskunft: aus(["wo", "inhalt", "raum"]), rohrart: aus(Object.keys(ROHRARTEN)), neu: jaNein, ziel: aus(["markiert", "strang"]), heizflaeche: aus(["fbh", "heizkoerper", "neu"]), raeume: { type: "array", items: text }, ausser: { type: "array", items: text }, an: jaNein, layer: { type: "array", items: text }, sichtbar: jaNein, nur: jaNein, dreid: jaNein, fenster: aus(ERWEITERUNGEN.map((e) => e.id)), satz: text } } },
+      art: text, dn: ganz, richtung: aus(["links", "rechts", "oben", "unten"]), cm: ganz, bezug: aus(["relativ", "absolut"]), grad: ganz, anzahl: ganz, wohin: aus(["fenster", "tuer", "ecke", "mitte", "wand", "gegenueber", "neben", "raum", "ganz"]), neben: text, nach_raum: text, auskunft: aus(["wo", "inhalt", "raum"]), rohrart: aus(Object.keys(ROHRARTEN)), neu: jaNein, ziel: aus(["markiert", "strang"]), heizflaeche: aus(["fbh", "heizkoerper", "neu"]), raeume: { type: "array", items: text }, ausser: { type: "array", items: text }, feld: aus(Object.keys(EIGENSCHAFTEN)), wert: ganz, aenderung: aus(["auf", "um", "prozent", "stufe"]), oeffnung: aus(["fenster", "tuer"]), gegen: text, platz: jaNein, nach_geschoss: text, an: jaNein, layer: { type: "array", items: text }, sichtbar: jaNein, nur: jaNein, dreid: jaNein, fenster: aus(ERWEITERUNGEN.map((e) => e.id)), satz: text } } },
     frage: text, antwort: text,
   },
 };
@@ -30,6 +31,8 @@ Befehle (Feld tun), dazu nur die Felder, die der Satz hergibt:
 - rand: vorhandene Leitungen in einem Raum an die Wand schieben. raum oder markiert, medien, cm = Abstand zur Wand, richtung = welche Wand
 - verschieben: richtung und cm, oder statt cm ein Ziel für Gegenstände in wohin: fenster, tuer, ecke, mitte (der Wand), wand mit richtung, gegenueber, neben mit neben = art des Nachbarn, raum mit nach_raum, ganz mit richtung (bis an die Wand). drehen: grad (gegen den Uhrzeigersinn, im Uhrzeigersinn negativ). spiegeln. loeschen
 - nennweite: dn. rohrart: rohrart, ohne raum und ohne markiert gilt es für das ganze Gewerk. hoehe: cm mit bezug relativ (höher plus, tiefer minus) oder absolut über dem Fußboden
+- eigenschaft: Größe, Typ und andere Werte an einem oder vielen Teilen ändern. feld, wert und aenderung: auf (fester Wert), um (dazu, kleiner = negativ), prozent (20 = 20 % größer, -20 = kleiner), stufe (1 = eine Größe größer, auch bei „größer“ ohne Zahl). feld: groesse, breite (auch Baulänge), hoehe, tiefe, lage (Höhe über dem Boden), bruestung in cm. dn bei Leitungen. typ = 10, 11, 21, 22, 33 bei Heizkörpern. leistung in Watt, 0 = passend zur Heizlast. inhalt in Liter. gefaelle in %. Räume: temperatur, heizlast, name (satz = neuer Name). Heizkörper: anschluss (satz = ventil, mitte, reitend, seitlich, wechselseitig), seite (satz = links oder rechts). oeffnung = fenster oder tuer für Fenster und Türen in raum. „Alle Heizkörper“ ohne Ort = geschoss alle. Das Programm nimmt selbst die nächste lieferbare Größe
+- tauschen: art durch gegen ersetzen (gegen = art), platz = true: beide tauschen nur die Stelle. kopieren: nach_raum, nach_geschoss (Kürzel oder alle) oder richtung mit cm, anzahl. Ein ganzes Geschoss kopieren: nur geschoss und nach_geschoss
 - verlegen: Gegenstände automatisch anschließen, neu = vorhandene Leitungen ersetzen, ziel = woran, wenn der Satz es sagt. Ohne raum, art und markiert das ganze Geschoss
 - heizflaeche: Heizkörper gegen Fußbodenheizung tauschen (heizflaeche = fbh), zurück zu Heizkörpern (heizkoerper) oder Rohrschlangen neu zeichnen (neu). raeume = Liste, leer = ganzes Geschoss, ausser = Räume, die bleiben, grad = Vorlauftemperatur, cm = Rohrabstand. Verteiler, eigener Heizkreis mit Mischer und Pumpe und die Leitungen entstehen dabei von selbst, dafür keine weiteren Befehle
 - festhalten: Leitungen bleiben beim Neuverlegen liegen, an = false löst sie wieder

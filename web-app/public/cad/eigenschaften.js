@@ -11,7 +11,7 @@
 // =====================================================================
 import { KATALOG } from "./katalog.js";
 import { ANSCHLUSSARTEN, BAD_BREITEN, GLIED, HEIZKOERPER, PLATTEN, SAEULEN, SEITEN, bauhoehe, baulaenge, bautiefe, bauteilText, eintrag, glieder, groesseVon, groesserVorschlag, hatMasse, istHeizkoerper, leistungBei, lieferbar, masseText, normleistung, plattenName, saeulen, typVon } from "./bauteile.js";
-import { DN_REIHE, GEWERKE, MEDIEN, PFEILE, TYPEN, abstand, anschluesse, flaeche, geschoss, imUmriss, insWelt, layerVon, leitungLaenge, neueId, punktZ, raumBei, rund } from "./modell.js";
+import { DN_REIHE, GEWERKE, MEDIEN, PFEILE, TYPEN, abstand, anschluesse, flaeche, geschoss, imUmriss, insWelt, layerVon, leitungLaenge, neueId, punktZ, raumBei, raumVon, rund } from "./modell.js";
 import { EINBAU, einbauWaehlen, ersetzen } from "./einbau.js";
 import { rohrName, rohrVorgabe, rohrarten, rohrartSetzen, rohrartVon, rohrMass } from "./rohre.js";
 import { hoeheAendern } from "./bearbeiten.js";
@@ -37,10 +37,10 @@ const merkmaleVon = (e) => { const fest = MERKMALE[e.typ]; if (!fest) return [];
 // --- Heizkörper ---------------------------------------------------------------------
 const BAUART = { heizkoerper: "Plattenheizkörper", roehrenheizkoerper: "Röhrenheizkörper", badheizkoerper: "Badheizkörper" };
 const temperaturen = (p) => { const E = einstellung(p), vl = zahl(E.vorlauf) ?? WERTE_STANDARD.heizung.vorlauf; return { vl, rl: vl - (zahl(E.spreizung) ?? WERTE_STANDARD.heizung.spreizung) }; };
-const heizkoerperIn = (p, r) => p.elemente.filter((x) => x.typ === "gegenstand" && istHeizkoerper(x.art) && x.geschoss === r.geschoss && raumBei(p, x.geschoss, x.p) === r);
+const heizkoerperIn = (p, r) => p.elemente.filter((x) => x.typ === "gegenstand" && istHeizkoerper(x.art) && x.geschoss === r.geschoss && raumVon(p, x) === r);
 /** Was schafft der Heizkörper hier, und reicht es? { q, vl, rl, ti, kann, bedarf, raum, alle, ok, vorschlag } */
 export function heizkoerperStand(p, e) {
-  const q = normleistung(e), { vl, rl } = temperaturen(p), raum = raumBei(p, e.geschoss, e.p), ti = raum ? raumTemperatur(raum) : 20, kann = q ? leistungBei(q, vl, rl, ti) : null, hand = zahl((e.werte || {}).leistung), r = { q, vl, rl, ti, kann, raum, bedarf: null, alle: 1, ok: null };
+  const q = normleistung(e), { vl, rl } = temperaturen(p), raum = raumVon(p, e), ti = raum ? raumTemperatur(raum) : 20, kann = q ? leistungBei(q, vl, rl, ti) : null, hand = zahl((e.werte || {}).leistung), r = { q, vl, rl, ti, kann, raum, bedarf: null, alle: 1, ok: null };
   if (hand > 0) r.bedarf = hand;
   else if (raum && raum.heizlast > 0) { // Rest des Raums nach Leistung verteilt, wie beim Berechnen
     const l = heizkoerperIn(p, raum), fest = l.reduce((s, x) => s + (zahl((x.werte || {}).leistung) || 0), 0), offen = l.filter((x) => !(zahl((x.werte || {}).leistung) > 0)), ges = offen.reduce((s, x) => s + normleistung(x).watt, 0);
@@ -94,7 +94,7 @@ function gegenstandGruppen(p, e) {
   return { gruppen: g };
 }
 const lage = (p, e) => {
-  const r = raumBei(p, e.geschoss, e.p), f = [info("raum", "Raum", r ? [r.nr, r.name].filter(Boolean).join(" ") : "außerhalb der Räume")];
+  const r = raumVon(p, e), f = [info("raum", "Raum", r ? [r.nr, r.name].filter(Boolean).join(" ") : "außerhalb der Räume")];
   if (!istHeizkoerper(e.art) && !(KATALOG[e.art] || {}).inLeitung) f.push(feld("z", "Höhe über dem Boden", "zahl", e.z || 0, { ...M, min: -20, max: 30 }));
   f.push(feld("drehung", "Drehung", "zahl", grad(e.drehung || 0), { einheit: "°", min: 0, max: 360, schritt: 15, stellen: 0 })); return { name: "Lage", felder: f };
 };

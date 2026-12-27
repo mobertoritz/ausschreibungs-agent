@@ -108,6 +108,13 @@ def los():
         sag("Zeig mir das Erdgeschoss"); pruefe("Geschoss gewechselt", s.geschoss == "eg", texte(2))
         a = sag("Mach im Bad im Obergeschoss die Heizung an den Rand"); pruefe("Befehl in anderem Geschoss wechselt dorthin", s.geschoss == "og" or "schon" in a or "keine" in a, a); c.vorschau and klick("Verwerfen")
 
+        # Viele Teile auf einmal: Größe, Rückgängig, Tauschen, Kopieren
+        hk = lambda: {e["id"]: e.get("breite") for e in s.projekt["elemente"] if e.get("art") == "heizkoerper"}; vor = hk(); a = sag("Mach alle Heizkörper 20 % größer"); pruefe("alle Heizkörper 20 % größer: Vorschau nennt alt und neu", "→" in a and "+20 %" in a and "Übernehmen" in knoepfe(), a); foto("groesser")
+        klick("Übernehmen"); ruhe(300); nach = hk(); pruefe("alle Heizkörper sind größer", len(nach) == len(vor) and all(nach[i] > vor[i] for i in vor), (vor, nach)); foto("groesser-fertig"); sag("rückgängig"); ruhe(300); pruefe("ein Rückgängig holt alle zurück", hk() == vor, hk())
+        a = sag("Kopier den Heizkörper aus dem Wohnzimmer in den Flur"); klick("Übernehmen"); ruhe(300); pruefe("Heizkörper kopiert", len(hk()) == len(vor) + 1, a); sag("rückgängig"); ruhe(200)
+        bruecke._geschoss("og"); a = sag("Tausch die Badewanne gegen eine Dusche"); klick("Übernehmen"); ruhe(300); pruefe("Badewanne ist jetzt eine Dusche", not finde("og", "gegenstand", art="wanne") and finde("og", "gegenstand", art="dusche"), a); foto("tausch"); sag("rückgängig"); ruhe(200)
+        bruecke._geschoss("eg"); a = sag("Fußbodenheizung statt Heizkörpern in der Etage und dafür einen separaten Heizkreis"); foto("fbh"); klick("Übernehmen"); ruhe(400); pruefe("Fußbodenheizung statt Heizkörpern", bool(finde("eg", "heizkreis")) and not finde("eg", "gegenstand", art="heizkoerper"), a); foto("fbh-fertig"); sag("rückgängig"); ruhe(300); pruefe("Fußbodenheizung zurückgenommen", not finde("eg", "heizkreis") and hk() == vor)
+
         # lang rechnen, abbrechen, Zeichnung währenddessen geändert
         bruecke._geschoss("og"); a = sag("Verleg im Obergeschoss alles neu"); pruefe("von Hand gezeichnete Leitungen bleiben, mit Hinweis", "von Hand" in a, a); sag("Lösch alle Leitungen im Obergeschoss"); foto("loeschen"); klick("Übernehmen"); t0 = time.time(); a = sag("Verleg im Obergeschoss alles neu"); pruefe(f"Verlegen neu: Vorschau nach {time.time() - t0:.1f} s", "verlegt" in a, a); foto("verlegt"); c.vorschau and klick("Übernehmen"); ruhe(300)
         n = len(finde("og", "leitung")); pruefe("Leitungen liegen im Projekt", n > 5, n)

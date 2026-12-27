@@ -185,3 +185,14 @@ test("Zwei Sätze aus dem ersten echten Test: nicht den falschen Gegenstand, nic
   assert.equal(verstehen("Setz neben dem Waschbecken im Bad ein WC", p, C()).befehle[0].art, "wc");
   assert.deepEqual(verstehen("Die Heizung im Flur hätt ich künftig gern immer ganz dicht an der Mauer", p, C()).befehle[0].vorlieben.map((v) => [v.gewerk, v.regel, v.wert, v.raum]), [["heizung", "wandnah", 3, "flur"]]);
 });
+
+// FreeCAD rechnet mit einer eigenen, älteren Maschine. Suchmuster mit „(?<“ kennt sie nicht, dann startet dort gar nichts mehr
+test("Alles, was in FreeCAD läuft, kommt ohne Suchmuster aus, die es dort nicht gibt", async () => {
+  const { readFileSync, existsSync } = await import("node:fs"), gesehen = new Set(), offen = [new URL("../../freecad-tga/kern/eingang.js", import.meta.url).href];
+  while (offen.length) {
+    const u = offen.pop(); if (gesehen.has(u) || !existsSync(new URL(u))) continue; gesehen.add(u);
+    const s = readFileSync(new URL(u), "utf8"); assert.doesNotMatch(s, /\(\?<|\\p\{/, u);
+    for (const m of s.matchAll(/^(?:import|export)\b[^;]*?from "(\.[^"]+)"/gm)) offen.push(new URL(m[1], u).href);
+  }
+  assert.ok(gesehen.size > 30, String(gesehen.size));
+});

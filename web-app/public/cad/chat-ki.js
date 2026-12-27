@@ -30,6 +30,8 @@ export function anfrage(p, text, ctx) {
   return z.join("\n");
 }
 
+/** Felder für „eigenschaft“: Umrechnung vom Wert der KI (cm, Watt, Liter, Grad, %) in die Einheit des Modells. text = steht in satz */
+export const EIGENSCHAFTEN = { groesse: 0.01, breite: 0.01, hoehe: 0.01, tiefe: 0.01, lage: 0.01, bruestung: 0.01, dn: 1, typ: 1, leistung: 1, inhalt: 1, gefaelle: 1, temperatur: 1, heizlast: 1, anschluss: "text", seite: "text", name: "text" };
 const ausListe = (l, erlaubt) => (Array.isArray(l) ? [...new Set(l.filter((x) => erlaubt(x)))] : []), zahl = (x, von, bis) => (typeof x === "number" && x >= von && x <= bis ? x : null);
 /** Antwort der KI in Befehle übersetzen. Alles Unbekannte fällt weg. → { befehle } | { frage } | { antwort } | null */
 export function antwortPruefen(roh, p, ctx = {}) {
@@ -43,12 +45,24 @@ export function antwortPruefen(roh, p, ctx = {}) {
     const wahl = { ...(was ? { was } : {}), ...(medien.length ? { medien } : {}), ...(raum ? { raum } : {}), ...(welcher ? { welcher } : {}), ...(g ? { geschoss: g } : {}), ...(art ? { art, was: "gegenstand" } : {}), ...(a.markiert ? { auswahl: true } : {}) };
     const ort = { ...(raum ? { raum } : {}), ...(welcher ? { welcher } : {}), ...(g ? { geschoss: g } : {}) }, leer = !raum && !medien.length && !art && !a.markiert;
     const b = { tun: a.tun };
-    if (["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "hoehe", "festhalten"].includes(a.tun) && leer) return { frage: roh.frage || "Was genau meinst du? Klick es an oder nenne Raum und Leitung." };
+    if (["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "hoehe", "festhalten", "tauschen"].includes(a.tun) && leer) return { frage: roh.frage || "Was genau meinst du? Klick es an oder nenne Raum und Leitung." };
     if (a.tun === "rand") Object.assign(b, { wahl, ...(cm != null ? { abstand: Math.abs(cm) / 100 } : {}), ...(["links", "rechts", "oben", "unten"].includes(a.richtung) ? { seite: a.richtung } : {}) });
     else if (a.tun === "verschieben" && a.wohin) {
       const nach = String(a.nach_raum || "").trim().slice(0, 60), seite = ["links", "rechts", "oben", "unten"].includes(a.richtung) ? a.richtung : "";
       const zu = { fenster: { fenster: true }, tuer: { tuer: true }, mitte: { mitte: true }, ecke: { ecke: seite || true }, gegenueber: { wand: "gegenueber" }, wand: seite && { wand: seite }, neben: Object.hasOwn(KATALOG, a.neben || "") && { neben: a.neben, ...(seite ? { seite } : {}) }, raum: nach && raeumeFinden(p, nach, "alle").raeume.length && { raum: nach } }[a.wohin];
       if (a.wohin === "ganz" ? !seite : !zu) return { frage: roh.frage || "Wohin genau?" }; Object.assign(b, { wahl }, a.wohin === "ganz" ? { richtung: seite, ganz: true } : { zu });
+    }
+    else if (a.tun === "eigenschaft") {
+      const f = EIGENSCHAFTEN[a.feld], w = typeof a.wert === "number" && Number.isFinite(a.wert) ? a.wert : null, von = ["temperatur", "heizlast", "name"].includes(a.feld) ? "raum" : ["fenster", "tuer"].includes(a.oeffnung) ? a.oeffnung : ""; if (!f) return null; if (leer && !von && !g) return { frage: roh.frage || "Was soll ich ändern? Klick es an oder nenne es." };
+      Object.assign(b, { wahl: leer && !von ? { ...wahl, art: "heizkoerper", was: "gegenstand" } : wahl, feld: a.feld, ...(von ? { von } : {}) }); if (leer && !von && a.feld !== "groesse") return { frage: roh.frage || "Was soll ich ändern? Klick es an oder nenne es." };
+      if (f === "text") { const t = String(a.satz || "").trim().slice(0, 60); if (!t) return null; b.wert = a.feld === "seite" ? /rechts/i.test(t) : t; }
+      else if (w == null) return { frage: roh.frage || "Auf welchen Wert?" };
+      else if (a.aenderung === "prozent") b.prozent = w; else if (a.aenderung === "stufe") b.stufe = Math.sign(w) * Math.min(5, Math.max(1, Math.round(Math.abs(w)))); else if (a.aenderung === "um") b.um = w * f; else b.wert = a.feld === "typ" ? String(Math.round(w)) : a.feld === "leistung" && w === 0 ? "bedarf" : w * f;
+    }
+    else if (a.tun === "tauschen") { if (!Object.hasOwn(KATALOG, a.gegen || "")) return { frage: roh.frage || "Wogegen soll ich es tauschen?" }; Object.assign(b, { wahl }, a.platz ? { mit: a.gegen } : { art: a.gegen }); }
+    else if (a.tun === "kopieren") {
+      const nach = String(a.nach_raum || "").trim().slice(0, 60), G2 = String(a.nach_geschoss || "").toLowerCase(), g2 = G2 === "alle" ? "alle" : G2 ? (p.geschosse.find((x) => [x.kurz, x.name, x.id].some((y) => String(y || "").toLowerCase() === G2)) || {}).id : ""; if ((G2 && !g2) || (nach && !raeumeFinden(p, nach, "alle").raeume.length)) return null; const weit = ["links", "rechts", "oben", "unten"].includes(a.richtung) && cm;
+      if (!nach && !g2 && !weit) return { frage: roh.frage || "Wohin soll die Kopie?" }; Object.assign(b, { wahl, ...(nach || g2 ? { zu: { ...(nach ? { raum: nach } : {}), ...(g2 ? { geschoss: g2 } : {}) } } : { richtung: a.richtung, weg: Math.abs(cm) / 100 }), ...(zahl(a.anzahl, 2, 10) ? { anzahl: a.anzahl } : {}) });
     }
     else if (a.tun === "auskunft") Object.assign(b, { wahl, was: ["wo", "inhalt", "raum"].includes(a.auskunft) ? a.auskunft : "inhalt" });
     else if (a.tun === "verschieben") { if (!["links", "rechts", "oben", "unten"].includes(a.richtung) || !cm) return { frage: roh.frage || "In welche Richtung und um wie viel Zentimeter?" }; Object.assign(b, { wahl, richtung: a.richtung, weg: Math.abs(cm) / 100 }); }

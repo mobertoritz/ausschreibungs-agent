@@ -76,7 +76,7 @@ export function oeffnungenAn(p, raum) {
     const w = p.elemente.find((e) => e.id === o.wand);
     if (!w) continue;
     const l = abstand(w.a, w.b) || 1, u = [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l], m = [w.a[0] + u[0] * o.abstand, w.a[1] + u[1] * o.abstand], d = w.dicke / 2 + 0.05;
-    if ([1, -1].some((s) => imUmriss(raum.umriss, [m[0] - u[1] * d * s, m[1] + u[0] * d * s]))) r.push({ art: o.art, m, breite: o.breite, u, dicke: w.dicke, bruestung: o.bruestung || 0 });
+    if ([1, -1].some((s) => imUmriss(raum.umriss, [m[0] - u[1] * d * s, m[1] + u[0] * d * s]))) r.push({ id: o.id, art: o.art, m, breite: o.breite, u, dicke: w.dicke, bruestung: o.bruestung || 0 });
   }
   return r;
 }

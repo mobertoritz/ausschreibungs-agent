@@ -368,6 +368,13 @@ export async function platzSchaffen(p, opt = {}) {
         for (const l of saetze) for (const [preis, bogen] of [[3], [undefined, 2], [5], []]) { if (umZeit(ende)) return q; if (!besser && (preis || bogen || l.length > 1)) { await melde(`${geschossVon(p, gid).name}: Treppenwege auflösen …`); besser = await probiere(l, preis, bogen); } }
         if (!besser) break;
       }
+      // Zum Schluss die Kreuzungen: Jede Leitung und jedes Gewerk sucht mit anderen Vorlieben noch einmal, solange der Aufwand sinkt
+      for (let runde = 0, besser = teil === "rest"; besser && runde < 3; runde++) {
+        const g = verlegeGuete(q, gid); besser = false; if (g.kreuzungen.length + g.abwasser < 6 && g.kaltEng < 0.4) break;
+        for (const l of [["twk"], mit("tww"), ["hrl"], ["hvl"], ["hvl", "hrl"], ["tww", "twz", "twk"], ["hvl", "hrl", "tww", "twz", "twk"]].map((x) => x.filter(frei)).filter((x) => x.length)) for (const [preis, bogen] of [[3], [undefined, 2], [1], [undefined, 0.6]]) {
+          if (umZeit(ende)) return q; await melde(`${geschossVon(p, gid).name}: Kreuzungen verringern …`); if (await probiere(l, preis, bogen)) besser = true;
+        }
+      }
     }
     return q;
   }
