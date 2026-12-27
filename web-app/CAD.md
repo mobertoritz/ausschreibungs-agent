@@ -85,6 +85,21 @@ Medien: `sw, rw, mw, lu, twk, tww, twz, hvl, hrl` (`MEDIEN`). Heizkörper und Ve
 
 Pfeilarten der Stränge (`PFEILE`): `start_auf, start_ab, ende_von_unten, ende_von_oben, durch_auf, durch_ab, ab_lueftung, ende_lueftung, durch_lueftung`. Jede sagt, was nach oben und unten weitergeht und wohin es fließt.
 
+## Bauteilkatalog und Eigenschaften
+
+| Datei | Aufgabe |
+|---|---|
+| `public/cad/katalog.js` | feste Liste der Gegenstände, dazu `HAEUFIG` (Reihenfolge) und `SUCHWORTE` |
+| `public/cad/bauteile.js` | Heizkörper: lieferbare Größen, Normleistung mit Quelle, Anschlussarten. `eintrag(e)` liefert den Katalogeintrag mit den Maßen **dieses** Teils |
+| `public/cad/eigenschaften.js` | welche Felder ein Teil hat (`eigenschaften`), ändern mit Prüfung (`setzen`), eigene Typen |
+| `freecad-tga/tga/eigenschaften.py` | Fenster „Eigenschaften“, baut nur Felder aus dem, was `eigenschaften.js` liefert |
+
+- Maße und Anschlüsse eines Teils immer über `eintrag(e)` holen (in Python `kern.eintrag(e)`), nie direkt aus `KATALOG`.
+- Heizkörper: `werte.typ, werte.hoehe, breite, tiefe, werte.anschlussart`. Leistung über `normleistung(e)`; ohne belegte Quelle ist `geprueft: false`, und das Fenster zeigt es.
+- Eigene Typen liegen in `einstellungen.bauteile`, am Teil stehen `bauteil` (Id) und `typName`. Wird am Teil die Größe geändert, löst es sich vom Typ. Für andere Projekte liegen sie im FreeCAD-Profil („Bauteile“).
+- Eigene Angaben: `merkmale: [{ name, wert }]`, auch an Leitungen, Räumen und Wänden. Sie gehen in die IFC-Datei.
+- **Neues Feld:** in `eigenschaften.js`, dazu in `chat-felder.js`. Prüfen: `test/cad-bauteile.test.mjs`, `freecad.sh bauteile`.
+
 ## Netz und Berechnung
 
 ```js

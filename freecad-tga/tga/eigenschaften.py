@@ -48,12 +48,17 @@ class _Wahl(QComboBox):
     def wheelEvent(self, e):
         e.ignore()
 
+    def initStyleOption(self, o):
+        """Im schmalen Fenster endet ein langer Name mit … statt mittendrin"""
+        super().initStyleOption(o)
+        o.currentText = self.fontMetrics().elidedText(o.currentText, Qt.TextElideMode.ElideRight, max(20, self.width() - 50))
+
 
 # --- Felder -------------------------------------------------------------------------------
 class Formular(QWidget):
     """Gruppen und Felder aus eigenschaften.js als Eingabefelder. aendern(key, wert) wird nach jeder fertigen Eingabe gerufen."""
 
-    def __init__(self, aendern, namen_breite=124):
+    def __init__(self, aendern, namen_breite=108):
         super().__init__()
         self._aendern, self._breite = aendern, namen_breite
         self.l = QVBoxLayout(self); self.l.setContentsMargins(0, 0, 0, 0); self.l.setSpacing(4)
@@ -128,7 +133,7 @@ class Formular(QWidget):
         e = w.lineEdit() if isinstance(w, QComboBox) and w.isEditable() else w if isinstance(w, QLineEdit) else None
         if isinstance(w, QComboBox):
             i = -1 if f.get("verschieden") else next((i for i in range(w.count()) if self._gleich(json.loads(w.itemData(i)), f["wert"])), -1)
-            w.setCurrentIndex(i); w.setPlaceholderText(VERSCHIEDEN if f.get("verschieden") else "")
+            w.setCurrentIndex(i); w.setToolTip("\n".join(x for x in (w.currentText() if len(w.currentText()) > 16 else "", f.get("hinweis")) if x)); w.setPlaceholderText(VERSCHIEDEN if f.get("verschieden") else "")
         if e is not None:
             # Was nur aus der Tabelle oder vom Typ kommt, steht grau da und lässt sich überschreiben
             vorgabe = bool(f.get("leer")) and not f.get("verschieden")
