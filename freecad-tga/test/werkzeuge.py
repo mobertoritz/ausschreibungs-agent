@@ -53,6 +53,15 @@ def los():
         pruefe("ohne Projekt: Verschieben gesperrt, Beispielhaus frei", not knopf("TGA_Verschieben").isEnabled() and knopf("TGA_Beispiel").isEnabled())
         klick(knopf("TGA_Beispiel")); pruefe("Klick im Fenster öffnet das Beispielhaus", start.aktuell() is not None); ruhe(900)
         pruefe("mit Projekt frei", knopf("TGA_Teilen").isEnabled()); foto("fenster")
+        t = mw.findChild(QtWidgets.QDockWidget, "TGA_Tafel"); alt = t.reiter.styleSheet()
+        for groesse in ("", "* { font-size: 17px; }"):  # auch mit größerer Schrift, wie unter Windows
+            t.reiter.setStyleSheet(groesse); zu = []
+            for i in range(t.reiter.count()):
+                t.reiter.setCurrentIndex(i); ruhe(400); r = t.reiter.currentWidget()
+                if isinstance(r, QtWidgets.QScrollArea) and r.widget().width() > r.viewport().width():
+                    zu.append((t.reiter.tabText(i), r.widget().width(), r.viewport().width()))
+            pruefe("Tafel: nichts am rechten Rand abgeschnitten" + (", große Schrift" if groesse else ""), not zu, zu)
+        t.reiter.setCurrentIndex(0); ruhe(); foto("tafel"); t.reiter.setStyleSheet(alt); ruhe()
         s = start.aktuell(); mw.activateWindow(); ruhe(200)
         S, U = QtCore.Qt.KeyboardModifier.ControlModifier, QtCore.Qt.KeyboardModifier.ShiftModifier
         vor = s.geschoss; QtTest.QTest.keyClick(mw, QtCore.Qt.Key.Key_PageUp); ruhe(); pruefe("Bild auf wechselt das Geschoss", s.geschoss != vor, s.geschoss)

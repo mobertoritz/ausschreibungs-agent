@@ -47,9 +47,21 @@ def symbolbild(teile, groesse=64, farbe=""):
     return QIcon(p)
 
 
+class _Rollbar(QScrollArea):
+    """Nie schmaler als der Inhalt, auch wenn Schrift und Aussehen erst später dazukommen. Sonst sind rechts die Knöpfe abgeschnitten."""
+    def minimumSizeHint(self):
+        g = super().minimumSizeHint()
+        return QSize(max(g.width(), self.widget().minimumSizeHint().width() + 16), g.height()) if self.widget() else g
+
+    def eventFilter(self, o, e):
+        if o is self.widget() and e.type() == e.Type.LayoutRequest:
+            self.updateGeometry()
+        return super().eventFilter(o, e)
+
+
 def _rollbar(w):
     """Auf kleinen Bildschirmen lässt sich der Reiter rollen, statt das Fenster höher zu machen."""
-    r = QScrollArea(); r.setWidgetResizable(True); r.setFrameShape(r.Shape.NoFrame); r.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); r.setWidget(w); r.setMinimumWidth(w.minimumSizeHint().width() + 16)
+    r = _Rollbar(); r.setWidgetResizable(True); r.setFrameShape(r.Shape.NoFrame); r.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); r.setWidget(w)
     return r
 
 
