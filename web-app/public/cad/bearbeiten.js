@@ -81,7 +81,7 @@ export function transformieren(p, ids, fn, opt = {}) {
   nachziehen(p, vorher, set);
   for (const e of bewegt) { anwenden(e, fn, opt.dreh, opt.spiegel); if (e.typ === "text" && set.has(e.bezug)) mitAuto(e, fn); delete e.abschnitte; }
   if (opt.halten && !opt.loesen) for (const alt of rohre) endenHalten(p, p.elemente.find((e) => e.id === alt.id), alt.punkte, set, steht, senkrecht);
-  aufstellen(senkrecht); if (!opt.loesen) begradigen(p, vorher, set); mitgezogen(gezogen, set);
+  aufstellen(senkrecht); if (!opt.loesen) { begradigen(p, vorher, set); ohneKehre(p, vorher, set); } mitgezogen(gezogen, set);
   return p;
 }
 export const istSchraeg = (a, b) => { const l = abstand(a, b); if (l < 0.02) return false; const w = Math.abs(((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI) % 45); return Math.min(w, 45 - w) > 0.5; };
@@ -106,6 +106,22 @@ function begradigen(p, vorher, set) {
       neu.push(b);
     }
     e.punkte = neu; delete e.abschnitte;
+  }
+}
+// Abwasser läuft nie zurück: Macht eine mitgezogene Leitung dabei eine Spitzkehre, führt sie auf dem kürzesten Stück neu mit 45° weiter
+function ohneKehre(p, vorher, set) {
+  const steil = (l) => { let w = 0, u = null; for (let i = 1; i < l.length; i++) { if (abstand(l[i - 1], l[i]) < 1e-3) { if (Math.abs((l[i][2] ?? 0) - (l[i - 1][2] ?? 0)) > 0.03) u = null; continue; } const v = richtung(l[i - 1], l[i]); if (u) w = Math.max(w, (Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))) * 180) / Math.PI); u = v; } return w; };
+  for (const { e, alt } of vorher) {
+    if (set.has(e.id) || MEDIEN[e.medium].gewerk !== "abwasser" || steil(e.punkte) < 100 || steil(alt) >= 100) continue;
+    const l = e.punkte, fest = l.map((q, i) => i && i < l.length - 1 && p.elemente.some((x) => x !== e && x.geschoss === e.geschoss && (x.typ === "leitung" ? passt(x.medium, e.medium) && (nahe(x.punkte[0], q) || nahe(x.punkte[x.punkte.length - 1], q)) : x.typ === "gegenstand" && (KATALOG[x.art] || {}).inLeitung && nahe(x.p, q)))); let best = null;
+    for (let n = 2; n < l.length && !best; n++) for (let i = 0; i + n < l.length; i++) {
+      const j = i + n, innen = l.slice(i, j + 1); if (fest.slice(i + 1, j).some(Boolean) || innen.some((q, k) => k && abstand(innen[k - 1], q) < 1e-3)) continue;
+      for (const v of [0, 1]) {
+        const m = knick(l[i], l[j], v), ganz = m.reduce((s, q, k) => s + (k ? abstand(m[k - 1], q) : 0), 0), mitte = m.slice(1, -1).map((q) => P([q[0], q[1], ...(l[i].length > 2 && l[j].length > 2 ? [l[i][2] + ((l[j][2] - l[i][2]) * abstand(l[i], q)) / ganz] : [])])), neu = [...l.slice(0, i + 1), ...mitte, ...l.slice(j)], w = steil(neu);
+        if (w < 100 && (!best || w < best.w - 1)) best = { neu, w };
+      }
+    }
+    if (best) { e.punkte = best.neu; delete e.abschnitte; }
   }
 }
 const aufstellen = (senkrecht) => { for (const [e, z] of senkrecht) e.punkte = e.punkte.flatMap((q, i) => z[i].map((h) => (h == null ? [q[0], q[1]] : [q[0], q[1], h]))); };

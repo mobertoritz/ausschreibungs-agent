@@ -4,5 +4,5 @@ import test from "node:test";
 import { GRUNDRISSE } from "./hilfe/grundrisse.mjs";
 import { ganzesHaus, wieEinMonteur } from "./hilfe/verlege-maengel.mjs";
 
-test("Wohnung", async () => wieEinMonteur(await ganzesHaus(GRUNDRISSE.wohnung()), { kreuzungen: 11, abwasser: 4, kaltEng: 0.5 }));
+test("Wohnung", async () => wieEinMonteur(await ganzesHaus(GRUNDRISSE.wohnung()), { treppen: 1, kreuzungen: 11, abwasser: 4, kaltEng: 0.5 }));
 test("Einfache Wohnung", async () => wieEinMonteur(await ganzesHaus(GRUNDRISSE.beispiel()), { kreuzungen: 15, abwasser: 10, kaltEng: 0.5 }));

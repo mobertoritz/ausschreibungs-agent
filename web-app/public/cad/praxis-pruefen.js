@@ -7,6 +7,7 @@
 //  Neue Regel: Eintrag in praxisregeln.js, hier eine Funktion in PRUEFUNGEN, dazu ein Test in cad-praxisregeln.test.mjs.
 //  Je Regel, Geschoss und Medium entsteht höchstens eine Meldung, die alle Stellen nennt.
 // =====================================================================
+import { FUSS_GERADE, gebaut } from "./abwasser-boegen.js";
 import { MEDIEN, PFEILE, abstand, anschluesse, dnBei, geschoss as geschossVon, geschosseSortiert, imUmriss, lot, netz, passt, punktZ, raumBei, rund, strangVerlauf } from "./modell.js";
 import { KATALOG } from "./katalog.js";
 import { einstellung } from "./durchbrueche.js";
@@ -65,6 +66,8 @@ function wegeAbwasser(P, medium) {
   for (const x of enden) if (x.el.typ === "gegenstand" && !x.schacht) { const k = finde(x); if (!k || !eltern.has(k.id)) continue; const teile = []; let y = k.id; while (eltern.has(y)) { const [z, t] = eltern.get(y); teile.push({ t, von: y, nach: z, punkte: punkte(t, y) }); y = z; } wege.push({ x, teile, laenge: weit.get(k.id) }); }
   return { wege, eltern, nach, punkte, el };
 }
+// Stellen, an denen die Bögen mit 45° nicht hinpassen (abwasser-boegen.js)
+const nichtGebaut = (P, medium) => gebaut(P.p).eng.filter((x) => x.geschoss === P.gid && x.medium === medium);
 const flachRicht = (pts, vorn) => { const l = vorn ? pts : [...pts].reverse(); for (let i = 1; i < l.length; i++) if (abstand(l[0], l[i]) > 0.004) return vorn ? richt(l[0], l[i]) : richt(l[i], l[0]); return null; };
 const senkrechtAm = (pts, vorn) => { const [a, b] = vorn ? [pts[0], pts[1]] : [pts[pts.length - 1], pts[pts.length - 2]]; return b && abstand(a, b) < 0.004 && Math.abs(a[2] - b[2]) > 0.02; };
 
@@ -155,37 +158,33 @@ export const PRUEFUNGEN = {
     for (const medium of ["sw", "mw", "rw"]) {
       const f = new Fund();
       if (!P.strecken.some((s) => s.e.medium === medium)) continue;
-      const W = wegeAbwasser(P, medium), schon = new Set(), zahl = new Map(); for (const w of W.wege) for (const t of w.teile) zahl.set(t.t.id, (zahl.get(t.t.id) || 0) + 1);
-      for (const w of W.wege) {
+      for (const x of nichtGebaut(P, medium)) if (x.grund !== "abzweig") f.rein(x.grund, x.els, x.p);
+      for (const w of wegeAbwasser(P, medium).wege) {
         let boegen = 0, letzte = null;
-        for (const t of w.teile) {
-          const pts = t.punkte;
-          for (let i = 0; i < pts.length - 1; i++) {
-            if (abstand(pts[i], pts[i + 1]) < 0.004) { if (Math.abs(pts[i][2] - pts[i + 1][2]) > 0.03) letzte = null; continue; }
-            const u = richt(pts[i], pts[i + 1]), g = letzte ? grad(letzte, u) : 0; letzte = u; if (g < 60) continue;
-            boegen++; const s = rund(pts[i][0], 2) + "," + rund(pts[i][1], 2);
-            if (zahl.get(t.t.id) > 1 && !schon.has(s) && i) { schon.add(s); f.rein(medium, [t.t.el], pts[i]); }
-          }
+        for (const t of w.teile) for (let i = 0; i < t.punkte.length - 1; i++) {
+          const [a, b] = [t.punkte[i], t.punkte[i + 1]]; if (abstand(a, b) < 0.004) { if (Math.abs(a[2] - b[2]) > 0.03) letzte = null; continue; }
+          const u = richt(a, b); if (letzte && grad(letzte, u) >= 60) boegen++; letzte = u;
         }
-        if (boegen > WERTE.boegenMax) f.rein(medium, [w.x.el.id, ...w.teile.map((t) => t.t.el)], w.x.p);
+        if (boegen > WERTE.boegenMax) f.rein("viele", [w.x.el.id, ...w.teile.map((t) => t.t.el)], w.x.p);
       }
-      for (const x of f.gruppen()) melde(x.medium, x.els, x.stellen, `${MEDIEN[medium].name}: In der liegenden Leitung sitzt ein scharfer Bogen mit 90°. Üblich sind zwei Bögen mit 45°, sonst staut es sich und verstopft leichter.`);
+      const TEXT = { platz: "Hier ist kein Platz für zwei Bögen mit 45°, es bleibt eine Ecke mit 90°. Bis zum nächsten Bogen oder Abzweig mehr Abstand lassen oder die Leitung anders führen.", fuss: "Am Fuß des Fallstrangs ist kein Platz für zwei Bögen mit 45° und 25 cm Rohr dazwischen. Die liegende Leitung tiefer legen oder länger gerade führen.", kehre: "Die Leitung kehrt fast in die Gegenrichtung um. Das geht mit Bögen von 45° nicht, die Leitung anders führen.", viele: `Auf dem Weg zum Fallstrang geht es öfter als ${WERTE.boegenMax} Mal scharf um die Ecke. Das staut sich und verstopft leichter.` };
+      for (const x of f.gruppen()) melde(medium, x.els, x.stellen, `${MEDIEN[medium].name}: ${TEXT[x.medium]}`);
     }
   },
   "abwasser-abzweig"(P, melde) {
     for (const medium of ["sw", "mw", "rw"]) {
       if (!P.strecken.some((s) => s.e.medium === medium)) continue;
-      const f = new Fund(), W = wegeAbwasser(P, medium), an = new Map(), sieht = new Set(), nr = new Set(P.strecken.map((s) => s.e.id));
+      const f = new Fund(), W = wegeAbwasser(P, medium), an = new Map(), sieht = new Set();
+      for (const x of nichtGebaut(P, medium)) if (x.grund === "abzweig") f.rein("eng", x.els, x.p);
       for (const w of W.wege) for (const t of w.teile) if (!sieht.has(t.t.id)) { sieht.add(t.t.id); an.set(t.nach, [...(an.get(t.nach) || []), t]); }
       for (const [k, zu] of an) {
         const weiter = W.eltern.get(k); if (!weiter || zu.length < 2) continue;
         const ab = W.punkte(weiter[1], k), aus = !senkrechtAm(ab, true) && flachRicht(ab, true); if (!aus) continue;
         const q = W.nach.get(k).p; if (P.straenge.some((s) => abstand(s.p, q) < 0.02)) continue;
         const seiten = zu.filter((t) => !senkrechtAm(t.punkte, false)).map((t) => ({ t, u: flachRicht(t.punkte, false) })).filter((x) => x.u && grad(x.u, aus) > 20);
-        for (const x of seiten) if (grad(x.u, aus) > 60 && nr.has(x.t.t.el)) f.rein("eng", [x.t.t.el, weiter[1].el], q);
         if (seiten.some((x) => seiten.some((y) => x !== y && Math.sign(x.u[0] * aus[1] - x.u[1] * aus[0]) !== Math.sign(y.u[0] * aus[1] - y.u[1] * aus[0])))) f.rein("doppelt", seiten.map((x) => x.t.t.el), q);
       }
-      for (const x of f.gruppen()) melde(medium, x.els, x.stellen, x.medium === "eng" ? `${MEDIEN[medium].name}: Ein Abzweig trifft die liegende Leitung mit 90°. Er soll mit 45° in Fließrichtung einmünden.` : `${MEDIEN[medium].name}: Zwei Leitungen münden an derselben Stelle von beiden Seiten ein. Doppelabzweige sind in liegenden Leitungen nicht üblich, die Abzweige hintereinander setzen.`);
+      for (const x of f.gruppen()) melde(medium, x.els, x.stellen, x.medium === "eng" ? `${MEDIEN[medium].name}: Hier ist kein Platz für einen Abzweig mit 45° in Fließrichtung, die Leitung trifft mit 90° auf. Mehr Abstand zum nächsten Bogen oder Abzweig lassen.` : `${MEDIEN[medium].name}: Zwei Leitungen münden an derselben Stelle von beiden Seiten ein. Doppelabzweige sind in liegenden Leitungen nicht üblich, die Abzweige hintereinander setzen.`);
     }
   },
   "abwasser-anschluss"(P, melde) {
@@ -228,7 +227,10 @@ export const PRUEFUNGEN = {
   "fallstrang-fuss"(P, melde) {
     for (const e of P.straenge) if (["sw", "mw"].includes(e.medium) && PFEILE[e.pfeil].oben && !PFEILE[e.pfeil].unten !== !PFEILE[e.pfeil].oben) {
       const l = strangVerlauf(P.p, e.strang || e.id).filter((x) => x.pfeil !== "durch_lueftung"); if (!e.strang || l[0] !== e || l.length < 2) continue; const h = geschossVon(P.p, l[l.length - 1].geschoss).z - P.g.z;
-      if (h > WERTE.fallhoehe) melde(e.medium, [e.id], [e.p], `Der Fallstrang fällt ${komma(h)} m. Ab ${WERTE.fallhoehe} m unten zwei Bögen mit 45° und ein gerades Stück von 25 cm dazwischen einbauen, und in der Nähe des Fußes nichts anschließen.`);
+      if (h <= WERTE.fallhoehe) continue; const fuss = gebaut(P.p).fuss.get(e.id);
+      if (!fuss || fuss.gerade < FUSS_GERADE - 0.01) { melde(e.medium, [e.id], [e.p], `Der Fallstrang fällt ${komma(h)} m. Ab ${WERTE.fallhoehe} m unten zwei Bögen mit 45° und ein gerades Stück von 25 cm dazwischen einbauen, und in der Nähe des Fußes nichts anschließen.`); continue; }
+      const nah = wegeAbwasser(P, e.medium).nach, zu = [...nah.values()].filter((k) => k.geschoss === P.gid && k.grad > 2 && !k.an.length && abstand(k.p, fuss.p) < WERTE.fussFrei);
+      if (zu.length) melde(e.medium, [e.id], zu.map((k) => k.p), `Der Fallstrang fällt ${komma(h)} m. Im ersten Meter hinter seinem Fuß soll nichts angeschlossen werden, dort staut sich das Wasser.`);
     }
   },
 };

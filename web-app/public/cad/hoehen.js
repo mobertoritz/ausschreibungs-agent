@@ -12,6 +12,7 @@
 //
 //  Alle Zahlen sind Erfahrungs- und Internetwerte und nicht mit der Norm abgeglichen.
 // =====================================================================
+import { bauElemente, gebaut } from "./abwasser-boegen.js";
 import { fremderKreis, kreisAn } from "./heizkette.js";
 import { MEDIEN, PFEILE, TOLERANZ, abstand, anschluesse, dnBei, geschoss as geschossVon, geschosseSortiert, imUmriss, leitungLaenge, lot, neueId, passt, punktZ, rund } from "./modell.js";
 import { daemmungEng, daemmungVon } from "./daemmung.js";
@@ -74,10 +75,10 @@ export function strangBereich(p, e) {
 // Alles, dem eine Leitung ausweichen muss, als Strecken in Höhen über ±0: { a, b, r (mit Dämmung), eng (r an Kreuzungen), el, medium, geschoss, senkrecht }
 export function koerper(p, regeln, bau = bauAus((p.einstellungen || {}).routing)) {
   const aus = [], lagen = new Map(), L = (gid) => { if (!lagen.has(gid)) lagen.set(gid, lagenVon(p, gid, bau)); return lagen.get(gid); };
-  for (const e of p.elemente) {
+  for (const e of bauElemente(p)) {
     const g = geschossVon(p, e.geschoss);
     if (e.typ === "strang") {
-      const [u, o] = strangBereich(p, e), dn = e.dnFest ? e.dn : e.dnBerechnet || e.dn, r = rohrAussen(p, e) / 2, d = daemmungVon(regeln, e.medium, dn, "schacht");
+      const o = strangBereich(p, e)[1], u = gebaut(p).strang.get(e.id) ?? 0, dn = e.dnFest ? e.dn : e.dnBerechnet || e.dn, r = rohrAussen(p, e) / 2, d = daemmungVon(regeln, e.medium, dn, "schacht");
       aus.push({ a: [e.p[0], e.p[1], g.z + u], b: [e.p[0], e.p[1], g.z + o], r: r + d, eng: r + daemmungEng(d), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: true, strang: e.strang || e.id, kreis: kreisAn(p, e) });
     } else if (e.typ === "leitung") {
       let s = 0;

@@ -2,6 +2,7 @@
 //  TGA-CAD – Chat: ein Eingang für FreeCAD (kern.py und seiten/rechnen.html)
 //  verstehen → rechnen → Vorschau in der Zeichnung → übernehmen. Ablauf: freecad-tga/tga/chat.py
 // =====================================================================
+import { gebauteLeitungen } from "./abwasser-boegen.js";
 import { BEISPIELE, ausfuehren, gehtSofort, unterschiede } from "./chat-befehle.js";
 import { ladeWunsch, verstehen as satzVerstehen, vorliebeAus } from "./chat-verstehen.js";
 import { anfrage, antwortPruefen } from "./chat-ki.js";
@@ -21,7 +22,7 @@ function bildTeile(p, ids, mehr = {}) {
   const z0 = Object.fromEntries(p.geschosse.map((g) => [g.id, g.z])), nach = new Map(p.elemente.map((e) => [e.id, e])), farbe = (e) => (p.layer.find((l) => l.id === e.layer) || {}).farbe;
   return ids.flatMap((i) => {
     const e = nach.get(i); if (!e) return [];
-    if (e.typ === "leitung") return [{ p: e.punkte.map((q) => [q[0], q[1], (z0[e.geschoss] || 0) + (q[2] ?? e.z ?? 0)]), raum: true, geschoss: e.geschoss, farbe: farbe(e), b: 3, ...mehr }];
+    if (e.typ === "leitung") return gebauteLeitungen(p, e).map((l) => ({ p: l.punkte.map((q) => [q[0], q[1], (z0[e.geschoss] || 0) + (q[2] ?? e.z ?? 0)]), raum: true, geschoss: e.geschoss, farbe: farbe(e), b: 3, ...mehr }));
     if (e.typ === "heizkreis") return einzelTeile(p, e).filter((t) => t.p).map((t) => ({ p: t.p, geschoss: e.geschoss, b: 2, farbe: t.farbe, ...mehr }));
     return einzelTeile(p, e).filter((t) => (t.p && t.p.length > 1) || (t.t && e.typ === "text")).map((t) => (t.t ? { t: t.t, x: t.x, y: t.y, h: 10, geschoss: e.geschoss, ...mehr } : { p: t.p, zu: !!t.zu, geschoss: e.geschoss, b: 2, ...mehr }));
   });

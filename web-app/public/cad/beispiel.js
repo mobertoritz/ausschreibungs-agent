@@ -27,9 +27,9 @@ export function beispielProjekt() {
   // Bad im Obergeschoss an der Außenwand (oben), Drehung 180 = Rücken nach oben
   G("og", "waschtisch", 5.0, 7.82, 180); G("og", "wc", 6.2, 7.82, 180); G("og", "wanne", 9.82, 6.6, 90);
   S("og", "sw", "SW 1", [6.9, 7.6], "ab_lueftung", 100); S("eg", "sw", "SW 1", [6.9, 7.6], "ende_von_oben", 100);
-  Lt("og", "sw", [[6.2, 7.82], [6.2, 7.6], [6.9, 7.6]], { dn: 90, gefaelle: 1 });
-  Lt("og", "sw", [[5.0, 7.82], [5.0, 7.6], [6.2, 7.6]], { dn: 50, gefaelle: 1 });
-  Lt("og", "sw", [[9.445, 7.2], [9.045, 7.6], [6.9, 7.6]], { dn: 50, gefaelle: 1 });
+  Lt("og", "sw", [[6.2, 7.755], [6.355, 7.6], [6.9, 7.6]], { dn: 90, gefaelle: 1 });
+  Lt("og", "sw", [[5.0, 7.82], [5.0, 7.6], [6.355, 7.6]], { dn: 50, gefaelle: 1 });
+  Lt("og", "sw", [[9.315, 7.2], [8.915, 7.6], [6.9, 7.6]], { dn: 50, gefaelle: 1 });
   // Küche und Technik im Erdgeschoss
   G("eg", "spuele", 5.4, 7.82, 180); G("eg", "ausguss", 0.18, 6.4, 270); G("eg", "waschmaschine", 0.18, 5.6, 270);
   G("eg", "kanal", 6.9, 9.6); G("eg", "hausanschluss", 1.2, 7.82, 180); G("eg", "speicher", 2.6, 7.82, 180, { spiegel: true, werte: { leistung: 12000 } }); G("eg", "waermeerzeuger", 3.55, 7.82, 180);

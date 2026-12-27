@@ -13,6 +13,7 @@
 //  Keine Oberfläche, keine Abhängigkeit von FreeCAD. szene.js holt sich hier das Planbild der Leitungen,
 //  freecad-tga die Körper für die 3D-Ansicht (rohrkoerper).
 // =====================================================================
+import { bauElemente, gebaut, gebauteLeitungen } from "./abwasser-boegen.js";
 import { MEDIEN, abstand, lot, neueId, passt, punktZ } from "./modell.js";
 import { WERTE_STANDARD } from "./rechnen/werte.js";
 
@@ -186,6 +187,8 @@ export function laeufe(p, e) {
   }
   return aus;
 }
+/** Handelsüblicher Bogen, der am nächsten liegt */
+export const bogenMass = (grad) => [15, 30, 45, 67, 90].reduce((a, b) => (Math.abs(b - grad) < Math.abs(a - grad) ? b : a));
 // Knicke als Bogen. → { p: Weg mit Bogenpunkten, bogen: [{ a, b, u, v, mitte, achse?, r, w, vor, nach }], gerade: [[a, b]…] }
 export function runden(weg, radius, da) {
   const p = weg.filter((q, i) => !i || laenge(minus(q, weg[i - 1])) > 1e-4), aus = [p[0]], bogen = [], gerade = []; let ab = p[0];
@@ -221,12 +224,12 @@ function verbinder(art, da, R, t) {
 }
 // Wo endet eine Leitung mitten auf einer anderen? Map Leitung-Id → { auf: Set der Hauptleitungen, stellen: [Muffen-Stellen] }
 export function abzweige(p, gid) {
-  const l = p.elemente.filter((e) => e.typ === "leitung" && e.geschoss === gid).map((e) => { const x = e.punkte.map((q) => q[0]), y = e.punkte.map((q) => q[1]); return { e, k: [Math.min(...x) - 0.02, Math.min(...y) - 0.02, Math.max(...x) + 0.02, Math.max(...y) + 0.02] }; });
+  const l = bauElemente(p).filter((e) => e.typ === "leitung" && e.geschoss === gid).map((e) => { const x = e.punkte.map((q) => q[0]), y = e.punkte.map((q) => q[1]); return { e, k: [Math.min(...x) - 0.02, Math.min(...y) - 0.02, Math.max(...x) + 0.02, Math.max(...y) + 0.02] }; });
   const aus = new Map(l.map(({ e }) => [e.id, { auf: new Set(), stellen: [] }])), da = new Map(l.map(({ e }) => [e.id, rohrAussen(p, e)]));
   for (const { e } of l) for (const ende of [0, 1]) {
     const q = ende ? e.punkte[e.punkte.length - 1] : e.punkte[0], nb = ende ? e.punkte[e.punkte.length - 2] : e.punkte[1], q3 = [q[0], q[1], punktZ(e, q)];
     for (const { e: h, k } of l) {
-      if (h === e || q[0] < k[0] || q[0] > k[2] || q[1] < k[1] || q[1] > k[3] || !passt(e.medium, h.medium)) continue;
+      if (h.id === e.id || q[0] < k[0] || q[0] > k[2] || q[1] < k[1] || q[1] > k[3] || !passt(e.medium, h.medium)) continue;
       const i = h.punkte.findIndex((b, j) => { if (!j) return false; const a = h.punkte[j - 1]; if (abstand(a, b) < 0.02) return false; const f = lot(a, b, q); return f.d < 0.012 && abstand(f.p, a) > 0.012 && abstand(f.p, b) > 0.012; });
       if (i < 1) continue;
       const a = h.punkte[i - 1], b = h.punkte[i], a3 = [a[0], a[1], punktZ(h, a)], b3 = [b[0], b[1], punktZ(h, b)], f = lot(a, b, q).t, m = a3.map((x, j) => x + (b3[j] - x) * f), u = richtung(a3, b3), D = da.get(h.id), d = da.get(e.id);
@@ -288,8 +291,8 @@ function malen(R, { st, art, modus, mm, mindest, layerfarbe, T, stellen, haarlin
 /** Planbild einer Leitung. x.zweig = Ergebnis von abzweige() (fehlt es, ohne Muffen am Abzweig) */
 export function rohrTeile(p, e, x, T) {
   const d = darstellung(p), st = stilVon(p, e), art = rohrartVon(p, e), mm = p.massstab / 1000, modus = st.art || d.modus;
-  if (modus === "einstrich") { const l = imPlan(e.punkte); if (l.length > 1) einstrich(l, st, art, mm, T); else T({ p: e.punkte.map((q) => [q[0], q[1]]), farbe: st.farbe || undefined }); return; }
-  malen(laeufe(p, e), { st, art, modus, mm, mindest: d.mindest, layerfarbe: x.farbe && x.farbe[e.layer], T, stellen: ((x.zweig && x.zweig.get(e.id)) || {}).stellen });
+  for (const b of gebauteLeitungen(p, e)) if (modus === "einstrich") { const l = imPlan(b.punkte); if (l.length > 1) einstrich(l, st, art, mm, T); else T({ p: b.punkte.map((q) => [q[0], q[1]]), farbe: st.farbe || undefined }); }
+  else malen(laeufe(p, b), { st, art, modus, mm, mindest: d.mindest, layerfarbe: x.farbe && x.farbe[e.layer], T, stellen: ((x.zweig && x.zweig.get(e.id)) || {}).stellen });
 }
 /** Reihenfolge übereinander: höher liegt oben, Abzweige unter ihrer Hauptleitung. Map Id → 0, 1, 2 … */
 export function rohrReihe(p, gid, zweig = abzweige(p, gid)) {
@@ -314,7 +317,7 @@ export function rohrkoerper(p) {
   const aus = {}, n = (v) => v.map((x) => Math.round(x * 1e5) / 1e5);
   for (const g of p.geschosse) {
     const zweig = abzweige(p, g.id), hoch = (q) => n([q[0], q[1], q[2] + g.z]);
-    for (const e of p.elemente) {
+    for (const e of bauElemente(p)) {
       if (e.geschoss === g.id && e.typ === "heizkreis") { // Rohrschlange im Estrich, flach
         const r = 0.008, k = (aus[e.id] = { farbe: "", r, zylinder: [], bogen: [], kugeln: [] }), halb = e.punkte.reduce((s, q, i) => s + (i ? abstand(e.punkte[i - 1], q) : 0), 0) / 2;
         let s = 0, i = 1; while (i < e.punkte.length - 1 && s + abstand(e.punkte[i - 1], e.punkte[i]) < halb) { s += abstand(e.punkte[i - 1], e.punkte[i]); i++; }
@@ -327,15 +330,15 @@ export function rohrkoerper(p) {
         continue;
       }
       if (e.geschoss !== g.id || (e.typ !== "leitung" && e.typ !== "strang")) continue;
-      const art = rohrartVon(p, e), k = (aus[e.id] = { farbe: ansehen(art).farbe, r: rohrAussen(p, e) / 2, zylinder: [], bogen: [], kugeln: [] });
-      if (e.typ === "strang") continue;
+      const art = rohrartVon(p, e), da = aus[e.id], k = da || (aus[e.id] = { farbe: ansehen(art).farbe, r: rohrAussen(p, e) / 2, zylinder: [], bogen: [], kugeln: [] });
+      if (e.typ === "strang") { const u = gebaut(p).strang.get(e.id); if (u != null) k.unten = n([u + g.z])[0]; continue; } // Fallleitung endet über den Bögen am Fuß
       const formstuecke = stilVon(p, e).formstuecke;
       laeufe(p, e).forEach((x, nr) => {
         const R = runden(x.p, x.da * (ROHRARTEN[art] || { bogen: 1 }).bogen, x.da), r = x.da / 2;
         for (const [a, b] of R.gerade) k.zylinder.push([hoch(a), hoch(b), r]);
         for (const b of R.bogen) k.bogen.push([hoch(b.a), n(b.u), hoch(b.mitte), Math.round((b.w * 18000) / Math.PI) / 100, r]);
         R.gerade.forEach(([a], i) => { if (i && laenge(minus(R.gerade[i - 1][1], a)) < 1e-5) k.kugeln.push([hoch(a), r]); });
-        if (formstuecke) for (const v of verbinder(art, x.da, R, nr ? [] : zweig.get(e.id).stellen.map((y) => ({ ...y, da: x.da })))) k.zylinder.push([hoch(v.p), hoch(auf(v.p, v.u, v.l)), v.r]);
+        if (formstuecke) for (const v of verbinder(art, x.da, R, nr || da ? [] : zweig.get(e.id).stellen.map((y) => ({ ...y, da: x.da })))) k.zylinder.push([hoch(v.p), hoch(auf(v.p, v.u, v.l)), v.r]);
       });
     }
   }
