@@ -68,6 +68,6 @@ test("Nichts falsch verstehen: weit weg heißt nicht löschen, Fragen ändern ni
   const wc = V("Schieb das WC im Bad ganz an die Wand"); assert.equal(wc.offen.befehle[0].wahl.art, "wc"); assert.equal(wc.offen.befehle[0].tun, "verschieben"); assert.ok(wc.optionen.length === 4);
   assert.equal(V("Mach die Badewanne weg").befehle[0].tun, "loeschen");
   for (const [t, id] of [["Berechne die Rohre neu", "berechnen"], ["Zeichne einen Durchbruch für die Leitung im Flur", "durchbrueche"]]) assert.deepEqual(V(t).befehle, [{ tun: "fenster", id }], t);
-  assert.match(V("Verschieb die Spüle neben den Kühlschrank").antwort, /Kühlschrank/); assert.match(V("Bau noch ein Dachgeschoss oben drauf").antwort, /noch nicht/);
+  assert.match(V("Verschieb die Spüle neben den Kühlschrank").antwort, /Kühlschrank/); assert.equal(V("Bau noch ein Dachgeschoss oben drauf").befehle[0].tat, "neu");
   assert.equal(V("Alle Waschbecken 10 cm höher").befehle[0].feld, "lage"); assert.equal(V("Geh ins Obergeschoss").befehle[0].tun, "ansicht");
 });

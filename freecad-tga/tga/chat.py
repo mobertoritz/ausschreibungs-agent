@@ -308,7 +308,7 @@ class Chat(QDockWidget):
         if neu and bild:
             self._vorschau_zeigen(s, r, auswahl, weiter)
         elif neu:
-            s.aendern(r["titel"], neu); self._danach(s, r, auswahl, weiter)
+            self.geschoss_vor = s.geschoss; s.aendern(r["titel"], neu); self._danach(s, r, auswahl, weiter)
         else:
             self.knoepfe(weiter)
         self._aktionen(s, r.get("aktionen") or [])
@@ -393,6 +393,7 @@ class Chat(QDockWidget):
 
     def _einsetzen(self, v):
         s = v["s"]
+        self.geschoss_vor = s.geschoss
         try:
             s.aendern(v["r"]["titel"], v["r"]["projekt"])
         except Exception as x:
@@ -402,6 +403,8 @@ class Chat(QDockWidget):
 
     def _danach(self, s, r, auswahl, weiter):
         """Rückgängig anbieten und die Auswahl wiederherstellen, damit „noch 5 cm“ weiter dasselbe meint."""
+        if self.geschoss_vor not in (None, s.geschoss):  # das offene Geschoss wurde gelöscht
+            bruecke._geschoss(s.geschoss)
         self._markieren(s, auswahl)
         nr = s.nr
         def zurueck():

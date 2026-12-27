@@ -185,6 +185,7 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 | `public/cad/chat-aendern.js` | Eigenschaften ändern (Maße in %, cm oder als Watt, auf lieferbare Größen gerechnet, mit Platzprüfung), tauschen, durch etwas anderes ersetzen, kopieren, auch ganze Geschosse |
 | `public/cad/chat-knoepfe.js` | jeder Knopf aus Leiste und Menü und jedes Zeichenwerkzeug im Chat. **Neuer Knopf:** hier eintragen, sonst wird `test/cad-chat-knoepfe.test.mjs` rot |
 | `public/cad/chat-felder.js` | alle übrigen Felder aus „Eigenschaften“ im Chat. **Neues Feld:** hier eintragen, sonst wird `test/cad-chat-felder.test.mjs` rot |
+| `public/cad/chat-geschosse.js` | Geschosse anlegen, löschen, umbenennen und in der Höhe ändern, dazu Maßstab und Layerfarben |
 | `public/cad/chat-auskunft.js` | Fragen beantworten: Größe und Leistung, reicht der Heizkörper, Räume ohne …, Leitungen zu dicht |
 | `public/cad/chat-saetze.js` | Satzmuster dazu. Achtung: Die Rechenmaschine in FreeCAD kennt kein `(?<=…)` und kein `\p{…}`, sonst startet das ganze CAD nicht (geprüft in `test/cad-chat.test.mjs`) |
 | `public/cad/chat-ki.js`, `src/cad/chat-ki.js` | Kurztext und strenge Prüfung, Claude-Aufruf (`POST /api/cad/chat-ki`). Gemessen am 25.12.2026: rund 2 US-Cent je Satz, fast alles davon die feste Anweisung. Deshalb liegt sie 5 Minuten im Zwischenspeicher von Claude |

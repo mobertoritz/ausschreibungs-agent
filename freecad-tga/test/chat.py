@@ -180,6 +180,15 @@ def los():
             klick("Nicht merken"); pruefe("„Nicht merken“ löscht und lernt es nicht wieder", not gedaechtnis.liste() and gedaechtnis._lesen()["nie"], gedaechtnis._lesen())
 
         # Sprache
+        # Geschosse, Maßstab und Farbe
+        namen = lambda: [g["name"] for g in s.projekt["geschosse"]]; da, wo, voll = namen(), s.geschoss, len(s.projekt["elemente"])
+        a = sag("Neues Geschoss darüber"); ruhe(300); pruefe("neues Geschoss angelegt und offen", len(namen()) == len(da) + 1 and s.geschoss == s.projekt["geschosse"][-1]["id"] and not c.vorschau, (namen(), s.geschoss, a)); foto("geschoss-neu")
+        a = sag("Lösch dieses Geschoss"); ruhe(200); pruefe("Löschen zeigt erst die Vorschau", c.vorschau and len(namen()) == len(da) + 1, a); foto("geschoss-weg"); klick("Übernehmen"); ruhe(300)
+        pruefe("gelöscht, ein anderes Geschoss ist offen", namen() == da and s.geschoss in [g["id"] for g in s.projekt["geschosse"]] and len(s.projekt["elemente"]) == voll, (namen(), s.geschoss, texte(2)))
+        s.doc.undo(); ruhe(300); pruefe("Rückgängig bringt das Geschoss zurück", len(namen()) == len(da) + 1, namen()); s.doc.undo(); ruhe(300); pruefe("noch einmal: alles wie vorher", namen() == da and len(s.projekt["elemente"]) == voll, namen())
+        a = sag("Stell den Maßstab auf 1:100"); pruefe("Maßstab per Chat", s.projekt["massstab"] == 100, a); s.doc.undo(); ruhe(200)
+        a = sag("Mach die Heizung lila"); pruefe("Farbe per Chat", next(l for l in s.projekt["layer"] if l["id"] == "hvl")["farbe"] == "#7b3fa0", a); s.doc.undo(); ruhe(200)
+        from tga import bruecke; bruecke._geschoss(wo); ruhe(200)
         a = sag("Zeichne eine Kaltwasserleitung"); ruhe(200); pruefe("Zeichenwerkzeug per Chat, Medium stimmt", werkzeuge.aktiv is not None and werkzeuge.aktiv.name == "leitung" and werkzeuge.optionen["medium"] == "twk", a); werkzeuge.beenden()
         gedrueckt = []
         chat.Gui = type("G", (), {"__getattr__": lambda _, n: gedrueckt.append if n == "runCommand" else getattr(Gui, n)})(); a = sag("Erstelle ein PDF"); ruhe(200); chat.Gui = Gui
