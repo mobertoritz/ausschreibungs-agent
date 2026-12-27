@@ -49,6 +49,7 @@ test("Glasfassade wird Außenwand mit großem Fenster und als vereinfacht gemeld
     waende: [["s", [0.15, 0.15], [5.85, 0.15], 0.1], ["o", [5.85, 0.15], [5.85, 4.85], 0.3], ["n", [5.85, 4.85], [0.15, 4.85], 0.3], ["w", [0.15, 4.85], [0.15, 0.15], 0.3]].map(([id, a, b, dicke]) => ({ id, a, b, dicke, hoehe: 2.6, art: "aussen" })) }], { projekt: "Test" });
   const erste = /=IFCWALL\(/.test(text) ? "IFCWALL" : "IFCWALLSTANDARDCASE", h = revitAnpassen(gebaeudeAusIfc(text.replace(`=${erste}(`, "=IFCCURTAINWALL(")), { revit: 2024, glas: 1, hinweise: [] }), g = h.geschosse[0];
   assert.equal(g.waende.length, 4); const f = g.oeffnungen.find((o) => o.art === "fenster"); assert.ok(f && f.breite > 4, JSON.stringify(g.oeffnungen)); assert.equal(g.raeume.length, 1); assert.equal(g.raeume[0].name, "Büro"); assert.ok(!g.raeume[0].unsicher);
+  const leer = revitAnpassen({ geschosse: [], hinweise: [{ text: "2 Wände haben in der Datei keine lesbare Form und fehlen.", stufe: "warnung" }] }, { revit: 2024 }); assert.ok(sagt(leer, /^2 Glasfassaden stecken in einer festen Wand und fehlen/, "warnung")); assert.ok(!sagt(leer, /lesbare Form/));
   assert.ok(sagt(h, /^1 Glasfassade ist vereinfacht/, "warnung")); assert.equal(h.hinweise.filter((x) => /Glasfassade/.test(x.text)).length, 1);
 });
 

@@ -57,15 +57,17 @@ function meldungen(alt, revit, z) {
   const w = weggelassen(revit.hinweise), l = [], warn = (text) => l.push({ text, stufe: "warnung" }), info = (text) => l.push({ text, stufe: "info" });
   const glas = alt.find((x) => /Glasfassade/.test(x.text));
   if (glas) warn(`${/^\d+ \S+/.exec(glas.text)[0]} ${/^1 /.test(glas.text) ? "ist" : "sind"} vereinfacht: dünne Außenwand mit einem großen Fenster. Pfosten und geschlossene Felder fehlen. Bitte die Fensterflächen vor der Heizlast prüfen.`);
-  if (z.ohneName) warn(`${viele(z.ohneName, "Raum hat", "Räume haben")} keinen Namen (gelb im Plan). Revit trennt Räume manchmal nur mit einer Linie oder lässt sie an einer Seite offen, dann kommt der Name nicht mit. Namen kannst du nach dem Übernehmen in FreeCAD ändern.`);
+  const ohneForm = +(/^(\d+) W[aä]nd.* keine lesbare Form/.exec(alt.map((x) => x.text).find((t) => /keine lesbare Form/.test(t)) || "") || [])[1] || 0;
+  if (ohneForm) warn(`${viele(ohneForm, "Glasfassade steckt", "Glasfassaden stecken")} in einer festen Wand und fehl${ohneForm === 1 ? "t" : "en"}. Dort ist jetzt nur Wand. Fenster bitte von Hand ergänzen.`);
+  if (z.ohneName) warn(`${viele(z.ohneName, "Raum hat", "Räume haben")} keinen Namen (gelb im Plan). Das passiert neben Glasfassaden und dort, wo Revit Räume nur mit einer Linie trennt. Namen kannst du nach dem Übernehmen in FreeCAD ändern.`);
   if (z.gemeinsam) warn(`${viele(z.gemeinsam, "Fläche steht", "Flächen stehen")} in Revit für mehrere Räume ohne Wand dazwischen. Hier ist das je ein Raum mit allen Namen.`);
   if (z.offen) warn(`${viele(z.offen, "Raum ist", "Räume sind")} nicht ganz von Wänden umschlossen. Dort ist die Fläche etwas zu groß (bis zur Wandmitte). Bitte nachmessen.`);
   if (w.wall) warn(`${viele(w.wall, "Wand ließ", "Wände ließen")} sich nicht aus der Revit-Datei lesen und fehl${w.wall === 1 ? "t" : "en"}. Bitte den Grundriss mit dem Plan vergleichen.`);
   const o = (w.door || 0) + (w.window || 0); if (o) warn(`${viele(o, "Fenster oder Tür", "Fenster und Türen")} ließ${o === 1 ? "" : "en"} sich nicht lesen und fehl${o === 1 ? "t" : "en"}, meist in Glasfassaden.`);
   if (w.level) info(`${viele(w.level, "Hilfsebene", "Hilfsebenen")} aus Revit ${w.level === 1 ? "ist" : "sind"} weggelassen.`);
-  const d = (w.floor || 0) + (w.roof || 0) + (w.ceiling || 0); if (d) info(`${viele(d, "Decke oder Dachfläche fehlt", "Decken und Dachflächen fehlen")}. Geschosshöhen und Räume stimmen trotzdem.`);
+  const d = (w.floor || 0) + (w.roof || 0) + (w.ceiling || 0); if (d) info(`${viele(d, "Decke oder Dachfläche fehlt", "Decken und Dachflächen fehlen")}. Bitte die Deckenmaße hier im Fenster prüfen.`);
   info("Die Raumflächen sind zwischen den Wänden gerechnet, Namen und Nummern kommen aus Revit.");
   if (z.hohl) info(`${viele(z.hohl, "kleiner Hohlraum", "kleine Hohlräume")} unter 1 m² zwischen Wänden ${z.hohl === 1 ? "ist" : "sind"} nicht als Raum eingetragen.`);
   // Über Räume und Fassaden ist oben schon alles gesagt; „IFC noch einmal ausgeben“ passt bei Revit nicht
-  return [...l.filter((x) => x.stufe === "warnung"), ...alt.filter((x) => !/Glasfassade|fehlen die Räume|lesbare Grundfläche/.test(x.text)), ...l.filter((x) => x.stufe !== "warnung")];
+  return [...l.filter((x) => x.stufe === "warnung"), ...alt.filter((x) => !/Glasfassade|fehlen die Räume|lesbare Grundfläche|keine lesbare Form/.test(x.text)), ...l.filter((x) => x.stufe !== "warnung")];
 }

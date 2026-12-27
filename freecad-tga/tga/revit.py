@@ -20,17 +20,17 @@ FRIST = 600             # Sekunden, danach wird abgebrochen
 STUECK = 1 << 20
 OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # so beginnt jede Revit-Datei
 
-ALS_IFC = "Bitte den Absender, das Modell als IFC auszugeben. Das geht in jeder Revit-Fassung."
+ALS_IFC = "Lass dir das Modell als IFC geben, das geht aus jeder Revit-Fassung."
 TEXTE = {
     "leer": "Die Datei ist leer. Bitte noch einmal kopieren oder herunterladen.",
     "kein-revit": "Das ist keine Revit-Projektdatei, auch wenn der Name auf .rvt endet.",
     "zu-gross": f"Diese Revit-Datei ist zu groß. {ALS_IFC}",
-    "beschaedigt": f"Diese Revit-Datei ist beschädigt oder nicht vollständig. Bitte noch einmal kopieren oder herunterladen. Hilft das nicht: {ALS_IFC}",
+    "beschaedigt": f"Diese Revit-Datei ist beschädigt oder nicht vollständig. Bitte noch einmal kopieren oder herunterladen. Klappt es dann noch nicht: {ALS_IFC}",
     "lesen": "Die Datei konnte nicht gelesen werden. Bitte noch einmal versuchen.",
     "schreiben": "Auf der Festplatte ist zu wenig Platz zum Umwandeln.",
     "absturz": f"Mit dieser Revit-Datei kommt der Umwandler nicht zurecht. {ALS_IFC}",
 }
-FEHLT = "Der Revit-Umwandler fehlt in dieser Installation. Bitte das TGA-CAD neu einrichten oder das Modell als IFC geben lassen."
+FEHLT = "Der Revit-Umwandler fehlt in dieser Installation. Bitte das TGA-CAD neu einrichten oder dir das Modell als IFC geben lassen."
 
 
 class RevitFehler(Exception):
@@ -119,7 +119,7 @@ def umwandeln(ein, aus, verbindung=None):
     if a.get("fehler") == "version":
         jahr = int(a.get("revit") or 0)
         raise RevitFehler(f"Diese Datei ist aus Revit {jahr}. Gelesen werden Revit 2015 bis 2027. "
-                          + ("Bitte den Absender, das Modell als IFC auszugeben." if jahr > 2027 else "Bitte in einer neueren Fassung öffnen und speichern lassen oder als IFC ausgeben lassen."))
+                          + (ALS_IFC if jahr > 2027 else "Bitte in einer neueren Fassung öffnen und speichern lassen oder als IFC ausgeben lassen."))
     if a.get("fehler") or lauf.returncode or not os.path.isfile(aus):
         raise RevitFehler(TEXTE.get(a.get("fehler"), TEXTE["absturz"]))
     with open(aus, encoding="utf-8") as f:

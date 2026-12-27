@@ -89,7 +89,7 @@ export function gebaeudeAusIfc(text, opt = {}) {
   });
   let glas = 0;
   for (const id of fassaden) { const w = umkasten(koerper(id)); if (!w) { ohneForm.push(id); continue; } glas++; stuecke.push({ ...w, dicke: Math.min(0.3, Math.max(0.08, w.dicke)), id, ebene: ebeneVon(id), aussen: true, fassade: true }); }
-  if (ohneForm.length) sagen(`${wieviele(ohneForm.length, "Wand hat", "Wände haben")} in der Datei keine lesbare Form und fehlt${ohneForm.length === 1 ? "" : "en"}.`, "warnung");
+  if (ohneForm.length) sagen(`${wieviele(ohneForm.length, "Wand hat", "Wände haben")} in der Datei keine lesbare Form und fehl${ohneForm.length === 1 ? "t" : "en"}.`, "warnung");
   melde(0.68, "Räume");
 
   // --- Räume ---
