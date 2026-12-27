@@ -58,10 +58,10 @@ function heizkoerperGruppen(p, e) {
   if (e.art !== "roehrenheizkoerper") bau.push(feld("breite", e.art === "heizkoerper" ? "Baulänge" : "Breite", "wahl", baulaenge(e), { ...M, frei: true, min: 0.2, max: 6, optionen: mmListe(e.art === "heizkoerper" ? L.breiten : BAD_BREITEN) }));
   else bau.push(info("breite_info", "Baulänge", ohneP(baulaenge(e) * 1000) + " mm"));
   bau.push(feld("tiefe", "Bautiefe", "zahl", bautiefe(e), { ...M, schritt: 0.001, min: 0.01, max: 0.5, leer: !(e.tiefe > 0), hinweis: "Kommt vom Typ. Nur ändern, wenn das Datenblatt etwas anderes sagt." }));
-  const leistung = [feld("werte.norm", "Normleistung 75/65/20 °C", "zahl", s.q.watt, { einheit: "W", min: 1, max: 50000, schritt: 10, stellen: 0, leer: !s.q.hand, hinweis: s.q.hand ? "Vom Datenblatt eingetragen. Leeren nimmt wieder die Tabelle." : `Aus der Tabelle: ${s.q.quelle}. Eigenen Wert vom Datenblatt hier eintragen.` })];
+  const leistung = [feld("werte.norm", "Normleistung 75/65/20 °C", "zahl", s.q.watt, { einheit: "W", min: 1, max: 50000, schritt: 10, stellen: 0, leer: !s.q.hand, hinweis: s.q.hand ? "Vom Datenblatt eingetragen. Leeren nimmt wieder die Tabelle." : `Aus der Tabelle: ${s.q.quelle}. Eigenen Wert vom Datenblatt hier eintragen.` })];
   if (s.q.hand) leistung.push(feld("werte.exponent", "Heizkörperexponent n", "zahl", s.q.n, { min: 1, max: 1.6, schritt: 0.01, stellen: 3 }));
   leistung.push(info("quelle", "Herkunft", s.q.hand ? "von Hand eingetragen, ungeprüft" : (s.q.geprueft ? s.q.quelle : "ungeprüft: " + s.q.hinweis), { url: s.q.url || "", hinweis: s.q.hinweis }));
-  leistung.push(info("kann", `Leistung bei ${kz(s.vl)}/${kz(s.rl)}/${kz(s.ti)} °C`, kz(s.kann) + " W"));
+  leistung.push(info("kann", `Leistung bei ${kz(s.vl)}/${kz(s.rl)}/${kz(s.ti)} °C`, kz(s.kann) + " W"));
   leistung.push(info("bedarf", w.leistung > 0 || s.alle < 2 ? "Gebraucht werden" : `Anteil am Raum (${s.alle} Heizkörper)`, s.bedarf == null ? (s.raum ? "Heizlast des Raums fehlt" : "liegt in keinem Raum") : kz(s.bedarf) + " W", { stand: s.ok == null ? "" : s.ok ? "gut" : "fehler" }));
   leistung.push(feld("werte.leistung", "Bedarf von Hand", "zahl", zahl(w.leistung), { einheit: "W", min: 0, max: 50000, schritt: 50, stellen: 0, leerbar: true, hinweis: "Nur eintragen, wenn er nicht aus der Heizlast des Raums kommen soll." }));
   const an = [feld("werte.anschlussart", "Anschluss", "wahl", art, { optionen: Object.entries(ANSCHLUSSARTEN).map(([k, x]) => [k, x.name]) })];
