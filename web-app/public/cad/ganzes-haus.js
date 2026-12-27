@@ -31,6 +31,7 @@ import { REIHENFOLGE, anschlussStand, istAuto, medienMitBedarf, nameVon, regelnA
 import { verlegen3dMitKi } from "./routing-ki.js";
 import { kiPruefung } from "./ki-pruefung.js";
 import { ANSCHLUSSARTEN, armaturenPlaetze } from "./heizkette.js";
+import { schlangenFuerHaus } from "./fussboden-umbau.js";
 import { berechne, einstellung, eintragen, raumTemperatur } from "./rechnen/netz-cad.js";
 import { WERTE_STANDARD } from "./rechnen/werte.js";
 import { schemaAusProjekt } from "./schema-modell.js";
@@ -167,7 +168,9 @@ const TUN = {
   abwasser: (q, w, h) => leitungen(q, "abwasser", w, h), trinkwasser: (q, w, h) => leitungen(q, "trinkwasser", w, h), heizung: (q, w, h) => (w.heizung ? leitungen(q, "heizung", w, h) : { text: "Heizung weggelassen", punkte: [] }),
   async berechnung(q, w, h) {
     const punkte = [];
-    const opt = { hf: h.hf || null, ...(h.werte ? { werte: h.werte } : {}) }, e = berechne(q, opt); eintragen(q, e);
+    const opt = { hf: h.hf || null, ...(h.werte ? { werte: h.werte } : {}) };
+    if (w.heizung === "fbh") { if (h.melde) h.melde("Rohrschlangen der Fußbodenheizung zeichnen"); for (const x of schlangenFuerHaus(q, opt)) punkte.push(P("unsicher", `${geschossVon(q, x.geschoss).name}: ${x.text}`, x.el ? [x.el] : [], x.geschoss)); }
+    const e = berechne(q, opt); eintragen(q, e);
     // Speicherinhalt aus den Wohnungen. Eine eigene Zahl bleibt stehen, die eigene Annahme von vorher wird erneuert
     const S = e.trinkwasser.speicher, sp = S && S.liter ? q.elemente.filter((x) => S.ids.includes(x.id) && (!(Number((x.werte || {}).inhalt) > 0) || x.werte.inhalt === x.werte.inhaltAngenommen)) : [];
     for (const x of sp) x.werte = { ...x.werte, inhalt: S.liter, inhaltAngenommen: S.liter };

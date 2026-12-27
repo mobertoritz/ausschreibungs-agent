@@ -5,10 +5,12 @@
 <body>
 <script type="module">
 import * as chat from "/cad/chat.js";
-const ruf = async (pfad, daten) => (await fetch("/api/tga/rechnen/" + pfad, { method: "POST", headers: { "X-TGA": location.hash.slice(1), "content-type": "application/json" }, body: JSON.stringify(daten || {}) })).json();
+chat.heizflaechenKern(await import("/heizlast-kern/heizflaechen.js").catch(() => null)); // Leistung der Heizkörper
+const [schluessel, lauf] = location.hash.slice(1).split(",");
+const ruf = async (pfad, daten) => (await fetch("/api/tga/rechnen/" + pfad, { method: "POST", headers: { "X-TGA": schluessel, "content-type": "application/json" }, body: JSON.stringify(daten || {}) })).json();
 for (let fehler = 0; fehler < 5;) {
   try {
-    const a = await ruf("holen"); if (a.fehler) throw new Error(a.fehler);
+    const a = await ruf("holen", { lauf: Number(lauf) }); if (a.fehler) throw new Error(a.fehler); if (a.nr < 0) break;
     if (a.nr) { let r; try { r = { ok: chat[a.name](...a.werte) }; } catch (e) { r = { fehler: String((e && e.message) || e) }; } await ruf("fertig", { nr: a.nr, ...r }); }
     fehler = 0;
   } catch { fehler++; await new Promise((r) => setTimeout(r, 500)); }

@@ -23,8 +23,8 @@
 | [[Strg]] + [[Z]], [[Strg]] + [[Y]] | rückgängig, wiederholen |
 | [[Strg]] + [[S]] | speichern |
 | [[V]], dann [[F]] | alles zeigen |
-| [[C]], dann [[H]] | Chat öffnen |
-| [[C]], dann [[M]] | im Chat sprechen (nur Windows) |
+| [[Strg]] + [[Umschalt]] + [[C]] | Chat öffnen |
+| [[Strg]] + [[Umschalt]] + [[M]] | im Chat sprechen (nur Windows) |
 | Mausrad | zoomen |
 | mittlere Maustaste | verschieben |
 | [[Umschalt]] + rechte Maustaste | in 3D drehen |
@@ -42,7 +42,7 @@ Die Zeichentafel ist weg
 : Leiste „Bearbeiten“, {{icon: tafel}} „Zeichentafel“.
 
 Die Leisten fehlen
-: Oben als Arbeitsbereich „TGA“ wählen. Fehlt eine einzelne: Rechtsklick in den Leistenbereich und sie anhaken.
+: Oben als Arbeitsbereich „TGA“ wählen. Links im Fenster „TGA Werkzeuge“ stehen dieselben Knöpfe. Lieber als Leiste: dort unten „Wieder als Leiste oben“. Fehlt dann eine einzelne: Rechtsklick in den Leistenbereich und sie anhaken.
 
 Es ist alles weiß
 : [[V]] und [[F]] drücken. Ist immer noch nichts da, das richtige Geschoss wählen.

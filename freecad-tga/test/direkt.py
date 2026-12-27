@@ -47,6 +47,10 @@ def los():
         hk = next(e for e in s.projekt["elemente"] if e.get("art") == "heizkoerper" and e["geschoss"] == s.geschoss and e["p"][0] > 7)
         x0, y0 = hk["p"][:2]
         if TEIL != "dreid":
+            # --- allererster Griff nach dem Öffnen: Fenster „Eigenschaften“ darf die Zeichnung nicht unter der Maus wegschieben
+            b0, b1 = m.w.width(), []; zug((3.7, 3.0), (4.6, 3.1), vor_dem_loslassen=lambda: (ruhe(300), b1.append(m.w.width())))
+            pruefe("erster Zug ohne Klick davor: Zeichnung bleibt stehen, Leitung landet an der Maus", b1 == [b0] and abs(max(q[0] for q in el(v)["punkte"]) - 4.6) < 0.03, (b0, b1, el(v)["punkte"]))
+            from tga import eigenschaften; ruhe(300); pruefe("danach zeigt „Eigenschaften“ die Leitung", eigenschaften._fenster and eigenschaften._fenster.ids == [v], eigenschaften._fenster and eigenschaften._fenster.ids); zurueck(); Gui.Selection.clearSelection(); ruhe(300)
             # --- Leitung anklicken: gewählt, Griffe da, Hinweis da
             m.klick(3.7, 3.9); ruhe(300); foto("1-leitung-angeklickt")
             pruefe("Klick wählt die Leitung, Griffe und Hinweis erscheinen", v in wahl() and D().hand and D().hand.griffe() and "verschiebt die Strecke" in zeig(), (wahl(), zeig()))
@@ -129,7 +133,8 @@ def los():
             # --- 3D
             Gui.Selection.clearSelection(); Gui.runCommand("TGA_DreiD"); ruhe(900); s3 = json.dumps(s.projekt["elemente"], sort_keys=True); w = m.w
             def px(q):  # Punkt im Raum (m) → Stelle im Fenster
-                x, y = m.v.getPointOnViewport(App.Vector(*(k * 1000 for k in q))); return QtCore.QPointF(x / m.f, w.height() - 1 - y / m.f)
+                x, y = m.v.getPointOnViewport(App.Vector(*(k * 1000 for k in q))); b, h = m.v.getSize(); k = min(1, b / h)  # rechnet falsch, wenn die Zeichenfläche höher als breit ist
+                return QtCore.QPointF((b / 2 + (x - b / 2) * k) / m.f, w.height() - 1 - (h / 2 + (y - h / 2) * k) / m.f)
             def maus3(art, o, k, kk): m._e(art, o, k, kk); ruhe(60)
             T, N = QtCore.QEvent.Type, Qt.MouseButton.NoButton
             def klick3(o): maus3(T.MouseMove, o, N, N); maus3(T.MouseButtonPress, o, L, L); maus3(T.MouseButtonRelease, o, L, N); ruhe(300)
@@ -149,9 +154,9 @@ def los():
                 klick3(px(q)); pruefe("3D: Klick wählt die Leitung", wahl() == [v] and "waagerecht" in zeig(), (wahl(), zeig()))
                 zug3(px(q), px((q[0] + 0.8, q[1], q[2])), lambda: foto("19-3d-ziehen")); pruefe("3D: Strecke waagerecht verschoben, Anschlüsse bleiben", abs(max(k[0] for k in el(v)["punkte"]) - 4.5) < 0.05 and lose() == offen0, (el(v)["punkte"], (offen0, lose()))); foto("20-3d-verschoben")
                 zurueck(); pruefe("3D: Rückgängig", json.dumps(s.projekt["elemente"], sort_keys=True) == s3)
-            gz = s.projekt["geschosse"]; o = px((x0, y0 + 0.12, 0.5)); klick3(o); pruefe("3D: Heizkörper gewählt", wahl() == [hk["id"]], [el(i) for i in wahl()])
+            kasten = s.nachId[hk["id"]].Shape.BoundBox; mitte = tuple(k / 1000 for k in kasten.Center); o = px(mitte); klick3(o); pruefe("3D: Heizkörper gewählt", wahl() == [hk["id"]], [el(i) for i in wahl()])
             if wahl() == [hk["id"]]:
-                zug3(o, px((x0 - 0.7, y0 + 0.12, 0.5)), lambda: foto("21-3d-heizkoerper")); pruefe("3D: Heizkörper an der Wand entlang", abs(el(hk["id"])["p"][0] - x0 + 0.7) < 0.08 and abs(el(hk["id"])["p"][1] - y0) < 0.002, el(hk["id"])["p"]); zurueck()
+                zug3(o, px((mitte[0] - 0.7, *mitte[1:])), lambda: foto("21-3d-heizkoerper")); pruefe("3D: Heizkörper an der Wand entlang", abs(el(hk["id"])["p"][0] - x0 + 0.7) < 0.08 and abs(el(hk["id"])["p"][1] - y0) < 0.002, el(hk["id"])["p"]); zurueck()
             Gui.runCommand("TGA_Plan"); ruhe(500)
             # --- Speichern, Öffnen; anderer Arbeitsbereich
             Gui.Selection.clearSelection(); zug((3.7, 3.0), (4.6, 3.1)); soll = el(v)["punkte"]; datei = "/tmp/tga-direkt-probe.FCStd"; s.doc.saveAs(datei); App.closeDocument(s.doc.Name); ruhe(500); App.openDocument(datei); ruhe(1200)

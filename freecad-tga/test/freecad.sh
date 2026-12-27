@@ -7,10 +7,12 @@
 #   test/freecad.sh ifc                → Haus als IFC ausgeben und wieder laden, Rückgängig, neue Fassung, Speichern, Öffnen
 #   test/freecad.sh durchlauf          → Beispielhaus von Anlegen bis Ausgabe, leere Zustände und Fehler
 #   test/freecad.sh gegenstaende       → jeden Entwässerungsgegenstand setzen, anschließen, in 3D, speichern
+#   test/freecad.sh bauteile           → Teile anklicken, Fenster „Eigenschaften“, eigene Typen und Bauteile, Speichern
 #   test/freecad.sh rohre              → Reiter „Rohre“, Darstellungsstile, Rohrarten, Fehlerfälle
 #   test/freecad.sh verbinden [datei]  → „Automatisch verbinden“ mit Maus und Browser (Beispielhaus oder eigenes Projekt als JSON)
 #   test/freecad.sh ganzeshaus [datei] → „Ganzes Haus“: Ablauf, Abbrechen, neu ab Schritt, Rückgängig, Speichern (TGA_KURZ=1: nur ein Durchlauf)
 #   test/freecad.sh ki                 → KI-Zugang als fremdes Büro eintragen und benutzen (Claude nachgestellt)
+#   test/freecad.sh werkzeuge          → Werkzeugfenster, Umschalten auf Leisten, Tastenkürzel ohne Überschneidung
 #   test/freecad.sh chat               → Chat, Gedächtnis und Spracheingabe bedienen (Claude nachgestellt, Ton aus Dateien)
 #   test/freecad.sh fenster <id> …     → Beispielhaus öffnen, Fenster <id> im Browser bedienbar machen.
 #                                        Die Adresse steht danach in /tmp/tga-adressen.txt, z. B. für Playwright:
@@ -39,6 +41,8 @@ case "$1" in
   ifc) rm -f /tmp/tga-ifc.txt; lauf "$hier/test/ifc.py" >/tmp/tga-freecad-ifc.txt 2>&1 || true; cat /tmp/tga-ifc.txt ;;
   durchlauf) rm -f /tmp/tga-durchlauf.txt; lauf "$hier/test/durchlauf.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-durchlauf.txt ;;
   gegenstaende) rm -f /tmp/tga-gegenstaende.txt; lauf "$hier/test/gegenstaende.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-gegenstaende.txt ;;
+  bauteile) rm -f /tmp/tga-bauteile.txt; lauf "$hier/test/bauteile.py" >/tmp/tga-freecad-bauteile.txt 2>&1 || true; cat /tmp/tga-bauteile.txt ;;
+  werkzeuge) rm -f /tmp/tga-werkzeuge.txt; lauf "$hier/test/werkzeuge.py" >/tmp/tga-freecad-werkzeuge.txt 2>&1 || true; cat /tmp/tga-werkzeuge.txt ;;
   rohre) rm -f /tmp/tga-rohre.txt; lauf "$hier/test/rohre.py" >/tmp/tga-freecad-rohre.txt 2>&1 || true; cat /tmp/tga-rohre.txt ;;
   verbinden) rm -f /tmp/tga-verbinden.txt; [ -z "$2" ] || export TGA_PROJEKT="$(realpath "$2")" TGA_NAME="-$(basename "$2" .json)"
     lauf "$hier/test/verbinden.py" >/tmp/tga-freecad-verbinden.txt 2>&1 || true; cat /tmp/tga-verbinden.txt ;;

@@ -5,6 +5,7 @@
 import * as bearbeiten from "./bearbeiten.js";
 import { einbauFuer, setzeEinbau, wandHinter } from "./einbau.js";
 import { KATALOG } from "./katalog.js";
+import { eintrag } from "./bauteile.js";
 import { MEDIEN, TOLERANZ, abstand, anschluesse, durchGeraete, hindernis, imUmriss, lot, passt, rund } from "./modell.js";
 import { wandUmriss } from "./szene.js";
 
@@ -27,7 +28,7 @@ function neuAnschliessen(p, geraet, a) {
   const hier = p.elemente.filter((x) => x.geschoss === e.geschoss && x !== e), rohre = hier.filter((x) => x.typ === "leitung"), dicht = (l) => durchGeraete(p, e.geschoss, [{ ...e, punkte: l }]).length;
   if (!dicht(alt) && !alt.some((q, i) => i && bearbeiten.istSchraeg(alt[i - 1], q))) return;
   if (alt.some((q) => q[2] != null)) return; // echte Höhen: das gehört in „Leitungen verlegen“, dort werden auch die Höhen neu geordnet
-  const w = ((geraet.drehung || 0) * Math.PI) / 180, raus = [-Math.sin(w), Math.cos(w)], tief = (a.p[0] - geraet.p[0]) * raus[0] + (a.p[1] - geraet.p[1]) * raus[1], k = KATALOG[geraet.art] || {}, vorn = (geraet.tiefe || k.tiefe || 0.2) + (geraet.vorwand || 0) - tief;
+  const w = ((geraet.drehung || 0) * Math.PI) / 180, raus = [-Math.sin(w), Math.cos(w)], tief = (a.p[0] - geraet.p[0]) * raus[0] + (a.p[1] - geraet.p[1]) * raus[1], vorn = (eintrag(geraet).tiefe || 0.2) + (geraet.vorwand || 0) - tief;
   const belegt = (i) => rohre.some((x) => passt(x.medium, e.medium) && enden(x).some((q) => alt.some((_, j) => j > i && lot(alt[j - 1], alt[j], q).d <= TOLERANZ * 1.5 && abstand(q, alt[i]) > 0.01)));
   const preis = (l) => {
     let s = dicht(l) * 100;
@@ -71,8 +72,8 @@ export function maengel(p, nur) {
       });
       if (raeume(e.geschoss).length && MEDIEN[e.medium].gewerk !== "abwasser" && e.punkte.some((q) => !drin(e.geschoss, q))) r.set(`draussen ${e.id}`, `${name(e)} liegt außerhalb des Hauses`);
     } else if (e.typ === "gegenstand" && !(KATALOG[e.art] || {}).inLeitung) {
-      const h = hindernis(e, -0.02), k = KATALOG[e.art] || {}; if (!h && k.papier) continue;
-      const b = (e.breite || k.breite || 0.3) / 2 - 0.02, t = (e.tiefe || k.tiefe || 0.3), w = ((e.drehung || 0) * Math.PI) / 180, v = e.vorwand || 0;
+      const h = hindernis(e, -0.02), k = eintrag(e); if (!h && k.papier) continue;
+      const b = (e.breite || k.breite || 0.3) / 2 - 0.02, t = k.tiefe || 0.3, w = ((e.drehung || 0) * Math.PI) / 180, v = e.vorwand || 0;
       const ort = (x, y) => [e.p[0] + x * Math.cos(w) - (y + v) * Math.sin(w), e.p[1] + x * Math.sin(w) + (y + v) * Math.cos(w)], punkte = [[-b, 0.02], [b, 0.02], [-b, t - 0.02], [b, t - 0.02], [0, t / 2]].map(([x, y]) => ort(x, k.mittig ? y - t / 2 : y));
       if (punkte.some((q) => waende(e.geschoss).some((u) => imUmriss(u, q)))) r.set(`wand ${e.id}`, `${name(e)} steht in der Wand`);
       else if (e.art !== "waermepumpe" && raeume(e.geschoss).length && !drin(e.geschoss, punkte[4])) r.set(`draussen ${e.id}`, `${name(e)} steht außerhalb des Hauses`);

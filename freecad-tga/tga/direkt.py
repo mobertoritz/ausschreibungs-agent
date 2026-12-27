@@ -422,7 +422,7 @@ class Direkt(QObject):
         elif e["typ"] == "leitung":
             text = "Leitung gewählt. Mit gedrückter Maustaste ziehen verschiebt die Strecke" + (" waagerecht, an der Ecke die Ecke." if dreid else ", ein blauer Punkt die Ecke.")
         elif e["typ"] == "gegenstand":
-            text = f"{kern.katalog().get(e['art'], {}).get('name', 'Gegenstand')} gewählt. Mit gedrückter Maustaste ziehen verschiebt, die Leitungen kommen mit." + (" Runder Griff oder Leertaste dreht." if h.dreher() else "")
+            text = f"{e.get('name') or kern.katalog().get(e['art'], {}).get('name', 'Gegenstand')} gewählt. Mit gedrückter Maustaste ziehen verschiebt, die Leitungen kommen mit." + (" Runder Griff oder Leertaste dreht." if h.dreher() else "")
         else:
             text = ("Steigstrang gewählt. Ziehen verschiebt ihn in allen Geschossen." if e["typ"] == "strang" else "Beschriftung gewählt. Ziehen verschiebt sie.")
         werkzeuge._hinweis(text + (" Tab wählt das nächste Teil an dieser Stelle." if n == 1 and e["id"] in self.stapel else "") + " Entf löscht.")

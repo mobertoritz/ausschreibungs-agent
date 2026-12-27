@@ -19,7 +19,7 @@ def ruhe(ms=80):
     l = QtCore.QEventLoop(); QtCore.QTimer.singleShot(ms, l.quit); l.exec()
 
 
-def bis(fn, s=40):
+def bis(fn, s=120):  # langsame Laptops brauchen mehr Zeit
     t = time.time()
     while time.time() - t < s:
         if fn():
@@ -47,7 +47,9 @@ def los():
         Gui.activateWorkbench("TGA"); ruhe(300)
         from tga import bruecke, chat, gedaechtnis, kern, rechnen, sprache, start, verbindung as v, werkzeuge
         v.ki_entfernen()
-        Gui.runCommand("TGA_Chat"); ruhe(200); c = chat._fenster
+        ruhe(300); c = chat._fenster; pruefe("Chat ist beim Wechsel in TGA gleich offen", c is not None and c.isVisible())
+        P = App.ParamGet("User parameter:BaseApp/Preferences/General"); pruefe("FreeCAD startet künftig in TGA", P.GetString("AutoloadModule") == "TGA", P.GetString("AutoloadModule"))
+        Gui.runCommand("TGA_Chat"); Gui.activateWorkbench("PartDesignWorkbench"); Gui.activateWorkbench("TGA"); ruhe(200); pruefe("geschlossener Chat bleibt zu", not c.isVisible()); Gui.runCommand("TGA_Chat"); ruhe(200)
         texte = lambda n=0: [c.liste.itemAt(i).widget().text() for i in range(1, c.liste.count()) if isinstance(c.liste.itemAt(i).widget(), QtWidgets.QLabel)][-n:]
         knoepfe = lambda: [k.text() for k in c.nr_knopf.k] if c.nr_knopf else []
         def klick(t):
@@ -65,9 +67,19 @@ def los():
         raum = lambda gid, n: finde(gid, "raum", name=n)[0]["umriss"]
 
         # leer
-        pruefe("Chat offen mit Beispielen", c.isVisible() and len(knoepfe()) >= 5, knoepfe()); foto("leer")
-        a = sag("Mach im Flur die Leitungen an den Rand")
-        pruefe("ohne Projekt: Hinweis und Knöpfe", "kein Projekt" in a and "Beispielhaus öffnen" in knoepfe(), a); klick("Beispielhaus öffnen"); ruhe(600)
+        laden = ["Grundriss laden", "IFC-Gebäude laden", "Beispielhaus öffnen"]; fenster = []; bruecke._fenster, echt = fenster.append, bruecke._fenster
+        pruefe("ohne Projekt: Knöpfe zum Laden", c.isVisible() and knoepfe() == laden, knoepfe()); pruefe("Chat hat mehr Platz als die Tafel", c.height() > Gui.getMainWindow().findChild(QtWidgets.QDockWidget, "TGA_Tafel").height(), c.height()); foto("leer")
+        a = sag("Mach im Flur die Leitungen an den Rand"); pruefe("ohne Projekt: Hinweis und Knöpfe", "kein Projekt" in a and knoepfe() == laden, a)
+        from tga import befehle
+        frage = befehle.QInputDialog; befehle.QInputDialog = type("I", (), {"getText": staticmethod(lambda *a: ("", False))}); klick("Grundriss laden"); pruefe("Name abgebrochen: kein Projekt, Knöpfe noch da", start.aktuell() is None and knoepfe() == laden and not fenster, (knoepfe(), fenster))
+        befehle.QInputDialog = type("I", (), {"getText": staticmethod(lambda *a: ("Haus Test", True))}); sag("Lade den Grundriss"); ruhe(300); befehle.QInputDialog = frage
+        pruefe("„Lade den Grundriss“ legt das Projekt an und öffnet das Fenster", start.aktuell() is not None and fenster == ["einlesen"], (fenster, texte(3))); foto("leeres-projekt")
+        for t in ("Setz ein Waschbecken ins Bad", "Setz ein Waschbecken", "Zeichne das ganze Haus"):
+            a = sag(t); pruefe(f"leeres Projekt, „{t}“: erst das Gebäude", "zuerst das Gebäude" in a and knoepfe() == laden and len(fenster) == 1, a)
+        klick("IFC-Gebäude laden"); pruefe("IFC-Fenster geöffnet", fenster[-1] == "ifc_einlesen", fenster); leer = App.ActiveDocument.Name
+        klick("Beispielhaus öffnen"); ruhe(600); pruefe("mit Gebäude: Beispielsätze", "Zeichne das ganze Haus" in knoepfe(), knoepfe()); foto("haus")
+        sag("Zeichne das ganze Haus"); pruefe("„Zeichne das ganze Haus“ öffnet das Fenster", fenster[-1] == "ganzes_haus", fenster); bruecke._fenster = echt
+        d = App.ActiveDocument.Name; App.closeDocument(leer); App.setActiveDocument(d); ruhe(300)
         s = start.aktuell(); pruefe("Beispielhaus offen", s is not None)
         Gui.runCommand("TGA_Hoeher"); ruhe(200)
 
@@ -96,18 +108,34 @@ def los():
         sag("Zeig mir das Erdgeschoss"); pruefe("Geschoss gewechselt", s.geschoss == "eg", texte(2))
         a = sag("Mach im Bad im Obergeschoss die Heizung an den Rand"); pruefe("Befehl in anderem Geschoss wechselt dorthin", s.geschoss == "og" or "schon" in a or "keine" in a, a); c.vorschau and klick("Verwerfen")
 
+        # Viele Teile auf einmal: Größe, Rückgängig, Tauschen, Kopieren
+        hk = lambda: {e["id"]: e.get("breite") for e in s.projekt["elemente"] if e.get("art") == "heizkoerper"}; vor = hk(); a = sag("Mach alle Heizkörper 20 % größer"); pruefe("alle Heizkörper 20 % größer: Vorschau nennt alt und neu", "→" in a and "+20 %" in a and "Übernehmen" in knoepfe(), a); foto("groesser")
+        klick("Übernehmen"); ruhe(300); nach = hk(); pruefe("alle Heizkörper sind größer", len(nach) == len(vor) and all(nach[i] > vor[i] for i in vor), (vor, nach)); foto("groesser-fertig"); sag("rückgängig"); ruhe(300); pruefe("ein Rückgängig holt alle zurück", hk() == vor, hk())
+        a = sag("Kopier den Heizkörper aus dem Wohnzimmer in den Flur"); klick("Übernehmen"); ruhe(300); pruefe("Heizkörper kopiert", len(hk()) == len(vor) + 1, a); sag("rückgängig"); ruhe(200)
+        bruecke._geschoss("og"); a = sag("Tausch die Badewanne gegen eine Dusche"); klick("Übernehmen"); ruhe(300); pruefe("Badewanne ist jetzt eine Dusche", not finde("og", "gegenstand", art="wanne") and finde("og", "gegenstand", art="dusche"), a); foto("tausch"); sag("rückgängig"); ruhe(200)
+        bruecke._geschoss("eg"); a = sag("Fußbodenheizung statt Heizkörpern in der Etage und dafür einen separaten Heizkreis"); foto("fbh"); klick("Übernehmen"); ruhe(400); pruefe("Fußbodenheizung statt Heizkörpern", bool(finde("eg", "heizkreis")) and not finde("eg", "gegenstand", art="heizkoerper"), a); foto("fbh-fertig"); sag("rückgängig"); ruhe(300); pruefe("Fußbodenheizung zurückgenommen", not finde("eg", "heizkreis") and hk() == vor)
+
         # lang rechnen, abbrechen, Zeichnung währenddessen geändert
         bruecke._geschoss("og"); a = sag("Verleg im Obergeschoss alles neu"); pruefe("von Hand gezeichnete Leitungen bleiben, mit Hinweis", "von Hand" in a, a); sag("Lösch alle Leitungen im Obergeschoss"); foto("loeschen"); klick("Übernehmen"); t0 = time.time(); a = sag("Verleg im Obergeschoss alles neu"); pruefe(f"Verlegen neu: Vorschau nach {time.time() - t0:.1f} s", "verlegt" in a, a); foto("verlegt"); c.vorschau and klick("Übernehmen"); ruhe(300)
         n = len(finde("og", "leitung")); pruefe("Leitungen liegen im Projekt", n > 5, n)
-        sag("Verleg im Obergeschoss alles neu", False); ruhe(30); pruefe("während der Rechnung gesperrt, Abbrechen da", c.lauf.isVisible() and not c.feld.isEnabled()); c.abbrechen(); ruhe(200); pruefe("Abbrechen", c.feld.isEnabled() and "Abgebrochen." in texte(1), texte(2))
+        sag("Verleg im Obergeschoss alles neu", False); pruefe("während der Rechnung gesperrt, Abbrechen da", c.lauf.isVisible() and not c.feld.isEnabled()); c.abbrechen(); ruhe(200); pruefe("Abbrechen", c.feld.isEnabled() and "Abgebrochen." in texte(1), texte(2))
         a = sag("Verleg im Obergeschoss alles neu"); pruefe("„Anderer Weg“ angeboten", knoepfe() == ["Übernehmen", "Anderer Weg", "Verwerfen"], knoepfe()); klick("Anderer Weg"); bis(lambda: not c.auftrag); ruhe(300); pruefe("anderer Weg als neue Vorschau", bool(c.vorschau) and texte(2)[-1] != a, texte(4)); foto("anderer-weg"); sag("anderer Weg"); pruefe("anderer Weg geschrieben", bool(c.vorschau), texte(3)); klick("Verwerfen"); ruhe(200)
+        laeufe = rechnen._lauf; pruefe("alte Anfrage bekommt keinen Auftrag mehr", rechnen.holen(laeufe - 1) == {"nr": -1})
+        for _ in range(2):
+            sag("Verleg im Obergeschoss alles neu", False); c.abbrechen()
+        t0 = time.time(); a = sag("Verleg im Obergeschoss alles neu"); pruefe(f"zweimal abgebrochen, danach rechnet es wieder ({time.time() - t0:.1f} s)", "verlegt" in a and rechnen._lauf > laeufe, a); klick("Verwerfen"); ruhe(200)
         a = sag("Halt die Heizung im Flur fest"); fest = [e["id"] for e in s.projekt["elemente"] if e.get("fest")]; pruefe("festgehalten, sofort", bool(fest) and not c.vorschau, a); sag("rückgängig"); ruhe(200); pruefe("Festhalten zurückgenommen", not any(e.get("fest") for e in s.projekt["elemente"]))
         a = sag("Setz noch ein Waschbecken ins Bad"); pruefe("nach dem Abbrechen rechnet es wieder", "gesetzt" in a, a); foto("waschbecken"); klick("Übernehmen"); ruhe(200); pruefe("nächster Schritt angeboten", "Jetzt anschließen" in knoepfe(), knoepfe())
         klick("Jetzt anschließen"); bis(lambda: not c.auftrag); ruhe(200); pruefe("Anschließen rechnet", "verlegt" in " ".join(texte(3)), texte(3)); foto("anschliessen"); c.vorschau and klick("Übernehmen"); ruhe(200)
         sag("Setz eine Dusche ins Bad", False); s.kern_aendern("Test", "bearbeiten", "verschieben", [wc["id"]], 0.0, 0.01); bis(lambda: not c.auftrag); ruhe(150); pruefe("inzwischen geändert: ehrlich gemeldet", "inzwischen" in " ".join(texte(2)) and knoepfe() == ["Noch einmal"], texte(2))
 
         # KI
-        a = sag("Man stolpert ja fast über die Wasserrohre vor den Zimmern, räum das mal auf"); pruefe("ohne KI-Zugang: Beispiele und Knopf", "nicht verstanden" in a and "KI-Zugang eintragen" in knoepfe(), a); foto("ohne-ki")
+        a = sag("Man stolpert ja fast über die Wasserrohre vor den Zimmern, räum das mal auf"); pruefe("ohne KI-Zugang: Beispiele und Knopf", "nicht verstanden" in a and "KI-Zugang eintragen" in knoepfe(), a)
+        satz = "Man stolpert ja fast über die Wasserrohre vor den Zimmern, räum das mal auf"; v.BUERO = False
+        a = sag(satz); pruefe("eigene Fassung: Auftragsmanager statt Code", "Zugangscode brauchst du dafür nicht" in a and knoepfe()[0] == "Mit dem Auftragsmanager verbinden" and "KI-Zugang eintragen" not in knoepfe(), (a, knoepfe())); foto("verbinden")
+        antworten = iter([(B, True), ("test-passwort", True)]); frage = befehle.QInputDialog, befehle.QMessageBox; befehle.QInputDialog = type("I", (), {"getText": staticmethod(lambda *a: next(antworten))}); befehle.QMessageBox = type("M", (), {"information": staticmethod(lambda *a: None)})
+        klick("Mit dem Auftragsmanager verbinden"); bis(lambda: not c.ki_lauf and not c.auftrag); ruhe(300); befehle.QInputDialog, befehle.QMessageBox = frage; pruefe("nach dem Verbinden liest die KI den Satz noch einmal", v.verbunden() and any(x in " ".join(texte(4)) for x in ("geschoben", "liegen", "quer", "läuft")), texte(4)); c.vorschau and klick("Verwerfen")
+        v.P().SetString("Zugang", "abgelaufen"); a = sag(satz); pruefe("Anmeldung abgelaufen: gleich neu verbinden", "abgelaufen" in a and knoepfe()[0] == "Mit dem Auftragsmanager verbinden", (a, knoepfe())); v.abmelden(); v.BUERO = True; foto("ohne-ki")
         code = mo("/api/cad-zugang", "POST", {"name": "Testbüro", "grenze": 5})["neu"]["code"]; v.ki_eintragen(code)
         a = sag("Man stolpert ja fast über die Wasserrohre vor den Zimmern, räum das mal auf"); pruefe("KI wählt Befehl, Vorschau aus eigenem Code", ("geschoben" in a or "liegen" in a or "quert" in a or "queren" in a or "läuft" in a) and "Fehler" not in a, a); c.vorschau and klick("Verwerfen")
         a = sag("Wie wird das Wetter wohl so"); pruefe("KI antwortet nur", "helfe dir beim Zeichnen" in a, a)
@@ -123,7 +151,7 @@ def los():
         sag("Nimm für Trinkwasser immer Edelstahl"); c.vorschau and klick("Übernehmen"); ruhe(200); pruefe("Rohrart gemerkt und hier umgestellt", kern.ruf("rohre", "rohrVorgabe", s.projekt, "trinkwasser") == "edelstahl", kern.ruf("rohre", "rohrVorgabe", s.projekt, "trinkwasser"))
         c.reiter.setCurrentIndex(1); ruhe(200); foto("gedaechtnis")
         haken = [k for k in c.findChildren(QtWidgets.QCheckBox) if k.objectName().startswith("an_") and k.isVisible()]; pruefe("Liste zeigt beide Regeln", len(haken) == 2, len(haken))
-        haken_name = haken[0].objectName(); haken[0].click(); ruhe(100); pruefe("einzeln abschalten", len(gedaechtnis.gueltig()) == 1); next(k for k in c.findChildren(QtWidgets.QCheckBox) if k.objectName() == haken_name and k.isVisible()).click(); ruhe(100)
+        haken_name = haken[0].objectName(); haken[0].click(); ruhe(100); pruefe("einzeln abschalten", len(gedaechtnis.gueltig()) == 1); da = lambda: [k for k in c.findChildren(QtWidgets.QCheckBox) if k.objectName() == haken_name and k.isVisible()]; bis(da, 10); da()[0].click(); ruhe(100)
         c.g_an.click(); ruhe(100); pruefe("ganz abschalten", gedaechtnis.gueltig() == [] and not gedaechtnis.an()); foto("gedaechtnis-aus"); c.g_an.click(); ruhe(100)
         c.g_neu.setText("Im Schlafzimmer nie Leitungen"); QtTest.QTest.keyClick(c.g_neu, QtCore.Qt.Key.Key_Return); ruhe(150); pruefe("Regel von Hand dazu", len(gedaechtnis.liste()) == 3, gedaechtnis.liste())
         chat.QInputDialog = type("I", (), {"getText": staticmethod(lambda *a: (a[4].replace("5 cm", "8 cm"), True))}); r = next(x for x in gedaechtnis.anzeige(s.projekt) if x.get("regel") == "wandabstand"); c.regel_aendern(r); ruhe(100)
@@ -139,17 +167,34 @@ def los():
         print("Kandidaten im Flur:", [(e["id"], e["medium"], e["punkte"]) for e in auto if any(innen(q) for q in e["punkte"])][:4], fl, file=LOG)
         geaendert = 0
         for e in auto:
-            for i in range(len(e["punkte"]) - 1):
+            # die längste Strecke im Flur, denn nach ihr richtet sich das Lernen
+            drin = lambda i: sum(max(0, min(max(e["punkte"][i][k], e["punkte"][i + 1][k]), max(p[k] for p in fl)) - max(min(e["punkte"][i][k], e["punkte"][i + 1][k]), min(p[k] for p in fl))) for k in (0, 1))
+            for i in sorted(range(len(e["punkte"]) - 1), key=drin, reverse=True):
                 a_, b_ = e["punkte"][i], e["punkte"][i + 1]; l = abs(a_[0] - b_[0]) + abs(a_[1] - b_[1])
                 if l > 0.8 and innen([(a_[0] + b_[0]) / 2, (a_[1] + b_[1]) / 2]) and geaendert < 2 and kern.medien()[e["medium"]]["gewerk"] == "heizung":
                     quer = abs(a_[0] - b_[0]) > abs(a_[1] - b_[1]); k = 1 if quer else 0; w = min((p[k] for p in fl), key=lambda x: abs(x - a_[k])); soll = w + (0.2 if a_[k] > w else -0.2)
-                    d_ = soll - a_[k]; s.kern_aendern("Strecke schieben", "bearbeiten", "streckeSchieben", e["id"], i, 0 if quer else d_, d_ if quer else 0); ruhe(150); geaendert += 1
+                    d_ = soll - a_[k]; s.kern_aendern("Strecke schieben", "bearbeiten", "streckeSchieben", e["id"], i, 0 if quer else d_, d_ if quer else 0); ruhe(150); geaendert += 1; print("Verbessert:", e["id"], e["medium"], round(d_, 3), gedaechtnis._lesen()["zaehler"], file=LOG)
                     break
-        l = gedaechtnis.liste(); pruefe("zweimal gleich verbessert: gelernt", geaendert == 2 and any(x["quelle"] == "gelernt" and x["raum"] == "flur" for x in l), (geaendert, l, gedaechtnis._lesen()["zaehler"])); foto("gelernt")
+        bis(lambda: gedaechtnis.liste(), 10); l = gedaechtnis.liste(); pruefe("zweimal gleich verbessert: gelernt", geaendert == 2 and any(x["quelle"] == "gelernt" and x["raum"] == "flur" for x in l), (geaendert, l, gedaechtnis._lesen()["zaehler"])); foto("gelernt")
         if "Nicht merken" in knoepfe():
             klick("Nicht merken"); pruefe("„Nicht merken“ löscht und lernt es nicht wieder", not gedaechtnis.liste() and gedaechtnis._lesen()["nie"], gedaechtnis._lesen())
 
         # Sprache
+        # Geschosse, Maßstab und Farbe
+        namen = lambda: [g["name"] for g in s.projekt["geschosse"]]; da, wo, voll = namen(), s.geschoss, len(s.projekt["elemente"])
+        a = sag("Neues Geschoss darüber"); ruhe(300); pruefe("neues Geschoss angelegt und offen", len(namen()) == len(da) + 1 and s.geschoss == s.projekt["geschosse"][-1]["id"] and not c.vorschau, (namen(), s.geschoss, a)); foto("geschoss-neu")
+        a = sag("Lösch dieses Geschoss"); ruhe(200); pruefe("Löschen zeigt erst die Vorschau", c.vorschau and len(namen()) == len(da) + 1, a); foto("geschoss-weg"); klick("Übernehmen"); ruhe(300)
+        pruefe("gelöscht, ein anderes Geschoss ist offen", namen() == da and s.geschoss in [g["id"] for g in s.projekt["geschosse"]] and len(s.projekt["elemente"]) == voll, (namen(), s.geschoss, texte(2)))
+        s.doc.undo(); ruhe(300); pruefe("Rückgängig bringt das Geschoss zurück", len(namen()) == len(da) + 1, namen()); s.doc.undo(); ruhe(300); pruefe("noch einmal: alles wie vorher", namen() == da and len(s.projekt["elemente"]) == voll, namen())
+        a = sag("Stell den Maßstab auf 1:100"); pruefe("Maßstab per Chat", s.projekt["massstab"] == 100, a); s.doc.undo(); ruhe(200)
+        a = sag("Mach die Heizung lila"); pruefe("Farbe per Chat", next(l for l in s.projekt["layer"] if l["id"] == "hvl")["farbe"] == "#7b3fa0", a); s.doc.undo(); ruhe(200)
+        from tga import bruecke; bruecke._geschoss(wo); ruhe(200)
+        a = sag("Zeichne eine Kaltwasserleitung"); ruhe(200); pruefe("Zeichenwerkzeug per Chat, Medium stimmt", werkzeuge.aktiv is not None and werkzeuge.aktiv.name == "leitung" and werkzeuge.optionen["medium"] == "twk", a); werkzeuge.beenden()
+        gedrueckt = []
+        chat.Gui = type("G", (), {"__getattr__": lambda _, n: gedrueckt.append if n == "runCommand" else getattr(Gui, n)})(); a = sag("Erstelle ein PDF"); ruhe(200); chat.Gui = Gui
+        pruefe("Knopf per Chat", gedrueckt == ["TGA_PDF"], (gedrueckt, a))
+        a = sag("Zeig mir nur das Abwasser"); ruhe(200); lay = {l["id"]: l["sichtbar"] for l in s.projekt["layer"]}; teil = {e["id"]: e for e in s.projekt["elemente"]}
+        zu = [e for e in s.projekt["elemente"] if e["typ"] == "text" and e.get("bezug") in teil and not lay.get(teil[e["bezug"]].get("layer"), True)]; pruefe("Nur Abwasser: Beschriftung der anderen ist weg", zu and not any(s.nachId[e["id"]].ViewObject.Visibility for e in zu), (len(zu), a)); foto("nur-abwasser"); sag("Alles wieder einblenden")
         if not sprache.eingerichtet():
             c.sprechen(); pruefe("nicht eingerichtet: verständlich", "Windows" in texte(1)[0] or "Herunterladen" in knoepfe(), texte(1))
         else:
