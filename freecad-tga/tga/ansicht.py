@@ -287,6 +287,8 @@ def darstellen(s):
             _setze(o.ViewObject, "ShapeColor", {"wand": (0.86, 0.87, 0.89), "gegenstand": (0.97, 0.97, 0.98), "oeffnung": (0.62, 0.78, 0.92)}.get(t) or rgb(rohrfarbe or l.get("farbe", "#666666")))
             if t in ("leitung", "strang", "heizkreis"):  # farbige Kanten: auch dünne Rohre bleiben in 3D im ganzen Haus sichtbar
                 _setze(o.ViewObject, "LineColor", tuple(0.6 * x for x in rgb(rohrfarbe)) if rohrfarbe else rgb(l.get("farbe", "#666666"))); _setze(o.ViewObject, "LineWidth", 1.0 if rohrfarbe else 2.5)
+            if t == "heizkreis" and not rohrfarbe:
+                _ruecklauf_blau(s, o, i, layer)
             _setze(o.ViewObject, "Transparency", {"wand": 90, "oeffnung": 82, "durchbruch": 35}.get(t, 0))
     for h in s.projekt.get("hintergrund", []):
         o = s.hintergrund.get(h["id"])
@@ -296,6 +298,18 @@ def darstellen(s):
                 o.ViewObject.Proxy.zeichnen(h, z.get(h["geschoss"], 0), s.projekt)
     s._gezeichnet = neu
     sichtbar(s)
+
+
+def _ruecklauf_blau(s, o, i, layer):
+    """Rohrschlange in 3D wie im Plan: bis zur Hälfte Vorlauf rot, danach Rücklauf blau."""
+    r = (s.rohre.get(i) or {}).get("ruecklauf")
+    if not r:
+        return
+    rot, blau, geraden = rgb(layer.get("hvl", {}).get("farbe", "#be123c")), rgb(layer.get("hrl", {}).get("farbe", "#1d4ed8")), len(s.rohre[i]["zylinder"])
+    farbe = lambda n: blau if (n >= r[0] if n < geraden else n - geraden >= r[1]) else rot
+    teile = o.Shape.childShapes()
+    o.ViewObject.DiffuseColor = [farbe(n) for n, k in enumerate(teile) for _ in k.Faces]
+    o.ViewObject.LineColorArray = [farbe(n) for n, k in enumerate(teile) for _ in k.Edges]
 
 
 def _setze(v, feld, wert):

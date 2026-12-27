@@ -4,6 +4,7 @@
 //  Himmelsrichtung, Fenster, Nachbarräume). Gerechnet wird hier nichts.
 //
 //  geschosse: [{ name, z, hoehe, waende, oeffnungen, raeume:[{name, nutzung, umriss, hoehe, beheizt, flaeche_plan?, unsicher}] }]
+//  Hat ein Raum cad_id (und temperatur), geht beides mit: Daran erkennt der Auftragsmanager ihn beim nächsten Senden wieder.
 //  nord: Winkel des Nordpfeils in Grad gegen den Uhrzeigersinn ab „oben im Plan“, null = unbekannt
 // =====================================================================
 import { abstand, flaeche, punktInPoly, runden, grenzen } from "./geometrie.js";
@@ -77,7 +78,8 @@ function raumErfassen({ r, poly, name }, alle, g, nord) {
   if (r.hoehe == null && g.hoehe == null) unsicher = unsicher || "Raumhöhe fehlt";
   return { nummer: null, name, nutzung, beheizt: r.beheizt !== false, flaeche_plan: m(r.flaeche_plan) ?? runden(A, 2), laenge: e ? m(e[0]) : null, breite: e ? m(e[1]) : null, hoehe: m(r.hoehe) ?? null, rechteckig: !!e,
     aussenwaende: [...waende.values()].map((w) => ({ ...w, laenge: m(w.laenge) })),
-    nachbarn: [...nachbarn].filter(([, l]) => l > 0.25).map(([x, l]) => ({ art: "raum", raum_name: x.name, wandlaenge: runden(l, 2) })), dachschraege: false, unsicher };
+    nachbarn: [...nachbarn].filter(([, l]) => l > 0.25).map(([x, l]) => ({ art: "raum", raum_name: x.name, wandlaenge: runden(l, 2), ...(x.r.cad_id ? { cad_id: x.r.cad_id } : {}) })), dachschraege: false, unsicher,
+    ...(r.cad_id ? { cad_id: r.cad_id, ...(r.temperatur != null ? { temperatur: r.temperatur } : {}) } : {}) };
 }
 function rechteck(p) {
   if (p.length !== 4) return null;

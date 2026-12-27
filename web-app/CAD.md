@@ -72,6 +72,7 @@ Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node free
 | `raum` | `umriss: [[x,y]…]`, `name, nr, nutzung, temperatur` (°C), `heizlast` (W), `heizflaeche: { art: ""/"fbh"/"heizkoerper", vorlauf, ruecklauf, … }`, `beheizt?`, `hoehe?` |
 | `gegenstand` | `art` (Schlüssel im Katalog), `p, drehung, spiegel, breite?`, `werte: { du, vr_k, vr_w, leistung, … }` (je Gegenstand änderbar), `anschluesse?` (überschreibt Katalog) |
 | `leitung` | `medium`, `punkte`, `z`, `dn`, `dnFest?` (von Hand festgelegt), `gefaelle?` (%), `rohrart?`, `stil?` (siehe „Rohre: Arten und Darstellung“), `material?` (Freitext aus alten Dateien), `abschnitte?` (Rechenergebnis) |
+| `heizkreis` | Rohrschlange der Fußbodenheizung: `raum`, `verteiler` (Ids), `nr`, `punkte` (vom Verteiler durch den Raum und zurück), `abstand` (m), `flaeche` (m²), `laenge` (m), `z`. Layer `hz_fbh` |
 | `strang` | `medium`, `p`, `strang` (gleicher Schlüssel in allen Geschossen, z. B. „SW 1“), `pfeil`, `dn`, `dnFest?`, `dnBerechnet?`, `berechnet?` |
 | `text` | `p`, `text` oder `vorlage` + `bezug` (Element-Id, Text aktualisiert sich), `hoehe` (mm), `drehung`, `ziel?` (Hinweislinie), `rahmen?` |
 | `mass` | `punkte`, `lage` (Punkt auf der Maßlinie), `winkel`, `hoehe` (mm) |
@@ -83,6 +84,21 @@ Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node free
 Medien: `sw, rw, mw, lu, twk, tww, twz, hvl, hrl` (`MEDIEN`). Heizkörper und Verteiler gehören zu dem Raum, in dem sie liegen: `raumBei(projekt, geschossId, punkt)`.
 
 Pfeilarten der Stränge (`PFEILE`): `start_auf, start_ab, ende_von_unten, ende_von_oben, durch_auf, durch_ab, ab_lueftung, ende_lueftung, durch_lueftung`. Jede sagt, was nach oben und unten weitergeht und wohin es fließt.
+
+## Bauteilkatalog und Eigenschaften
+
+| Datei | Aufgabe |
+|---|---|
+| `public/cad/katalog.js` | feste Liste der Gegenstände, dazu `HAEUFIG` (Reihenfolge) und `SUCHWORTE` |
+| `public/cad/bauteile.js` | Heizkörper: lieferbare Größen, Normleistung mit Quelle, Anschlussarten. `eintrag(e)` liefert den Katalogeintrag mit den Maßen **dieses** Teils |
+| `public/cad/eigenschaften.js` | welche Felder ein Teil hat (`eigenschaften`), ändern mit Prüfung (`setzen`), eigene Typen |
+| `freecad-tga/tga/eigenschaften.py` | Fenster „Eigenschaften“, baut nur Felder aus dem, was `eigenschaften.js` liefert |
+
+- Maße und Anschlüsse eines Teils immer über `eintrag(e)` holen (in Python `kern.eintrag(e)`), nie direkt aus `KATALOG`.
+- Heizkörper: `werte.typ, werte.hoehe, breite, tiefe, werte.anschlussart`. Leistung über `normleistung(e)`; ohne belegte Quelle ist `geprueft: false`, und das Fenster zeigt es.
+- Eigene Typen liegen in `einstellungen.bauteile`, am Teil stehen `bauteil` (Id) und `typName`. Wird am Teil die Größe geändert, löst es sich vom Typ. Für andere Projekte liegen sie im FreeCAD-Profil („Bauteile“).
+- Eigene Angaben: `merkmale: [{ name, wert }]`, auch an Leitungen, Räumen und Wänden. Sie gehen in die IFC-Datei.
+- **Neues Feld:** in `eigenschaften.js`, dazu in `chat-felder.js`. Prüfen: `test/cad-bauteile.test.mjs`, `freecad.sh bauteile`.
 
 ## Netz und Berechnung
 
@@ -119,6 +135,42 @@ Aus DWG, DXF, PDF oder einem Foto/Scan entsteht das Gebäude mit Wänden, Fenste
 - `public/cad/beispiel/`: drei erfundene Pläne, erzeugt von `test/hilfe/einlesen-haus.mjs`.
 - Grenzen: Alte, möblierte Scans werden nur teilweise erkannt. Schräge Wände in Scans und Pläne ohne parallele Wandlinien müssen von Hand oder mit der KI ergänzt werden. Geschriebene DWG-Dateien wurden mit zwei fremden Lesern geprüft, nicht mit AutoCAD.
 
+## Heizlast und Auftragsmanager
+
+Gerechnet wird nur im Auftragsmanager (`src/heizlast/`). Das CAD sendet das Gebäude und holt den Wärmebedarf.
+
+| Datei in `public/cad/` | Aufgabe |
+|---|---|
+| `heizlast-verbindung.js` | senden, vergleichen, übernehmen: `erfassungAusProjekt`, `abgleich`, `uebernehmen`, `merken`, `raumStaende` |
+| `heizlast-fenster.js` | Fenster „Heizlast“ |
+| `heizkoerper-auslegen.js` | `auslegen(p, { hand })` setzt fehlende Heizkörper und vergrößert zu kleine |
+| `raumfarben.js`, `chat-farben.js` | Räume einfärben, Sätze dazu im Chat |
+| `heizkreisliste.js`, `heizkreis-fenster.js` | Liste je Verteiler, PDF und Excel. Liest Elemente `heizkreis` (`nr`, `verteiler`, `raum`, `abstand`, `punkte`) oder rechnet ohne sie |
+
+- Räume haben im Auftragsmanager `cad_id` = Kennung im CAD. Erneutes Senden (`POST /api/heizlast/:id/cad`) ändert nur Räume, die sich im CAD geändert haben (`src/heizlast/cad.js`). Von Hand ergänzte Räume bleiben.
+- `GET /api/heizlast/:id/cad` rechnet frisch und speichert nichts.
+- Am Raum: `heizlastQuelle = { el, projekt, raum, wert, temperatur, zeit, form, neu? }`. `wert` weicht von `heizlast` ab = von Hand geändert, `neu` = im Auftragsmanager steht etwas anderes, `form` = Gebäudestand beim Senden. `beheizt: false` = unbeheizt.
+- Am Projekt: `einstellungen.heizlast = { projekt, name, nord, gesendet: { zeit, raeume } }`.
+- Räume mit fehlenden Angaben lassen sich nicht übernehmen, ihr Wert wäre zu klein.
+- Prüfen: `test/cad-heizlast-verbindung.test.mjs` und `freecad-tga/test/freecad.sh heizlast`.
+
+## Handskizze übernehmen
+
+Foto oder Scan eines ausgedruckten Grundrisses mit Handzeichnung → Teile im Modell. Fenster `skizze`, setzt ein Gebäude im Projekt voraus.
+
+| Datei | Aufgabe |
+|---|---|
+| `public/cad/skizze.js` | Fenster: Foto wählen, Lage prüfen, Vorschau, übernehmen (ein Schritt in „Rückgängig“) |
+| `public/cad/skizze/lage.js` | Foto auf den Plan legen, ohne KI: gerade Linien, Fluchtpunkte, Wandabstände vergleichen, an den Wandkanten nachziehen. `H` = Matrix Plan (m) → Foto (Bildpunkte) |
+| `public/cad/skizze/teile.js` | Text für die KI, Antwort prüfen, Striche gerade ziehen, `anwenden(p, geschoss, teile)`. Die Vorschau ruft dieselbe Funktion auf einer Kopie auf |
+| `src/cad/skizze-ki.js` | Claude-Aufruf (`POST /api/cad/skizze-ki`), ein Aufruf je Klick. Bekommt nur den gerade gerückten Ausschnitt mit dem Gebäude |
+
+- Was die KI nicht sicher erkennt, kommt als Frage (`offen`) und ohne Antwort nicht ins Modell. Eine Leitung, unter der im Foto kaum Farbe liegt, wird auch dann gefragt, wenn die KI sicher ist (`strichbild`).
+- Was an derselben Stelle schon im Plan steht, ist abgewählt.
+- Wird die Lage nachträglich geändert, wandert das Erkannte mit. Ein neuer KI-Aufruf ist nicht nötig.
+- Sehr schräge Fotos gelten als unsicher: vier Punkte von Hand auf die Ecken ziehen, „Einrasten“ macht den Rest.
+- Testfoto neu malen: `node test/hilfe/skizze-beispiel.mjs test/hilfe/skizze-foto.jpg`. Prüfen: `test/cad-skizze.test.mjs` und `freecad.sh skizze` (Claude nachgestellt). Mit echter KI und echten Handyfotos noch nicht erprobt.
+
 ## IFC-Gebäude laden
 
 Aus dem Architekturmodell (IFC2x3 bis IFC4.3) entsteht dasselbe Gebäude wie beim Grundriss. Fenster `public/cad/ifc-fenster.js`, gerechnet wird in `einlesen/ifc-gebaeude.js`, bei großen Dateien im Hintergrund (`einlesen/ifc-arbeiter.js`). Gelesen wird mit dem eigenen Leser `public/ifc/ifc-lesen.js`, ohne fremde Bausteine.
@@ -129,6 +181,7 @@ Aus dem Architekturmodell (IFC2x3 bis IFC4.3) entsteht dasselbe Gebäude wie bei
 - `ifcUebernehmen(p, haus, { geschosse: [{ i, ziel, name, kurz }], aufbau, decke })` ersetzt nur Wände, Öffnungen und Räume. Temperatur, Heizlast und Kennungen gleicher Räume bleiben.
 - Hintergründe kommen im selben Rückgängig-Schritt mit: `cad.aendern(titel, fn, { anhang: (wert) => [{ h, inhalt }] })`.
 - Grenzen: Runde Wände werden Stücke. Treppen, Stützen und Sanitär liegen nur als Linien im Hintergrund, Dachflächen fehlen. `oben` kennen 3D, Schnitt und IFC-Ausgabe, Leitungen unter der Schräge werden nicht geprüft.
+- Revit (`*.rvt`): `cad.revit(datei, signal)` schickt die Datei an `freecad-tga/tga/revit.py`, dort macht der Umwandler (`freecad-tga/umwandler`, liest mit BIMCraft) daraus IFC. Danach läuft alles wie oben, nur bessert `einlesen/revit-haus.js` nach: Raumflächen aus den Wänden (der Umwandler misst bis zur Wandmitte), deutsche Meldungen zu allem, was fehlt. Ohne `cad.revit` sagt das Fenster, dass Revit nur im TGA-CAD auf dem PC geht. Prüfen: `test/cad-revit.test.mjs`, `freecad-tga/umwandler/pruefen.mjs`.
 - Prüfen: `test/cad-ifc.test.mjs` und `freecad-tga/test/freecad.sh ifc`. Fremde Beispieldateien nicht ins Repo legen, ihre Lizenz ist oft unklar.
 
 ## Leitungen automatisch verlegen
@@ -172,6 +225,7 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 - **Ziele:** Steigstränge, Kanalanschluss und Quellen (Hausanschluss, Speicher, Wärmeerzeuger). Steht eine Quelle im Geschoss, werden die Stränge von dort versorgt.
 - **KI:** Hinaus gehen nur Geometrie, Raum- und Gegenstandsnamen, Regeln und der eigene Hinweis. Ein Plan, der schlechter anschließt, öfter gegen die Praxisregeln verstößt oder die Länge mehr als verdoppelt, wird verworfen. Echter Aufruf am 25.12.2026 mit dem Beispiel-Erdgeschoss: 23 Sekunden, 5,5 US-Cent, Trinkwasser sinnvoll umgelegt.
 - **Praxisregeln:** Was auf der Baustelle üblich ist, steht mit Quelle und Sicherheit in [PRAXISREGELN.md](PRAXISREGELN.md). Die Datei entsteht aus `public/cad/praxisregeln.js` (`node scripts/praxisregeln-doku.mjs`), dort stehen auch die Zahlen (`WERTE`). `praxisPruefen(p, { geschosse, nur, regeln })` in `praxis-pruefen.js` prüft fertige Leitungen, egal ob vom Programm, von der KI oder von Hand, in 2D und 3D. Verstöße sind Hinweise, keine Fehler (`art: "praxis"`, `regel`). `pruefen3d()` nimmt sie nur mit `praxis: true` dazu, weil es beim Suchen sehr oft läuft. Neue Regel: Eintrag in `PRAXISREGELN`, Funktion in `PRUEFUNGEN`, Fall in `test/cad-praxisregeln.test.mjs`.
+- **Abwasser mit 45°:** `abwasser-boegen.js`. Gespeichert bleibt der gezeichnete Weg mit seinen Ecken. `gebaut(p)` rechnet daraus das Rohr, wie es gebaut wird: jede Ecke mit zwei Bögen zu 45° (auch senkrecht nach waagerecht), kurze Versätze mit einem gemeinsamen Schrägstück, rechtwinklige Zuläufe mit Bogen und Abzweig zu 45° in Fließrichtung, am Fuß von Fallleitungen über 10 m Höhe 25 cm Rohr zwischen den Bögen. Dadurch gilt es für jede Leitung, egal ob automatisch, von Hand, mit der Maus oder per Chat entstanden, auch in alten Projekten. **Wer Leitungen ausgibt oder prüft, nimmt `bauElemente(p)` oder `gebauteLeitungen(p, e)` statt `e.punkte`** (so machen es Grundriss, 3D, Schnitt, Zusammenstoß, Durchbrüche, Mengen, IFC). Zeichnen, Fangen und Ziehen arbeiten mit den gespeicherten Punkten. Passt es an einer Stelle nicht, bleibt die Ecke stehen, steht in `gebaut(p).eng` und wird über die Praxisregeln gemeldet. `test/hilfe/bogen-pruefen.mjs` sucht unabhängig davon nach steilen Ecken. Entlüftung ist ausgenommen, Umgehungsleitungen (Fallhöhe ab 22 m) zeichnet das CAD nicht.
 - **Grenzen:** nur ein Geschoss je Lauf; Pumpe, Rückflussverhinderer und Regulierventile der Zirkulation werden berechnet, aber nicht gezeichnet; keine Prüfung von Deckenbalken oder Statik; Zahlen in den Regeln sind Erfahrungswerte und nicht mit der Norm abgeglichen.
 
 ## Chat, Sprache und Gedächtnis
@@ -189,6 +243,7 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 | `public/cad/chat-auskunft.js` | Fragen beantworten: Größe und Leistung, reicht der Heizkörper, Räume ohne …, Leitungen zu dicht |
 | `public/cad/chat-saetze.js` | Satzmuster dazu. Achtung: Die Rechenmaschine in FreeCAD kennt kein `(?<=…)` und kein `\p{…}`, sonst startet das ganze CAD nicht (geprüft in `test/cad-chat.test.mjs`) |
 | `public/cad/chat-ki.js`, `src/cad/chat-ki.js` | Kurztext und strenge Prüfung, Claude-Aufruf (`POST /api/cad/chat-ki`). Gemessen am 25.12.2026: rund 2 US-Cent je Satz, fast alles davon die feste Anweisung. Deshalb liegt sie 5 Minuten im Zwischenspeicher von Claude |
+| `public/cad/chat-heizflaeche.js` | Sätze zu „Fußbodenheizung statt Heizkörpern“ und zurück, ohne KI |
 | `public/cad/gedaechtnis.js` | Vorlieben: prüfen, als Satz zeigen, aus Verbesserungen lernen |
 | `public/cad/chat.js` | Eingang für FreeCAD: `verstehen`, `rechnen` (mit Vorschau-Bild) |
 | `freecad-tga/tga/werkzeugfenster.py`, `befehle.py` (`TASTEN`) | Werkzeuge als Fenster oder Leisten, Tastenkürzel. **Neues Werkzeug:** auch ein freies Kürzel eintragen, `freecad.sh werkzeuge` prüft es |
@@ -199,6 +254,16 @@ cad.aendern("Gegenstände gesetzt", (p) => p.elemente.push(...platzieren(p, { ge
 - Gemerktes kommt über `vorliebenSetzen(liste)` in `routing.js`. Reihenfolge in `regelnAus`: Vorgabe, dann Vorliebe, dann Einstellung im Projekt. Je Raum: `regeln[gewerk].raeume`.
 - Bausteine der Sprache, erst beim Anwender geladen: sherpa-onnx (Apache 2.0), sounddevice/PortAudio und cffi (MIT), pycparser (BSD), Modell Parakeet TDT 0.6B v3 von NVIDIA (CC BY 4.0, Nennung im Fenster und in `fertig.txt`).
 - Prüfen: `node --test test/cad-chat.test.mjs`, `freecad-tga/test/freecad.sh chat`. Mit Ton: `TGA_SPRACHE` (Ordner mit `pakete/`, `modell/`, `fertig.txt`) und `TGA_TON` (Ordner mit WAV-Dateien).
+
+## Fußbodenheizung statt Heizkörpern
+Chat-Befehl `heizflaeche` mit `ziel`: `fbh` (hin), `heizkoerper` (zurück), `neu` (Rohrschlangen neu zeichnen), `kreis` (Auskunft zum eigenen Heizkreis). Dazu `geschoss`, `raeume`, `ausser`, `vorlauf`, `abstand`, `ohneZusatz`.
+
+- `fussboden-umbau.js`: `umbauen(p, { ziel, raeume, … })` ändert das Projekt. Vorlauf wählen, Heizkörper samt Leitungen weg, Verteiler setzen, Schlangen zeichnen, anschließen, rechnen. Reicht der Boden nicht, bleibt ein Heizkörper.
+- `fbh-schlangen.js`: `schlangenVerlegen()` legt je Heizkreis eine Spirale und sucht die Zuleitungen zum Verteiler. Bei 10 bis 15 cm Abstand kreuzen sich einzelne Zuleitungen, das wird gemeldet. „Ganzes Haus“ zeichnet die Schlangen im Schritt „Berechnung“.
+- Eigener Heizkreis: Mischer und Pumpe sitzen am Verteiler im Geschoss, nicht im Heizraum. Sie ergeben sich beim Rechnen, sobald das Netz wärmer ist als der Boden (`verteiler.berechnet.mischer`).
+- Genau zurück: `einstellungen.fbhUmbau` merkt sich je Umbau, was weg, geändert und neu ist. Hat dort jemand weitergezeichnet, setzt der Rückweg stattdessen neue Heizkörper.
+- Fremde Zuleitungen, die durch einen Raum laufen (oft der Flur), zählen in `netz-cad.js` mit 0,1 m² je Meter als beheizte Fläche. Das ist eine Annahme.
+- Prüfen: `node --test test/cad-fussbodenheizung.test.mjs`, `freecad-tga/test/freecad.sh fussboden [projekt.json]`.
 
 ## Automatisch verbinden
 
@@ -284,7 +349,7 @@ Reiter „In 3D“ im Fenster „Leitungen verlegen“ (`verlegen-3d.js`). Der W
 - `wandansicht.js`: `wandAnsicht(p, raumId, { massstab, alle, leitungen })` zeichnet die Wände eines Raums von innen gesehen, mit Achsmaßen und Anschlusshöhen. `wandPdf()`, `wandDxf()`. Nichts wird gespeichert. `bildflaeche()` in `bild-svg.js` ist die Zeichenfläche zum Zoomen und Ziehen für dieses Fenster und den Schnitt.
 - `mengen.js`: `leistungen(p)` macht aus `materialliste()` und den Durchbrüchen Titel und Positionen, `gaeb(p, { phase: 81 | 83 })` schreibt GAEB DA XML 3.2 ohne Preise, `tabelle(p)` Excel. Auswahl, Texte und eigene Positionen in `einstellungen.mengen`. Aufbau nach öffentlichen Beschreibungen, nicht gegen das amtliche Schema geprüft.
 - `schnitt.js`: `schnittBild(p, schnitt, { hinterWand, beschriften, gewerke, massstab })` liefert Teile wie `szene()`, `schnittPdf()`, `schnittDxf()`. Nur die Linie wird gespeichert, das Bild ist immer aktuell. `bild-svg.js` zeigt Teile im Fenster.
-- `hilfen.js`: `paketZeichnen`, `teilen`, `umgehen`, `gleiche`, `raumbuch`. `faerbung.js`: `faerbung(p, "dn" | "v" | "r" | "gefaelle" | "hoehe" | "stand")` nur für die Anzeige.
+- `hilfen.js`: `paketZeichnen`, `teilen`, `umgehen`, `gleiche`, `raumbuch`. `faerbung.js`: `faerbung(p, "dn" | "v" | "r" | "gefaelle" | "hoehe" | "stand" | "raum_heizlast" | "raum_temperatur" | "raum_heizung" | "raum_stand")` nur für die Anzeige, die Räume rechnet `raumfarben.js`.
 - `ifc-tga.js`: `projektIfc(p)` baut auf `einlesen/ifc.js` auf. Rohre, Bögen, Gegenstände, Durchbrüche (`PROVISIONFORVOID`), je Medium ein System. Mit IfcOpenShell geprüft, ohne Meldungen; in Revit nicht getestet.
 - FreeCAD: `tga/hilfen.py` (Werkzeuge, Einfärben), Fenster `durchbrueche-fenster.js` und `schnitt-fenster.js`, Prüfung mit `test/freecad.sh hilfen`.
 
@@ -314,6 +379,7 @@ Symbol: `freecad-tga/bilder/x_<id>.svg` (sonst ein allgemeines). Das Modul expor
 | `await cad.tabelle(name, [[Blatt, Zeilen]])` | Excel-Datei, erste Zeile = Überschriften |
 | `await cad.holen(pfad, methode, daten)` | Auftragsmanager, z. B. `/heizlast`. Auch `fetch("/api/…")` geht, dann mit Kopf `X-TGA` |
 | `cad.bei("projekt" \| "auswahl" \| "geschoss", fn)` | läuft bei Änderungen in FreeCAD |
+| `await cad.einfaerben(nach)` | Leitungen oder Räume einfärben wie im Reiter „Layer“, `""` = aus |
 | `cad.speichern()` | FreeCAD-Datei speichern |
 
 Ausgeliefert werden `/cad/`, `/heizlast-kern/heizflaechen.js`, `/cad-kern/pdf.js`, `/cad-bausteine/`. Nichts aus dem Internet laden.

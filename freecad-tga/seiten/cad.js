@@ -85,6 +85,14 @@ const cad = {
     const erg = frueh.has(auftrag) ? frueh.get(auftrag) : await new Promise((ok) => auftraege.set(auftrag, ok));
     frueh.delete(auftrag); await laden(); return erg;
   },
+  // Revit-Datei auf diesem PC in IFC umwandeln (freecad-tga/tga/revit.py). Liefert { ifc, revit: Jahr, glas, hinweise }, signal bricht ab.
+  async revit(datei, signal) {
+    let r;
+    try { r = await fetch("/api/tga/revit", { method: "POST", headers: { "X-TGA": SCHLUESSEL, "content-type": "application/octet-stream" }, body: datei, signal }); }
+    catch (e) { if (e.name === "AbortError") throw e; throw new Error(await datei.slice(0, 1).arrayBuffer().then(() => "FreeCAD ist nicht mehr erreichbar.", () => "Die Datei ist nicht mehr lesbar. Vielleicht wurde sie verschoben oder ist noch in Revit offen.")); }
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.fehler || "Fehler " + r.status);
+    return j;
+  },
   nr: () => stand.nr, // Stand der Zeichnung, zählt bei jeder Änderung hoch
   // Leitungen als farbige Linien mit echter Höhe für die Vorschau
   teile(l) {
@@ -112,6 +120,8 @@ const cad = {
     const fertig = (frueh.has(auftrag) ? Promise.resolve(frueh.get(auftrag)) : new Promise((ok) => auftraege.set(auftrag, ok))).then((x) => { frueh.delete(auftrag); ab(); return x; });
     return { fertig, zeige: (i) => sende({ i }), uebernehmen: (i) => sende({ ende: true, i }), abbrechen: () => sende({ ende: false }), bei: (f) => { an.push(f); } };
   },
+  // Räume oder Leitungen in der Zeichnung einfärben, Schlüssel wie NACH in faerbung.js, "" = aus. Liefert { legende, hinweis }
+  einfaerben: async (nach) => { await kette; return ruf("/tga/einfaerben", { nach }); },
   // Anderes Fenster öffnen, z. B. fenster("plaene")
   async fenster(id) { return ruf("/tga/fenster", { id }); },
   meldung(text, ms = 4500) { const m = $("#meldung"); m.textContent = text; m.classList.add("an"); clearTimeout(meldeUhr); meldeUhr = setTimeout(() => m.classList.remove("an"), ms); },

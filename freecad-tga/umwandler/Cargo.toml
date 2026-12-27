@@ -1,0 +1,18 @@
+# Umwandler Revit → IFC für das TGA-CAD. Erklärung und Bau: README.md
+[package]
+name = "rvt-nach-ifc"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+# Fester Stand von BIMCraft: Eine neue Fassung erst einbauen, wenn die Prüfungen aus der README damit laufen.
+[dependencies]
+bimcraft-rvt = { git = "https://github.com/ipedrax/bimcraft", rev = "5c49f45eee280b1def2c2fde4e929be99163a23a" }
+bimcraft-core = { git = "https://github.com/ipedrax/bimcraft", rev = "5c49f45eee280b1def2c2fde4e929be99163a23a", default-features = false }
+serde_json = "1"
+
+[profile.release]
+opt-level = 2
+strip = true
+
+[workspace]

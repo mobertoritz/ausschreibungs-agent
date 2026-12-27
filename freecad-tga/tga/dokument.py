@@ -86,6 +86,8 @@ class Sitzung:
         if doc is None:
             return None
         s = cls.offen.get(doc.Name)
+        if s is None and App.isRestoring():  # FreeCAD lädt noch: Teile und Darstellung fehlen, start.geoeffnet holt es nach
+            return None
         if s is None and any(getattr(o, "TgaArt", "") == "projekt" for o in doc.Objects):
             s = cls.offen[doc.Name] = cls(doc)
             s.lesen()

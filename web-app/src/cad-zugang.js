@@ -16,6 +16,7 @@ import { NutzerFehler, nichtGefunden } from "./fehler.js";
 import { planBildLesen } from "./cad-ki.js";
 import { routingKi } from "./cad/routing-ki.js";
 import { chatKi } from "./cad/chat-ki.js";
+import { skizzeKi } from "./cad/skizze-ki.js";
 
 export const CAD_ZUGANG_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cad_zugaenge (id TEXT PRIMARY KEY, name TEXT NOT NULL, pruefsumme TEXT NOT NULL, grenze REAL NOT NULL,
@@ -25,7 +26,7 @@ export const CAD_ZUGANG_SCHEMA = [
 ];
 
 // Schätzpreis in US-Dollar: wird vorab gebucht und gilt weiter, wenn der echte Preis unbekannt bleibt
-export const SCHAETZUNG = { lesen: 0.25, routing: 0.1, chat: 0.03 };
+export const SCHAETZUNG = { lesen: 0.25, routing: 0.1, chat: 0.03, skizze: 0.2 };
 const GRENZE_MAX = 1000;
 const WEITER = "Zeichnen und Rechnen gehen ohne KI weiter.";
 
@@ -96,6 +97,7 @@ export const BUERO_WEGE = {
   "POST /cad-buero/cad-ki/lesen": (env, z, body, claude) => mitGrenze(env, z, "lesen", () => planBildLesen(env, body, claude)),
   "POST /cad-buero/cad/routing-ki": (env, z, body, claude) => mitGrenze(env, z, "routing", () => routingKi(env, body, claude)),
   "POST /cad-buero/cad/chat-ki": (env, z, body, claude) => mitGrenze(env, z, "chat", () => chatKi(env, body, claude)),
+  "POST /cad-buero/cad/skizze-ki": (env, z, body, claude) => mitGrenze(env, z, "skizze", () => skizzeKi(env, body, claude)),
 };
 
 export async function cadBueroApi(request, env, pfad, m, claude) {

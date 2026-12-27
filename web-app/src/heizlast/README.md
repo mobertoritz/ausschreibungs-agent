@@ -4,6 +4,7 @@
 |---|---|---|
 | Plan speichern | `api.js` | Upload in 1-MB-Stücken in D1 (`heizlast_dateien`, `heizlast_teile`), damit der Worker kaum Rechenzeit braucht |
 | Erfassen | `erfassen.js` | Claude (Opus 5.6, Bild/PDF-Eingabe, festes JSON-Schema) liest ab, rechnet nicht. `entwurfAusErfassung` macht daraus Räume und Bauteile |
+| Aus dem CAD | `cad.js`, `api.js` (`/:id/cad`) | Gebäude aus dem TGA-CAD übernehmen, erneut senden ohne Handarbeit zu verlieren, Ergebnis zurückgeben. CAD-Seite: `web-app/CAD.md` |
 | Prüfen | `public/heizlast.js` | Plan neben Raumliste, unsichere Werte orange, Live-Rechnung im Browser mit demselben Kern (`bauen.mjs` kopiert ihn nach `public/heizlast-kern/`) |
 | Rechnen | `rechnen.js` | Raumweise Norm-Heizlast, Standardverfahren, nur Code |
 | Ausgabe | `api.js` (`excelBlaetter`), `xlsx.js`, Bericht in `public/heizlast.js` | Excel mit 4 Blättern, Druckansicht → PDF |

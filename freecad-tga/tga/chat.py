@@ -330,6 +330,8 @@ class Chat(QDockWidget):
                     bruecke._ansicht(a["dreid"])
                 elif art == "fenster":
                     bruecke._fenster(a["id"])
+                elif art == "einfaerben":
+                    bruecke._einfaerben(a["nach"])
                 elif art == "knopf":  # Knopf mit eigenem Fenster: erst wenn der Chat fertig ist
                     QTimer.singleShot(0, lambda n=a["id"]: Gui.runCommand("TGA_" + n))
                 elif art == "zeichnen":

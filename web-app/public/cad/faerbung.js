@@ -1,14 +1,16 @@
 // =====================================================================
-//  TGA-CAD – Leitungen nach einem Wert einfärben (nur Anzeige, das Projekt bleibt unverändert)
+//  TGA-CAD – Leitungen oder Räume nach einem Wert einfärben (nur Anzeige, das Projekt bleibt unverändert)
 //    faerbung(projekt, "dn") → { teile: { Element-Id: [Teile] }, farben: { Element-Id: Farbe }, legende: [{ farbe, text, meter }], hinweis }
+//  Räume (raum_…): raumfarben.js, in der Legende steht dann anzahl statt meter.
 //  teile ersetzen das Planbild der Leitungen und Stränge, farben gelten für den 3D-Körper (längster Abschnitt).
 // =====================================================================
 import { MEDIEN, abstand, leitungLaenge, punktZ } from "./modell.js";
 import { hoehenText, szene, zahlDe } from "./szene.js";
 import { bauAus } from "./hoehen.js";
+import { RAUM_NACH, raumFaerbung } from "./raumfarben.js";
 
 const REIHE = ["#2563eb", "#0891b2", "#16a34a", "#ca8a04", "#ea580c", "#dc2626", "#9d174d", "#7e22ce", "#334155"], GRAU = "#94a3b8";
-export const NACH = { "": "Medium (normal)", dn: "Nennweite", v: "Fließgeschwindigkeit", r: "Druckverlust je Meter", gefaelle: "Gefälle", hoehe: "Höhe über Fußboden", stand: "Berechnet oder von Hand" };
+export const NACH = { "": "Medium (normal)", dn: "Nennweite", v: "Fließgeschwindigkeit", r: "Druckverlust je Meter", gefaelle: "Gefälle", hoehe: "Höhe über Fußboden", stand: "Berechnet oder von Hand", ...RAUM_NACH };
 // Stufen: [obere Grenze, Farbe, Text]
 const STUFEN = {
   v: [[0.3, 0, "bis 0,3 m/s"], [0.5, 1, "bis 0,5 m/s"], [1, 2, "bis 1,0 m/s"], [2, 3, "bis 2,0 m/s"], [Infinity, 5, "über 2,0 m/s"]],
@@ -18,6 +20,7 @@ const STUFEN = {
 
 export function faerbung(p, nach) {
   if (!NACH[nach] || !nach) return { teile: {}, farben: {}, legende: [], hinweis: "" };
+  if (RAUM_NACH[nach]) return raumFaerbung(p, nach);
   const L = p.elemente.filter((e) => e.typ === "leitung" || e.typ === "strang"), bau = bauAus((p.einstellungen || {}).routing), dns = [...new Set(L.flatMap((e) => (e.typ === "strang" ? [e.dnFest ? e.dn : e.dnBerechnet || e.dn] : [...(e.dnFest || !(e.abschnitte || []).length ? [e.dn] : e.abschnitte.map((a) => a.dn || e.dn))])))].sort((a, b) => a - b);
   const legende = new Map(), stufe = (art, w) => { const s = STUFEN[art].find((x) => w <= x[0]); return { farbe: REIHE[s[1]], text: s[2], rang: STUFEN[art].indexOf(s) }; }, grau = (text) => ({ farbe: GRAU, text, rang: 99 });
   const wert = (e, a, dn, lage) => {

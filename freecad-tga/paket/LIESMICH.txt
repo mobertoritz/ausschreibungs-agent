@@ -40,6 +40,13 @@ Zum Sprechen lädt das Programm auf Wunsch einmal eine Spracherkennung (rund 510
 Sie läuft auf eurem PC, der Ton geht nirgendwohin. Modell: Parakeet TDT 0.6B v3, NVIDIA, CC BY 4.0.
 
 
+REVIT-DATEIEN
+
+"IFC-Gebäude laden" öffnet auch Revit-Dateien (*.rvt). Das macht ein kleines Programm im Ordner
+TGA\umwandler\bin auf eurem PC, die Datei geht nirgendwohin. Sperrt es der Virenschutz, dort freigeben.
+Es liest mit BIMCraft (Apache-2.0). Alle Lizenztexte stehen daneben in LIZENZEN.txt.
+
+
 AKTUALISIEREN
 
 Neue Fassung entpacken und wieder "TGA einrichten.cmd" doppelklicken.

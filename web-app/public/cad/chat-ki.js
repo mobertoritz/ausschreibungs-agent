@@ -4,6 +4,7 @@
 //  keine Zeichnung. Zurück kommen Befehle aus der festen Liste. Sie werden hier streng geprüft und dann wie immer in chat-befehle.js ausgeführt.
 //  Server-Teil: web-app/src/cad/chat-ki.js
 // =====================================================================
+import { faerbungNach } from "./chat-farben.js";
 import { KNOEPFE, ZEICHNEN } from "./chat-knoepfe.js";
 import { KATALOG } from "./katalog.js";
 import { MEDIEN, geschosseSortiert, raumVon } from "./modell.js";
@@ -68,7 +69,7 @@ export function antwortPruefen(roh, p, ctx = {}) {
       const nach = String(a.nach_raum || "").trim().slice(0, 60), G2 = String(a.nach_geschoss || "").toLowerCase(), g2 = G2 === "alle" ? "alle" : G2 ? (p.geschosse.find((x) => [x.kurz, x.name, x.id].some((y) => String(y || "").toLowerCase() === G2)) || {}).id : ""; if ((G2 && !g2) || (nach && !raeumeFinden(p, nach, "alle").raeume.length)) return null; const weit = ["links", "rechts", "oben", "unten"].includes(a.richtung) && cm;
       if (!nach && !g2 && !weit) return { frage: roh.frage || "Wohin soll die Kopie?" }; Object.assign(b, { wahl, ...(nach || g2 ? { zu: { ...(nach ? { raum: nach } : {}), ...(g2 ? { geschoss: g2 } : {}) } } : { richtung: a.richtung, weg: Math.abs(cm) / 100 }), ...(zahl(a.anzahl, 2, 10) ? { anzahl: a.anzahl } : {}) });
     }
-    else if (a.tun === "auskunft") Object.assign(b, { wahl, was: ["wo", "inhalt", "raum", "teil", "ohne", "dicht"].includes(a.auskunft) ? a.auskunft : "inhalt", ...(a.auskunft === "teil" && ["fenster", "tuer"].includes(a.oeffnung) ? { von: a.oeffnung } : {}) });
+    else if (a.tun === "auskunft") Object.assign(b, { wahl, was: ["wo", "inhalt", "raum", "teil", "ohne", "dicht", "anschluss"].includes(a.auskunft) ? a.auskunft : "inhalt", ...(a.auskunft === "anschluss" ? { wahl: { ...wahl, medien: undefined }, ...(medien.length ? { medien } : {}) } : {}), ...(a.auskunft === "teil" && ["fenster", "tuer"].includes(a.oeffnung) ? { von: a.oeffnung } : {}) });
     else if (a.tun === "verschieben") { if (!["links", "rechts", "oben", "unten"].includes(a.richtung) || !cm) return { frage: roh.frage || "In welche Richtung und um wie viel Zentimeter?" }; Object.assign(b, { wahl, richtung: a.richtung, weg: Math.abs(cm) / 100 }); }
     else if (a.tun === "drehen") Object.assign(b, { wahl, grad: zahl(a.grad, -360, 360) || 90 });
     else if (a.tun === "nennweite") { if (!zahl(a.dn, 6, 600)) return null; Object.assign(b, { wahl, dn: a.dn }); }
@@ -89,6 +90,7 @@ export function antwortPruefen(roh, p, ctx = {}) {
     else if (a.tun === "knopf") { if (!Object.hasOwn(KNOEPFE, a.knopf || "")) return null; b.id = a.knopf; }
     else if (a.tun === "zeichnen") { if (!Object.hasOwn(ZEICHNEN, a.werkzeug || "")) return null; b.werkzeug = a.werkzeug; if ((a.medien || [])[0]) b.medium = a.medien[0]; }
     else if (a.tun === "fenster") { if (!ERWEITERUNGEN.some((e) => e.id === a.fenster)) return null; b.id = a.fenster; }
+    else if (a.tun === "einfaerben") { b.nach = faerbungNach(glaetten(String(a.satz || ""))); if (b.nach == null) return { frage: roh.frage || "Wonach soll ich einfärben? Räume nach Heizlast oder Temperatur, Leitungen zum Beispiel nach Nennweite." }; }
     else if (a.tun === "merken") { const t = String(a.satz || "").trim(); if (!t) return null; b.vorlieben = vorliebeAus(t, p) || [{ art: "notiz", text: t }]; }
     else if (a.tun === "vergessen") b.text = String(a.satz || "");
     else if (["spiegeln", "loeschen", "beschriften", "zaehlen", "zeigen"].includes(a.tun)) b.wahl = wahl;

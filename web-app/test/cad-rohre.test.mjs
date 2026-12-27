@@ -144,7 +144,8 @@ test("Ganzes Haus: Zeichnung, Berechnung, Materialliste und Ausgabe nennen dasse
 
 test("Körper für 3D: gerade Stücke und Bögen schließen aneinander an", () => {
   const p = mit(L("sw", [[0, 0, 0.5], [0, 0, 0], [2, 0, 0], [2, 2, 0]], { dn: 100 })), k = R.rohrkoerper(p)[p.elemente[0].id];
-  assert.equal(k.bogen.length, 2); nah(k.r, 0.055); assert.ok(k.zylinder.length >= 3); for (const b of k.bogen) nah(b[3], 90, 0.01);
+  assert.equal(k.bogen.length, 4); nah(k.r, 0.055); assert.ok(k.zylinder.length >= 5); for (const b of k.bogen) nah(b[3], 45, 0.01); // Abwasser: zwei Bögen mit 45° je Ecke
+  const w = mit(L("twk", [[0, 0, 0.5], [0, 0, 0], [2, 0, 0], [2, 2, 0]])), kw = R.rohrkoerper(w)[w.elemente[0].id]; assert.equal(kw.bogen.length, 2); for (const b of kw.bogen) nah(b[3], 90, 0.01);
 });
 
 test("Festgelegte Nennweite, die es nicht gibt, wird gemeldet", () => {

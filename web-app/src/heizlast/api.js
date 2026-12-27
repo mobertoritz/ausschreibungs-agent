@@ -15,6 +15,7 @@ import { dxf, ifc, csv, cp1252 } from "./austausch.js";
 import { firmaLaden } from "../firma.js";
 import { heizflaechenCheck, HF_STANDARD, HF_ARTEN, HF_BEZUG, PLATTEN_TYPEN, AUSLEGUNG_STANDARD } from "./heizflaechen.js";
 import { abgleichPdf } from "./heizflaechen-pdf.js";
+import { cadZusammenfuehren } from "./cad.js";
 
 export const HEIZLAST_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS heizlast_projekte (id TEXT PRIMARY KEY, name TEXT DEFAULT '', kunde TEXT DEFAULT '',
@@ -251,6 +252,11 @@ export async function heizlastApi(env, pfad, m, body) {
     if (e.geschosse.some((g) => !g || !g.name || !Array.isArray(g.raeume) || g.raeume.some((x) => !x || !x.name || !(x.flaeche_plan > 0)))) throw new Error("Die Daten aus dem CAD sind unvollständig. Bitte jedem Geschoss und Raum einen Namen geben.");
     return uebernehmen(env, await projektLaden(env, id), e, { modell: "Aus dem CAD übernommen (ohne KI)", dateien: [] });
   }
+  if (aktion === "cad" && m === "GET") { // Heizlast fürs CAD: frisch gerechnet, denn die App speichert ihr Ergebnis nicht nach jeder Eingabe. Gespeichert wird nichts
+    const p = await projektLaden(env, id), raeume = p.daten.raeume || [];
+    return { id: p.id, name: p.name, status: p.status, geaendert: p.geaendert, ergebnis: raeume.length ? rechnenUndSpeichern(p, await eigeneParameter(env)) : null,
+      raeume: raeume.map((x) => ({ id: x.id, name: x.name, geschoss: x.geschoss, cad_id: x.cad_id || null })) };
+  }
   if (aktion === "beispiel" && m === "POST") {
     const p = await projektLaden(env, id);
     const alt = p.daten.gebaeude || {};
@@ -336,10 +342,12 @@ export async function heizlastRechnen(env, id) {
 // erfasste Heizkörper und die Stempel im Grundriss, die sonst verloren gingen.
 export function kennungenBehalten(neu, alt) {
   const schluessel = (r) => `${r.geschoss || ""}|${r.name || ""}`.trim().toLowerCase();
-  const frei = new Map();
-  for (const r of alt || []) if (!frei.has(schluessel(r))) frei.set(schluessel(r), r.id);
-  const tausch = new Map();
-  for (const r of neu) { const k = schluessel(r); if (frei.has(k)) { tausch.set(r.id, frei.get(k)); frei.delete(k); } }
+  const frei = new Map(), cad = new Map((alt || []).filter((r) => r.cad_id).map((r) => [r.cad_id, r.id]));
+  const tausch = new Map(), vergeben = new Set();
+  for (const r of neu) if (r.cad_id && cad.has(r.cad_id)) { tausch.set(r.id, cad.get(r.cad_id)); vergeben.add(cad.get(r.cad_id)); } // aus dem CAD: auch umbenannte Räume
+  // Räume aus dem CAD, die es dort noch gibt, gehören nur ihrer Kennung. Ein neuer Raum mit altem Namen übernimmt sie nicht
+  for (const r of alt || []) if (!vergeben.has(r.id) && !frei.has(schluessel(r))) frei.set(schluessel(r), r.id);
+  for (const r of neu) { const k = schluessel(r); if (!tausch.has(r.id) && frei.has(k)) { tausch.set(r.id, frei.get(k)); frei.delete(k); } }
   return neu.map((r) => ({ ...r, id: tausch.get(r.id) || r.id,
     bauteile: (r.bauteile || []).map((b) => (b.raum ? { ...b, raum: tausch.get(b.raum) || b.raum } : b)) }));
 }
@@ -347,11 +355,14 @@ export function kennungenBehalten(neu, alt) {
 async function uebernehmen(env, p, kiDaten, meta) {
   const g = p.daten.gebaeude || {};
   const entwurf = entwurfAusErfassung(kiDaten, g);
-  const vorher = p.daten.raeume || [];
-  if (vorher.length) p.daten.raeume_vorher = { zeit: jetzt(), raeume: vorher }; // zum Zurückholen
-  p.daten.raeume = kennungenBehalten(entwurf.raeume, vorher);
+  const vorher = p.daten.raeume || [], raeume = kennungenBehalten(entwurf.raeume, vorher);
+  // Aus dem CAD: geprüfte Räume behalten, solange sich im CAD nichts daran geändert hat
+  const cad = entwurf.raeume.some((r) => r.cad_id) ? cadZusammenfuehren(raeume, vorher, (p.daten.ki || {}).roh, g) : null;
+  if (vorher.length && (!cad || cad.geaendert)) p.daten.raeume_vorher = { zeit: jetzt(), raeume: vorher }; // zum Zurückholen
+  p.daten.raeume = cad ? cad.raeume : raeume;
   p.daten.ki = { ...meta, kosten: kostenDollar(meta.modell, meta.verbrauch), zeit: jetzt(), massstab: entwurf.massstab, nordpfeil: entwurf.nordpfeil, hinweise: entwurf.hinweise_ki, roh: kiDaten };
-  return projektSpeichern(env, p.id, { daten: p.daten, ergebnis: null, status: "Prüfen" });
+  const neu = await projektSpeichern(env, p.id, { daten: p.daten, ...(cad && !cad.geaendert && p.ergebnis ? {} : { ergebnis: null, status: "Prüfen" }) });
+  return cad ? { ...neu, cad: cad.cad } : neu;
 }
 
 // ---------------------------------------------------------------------

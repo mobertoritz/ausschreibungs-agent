@@ -44,7 +44,7 @@ Ohne Gebäude bietet er „Grundriss laden“, „IFC-Gebäude laden“ und „B
 - Teil anklicken, dann „Schieb das 10 cm nach links“, „noch mal“, „Kaltwasser im Bad DN 20“
 - „Mach alle Heizkörper 20 % größer“ (der Chat nimmt die nächste lieferbare Größe und zeigt sie in der Vorschau), „Heizkörper im Bad 1000 Watt“, „Versetze das Waschbecken in der Küche nach rechts“
 - „Neues Geschoss darüber“, „Mach einen Keller drunter“, „Nenn das Obergeschoss Dachgeschoss“, „Maßstab 1:100“, „Mach die Heizung lila“
-- „Tausch die Dusche gegen eine Badewanne“, „Kopier das Waschbecken ins Gäste-WC“, „Kopier das Bad ins Obergeschoss“, „Im Erdgeschoss Fußbodenheizung statt Heizkörpern“
+- „Tausch die Dusche gegen eine Badewanne“, „Kopier das Waschbecken ins Gäste-WC“, „Kopier das Bad ins Obergeschoss“, „Im Erdgeschoss Fußbodenheizung statt Heizkörpern“ (zeichnet Rohrschlangen, Verteiler, Mischer und Pumpe), „Fußbodenheizung auf 35 Grad“, „Doch wieder Heizkörper“
 - „Blende die Heizung aus“, „Zeig mir das Obergeschoss in 3D“, „Wie viele Meter Trinkwasser gibt es?“, „rückgängig“
 
 Änderungen kommen erst als Vorschau in die Zeichnung. „Übernehmen“ oder „ja“ setzt sie ein, „Verwerfen“, „nein“ oder Esc nicht. Jede Übernahme ist ein Schritt in „Rückgängig“. Fehlt etwas oder gibt es den Raum mehrmals, fragt der Chat nach.
@@ -53,6 +53,13 @@ Diese Sätze gehen ohne Internet. Was so nicht verstanden wird, liest die KI, we
 **Sprechen:** Knopf mit dem Mikrofon (oder Strg+Umschalt+M). Beim ersten Mal lädt das Programm nach Rückfrage eine Spracherkennung (rund 510 MB, danach 0,7 GB auf der Platte). Sie läuft auf dem PC, kein Ton geht hinaus. Eine kurze Pause beendet den Satz. Nur Windows. Löschen: Ordner `%LOCALAPPDATA%\TGA-Sprache`.
 
 **Gedächtnis** (zweiter Reiter im Chat): Sag „immer“ oder „nie“, zum Beispiel „Heizungsleitungen immer mit 5 cm Abstand zur Wand“, „Im Bad immer Dusche“, „Trinkwasser immer Edelstahl“. Verbesserst du automatisch verlegte Leitungen zweimal gleich, merkt sich das Programm die Regel von selbst und sagt es dir. Es wirkt beim nächsten automatischen Verlegen und Einrichten, auch im Fenster „Leitungen verlegen“. Was du dort für ein Projekt einstellst, geht vor. Jede Regel lässt sich ändern, löschen oder abschalten, auch alle zusammen. Gespeichert wird nur auf diesem PC, ohne Projektnamen.
+
+### Eigenschaften, Heizkörpertypen und eigene Bauteile
+- **Teil anklicken**: Links im Fenster „Eigenschaften“ stehen Größe, Werte und eigene Angaben, alles änderbar. Mehrere gewählte Teile ändern sich zusammen, angeschlossene Leitungen kommen mit.
+- **Heizkörper**: Platten Typ 10, 11, 20, 21, 22 und 33, Röhren- und Badheizkörper in lieferbaren Größen. Die Leistung kommt aus Herstellerunterlagen, die Herkunft steht dabei. Typ 20 ist nur ein ungeprüfter Richtwert. Ist der Heizkörper zu klein, gibt es einen Vorschlag.
+- **Eigener Typ**: „Als eigenen Typ speichern …“. Er steht dann vorn im Reiter „Gegenstände“. Den Typ bearbeiten ändert alle Teile, die ihn haben.
+- **Eigenes Bauteil anlegen …** (unter dem Katalog): Gerät mit eigenen Maßen und Anschlüssen, zum Beispiel eine Enthärtungsanlage.
+- Eigene Typen lassen sich in allen Projekten anbieten. Größen und Angaben stehen auch in Materialliste und IFC.
 
 ### Rohre
 Reiter **Rohre** in der Tafel:
@@ -74,12 +81,23 @@ Reiter **Rohre** in der Tafel:
 - **Reihenfolge** (Reiter „Layer“): Layer in der Liste oder ein Teil in der Zeichnung anklicken, dann „Ganz nach vorne“, „Weiter vor“, „Weiter hinten“ oder „Ganz nach hinten“. Was vorn liegt, verdeckt das dahinter,
   zum Beispiel der Warmwasserspeicher die Abwasserleitung. Gilt auch für PDF. In der DXF-Datei stimmt die Reihenfolge, Gegenstände sind dort aber durchsichtig.
 
-### Gebäude aus einer IFC-Datei
+### Gebäude aus einer IFC- oder Revit-Datei
 - **IFC-Gebäude laden**: Datei des Architekten wählen oder ins Fenster ziehen (*.ifc, *.ifczip, zum Beispiel aus Revit, ArchiCAD oder Allplan). Vor dem Übernehmen siehst du jedes Geschoss mit Wänden, Fenstern, Türen und Räumen.
+- **Revit-Dateien** (*.rvt, Revit 2015 bis 2027) gehen im selben Fenster, Revit muss nicht installiert sein. Glasfassaden werden eine dünne Außenwand mit großem Fenster. Was fehlt oder unsicher ist, steht vor dem Übernehmen gelb im Fenster. Dafür braucht das Paket den Umwandler, siehe [umwandler/README.md](umwandler/README.md).
 - Geschosse, die du nicht brauchst, abwählen. Raumhöhe, Rohdecke und Fußbodenaufbau liest das Programm aus dem Modell. Die beiden Deckenmaße kannst du ändern.
 - Liegt das Haus schräg oder in Landeskoordinaten, wird es gerade auf den Plan gelegt. **IFC für Revit und Co.** gibt es wieder genau an der Stelle des Architekten aus.
 - Kommt eine neue Fassung, die Datei einfach noch einmal laden: Die Geschosse werden ersetzt, Leitungen, Gegenstände und Durchbrüche bleiben liegen. Danach „Durchbrüche“ neu abgleichen.
 - Fehlen Räume in der Datei, erkennt das Programm sie aus den Wänden. Runde Wände werden in gerade Stücke geteilt. Treppen, Stützen und Sanitärgegenstände des Architekten liegen als Linien im Hintergrund, Dachflächen kommen nicht mit. Gebraucht wird das Architekturmodell, eine IFC-Datei nur mit Haustechnik reicht nicht.
+
+### Handskizze vom Papier übernehmen
+
+Grundriss ausdrucken, mit farbigen Stiften Leitungen, Gegenstände und Steigstränge einzeichnen, fotografieren oder scannen. Das Gebäude muss schon im Projekt sein.
+
+1. Werkzeug „Handskizze übernehmen“ (Strg+Umschalt+J, oder im Chat „Skizze laden“), Geschoss wählen, Foto ablegen (JPG, PNG, PDF; kein HEIC).
+2. Das Programm legt den Plan auf das Foto, auch wenn es schräg ist. Passt es nicht, die vier Punkte auf die Hausecken ziehen und „Einrasten“ klicken. In das Feld darunter kannst du schreiben, was deine Farben bedeuten.
+3. „Zeichnung erkennen“ (braucht die KI, das Bild geht dafür an Claude). Ohne KI kannst du das Foto hinter den Plan legen und nachzeichnen.
+4. Vorschau prüfen: Fragen beantworten, Haken wegnehmen, Teile anklicken und ändern oder verschieben. Was offen bleibt, wird nicht übernommen.
+5. „Ins Modell übernehmen“. Strg+Z in FreeCAD nimmt alles in einem Schritt zurück.
 
 ### Durchbrüche, Schnitte und Zeichenhilfen
 - **Schacht setzen …** (Reiter „Zeichnen“): Leitungen und Nennweiten wählen, die Schachtgröße steht sofort da. Ein Klick in den Grundriss setzt Schacht, Steigstränge und Deckendurchbrüche in allen gewählten Geschossen. An Wänden legt er sich bündig mit der langen Seite an, die Leertaste dreht ihn.
@@ -91,8 +109,13 @@ Reiter **Rohre** in der Tafel:
 - **Schnitt**: Anfang und Ende der Linie anklicken, dann auf die Seite klicken, in die man schaut. Das Fenster zeigt Decken, Wände und Leitungen auf ihrer echten Höhe, auch als PDF oder DXF.
 - **Mehrere nebeneinander** (Tafel „Zeichnen“): Vorlauf und Rücklauf oder Kalt, Warm und Zirkulation in einem Zug zeichnen.
 - **Leitung teilen**, **Leitung kreuzen** (auf einem Stück höher oder tiefer legen) und **Gleiche auswählen**, um zum Beispiel die Nennweite für alle auf einmal zu ändern.
-- **Leitungen einfärben** (Tafel „Layer“): nach Nennweite, Fließgeschwindigkeit, Druckverlust, Gefälle, Höhe oder danach, was schon berechnet ist. Das ändert nur die Anzeige.
+- **Leitungen oder Räume einfärben** (Tafel „Layer“): Räume nach Heizlast, Temperatur, ob der Heizkörper reicht oder nach dem Stand der Heizlast. Leitungen nach Nennweite, Fließgeschwindigkeit, Druckverlust, Gefälle, Höhe oder danach, was schon berechnet ist. Das ändert nur die Anzeige.
 - **IFC für Revit und Co.** schreibt das ganze Haus mit Leitungen, Gegenständen und Durchbrüchen. **Raumbuch** listet alle Räume mit Fläche, Temperatur, Heizlast und Ausstattung nach Excel.
+
+### Heizlast und Heizkreise
+- **Heizlast**: Der Auftragsmanager rechnet. „Gebäude senden“, dort die Angaben prüfen, dann „Heizlast holen“ und übernehmen. Ändert sich danach etwas, steht es am Raum und im Raumstempel: „732 W (neu 848 W)“.
+- **Heizkörper auslegen …** (im selben Fenster): setzt fehlende Heizkörper und vergrößert zu kleine, mit Liste vorab. Verlegte Rohre bleiben angeschlossen.
+- **Heizkreise**: Liste je Verteiler für den Monteur, als PDF und Excel.
 
 ### Pläne mit Maßstab und Beschriftungsstil
 Fenster „Pläne“: Maßstab wählen, Pläne für alle Geschosse anlegen, links einen Plan anklicken, rechts einstellen.
@@ -123,7 +146,7 @@ Gebäude laden (Grundriss oder IFC-Datei), dann oben „Ganzes Haus“ klicken, 
 
 ### Reihenfolge für ein ganzes Haus Schritt für Schritt
 1. Neues Projekt, unter „Einlesen“ die Grundrisse nacheinander übernehmen (das Geschoss wird aus Dateiname oder Plankopf erkannt).
-2. Grundriss an die Heizlast geben, dort rechnen, unter „Berechnen“ die Raumwerte übernehmen.
+2. Im Fenster „Heizlast“ das Gebäude senden, im Auftragsmanager prüfen, dann die Werte holen und übernehmen.
 3. In einem Wohngeschoss Gegenstände setzen und Schächte zeichnen, dann übertragen. Technik im Keller setzen.
 4. Erst „Fehlende Steigstränge setzen“ (mit Zirkulation), dann unter „Leitungen verlegen → In 3D“ das ganze Haus verlegen.
    Schneller Einstieg: rechts „Automatisch verbinden“ klicken, dann Gegenstand, Raum oder „Ganze Etage verbinden“. Oben in der Zeichnung steht, was als Nächstes kommt.

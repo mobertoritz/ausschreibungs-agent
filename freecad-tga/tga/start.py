@@ -18,7 +18,13 @@ def bereit(s):
         gedaechtnis.beobachten(s)
         s.hoerer.append(bruecke._hoerer) if bruecke._hoerer not in s.hoerer else None
         s.hoerer.append(direkt.auffrischen)
-        ansicht.darstellen(s)
+        try:
+            ansicht.darstellen(s)
+        except Exception:  # nicht gezeichnet = nicht angeschlossen: Der nächste Aufruf versucht es wieder, sonst bliebe der Plan leer
+            for h in (ansicht.darstellen, gedaechtnis.beobachten, _chat, bruecke._hoerer, direkt.auffrischen):
+                if h in s.hoerer:
+                    s.hoerer.remove(h)
+            raise
         direkt.auffrischen()
     return s
 
@@ -34,6 +40,8 @@ def geoeffnet(doc):
         s = aktuell()
         if s:
             ansicht.ansicht_wechseln(s, False)
+            bruecke._hoerer(s)  # offene Fenster: Beim Aktivieren war das Projekt noch nicht gelesen
+            _tafel()
 
 
 def _spaeter(doc):

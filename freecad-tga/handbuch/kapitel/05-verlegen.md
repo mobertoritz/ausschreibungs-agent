@@ -333,6 +333,7 @@ Fehlt eine Angabe oder gibt es den Raum mehrmals, fragt der Chat nach. Jede Übe
 | anschließen | „Verbinde das Waschbecken im Bad mit dem Schacht“, „Schließ im Bad alles an“ |
 | Gegenstände setzen und drehen | „Setz noch ein Waschbecken ins Bad“, „Dreh das WC im Bad um 90 Grad“ |
 | das gewählte Teil ändern | „Schieb das 10 cm nach links“, danach „noch mal“ |
+| Heizkörper gegen Fußbodenheizung tauschen | „Fußbodenheizung statt Heizkörpern im Obergeschoss“, „Doch wieder Heizkörper“ |
 | Nennweiten | „Kaltwasser im Bad DN 20“ |
 | etwas festhalten | „Halt die Heizung im Flur fest“ |
 | ansehen | „Blende die Heizung aus“, „Zeig mir das Obergeschoss in 3D“ |
@@ -584,11 +585,13 @@ Warme Rohre werden länger. Für Warmwasser, Zirkulation, Vorlauf und Rücklauf 
 
 ## Heizung
 
-1. Zuerst je Raum die **Heizlast** in Watt eintragen, oder „Heizlast aus Projekt übernehmen“, wenn der Auftragsmanager verbunden ist.
+1. Zuerst je Raum die **Heizlast** in Watt eintragen, oder sie aus dem Auftragsmanager holen. Wie das geht, steht unter {{titel: Heizlast aus dem Auftragsmanager}}.
 2. **Vorlauf** und **Spreizung** prüfen. Ohne Eintrag rechnet das Programm mit 55 °C.
 3. Je Raum steht jetzt, ob der Heizkörper reicht: ✓ oder ⚠ mit der fehlenden Leistung.
 4. Beim Speicher die **Ladeleistung** eintragen, sonst fehlt sie in der Leitung.
 5. Eintragen.
+
+Alle Heizkörper auf einmal passend machen: Fenster „Heizlast“, „Heizkörper auslegen …“. Räume ohne Heizkörper bekommen einen, zu kleine werden größer. Du siehst vorher eine Liste.
 
 Außerdem bekommst du die Werte für die **Pumpe** und unter „Abgleich“ die Einstellung jedes Ventils.
 
@@ -655,7 +658,18 @@ So legst du ihn aus:
 
 Das Ergebnis nennt Verlegeabstand, Zahl und Länge der Heizkreise, Wärmeabgabe, Wassermenge und Bodentemperatur. Reicht es nicht, steht dort, welcher Vorlauf nötig wäre. Im Bild fehlen 150 W, die übernimmt ein Heizkörper.
 
-Setz im Plan einen „Verteiler Fußbodenheizung“. Sonst rechnet das Programm mit 5 m Zuleitung je Weg. Die Rohrschlangen selbst werden nicht gezeichnet.
+Setz im Plan einen „Verteiler Fußbodenheizung“. Sonst rechnet das Programm mit 5 m Zuleitung je Weg. Die Rohrschlangen zeichnet der Chat.
+
+**Statt Heizkörpern:** Schreib im Chat „Fußbodenheizung statt Heizkörpern im Erdgeschoss, mit eigenem Heizkreis“. Das geht auch für einzelne Räume oder das ganze Haus.
+
+1. Die Heizkörper und ihre Leitungen verschwinden, ein Verteiler kommt dazu und wird angeschlossen.
+2. Jeder Raum bekommt seine Rohrschlangen, höchstens 100 m je Heizkreis. Vorlauf ist rot, Rücklauf blau.
+3. Ist die übrige Heizung wärmer, sitzen Mischer und Pumpe am Verteiler. Das ist der eigene Heizkreis.
+4. Reicht der Boden allein nicht, bleibt ein Heizkörper stehen. Der Chat nennt die fehlende Leistung.
+
+Vorlauf ändern: „Fußbodenheizung auf 35 Grad“. Zurück: „Doch wieder Heizkörper“. Hast du dort nichts von Hand geändert, ist alles genau wie vorher.
+
+Bei engem Rohrabstand kreuzen sich manchmal einzelne Zuleitungen am Verteiler. Der Chat sagt es dir, dann dort nachbessern.
 
 ## Eigene Rechenwerte verwenden
 

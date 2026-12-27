@@ -14,6 +14,7 @@ import * as massstab from "../../web-app/public/cad/massstab.js";
 import * as stile from "../../web-app/public/cad/stile.js";
 import * as material from "../../web-app/public/cad/material.js";
 import * as rohre from "../../web-app/public/cad/rohre.js";
+import * as boegen from "../../web-app/public/cad/abwasser-boegen.js";
 import * as beispiel from "../../web-app/public/cad/beispiel.js";
 import * as hoehen from "../../web-app/public/cad/hoehen.js";
 import * as hilfen from "../../web-app/public/cad/hilfen.js";
@@ -65,10 +66,10 @@ export const anschluesse = (projekt, gid) => mitFehler(() => {
 // Senkrechte Stücke für die 3D-Ansicht: Leitungsende und Anschluss (oder Hauptleitung) liegen im Grundriss
 // übereinander, aber auf verschiedener Höhe. { Leitung-Id: [[x, y, z0, z1]] }, z über ±0
 export const senkrechte = (projekt) => mitFehler(() => {
-  const p = JSON.parse(projekt), aus = {}, T = modell.TOLERANZ * 1.5;
+  const p = JSON.parse(projekt), aus = {}, T = modell.TOLERANZ * 1.5, fertig = boegen.gebaut(p).wege; // bei gebauten Abwasserleitungen gehören die Stücke schon zur Leitung
   for (const g of p.geschosse) {
     const hier = p.elemente.filter((e) => e.geschoss === g.id), an = hier.flatMap((e) => (e.typ === "gegenstand" ? modell.anschluesse(e, p.massstab) : [])), rohre = hier.filter((e) => e.typ === "leitung");
-    for (const e of rohre) for (const q of [e.punkte[0], e.punkte[e.punkte.length - 1]]) {
+    for (const e of rohre) if (!fertig.has(e.id)) for (const q of [e.punkte[0], e.punkte[e.punkte.length - 1]]) {
       const z = modell.punktZ(e, q), ziele = an.filter((a) => modell.passt(a.medium, e.medium) && modell.abstand(a.p, q) <= T).map((a) => a.p[2] || 0);
       for (const r of rohre) if (r !== e && modell.passt(r.medium, e.medium)) for (let i = 1; i < r.punkte.length; i++) {
         const l = modell.lot(r.punkte[i - 1], r.punkte[i], q); if (l.d > T) continue;

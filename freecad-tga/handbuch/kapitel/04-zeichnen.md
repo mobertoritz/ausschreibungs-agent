@@ -34,6 +34,8 @@
 
 **Abzweig:** Auf eine vorhandene Leitung klicken. Das Programm setzt ein T-Stück oder einen Abzweig, bei Abwasser schräg in Fließrichtung.
 
+**Abwasser immer mit 45°:** Zeichne die Leitung einfach mit ihren Ecken. Das Programm baut jede Ecke mit zwei Bögen zu 45°, auch von senkrecht nach waagerecht und unten am Fallstrang. Grundriss, 3D, Mengenliste und IFC zeigen die Bögen. Die blauen Punkte zum Ziehen bleiben auf den Ecken. Reicht der Platz an einer Stelle nicht, steht sie unter „Prüfung“ als gelber Hinweis „Baustelle“. Lass dort mehr Abstand.
+
 ::: fehler
 Die Leitung rastet am falschen Anschluss ein
 : Näher heranzoomen. Kalt, Warm und Abwasser liegen oft nur wenige Zentimeter auseinander.
@@ -153,6 +155,43 @@ Zwei Arten verhalten sich besonders:
 
 Die bunten Punkte sind die Anschlüsse: braun Abwasser, grün kalt, rot warm oder Vorlauf, blau Rücklauf. Alle Gegenstände stehen im {{titel: Alle Gegenstände}}.
 
+Solange der Gegenstand am Zeiger hängt, stellst du links unter „Eigenschaften“ seine Größe ein. Sie gilt für alle, die du danach setzt.
+
+## Heizkörper auswählen
+
+{{wo: e_gegenstand | Tafel, Reiter „Gegenstände“, danach Fenster „Eigenschaften“}}
+
+| Bauart | Auswahl |
+|---|---|
+| Plattenheizkörper | Typ 10, 11, 20, 21, 22, 33, Höhe 300 bis 900 mm, Länge 400 bis 3000 mm |
+| Röhrenheizkörper | 2 bis 6 Säulen, Höhe 300 bis 2000 mm |
+| Badheizkörper | Höhe 862 bis 1807 mm, Breite 450 bis 750 mm |
+
+Die erste Zahl beim Typ ist die Zahl der Platten, die zweite die der Lamellenbleche. Typ 22 hat also zwei Platten und zwei Lamellenbleche.
+
+Das Programm zeigt Normleistung und Herkunft der Zahl. Kennt es den Bedarf des Raums, steht daneben, ob der Heizkörper reicht. Reicht er nicht, schlägt es eine passende Größe vor.
+
+::: ungeprueft
+Die Leistungen stammen aus Unterlagen von Buderus, Arbonia und Purmo. Für Typ 20 gibt es nur einen Richtwert. Baust du ein anderes Fabrikat ein, trag die Normleistung vom Datenblatt ein.
+:::
+
+## Eigene Typen und Bauteile
+
+{{wo: e_gegenstand | Tafel, Reiter „Gegenstände“, und Fenster „Eigenschaften“}}
+
+**Eigener Typ:** Teil anklicken, Größe und Angaben einstellen, dann „Als eigenen Typ speichern …“. Der Typ steht danach vorn im Katalog. Über „Typ bearbeiten …“ änderst du alle Teile dieses Typs auf einmal.
+
+**Eigenes Bauteil**, das es im Katalog nicht gibt:
+
+1. Unter dem Katalog „Eigenes Bauteil anlegen …“ klicken.
+2. Name, Form und Maße eintragen.
+3. Für jedes Rohr „Anschluss hinzufügen“: Medium, Nennweite, Seite und Höhe.
+4. „Anlegen und setzen“ klicken, dann in den Plan klicken.
+
+{{bild: kat-bauteil | Eigenes Bauteil mit zwei Anschlüssen | mittel}}
+
+Mit „Auch in anderen Projekten anbieten“ stehen deine Typen in jedem neuen Projekt bereit.
+
 ## Automatisch setzen
 
 {{wo: x_routing | Fenster „Leitungen verlegen“, Reiter „Gegenstände“}}
@@ -183,7 +222,7 @@ Was schon steht, bleibt. Technik wie Wärmeerzeuger, Speicher, Hausanschluss und
 
 ## Wandscheiben und Einbau an der Wand
 
-{{wo: | Gegenstand anklicken, Eigenschaften links unten, „Einbau“}}
+{{wo: | Gegenstand anklicken, Fenster „Eigenschaften“, „Einbau“}}
 
 Waschtisch, Dusche, Wanne und Spüle bekommen an den Wasseranschlüssen **Wandscheiben**. Wo sie und die Rohre sitzen, entscheidet das Programm beim Setzen und beim Verlegen nach der Wand dahinter. Du kannst es je Gegenstand selbst festlegen:
 
@@ -296,7 +335,7 @@ Praktisch, um zum Beispiel alle Schmutzwasserleitungen DN 50 auf einmal zu ände
 1. Ein Teil anklicken, dann „Gleiche auswählen“.
 2. Ankreuzen, was übereinstimmen muss: Medium, Nennweite, Rohrart. Bei Gegenständen die Art.
 3. „Nur in diesem Geschoss“ an- oder abwählen, dann „Auswählen“.
-4. Links unten im Eigenschaften-Fenster den Wert ändern. Er gilt für alle.
+4. Links im Fenster „Eigenschaften“ den Wert ändern. Er gilt für alle.
 
 {{bild: aen-gleiche | Was muss übereinstimmen? | mittel}}
 
@@ -371,11 +410,11 @@ Was in der Liste oben steht, liegt vorn und verdeckt, was darunter steht.
 
 Das gilt auch für PDF. In der DXF-Datei stimmt die Reihenfolge, Gegenstände sind dort aber durchsichtig. Der hinterlegte Grundriss bleibt immer ganz hinten.
 
-## Leitungen nach Werten einfärben
+## Leitungen und Räume nach Werten einfärben
 
-{{wo: | Tafel, Reiter „Layer“, „Leitungen einfärben nach“}}
+{{wo: | Tafel, Reiter „Layer“, „Leitungen oder Räume einfärben“}}
 
-Zeigt auf einen Blick, was sonst nur in Tabellen steht: Nennweite, Fließgeschwindigkeit, Druckverlust, Gefälle, Höhe oder was schon berechnet und was von Hand gesetzt ist. Darunter erscheint die Legende. Mit „Medium (normal)“ ist alles wie vorher. Pläne und Dateien ändern sich dadurch nicht.
+Zeigt auf einen Blick, was sonst nur in Tabellen steht: Nennweite, Fließgeschwindigkeit, Druckverlust, Gefälle, Höhe oder was schon berechnet und was von Hand gesetzt ist. Räume färbst du nach Heizlast, Temperatur, danach, ob der Heizkörper reicht, oder nach dem Stand der Heizlast. Darunter erscheint die Legende. Mit „Medium (normal)“ ist alles wie vorher. Pläne und Dateien ändern sich dadurch nicht.
 
 {{bild: lay-einfaerben | Eingefärbt nach Nennweite | breit}}
 

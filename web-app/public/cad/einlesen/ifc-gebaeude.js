@@ -89,7 +89,7 @@ export function gebaeudeAusIfc(text, opt = {}) {
   });
   let glas = 0;
   for (const id of fassaden) { const w = umkasten(koerper(id)); if (!w) { ohneForm.push(id); continue; } glas++; stuecke.push({ ...w, dicke: Math.min(0.3, Math.max(0.08, w.dicke)), id, ebene: ebeneVon(id), aussen: true, fassade: true }); }
-  if (ohneForm.length) sagen(`${wieviele(ohneForm.length, "Wand hat", "Wände haben")} in der Datei keine lesbare Form und fehlt${ohneForm.length === 1 ? "" : "en"}.`, "warnung");
+  if (ohneForm.length) sagen(`${wieviele(ohneForm.length, "Wand hat", "Wände haben")} in der Datei keine lesbare Form und fehl${ohneForm.length === 1 ? "t" : "en"}.`, "warnung");
   melde(0.68, "Räume");
 
   // --- Räume ---
@@ -531,7 +531,7 @@ export function versatzZumProjekt(p, haus) {
   return best;
 }
 export function lageVersetzt(lage, { dx, dy }) { const r = (lage.drehung * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r); return { ...lage, x: lage.x - dx * c + dy * s, y: lage.y - dx * s - dy * c }; }
-const RAUM_BLEIBT = ["temperatur", "heizlast", "heizflaeche"];
+const RAUM_BLEIBT = ["temperatur", "heizlast", "heizflaeche", "heizlastQuelle", "heizlastAngenommen"];
 // auswahl.geschosse: [{ i, ziel (Id oder null = neu), name, kurz }], aufbau/decke in m. Ändert p, liefert [{ i, id }].
 export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) => ({ i })), aufbau = 0.16, decke = 0.2 } = {}) {
   const leer = istLeer(p), alt = leer ? p.geschosse.map((g) => g.id) : [], aus = [];

@@ -1,8 +1,9 @@
 // Auftragsmanager zum Durchklicken auf dem eigenen Rechner: echter Worker, Datenbank im Speicher, Claude nachgestellt.
 //   node test/hilfe/ki-server.mjs [Port]      Anmelden mit dem Passwort „test-passwort“
-// Zum Testen: POST /_test { schluessel: false } = ohne Claude-Schlüssel, { claude: "kaputt" | "ueberlastet" | "guthaben" | "gut" }
+// Zum Testen: POST /_test { schluessel: false } = ohne Claude-Schlüssel, { claude: "kaputt" | "ueberlastet" | "guthaben" | "leer" | "gut" }
 import http from "node:http";
 import fs from "node:fs";
+import { antwort as skizze } from "./skizze-beispiel.mjs";
 
 const PORT = Number(process.argv[2] || 8799), hier = new URL("../../public/", import.meta.url);
 let claude = "gut";
@@ -25,7 +26,7 @@ const falsch = http.createServer(async (q, r) => {
   if (claude === "ueberlastet") return fehler(529, "overloaded_error", "Overloaded");
   if (claude === "guthaben") return fehler(400, "invalid_request_error", "Your credit balance is too low to access the Anthropic API.");
   const b = JSON.parse(t), bild = JSON.stringify(b.messages).match(/ist (\d+) Bildpunkte breit und (\d+)/);
-  const text = claude === "kaputt" ? "{ kaputt" : JSON.stringify(/SATZ DES ANWENDERS/.test(t) ? CHAT(b.messages[0].content) : /GESCHOSS/.test(t) && /"befunde"/.test(t) ? BLICK : bild ? LESEN(+bild[1], +bild[2]) : ROUTING);
+  const text = claude === "kaputt" ? "{ kaputt" : JSON.stringify(/Übertrage die Handzeichnung/.test(t) ? (claude === "leer" ? { leitungen: [], gegenstaende: [], straenge: [], notizen: [], hinweise: [], unlesbar: false } : skizze(+bild[1], +bild[2])) : /SATZ DES ANWENDERS/.test(t) ? CHAT(b.messages[0].content) : /GESCHOSS/.test(t) && /"befunde"/.test(t) ? BLICK : bild ? LESEN(+bild[1], +bild[2]) : ROUTING);
   r.writeHead(200, { "content-type": "text/event-stream" });
   const s = (type, x) => r.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...x })}\n\n`);
   s("message_start", { message: { id: "msg_1", type: "message", role: "assistant", model: b.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 6000, output_tokens: 1 } } });

@@ -4,7 +4,8 @@
 //  falls es einen Zugang gibt. So kosten die üblichen Sätze nichts und gehen auch ohne Internet.
 //  Kleine Hör- und Tippfehler werden ausgeglichen („Laitung“, „Heitzung“, „Beschriftet“).
 // =====================================================================
-import { auskunftAus } from "./chat-auskunft.js";
+import { farbenAus } from "./chat-farben.js";
+import { auskunftAus, wissensfrage } from "./chat-auskunft.js";
 import { farbeAus, geschossSatzAus, massstabAus } from "./chat-geschosse.js";
 import { feldAus } from "./chat-felder.js";
 import { knopfAus } from "./chat-knoepfe.js";
@@ -29,7 +30,7 @@ export function unterschied(a, b, grenze = 3) {
 const BEKANNT = ("leitung leitungen abwasser abwasserleitung abwasserleitungen schmutzwasser regenwasser entwässerung trinkwasser trinkwasserleitung trinkwasserleitungen kaltwasser kaltwasserleitung warmwasser warmwasserleitung warmwasserleitungen zirkulation heizung heizungsleitung heizungsleitungen vorlauf rücklauf entlüftung "
   + "verschiebe verschieben schiebe schieben verlege verlegen drehe drehen spiegeln spiegele lösche löschen entferne entfernen beschrifte beschriften markiere markieren zeige zeigen öffne öffnen rückgängig wiederholen blende ausblenden einblenden setze setzen platziere platzieren richte einrichten vermaße bemaße bemaßen maßketten "
   + "links rechts oben unten rand wand wände abstand zentimeter meter millimeter grad immer künftig erdgeschoss obergeschoss kellergeschoss dachgeschoss geschoss etage grundriss markierte markierten ausgewählte waschbecken waschtisch dusche badewanne heizkörper fußbodenheizung heizkreis spüle küche flur keller wohnzimmer schlafzimmer kinderzimmer waschmaschine edelstahl kupfer verbundrohr decke fußboden vorwand außenwand nennweite festhalten verbinde verbinden anschließen automatisch").split(" ");
-const FEST = new Set([...BEKANNT, "heizungen", "unter", "unterm", "untere", "leiter", "leitet", "über", "wieder", "sollen", "dritte", "dritten", "zweite", "zweiten", "ersten", "stück", "beide", "leiste", "setzt", "legen", "legt", "liegt", "leiten", "welche", "welches", "machen", "rechte", "rechten", "linke", "linken", "oberen", "unteren", "raeume", "räume", "heizkörpern", "etwas", "schacht", "decken", "wanne", "kannst", "bitte",
+const FEST = new Set([...BEKANNT, "heizungen", "unter", "unterm", "untere", "leiter", "leitet", "leistung", "leistungen", "über", "wieder", "sollen", "dritte", "dritten", "zweite", "zweiten", "ersten", "stück", "beide", "leiste", "setzt", "legen", "legt", "liegt", "leiten", "welche", "welches", "machen", "rechte", "rechten", "linke", "linken", "oberen", "unteren", "raeume", "räume", "heizkörpern", "etwas", "schacht", "decken", "wanne", "kannst", "bitte",
   // häufige Wörter, die Raumnamen ähneln („viele“ und „Diele“, „halte“ und „Halle“)
   ..."viele vieler vielen alles allen aller diese dieser diesen dieses diesem jeder jede jedes jeden meter immer nimmt nimmst nehme nehmen halte halten hallo lasse lassen suche suchen buche fluss lange langen länge länger breite höher höhe tiefer weiter weitere weiteren noch nochmal andere anderer anderen anderes gerade grade keine keinen keiner deine meine seine einen einem einer eines sofort jetzt danach dann darüber darunter durch gegen hinten vorne zeigt zieht ziehe ziehen drück rücke rücken stelle stellen stehen steht stück mache macht dabei dafür damit daran liege liegen bleibt bleiben gibts haben hätte hätten würde könnte müsste sollte wollen gerne genau ungefähr ganze ganzen ganzes unser unsere heute abends besser schöner größer kleiner kürzer kürzeste kürzesten anschließen vergiss merke nächste nächsten kellers".split(" ")]);
 function ausgleichen(w, namen) {
@@ -51,7 +52,7 @@ const hat = (t, ...w) => w.some((x) => (x instanceof RegExp ? x.test(t) : (" " +
 // --- Bausteine ---------------------------------------------------------------------------------
 const MEDIUM = [ // zuerst das Genaue
   [/heiz\S*vorl\S*|vorl[aä]uf\S*/, ["hvl"]], [/heiz\S*rückl\S*|rückl[aä]uf\S*/, ["hrl"]], [/zirkulation\S*/, ["twz"]], [/warmwasser\S*|(?:warm|warme|warmen|heiße) (?:leitung\S*|wasser\S*)/, ["tww"]], [/kaltwasser\S*|(?:kalt|kalte|kalten) (?:leitung\S*|wasser\S*)/, ["twk"]],
-  [/trinkwasser\S*|wasserleitung\S*/, ["twk", "tww", "twz"]], [/regenwasser\S*|\brw\b/, ["rw"]], [/mischwasser\S*/, ["mw"]], [/entlüftung\S*|lüftungsleitung\S*/, ["lu"]], [/schmutzwasser\S*|\bsw\b/, ["sw"]], [/abwasser\S*|entwässerung\S*|abfluss\S*/, ["sw", "mw", "rw", "lu"]],
+  [/trinkwasser\S*|(?:^| )wasserleitung\S*/, ["twk", "tww", "twz"]], [/regenwasser\S*|\brw\b/, ["rw"]], [/mischwasser\S*/, ["mw"]], [/entlüftung\S*|lüftungsleitung\S*/, ["lu"]], [/schmutzwasser\S*|\bsw\b/, ["sw"]], [/abwasser\S*|entwässerung\S*|abfluss\S*/, ["sw", "mw", "rw", "lu"]],
   [/heizungsleitung\S*|heizungsrohr\S*|heizleitung\S*|\bheizung(?:en|s)?\b/, ["hvl", "hrl"]], [/\btwk\b/, ["twk"]], [/\btww\b/, ["tww"]], [/\btwz\b/, ["twz"]], [/\bhvl\b/, ["hvl"]], [/\bhrl\b/, ["hrl"]]];
 export function medienAus(t) {
   let r = []; for (const [w, m] of MEDIUM) if (w.test(t)) { r.push(...m); t = t.replace(new RegExp(w.source, "g"), " "); }
@@ -128,7 +129,7 @@ function wahlAus(t, p) {
   if (dn && /von dn|mit dn|alle dn/.test(t)) w.dn = Number(dn[1]);
   return { w, fehltGeschoss: g.fehlt, welche: g.welche };
 }
-const FENSTER = [["routing", /leitungen verlegen|verlegen/], ["berechnen", /berechn\S*/], ["schema_tw", /schema trinkwasser|trinkwasserschema/], ["schema", /schema\S*|abwasserschema/], ["plaene", /pläne|plan drucken|blatt/], ["mengen", /mengen|leistungsverzeichnis|\blv\b|gaeb/], ["schnitt", /schnitt/], ["durchbrueche", /durchbr[uü]ch\S*/], ["wandansicht", /wandansicht\S*/], ["einlesen", /einlesen|grundriss laden|plan laden/]].filter(([id]) => ERWEITERUNGEN.some((e) => e.id === id));
+const FENSTER = [["heizkreise", /heizkreis\S*/], ["heizlast", /heizlast\S*/], ["routing", /leitungen verlegen|verlegen/], ["berechnen", /berechn\S*/], ["schema_tw", /schema trinkwasser|trinkwasserschema/], ["schema", /schema\S*|abwasserschema/], ["plaene", /pläne|plan drucken|blatt/], ["mengen", /mengen|leistungsverzeichnis|\blv\b|gaeb/], ["schnitt", /schnitt/], ["durchbrueche", /durchbr[uü]ch\S*/], ["wandansicht", /wandansicht\S*/], ["skizze", /handskizze\S*|skizze\S*/], ["einlesen", /einlesen|grundriss laden|plan laden/]].filter(([id]) => ERWEITERUNGEN.some((e) => e.id === id));
 const LAYERWORT = [["wand", /wände?\b/], ["raum", /räume\b|raumnamen/], ["oeffnung", /fenster und türen|türen\b/], ["mass", /maße?\b|maßketten?|bemaßung/], ["text", /beschriftung(?:en)?|texte?\b/], ["plan", /hinterlegt\S*|hintergrund|pdf|vorlage/], ["sanitaer", /sanitär\S*|gegenstände/], ["hz_geraete", /heizkörper|heizflächen/], ["hz_fbh", /fußbodenheizung|rohrschlangen|heizkreise/], ["durchbruch", /durchbrüche/], ["bereich", /bereiche?|schächte/]];
 
 // --- Vorlieben („merk dir …“, „immer …“) -----------------------------------------------------------
@@ -168,8 +169,9 @@ const UNFERTIG = (frage, befehle, fehlt, optionen) => ({ frage, offen: { befehle
 // Gebäude laden oder alles auf einmal zeichnen → Name des Fensters. Geht auch, bevor ein Projekt offen ist.
 function ladeFenster(t) {
   if (/^(?:(?:zeichn|erstell|mach|bau|start|öffn|plan)\S* )?(?:mir |uns )?(?:(?:das |die )?(?:ganze|komplette|gesamte)s? (?:haus|gebäude|haustechnik|technik)|(?:das |ein )?haus (?:automatisch|komplett))(?: (?:automatisch|komplett|fertig|zeichnen))*$/.test(t)) return "ganzes_haus";
-  if (!/\b(?:lad|lade|laden|hochladen|einladen|lies|lese|lesen|einlesen|importier\S*|hol|hole)\b/.test(t) && !/(?:^| )(?:öffne|öffnen) .*\b(?:ifc|dwg|dxf|pdf|scan)\b/.test(t)) return "";
-  return /\bifc\S*/.test(t) ? "ifc_einlesen" : /\b(?:\S*grundriss\S*|bauplan|plan|gebäude|haus|dwg|dxf|pdf|scan)\b/.test(t) ? "einlesen" : "";
+  if (/skizze|handzeichnung/.test(t) && /(?:^| )(?:\S*lad|lies|les|einles|importier|hol|öffne|übern)/.test(t)) return "skizze";
+  if (!/\b(?:lad|lade|laden|hochladen|einladen|lies|lese|lesen|einlesen|importier\S*|hol|hole)\b/.test(t) && !/(?:^| )(?:öffne|öffnen) .*\b(?:ifc|revit\S*|rvt|dwg|dxf|pdf|scan)\b/.test(t)) return "";
+  return /\b(?:ifc|revit|rvt)\S*/.test(t) ? "ifc_einlesen" : /\b(?:\S*grundriss\S*|bauplan|plan|gebäude|haus|dwg|dxf|pdf|scan)\b/.test(t) ? "einlesen" : "";
 }
 export const ladeWunsch = (text) => ladeFenster(glaetten(text, []).replace(HOEFLICH, " ").replace(/\s+/g, " ").trim());
 
@@ -180,6 +182,7 @@ function einzeln(t, p, ctx) {
   const ziel = () => { const z = { ...w }; if (!z.raum && !z.medien && !z.art && !z.dn && !z.geschoss && auswahl) z.auswahl = true; return z; }, unklar = (z) => !z.auswahl && !z.raum && !z.medien && !z.art && !z.dn && !(z.was && (z.geschoss || /\balle\b/.test(t)));
 
   if (/^(?:hilfe|was kannst du\b.*|beispiele|wie geht das)$/.test(t)) return { befehle: [{ tun: "hilfe" }] };
+  if (wissensfrage(t, w, BEWEGEN.test(t))) return w.art && /leitung|rohr|nennweite|durchmesser|\bdn\b|anschluss|anschließen/.test(t) && !/warum|wieso|weshalb|gefälle|lüftung|rohrart|tief|hoch|weit/.test(t) ? { befehle: [{ tun: "auskunft", was: "anschluss", allgemein: true, wahl: { art: w.art } }] } : null; // den Rest beantwortet die KI, nie die Zeichnung ändern
   if (/^rückg|\brückgängig\b|^zurück$|^undo$|mach das (?:wieder )?weg$|nimm (?:das )?zurück|letzten schritt zurück/.test(t)) return { befehle: [{ tun: "rueckgaengig" }] };
   if (/^(?:wiederholen|wiederherstellen|redo|doch wieder)$/.test(t)) return { befehle: [{ tun: "wiederholen" }] };
   if (/(?:was|welche)\b.*\b(?:gemerkt|gelernt|weißt du)|gedächtnis|vorlieben/.test(t) && !/^merk/.test(t)) return { befehle: [{ tun: "gedaechtnis" }] };
@@ -188,6 +191,7 @@ function einzeln(t, p, ctx) {
 
   if (/^(?:(?:nimm|zeig|zeige|gibt es|such|suche|mach|mir|es|noch|auf|den|das|ein|einen|einem) )*(?:anders|(?:ander|nächst)e[rnm]? (?:weg|lösung|variante|vorschlag))(?: verlegen)?$/.test(t) && ctx.letzter && ctx.letzter.tun === "verlegen") return { befehle: [{ ...ctx.letzter, weg: (ctx.letzter.weg || 0) + 1 }] };
 
+  const faerben = farbenAus(t); if (faerben) return { befehle: [faerben] };
   const farbe = farbeAus(t); if (farbe && !w.art && !w.raum && !auswahl && !/^(?:was|wo|welche|warum|wieso)/.test(t)) { const layer = [...(w.medien || []), ...LAYERWORT.filter(([, x]) => x.test(t)).map(([i]) => i)]; if (layer.length) return { befehle: [{ tun: "layer", layer, farbe }] }; }
   const mst = massstabAus(t); if (mst) return { befehle: [mst] };
   const knopf = knopfAus(t, w); if (knopf) return { befehle: [knopf] };

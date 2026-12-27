@@ -10,7 +10,7 @@ import { KATALOG } from "./katalog.js";
 import { HEIZKOERPER } from "./bauteile.js";
 import { MEDIEN, raumVon, geschoss, flaeche } from "./modell.js";
 import { rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartVon } from "./rohre.js";
-import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, raeumeZuordnen, heizlastLesen, lageUnten } from "./rechnen/netz-cad.js";
+import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, lageUnten } from "./rechnen/netz-cad.js";
 import { WERTE_STANDARD, QUELLEN, HERKUNFT, werteMischen, werteFehler, istGeprueft } from "./rechnen/werte.js";
 import { komma as kz, zahl } from "./rechnen/netz.js";
 import { BAD } from "./rechnen/speicher.js";
@@ -187,7 +187,7 @@ const abstandDraussen = () => (Z.tab === "heizung" ? gegenstaende([["schutzabsta
 function raumliste() {
   const p = Z.cad.projekt, l = p.elemente.filter((e) => e.typ === "raum");
   if (!l.length) return `${abstandDraussen()}<h3>Räume</h3><p class="meta">Noch keine Räume. Sie entstehen beim Einlesen des Grundrisses oder mit dem Werkzeug „Raum“.</p>`;
-  return `${abstandDraussen()}<h3>Räume</h3>${Z.cad.buero ? "" : `<p style="margin:0 0 8px"><button class="btn klein" data-heizlast>Heizlast aus Projekt übernehmen</button></p>`}${l.map((r) => {
+  return `${abstandDraussen()}<h3>Räume</h3>${Z.cad.buero ? "" : `<p style="margin:0 0 8px"><button class="btn klein" data-heizlast>Heizlast holen und Räume abgleichen</button></p>`}${l.map((r) => {
     const h = r.heizflaeche || {}, f = Z.erg.fbh.raeume.find((x) => x.id === r.id), hk = Z.erg.heizung.koerper.filter((k) => k.raum === r.name && raumVon(p, elem(p, k.el)) === r), g = geschoss(p, r.geschoss) || {}, at = (n) => `data-raum="${esc(r.id)}|${n}"`;
     let t = "";
     if (f && f.lh) t += `<p>${f.ok ? "✓" : "⚠"} <b>Abstand ${kz(f.abstand / 10, 0)} cm, ${f.kreise} ${f.kreise === 1 ? "Heizkreis" : "Heizkreise"} zu ${kz(f.laenge_kreis, 0)} m</b><br>${kz(f.q_ist, 0)} W/m² bei ${kz(f.vorlauf, 0)}/${kz(f.ruecklauf, 0)} °C, je Kreis ${kz(f.lmin_kreis, 1)} l/min und ${kz(f.dp, 0)} mbar, Boden im Mittel ${kz(f.oberflaeche, 1)} °C${f.rest > 0.5 ? `<br>Es fehlen ${kz(f.rest, 0)} W` : ""}</p><details class="cr-t" data-t="fbh|${esc(r.id)}" ${Z.auf.has("fbh|" + r.id) ? "open" : ""}><summary><span class="n m">Rechenweg</span></summary><ol>${f.rechenweg.map((w) => `<li>${esc(w)}</li>`).join("")}</ol></details>`;
@@ -242,7 +242,7 @@ function binden() {
     aendern("Raum für Heizung", (p) => { const r = elem(p, id); if (f === "heizlast" || f === "temperatur") r[f] = v; else r.heizflaeche = { ...(r.heizflaeche || {}), [f]: v }; });
   });
   q("[data-frei]", (b) => b.onclick = () => aendern("Heizkörper nach Heizlast des Raums", (p) => { const e = elem(p, b.dataset.frei); e.werte = { ...e.werte, leistung: null }; }));
-  const hl = Z.el.querySelector("[data-heizlast]"); if (hl) hl.onclick = heizlastDialog;
+  const hl = Z.el.querySelector("[data-heizlast]"); if (hl) hl.onclick = () => Z.cad.fenster("heizlast").catch((e) => sag(e.message));
   Z.el.querySelector("[data-eintragen]").onclick = async () => {
     rechnen(); if (!Z.erg) return;
     const tab = Z.tab;
@@ -253,35 +253,12 @@ function binden() {
   };
 }
 
-// --- Heizlast übernehmen ----------------------------------------------------------
 // In FreeCAD fragt die Erweiterung den Auftragsmanager (cad.holen), im Browser geht es direkt
 const holen = async (pfad, methode = "GET", daten) => {
   if (Z.cad.holen) return Z.cad.holen(pfad, methode, daten);
   const r = await fetch("/api" + pfad, { method: methode, credentials: "same-origin", headers: daten ? { "content-type": "application/json" } : {}, body: daten ? JSON.stringify(daten) : undefined });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.fehler || "Fehler " + r.status); return j;
 };
-async function heizlastDialog() {
-  let liste; try { liste = (await holen("/heizlast")).projekte || []; } catch (e) { return sag("Heizlast-Projekte nicht geladen: " + e.message); }
-  if (!liste.length) return sag("Es gibt noch kein Heizlast-Projekt. Die Werte lassen sich auch von Hand eintragen.");
-  Z.cad.dialog(`<h2>Heizlast übernehmen</h2><p class="meta">Räume werden über ihren Namen und das Geschoss zugeordnet.</p><label>Heizlast-Projekt<select id="cr-hl" style="width:100%;min-height:42px">${liste.map((x) => `<option value="${esc(x.id)}">${esc([x.name, x.kunde].filter(Boolean).join(" · "))}</option>`).join("")}</select></label><div id="cr-vor" style="margin:12px 0"></div><div class="knoepfe"><button class="btn haupt" id="cr-ok" disabled>Übernehmen</button><button class="btn" id="zu">Abbrechen</button></div>`, (hg) => {
-    const w = hg.querySelector("#cr-hl"), vor = hg.querySelector("#cr-vor"), ok = hg.querySelector("#cr-ok"); let z = null, nr = 0;
-    const zu = hg.querySelector("#zu"); if (zu) zu.onclick = () => hg.remove();
-    const laden = async () => {
-      const mein = ++nr; ok.disabled = true; vor.textContent = "Lade …";
-      try {
-        const h = await holen("/heizlast/" + encodeURIComponent(w.value)); if (mein !== nr) return;
-        const { raeume: r, luecken } = heizlastLesen(h.ergebnis);
-        if (!r.length) { vor.textContent = "Dieses Projekt ist noch nicht gerechnet. Bitte zuerst im Reiter Heizlast rechnen."; return; }
-        const alle = raeumeZuordnen(Z.cad.projekt, r); z = { ...alle, zu: alle.zu.filter((x) => !x.quelle.gesperrt) }; ok.disabled = !z.zu.length;
-        vor.innerHTML = (luecken.length ? `<ul class="cr-m"><li class="fehler"><b>Die Heizlast ist unvollständig${z.zu.length ? "" : ", deshalb wird nichts übernommen"}.</b> Die Werte wären viel zu klein.<br>${luecken.map(esc).join("<br>")}<br>Bitte im Auftragsmanager unter „Heizlast“ ergänzen und neu rechnen.</li></ul>` : "")
-          + (alle.zu.length ? `<table class="cr-tab">${alle.zu.map((x) => `<tr><td>${esc(x.raum.name)}</td><td style="width:auto">${x.quelle.gesperrt ? "unvollständig, wird nicht übernommen" : `${kz(x.quelle.heizlast, 0)} W bei ${kz(x.quelle.temperatur, 0)} °C`}</td></tr>`).join("")}</table>` : "<p>Kein Raum passt zusammen. Bitte die Räume in beiden Projekten gleich benennen.</p>")
-          + (z.offen.length && alle.zu.length ? `<p class="meta">Ohne Zuordnung bleiben: ${esc(z.offen.map((x) => x.name).join(", "))}</p>` : "");
-      } catch (e) { if (mein === nr) vor.textContent = "Nicht geladen: " + e.message; }
-    };
-    w.onchange = laden; laden();
-    ok.onclick = async () => { if (!(await aendern("Heizlast übernommen", (p) => { for (const x of z.zu) { const r = elem(p, x.raum.id); r.heizlast = x.quelle.heizlast; if (x.quelle.temperatur != null) r.temperatur = x.quelle.temperatur; } }))) return; hg.remove(); sag(`Heizlast für ${z.zu.length} ${z.zu.length === 1 ? "Raum" : "Räume"} übernommen.`); };
-  });
-}
 
 // --- Rechenwerte -------------------------------------------------------------------
 function werteDialog() {

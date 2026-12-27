@@ -28,10 +28,12 @@ export const heizflaechenKern = (hf) => { HF = hf || null; };
 const klon = (x) => JSON.parse(JSON.stringify(x)), kz = (x, n = 0) => String(rund(x, n)).replace(".", ","), HEIZ = ["hvl", "hrl"];
 const liste = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " und " + l[l.length - 1]), zahl = (n, e, m) => `${n} ${n === 1 ? e : m}`;
 export const VORLAUF = [35, 38, 40, 42, 45], WATT = 60; // °C zur Auswahl; W/m² als Annahme, wenn die Heizlast fehlt
-const UNBEHEIZT = /keller|treppe|schacht|aufzug|garage|balkon|terrasse|loggia|lager|abstell|trocken|heizraum|technik|hausanschluss/i;
+const UNBEHEIZT = /keller|treppe|schacht|aufzug|garage|balkon|terrasse|loggia|lager|abstell|trocken|waschk|waschr|heizraum|technik|hausanschluss/i;
 const istHk = (e) => e.typ === "gegenstand" && /heizkoerper$/.test(e.art || "");
 export const imRaum = (r, e) => e.geschoss === r.geschoss && !!e.p && (imUmriss(r.umriss, insWelt(e, [0, 0.1])) || imUmriss(r.umriss, e.p));
 export const heizkoerperIn = (p, r) => p.elemente.filter((e) => istHk(e) && imRaum(r, e));
+const namen = (l) => liste([...new Set(l.map(name))].map((n) => { const z = l.filter((r) => name(r) === n).length; return z > 1 ? `${n} (${z}-mal)` : n; }));
+const zitat = (l) => liste([...new Set(l.map(name))].map((n) => { const z = l.filter((r) => name(r) === n).length; return `„${n}“${z > 1 ? ` (${z}-mal)` : ""}`; }));
 const fbh = (r) => (r.heizflaeche || {}).art === "fbh", name = (r) => r.name || "Raum ohne Namen", H = (text) => ({ text, art: "hinweis" });
 
 export function raeumeDafuer(p, gid, ziel) {
@@ -151,6 +153,7 @@ function hin(p, raeume, opt) {
   let Z = zeichnen(p, gid, mit, W, E, lauf); const kreise = (v) => p.elemente.filter((e) => e.typ === "heizkreis" && e.verteiler === v.id).length, schmal = [];
   let breiter = false; for (const v of vert) if (V.neu.includes(v) && kreise(v) > 8) { if (verteilerBreite(p, v, kreise(v))) breiter = true; else schmal.push(v); }
   if (breiter) Z = zeichnen(p, gid, mit, W, E, lauf);
+  if (!p.elemente.some((e) => e.typ === "heizkreis" && nutzt.has(e.verteiler))) return { fehler: `Rohrschlangen passen dort nicht hinein. ${liste(Z.hinweise.map((h) => h.text.replace(/\.$/, "")))}.`.replace("hinein. .", "hinein.") };
   // 5. Wo der Boden allein nicht reicht, bleibt ein Heizkörper
   const zusatz = [], kalt = [];
   for (const r of mit) {
@@ -168,19 +171,19 @@ function hin(p, raeume, opt) {
   const erg = rechneEin(p, W), misch = vert.some((v) => (v.berechnet || {}).mischer);
   // 7. Was ist passiert?
   const ks = p.elemente.filter((e) => e.typ === "heizkreis" && nutzt.has(e.verteiler) && e.geschoss === gid), m = ks.reduce((s, e) => s + leitungLaenge(e), 0), weg = hk.length - zusatz.filter((z) => z.da && fort.weg.some((e) => istHk(e) && imRaum(z.r, e))).length;
-  const wo = raeume.length > 3 ? `im ${geschossVon(p, gid).name}` : `in ${liste(raeume.map((r) => `„${name(r)}“`))}`;
-  zeilen.unshift({ text: `${nur ? "Rohrschlangen neu gezeichnet" : "Fußbodenheizung"} ${wo}: ${weg ? `${zahl(weg, "Heizkörper", "Heizkörper")} entfernt, ` : ""}${zahl(ks.length, "Heizkreis", "Heizkreise")} mit zusammen ${kz(m)} m Rohr gezeichnet, ${kz(vorlauf)} °C Vorlauf.`, art: "" },
+  const wo = raeume.length > 3 ? `im ${geschossVon(p, gid).name}` : `in ${zitat(raeume)}`;
+  zeilen.unshift({ text: `${nur ? "Rohrschlangen neu gezeichnet" : "Fußbodenheizung"} ${wo}: ${weg ? `${zahl(weg, "Heizkörper", "Heizkörper")} entfernt, ` : ""}${zahl(ks.length, "Heizkreis", "Heizkreise")} mit zusammen ${kz(m)} m Rohr${nur ? "" : " gezeichnet"}, ${kz(vorlauf)} °C Vorlauf.`, art: "" },
     { text: `${ok ? `${vert.length > 1 ? "Die Verteiler haben eigene Leitungen" : "Der Verteiler hat eigene Leitungen"} vom Steigstrang` : "Eigener Heizkreis am Verteiler"}. ${misch ? `Mischer und Pumpe sitzen am Verteiler: Das Netz bleibt bei ${kz(netz)} °C, in den Boden gehen ${kz(vorlauf)} °C.` : !andere && netz > vorlauf + 0.5 ? `Heizkörper gibt es keine mehr, deshalb läuft jetzt das ganze Netz mit ${kz(vorlauf)} °C, ohne Mischer.` : ok ? "Ein Mischer ist nicht nötig, das Netz ist nicht wärmer." : ""}`.trim(), art: "" });
-  if (zusatz.length) zeilen.push(H(`${liste(zusatz.map((z) => `„${name(z.r)}“`))}: Der Boden allein reicht nicht (es fehlen ${liste(zusatz.map((z) => kz(z.x.rest) + " W"))}). ${zusatz.length === 1 ? (zusatz[0].da ? "Dort bleibt ein Heizkörper" : "Dort kommt ein Heizkörper dazu") : "Dort steht zusätzlich ein Heizkörper"}, er hängt am warmen Netz.`));
-  for (const [r, x] of kalt) zeilen.push(H(`„${name(r)}“ wird so nicht warm genug, es fehlen ${kz(x.rest)} W.${x.q_ist >= x.q_grenz - 0.5 ? " Der Boden darf nicht wärmer werden, hier hilft nur eine zusätzliche Heizfläche." : ` Nötig wären etwa ${Math.ceil(x.vorlauf_noetig)} °C Vorlauf.`}`));
-  if (ausHk.length) zeilen.push(H(`Heizlast fehlte in ${liste(ausHk.map(name))}: Ich habe die Leistung der bisherigen Heizkörper genommen. Bitte prüfen.`));
-  if (grob.length) zeilen.push(H(`Heizlast fehlte in ${liste(grob.map(name))}: grob mit ${WATT} W/m² gerechnet. Bitte durch eine Heizlastberechnung ersetzen.`));
+  if (zusatz.length) zeilen.push(H(`Der Boden allein reicht nicht in ${liste(zusatz.map((z) => `„${name(z.r)}“ (es fehlen ${kz(z.x.rest)} W)`))}. ${zusatz.length > 1 ? "Dort steht jeweils zusätzlich ein Heizkörper" : zusatz[0].da ? "Dort bleibt ein Heizkörper" : "Dort kommt ein Heizkörper dazu"}, er hängt am warmen Netz.`));
+  for (const [r, x] of kalt) zeilen.push(H(`„${name(r)}“${kalt.filter(([o]) => name(o) === name(r)).length > 1 ? ` (${kz(flaeche(r.umriss), 1)} m²)` : ""} wird so nicht warm genug, es fehlen ${kz(x.rest)} W.${x.q_ist >= x.q_grenz - 0.5 ? " Der Boden darf nicht wärmer werden, hier hilft nur eine zusätzliche Heizfläche." : ` Nötig wären etwa ${Math.ceil(x.vorlauf_noetig)} °C Vorlauf.`}`));
+  if (ausHk.length) zeilen.push(H(`Heizlast fehlte in ${namen(ausHk)}: Ich habe die Leistung der bisherigen Heizkörper genommen. Bitte prüfen.`));
+  if (grob.length) zeilen.push(H(`Heizlast fehlte in ${namen(grob)}: grob mit ${WATT} W/m² gerechnet. Bitte durch eine Heizlastberechnung ersetzen.`));
   const auf = bauAus((p.einstellungen || {}).routing), braucht = (W.fbh.ueberdeckung + 16) / 1000; if (auf.estrich < braucht - 0.001) zeilen.push(H(`Fußbodenaufbau prüfen: Eingestellt sind ${kz(auf.estrich * 100, 1)} cm für Estrich und Belag. Die Fußbodenheizung ist mit ${kz(W.fbh.ueberdeckung / 10, 1)} cm Estrich über dem Rohr gerechnet, das sind mindestens ${kz(braucht * 100, 1)} cm und dazu der Belag.`));
   for (const h of Z.hinweise) zeilen.push(H(h.text)); for (const v of schmal) zeilen.push(H(`Für ${kreise(v)} Heizkreise ist der Verteiler zu schmal, daneben ist kein Platz. Bitte versetzen oder einen zweiten setzen.`));
   if (vert.some((v) => kreise(v) > 12)) zeilen.push(H("Mehr als 12 Heizkreise an einem Verteiler sind unüblich. Besser zwei Verteiler setzen."));
   for (const x of erg.fbh.raeume) if (mit.some((r) => r.id === x.id) && x.kreise && ks.every((k) => k.raum !== x.id)) zeilen.push(H(`„${x.name}“ ist gerechnet, hat aber keine gezeichnete Rohrschlange.`));
   // Fürs Zurückbauen
-  const stand = heizStand(p, gid), neuIds = p.elemente.filter((e) => !vorIds.has(e.id) && e.typ !== "heizkreis" && e.typ !== "durchbruch").map((e) => e.id);
+  const stand = heizStand(p, gid), neuIds = p.elemente.filter((e) => !vorIds.has(e.id) && e.typ !== "heizkreis").map((e) => e.id);
   if (!neuR.length && vorUmbau) { // Nachbessern am selben Umbau: Zurück führt weiter zum Stand davor
     const u = vorUmbau, da = new Set(p.elemente.map((e) => e.id)), eigen = new Set([...u.neu, ...u.weg.map((e) => e.id), ...u.geaendert.map((e) => e.id)]);
     u.weg.push(...fort.weg.filter((e) => !eigen.has(e.id) && e.typ !== "heizkreis")); u.geaendert.push(...fort.geaendert.filter((e) => !eigen.has(e.id))); u.neu = [...new Set([...u.neu, ...neuIds])].filter((i) => da.has(i)); u.stand = stand;
@@ -196,16 +199,17 @@ function zurueck(p, raeume, opt) {
   const ids = new Set(l.map((r) => r.id)), kr = p.elemente.filter((e) => e.typ === "heizkreis" && ids.has(e.raum)).length, liste_ = (p.einstellungen || {}).fbhUmbau || [], letzte = [...liste_].reverse().find((u) => u.geschoss === gid);
   // Genau zurück: Umbau für Umbau rückwärts, solange alle seine Räume gemeint sind und seitdem dort niemand an der Heizung gezeichnet hat
   const probe = klon({ elemente: p.elemente, einstellungen: p.einstellungen || {} }), q = { ...p, ...probe }, offen = new Set(ids), zeigen = []; let alteHk = 0;
+  const da = new Set(p.elemente.map((e) => e.id));
   for (let u; offen.size && (u = letzterUmbau(q, gid)) && u.raeume.every((r) => offen.has(r.id)); ) {
     const fort = new Set([...u.neu, ...q.elemente.filter((e) => e.typ === "heizkreis" && u.raeume.some((r) => r.id === e.raum)).map((e) => e.id)]), wieder = [...u.weg, ...u.geaendert], neuIds = new Set(wieder.map((e) => e.id));
-    q.elemente = [...q.elemente.filter((e) => !fort.has(e.id) && !(e.bezug && fort.has(e.bezug)) && !neuIds.has(e.id)), ...klon(wieder)]; zeigen.push(...neuIds); alteHk += u.weg.filter(istHk).length;
+    q.elemente = [...q.elemente.filter((e) => !fort.has(e.id) && !(e.bezug && fort.has(e.bezug)) && !neuIds.has(e.id)), ...klon(wieder)]; zeigen.push(...neuIds); alteHk += u.weg.filter((e) => istHk(e) && !da.has(e.id)).length;
     for (const v of u.raeume) { const r = q.elemente.find((e) => e.id === v.id); offen.delete(v.id); r.heizflaeche = klon(v.heizflaeche); if (r.heizlastAngenommen === r.heizlast) { r.heizlast = v.heizlast; if (v.angenommen == null) delete r.heizlastAngenommen; else r.heizlastAngenommen = v.angenommen; } }
     q.einstellungen.fbhUmbau = q.einstellungen.fbhUmbau.filter((x) => x !== u); if (!q.einstellungen.fbhUmbau.length) delete q.einstellungen.fbhUmbau;
     if (u.berechnung) q.einstellungen.berechnung = klon(u.berechnung); else delete q.einstellungen.berechnung;
   }
   if (!offen.size) {
     p.elemente = q.elemente; p.einstellungen = q.einstellungen; rechneEin(p, W);
-    zeilen.push({ text: `Fußbodenheizung ${l.length > 3 ? `im ${ort}` : `in ${liste(l.map((r) => `„${name(r)}“`))}`} entfernt (${zahl(kr, "Heizkreis", "Heizkreise")}). ${alteHk ? `${alteHk === 1 ? "Der alte Heizkörper steht" : `Die ${alteHk} alten Heizkörper stehen`} mit ihren Leitungen wieder an ihrem Platz.` : "Heizkörper gab es dort vorher keine."}`, art: "" });
+    zeilen.push({ text: `Fußbodenheizung ${l.length > 3 ? `im ${ort}` : `in ${zitat(l)}`} entfernt (${zahl(kr, "Heizkreis", "Heizkreise")}). ${alteHk ? `${alteHk === 1 ? "Der alte Heizkörper steht" : `Die ${alteHk} alten Heizkörper stehen`} mit ihren Leitungen wieder an ihrem Platz.` : "Heizkörper gab es dort vorher keine."}`, art: "" });
     return { zeilen, zeigen: zeigen.filter((i) => p.elemente.some((e) => e.id === i)) };
   }
   // Sonst neu: Schlangen weg, Verteiler nur, wenn er niemanden mehr versorgt, neue Heizkörper setzen und auslegen
@@ -225,7 +229,7 @@ function zurueck(p, raeume, opt) {
   if (HF) { const vorher = new Set(p.elemente.map((e) => e.id)); klein = heizkoerperGroesse(p, lauf, { hf: HF, vorlauf: vl, spreizung: sp, temperatur: raumTemperatur }); neu.push(...p.elemente.filter((e) => !vorher.has(e.id))); }
   const ok = anschliessen(p, gid, neu.map((e) => e.id), zeilen); if (bleibt.length) for (const h of zeichnen(p, gid, bleibt, W, E, lauf).hinweise) zeilen.push(H(h.text));
   rechneEin(p, W);
-  zeilen.unshift({ text: `Fußbodenheizung ${l.length > 3 ? `im ${ort}` : `in ${liste(l.map((r) => `„${name(r)}“`))}`} entfernt (${zahl(kr, "Heizkreis", "Heizkreise")}). ${neu.length ? `${zahl(neu.length, "Heizkörper steht", "Heizkörper stehen")} jetzt dort${wieder ? `, ${wieder === neu.length ? "wie" : `${wieder} davon wie`} vor dem Umbau` : ""}${ok ? ", Leitungen sind verlegt" : ""}.` : ""}`.trim(), art: "" });
+  zeilen.unshift({ text: `Fußbodenheizung ${l.length > 3 ? `im ${ort}` : `in ${zitat(l)}`} entfernt (${zahl(kr, "Heizkreis", "Heizkreise")}). ${neu.length ? `${zahl(neu.length, "Heizkörper steht", "Heizkörper stehen")} jetzt dort${wieder ? `, ${wieder === neu.length ? "wie" : `${wieder} davon wie`} vor dem Umbau` : ""}${ok ? ", Leitungen sind verlegt" : ""}.` : ""}`.trim(), art: "" });
   if (neu.length > wieder) zeilen.push(H(HF ? `Neue Heizkörper sind für ${kz(vl)}/${kz(vl - sp)} °C ausgelegt.` : "Die Größe der neuen Heizkörper bitte prüfen."));
   if (klein.length) zeilen.push(H(`In ${liste(klein.map((r) => `„${name(r)}“`))} finden ausreichend große Heizkörper keinen Platz.`));
   if (kein.length) zeilen.push(H(`${liste(kein.map((r) => `„${name(r)}“`))}: Dort ist üblicherweise kein Heizkörper vorgesehen, ich habe keinen gesetzt.`));

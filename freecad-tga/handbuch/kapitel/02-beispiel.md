@@ -119,7 +119,7 @@ Unter „Prüfung“ muss stehen: „Keine Zusammenstöße“. Gelbe Hinweise mi
 Der Knopf gilt nur für den offenen Reiter. Klick ihn deshalb **dreimal**: bei Abwasser, bei Trinkwasser und bei Heizung.
 :::
 
-Das Programm meldet: Der Heizkörper im Wohnzimmer schafft nur 817 W, gebraucht werden 950 W. Das ist kein Fehler, sondern genau der Hinweis, den du haben willst. Setz im Wohnzimmer einen zweiten Heizkörper oder arbeite mit höherem Vorlauf.
+Das Programm meldet: Der Heizkörper im Wohnzimmer schafft nur 857 W, gebraucht werden 950 W. Das ist kein Fehler, sondern genau der Hinweis, den du haben willst. Klick auf „Zeigen“ und wähle links unter „Eigenschaften“ die vorgeschlagene Größe ({{seite: Heizkörper auswählen}}). Im Bad reicht auch der größte Badheizkörper nicht, dort gehört ein zweiter hin.
 
 ## Schritt 7: Beschriften und Pläne anlegen
 

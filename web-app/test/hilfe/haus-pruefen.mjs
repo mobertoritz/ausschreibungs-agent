@@ -6,10 +6,15 @@ import { durchGeraete, imUmriss, insWelt } from "../../public/cad/modell.js";
 import { deckt, drin, seitenabstand } from "../../public/cad/platzieren.js";
 import { pruefen3d } from "../../public/cad/pruefen-3d.js";
 import { berechne } from "../../public/cad/rechnen/netz-cad.js";
+import { gebaut } from "../../public/cad/abwasser-boegen.js";
+import { steileEcken } from "./bogen-pruefen.mjs";
 import * as hf from "../../src/heizlast/heizflaechen.js";
 
+// Abwasser überall mit 45°. Wo es nicht passt, steht die Stelle in der Meldeliste
+export function abwasser45(p) { const eng = gebaut(p).eng; assert.deepEqual(steileEcken(p).filter((x) => !eng.some((y) => y.geschoss === x.geschoss && Math.hypot(...y.p.map((v, i) => v - x.p[i])) < 0.05)), []); assert.ok(eng.length <= 1, JSON.stringify(eng)); }
 // Kein Zusammenstoß, kein Rohr durch ein Gerät, nichts fehlt
 export function nichtsOffen(p) {
+  abwasser45(p);
   assert.deepEqual(pruefen3d(p).meldungen.filter((m) => m.stufe === "fehler").map((m) => m.text), []);
   for (const g of p.geschosse) assert.equal(durchGeraete(p, g.id).length, 0);
   assert.deepEqual(pruefliste(p).filter((x) => x.stufe === "fehlt").map((x) => x.text), []);

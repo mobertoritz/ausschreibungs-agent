@@ -74,6 +74,8 @@ def api(methode, pfad, frage, daten, srv):
         return srv.gui(lambda: _tabelle(daten), 900)
     if pfad == "/tga/fenster":
         return srv.gui(lambda: _fenster(str(daten.get("id"))))
+    if pfad == "/tga/einfaerben":
+        return srv.gui(lambda: _einfaerben(str(daten.get("nach") or "")))
     if pfad == "/tga/werkzeug":
         return srv.gui(lambda: _werkzeug(daten, srv))
     if pfad == "/tga/vorschau":
@@ -128,6 +130,17 @@ def _zeigen(ids):
         from . import ansicht
         ansicht.hinfahren(s, [x for x in s.projekt["elemente"] if x["id"] in ids])
     return {"anzahl": len(objekte)}
+
+
+def _einfaerben(nach):
+    from . import hilfen, tafel
+    s = sitzung()
+    if nach and nach not in kern.ruf("faerbung", "NACH"):
+        raise ApiFehler("Diese Einfärbung gibt es nicht.", 404)
+    hilfen.einfaerben(s, nach)
+    tafel.einfaerbung_zeigen(s)
+    f = hilfen.faerbung(s)
+    return {"legende": f["legende"], "hinweis": f["hinweis"]}
 
 
 def _geschoss(gid):

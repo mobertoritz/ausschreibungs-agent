@@ -103,15 +103,16 @@ function daneben(l, d) {
 // --- 2) Zuleitungen -------------------------------------------------------------------------------------
 // Kürzester Weg auf dem Raster. preis(n) in Schritten oder Infinity, ziel(n, von) = am Ziel
 function suche(N, start, preis, ziel) {
-  const g = new Map(), eltern = new Map(), eimer = [], legen = (k, c) => { const i = Math.round(c * 10); (eimer[i] = eimer[i] || []).push(k); };
-  for (const s of start) { const c = preis(s.n) + s.c, k = s.n * 4 + s.r; if (!Number.isFinite(c)) continue; g.set(k, c); eltern.set(k, null); legen(k, c); }
+  const Z = N.nx * N.ny * 4, g = N.g || (N.g = new Float64Array(Z)), eltern = N.eltern || (N.eltern = new Int32Array(Z)), eimer = [], legen = (k, c) => { const i = Math.round(c * 10); (eimer[i] = eimer[i] || []).push(k); };
+  g.fill(Infinity); // eltern: Vorgänger, -1 = Startplatz
+  for (const s of start) { const c = preis(s.n) + s.c, k = s.n * 4 + s.r; if (!Number.isFinite(c)) continue; g[k] = c; eltern[k] = -1; legen(k, c); }
   for (let i = 0; i < eimer.length; i++) for (let j = 0; eimer[i] && j < eimer[i].length; j++) {
-    const k = eimer[i][j]; if (Math.round(g.get(k) * 10) !== i) continue; const n = Math.floor(k / 4), r = k % 4, vor = eltern.get(k);
-    if (vor != null && ziel(n, Math.floor(vor / 4))) { const l = []; for (let x = k; x != null; x = eltern.get(x)) l.unshift(Math.floor(x / 4)); return l; }
+    const k = eimer[i][j]; if (Math.round(g[k] * 10) !== i) continue; const n = Math.floor(k / 4), r = k % 4, vor = eltern[k];
+    if (vor >= 0 && ziel(n, Math.floor(vor / 4))) { const l = []; for (let x = k; x >= 0; x = eltern[x]) l.unshift(Math.floor(x / 4)); return l; }
     for (const r2 of [r, (r + 1) % 4, (r + 3) % 4]) {
       const x = (n % N.nx) + R4[r2][0], y = Math.floor(n / N.nx) + R4[r2][1]; if (x < 0 || y < 0 || x >= N.nx || y >= N.ny) continue;
-      const m = y * N.nx + x, c = g.get(k) + preis(m, n) + (r2 === r ? 0 : 0.6), z = m * 4 + r2; if (c >= (g.get(z) ?? Infinity) - 1e-9 || !Number.isFinite(c)) continue;
-      g.set(z, c); eltern.set(z, k); legen(z, c);
+      const m = y * N.nx + x, c = g[k] + preis(m, n) + (r2 === r ? 0 : 0.6), z = m * 4 + r2; if (c >= g[z] - 1e-9 || !Number.isFinite(c)) continue;
+      g[z] = c; eltern[z] = k; legen(z, c);
     }
   }
   return null;
@@ -180,7 +181,7 @@ function verlegen(zustand, O) {
     for (let c = Math.max(0, Math.floor(u(P[0][0] - x.F.tx / 2, 0))); c <= Math.min(N.nx - 1, Math.ceil(u(P[2][0] + x.F.tx / 2, 0))); c++) for (let d = Math.max(0, Math.floor(u(P[0][1] - x.F.ty / 2, 1))); d <= Math.min(N.ny - 1, Math.ceil(u(P[2][1] + x.F.ty / 2, 1))); d++) { const n = d * N.nx + c; if (raumAuf[n] === x.raum && feldBei(x.F, ort(n)) === k) { zone[n] = i; feld[n] = k; } } } });
   const belegt = new Int16Array(grund.length), alt = new Float32Array(grund.length); // jetzt belegt, oft umkämpft
   const mitteReihe = ort(reihe[0].n), fern = (x) => Math.min(...[...x.t].map((k) => { const [i, j] = k.split("|").map(Number); return abstand(punkteIm(x.F, i, j)[0], mitteReihe); })), folge = [...ziele].sort((a, b) => fern(b) - fern(a)), wege = new Map(), weit = Math.max(O.b, 0.05 * ziele.length + 0.05);
-  const nah = (F, k, ausser) => { const [i, j] = k.split("|").map(Number), P = punkteIm(F, i, j), x0 = P[0][0] - 0.055, y0 = P[0][1] - 0.055, x1 = P[2][0] + 0.055, y1 = P[2][1] + 0.055; for (const [x, w] of wege) if (x !== ausser) for (const q of w.weg) if (q[0] > x0 && q[0] < x1 && q[1] > y0 && q[1] < y1) return true; return false; };
+  const nah = (F, k, ausser) => { const i = parseInt(k, 10), j = parseInt(k.slice(k.indexOf("|") + 1), 10), P = punkteIm(F, i, j), x0 = P[0][0] - 0.055, y0 = P[0][1] - 0.055, x1 = P[2][0] + 0.055, y1 = P[2][1] + 0.055; for (const [x, w] of wege) if (x !== ausser) for (const q of w.weg) if (q[0] > x0 && q[0] < x1 && q[1] > y0 && q[1] < y1) return true; return false; };
   const rest = (x) => new Set([...x.t].filter((k) => !nah(x.F, k, x)));
   const eintreten = (x, frei, n, von) => { // Schritt über die Außenkante eines freien Felds?
     const f = zone[n] >= 0 && ziele[zone[n]] === x ? feld[n] : null; if (!f || !frei.has(f)) return null;
@@ -210,7 +211,7 @@ function verlegen(zustand, O) {
     let kreuzt = 0; for (let n = 0; n < belegt.length; n++) if (belegt[n] > 1) { kreuzt++; alt[n] += 1; }
     const e = { kreuzt, fehlt: ziele.filter((x) => !wege.has(x)), flaechen: [...wege.values()].map((w) => { const r = rest(w.x); return { w, menge: r.has(w.feld) ? zusammen(r, w.feld) : new Set() }; }) };
     e.guete = e.fehlt.reduce((s, x) => s + 300 + x.t.size * x.m2 * 20, 0) + kreuzt * 80 + e.flaechen.reduce((s, y) => { const zu = 2 * laengeVon(y.w.weg); return s + zu * 0.2 + (y.w.x.t.size - y.menge.size) * y.w.x.m2 * 15 + (y.menge.size ? 0 : 300) + Math.max(0, zu + y.menge.size * 2 * (y.w.x.F.tx + y.w.x.F.ty) - KREIS_MAX) * 4; }, 0);
-    if (!best || e.guete < best.guete - 1e-6) { best = e; ruhe = 0; } else if (!best.kreuzt) ruhe++;
+    if (!best || e.guete < best.guete - 1e-6) { best = e; ruhe = 0; } else ruhe += best.kreuzt ? 0.4 : 1; // solange sich etwas kreuzt, länger suchen
   }
   const kreise = [], mit = new Set(), m2 = (y) => y.menge.size * y.w.x.m2;
   for (const y of best.flaechen) {

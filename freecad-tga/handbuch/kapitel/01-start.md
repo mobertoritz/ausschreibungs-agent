@@ -149,22 +149,29 @@ Solange du ein Werkzeug benutzt, wählt ein Klick nichts aus. Beende das Werkzeu
 
 ## Eigenschaften ändern
 
-{{wo: | Fenster links unten, Reiter „Daten“, Abschnitt „TGA“}}
+{{wo: | Fenster „Eigenschaften“ links}}
 
-Klick ein Teil an. Links unten stehen seine Werte. Einen Wert anklicken, ändern, [[Eingabe]] drücken. Die Zeichnung passt sich sofort an.
+Klick ein Teil an. Links stehen seine Größe, seine Werte und deine eigenen Angaben. Wert ändern, [[Eingabe]] drücken. Die Zeichnung passt sich sofort an, angeschlossene Leitungen kommen mit.
+
+{{bild: kat-eigenschaften | Ein Heizkörper ist angeklickt | schmal}}
 
 | Teil | Was du ändern kannst |
 |---|---|
-| Leitung | Nennweite, Höhe über dem Fußboden, Gefälle, Rohrart |
+| Leitung | Rohrart, Nennweite, Höhe über dem Fußboden, Gefälle, ob die Automatik sie neu verlegen darf |
+| Heizkörper | Bauart, Typ, Höhe, Länge, Anschluss, Leistung ({{seite: Heizkörper auswählen}}) |
 | Steigstrang | Name, Nennweite, Rohrart, Pfeil |
-| Gegenstand | Drehung, gespiegelt, Einbau an der Wand, Trinkwasser ohne Wandscheiben |
+| Andere Gegenstände | Maße, Werte für die Berechnung, Einbau an der Wand, Drehung |
 | Raum | Name, Nummer, Temperatur, Heizlast |
 | Wand, Fenster, Tür | Dicke, Breite, Höhe, Brüstung |
 | Beschriftung | Text, Vorlage, Schrifthöhe, Drehung |
 | Durchbruch | Nummer, Breite, Höhe, Bemerkung |
 | Schnitt | Name, Blicktiefe |
 
-Hast du mehrere Teile gewählt, gilt die Änderung für alle.
+Graue Werte kommen aus der Tabelle oder vom Programm. Du kannst sie überschreiben. Leerst du das Feld, gilt wieder der graue Wert.
+
+Unter **Angaben** trägst du Hersteller, Bezeichnung oder Artikelnummer ein. „Eigenschaft hinzufügen …“ legt weitere an, zum Beispiel Farbe oder Wartung. Sie stehen auch in der IFC-Datei.
+
+Hast du mehrere Teile gewählt, gilt die Änderung für alle. „verschieden“ heißt: Die Teile haben hier unterschiedliche Werte.
 
 ::: tipp
 Eine Nennweite, die du hier von Hand einträgst, bleibt beim Berechnen stehen. Das Programm überschreibt sie nicht.

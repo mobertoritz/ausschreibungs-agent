@@ -35,7 +35,7 @@ test("Gleiche auswählen", () => {
 });
 test("Einfärben ändert das Projekt nicht und erfasst jeden Meter", () => {
   const p = beispielProjekt(); eintragen(p, berechne(p, {})); const vorher = JSON.stringify(p), rohre = p.elemente.filter((e) => e.typ === "leitung").length;
-  for (const n of Object.keys(NACH).filter(Boolean)) { const f = faerbung(p, n); assert.ok(f.legende.length, n); assert.equal(Object.keys(f.teile).filter((i) => p.elemente.find((e) => e.id === i).typ === "leitung").length, rohre, n); }
+  for (const n of Object.keys(NACH).filter((x) => x && !x.startsWith("raum_"))) { const f = faerbung(p, n); assert.ok(f.legende.length, n); assert.equal(Object.keys(f.teile).filter((i) => p.elemente.find((e) => e.id === i).typ === "leitung").length, rohre, n); }
   assert.equal(JSON.stringify(p), vorher); assert.match(faerbung(neuesProjekt("x"), "dn").hinweis, /keine Leitungen/); assert.match(faerbung(beispielProjekt(), "v").hinweis, /Berechnen/); assert.deepEqual(faerbung(p, "").legende, []);
 });
 test("IFC: Rohre, Gegenstände, Durchbrüche, Systeme, eindeutige Kennungen", () => {
