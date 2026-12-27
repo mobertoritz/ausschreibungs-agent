@@ -371,11 +371,11 @@ Was in der Liste oben steht, liegt vorn und verdeckt, was darunter steht.
 
 Das gilt auch für PDF. In der DXF-Datei stimmt die Reihenfolge, Gegenstände sind dort aber durchsichtig. Der hinterlegte Grundriss bleibt immer ganz hinten.
 
-## Leitungen nach Werten einfärben
+## Leitungen und Räume nach Werten einfärben
 
-{{wo: | Tafel, Reiter „Layer“, „Leitungen einfärben nach“}}
+{{wo: | Tafel, Reiter „Layer“, „Leitungen oder Räume einfärben“}}
 
-Zeigt auf einen Blick, was sonst nur in Tabellen steht: Nennweite, Fließgeschwindigkeit, Druckverlust, Gefälle, Höhe oder was schon berechnet und was von Hand gesetzt ist. Darunter erscheint die Legende. Mit „Medium (normal)“ ist alles wie vorher. Pläne und Dateien ändern sich dadurch nicht.
+Zeigt auf einen Blick, was sonst nur in Tabellen steht: Nennweite, Fließgeschwindigkeit, Druckverlust, Gefälle, Höhe oder was schon berechnet und was von Hand gesetzt ist. Räume färbst du nach Heizlast, Temperatur, danach, ob der Heizkörper reicht, oder nach dem Stand der Heizlast. Darunter erscheint die Legende. Mit „Medium (normal)“ ist alles wie vorher. Pläne und Dateien ändern sich dadurch nicht.
 
 {{bild: lay-einfaerben | Eingefärbt nach Nennweite | breit}}
 

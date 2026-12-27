@@ -4,6 +4,7 @@
 //  keine Zeichnung. Zurück kommen Befehle aus der festen Liste. Sie werden hier streng geprüft und dann wie immer in chat-befehle.js ausgeführt.
 //  Server-Teil: web-app/src/cad/chat-ki.js
 // =====================================================================
+import { faerbungNach } from "./chat-farben.js";
 import { KNOEPFE, ZEICHNEN } from "./chat-knoepfe.js";
 import { KATALOG } from "./katalog.js";
 import { MEDIEN, geschosseSortiert, raumVon } from "./modell.js";
@@ -89,6 +90,7 @@ export function antwortPruefen(roh, p, ctx = {}) {
     else if (a.tun === "knopf") { if (!Object.hasOwn(KNOEPFE, a.knopf || "")) return null; b.id = a.knopf; }
     else if (a.tun === "zeichnen") { if (!Object.hasOwn(ZEICHNEN, a.werkzeug || "")) return null; b.werkzeug = a.werkzeug; if ((a.medien || [])[0]) b.medium = a.medien[0]; }
     else if (a.tun === "fenster") { if (!ERWEITERUNGEN.some((e) => e.id === a.fenster)) return null; b.id = a.fenster; }
+    else if (a.tun === "einfaerben") { b.nach = faerbungNach(glaetten(String(a.satz || ""))); if (b.nach == null) return { frage: roh.frage || "Wonach soll ich einfärben? Räume nach Heizlast oder Temperatur, Leitungen zum Beispiel nach Nennweite." }; }
     else if (a.tun === "merken") { const t = String(a.satz || "").trim(); if (!t) return null; b.vorlieben = vorliebeAus(t, p) || [{ art: "notiz", text: t }]; }
     else if (a.tun === "vergessen") b.text = String(a.satz || "");
     else if (["spiegeln", "loeschen", "beschriften", "zaehlen", "zeigen"].includes(a.tun)) b.wahl = wahl;

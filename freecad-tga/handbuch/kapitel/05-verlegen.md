@@ -585,11 +585,13 @@ Warme Rohre werden länger. Für Warmwasser, Zirkulation, Vorlauf und Rücklauf 
 
 ## Heizung
 
-1. Zuerst je Raum die **Heizlast** in Watt eintragen, oder „Heizlast aus Projekt übernehmen“, wenn der Auftragsmanager verbunden ist.
+1. Zuerst je Raum die **Heizlast** in Watt eintragen, oder sie aus dem Auftragsmanager holen. Wie das geht, steht unter {{titel: Heizlast aus dem Auftragsmanager}}.
 2. **Vorlauf** und **Spreizung** prüfen. Ohne Eintrag rechnet das Programm mit 55 °C.
 3. Je Raum steht jetzt, ob der Heizkörper reicht: ✓ oder ⚠ mit der fehlenden Leistung.
 4. Beim Speicher die **Ladeleistung** eintragen, sonst fehlt sie in der Leitung.
 5. Eintragen.
+
+Alle Heizkörper auf einmal passend machen: Fenster „Heizlast“, „Heizkörper auslegen …“. Räume ohne Heizkörper bekommen einen, zu kleine werden größer. Du siehst vorher eine Liste.
 
 Außerdem bekommst du die Werte für die **Pumpe** und unter „Abgleich“ die Einstellung jedes Ventils.
 

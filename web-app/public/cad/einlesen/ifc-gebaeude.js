@@ -531,7 +531,7 @@ export function versatzZumProjekt(p, haus) {
   return best;
 }
 export function lageVersetzt(lage, { dx, dy }) { const r = (lage.drehung * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r); return { ...lage, x: lage.x - dx * c + dy * s, y: lage.y - dx * s - dy * c }; }
-const RAUM_BLEIBT = ["temperatur", "heizlast", "heizflaeche"];
+const RAUM_BLEIBT = ["temperatur", "heizlast", "heizflaeche", "heizlastQuelle", "heizlastAngenommen"];
 // auswahl.geschosse: [{ i, ziel (Id oder null = neu), name, kurz }], aufbau/decke in m. Ändert p, liefert [{ i, id }].
 export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) => ({ i })), aufbau = 0.16, decke = 0.2 } = {}) {
   const leer = istLeer(p), alt = leer ? p.geschosse.map((g) => g.id) : [], aus = [];

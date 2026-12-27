@@ -226,6 +226,8 @@ export function entwurfAusErfassung(ki, gebaeude = {}) {
         beheizt: r.beheizt, flaeche, flaeche_plan: r.flaeche_plan, laenge: r.laenge, breite: r.breite,
         hoehe, unsicher: r.unsicher || (hoehe == null ? "Raumhöhe fehlt" : null) || (r.dachschraege ? "Dachschräge: Flächen prüfen" : null),
         bauteile: [],
+        ...(r.cad_id ? { cad_id: r.cad_id } : {}), // nur aus dem CAD
+        ...(r.temperatur != null ? { theta_int: r.temperatur } : {}),
       };
       const imKeller = g.lage === "keller";
       for (const w of r.aussenwaende || []) {

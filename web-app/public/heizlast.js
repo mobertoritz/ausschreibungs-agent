@@ -788,7 +788,7 @@ function hlRaeume() {
   });
   box.querySelectorAll("[data-rkopie]").forEach((b) => b.onclick = () => {
     const i = Number(b.dataset.rkopie), r = structuredClone(d.raeume[i]);
-    r.id = hlId("r"); r.name = r.name + " (Kopie)"; r.geprueft = false;
+    r.id = hlId("r"); delete r.cad_id; r.name = r.name + " (Kopie)"; r.geprueft = false;
     for (const x of r.bauteile || []) { x.id = hlId("b"); if (x.raum) x.raum = x.raum; }
     d.raeume.splice(i + 1, 0, r); offen[r.id] = true; hlRaeume(); hlRechnen(); hlSpeichern();
     toast("Raum kopiert. Name und Maße anpassen.");

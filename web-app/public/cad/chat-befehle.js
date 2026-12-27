@@ -8,6 +8,8 @@
 //    { projekt?: neuer Stand, zeilen: [{ text, art: "" | "hinweis" | "fehler" }], aktionen: [für FreeCAD], vorlieben?: neue Liste,
 //      frage?, optionen?, offen?: Rückfrage, naechstes: [{ name, befehle | satz }] = Knöpfe für den nächsten Schritt, anders?: Befehl für einen anderen Weg, sofort: true = ohne Vorschau übernehmen, titel: Name des Schritts in „Rückgängig“ }
 // =====================================================================
+import { faerbungText } from "./chat-farben.js";
+import { NACH as FARBE_NACH } from "./faerbung.js";
 import { KNOEPFE, ZEICHNEN } from "./chat-knoepfe.js";
 import { ERWEITERUNGEN } from "./erweiterungen.js";
 import { KATALOG } from "./katalog.js";
@@ -26,7 +28,7 @@ import { raeumeDafuer, umbauen } from "./fussboden-umbau.js";
 import { aendern, ersetzenDurch, geschossKopieren, kopieren, oeffnungenVon, platzTauschen } from "./chat-aendern.js";
 import { merken, raumart, satz, schluessel, vorliebePruefen } from "./gedaechtnis.js";
 
-export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "eigenschaft", "tauschen", "kopieren", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "heizflaeche", "festhalten", "zaehlen", "auskunft", "zeigen", "ansicht", "layer", "geschoss", "massstab", "fenster", "knopf", "zeichnen", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
+export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "eigenschaft", "tauschen", "kopieren", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "heizflaeche", "festhalten", "zaehlen", "auskunft", "zeigen", "ansicht", "layer", "geschoss", "massstab", "fenster", "einfaerben", "knopf", "zeichnen", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
 export const BEISPIELE = ["Zeichne das ganze Haus", "Mach im Flur die Leitungen an den Rand", "Verleg das Abwasser im Erdgeschoss neu", "Setz ein Waschbecken ins Bad", "Fußbodenheizung statt Heizkörpern in der Etage", "Mach alle Heizkörper 20 % größer", "Schieb das WC im Bad 10 cm nach links", "Leitungen immer mit 5 cm Abstand zur Wand", "Blende die Heizung aus"];
 const klon = (x) => JSON.parse(JSON.stringify(x)), zahl = (n, e, m) => `${n} ${n === 1 ? e : m}`, komma = (x, n = 1) => String(rund(x, n)).replace(".", ","), cm = (m) => (Math.abs(m) >= 1 ? komma(m, 2) + " m" : komma(m * 100) + " cm");
 const NACH = { links: "nach links", rechts: "nach rechts", oben: "nach oben", unten: "nach unten" };
@@ -431,6 +433,7 @@ const T = {
   geschoss: (p, b, ctx) => geschossTun(p, b, ctx.geschoss),
   massstab: (p, b) => massstabTun(p, b),
   fenster: (p, b) => ({ ...OK(`Das Fenster „${(ERWEITERUNGEN.find((e) => e.id === b.id) || {}).name || "Auswahl"}“ geht auf.`), aktionen: [{ art: "fenster", id: b.id }] }),
+  einfaerben: (p, b) => (b.nach && !Object.hasOwn(FARBE_NACH, b.nach) ? F("Danach kann ich nicht einfärben.") : { ...OK(faerbungText(b.nach || "")), aktionen: [{ art: "einfaerben", nach: b.nach || "" }] }),
   knopf(p, b, ctx) {
     const k = Object.hasOwn(KNOEPFE, b.id || "") && KNOEPFE[b.id]; if (!k) return F("Diesen Knopf gibt es nicht.");
     if (k.auswahl && !(ctx.auswahl || []).length) return F(`Klick dafür zuerst im Plan an, was du meinst. Dann sag es noch einmal.`);
@@ -483,7 +486,7 @@ export function ausfuehren(p, befehle, ctx = {}) {
   return { ...erg, sofort: sofort && !!erg.projekt };
 }
 /** Geht der Befehl sofort (Ansicht, Zählen, Merken)? Alles andere rechnet FreeCAD nebenbei, damit das Fenster nicht stehen bleibt. */
-export const gehtSofort = (befehle) => befehle.every((b) => ["zaehlen", "auskunft", "zeigen", "ansicht", "layer", "geschoss", "massstab", "festhalten", "fenster", "knopf", "zeichnen", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"].includes(b.tun));
+export const gehtSofort = (befehle) => befehle.every((b) => ["zaehlen", "auskunft", "zeigen", "ansicht", "layer", "geschoss", "massstab", "festhalten", "fenster", "einfaerben", "knopf", "zeichnen", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"].includes(b.tun));
 
 /** Unterschied für die Vorschau: { weg: [Ids], neu: [Ids], geschosse: [Ids], umriss } */
 export function unterschiede(alt, neu) {

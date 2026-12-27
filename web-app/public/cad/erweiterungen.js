@@ -19,8 +19,16 @@ ERWEITERUNGEN.push({ id: "ifc_einlesen", name: "IFC-Gebäude laden", titel: "IFC
 ERWEITERUNGEN.push({ id: "ganzes_haus", name: "Ganzes Haus", titel: "Aus dem Gebäude die ganze Haustechnik vorschlagen: Gegenstände, Schächte, Leitungen, Berechnung, Schema und Pläne", datei: "/cad/ganzes-haus-fenster.js", groesse: [640, 940] });
 
 
+// --- Heizlast ---
+ERWEITERUNGEN.push({ id: "heizlast", name: "Heizlast", titel: "Gebäude an den Auftragsmanager senden, Wärmebedarf je Raum holen, Räume einfärben und Heizkörper auslegen", datei: "/cad/heizlast-fenster.js", groesse: [980, 900] });
+
+
 // --- Berechnen ---
 ERWEITERUNGEN.push({ id: "berechnen", name: "Berechnen", titel: "Rohre, Heizung und Fußbodenheizung berechnen und Dimensionen eintragen", datei: "/cad/berechnen.js", groesse: [900, 860] });
+
+
+// --- Heizkreisliste ---
+ERWEITERUNGEN.push({ id: "heizkreise", name: "Heizkreise", titel: "Heizkreisliste je Verteiler der Fußbodenheizung: Länge, Abstand und Durchfluss, als PDF oder Excel", datei: "/cad/heizkreis-fenster.js", groesse: [900, 860] });
 
 
 // --- Leitungen automatisch führen ---

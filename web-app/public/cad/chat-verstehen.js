@@ -4,6 +4,7 @@
 //  falls es einen Zugang gibt. So kosten die üblichen Sätze nichts und gehen auch ohne Internet.
 //  Kleine Hör- und Tippfehler werden ausgeglichen („Laitung“, „Heitzung“, „Beschriftet“).
 // =====================================================================
+import { farbenAus } from "./chat-farben.js";
 import { auskunftAus } from "./chat-auskunft.js";
 import { farbeAus, geschossSatzAus, massstabAus } from "./chat-geschosse.js";
 import { feldAus } from "./chat-felder.js";
@@ -128,7 +129,7 @@ function wahlAus(t, p) {
   if (dn && /von dn|mit dn|alle dn/.test(t)) w.dn = Number(dn[1]);
   return { w, fehltGeschoss: g.fehlt, welche: g.welche };
 }
-const FENSTER = [["routing", /leitungen verlegen|verlegen/], ["berechnen", /berechn\S*/], ["schema_tw", /schema trinkwasser|trinkwasserschema/], ["schema", /schema\S*|abwasserschema/], ["plaene", /pläne|plan drucken|blatt/], ["mengen", /mengen|leistungsverzeichnis|\blv\b|gaeb/], ["schnitt", /schnitt/], ["durchbrueche", /durchbr[uü]ch\S*/], ["wandansicht", /wandansicht\S*/], ["einlesen", /einlesen|grundriss laden|plan laden/]].filter(([id]) => ERWEITERUNGEN.some((e) => e.id === id));
+const FENSTER = [["heizkreise", /heizkreis\S*/], ["heizlast", /heizlast\S*/], ["routing", /leitungen verlegen|verlegen/], ["berechnen", /berechn\S*/], ["schema_tw", /schema trinkwasser|trinkwasserschema/], ["schema", /schema\S*|abwasserschema/], ["plaene", /pläne|plan drucken|blatt/], ["mengen", /mengen|leistungsverzeichnis|\blv\b|gaeb/], ["schnitt", /schnitt/], ["durchbrueche", /durchbr[uü]ch\S*/], ["wandansicht", /wandansicht\S*/], ["einlesen", /einlesen|grundriss laden|plan laden/]].filter(([id]) => ERWEITERUNGEN.some((e) => e.id === id));
 const LAYERWORT = [["wand", /wände?\b/], ["raum", /räume\b|raumnamen/], ["oeffnung", /fenster und türen|türen\b/], ["mass", /maße?\b|maßketten?|bemaßung/], ["text", /beschriftung(?:en)?|texte?\b/], ["plan", /hinterlegt\S*|hintergrund|pdf|vorlage/], ["sanitaer", /sanitär\S*|gegenstände/], ["hz_geraete", /heizkörper|heizflächen/], ["hz_fbh", /fußbodenheizung|rohrschlangen|heizkreise/], ["durchbruch", /durchbrüche/], ["bereich", /bereiche?|schächte/]];
 
 // --- Vorlieben („merk dir …“, „immer …“) -----------------------------------------------------------
@@ -188,6 +189,7 @@ function einzeln(t, p, ctx) {
 
   if (/^(?:(?:nimm|zeig|zeige|gibt es|such|suche|mach|mir|es|noch|auf|den|das|ein|einen|einem) )*(?:anders|(?:ander|nächst)e[rnm]? (?:weg|lösung|variante|vorschlag))(?: verlegen)?$/.test(t) && ctx.letzter && ctx.letzter.tun === "verlegen") return { befehle: [{ ...ctx.letzter, weg: (ctx.letzter.weg || 0) + 1 }] };
 
+  const faerben = farbenAus(t); if (faerben) return { befehle: [faerben] };
   const farbe = farbeAus(t); if (farbe && !w.art && !w.raum && !auswahl && !/^(?:was|wo|welche|warum|wieso)/.test(t)) { const layer = [...(w.medien || []), ...LAYERWORT.filter(([, x]) => x.test(t)).map(([i]) => i)]; if (layer.length) return { befehle: [{ tun: "layer", layer, farbe }] }; }
   const mst = massstabAus(t); if (mst) return { befehle: [mst] };
   const knopf = knopfAus(t, w); if (knopf) return { befehle: [knopf] };

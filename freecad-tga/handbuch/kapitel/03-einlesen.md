@@ -71,7 +71,7 @@ Bei Scans und Fotos fehlen dem Programm die Texte. Unter „KI-Hilfe“ liest di
 
 ## Eingelesenen Plan weitergeben
 
-Unter „Speichern oder an die Heizlast geben“ kannst du das erkannte Gebäude als **DWG**, **DXF** oder **IFC** speichern. So wird aus einer PDF eine Zeichnung, die andere weiterverwenden können. Mit verbundenem Auftragsmanager legst du daraus auch gleich ein Heizlast-Projekt an.
+Unter „Speichern oder an die Heizlast geben“ kannst du das erkannte Gebäude als **DWG**, **DXF** oder **IFC** speichern. So wird aus einer PDF eine Zeichnung, die andere weiterverwenden können. Mit verbundenem Auftragsmanager legst du daraus auch gleich ein Heizlast-Projekt an. Liegt das Gebäude schon in der Zeichnung, nimm dafür besser {{titel: Heizlast aus dem Auftragsmanager}}. Dann merkt sich das CAD die Verbindung.
 
 ::: fehler
 „Diese Datei verweist auf …, der Inhalt steckt aber nicht darin“

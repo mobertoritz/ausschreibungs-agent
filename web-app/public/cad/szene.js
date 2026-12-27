@@ -5,6 +5,7 @@
 //       | { e, l, t: Text, x, y, h (m), w (Grad), anker: "l"|"m"|"r", farbe?, maske?, mb? (Breite des weißen Felds) }
 //  v, vs = Höhe und Schrittweite (mm) für FreeCAD, nur bei Layern mit eigener Reihenfolge (reihenfolge.js)
 // =====================================================================
+import { heizlastText } from "./heizlast-quelle.js";
 import { KATALOG } from "./katalog.js";
 import { eintrag, bauteilText, masseText } from "./bauteile.js";
 import { breite } from "./schrift.js";
@@ -106,7 +107,7 @@ export function textInhalt(p, e, nachId) {
     dn, kurz: m.kurz, medium: m.name, gefaelle: b.gefaelle && b.medium !== "lu" ? zahlDe(b.gefaelle, 1).replace(/,0$/, "") + " %" : "", laenge: b.typ === "leitung" ? zahlDe(leitungLaenge(b)) : "",
     rechnung: (absch && absch.text) || (b.berechnet && b.berechnet.text) || "DN " + dn, strang: b.strang || m.kurz, pfeil: (PFEILE[b.pfeil] || {}).name,
     name: b.name || k.name || "", typ: b.typ === "gegenstand" ? masseText(b) : "", bauteil: b.typ === "gegenstand" ? bauteilText(b) : "", nr: b.nr, leistung: w.leistung ? Math.round(w.leistung) + " W" : "", du: w.du != null ? zahlDe(w.du, 1) : "",
-    flaeche: b.umriss ? zahlDe(flaeche(b.umriss)) : "", temperatur: b.temperatur != null ? b.temperatur + " °C" : "", heizlast: b.heizlast ? Math.round(b.heizlast) + " W" : "", dicke: b.dicke ? zahlDe(b.dicke * 100, 1).replace(/,0$/, "") : "",
+    flaeche: b.umriss ? zahlDe(flaeche(b.umriss)) : "", temperatur: b.temperatur != null ? b.temperatur + " °C" : "", heizlast: heizlastText(p, b), dicke: b.dicke ? zahlDe(b.dicke * 100, 1).replace(/,0$/, "") : "",
     ...(b.typ === "durchbruch" ? { masse: dbMasse(b), lage: dbLage(b), leitungen: b.leitungen || "" } : {}),
   };
   if (b.typ === "leitung" || b.typ === "strang") { f.material = b.material || rohrName(p, b); f.rohr = rohrMass(rohrartVon(p, b), dn, (absch && absch.rohr) || (!b.dnFest && b.berechnet && b.berechnet.rohr) || "").bez.replace("x", " × ") || "DN " + dn; }
@@ -142,7 +143,7 @@ function teile(p, e, x) {
   } else if (e.typ === "raum") {
     T({ p: e.umriss, zu: true, fuell: e.unsicher ? "#f59e0b18" : null, nurSchirm: x.waende.some((w) => w.geschoss === e.geschoss) });
     if (st.raum.an && !x.texteZu.has(e.id)) {
-      const m = e.textLage || mitte(e.umriss), alle = { name: [e.nr, e.name].filter(Boolean).join(" "), flaeche: zahlDe(flaeche(e.umriss)) + " m²", werte: [e.temperatur != null ? e.temperatur + " °C" : "", e.heizlast ? Math.round(e.heizlast) + " W" : ""].filter(Boolean).join(" · ") };
+      const m = e.textLage || mitte(e.umriss), alle = { name: [e.nr, e.name].filter(Boolean).join(" "), flaeche: zahlDe(flaeche(e.umriss)) + " m²", werte: [e.temperatur != null ? e.temperatur + " °C" : "", heizlastText(p, e)].filter(Boolean).join(" · ") };
       // In kleinen Räumen: Zeilen weglassen und bis 1,8 mm verkleinern, statt über die Wände zu schreiben
       const X = e.umriss.map((q) => q[0]), Y = e.umriss.map((q) => q[1]), bw = Math.max(...X) - Math.min(...X) - mm, bh = Math.max(...Y) - Math.min(...Y), hoch = st.raum.hoehe, klein = Math.min(hoch, Math.max(1.8, hoch - 0.5)), schritt = hoch * 1.36;
       const h = (t, i) => { const soll = i ? klein : hoch, br = breite(t, (soll * mm) / 0.72); return br > bw ? Math.min(soll, Math.max(1.8, (soll * bw) / br)) : soll; };

@@ -34,6 +34,7 @@ def geoeffnet(doc):
         s = aktuell()
         if s:
             ansicht.ansicht_wechseln(s, False)
+            bruecke._hoerer(s)  # offene Fenster: Beim Aktivieren war das Projekt noch nicht gelesen
 
 
 def _spaeter(doc):
