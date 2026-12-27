@@ -644,23 +644,33 @@ class Gegenstand(Werkzeug):
                 return (round(q[0], 3), round(q[1], 3)), grad + self.dreh, "wand"
         return (round(p[0], 2), round(p[1], 2)), self.dreh, "frei"
 
+    def eingebaut(self):
+        """So steht das Teil nach dem Klick: freie Seite für die Anschlüsse, im Schlitz, in der Vorwand oder sichtbar davor.
+        Die Vorschau zeigt genau das, sonst spränge das Teil beim Setzen um die Tiefe der Vorwand."""
+        e, p = dict(self.e), self.s.projekt
+        if self.opt.get("werte"):
+            e["werte"] = {**e.get("werte", {}), **self.opt["werte"]}
+        if not (self.k.get("hindernis") or self.k.get("anDerWand")):
+            return e
+        klein = {**{k: p[k] for k in ("massstab", "geschosse", "einstellungen") if k in p}, "elemente": [x for x in p["elemente"] if x["typ"] in ("wand", "gegenstand") and x["geschoss"] == e["geschoss"]]}  # läuft bei jeder Mausbewegung
+        if self.k.get("hindernis"):  # Anschlüsse nicht in die Wand: dann auf die andere Seite
+            e["spiegel"] = kern.ruf("modell", "freieSeite", klein, e)
+        if self.k.get("anDerWand"):
+            e.update(kern.ruf("einbau", "einbauFuer", klein, e))
+        return e
+
     def bewegen(self):
         if self.roh is None:
             return
         q, w, art = self.lage()
         self.e.update(p=list(q), drehung=round(w % 360, 2), spiegel=self.spiegel, geschoss=self.s.geschoss)
-        teile = kern.ruf("szene", "einzelTeile", {"massstab": self.s.projekt["massstab"], "layer": self.s.projekt["layer"], "elemente": []}, self.e)
+        self.gesetzt = self.eingebaut()
+        teile = kern.ruf("szene", "einzelTeile", {"massstab": self.s.projekt["massstab"], "layer": self.s.projekt["layer"], "elemente": []}, self.gesetzt)
         self.zeige([{"p": t["p"], "zu": t.get("zu"), "farbe": (t.get("fuell") or t.get("farbe")) if t.get("anschluss") else None, "fuell": bool(t.get("anschluss") and t.get("fuell"))} for t in teile if t.get("p")], stil.farbe("z-vorschau") if art != "frei" else stil.farbe("z-spur"))
 
     def klick(self):
         self.bewegen()
-        e = {**self.e, "id": kern.ruf("modell", "neueId")}
-        if self.opt.get("werte"):
-            e["werte"] = {**e.get("werte", {}), **self.opt["werte"]}
-        if self.k.get("hindernis"):  # Anschlüsse nicht in die Wand: dann auf die andere Seite
-            e["spiegel"] = kern.ruf("modell", "freieSeite", self.s.projekt, e)
-        if self.k.get("anDerWand"):  # im Schlitz, in der Vorwand oder sichtbar davor
-            e.update(kern.ruf("einbau", "einbauFuer", self.s.projekt, e))
+        e = {**self.gesetzt, "id": kern.ruf("modell", "neueId")}
         self.s.aendern((e.get("name") or self.k["name"]) + " setzen", lambda p: p["elemente"].append(e))
         self.ergebnis = e["id"]
 
