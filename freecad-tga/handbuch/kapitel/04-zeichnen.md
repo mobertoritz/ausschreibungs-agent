@@ -39,7 +39,7 @@ Die Leitung rastet am falschen Anschluss ein
 : Näher heranzoomen. Kalt, Warm und Abwasser liegen oft nur wenige Zentimeter auseinander.
 
 Beim Verlegen heißt es, ein Gegenstand sei nicht angeschlossen, obwohl eine Leitung hinführt
-: Das Ende liegt daneben. Die Leitung doppelt anklicken und den blauen Punkt auf den Anschluss ziehen, bis das grüne Zeichen erscheint.
+: Das Ende liegt daneben. Die Leitung anklicken und den blauen Punkt auf den Anschluss ziehen, bis das grüne Zeichen erscheint.
 
 Ich kann keine anderen Winkel zeichnen
 : [[Umschalt]] halten oder in der Tafel „Nur 45°- und 90°-Bögen“ ausschalten.
@@ -208,9 +208,37 @@ Schlitztiefe und Vorwandtiefe sind übliche Maße von der Baustelle. Was das Pro
 
 # Ändern
 
-Alle Werkzeuge dieses Kapitels wirken auf das, was gerade gewählt ist. Also: **erst anklicken, dann das Werkzeug.** Vergisst du das, sagt das Programm „Bitte zuerst etwas im Plan anklicken“.
+Verschieben geht direkt mit der Maus. Die Werkzeuge dieses Kapitels wirken auf das, was gerade gewählt ist. Also: **erst anklicken, dann das Werkzeug.** Vergisst du das, sagt das Programm „Bitte zuerst etwas im Plan anklicken“.
 
-## Verschieben und kopieren
+## Anklicken und ziehen
+
+Solange kein Werkzeug läuft, fasst du Leitungen und Gegenstände einfach mit der Maus an.
+
+1. Auf die Leitung oder den Gegenstand drücken und die Maustaste halten.
+2. Ziehen. Neben dem Zeiger stehen der Weg und der Abstand zur Wand.
+3. Loslassen setzt ab. „Rückgängig“ holt den alten Stand zurück.
+
+Bei einer **Leitung** verschiebt sich die Strecke parallel. Ein **Gegenstand** rastet an der Wand ein, auch an einer anderen. Angeschlossene Leitungen kommen immer mit.
+
+{{bild: aen-ziehen | Das WC wird mit der Maus verschoben, die Leitungen ziehen mit | mittel}}
+
+Ein einzelner Klick wählt aus (gelb) und zeigt Griffe: blaue Punkte für Ecken und Enden einer Leitung, einen runden Griff zum Drehen bei Gegenständen.
+
+| Taste | Wirkung |
+|---|---|
+| Zahl, [[Eingabe]] | genau so viele Meter in Zugrichtung |
+| [[Umschalt]] halten | nicht einrasten |
+| [[Strg]] halten | vom Anschluss lösen |
+| [[Esc]] | abbrechen |
+| [[Leertaste]] | gewählten Gegenstand um 90° drehen |
+| [[Tab]] | nächstes Teil an dieser Stelle, wenn mehrere übereinander liegen |
+| [[Entf]] | gewähltes Teil löschen |
+
+Wird das Schild am Zeiger **rot**, passt etwas nicht: Das Rohr liefe zum Beispiel durch ein Gerät oder ein Ende wäre lose. Absetzen kannst du trotzdem.
+
+In 3D erst anklicken, dann ziehen. Ziehen ohne Auswahl dreht dort wie gewohnt die Ansicht.
+
+## Genau verschieben und kopieren
 
 {{wo: verschieben kopieren | Leiste „Bearbeiten“}}
 
@@ -226,13 +254,13 @@ Angeschlossene Leitungen kommen mit. Hältst du [[Strg]] beim Absetzen, löst si
 
 {{wo: drehen spiegeln | Leiste „Bearbeiten“}}
 
-„Um 90° drehen“ dreht gegen den Uhrzeigersinn, „Spiegeln“ tauscht links und rechts. Für andere Winkel links unten bei „Drehung“ die Gradzahl eintragen.
+Am schnellsten: Gegenstand anklicken und [[Leertaste]] drücken, oder am runden Griff ziehen. „Um 90° drehen“ dreht gegen den Uhrzeigersinn, „Spiegeln“ tauscht links und rechts. Für andere Winkel links unten bei „Drehung“ die Gradzahl eintragen.
 
 ## Leitungen ziehen
 
-{{wo: griffe | Leitung doppelt anklicken, oder Leiste „Bearbeiten“, „Punkte ziehen“}}
+{{wo: griffe | Leitung anklicken, oder Leiste „Bearbeiten“, „Punkte ziehen“}}
 
-Nach dem Doppelklick erscheinen Griffe:
+Nach dem Anklicken erscheinen Griffe:
 
 - **Grüne Balken** verschieben eine **ganze Strecke** parallel. Die Nachbarstücke werden länger oder kürzer, Abzweige, Ventile und Beschriftung kommen mit.
 - **Blaue Punkte** verschieben eine **Ecke** oder ein Ende.

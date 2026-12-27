@@ -150,6 +150,10 @@ class Werkzeug:
     name = ""
     hinweis = ""
     dreid = False  # True = läuft auch in der 3D-Ansicht
+    gid = None  # Geschoss, in dem gefangen wird. None = das gewählte
+    auswahl_bleibt = False
+    fangweite = 1.0  # Anteil von FANG
+    nur_rohre = False  # True = nur Anschlüsse und Leitungen fangen, keine Ecken und Kanten
 
     def __init__(self, s, opt, fertig):
         self.s, self.opt, self.fertig = s, opt, fertig
@@ -171,7 +175,8 @@ class Werkzeug:
         self.kandidaten()
         self.s.hoerer.append(self._geaendert)
         ansicht.wechsel.append(self._geaendert)
-        Gui.Selection.clearSelection()
+        if not self.auswahl_bleibt:
+            Gui.Selection.clearSelection()
         _auswaehlbar(self.view, False)
         self.sag()
 
@@ -238,7 +243,7 @@ class Werkzeug:
 
     # --- Fangen
     def kandidaten(self):
-        g, p = self.s.geschoss, self.s.projekt
+        g, p = self.gid or self.s.geschoss, self.s.projekt
         self.anschl = [a for a in kern.anschluesse(p, g)]
         hier = [e for e in p["elemente"] if e["geschoss"] == g]
         self.rohre = [e for e in hier if e["typ"] == "leitung"]
@@ -280,8 +285,8 @@ class Werkzeug:
         self.zuletzt = None
 
     def _fang(self, p, medium, rohr, alle):
-        r, self.hilfslinien, self.fname = self.r(), [], ""
-        an = {k for k, v in optionen["fang"].items() if v} if optionen["fang_an"] else set()
+        r, self.hilfslinien, self.fname = self.r() * self.fangweite, [], ""
+        an = {k for k, v in optionen["fang"].items() if v} if optionen["fang_an"] and not self.nur_rohre else set()
         def best(l):
             l = [(d, x) for d, x in l if d <= r]
             return min(l, key=lambda x: x[0])[1] if l else None
@@ -344,6 +349,38 @@ class Werkzeug:
         w2 = round(w / (math.pi / 4)) * math.pi / 4
         l2 = round(l * math.cos(w - w2), 2)
         return (round(a[0] + math.cos(w2) * l2, 4), round(a[1] + math.sin(w2) * l2, 4))
+
+    def an_die_wand(self, p, art, halb=0, fenster=0.3):
+        """Nächste Wandfläche: (Punkt, Drehung mit dem Rücken zur Wand) oder None. halb: so weit bleibt die Mitte von den Enden der Fläche weg.
+        fenster: so nah rastet ein Heizkörper mittig unters Fenster."""
+        best = None
+        for w, u in self.waende:
+            laengs = (w["b"][0] - w["a"][0], w["b"][1] - w["a"][1])
+            for a, b in zip(u, u[1:] + u[:1]):
+                d = (b[0] - a[0], b[1] - a[1])
+                if abs(d[0] * laengs[1] - d[1] * laengs[0]) > 1e-6 * (abs(d[0]) + abs(d[1]) + 1):
+                    continue  # Stirnseite
+                l = math.hypot(*d)
+                if 0 < 2 * halb < l:
+                    a, b = (a[0] + d[0] / l * halb, a[1] + d[1] / l * halb), (b[0] - d[0] / l * halb, b[1] - d[1] / l * halb)
+                q = _lot(a, b, p)
+                if _a(q, p) < max(0.45, self.r()) and (best is None or _a(q, p) < best[0]):
+                    c = _lot(w["a"], w["b"], q)
+                    best = (_a(q, p), q, math.degrees(math.atan2(q[1] - c[1], q[0] - c[0])) - 90, w)
+        if not best:
+            return None
+        _, q, grad, w = best
+        if art == "heizkoerper":  # mittig unters Fenster
+            l = _a(w["a"], w["b"]) or 1
+            for o in self.oeffnungen:
+                if o["wand"] == w["id"] and o["art"] == "fenster":
+                    t = o["abstand"] / l
+                    m = (w["a"][0] + (w["b"][0] - w["a"][0]) * t, w["a"][1] + (w["b"][1] - w["a"][1]) * t)
+                    n = (math.cos(math.radians(grad + 90)) * w["dicke"] / 2, math.sin(math.radians(grad + 90)) * w["dicke"] / 2)
+                    m = (m[0] + n[0], m[1] + n[1])
+                    if _a(m, q) < fenster:
+                        q = m
+        return (round(q[0], 3), round(q[1], 3)), grad
 
     # --- Vorschau
     def zeige(self, teile, farbe=""):
@@ -604,31 +641,9 @@ class Gegenstand(Werkzeug):
             q, art, _ = self.fang(p, None)
             if art in ("rohr", "ende"):
                 return q, self.dreh, "rohr"
-        if not self.k.get("mittig") and not self.umschalt:
-            best = None
-            for w, u in self.waende:
-                laengs = (w["b"][0] - w["a"][0], w["b"][1] - w["a"][1])
-                for a, b in zip(u, u[1:] + u[:1]):
-                    d = (b[0] - a[0], b[1] - a[1])
-                    if abs(d[0] * laengs[1] - d[1] * laengs[0]) > 1e-6 * (abs(d[0]) + abs(d[1]) + 1):
-                        continue  # Stirnseite
-                    q = _lot(a, b, p)
-                    if _a(q, p) < max(0.45, self.r()) and (best is None or _a(q, p) < best[0]):
-                        c = _lot(w["a"], w["b"], q)
-                        best = (_a(q, p), q, math.degrees(math.atan2(q[1] - c[1], q[0] - c[0])) - 90, w)
-            if best:
-                _, q, grad, w = best
-                if self.opt["art"] in ("heizkoerper",):  # mittig unters Fenster
-                    l = _a(w["a"], w["b"]) or 1
-                    for o in self.oeffnungen:
-                        if o["wand"] == w["id"] and o["art"] == "fenster":
-                            t = o["abstand"] / l
-                            m = (w["a"][0] + (w["b"][0] - w["a"][0]) * t, w["a"][1] + (w["b"][1] - w["a"][1]) * t)
-                            n = (math.cos(math.radians(grad + 90)) * w["dicke"] / 2, math.sin(math.radians(grad + 90)) * w["dicke"] / 2)
-                            m = (m[0] + n[0], m[1] + n[1])
-                            if _a(m, q) < 0.3:
-                                q = m
-                return (round(q[0], 3), round(q[1], 3)), grad + self.dreh, "wand"
+        w = None if self.k.get("mittig") or self.umschalt else self.an_die_wand(p, self.opt["art"])
+        if w:
+            return w[0], w[1] + self.dreh, "wand"
         return (round(p[0], 2), round(p[1], 2)), self.dreh, "frei"
 
     def bewegen(self):

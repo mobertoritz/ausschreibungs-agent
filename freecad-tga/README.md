@@ -22,7 +22,7 @@ Die KI läuft dort über den Knopf „KI-Zugang“. Den Code legst du im Auftrag
 - **Gegenstände** (WC, Waschtisch, Heizkörper …) drehen sich an der Wand von selbst richtig.
 - **Steigstrang setzen** fragt, was der Strang in den anderen Geschossen macht, und legt ihn dort gleich mit an.
 - **Layer**: ein- und ausschalten, Farbe, Linienstärke, Druck, Reihenfolge (siehe unten). **Geschosse**: anlegen, Höhe ändern, wechseln (Bild auf / Bild ab).
-- Element anklicken, dann verschieben, drehen, kopieren oder Punkte ziehen. Angeschlossene Leitungen kommen mit.
+- **Anklicken und ziehen**: Leitung oder Gegenstand anklicken und mit gedrückter Maustaste verschieben, ohne vorher ein Werkzeug zu wählen. Angeschlossene Leitungen kommen mit (siehe unten).
 - Oben: automatisch beschriften, Maßketten, 3D-Ansicht.
 - **Geschoss übertragen**: Gleiche Geschosse nur einmal planen und dann in die anderen übernehmen, auf Wunsch nur einzelne Teile
   (z. B. nur die Schächte in den Keller).
@@ -58,8 +58,10 @@ Reiter **Rohre** in der Tafel:
 ### Fangen, ziehen, nach vorn legen
 - **Objektfang** (Taste F3): rastet an Ecken, Mitten, Schnittpunkten, Mittelpunkten und Kanten ein, senkrecht auf Linien (Lot) und auf gleicher Höhe mit einem anderen Punkt (Flucht: kurz auf dem Punkt stehen bleiben).
   Gilt für Wände, Gegenstände, Leitungen und den hinterlegten Plan. Über den Pfeil am Knopf „Objektfang“ einzeln wählen. Anschlüsse und Leitungen rasten immer.
-- **Leitung verschieben**: Leitung doppelt anklicken. Grüne Balken ziehen eine ganze Strecke, blaue Punkte eine Ecke. Bögen und Abzweige kommen mit. Statt zu ziehen: anklicken und den Abstand eintippen.
-  Mit gedrückter Strg-Taste löst sich nur dieser Punkt.
+- **Leitung verschieben**: auf die Leitung drücken und ziehen, die Strecke verschiebt sich parallel. Nach dem Anklicken gibt es dazu blaue Punkte für Ecken und Enden. Bögen und Abzweige kommen mit.
+- **Gegenstand verschieben**: anfassen und ziehen. An der Wand rastet er ein, auch an einer anderen Wand. Der runde Griff dreht, die Leertaste dreht um 90°.
+- Neben dem Zeiger stehen Weg und Wandabstand. Wird es rot, passt etwas nicht, zum Beispiel weil das Rohr durch ein Gerät liefe. Abgesetzt wird trotzdem, du entscheidest.
+- Beim Ziehen: Zahl eintippen und Eingabe für ein genaues Maß, Umschalt ohne Einrasten, Strg löst vom Anschluss, Esc bricht ab. Liegen Teile übereinander, wählt Tab das nächste. In 3D erst anklicken, dann ziehen.
 - **Reihenfolge** (Reiter „Layer“): Layer in der Liste oder ein Teil in der Zeichnung anklicken, dann „Ganz nach vorne“, „Weiter vor“, „Weiter hinten“ oder „Ganz nach hinten“. Was vorn liegt, verdeckt das dahinter,
   zum Beispiel der Warmwasserspeicher die Abwasserleitung. Gilt auch für PDF. In der DXF-Datei stimmt die Reihenfolge, Gegenstände sind dort aber durchsichtig.
 
@@ -123,6 +125,6 @@ Gebäude laden (Grundriss oder IFC-Datei), dann oben „Ganzes Haus“ klicken, 
 
 ## Aufbau und Prüfen
 Wie Daten, Rechenteile und Fenster zusammenhängen, steht in [web-app/CAD.md](../web-app/CAD.md).
-Geprüft wird mit `test/freecad.sh pruefen`, `zeichnen`, `hilfen`, `rohre`, `durchlauf` und `gegenstaende` (lädt FreeCAD beim ersten Mal selbst herunter).
+Geprüft wird mit `test/freecad.sh pruefen`, `zeichnen`, `direkt`, `hilfen`, `rohre`, `durchlauf` und `gegenstaende` (lädt FreeCAD beim ersten Mal selbst herunter).
 
 FreeCAD steht unter der LGPL-2.1. Die Erweiterung enthält keinen Code aus FreeCAD.

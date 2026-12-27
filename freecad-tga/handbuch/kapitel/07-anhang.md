@@ -3,6 +3,7 @@
 | Taste | Wirkung |
 |---|---|
 | Linksklick | auswählen oder Punkt setzen |
+| Linke Maustaste halten und ziehen | Leitung oder Gegenstand verschieben |
 | Rechtsklick, [[Eingabe]] | Werkzeug abschließen |
 | [[Esc]] | abbrechen |
 | [[Rückschritt]] | letzten Punkt wegnehmen |
@@ -17,7 +18,7 @@
 | [[S]] | Gegenstand spiegeln, während er am Zeiger hängt |
 | [[F3]] | Objektfang aus und ein |
 | [[Bild auf]], [[Bild ab]] | Geschoss höher, tiefer |
-| Doppelklick auf eine Leitung | Griffe zum Ziehen |
+| [[Tab]] | nächstes Teil an derselben Stelle auswählen |
 | [[Entf]] | löschen |
 | [[Strg]] + [[Z]], [[Strg]] + [[Y]] | rückgängig, wiederholen |
 | [[Strg]] + [[S]] | speichern |

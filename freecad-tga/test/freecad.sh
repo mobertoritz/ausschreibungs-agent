@@ -2,6 +2,7 @@
 # Startet FreeCAD im Container (ohne Bildschirm) mit der TGA-Erweiterung.
 #   test/freecad.sh pruefen            → Prüfungen ohne Oberfläche (test/dokument.py)
 #   test/freecad.sh zeichnen           → Werkzeuge mit Maus und Tasten bedienen (Bilder in /tmp/tga-bilder/)
+#   test/freecad.sh direkt [grundriss|dreid] → Teile im Beispielhaus direkt anklicken und ziehen, beides oder nur eine Hälfte
 #   test/freecad.sh hilfen             → Paket, Teilen, Kreuzen, Durchbruch, Schnitt, Einfärben, IFC, Raumbuch
 #   test/freecad.sh ifc                → Haus als IFC ausgeben und wieder laden, Rückgängig, neue Fassung, Speichern, Öffnen
 #   test/freecad.sh durchlauf          → Beispielhaus von Anlegen bis Ausgabe, leere Zustände und Fehler
@@ -33,6 +34,7 @@ lauf() { xvfb-run -a -s "-screen 0 ${TGA_GROESSE:-1600x950}x24" "$fc/squashfs-ro
 case "$1" in
   pruefen) "$fc/squashfs-root/AppRun" freecadcmd "$hier/test/dokument.py" 2>&1 | grep -v "locale\|^for more\|UTF-8" ;;
   zeichnen) rm -f /tmp/tga-zeichnen.txt; lauf "$hier/test/zeichnen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-zeichnen.txt ;;
+  direkt) export TGA_TEIL="$2"; rm -f "/tmp/tga-direkt$2.txt"; lauf "$hier/test/direkt.py" >"/tmp/tga-freecad-direkt$2.txt" 2>&1 || true; cat "/tmp/tga-direkt$2.txt" ;;
   hilfen) rm -f /tmp/tga-hilfen.txt; lauf "$hier/test/hilfen.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-hilfen.txt ;;
   ifc) rm -f /tmp/tga-ifc.txt; lauf "$hier/test/ifc.py" >/tmp/tga-freecad-ifc.txt 2>&1 || true; cat /tmp/tga-ifc.txt ;;
   durchlauf) rm -f /tmp/tga-durchlauf.txt; lauf "$hier/test/durchlauf.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-durchlauf.txt ;;
@@ -51,5 +53,5 @@ case "$1" in
     lauf "$hier/test/chat.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-chat.txt ;;
   fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
   skript) shift; lauf "$@" ;;
-  *) sed -n 2,19p "$0" ;;
+  *) sed -n 2,20p "$0" ;;
 esac

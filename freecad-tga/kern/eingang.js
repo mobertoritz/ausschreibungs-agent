@@ -8,6 +8,7 @@ import * as katalog from "../../web-app/public/cad/katalog.js";
 import * as szene from "../../web-app/public/cad/szene.js";
 import * as reihenfolge from "../../web-app/public/cad/reihenfolge.js";
 import * as bearbeiten from "../../web-app/public/cad/bearbeiten.js";
+import * as ziehen from "../../web-app/public/cad/ziehen.js";
 import * as ausgabe from "../../web-app/public/cad/ausgabe.js";
 import * as massstab from "../../web-app/public/cad/massstab.js";
 import * as stile from "../../web-app/public/cad/stile.js";
@@ -28,7 +29,7 @@ import * as gedaechtnis from "../../web-app/public/cad/gedaechtnis.js";
 import * as chat from "../../web-app/public/cad/chat.js";
 import { ERWEITERUNGEN } from "../../web-app/public/cad/erweiterungen.js";
 
-const MODULE = { modell, katalog, szene, bearbeiten, reihenfolge, ausgabe, material, rohre, beispiel, hoehen, hilfen, faerbung, durchbrueche, schacht, schnitt, ifc, massstab, stile, einbau, routing, platzieren, gedaechtnis, chat };
+const MODULE = { modell, katalog, szene, bearbeiten, reihenfolge, ausgabe, material, rohre, beispiel, hoehen, hilfen, faerbung, durchbrueche, schacht, schnitt, ifc, massstab, stile, einbau, routing, platzieren, gedaechtnis, chat, ziehen };
 const text = (x) => JSON.stringify(x === undefined ? null : x, (k, v) => (ArrayBuffer.isView(v) ? { bytes: Array.from(v) } : v)); // PDF kommt als Bytes
 const mitFehler = (fn) => { try { return text({ ok: fn() }); } catch (e) { return text({ fehler: String((e && e.message) || e), stapel: String((e && e.stack) || "") }); } };
 
