@@ -35,6 +35,8 @@ export function leistungen(p) {
   if (E.daemmung) for (const z of m.rohre) if (gewerk(z) !== "abwasser") dazu(gewerk(z), ["daemmung", gewerk(z), z.dn].join("|"), { art: "daemmung", reihe: 3, einheit: "m", dn: z.dn }, z.je, z.medium);
   if (E.schellen) for (const z of m.schellen) dazu(gewerk(z), ["schelle", gewerk(z), z.da, z.material].join("|"), { art: "schelle", reihe: 2.5, einheit: "St", dn: z.dn, da: z.da, material: z.material }, z.je, z.medium);
   for (const z of m.formstuecke) dazu(gewerk(z), ["form", gewerk(z), z.art, z.dn, z.material].join("|"), { art: "form", reihe: 2, einheit: "St", dn: z.dn, name: z.art, material: z.material }, z.je, z.medium);
+  const FBH = { m: "im Estrich verlegen und befestigen, mit Druckprobe. Verlegeabstand und Heizkreise nach Plan", St: "Liefern, montieren und einregulieren. Temperatur und Wassermenge nach Berechnung" };
+  for (const z of m.fussboden) dazu("heizung", ["fbh", z.name].join("|"), { art: "fbh", reihe: 5, einheit: z.einheit, dn: 0, name: z.name, lang: `${z.name}${z.einheit === "m" ? " liefern, " : ". "}${FBH[z.einheit]}.` }, z.je);
   const GRUPPE = { sanitaer: "sanitaer", entwaesserung: "abwasser", regen: "abwasser", trinkwasser: "trinkwasser", heizung: "heizung", eigene: "sonst" };
   for (const e of p.elemente) if (e.typ === "gegenstand") {
     const i = gs.findIndex((g) => g.id === e.geschoss), k = KATALOG[e.art] || {}, zusatz = bauteilZusatz(e), b = k.streckbar && !masseText(e) && (e.breite || k.breite), eigen = e.art === "eigenes", name = (eigen ? bauteilText(e) : (k.name || e.name || e.art) + (b ? `, ${cm(b)} cm breit` : "") + zusatz) + gefaessText(e); if (i < 0) continue;
@@ -46,7 +48,7 @@ export function leistungen(p) {
     dazu("bau", ["bau", e.art, mass, s ? "" : cm(e.tiefe)].join("|"), { art: "bau", reihe: s ? 2 : 1, einheit: s ? "m" : "St", dn: Math.max(e.breite, e.hoehe), name: ARTEN[e.art].name, bau: e.art, mass, tiefe: e.tiefe }, gs.map((_, k) => (k === i ? (s ? (e.art === "senkrecht" ? e.hoehe : e.breite) : 1) : 0)));
   }
   const alle = [...topf.values()].map((x) => {
-    const lang = x.einheit === "m" && ["rohr", "daemmung"].includes(x.art), je = x.je.map((v) => rund(v * (lang ? faktor : 1), 2)), menge = rund(x.je.reduce((a, b) => a + b, 0) * (lang ? faktor : 1), 2), t = vorschlag(x, E), eigen = E.texte[x.key] || {};
+    const lang = x.einheit === "m" && ["rohr", "daemmung", "fbh"].includes(x.art), je = x.je.map((v) => rund(v * (lang ? faktor : 1), 2)), menge = rund(x.je.reduce((a, b) => a + b, 0) * (lang ? faktor : 1), 2), t = vorschlag(x, E), eigen = E.texte[x.key] || {};
     return { titel: x.titel, reihe: x.reihe, art: x.art, name: x.name || "", dn: x.dn, key: x.key, einheit: x.einheit, je, menge, kurz: eigen.kurz || t.kurz, lang: eigen.lang ?? t.lang, vorschlag: t, geaendert: !!E.texte[x.key], aus: !!E.aus[x.key], eigen: false };
   }).filter((x) => x.menge > 0);
   for (const x of E.eigene) alle.push({ titel: TITEL[x.titel] ? x.titel : "sonst", reihe: 9, art: "eigen", name: "", dn: 0, key: x.id, einheit: x.einheit, je: null, menge: rund(x.menge, 3), kurz: x.kurz, lang: x.lang || "", geaendert: false, aus: !!E.aus[x.id], eigen: true });
@@ -69,6 +71,7 @@ function vorschlag(x, E) {
   if (x.art === "schelle") return { kurz: kuerzen(`Rohrschelle für Rohr ${zahl(x.da, 1)} mm, ${x.material}`), lang: `Rohrschelle mit Schalldämmeinlage für Rohr mit ${zahl(x.da, 1)} mm Außendurchmesser (${x.material})${fuer}. Mit Gewindestange, Dübel und Zubehör liefern und montieren. Abstände nach Angabe des Rohrherstellers.` };
   if (x.art === "daemmung") return { kurz: `Rohrdämmung für Rohr DN ${x.dn}`, lang: `Dämmung der Rohrleitung DN ${x.dn}${fuer}. Dicke nach den gesetzlichen Vorgaben und Angabe des Planers. Liefern und montieren, Stöße dicht verklebt.` };
   if (x.art === "form") return { kurz: kuerzen([`${x.name} DN ${x.dn}`, x.material].filter(Boolean).join(", ")), lang: `${x.name} DN ${x.dn}${fuer}, passend zum Rohr${x.material ? ` (${x.material})` : ""}. Liefern und montieren.` };
+  if (x.art === "fbh") return { kurz: kuerzen(x.name), lang: x.lang };
   if (x.art === "bau") { const s = x.reihe === 2, wo = { wand: "Wand", decke: "Decke", boden: "Bodenplatte" }[x.bau]; return s ? { kurz: `${x.name} ${x.mass}`, lang: `${x.name} in der Wand, ${x.mass} (${x.bau === "senkrecht" ? "Breite" : "Höhe"} × Tiefe), herstellen. Schutt entsorgen. Ausführung erst nach Freigabe durch den Statiker.` } : { kurz: kuerzen(`${x.name} ${x.mass}, ${wo} ${cm(x.tiefe)} cm`), lang: `${x.name}, ${x.mass}, Dicke ${wo === "Wand" ? "der Wand" : wo === "Decke" ? "der Decke" : "der Bodenplatte"} ${cm(x.tiefe)} cm, herstellen. Schutt entsorgen. Ausführung erst nach Freigabe durch den Statiker.` }; }
   return { kurz: kuerzen(x.name), lang: `${x.name}. Liefern, montieren und anschließen. Fabrikat und Ausführung nach Angabe des Auftraggebers.` };
 }

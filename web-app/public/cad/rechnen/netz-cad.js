@@ -10,7 +10,7 @@
 // =====================================================================
 import { KATALOG } from "../katalog.js";
 import { HEIZKOERPER, eintrag, groesserVorschlag, hoeheVon, leistungBei, normleistung } from "../bauteile.js";
-import { netz, abschnitteSetzen, lot, anschluesse, raumVon, flaeche, mitte, geschoss, geschosseSortiert, imUmriss, punktZ, abstand } from "../modell.js";
+import { netz, abschnitteSetzen, leitungLaenge, lot, anschluesse, raumVon, flaeche, mitte, geschoss, geschosseSortiert, imUmriss, punktZ, abstand } from "../modell.js";
 import { WERTE_STANDARD } from "./werte.js";
 import { rohrMass, rohrPruefen, rohrVorgabe, rohrartVon } from "../rohre.js";
 import { komma as kz, meldung, zahl, baum } from "./netz.js";
@@ -305,7 +305,10 @@ function fussboden(p, W, E) {
     const lage = lageUnten(p, r);
     if (lage.neben) meldungen.push(meldung("info", `${r.name || "Raum"}: Im Geschoss darunter liegt hier kein Raum. Gerechnet wird über Erdreich. Liegt er über Außenluft, bitte am Raum wählen.`, { el: r.id }));
     if (lage.offen) meldungen.push(meldung("info", `${r.name || "Raum"}: Im Geschoss darunter sind noch keine Räume. Gerechnet wird über einem beheizten Raum.`, { el: r.id }));
-    l.push({ id: r.id, name: r.name || "Raum", vorlauf: zahl(h.vorlauf), flaeche: zahl(h.flaeche) ?? Math.round(flaeche(r.umriss) * W.fbh.belegt * 10) / 10, heizlast: zahl(r.heizlast), temperatur: raumTemperatur(r), bad: istBad(r), belag: zahl(h.belag), abstand: zahl(h.abstand), daemmung: zahl(h.daemmung), temp_unten: zahl(h.temp_unten) ?? lage.temp, unten: lage.unten, anbindung: anb });
+    // Gezeichnete Rohrschlangen gehen vor: Abstand, belegte Fläche und Rohrlängen kommen dann aus der Zeichnung
+    const S = p.elemente.filter((e) => e.typ === "heizkreis" && e.raum === r.id), soll = zahl(h.flaeche) ?? Math.round(flaeche(r.umriss) * W.fbh.belegt * 10) / 10, gz = S.length ? { flaeche: Math.min(soll, S.reduce((s, e) => s + (e.flaeche || 0), 0) || soll), abstand: Math.round((S[0].abstand || 0.15) * 1000), laengen: S.map(leitungLaenge) } : null;
+    if (gz && zahl(h.abstand) && Math.abs(zahl(h.abstand) - gz.abstand) > 15) meldungen.push(meldung("warnung", `${r.name || "Raum"}: Eingestellt sind ${kz(zahl(h.abstand) / 10, 0)} cm Verlegeabstand, gezeichnet sind ${kz(gz.abstand / 10, 0)} cm. Gerechnet wird die Zeichnung. Schreib im Chat „Zeichne die Rohrschlangen neu“.`, { el: r.id }));
+    l.push({ id: r.id, name: r.name || "Raum", vorlauf: zahl(h.vorlauf), flaeche: gz ? gz.flaeche : soll, laengen: gz && gz.laengen, heizlast: zahl(r.heizlast), temperatur: raumTemperatur(r), bad: istBad(r), belag: zahl(h.belag), abstand: gz ? gz.abstand : zahl(h.abstand), daemmung: zahl(h.daemmung), temp_unten: zahl(h.temp_unten) ?? lage.temp, unten: lage.unten, anbindung: anb });
   }
   const erg = l.map((r) => fbhRechnen([r], { werte: W, vorlauf: r.vorlauf ?? E.fbh_vorlauf, rohr: E.fbh_rohr || undefined }).raeume[0]);
   const mitV = p.elemente.some((e) => e.art === "fbh_verteiler");
@@ -460,7 +463,7 @@ function heizung(p, W, E, F, hf) {
     }
   }
   // Verteiler: Räume mit Fußbodenheizung
-  const verteiler = new Map();
+  const verteiler = new Map(), regelung = new Map(); // regelung: Verteiler → { mischer, vorlauf, ruecklauf, lh, dp, kreise }
   for (const r of F.raeume) { const v = F.zuVerteiler.get(r.id); if (!v || !r.lh) continue; if (!verteiler.has(v)) verteiler.set(v, []); verteiler.get(v).push(r); }
   const abnehmer = (a, seite) => {
     const e = a.e;
@@ -471,6 +474,7 @@ function heizung(p, W, E, F, hf) {
       if (seite === "v" && vl < fvl - 0.5) meldungen.push(meldung("fehler", `Das Heiznetz läuft mit ${kz(vl, 0)} °C, die Fußbodenheizung ist mit ${kz(fvl, 0)} °C ausgelegt. Bitte die Vorlauftemperatur anpassen.`, { el: e.id }));
       const misch = vl > fvl + 0.5; // wärmeres Netz: Mischer am Verteiler mit eigener Pumpe
       if (misch && seite === "v") meldungen.push(meldung("info", `Verteiler: Netz ${kz(vl, 0)} °C, Fußbodenheizung ${kz(fvl, 0)} °C. Gerechnet mit Mischer und eigener Pumpe am Verteiler.`, { el: e.id }));
+      regelung.set(e.id, { mischer: misch, vorlauf: fvl, ruecklauf: Math.round(rl * 10) / 10, lh: Math.round(lhF), dp: Math.round(Math.max(...l.map((r) => r.dp))), kreise: l.reduce((s, r) => s + r.kreise, 0) });
       return { abnehmer: e.id, name: "Verteiler Fußbodenheizung", lh: misch ? lhF * (fvl - rl) / (vl - rl) : lhF, dp: misch ? 0 : Math.max(...l.map((r) => r.dp)) };
     }
     if (e.art === "speicher") { const phi = zahl(e.werte.leistung) || 0; if (!phi && seite === "v") meldungen.push(meldung("fehler", "Warmwasserspeicher: Bitte die Ladeleistung in W eintragen.", { el: e.id })); return { abnehmer: e.id, name: "Warmwasserspeicher", haupt: true, laden: true, lh: literProStunde(phi, sp), schon: !phi }; }
@@ -532,7 +536,7 @@ function heizung(p, W, E, F, hf) {
   if (!netze.length && !koerper.length && !meldungen.some((m) => m.stufe === "fehler")) meldungen.push(meldung("info", "Noch kein Heizungsnetz gezeichnet."));
   const dehn = waermedehnung(p, W, E, [[V, ev, vl], [R, er, vl - sp]]); if (dehn) meldungen.push(...dehn.meldungen);
   meldungen.unshift(...kettePruefen(p).map((m) => ({ ...meldung("fehler", m.text, { el: m.el }), kette: true }))); // Grundsätzliches zuerst
-  return { puffer: puffer_(p, W, E, F, pruef, sp), dehnung: dehn, netze: [[V.n, ev], [R.n, er]], gefaess: heizungGefaess(p, W, E, F, V, R, ev, er, pruef, vl, sp), ergebnis: ev, meldungen, koerper: pruef, abnehmer: netze.flatMap((x) => x.abnehmer), pumpen, vorlauf: vl, spreizung: sp, rohr: (W.rohre[rohrVorgabe(p, "heizung", W)] || {}).name };
+  return { regelung, puffer: puffer_(p, W, E, F, pruef, sp), dehnung: dehn, netze: [[V.n, ev], [R.n, er]], gefaess: heizungGefaess(p, W, E, F, V, R, ev, er, pruef, vl, sp), ergebnis: ev, meldungen, koerper: pruef, abnehmer: netze.flatMap((x) => x.abnehmer), pumpen, vorlauf: vl, spreizung: sp, rohr: (W.rohre[rohrVorgabe(p, "heizung", W)] || {}).name };
 }
 
 export function berechne(p, { werte = WERTE_STANDARD, hf = null } = {}) {
@@ -550,6 +554,8 @@ export function eintragen(p, e, nur = ["abwasser", "trinkwasser", "heizung", "fb
   for (const g of nur) {
     if (g === "fbh") { for (const r of e.fbh.raeume) { const el = p.elemente.find((x) => x.id === r.id); if (!el) continue; if (!r.lh) { delete el.heizflaeche.berechnet; continue; }
       el.heizflaeche.berechnet = { abstand: r.abstand, kreise: r.kreise, rohr_m: Math.round(r.rohr_m), lmin_kreis: Math.round(r.lmin_kreis * 10) / 10, vorlauf: r.vorlauf, ruecklauf: Math.round(r.ruecklauf * 10) / 10, rest: Math.round(r.rest), text: `FBH ${kz(r.abstand / 10, 0)} cm, ${r.kreise} HK` }; zahlTeile++; } continue; }
+    // Mischer und Pumpe am Verteiler der Fußbodenheizung: ergibt sich aus Netz- und Fußbodentemperatur
+    if (g === "heizung") for (const el of p.elemente) if (el.art === "fbh_verteiler") { const x = e.heizung.regelung.get(el.id); if (x) el.berechnet = { ...x, text: `${kz(x.vorlauf, 0)}/${kz(x.ruecklauf, 0)} °C, ${x.kreise} HK${x.mischer ? ", mit Mischer und Pumpe" : ""}` }; else delete el.berechnet; }
     // Größe ans gezeichnete Gefäß schreiben, veraltete entfernen
     const G = e[g].gefaess, art = { heizung: "hz_mag", trinkwasser: "tw_mag" }[g];
     if (art) for (const el of p.elemente) if (el.typ === "gegenstand" && el.art === art) { if (G && G.liter && G.el === el.id) el.berechnet = { liter: G.liter, vordruck: Math.round(G.vordruck * 10) / 10, text: `${kz(G.liter, 0)} l` }; else delete el.berechnet; }

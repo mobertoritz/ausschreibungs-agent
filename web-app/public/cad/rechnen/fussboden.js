@@ -56,7 +56,7 @@ export const LAGEN_UNTEN = { beheizt: "über beheiztem Raum", unbeheizt: "über 
 
 /**
  * raum = { id, name, flaeche (beheizbar, m²), heizlast (W), temperatur, bad?, belag? (R_λ,B), anbindung? (m einfacher Weg),
- *          abstand? (mm, von Hand), daemmung?, temp_unten?, unten? ("beheizt" | "unbeheizt" | "erdreich" | "aussenluft") }
+ *          abstand? (mm, von Hand), laengen? ([m] je gezeichnetem Heizkreis, samt Zuleitung), daemmung?, temp_unten?, unten? ("beheizt" | "unbeheizt" | "erdreich" | "aussenluft") }
  */
 export function fbhRaum(raum, opt = {}) {
   const alle = opt.werte || WERTE_STANDARD, F = alle.fbh, R = alle.rohre[opt.rohr || F.rohr] || alle.rohre.fbh16, meldungen = [], w = [];
@@ -93,10 +93,15 @@ export function fbhRaum(raum, opt = {}) {
   const qU = Math.max(0, (qIst * rOben + ti - tU) / rUnten);
   const lh = A * (qIst + qU) / (1.163 * spreizung), anb = zahl(raum.anbindung) ?? F.anbindung, rohrFlaeche = A / (f.T / 1000);
   let n = 1, laenge, dp, x;
-  for (; n <= 30; n++) { laenge = rohrFlaeche / n + 2 * anb; x = rohr(lh / n / 3600, R.di, R.k, vl - spreizung / 2); dp = x.r * laenge * 1.1 / 100; if (laenge <= F.kreis_max + 1e-9 && dp <= F.dp_max) break; }
+  const L = (raum.laengen || []).filter((v) => v > 0); // Rohrschlangen sind gezeichnet: Anzahl und Länge stehen fest, der längste Kreis bestimmt den Druck
+  if (L.length) {
+    n = L.length; laenge = Math.max(...L); x = rohr((lh * laenge) / L.reduce((s, v) => s + v, 0) / 3600, R.di, R.k, vl - spreizung / 2); dp = x.r * laenge * 1.1 / 100;
+    if (laenge > F.kreis_max * 1.02) meldungen.push(meldung("warnung", `${name}: Der längste gezeichnete Heizkreis hat ${kz(laenge, 0)} m, vorgesehen sind höchstens ${kz(F.kreis_max, 0)} m.`, { raum: raum.id }));
+    if (dp > F.dp_max * 1.02) meldungen.push(meldung("warnung", `${name}: Der längste gezeichnete Heizkreis braucht ${kz(dp, 0)} mbar, vorgesehen sind höchstens ${kz(F.dp_max, 0)} mbar.`, { raum: raum.id }));
+  } else for (; n <= 30; n++) { laenge = rohrFlaeche / n + 2 * anb; x = rohr(lh / n / 3600, R.di, R.k, vl - spreizung / 2); dp = x.r * laenge * 1.1 / 100; if (laenge <= F.kreis_max + 1e-9 && dp <= F.dp_max) break; }
   if (n > 30) { n = 30; meldungen.push(meldung("fehler", `${name}: Mit ${kz(anb, 0)} m Anbindung passt kein Heizkreis unter ${F.kreis_max} m. Verteiler näher setzen.`, { raum: raum.id })); }
   w.push(`Nach unten gehen ${kz(qU, 0)} W/m², zusammen ${kz(lh, 0)} l/h`);
-  w.push(`${n} ${n === 1 ? "Heizkreis" : "Heizkreise"} zu ${kz(laenge, 0)} m ${R.name} (mit ${kz(2 * anb, 0)} m Anbindung), je ${kz(lh / n / 60, 1)} l/min und ${kz(dp, 0)} mbar`);
+  w.push(L.length ? `${n === 1 ? "Ein Heizkreis" : `${n} Heizkreise`} wie gezeichnet, ${n === 1 ? "" : "der längste "}${kz(laenge, 0)} m ${R.name}, ${kz(lh / 60, 1)} l/min im Raum und ${kz(dp, 0)} mbar` : `${n} ${n === 1 ? "Heizkreis" : "Heizkreise"} zu ${kz(laenge, 0)} m ${R.name} (mit ${kz(2 * anb, 0)} m Anbindung), je ${kz(lh / n / 60, 1)} l/min und ${kz(dp, 0)} mbar`);
   const rest = Math.max(0, phi - qIst * A);
   if (!reicht) {
     const best = Math.min(...faelle.map((y) => y.vorlauf)), durchBoden = Math.max(...faelle.map((y) => y.grenz)) < q;
@@ -104,8 +109,8 @@ export function fbhRaum(raum, opt = {}) {
   }
   if (x.v > 0 && x.v < 0.05) w.push("Sehr wenig Durchfluss, am Verteiler schwer einzustellen");
   return { id: raum.id, name, ok: reicht && !meldungen.some((m) => m.stufe === "fehler"), flaeche: A, heizlast: phi, temperatur: ti, abstand: f.T, kh: f.kh, q, q_ist: qIst, q_grenz: f.grenz, q_unten: qU,
-    oberflaeche: ti + (qIst / 8.92) ** (1 / 1.1), vorlauf: vl, ruecklauf: vl - spreizung, spreizung, vorlauf_noetig: Math.min(...faelle.map((y) => y.vorlauf)), unten: raum.unten || "beheizt", daemmung: daemm, kreise: n, laenge_kreis: laenge, rohr_m: laenge * n, rohr: R.name,
-    lh, lh_kreis: lh / n, lmin_kreis: lh / n / 60, dp, geschwindigkeit: x.v, leistung: qIst * A, rest, belag: rB, anbindung: anb, meldungen, rechenweg: w, liter: Math.PI * (R.di / 2000) ** 2 * laenge * n * 1000 * (dichte(20) / 1000) };
+    oberflaeche: ti + (qIst / 8.92) ** (1 / 1.1), vorlauf: vl, ruecklauf: vl - spreizung, spreizung, vorlauf_noetig: Math.min(...faelle.map((y) => y.vorlauf)), unten: raum.unten || "beheizt", daemmung: daemm, kreise: n, laenge_kreis: laenge, rohr_m: L.length ? L.reduce((s, v) => s + v, 0) : laenge * n, gezeichnet: L.length > 0, rohr: R.name,
+    lh, lh_kreis: lh / n, lmin_kreis: lh / n / 60, dp, geschwindigkeit: x.v, leistung: qIst * A, rest, belag: rB, anbindung: anb, meldungen, rechenweg: w, liter: Math.PI * (R.di / 2000) ** 2 * (L.length ? L.reduce((s, v) => s + v, 0) : laenge * n) * 1000 * (dichte(20) / 1000) };
 }
 export const fbhRechnen = (raeume, opt = {}) => {
   const l = raeume.map((r) => fbhRaum(r, opt));

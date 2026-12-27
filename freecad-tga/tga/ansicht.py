@@ -13,7 +13,7 @@ from . import kern, stil
 
 M = 1000.0
 # Reihenfolge übereinander im Plan (mm Höhenversatz, von oben nicht zu sehen)
-RANG = {"hintergrund": 0, "raum": 10, "bereich": 20, "wand": 40, "oeffnung": 60, "linie": 80, "gegenstand": 100, "leitung": 120, "durchbruch": 1196, "strang": 1200, "schnitt": 1206, "mass": 1220, "text": 1240}
+RANG = {"hintergrund": 0, "raum": 10, "bereich": 20, "wand": 40, "oeffnung": 60, "heizkreis": 70, "linie": 80, "gegenstand": 100, "leitung": 120, "durchbruch": 1196, "strang": 1200, "schnitt": 1206, "mass": 1220, "text": 1240}
 ROHRE_HOCH = 1060  # so viel Platz haben die Leitungen übereinander: was höher liegt, verdeckt, was tiefer liegt
 MUSTER = {"strich": 0xFF0F, "strichpunkt": 0xFF18, "punkt": 0x3333}
 HELL = (0.97, 0.97, 0.97)  # das Blatt: Hintergrund der Zeichenfläche und Feld hinter Texten, auch wenn FreeCAD dunkel ist
@@ -263,7 +263,7 @@ def darstellen(s):
             l = layer.get(e["layer"], {})
             t = e["typ"]
             _setze(o.ViewObject, "ShapeColor", {"wand": (0.86, 0.87, 0.89), "gegenstand": (0.97, 0.97, 0.98), "oeffnung": (0.62, 0.78, 0.92)}.get(t) or rgb(rohrfarbe or l.get("farbe", "#666666")))
-            if t in ("leitung", "strang"):  # farbige Kanten: auch dünne Rohre bleiben in 3D im ganzen Haus sichtbar
+            if t in ("leitung", "strang", "heizkreis"):  # farbige Kanten: auch dünne Rohre bleiben in 3D im ganzen Haus sichtbar
                 _setze(o.ViewObject, "LineColor", tuple(0.6 * x for x in rgb(rohrfarbe)) if rohrfarbe else rgb(l.get("farbe", "#666666"))); _setze(o.ViewObject, "LineWidth", 1.0 if rohrfarbe else 2.5)
             _setze(o.ViewObject, "Transparency", {"wand": 90, "oeffnung": 82, "durchbruch": 35}.get(t, 0))
     for h in s.projekt.get("hintergrund", []):
@@ -285,7 +285,7 @@ def sichtbar(s):
     dreid, an = getattr(s, "dreid", False), {l["id"] for l in s.projekt["layer"] if l.get("sichtbar", True)}
     for e in s.projekt["elemente"]:
         v = s.nachId[e["id"]].ViewObject
-        _setze(v, "DisplayMode", "Plan" if not dreid else "Flat Lines" if e["typ"] in ("leitung", "strang") else "Shaded")
+        _setze(v, "DisplayMode", "Plan" if not dreid else "Flat Lines" if e["typ"] in ("leitung", "strang", "heizkreis") else "Shaded")
         _setze(v, "Visibility", e.get("layer") in an and (dreid and e["typ"] not in NUR_PLAN or not dreid and e["geschoss"] == s.geschoss))
 
 

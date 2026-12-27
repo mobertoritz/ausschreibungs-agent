@@ -46,7 +46,7 @@ export function versetzt(pk, d) {
 
 // --- Verschieben, Drehen, Spiegeln: angeschlossene Leitungen kommen mit --------------------------
 const PUNKTFELDER = { wand: ["a", "b"], gegenstand: ["p"], strang: ["p"], durchbruch: ["p"], schnitt: ["a", "b"], text: ["p", "ziel"], mass: ["lage"], raum: ["textLage"] };
-const LISTENFELDER = { leitung: "punkte", linie: "punkte", mass: "punkte", raum: "umriss", bereich: "umriss" };
+const LISTENFELDER = { leitung: "punkte", heizkreis: "punkte", linie: "punkte", mass: "punkte", raum: "umriss", bereich: "umriss" };
 function anwenden(e, fn, dreh, spiegel) {
   for (const f of PUNKTFELDER[e.typ] || []) if (e[f]) e[f] = P(fn(e[f]));
   const l = LISTENFELDER[e.typ]; if (l) e[l] = e[l].map((q) => P([...fn(q), ...q.slice(2)]));
@@ -250,7 +250,7 @@ export function punktSetzen(p, id, feld, i, q, opt = {}) {
 }
 export function loeschen(p, ids) {
   const set = new Set(ids), weg = new Set();
-  for (const e of p.elemente) if (set.has(e.id) || (e.bezug && set.has(e.bezug)) || (e.wand && set.has(e.wand))) weg.add(e.id);
+  for (const e of p.elemente) if (set.has(e.id) || (e.bezug && set.has(e.bezug)) || (e.wand && set.has(e.wand)) || (e.typ === "heizkreis" && (set.has(e.raum) || set.has(e.verteiler)))) weg.add(e.id);
   p.elemente = p.elemente.filter((e) => !weg.has(e.id));
   return weg.size;
 }

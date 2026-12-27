@@ -59,6 +59,10 @@ export function antwortPruefen(roh, p, ctx = {}) {
     else if (a.tun === "setzen") { if (!art) return null; Object.assign(b, { art, ...ort, ...(zahl(a.anzahl, 1, 6) ? { anzahl: a.anzahl, nochEins: true } : {}) }); }
     else if (["ausstatten", "straenge", "masse"].includes(a.tun)) Object.assign(b, ort);
     else if (a.tun === "verlegen") Object.assign(b, { wahl, neu: !!a.neu, ...(["markiert", "strang"].includes(a.ziel) ? { ziel: a.ziel } : {}) });
+    else if (a.tun === "heizflaeche") {
+      if (!["fbh", "heizkoerper", "neu"].includes(a.heizflaeche)) return null; const namen = (l) => (Array.isArray(l) ? l.map((x) => String(x || "").trim().slice(0, 60)).filter(Boolean) : []), raeume = [...new Set([...namen(a.raeume), ...(raum ? [raum] : [])])], ausser = namen(a.ausser), v = zahl(a.grad, 25, 60); if ([...raeume, ...ausser].some((n) => !raeumeFinden(p, n, g || ctx.geschoss).raeume.length)) return null;
+      Object.assign(b, { ziel: a.heizflaeche, ...(g ? { geschoss: g } : {}), ...(raeume.length ? { raeume } : {}), ...(ausser.length ? { ausser } : {}), ...(v ? { vorlauf: v } : {}), ...(zahl(a.cm, 5, 40) ? { abstand: a.cm / 100 } : {}) });
+    }
     else if (a.tun === "festhalten") Object.assign(b, { wahl, an: a.an !== false });
     else if (a.tun === "ansicht") Object.assign(b, { ...(g && g !== "alle" ? { geschoss: g } : {}), ...(typeof a.dreid === "boolean" ? { dreid: a.dreid } : {}) });
     else if (a.tun === "layer") Object.assign(b, { layer: [...medien, ...ausListe(a.layer, (i) => p.layer.some((y) => y.id === i))], sichtbar: a.sichtbar !== false, nur: !!a.nur });

@@ -28,8 +28,10 @@ import * as gedaechtnis from "../../web-app/public/cad/gedaechtnis.js";
 import * as bauteile from "../../web-app/public/cad/bauteile.js";
 import * as eigenschaften from "../../web-app/public/cad/eigenschaften.js";
 import * as chat from "../../web-app/public/cad/chat.js";
+import * as heizflaechen from "../../web-app/src/heizlast/heizflaechen.js";
 import { ERWEITERUNGEN } from "../../web-app/public/cad/erweiterungen.js";
 
+chat.heizflaechenKern(heizflaechen); // Leistung der Heizkörper, für den Tausch gegen Fußbodenheizung und zurück
 const MODULE = { bauteile, eigenschaften, modell, katalog, szene, bearbeiten, reihenfolge, ausgabe, material, rohre, beispiel, hoehen, hilfen, faerbung, durchbrueche, schacht, schnitt, ifc, massstab, stile, einbau, routing, platzieren, gedaechtnis, chat };
 const text = (x) => JSON.stringify(x === undefined ? null : x, (k, v) => (ArrayBuffer.isView(v) ? { bytes: Array.from(v) } : v)); // PDF kommt als Bytes
 const mitFehler = (fn) => { try { return text({ ok: fn() }); } catch (e) { return text({ fehler: String((e && e.message) || e), stapel: String((e && e.stack) || "") }); } };

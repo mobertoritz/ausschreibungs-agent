@@ -18,10 +18,11 @@ import { engText, platzieren, raumAusstatten, straengeAnwenden, straengeSetzen }
 import { dnPassend, rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartSetzen, rohrartVon, rohrarten } from "./rohre.js";
 import { anDenRand, imRaum } from "./chat-rand.js";
 import { RICHTUNG, hinstellen, inRaum, stoesstAn, wieWeit, zielstelle } from "./chat-platz.js";
+import { raeumeDafuer, umbauen } from "./fussboden-umbau.js";
 import { merken, raumart, satz, schluessel, vorliebePruefen } from "./gedaechtnis.js";
 
-export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "festhalten", "zaehlen", "auskunft", "zeigen", "ansicht", "layer", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
-export const BEISPIELE = ["Mach im Flur die Leitungen an den Rand", "Verleg das Abwasser im Erdgeschoss neu", "Setz ein Waschbecken ins Bad", "Schieb das WC im Bad 10 cm nach links", "Leitungen immer mit 5 cm Abstand zur Wand", "Blende die Heizung aus"];
+export const BEFEHLE = ["rand", "verschieben", "drehen", "spiegeln", "loeschen", "nennweite", "rohrart", "hoehe", "beschriften", "masse", "setzen", "ausstatten", "straenge", "verlegen", "heizflaeche", "festhalten", "zaehlen", "auskunft", "zeigen", "ansicht", "layer", "fenster", "rueckgaengig", "wiederholen", "merken", "vergessen", "gedaechtnis", "hilfe"];
+export const BEISPIELE = ["Mach im Flur die Leitungen an den Rand", "Verleg das Abwasser im Erdgeschoss neu", "Setz ein Waschbecken ins Bad", "Fußbodenheizung statt Heizkörpern in der Etage", "Schieb das WC im Bad 10 cm nach links", "Leitungen immer mit 5 cm Abstand zur Wand", "Blende die Heizung aus"];
 const klon = (x) => JSON.parse(JSON.stringify(x)), zahl = (n, e, m) => `${n} ${n === 1 ? e : m}`, komma = (x, n = 1) => String(rund(x, n)).replace(".", ","), cm = (m) => (Math.abs(m) >= 1 ? komma(m, 2) + " m" : komma(m * 100) + " cm");
 const NACH = { links: "nach links", rechts: "nach rechts", oben: "nach oben", unten: "nach unten" };
 const liste = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " und " + l[l.length - 1]);
@@ -273,6 +274,29 @@ const T = {
     return { zeilen: [{ text: `${was}${r.wo || "für die markierten Teile"} ${weg ? "neu " : ""}verlegt: ${zahl(neu.length, "Leitung", "Leitungen")}, ${komma(laenge)} m.`, art: "" }, ...z], zeigen: neu.map((e) => e.id),
       ...(gids.length === 1 && neu.length ? { anders: { ...b, weg: (b.weg || 0) + 1 } } : {}), naechstes: [...straenge, ...(neu.length ? [{ name: "Neue Leitungen beschriften", befehle: [{ tun: "beschriften", wahl: { was: "leitung", geschoss: r.gid, ...(medien ? { medien } : {}) } }] }] : [])] };
   },
+  // Heizkörper gegen Fußbodenheizung und zurück, gerechnet in fussboden-umbau.js. ziel: "fbh" | "heizkoerper" | "neu" (Rohrschlangen neu zeichnen) | "kreis"
+  heizflaeche(p, b, ctx) {
+    const g0 = b.geschoss || ctx.geschoss, gids = g0 === "alle" ? p.geschosse.map((g) => g.id) : [g0], ziel = b.ziel === "neu" ? "heizkoerper" : b.ziel, zeilen = [], zeigen = [], je = new Map(), dazu = (g, l) => je.set(g, [...new Set([...(je.get(g) || []), ...l])]); // „neu“ und zurück: nur Räume, die schon Fußbodenheizung haben
+    if (b.ziel === "kreis") {
+      const v = p.elemente.filter((e) => e.art === "fbh_verteiler" && gids.includes(e.geschoss)); if (v.length) return { ...OK(`Die Fußbodenheizung ${g0 === "alle" ? "" : `im ${gname(p, g0)} `}hat schon ihren eigenen Heizkreis: Der Verteiler hängt mit eigenen Leitungen am Steigstrang${v.some((e) => (e.berechnet || {}).mischer) ? ", Mischer und Pumpe sitzen am Verteiler" : ""}.`), zeigen: v.map((e) => e.id) };
+      return { zeilen: [H("Einen eigenen Heizkreis kann ich für Fußbodenheizung zeichnen. Für Heizkörper allein geht das noch nicht.")], naechstes: [{ name: "Fußbodenheizung mit eigenem Heizkreis", befehle: [{ ...b, ziel: "fbh" }] }] };
+    }
+    for (const n of b.raeume || []) { const f = raeumeFinden(p, n, g0); if (!f.raeume.length || (f.woanders && b.geschoss)) return F(`Einen Raum „${n}“ finde ich ${b.geschoss && g0 !== "alle" ? `im ${gname(p, g0)} ` : ""}nicht.`); for (const r of f.raeume) dazu(r.geschoss, [r.id]); }
+    if (!(b.raeume || []).length) for (const g of gids) dazu(g, raeumeDafuer(p, g, ziel).map((r) => r.id));
+    for (const n of b.ausser || []) { const l = raeumeFinden(p, n, g0).raeume.map((r) => r.id); if (!l.length) return F(`Einen Raum „${n}“ finde ich nicht.`); for (const [g, x] of je) je.set(g, x.filter((i) => !l.includes(i))); }
+    const los = [...je].filter(([, l]) => l.length), wo = g0 === "alle" ? "im ganzen Haus" : `im ${gname(p, g0)}`; if (!los.length) return F(ziel === "heizkoerper" ? `Fußbodenheizung gibt es ${wo} nicht.` : `${wo.charAt(0).toUpperCase() + wo.slice(1)} gibt es keine Räume, in die Fußbodenheizung passt. Räume entstehen beim Einlesen des Grundrisses oder mit „Raum“ in der Zeichentafel.`);
+    const ist = (i) => p.elemente.find((e) => e.id === i), fertig = (i) => (ist(i).heizflaeche || {}).art === "fbh" && p.elemente.some((e) => e.typ === "heizkreis" && e.raum === i);
+    if (b.ziel === "fbh" && !b.vorlauf && !b.abstand && !b.ohneZusatz && los.every(([, l]) => l.every(fertig))) return { ...OK("Dort ist schon Fußbodenheizung gezeichnet."), zeigen: p.elemente.filter((e) => e.typ === "heizkreis" && los.some(([, l]) => l.includes(e.raum))).map((e) => e.id), naechstes: [{ name: "Rohrschlangen neu zeichnen", befehle: [{ ...b, ziel: "neu" }] }] };
+    let gut = 0; const zusatz = [], strang = [];
+    for (const [g, l] of los) {
+      const vor = los.length > 1 ? gname(p, g) + ": " : "", halt = JSON.stringify(p), r = umbauen(p, { ziel: b.ziel, raeume: l, vorlauf: b.vorlauf, abstand: b.abstand, ohneZusatz: b.ohneZusatz });
+      if (r.fehler) { Object.assign(p, JSON.parse(halt)); zeilen.push({ text: vor + r.fehler, art: "fehler" }); continue; }
+      gut++; for (const z of r.zeilen) zeilen.push(z.art === "hinweis" && zeilen.some((y) => y.text.endsWith(z.text)) ? null : { ...z, text: vor + z.text }); zeigen.push(...r.zeigen); if (r.zusatz) zusatz.push(...r.zusatz.map((i) => ist(i).name)); if (r.fehltStrang) strang.push(g);
+    }
+    const naechstes = [...(zusatz.length ? [{ name: "Trotzdem ohne Heizkörper", befehle: [{ tun: "heizflaeche", ziel: "fbh", ...(b.geschoss ? { geschoss: b.geschoss } : { geschoss: los[0][0] }), raeume: [...new Set(zusatz)], ohneZusatz: true }] }] : []),
+      ...(strang.length ? [{ name: "Steigstränge setzen und anschließen", befehle: strang.flatMap((g) => [{ tun: "straenge", geschoss: g }, { tun: "verlegen", wahl: { geschoss: g, medien: ["hvl", "hrl"] } }]) }] : []), ...(gut && b.ziel !== "heizkoerper" ? [{ name: "Berechnung öffnen", befehle: [{ tun: "fenster", id: "berechnen" }] }] : [])];
+    return { zeilen: zeilen.filter(Boolean), zeigen, naechstes: gut ? naechstes : [] };
+  },
   festhalten(p, b, ctx) {
     const r = waehlen(p, b, ctx, { was: "leitung" }); if (r.fehler) return F(r.fehler); if (!r.el.length) return F(wasFehlt(b, r));
     return { ...OK(festhalten(p, r.el.map((e) => e.id), b.an !== false).text), sofort: true };
@@ -311,10 +335,10 @@ const T = {
     return { ...OK([b.geschoss ? gname(p, b.geschoss) : "", b.dreid == null ? "" : b.dreid ? "3D-Ansicht" : "Grundriss"].filter(Boolean).join(", ") + "."), aktionen: a };
   },
   layer(p, b) {
-    const l = (b.layer || []).filter((i) => layerVon(p, i)), an = b.sichtbar !== false; if ((b.layer || []).length && !l.length) return F("Diesen Layer gibt es nicht.");
+    const mit = (b.layer || []).includes("hvl") && (b.layer || []).includes("hrl") ? ["hz_fbh"] : [], l = [...new Set([...(b.layer || []), ...mit])].filter((i) => layerVon(p, i)), an = b.sichtbar !== false; if ((b.layer || []).length && !l.length) return F("Diesen Layer gibt es nicht.");
     if (!l.length) { if (!an) return F("Dann wäre nichts mehr zu sehen. Sag bitte, was ich ausblenden soll."); for (const x of p.layer) x.sichtbar = true; return { ...OK("Alles ist wieder eingeblendet."), sofort: true }; }
-    if (b.nur) for (const x of p.layer) { if (MEDIEN[x.id]) x.sichtbar = l.includes(x.id); else if (l.includes(x.id)) x.sichtbar = true; } else for (const i of l) layerVon(p, i).sichtbar = an;
-    const namen = liste([...(l.some((i) => MEDIEN[i]) ? [medienName(l.filter((i) => MEDIEN[i]))] : []), ...l.filter((i) => !MEDIEN[i]).map((i) => layerVon(p, i).name.replace(/^[A-Z0-9]+_/, "").replace(/_/g, " "))]);
+    if (b.nur) for (const x of p.layer) { if (MEDIEN[x.id] || x.id === "hz_fbh") x.sichtbar = l.includes(x.id); else if (l.includes(x.id)) x.sichtbar = true; } else for (const i of l) layerVon(p, i).sichtbar = an;
+    const namen = liste([...(l.some((i) => MEDIEN[i]) ? [medienName(l.filter((i) => MEDIEN[i]))] : []), ...l.filter((i) => !MEDIEN[i] && !mit.includes(i)).map((i) => layerVon(p, i).name.replace(/^[A-Z0-9]+_/, "").replace(/_/g, " "))]);
     return { ...OK(b.nur ? `Von den Leitungen ist nur noch zu sehen: ${namen}.` : `${namen} ${an ? "eingeblendet" : "ausgeblendet"}.`), sofort: true };
   },
   fenster: (p, b) => ({ ...OK("Das Fenster wird geöffnet."), aktionen: [{ art: "fenster", id: b.id }] }),
@@ -342,7 +366,7 @@ const T = {
     return { zeilen: [{ text: `Vergessen: ${weg.map(satz).join(" ")}`, art: "gut" }], vorlieben: alt.filter((v) => !weg.includes(v)), verworfen: weg.map(schluessel) };
   },
 };
-const TITEL = { rand: "Leitungen an den Rand", verschieben: "Verschieben", drehen: "Drehen", spiegeln: "Spiegeln", loeschen: "Löschen", nennweite: "Nennweite ändern", rohrart: "Rohrart ändern", hoehe: "Höhe ändern", beschriften: "Automatisch beschriften", masse: "Maßketten", setzen: "Gegenstand setzen", ausstatten: "Raum einrichten", straenge: "Steigstränge setzen", verlegen: "Leitungen verlegt", festhalten: "Leitungen festhalten", layer: "Layer ein- oder ausblenden", merken: "Rohrart ändern" };
+const TITEL = { rand: "Leitungen an den Rand", verschieben: "Verschieben", drehen: "Drehen", spiegeln: "Spiegeln", loeschen: "Löschen", nennweite: "Nennweite ändern", rohrart: "Rohrart ändern", hoehe: "Höhe ändern", beschriften: "Automatisch beschriften", masse: "Maßketten", setzen: "Gegenstand setzen", ausstatten: "Raum einrichten", straenge: "Steigstränge setzen", verlegen: "Leitungen verlegt", heizflaeche: "Heizflächen umgebaut", festhalten: "Leitungen festhalten", layer: "Layer ein- oder ausblenden", merken: "Rohrart ändern" };
 
 /** ctx: { geschoss, auswahl: [Ids], vorlieben, tag: "2026-12-25" } */
 export function ausfuehren(p, befehle, ctx = {}) {
@@ -366,6 +390,6 @@ export const gehtSofort = (befehle) => befehle.every((b) => ["zaehlen", "auskunf
 /** Unterschied für die Vorschau: { weg: [Ids], neu: [Ids], geschosse: [Ids], umriss } */
 export function unterschiede(alt, neu) {
   const vor = new Map(alt.elemente.map((e) => [e.id, JSON.stringify(e)])), nach = new Set(neu.elemente.map((e) => e.id)), anders = neu.elemente.filter((e) => vor.get(e.id) !== JSON.stringify(e)), fort = alt.elemente.filter((e) => !nach.has(e.id));
-  const sicht = (e) => { const { abschnitte, dn, dnFest, rohrart, dnBerechnet, berechnet, ...x } = e; return JSON.stringify(x); }, altEl = new Map(alt.elemente.map((e) => [e.id, e])), sichtbar = anders.filter((e) => !altEl.has(e.id) || sicht(altEl.get(e.id)) !== sicht(e));
+  const sicht = (e) => { const { abschnitte, dn, dnFest, rohrart, dnBerechnet, berechnet, heizflaeche, heizlast, heizlastAngenommen, ...x } = e; return JSON.stringify(x); }, altEl = new Map(alt.elemente.map((e) => [e.id, e])), sichtbar = anders.filter((e) => !altEl.has(e.id) || sicht(altEl.get(e.id)) !== sicht(e));
   return { weg: [...fort.map((e) => e.id), ...sichtbar.filter((e) => vor.has(e.id)).map((e) => e.id)], neu: sichtbar.map((e) => e.id), nurWerte: anders.filter((e) => !sichtbar.includes(e)).map((e) => e.id), geschosse: [...new Set([...fort, ...anders].map((e) => e.geschoss))] };
 }
