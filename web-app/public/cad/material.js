@@ -1,6 +1,7 @@
 // Materialliste aus dem Plan: Rohrmeter je Medium und Nennweite, Formstücke, Gegenstände. Je Geschoss und als Summe.
 import { MEDIEN, anschluesse, netz, geschosseSortiert, punktZ, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
+import { bauteilZusatz } from "./bauteile.js";
 import { rohrMass, rohrName, rohrartVon } from "./rohre.js";
 import { schellenZahl } from "./schellen.js";
 
@@ -36,7 +37,7 @@ export function materialliste(p) {
         if (i < e.punkte.length - 1) { const w = knick(e.punkte[i - 1], e.punkte[i], e.punkte[i + 1]); if (w > 5) dazu(form, { medium: e.medium, dn: dnAn(e, s), material, art: `Bogen ${[15, 30, 45, 67, 90].reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a))}°` }, e.geschoss, 1); }
       }
     }
-    if (e.typ === "gegenstand") { const k = KATALOG[e.art] || {}; dazu(gegen, { name: (k.name || e.name || e.art) + gefaessText(e), gruppe: k.gruppe || "" }, e.geschoss, 1); }
+    if (e.typ === "gegenstand") { const k = KATALOG[e.art] || {}; dazu(gegen, { name: (e.art === "eigenes" ? e.name || k.name : k.name || e.name || e.art) + bauteilZusatz(e) + gefaessText(e), gruppe: k.gruppe || "" }, e.geschoss, 1); }
   }
   const n = netz(p), kante = new Map(n.knoten.map((k) => [k.id, []])); for (const k of n.kanten) { kante.get(k.von)?.push(k); kante.get(k.nach)?.push(k); }
   // Stränge: Rohr von Geschoss zu Geschoss, gezählt im unteren

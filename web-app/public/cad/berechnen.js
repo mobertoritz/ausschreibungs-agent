@@ -7,6 +7,7 @@
 //  Mit cad.seite (FreeCAD) füllt es das Fenster, sonst liegt es rechts neben der Zeichnung.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { HEIZKOERPER } from "./bauteile.js";
 import { MEDIEN, raumVon, geschoss, flaeche } from "./modell.js";
 import { rohrIds, rohrVorgabe, rohrVorgabeSetzen, rohrartVon } from "./rohre.js";
 import { berechne, eintragen, einstellung, wertVon, raumTemperatur, istBad, raeumeZuordnen, heizlastLesen, lageUnten } from "./rechnen/netz-cad.js";
@@ -132,7 +133,7 @@ function teilstrecken(x) {
 }
 const vorgabe = (e, f) => (KATALOG[e.art] || {}).werte?.[f] ?? (Z.W.gegenstaende[e.art] || {})[f] ?? ((LEER[f] || []).includes(e.art) ? 0 : null);
 // Felder ohne Vorgabewert: leer anzeigen, bis jemand etwas einträgt
-const LEER = { flaeche: Object.keys(KATALOG).filter((a) => KATALOG[a].regen), leistung: ["speicher", "heizkoerper", "badheizkoerper"], inhalt: ["speicher", "pufferspeicher", "waermeerzeuger", "waermepumpe"], liter: ["hz_mag", "tw_mag"] };
+const LEER = { flaeche: Object.keys(KATALOG).filter((a) => KATALOG[a].regen), leistung: ["speicher", ...HEIZKOERPER], inhalt: ["speicher", "pufferspeicher", "waermeerzeuger", "waermepumpe"], liter: ["hz_mag", "tw_mag"] };
 const DRUCK = { heizung: [["2.5", "2,5 bar"], ["3", "3 bar"], ["4", "4 bar"], ["6", "6 bar"]], trinkwasser: [["6", "6 bar"], ["8", "8 bar"], ["10", "10 bar"]] };
 const weg = (id, l) => (l.length ? `<details class="cr-t" data-t="${esc(id)}" ${Z.auf.has(id) ? "open" : ""}><summary><span class="n m">Rechenweg</span></summary><ol>${l.map((w) => `<li>${esc(w)}</li>`).join("")}</ol></details>` : "");
 // Größe des Warmwasserspeichers: Vorschlag, Angaben je Wohnung, übernehmen

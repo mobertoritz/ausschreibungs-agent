@@ -8,14 +8,14 @@ import { MEDIEN, abstand, dnBei, geschosseSortiert, inWand, insWelt, istSchlitz,
 import { bauAus } from "./hoehen.js";
 import { rohrAussen, rohrName } from "./rohre.js";
 import { gebaeudeIfc } from "./einlesen/ifc.js";
-import { HOEHEN } from "./schnitt.js";
+import { HEIZKOERPER, bauteilText, eintrag, groesseVon, hoeheVon, normleistung, typVon } from "./bauteile.js";
 import { ARTEN, STATUS } from "./durchbrueche.js";
 
 const SYSTEM = { sw: "WASTEWATER", rw: "STORMWATER", mw: "DRAINAGE", lu: "VENT", twk: "DOMESTICCOLDWATER", tww: "DOMESTICHOTWATER", twz: "DOMESTICHOTWATER", hvl: "HEATING", hrl: "HEATING" };
 const S = (t) => ["IFCSANITARYTERMINAL", t];
 const KLASSE = { wc: S("TOILETPAN"), waschtisch: S("WASHHANDBASIN"), doppelwaschtisch: S("WASHHANDBASIN"), handwaschbecken: S("WASHHANDBASIN"), dusche: S("SHOWER"), wanne: S("BATH"), bidet: S("BIDET"), urinal: S("URINAL"), spuele: S("SINK"), ausguss: S("SINK"),
   bodenablauf: ["IFCWASTETERMINAL", "FLOORTRAP"], hofablauf: ["IFCWASTETERMINAL", "GULLYTRAP"], dachablauf: ["IFCWASTETERMINAL", "ROOFDRAIN"], geschirrspueler: ["IFCELECTRICAPPLIANCE", "DISHWASHER"], waschmaschine: ["IFCELECTRICAPPLIANCE", "WASHINGMACHINE"],
-  heizkoerper: ["IFCSPACEHEATER", "RADIATOR"], badheizkoerper: ["IFCSPACEHEATER", "RADIATOR"], speicher: ["IFCTANK", "STORAGE"], pufferspeicher: ["IFCTANK", "STORAGE"], hz_mag: ["IFCTANK", "EXPANSION"], tw_mag: ["IFCTANK", "EXPANSION"], waermeerzeuger: ["IFCBOILER", "WATER"], hausanschluss: ["IFCFLOWMETER", "WATERMETER"],
+  heizkoerper: ["IFCSPACEHEATER", "RADIATOR"], badheizkoerper: ["IFCSPACEHEATER", "RADIATOR"], roehrenheizkoerper: ["IFCSPACEHEATER", "RADIATOR"], speicher: ["IFCTANK", "STORAGE"], pufferspeicher: ["IFCTANK", "STORAGE"], hz_mag: ["IFCTANK", "EXPANSION"], tw_mag: ["IFCTANK", "EXPANSION"], waermeerzeuger: ["IFCBOILER", "WATER"], hausanschluss: ["IFCFLOWMETER", "WATERMETER"],
   tw_absperr: ["IFCVALVE", "ISOLATING"], hz_absperr: ["IFCVALVE", "ISOLATING"], hz_regulier: ["IFCVALVE", "REGULATING"], tw_rv: ["IFCVALVE", "CHECK"], tw_pumpe: ["IFCPUMP", "CIRCULATOR"], hz_umschalt: ["IFCVALVE", "DIVERTING"], hz_pumpe: ["IFCPUMP", "CIRCULATOR"], schacht: ["IFCDISTRIBUTIONCHAMBERELEMENT", "INSPECTIONCHAMBER"], hebeanlage: ["IFCPUMP", "SUMPPUMP"],
   wc45: S("TOILETPAN"), wc9: S("TOILETPAN"), wc_stand: S("TOILETPAN"), wc_barrierefrei: S("TOILETPAN"), waschtisch_barrierefrei: S("WASHHANDBASIN"), waschrinne: S("WASHHANDBASIN"), trinkbrunnen: S("SANITARYFOUNTAIN"), dusche_rinne: S("SHOWER"), dusche_stoepsel: S("SHOWER"),
   wanne_frei: S("BATH"), wanne_eck: S("BATH"), urinal_druck: S("URINAL"), urinal_trocken: S("URINAL"), urinalrinne: S("URINAL"), spuele_gs: S("SINK"), gewerbespuele: S("SINK"), steckbecken: S("NOTDEFINED"), waschmaschine12: ["IFCELECTRICAPPLIANCE", "WASHINGMACHINE"], trockner: ["IFCELECTRICAPPLIANCE", "TUMBLEDRYER"],
@@ -25,6 +25,8 @@ const KLASSE = { wc: S("TOILETPAN"), waschtisch: S("WASHHANDBASIN"), doppelwasch
   fettabscheider: ["IFCINTERCEPTOR", "GREASE"], leichtabscheider: ["IFCINTERCEPTOR", "OIL"], staerkeabscheider: ["IFCINTERCEPTOR", "NOTDEFINED"], schlammfang: ["IFCINTERCEPTOR", "NOTDEFINED"], heizoelsperre: ["IFCINTERCEPTOR", "OIL"], rueckstau: ["IFCVALVE", "CHECK"], absperrschieber: ["IFCVALVE", "ISOLATING"], belueftungsventil: ["IFCVALVE", "AIRRELEASE"],
   klaeranlage: ["IFCTANK", "NOTDEFINED"], sammelgrube: ["IFCTANK", "STORAGE"], zisterne: ["IFCTANK", "STORAGE"], sickerschacht: ["IFCDISTRIBUTIONCHAMBERELEMENT", "SUMP"], versickerung: ["IFCDISTRIBUTIONCHAMBERELEMENT", "SUMP"] };
 
+// Freie Eigenschaften (Hersteller, Artikelnummer …) unter dem Namen, den der Nutzer vergeben hat
+const merkmale = (x) => Object.fromEntries((x.merkmale || []).filter((m) => m.name && m.wert !== "").map((m) => [m.name, String(m.wert)]));
 // Haus aus einer IFC-Datei: wieder an die Stelle des Architekten legen, dann liegen beide Modelle übereinander
 function architekt(p) { const i = (p.einstellungen || {}).ifc; return i && i.lage ? { ursprung: i.lage, nord: i.nord == null ? null : i.nord + i.lage.drehung } : {}; }
 export function projektIfc(p, opt = {}) {
@@ -44,7 +46,7 @@ export function projektIfc(p, opt = {}) {
       for (let i = 1; i < pts.length; i++) {
         const l = Math.hypot(abstand(pts[i - 1], pts[i]), pts[i][2] - pts[i - 1][2]), ab = !x.dnFest && (x.abschnitte || []).find((y) => s + l / 2 >= y.von && s + l / 2 <= y.bis), dn = dnBei(x, s + l / 2), r = rohrAussen(p, x, s + l / 2) / 2, n = `${x.id}/${i}`;
         const t = rein(x.medium, bauteil("IFCPIPESEGMENT", n, `${MEDIEN[x.medium].kurz} DN ${dn}`, MEDIEN[x.medium].name, rohr(pts[i - 1], pts[i], r), "RIGIDSEGMENT")); zahl.rohre++;
-        eigenschaften(n, "TGA_Leitung", werte(x, dn, r, { Rohr: (ab && ab.rohr) || null, Laenge: Math.round(l * 1000) / 1000, Gefaelle_Prozent: x.gefaelle || null }), t);
+        eigenschaften(n, "TGA_Leitung", werte(x, dn, r, { Rohr: (ab && ab.rohr) || null, Laenge: Math.round(l * 1000) / 1000, Gefaelle_Prozent: x.gefaelle || null, ...merkmale(x) }), t);
         if (i < pts.length - 1) { // Bogen: kurzes gebogenes Stück über den Stoß
           const a = pts[i - 1], b = pts[i], c = pts[i + 1], lc = Math.hypot(abstand(b, c), c[2] - b[2]), k = Math.min(r * 1.5, l / 2, lc / 2), m = [0, 1, 2].map((j) => b[j] + ((a[j] - b[j]) / l) * k), o = [0, 1, 2].map((j) => b[j] + ((c[j] - b[j]) / lc) * k);
           rein(x.medium, bauteil("IFCPIPEFITTING", `${n}/bogen`, `Bogen ${MEDIEN[x.medium].kurz} DN ${dn}`, "Bogen", darst(BODY, "Body", "AdvancedSweptSolid", [e(`IFCSWEPTDISKSOLID(${zug([m, b, o])},${f(r * 1.05)},$,$,$)`)]), "BEND"));
@@ -60,10 +62,12 @@ export function projektIfc(p, opt = {}) {
     // Körper als Quader: Mitte (x, y), Drehung, Maße, Unterkante
     const quader = (q, grad, b, t, z0, h, mx = 0, my = 0) => { const w = (grad * Math.PI) / 180; return [ort(oG, lage(P(q[0], q[1], z0), D(Math.cos(w), Math.sin(w), 0))), form([darst(BODY, "Body", "SweptSolid", [rechteck(mx, my, b, t, 0, h)])])]; };
     for (const x of von(g, "gegenstand")) {
-      const k = KATALOG[x.art] || {}, [z0, z1] = k.papier ? [-0.04, 0.04] : HOEHEN[x.art] || [0, 0.5], b = k.papier ? 0.12 : x.breite || k.breite || 0.3, t = k.papier ? 0.08 : k.tiefe || 0.3, [klasse, typ] = KLASSE[x.art] || ["IFCBUILDINGELEMENTPROXY", "NOTDEFINED"];
-      const [o, koerper] = quader(insWelt(x, [0, 0]), x.drehung || 0, b, t, (x.z || 0) + z0, z1 - z0, 0, k.mittig || k.papier ? 0 : t / 2), n = e(`${klasse}(${id(x.id)},$,${ifcText(x.name || k.name || x.art)},$,${ifcText(k.name || "")},${o},${koerper},$,.${typ}.)`); drin.push(n); zahl.gegenstaende++;
+      const k = eintrag(x), [z0, z1] = k.papier ? [-0.04, 0.04] : hoeheVon(x) || [0, 0.5], b = k.papier ? 0.12 : x.breite || k.breite || 0.3, ab = k.ab || 0, t = k.papier ? 0.08 : (k.tiefe || 0.3) - ab, [klasse, typ] = KLASSE[x.art] || ["IFCBUILDINGELEMENTPROXY", "NOTDEFINED"];
+      const [o, koerper] = quader(insWelt(x, [0, 0]), x.drehung || 0, b, t, (x.z || 0) + z0, z1 - z0, 0, k.mittig || k.papier ? 0 : ab + t / 2), n = e(`${klasse}(${id(x.id)},$,${ifcText(x.name || k.name || x.art)},$,${ifcText(k.name || "")},${o},${koerper},$,.${typ}.)`); drin.push(n); zahl.gegenstaende++;
       if (x.vorwand) { const [o2, k2] = quader(x.p, x.drehung || 0, b, x.vorwand, 0, vorwandHoehe(x), 0, x.vorwand / 2); drin.push(e(`IFCWALL(${id(x.id + "-vorwand")},$,'Vorwand',$,'Vorwand',${o2},${k2},$,.PLUMBINGWALL.)`)); }
-      const w = Object.fromEntries(Object.entries({ Raum: (raumVon(p, x) || {}).name || null, Leistung_W: x.werte && x.werte.leistung, Anschlusswert_DU: x.werte && x.werte.du, Durchfluss_kalt_l_s: x.werte && x.werte.vr_k, Durchfluss_warm_l_s: x.werte && x.werte.vr_w }).filter(([, y]) => typeof y === "number" || (typeof y === "string" && y))); eigenschaften(x.id, "TGA_Gegenstand", w, n);
+      const w = Object.fromEntries(Object.entries({ Raum: (raumVon(p, x) || {}).name || null, Leistung_W: x.werte && x.werte.leistung, Anschlusswert_DU: x.werte && x.werte.du, Durchfluss_kalt_l_s: x.werte && x.werte.vr_k, Durchfluss_warm_l_s: x.werte && x.werte.vr_w }).filter(([, y]) => typeof y === "number" || (typeof y === "string" && y))), q = normleistung(x), m = x.papier || k.papier ? null : groesseVon(x);
+      if (q) Object.assign(w, { Normleistung_W: q.watt, Exponent: q.n, Quelle_Leistung: q.quelle, ...(x.art === "heizkoerper" ? { Typ: typVon(x) } : {}) });
+      eigenschaften(x.id, "TGA_Gegenstand", { Bauteil: bauteilText(x), ...(m ? { Breite: m.breite, Tiefe: m.tiefe, Hoehe: m.hoehe } : {}), ...w, ...merkmale(x) }, n);
     }
     for (const x of von(g, "durchbruch")) if (!x.entfallen) {
       const h = x.form === "rund" ? x.breite : x.hoehe, wand = inWand(x), luft = istSchlitz(x) ? 0 : 0.02, dicke = x.tiefe + 2 * luft, unten = wand ? x.z - h / 2 : (x.art === "boden" ? -bau.aufbau - bau.decke : g.hoehe - bau.aufbau - bau.decke) - luft;

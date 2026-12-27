@@ -42,8 +42,8 @@ def _spaeter(doc):
 
 
 def _tafel():
-    from . import tafel
-    tafel.verbinden()
+    from . import eigenschaften, tafel
+    tafel.verbinden(); eigenschaften.auswahl()
 
 
 class Dokumente:

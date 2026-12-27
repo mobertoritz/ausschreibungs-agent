@@ -9,6 +9,7 @@
 //      frage?, optionen?, offen?: Rückfrage, naechstes: [{ name, befehle | satz }] = Knöpfe für den nächsten Schritt, anders?: Befehl für einen anderen Weg, sofort: true = ohne Vorschau übernehmen, titel: Name des Schritts in „Rückgängig“ }
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { HEIZKOERPER } from "./bauteile.js";
 import { MEDIEN, GEWERKE, abstand, anschluesse, flaeche, geschoss, layerVon, leitungLaenge, mitte, passt, punktZ, raumVon, rund } from "./modell.js";
 import { autoBeschriften, autoMasse, drehen, hoeheAendern, loeschen, schwerpunkt, spiegeln, streckeSchieben, verschieben } from "./bearbeiten.js";
 import { istAuto } from "./routing.js";
@@ -104,7 +105,7 @@ function wasDa(p, r, w, imRaumStehen) {
   return l.length ? ` Dort gibt es: ${liste(l)}.` : r.raeume.length ? " Dort ist noch nichts gezeichnet." : "";
 }
 // „WC“ meint auch das bodenstehende WC, „Dusche“ auch die bodengleiche
-const artPasst = (a, w) => !w || a === w || a.startsWith(w + "_") || (w === "waschtisch" && /waschtisch|handwaschbecken/.test(a)) || (w === "heizkoerper" && /heizkoerper$/.test(a)) || (w === "wc" && /^wc/.test(a));
+const artPasst = (a, w) => !w || a === w || a.startsWith(w + "_") || (w === "waschtisch" && /waschtisch|handwaschbecken/.test(a)) || (w === "heizkoerper" && HEIZKOERPER.includes(a)) || (w === "wc" && /^wc/.test(a));
 function nennen(el) {
   const l = el.filter((e) => e.typ === "leitung").length, s = el.filter((e) => e.typ === "strang").length, g = el.filter((e) => e.typ === "gegenstand"), rest = el.length - l - s - g.length, arten = [...new Set(g.map((e) => e.art))];
   return liste([...(l ? [zahl(l, "Leitung", "Leitungen")] : []), ...(s ? [zahl(s, "Steigstrang", "Steigstränge")] : []), ...(arten.length > 3 ? [`${g.length} Gegenstände`] : arten.map((a) => { const n = g.filter((e) => e.art === a).length; return n === 1 ? kurzname(a) : `${n} × ${kurzname(a)}`; })), ...(rest ? [zahl(rest, "weiteres Teil", "weitere Teile")] : [])]);

@@ -8,6 +8,7 @@
 import { einbauFuer } from "./einbau.js";
 import { MEDIEN, PFEILE, neuesElement, geschoss as geschossVon, geschosseSortiert, abstand, imUmriss, insWelt, lot, mitte, flaeche, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
+import { eintrag } from "./bauteile.js";
 import { REIHENFOLGE, anschlussListe, regelnAus, vorliebenVon, wohnungen } from "./routing.js";
 import { gleicheArt } from "./gedaechtnis.js";
 import { zirkulationNoetig } from "./zirkulation.js";
@@ -48,7 +49,7 @@ export function seitenabstand(p, art) {
 }
 // [Seite, davor] in Metern
 const platzFuer = (p, art, eigen) => { const l = (eigen || {})[art] || PLATZ[art] || PLATZ[abstandsArt(art)], s = seitenabstand(p, art); return l && s !== null && !(eigen || {})[art] ? [s, l[1]] : l; };
-const GLEICH = [["wanne", "dusche"], ["waschtisch", "doppelwaschtisch", "handwaschbecken"], ["heizkoerper", "badheizkoerper", "fbh_verteiler"]];
+const GLEICH = [["wanne", "dusche"], ["waschtisch", "doppelwaschtisch", "handwaschbecken"], ["heizkoerper", "badheizkoerper", "roehrenheizkoerper", "fbh_verteiler"]];
 const familie = (art) => GLEICH.find((g) => g.includes(art)) || [art];
 
 const ecken = (e, x1, y1, x2, y2) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]].map((q) => insWelt(e, q));
@@ -65,7 +66,7 @@ export const drin = (umriss, R) => {
   for (let i = 0; i < 4; i++) { const a = R[i], b = R[(i + 1) % 4], n = Math.max(2, Math.ceil(abstand(a, b) / 0.1)); for (let k = 0; k < n; k++) if (!imUmriss(umriss, z([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]))) return false; }
   return true;
 };
-const koerper = (e) => { const k = KATALOG[e.art], b = (e.breite || k.breite) / 2; return k.mittig ? ecken(e, -b, -k.tiefe / 2, b, k.tiefe / 2) : ecken(e, -b, 0, b, k.tiefe); };
+const koerper = (e) => { const k = eintrag(e), b = (e.breite || k.breite) / 2; return k.mittig ? ecken(e, -b, -k.tiefe / 2, b, k.tiefe / 2) : ecken(e, -b, 0, b, k.tiefe); };
 
 // Öffnungen, die einen Raum berühren: { art, m:Mitte, breite, u:Richtung der Wand, dicke, bruestung }
 export function oeffnungenAn(p, raum) {
@@ -138,7 +139,7 @@ export function raumAusstatten(p, raum, arten, opt = {}) {
   const mitEinbau = (e) => Object.assign(e, einbauFuer(p, e)); // in der Vorwand rückt der Gegenstand vor, das zählt beim Platz mit
   const kandidaten = (art, gesetzt, streng) => {
     const k = KATALOG[art], r = [], G0 = gesetzt.map((g) => {
-      const [gs, gv] = platzFuer(p, g.art, opt.platz) || [0, 0], gk = KATALOG[g.art], b = (g.breite || gk.breite) / 2;
+      const [gs, gv] = platzFuer(p, g.art, opt.platz) || [0, 0], gk = eintrag(g), b = (g.breite || gk.breite) / 2;
       return { G: koerper(g), zonen: gk.mittig ? [] : [ecken(g, -b - gs, 0, b + gs, gk.tiefe), ecken(g, -b, gk.tiefe, b, gk.tiefe + gv)] };
     });
     for (const { e, K, breit, davor, fenster, w, u, s, ki, soll, luft } of stellenFuer(art)) {

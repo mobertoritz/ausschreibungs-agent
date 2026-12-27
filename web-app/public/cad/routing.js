@@ -18,6 +18,7 @@ import { begradigen, preisVon } from "./begradigen.js";
 import { zirkulationNoetig, zirkulationsEnden } from "./zirkulation.js";
 import { MEDIEN, PFEILE, dnBei, punktZ, neuesElement, netz, passt, anschluesse, insWelt, abstand, lot, imUmriss, rund, hindernis, durchGeraete, freieSeite, geschoss as geschossVon } from "./modell.js";
 import { KATALOG } from "./katalog.js";
+import { eintrag } from "./bauteile.js";
 import { fremderKreis, getrennt, imRuecklauf, istErzeuger, kreisVon, pufferFehlt } from "./heizkette.js";
 import { pufferSetzen } from "./ganzes-haus-platz.js";
 import { daemmungEng, daemmungVon } from "./daemmung.js";
@@ -128,7 +129,7 @@ export function anschlussListe(p, gid, medium) {
       continue;
     }
     if (e.typ !== "gegenstand") continue;
-    const k = KATALOG[e.art] || {};
+    const k = eintrag(e);
     for (const a of anschluesse(e, p.massstab)) {
       if (a.richtung === 0 && a.id === "druck") continue; // Druckleitung der Hebeanlage: von Hand, eigenes Ziel
       const x = { el: e, a, p: [a.p[0], a.p[1]], dn: a.dn, kreis: trennt ? kreisVon(p, e, a) : "" };
@@ -696,7 +697,7 @@ export function verlegenMitPlan(p, opt) {
 export function seitenRichten(p, gid) {
   const r = [];
   p.elemente = p.elemente.map((e) => {
-    if (e.geschoss !== gid || e.typ !== "gegenstand" || !(KATALOG[e.art] || {}).hindernis) return e;
+    if (e.geschoss !== gid || e.typ !== "gegenstand" || !eintrag(e).hindernis) return e;
     const spiegel = freieSeite(p, e); if (spiegel === !!e.spiegel) return e;
     if (anschluesse(e, p.massstab).some((a) => p.elemente.some((l) => l.typ === "leitung" && l.geschoss === gid && l.punkte.some((q) => abstand(q, a.p) < 0.02)))) return e;
     r.push({ id: e.id, spiegel }); return { ...e, spiegel };

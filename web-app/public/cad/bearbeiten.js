@@ -3,6 +3,7 @@
 //  Alle Funktionen ändern das übergebene Projekt direkt.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { eintrag } from "./bauteile.js";
 import { MEDIEN, TOLERANZ, abstand, anschluesse, geschosseSortiert, geschoss, imUmriss, inWand, insWelt, lot, neueId, neuesElement, passt, pfeilVorschlag, rund, strangVerlauf } from "./modell.js";
 import { mitgezogen, vorDemZiehen } from "./ganzes-haus-spur.js";
 import { breite } from "./schrift.js";
@@ -331,7 +332,7 @@ export function autoBeschriften(p, gid, opt = {}) {
   const box = (x, y, w, len, hh) => { const c = Math.abs(Math.cos((w * Math.PI) / 180)), s = Math.abs(Math.sin((w * Math.PI) / 180)); const bx = (len * c + hh * s) / 2, by = (len * s + hh * c) / 2; return [x - bx, y - by, x + bx, y + by]; };
   for (const t of szene(p, gid)) if (t.t) texte.push(box(t.x, t.y, t.w, breite(t.t, t.h / 0.72) + 0.8 * mm, t.h * 1.2));
   for (const e of p.elemente) if (e.geschoss === gid && e.typ === "gegenstand") { // nicht über Gegenstände schreiben
-    const k = KATALOG[e.art] || {}, b = e.breite || k.breite || 0.3, t = e.tiefe || k.tiefe || 0.3, q = [[-b / 2, 0], [b / 2, 0], [b / 2, t], [-b / 2, t]].map((x) => insWelt(e, x)), x = q.map((r) => r[0]), y = q.map((r) => r[1]);
+    const k = eintrag(e), b = e.breite || k.breite || 0.3, t = k.tiefe || 0.3, q = [[-b / 2, 0], [b / 2, 0], [b / 2, t], [-b / 2, t]].map((x) => insWelt(e, x)), x = q.map((r) => r[0]), y = q.map((r) => r[1]);
     kasten.push([Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]);
   }
   for (const e of p.elemente) if (e.geschoss === gid && e.typ === "strang") { const r = 1.8 * mm * stil.symbol; kasten.push([e.p[0] - r, e.p[1] - r, e.p[0] + r, e.p[1] + r]); }
@@ -395,7 +396,7 @@ export function autoBeschriften(p, gid, opt = {}) {
     } else if (e.typ === "durchbruch") {
       const q = inWand(e) ? e.p : [e.p[0] + e.breite / 2, e.p[1] + e.hoehe / 2], k = (mm * h) / 2.5; rein(e, [[13, 9], [-13, 9], [13, -9], [-13, -9]].map(([x, y], i) => ({ p: [q[0] + x * k, q[1] + y * k], w: 0, ziel: q, malus: i * 0.1 })), [q]);
     } else if (!(KATALOG[e.art] || {}).papier) { // Gegenstand: davor in den Raum, sonst mit Hinweislinie
-      const k = KATALOG[e.art] || {}, t = e.tiefe || k.tiefe || 0.3, m = insWelt(e, [0, t / 2]), q = insWelt(e, [0, t]), l = abstand(q, m) || 1;
+      const k = eintrag(e), t = k.tiefe || 0.3, m = insWelt(e, [0, t / 2]), q = insWelt(e, [0, t]), l = abstand(q, m) || 1;
       rein(e, [1.8, 3.2, 5].map((d, i) => ({ p: [q[0] + ((q[0] - m[0]) / l) * d * h * mm, q[1] + ((q[1] - m[1]) / l) * d * h * mm], w: 0, malus: i * 0.1 })), [m]);
     }
   }

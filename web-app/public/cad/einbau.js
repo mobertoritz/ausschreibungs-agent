@@ -11,8 +11,10 @@
 //  Alle Maße sind übliche Baustellenwerte und NICHT mit der Norm abgeglichen. Ob ein Schlitz zulässig ist, entscheidet der Statiker.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { eintrag } from "./bauteile.js";
 import { MEDIEN, abstand, anschluesse, geschoss as geschossVon, imUmriss, insWelt, lot, passt, punktZ, raumBei, rund } from "./modell.js";
 import { bauAus, radius } from "./hoehen.js";
+import { ausHaus, spurVon } from "./ganzes-haus-spur.js";
 import { einstellung } from "./durchbrueche.js";
 import { nameVon, spur, vonHandGeaendert } from "./routing.js";
 import { restwand } from "./praxisregeln.js";
@@ -41,7 +43,7 @@ export function schlitzTiefeFuer(p, e) {
 }
 // Sitzt auf der anderen Seite derselben Mauer schon etwas im Schlitz? Dann bliebe zu wenig Wand stehen.
 function gegenueber(p, e, w) {
-  const n = raus(e), breit = (x) => (x.breite || (KATALOG[x.art] || {}).breite || 0.3) / 2;
+  const n = raus(e), breit = (x) => (x.breite || eintrag(x).breite || 0.3) / 2;
   return p.elemente.some((x) => { if (x === e || x.id === e.id || x.typ !== "gegenstand" || x.einbau !== "wand" || x.geschoss !== e.geschoss) return false; const m = raus(x); return m[0] * n[0] + m[1] * n[1] < -0.99 && wandHinter(p, x) === w && Math.abs((x.p[0] - e.p[0]) * n[1] - (x.p[1] - e.p[1]) * n[0]) < breit(x) + breit(e); });
 }
 const restVon = (p, e, w) => w.dicke - schlitzTiefeFuer(p, e) - (gegenueber(p, e, w) ? schlitzTiefeFuer(p, e) : 0);
@@ -62,14 +64,31 @@ export function einbauFuer(p, e) {
 export function setzeEinbau(p, id, neu) {
   const i = p.elemente.findIndex((e) => e.id === id), e = p.elemente[i]; if (!e) return;
   const n = { ...e }; delete n.einbau; delete n.vorwand; if (neu.einbau) n.einbau = neu.einbau; if (neu.vorwand) n.vorwand = neu.vorwand;
-  const alt = anschluesse(e, p.massstab), an = anschluesse(n, p.massstab), versatz = alt.map((a, j) => ({ m: a.medium, alt: a.p, neu: an[j].p })).filter((x) => abstand(x.alt, x.neu) > 1e-4);
+  ersetzen(p, n);
+}
+// Einen Gegenstand gegen seine geänderte Fassung (gleiche Id) tauschen. Rohre an seinen Anschlüssen kommen mit. → Zahl der mitgezogenen Rohre
+export function ersetzen(p, n) {
+  const i = p.elemente.findIndex((e) => e.id === n.id), e = p.elemente[i]; if (!e) return 0;
+  const an = anschluesse(n, p.massstab), versatz = anschluesse(e, p.massstab).map((a) => ({ m: a.medium, alt: a.p, neu: (an.find((x) => x.id === a.id) || an.find((x) => x.medium === a.medium) || a).p })).filter((x) => abstand(x.alt, x.neu) > 1e-4 || Math.abs((x.alt[2] || 0) - (x.neu[2] || 0)) > 1e-4);
+  if (!versatz.length) { p.elemente = p.elemente.map((x, j) => (j === i ? n : x)); return 0; }
+  let mit = 0;
   p.elemente = p.elemente.map((l, j) => {
     if (j === i) return n;
     if (l.typ !== "leitung" || l.geschoss !== e.geschoss) return l;
     let r = l;
-    for (const vorn of [true, false]) { const q = r.punkte[vorn ? 0 : r.punkte.length - 1], v = versatz.find((x) => passt(x.m, l.medium) && abstand(x.alt, q) < 0.01); if (v) r = verlaengern(r, vorn, v.neu); }
+    for (const vorn of [true, false]) {
+      const q = r.punkte[vorn ? 0 : r.punkte.length - 1], v = versatz.find((x) => passt(x.m, l.medium) && abstand(x.alt, q) < 0.01); if (!v) continue;
+      r = hoeheMit(abstand(v.alt, v.neu) > 1e-4 ? verlaengern(r, vorn, v.neu) : r, vorn, v);
+    }
+    if (r !== l) { mit++; if (ausHaus(l)) r.haus = { ...l.haus, spur: spurVon(r) }; }
     return r;
   });
+  return mit;
+}
+// Endet ein senkrechtes Stück genau am Anschluss, endet es auch auf dessen neuer Höhe
+function hoeheMit(l, vorn, v) {
+  const n = l.punkte.length, j = vorn ? 0 : n - 1, q = l.punkte[j], davor = l.punkte[vorn ? 1 : n - 2]; if (q[2] == null || Math.abs(v.alt[2] - v.neu[2]) < 1e-4 || Math.abs(q[2] - v.alt[2]) > 0.02 || !davor || abstand(q, davor) > 1e-3) return l;
+  return { ...l, punkte: l.punkte.map((x, k) => (k === j ? [x[0], x[1], v.neu[2]] : x)) };
 }
 function verlaengern(l, vorn, ziel) {
   const alt = vorn ? [...l.punkte].reverse() : l.punkte, q = alt[alt.length - 1]; let k = alt.length - 1;
@@ -99,7 +118,7 @@ export function einbauWaehlen(p, ids, wahl) {
 const liste = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " und " + l[l.length - 1] : l[0]);
 // Hinweise zu Schlitzen und Vorwänden eines Geschosses: [{ text, els, p }]
 export function einbauHinweise(p, gid) {
-  const aus = [], hier = p.elemente.filter((e) => e.geschoss === gid && e.typ === "gegenstand"), rest0 = einstellung(p).rest, schl = [], kante = (e, y0) => { const k = KATALOG[e.art], b = (e.breite || k.breite) / 2 - 0.01; return [[-b, y0], [b, y0], [b, k.tiefe - 0.01], [-b, k.tiefe - 0.01]].map((q) => insWelt(e, q)); };
+  const aus = [], hier = p.elemente.filter((e) => e.geschoss === gid && e.typ === "gegenstand"), rest0 = einstellung(p).rest, schl = [], kante = (e, y0) => { const k = eintrag(e), b = (e.breite || k.breite) / 2 - 0.01; return [[-b, y0], [b, y0], [b, k.tiefe - 0.01], [-b, k.tiefe - 0.01]].map((q) => insWelt(e, q)); };
   for (const e of hier) {
     if (e.einbauWahl && !wandHinter(p, e)) { aus.push({ els: [e.id], p: e.p, text: `${nameVon(p, e)}: „${EINBAU[e.einbauWahl]}“ ist eingestellt, aber direkt dahinter steht keine Wand. Gegenstand mit dem Rücken an die Wand schieben, dann gilt die Einstellung.` }); continue; }
     const w = e.einbau && wandHinter(p, e); if (!w) continue;

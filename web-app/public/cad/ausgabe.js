@@ -8,6 +8,7 @@
 //  Maße der Teile in Metern (Natur). Für ein Schema ohne Maßstab: massstab 1000 setzen und mm als Meter eintragen (1 mm Papier = 1 m).
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { eintrag, masseText } from "./bauteile.js";
 import { MEDIEN, geschoss, geschosseSortiert, insWelt } from "./modell.js";
 import { ROHRARTEN, darstellung, rohrProbe, rohrartVon, stilVon } from "./rohre.js";
 import { gegenstandFormen, grenzen, hintergrundEcken, szene } from "./szene.js";
@@ -98,6 +99,10 @@ export function dxfText({ layer, teile, massstab = 50, einheit = "m", bloecke = 
 // plaene = { [hintergrund.id]: Vektor-Inhalt }
 export function dxfProjekt(p, { geschosse, einheit = "m", plaene = {} } = {}) {
   const ids = geschosse || [p.geschosse[0].id], viele = ids.length > 1, layer = [], teile = [], bloecke = {}, M = p.massstab;
+  // Jede Größe ist ein eigener Block. Der Standard behält seinen kurzen Namen
+  const namen = new Map(), blockName = (e, k) => {
+    if (k === KATALOG[e.art]) return "TGA_" + e.art; if (namen.has(k)) return namen.get(k);
+    const n = ("TGA_" + e.art + "_" + masseText(e).replace(/ × /g, "x")).replace(/[^A-Za-z0-9_-]+/g, "_").replace(/_mm$/, ""), da = [...namen.values()]; let i = 1, x = n; while (da.includes(x)) x = `${n}_${++i}`; namen.set(k, x); return x; };
   for (const gid of ids) {
     const g = geschoss(p, gid), vor = viele ? g.id + "|" : "", z = viele ? g.z : 0;
     for (const l of p.layer) layer.push({ ...l, id: vor + l.id, name: (viele ? g.kurz + "_" : "") + l.name });
@@ -115,7 +120,7 @@ export function dxfProjekt(p, { geschosse, einheit = "m", plaene = {} } = {}) {
       const e = t.e && p.elemente.find((x) => x.id === t.e);
       if (e && e.typ === "gegenstand" && KATALOG[e.art] && !e.symbol && !t.anschluss && !t.vorwand) { // als Block, damit man ihn in AutoCAD als Ganzes greift
         if (gez.has(e.id)) continue; gez.add(e.id);
-        const k = KATALOG[e.art], f = k.papier ? M / 1000 : 1, nm = "TGA_" + e.art;
+        const k = eintrag(e), f = k.papier ? M / 1000 : 1, nm = blockName(e, k);
         if (!bloecke[nm]) bloecke[nm] = gegenstandFormen(e).map((s) => (s.t ? { t: s.t, x: s.x * f, y: s.y * f, h: s.h * f, anker: "m" } : { p: s.p.map((q) => [q[0] * f, q[1] * f]), zu: s.zu, fuell: s.voll ? "layer" : null }));
         teile.push({ l: vor + e.layer, block: nm, x: insWelt(e, [0, 0])[0], y: insWelt(e, [0, 0])[1], sx: (e.spiegel ? -1 : 1) * (k.streckbar && e.breite > 0 ? e.breite / k.breite : 1), w: e.drehung || 0, z });
         continue;

@@ -13,6 +13,7 @@
 //   - Papiermaße (Schrift, Strichstärke, Symbole) in mm auf dem ausgedruckten Plan.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { eintrag } from "./bauteile.js";
 import { stilPruefen } from "./stile.js";
 
 export const FORMAT = "tga-cad";
@@ -149,7 +150,7 @@ export function insWelt(e, q) {
 // Rohrmitte der Wandanschlüsse vor (+) oder hinter (−) der Fläche, an der das Gerät hängt, in m: [Trinkwasser, Abwasser, dickes Abwasser]
 const ROHRMITTE = { wand: [-0.04, -0.05, -0.065], vorwand: [-0.04, -0.05, -0.065], putz: [0.03, 0.04, 0.06] };
 // Oberkante der Vorwand über dem Fußboden: über der höchsten Wandscheibe, mindestens 1,15 m
-export const vorwandHoehe = (e) => rund(Math.max(1.15, ...(((KATALOG[e.art] || {}).anschluesse) || []).map((a) => (a.p[2] || 0) + 0.15)) + (e.z || 0), 3);
+export const vorwandHoehe = (e) => rund(Math.max(1.15, ...(eintrag(e).anschluesse || []).map((a) => (a.p[2] || 0) + 0.15)) + (e.z || 0), 3);
 // Stelle längs der Wand bei einem gestreckten Gegenstand: Das Gerät wächst mit, was daneben sitzt, behält seinen Abstand
 export function laengs(e, k, x) {
   const f = e.breite && k && k.breite ? e.breite / k.breite : 1, h = k && k.breite ? k.breite / 2 : 0;
@@ -157,7 +158,7 @@ export function laengs(e, k, x) {
 }
 // Grundfläche eines Geräts, durch das keine Leitung laufen soll (Vieleck im Grundriss), sonst null. rand: ringsum dazu (Meter)
 export function hindernis(e, rand = 0) {
-  const k = e.typ === "gegenstand" && KATALOG[e.art], h = k && k.hindernis;
+  const k = e.typ === "gegenstand" && eintrag(e), h = k && k.hindernis;
   if (!h) return null;
   if (h === "rund") { const r = k.breite / 2; return Array.from({ length: 24 }, (_, i) => insWelt(e, [(r + rand) * Math.cos((i * Math.PI) / 12), r + (r + rand) * Math.sin((i * Math.PI) / 12)])); }
   const [x, y, b, t] = Array.isArray(h) ? h : [-k.breite / 2, 0, k.breite, k.tiefe], x0 = laengs(e, k, x) - rand, x1 = laengs(e, k, x + b) + rand;
@@ -182,7 +183,7 @@ export function durchGeraete(p, gid, leitungen = p.elemente) {
 export function anschluesse(e, massstab = 50) {
   if (e.typ === "strang") return [{ id: "strang", medium: e.medium, dn: e.dn, p: [e.p[0], e.p[1]], richtung: null }];
   if (e.typ !== "gegenstand") return [];
-  const k = KATALOG[e.art];
+  const k = eintrag(e);
   const f = k && k.papier ? massstab / 1000 : 1;
   const x = (v) => (f === 1 ? laengs(e, k, v) : v * f), tief = (a) => (a.wandseitig && ROHRMITTE[e.einbau] ? ROHRMITTE[e.einbau][MEDIEN[a.medium].gewerk !== "abwasser" ? 0 : a.dn < 80 ? 1 : 2] : a.p[1] * f);
   return ((e.anschluesse || (k && k.anschluesse)) || []).filter((a) => !(a.medium === "hvl" && e.art === "pufferspeicher" && e.werte && e.werte.anschlussart === "ruecklauf")).map((a) => ({ id: a.id, medium: a.medium, dn: a.dn, // Reihenspeicher: nur Rücklauf
@@ -200,7 +201,7 @@ export function anschluesseFrei(p, e) {
     const von = a.stutzen[0], nach = a.p;
     if (x.typ === "wand") { const l = abstand(x.a, x.b) || 1; for (let i = 0; i <= 8; i++) { const q = [von[0] + ((nach[0] - von[0]) * i) / 8, von[1] + ((nach[1] - von[1]) * i) / 8], f = lot(x.a, x.b, q); if (f.d < x.dicke / 2 + 0.02 && f.t >= 0 && f.t <= 1 && l > 0.01) return false; } return true; }
     if (x.typ !== "gegenstand") return true;
-    const k = KATALOG[x.art]; if (!k || k.papier || k.mittig) return true;
+    const k = eintrag(x); if (!k.breite || k.papier || k.mittig) return true;
     const b = (x.breite || k.breite) / 2, r = 0.02; return !imUmriss([[-b - r, 0], [b + r, 0], [b + r, k.tiefe + r], [-b - r, k.tiefe + r]].map((q) => insWelt(x, q)), nach);
   }));
 }
