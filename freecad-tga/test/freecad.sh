@@ -14,6 +14,7 @@
 #   test/freecad.sh ganzeshaus [datei] → „Ganzes Haus“: Ablauf, Abbrechen, neu ab Schritt, Rückgängig, Speichern (TGA_KURZ=1: nur ein Durchlauf)
 #   test/freecad.sh neues              → enge Stellen, Dämmung, Schlitze, Wärmepumpe, Ausdehnungsgefäße, Rohrschellen, Technik im Keller
 #   test/freecad.sh skizze             → Handskizze: Foto laden, Lage, Vorschau, Übernehmen, Rückgängig, Speichern, Fehler (Claude nachgestellt)
+#   test/freecad.sh gesamt [datei.rvt] → alles nacheinander im selben Projekt: Heizlast, Fußbodenheizung, Skizze, Eigenschaften, Speichern, Revit-Datei
 #   test/freecad.sh ki                 → KI-Zugang als fremdes Büro eintragen und benutzen (Claude nachgestellt)
 #   test/freecad.sh werkzeuge          → Werkzeugfenster, Umschalten auf Leisten, Tastenkürzel ohne Überschneidung
 #   test/freecad.sh chat               → Chat, Gedächtnis und Spracheingabe bedienen (Claude nachgestellt, Ton aus Dateien)
@@ -62,6 +63,9 @@ case "$1" in
   skizze) rm -f /tmp/tga-skizze.txt; [ -d "$hier/../web-app/node_modules" ] || (cd "$hier/../web-app" && npm ci --silent)
     export TGA_KI_PORT="${TGA_KI_PORT:-8796}" TGA_BUERO=1; node "$hier/../web-app/test/hilfe/ki-server.mjs" "$TGA_KI_PORT" >/dev/null 2>&1 & server=$!; trap 'kill $server' EXIT; sleep 2
     lauf "$hier/test/skizze.py" >/tmp/tga-freecad-skizze.txt 2>&1 || true; cat /tmp/tga-skizze.txt ;;
+  gesamt) rm -f /tmp/tga-gesamt.txt; [ -z "$2" ] || export TGA_RVT="$(realpath "$2")"; [ -d "$hier/../web-app/node_modules" ] || (cd "$hier/../web-app" && npm ci --silent)
+    export TGA_KI_PORT="${TGA_KI_PORT:-8795}" TGA_BROWSER="${TGA_BROWSER:-/opt/pw-browsers/chromium}"; node "$hier/../web-app/test/hilfe/ki-server.mjs" "$TGA_KI_PORT" >/dev/null 2>&1 & server=$!; trap 'kill $server' EXIT; sleep 2
+    lauf "$hier/test/gesamt.py" >/tmp/tga-freecad-gesamt.txt 2>&1 || true; cat /tmp/tga-gesamt.txt ;;
   chat) rm -f /tmp/tga-chat.txt; [ -d "$hier/../web-app/node_modules" ] || (cd "$hier/../web-app" && npm ci --silent)
     rm -f "$FREECAD_USER_HOME/TGA-Gedaechtnis.json"
     export TGA_KI_PORT="${TGA_KI_PORT:-8797}" TGA_BUERO=1 TGA_BROWSER="${TGA_BROWSER:-/opt/pw-browsers/chromium}"; node "$hier/../web-app/test/hilfe/ki-server.mjs" "$TGA_KI_PORT" >/dev/null 2>&1 & server=$!; trap 'kill $server' EXIT; sleep 2
@@ -70,5 +74,5 @@ case "$1" in
     rm -f "/tmp/tga-fussboden$TGA_NAME.txt"; lauf "$hier/test/fussboden.py" >"/tmp/tga-freecad-fussboden$TGA_NAME.txt" 2>&1 || true; cat "/tmp/tga-fussboden$TGA_NAME.txt" ;;
   fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
   skript) shift; lauf "$@" ;;
-  *) sed -n 2,21p "$0" ;;
+  *) sed -n 2,25p "$0" ;;
 esac
