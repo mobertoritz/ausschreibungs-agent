@@ -14,6 +14,7 @@
 #   test/freecad.sh ki                 → KI-Zugang als fremdes Büro eintragen und benutzen (Claude nachgestellt)
 #   test/freecad.sh werkzeuge          → Werkzeugfenster, Umschalten auf Leisten, Tastenkürzel ohne Überschneidung
 #   test/freecad.sh chat               → Chat, Gedächtnis und Spracheingabe bedienen (Claude nachgestellt, Ton aus Dateien)
+#   test/freecad.sh fussboden [datei]  → Fußbodenheizung statt Heizkörpern per Chat, hin und zurück (Beispielhaus oder eigenes Projekt)
 #   test/freecad.sh fenster <id> …     → Beispielhaus öffnen, Fenster <id> im Browser bedienbar machen.
 #                                        Die Adresse steht danach in /tmp/tga-adressen.txt, z. B. für Playwright:
 #                                        page.goto(adresse). Läuft, bis der Prozess beendet wird.
@@ -55,7 +56,9 @@ case "$1" in
     rm -f "$FREECAD_USER_HOME/TGA-Gedaechtnis.json"
     export TGA_KI_PORT="${TGA_KI_PORT:-8797}" TGA_BUERO=1 TGA_BROWSER="${TGA_BROWSER:-/opt/pw-browsers/chromium}"; node "$hier/../web-app/test/hilfe/ki-server.mjs" "$TGA_KI_PORT" >/dev/null 2>&1 & server=$!; trap 'kill $server' EXIT; sleep 2
     lauf "$hier/test/chat.py" >/tmp/tga-freecad.txt 2>&1 || true; cat /tmp/tga-chat.txt ;;
+  fussboden) export TGA_BROWSER="${TGA_BROWSER:-/opt/pw-browsers/chromium}"; [ -z "$2" ] || export TGA_PROJEKT="$(realpath "$2")" TGA_NAME="-$(basename "$2" .json)"
+    rm -f "/tmp/tga-fussboden$TGA_NAME.txt"; lauf "$hier/test/fussboden.py" >"/tmp/tga-freecad-fussboden$TGA_NAME.txt" 2>&1 || true; cat "/tmp/tga-fussboden$TGA_NAME.txt" ;;
   fenster) shift; export TGA_FENSTER="$*"; rm -f /tmp/tga-adressen.txt; lauf "$hier/test/fenster.py" ;;
   skript) shift; lauf "$@" ;;
-  *) sed -n 2,20p "$0" ;;
+  *) sed -n 2,21p "$0" ;;
 esac

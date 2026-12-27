@@ -296,6 +296,17 @@ export function lageUnten(p, r) {
   const t = zahl(u.temperatur), kalt = t != null ? t <= 15 : !zahl(u.heizlast) && KALT.test(`${u.nutzung || ""} ${u.name || ""}`);
   return { unten: kalt ? "unbeheizt" : "beheizt", auto: true, temp: t ?? undefined, raum: u };
 }
+// Meter Zuleitung fremder Heizkreise in diesem Raum: Sie liegen dicht an dicht und heizen ihn mit, je Meter rund 0,1 m² Boden
+function zuleitungen(p, r) {
+  let m = 0;
+  for (const e of p.elemente) if (e.typ === "heizkreis" && e.geschoss === r.geschoss && e.raum !== r.id) {
+    const eigen = p.elemente.find((x) => x.id === e.raum); if (!eigen) continue;
+    for (const l of [e.punkte, [...e.punkte].reverse()]) for (let i = 1; i < l.length && !imUmriss(eigen.umriss, l[i - 1]); i++) {
+      const L = abstand(l[i - 1], l[i]), n = Math.max(1, Math.round(L / 0.1)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; if (imUmriss(r.umriss, [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t])) m += L / n; }
+    }
+  }
+  return m;
+}
 function fussboden(p, W, E) {
   const raeume = p.elemente.filter((e) => e.typ === "raum" && e.heizflaeche && e.heizflaeche.art === "fbh"), l = [], meldungen = [], zuVerteiler = new Map();
   for (const r of raeume) {
@@ -306,7 +317,7 @@ function fussboden(p, W, E) {
     if (lage.neben) meldungen.push(meldung("info", `${r.name || "Raum"}: Im Geschoss darunter liegt hier kein Raum. Gerechnet wird über Erdreich. Liegt er über Außenluft, bitte am Raum wählen.`, { el: r.id }));
     if (lage.offen) meldungen.push(meldung("info", `${r.name || "Raum"}: Im Geschoss darunter sind noch keine Räume. Gerechnet wird über einem beheizten Raum.`, { el: r.id }));
     // Gezeichnete Rohrschlangen gehen vor: Abstand, belegte Fläche und Rohrlängen kommen dann aus der Zeichnung
-    const S = p.elemente.filter((e) => e.typ === "heizkreis" && e.raum === r.id), soll = zahl(h.flaeche) ?? Math.round(flaeche(r.umriss) * W.fbh.belegt * 10) / 10, gz = S.length ? { flaeche: Math.min(soll, S.reduce((s, e) => s + (e.flaeche || 0), 0) || soll), abstand: Math.round((S[0].abstand || 0.15) * 1000), laengen: S.map(leitungLaenge) } : null;
+    const S = p.elemente.filter((e) => e.typ === "heizkreis" && e.raum === r.id), soll = zahl(h.flaeche) ?? Math.round(flaeche(r.umriss) * W.fbh.belegt * 10) / 10, gz = S.length ? { flaeche: Math.min(soll, S.reduce((s, e) => s + (e.flaeche || 0), 0) + zuleitungen(p, r) * 0.1 || soll), abstand: Math.round((S[0].abstand || 0.15) * 1000), laengen: S.map(leitungLaenge) } : null;
     if (gz && zahl(h.abstand) && Math.abs(zahl(h.abstand) - gz.abstand) > 15) meldungen.push(meldung("warnung", `${r.name || "Raum"}: Eingestellt sind ${kz(zahl(h.abstand) / 10, 0)} cm Verlegeabstand, gezeichnet sind ${kz(gz.abstand / 10, 0)} cm. Gerechnet wird die Zeichnung. Schreib im Chat „Zeichne die Rohrschlangen neu“.`, { el: r.id }));
     l.push({ id: r.id, name: r.name || "Raum", vorlauf: zahl(h.vorlauf), flaeche: gz ? gz.flaeche : soll, laengen: gz && gz.laengen, heizlast: zahl(r.heizlast), temperatur: raumTemperatur(r), bad: istBad(r), belag: zahl(h.belag), abstand: gz ? gz.abstand : zahl(h.abstand), daemmung: zahl(h.daemmung), temp_unten: zahl(h.temp_unten) ?? lage.temp, unten: lage.unten, anbindung: anb });
   }

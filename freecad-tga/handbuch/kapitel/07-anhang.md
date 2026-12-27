@@ -88,7 +88,7 @@ Diese Teile stehen in der Tafel im Reiter „Gegenstände“ bereit.
 ## Geht noch nicht
 
 - Dachflächen aus einer IFC-Datei übernehmen
-- Rohrschlangen der Fußbodenheizung zeichnen
+- Rohrschlangen der Fußbodenheizung von Hand ziehen, das geht nur über den Chat
 - Pumpe und Ventile der Zirkulation im Grundriss automatisch setzen
 - Halterungen, Positionsnummern und Sägelisten
 
