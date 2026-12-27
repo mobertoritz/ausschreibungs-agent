@@ -43,6 +43,9 @@ def los():
             t = time.time(); r = echt(pfad, *a); k = float(r.get("kosten") or 0); summe[0] += k; letzte[0] = (k, time.time() - t); return r
         v.holen = holen
         start.neues_projekt(kern.ruf("beispiel", "beispielProjekt")); ruhe(800)
+        # Knöpfe wie „PDF“ öffnen ein Fenster zum Speichern, das ohne Nutzer stehen bliebe: hier nur mitschreiben, was gedrückt würde
+        gedrueckt = []
+        chat.Gui = type("G", (), {"__getattr__": lambda _, n: gedrueckt.append if n == "runCommand" else getattr(Gui, n)})()
         c = chat.fenster(); s = start.aktuell()
         if not c.isVisible():
             Gui.runCommand("TGA_Chat"); ruhe(300)

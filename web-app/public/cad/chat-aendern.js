@@ -7,6 +7,7 @@
 //     feld: groesse | breite | hoehe | tiefe | typ | anschluss | seite | leistung (W, "bedarf" = was der Raum braucht) | inhalt | lage (Höhe über dem Boden)
 //           | dn | jeder Schlüssel aus eigenschaften()
 // =====================================================================
+import { wertAus } from "./chat-felder.js";
 import { KATALOG } from "./katalog.js";
 import { BAD_BREITEN, BAD_HOEHEN, GLIED, PLATTEN, bauhoehe, baulaenge, groesserVorschlag, leistungBei, istHeizkoerper, lieferbar, masseText, normleistung, typVon } from "./bauteile.js";
 import { eigenschaften, heizkoerperStand, platzHinweise, setzen } from "./eigenschaften.js";
@@ -18,7 +19,7 @@ import { hinstellen, inRaum, wieWeit } from "./chat-platz.js";
 
 const EPS = 1e-6, klon = (x) => JSON.parse(JSON.stringify(x));
 const komma = (x, n = 2) => String(rund(x, n)).replace(".", ","), meter = (m) => (Math.abs(m) >= 1 ? `${komma(m)} m` : `${komma(m * 100, 1)} cm`), tausend = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, ".");
-const name = (e) => (e.typ === "gegenstand" ? e.name || (KATALOG[e.art] || {}).name || "Gegenstand" : e.typ === "raum" ? `„${e.name || "Raum"}“` : e.typ === "oeffnung" ? (e.art === "tuer" ? "Tür" : "Fenster") : e.typ === "strang" ? "Steigstrang" : "Leitung").replace(/ \d.*$|,.*$/, "");
+const name = (e) => (e.typ === "gegenstand" ? e.name || (KATALOG[e.art] || {}).name || "Gegenstand" : e.typ === "raum" ? `„${e.name || "Raum"}“` : e.typ === "oeffnung" ? (e.art === "tuer" ? "Tür" : "Fenster") : e.typ === "strang" ? "Steigstrang" : { wand: e.art === "innen" ? "Innenwand" : "Außenwand", text: "Text", heizkreis: "Heizkreis", mass: "Maßkette" }[e.typ] || "Leitung").replace(/ \d.*$|,.*$/, "");
 const wo = (p, e) => { const r = e.typ !== "raum" && raumVon(p, e); return r ? ` in „${r.name}“` : ""; };
 const breiteVon = (e) => e.breite || (KATALOG[e.art] || {}).breite || 0.3;
 
@@ -90,7 +91,7 @@ function heizkoerperAendern(p, e, b) {
 // --- Alles andere: über die Felder aus eigenschaften() ----------------------------------------------
 const SCHLUESSEL = { typ: "werte.typ", anschluss: "werte.anschlussart", seite: "spiegel", leistung: "werte.leistung", lage: "z" };
 const feldVon = (p, e, key) => { const s = eigenschaften(p, [e.id]); return s && s.gruppen.flatMap((g) => g.felder).find((f) => f.key === key && f.art !== "info"); };
-const zeigen = (f, v) => { if (f.optionen) { const o = f.optionen.find(([x]) => x === v || String(x) === String(v)); if (o) return typeof o[0] === "number" && f.faktor ? meter(v) : String(o[1]); } return v == null || v === "" ? "leer" : f.faktor === 1000 ? meter(v) : typeof v === "number" ? `${komma(v)}${f.einheit ? " " + f.einheit : ""}` : `„${v}“`; };
+export const zeigen = (f, v) => { if (f.optionen) { const o = f.optionen.find(([x]) => x === v || String(x) === String(v)); if (o) return typeof o[0] === "number" && f.faktor ? meter(v) : String(o[1]); } return v == null || v === "" ? "leer" : f.faktor === 1000 ? meter(v) : typeof v === "number" ? `${komma(v)}${f.einheit ? " " + f.einheit : ""}` : `„${v}“`; };
 function einFeld(p, e, key, b, opt = {}) {
   const f = feldVon(p, e, key); if (!f) return { fremd: true };
   const alt = f.wert; let v = b.wert ?? null; if (b.wert == null) { if (!Number.isFinite(Number(alt))) return { fehler: `${name(e)}${wo(p, e)}: „${f.name}“ hat noch keinen Wert. Sag mir bitte einen festen Wert.` }; v = b.stufe ? alt + b.stufe * (opt.stufe || f.schritt || 1) : zielwert(Number(alt), b); if (opt.runden) v = rund(Math.round(v / opt.runden) * opt.runden); }
@@ -99,6 +100,7 @@ function einFeld(p, e, key, b, opt = {}) {
   return { text: `${f.name} ${alt == null || alt === "" ? "" : zeigen(f, alt) + " → "}${zeigen(g, g.wert)}`, rohre: r.rohre, hinweise: r.hinweise };
 }
 function eins(p, e, b) {
+  if (b.satz != null) { const f = feldVon(p, e, b.feld); if (!f) return { fremd: true }; const v = wertAus(f, b.satz); return v === undefined ? { fehler: `${f.name}: Welcher Wert?${f.optionen ? ` Zur Wahl stehen: ${f.optionen.map(([, x]) => x).slice(0, 8).join(", ")}.` : ` Nenne bitte eine Zahl${f.einheit ? ` in ${f.einheit}` : ""}.`}` } : einFeld(p, e, b.feld, { wert: v }); }
   if (e.typ === "gegenstand" && istHeizkoerper(e.art)) {
     if (["groesse", "breite", "hoehe", "leistung"].includes(b.feld)) return heizkoerperAendern(p, e, b);
     if (b.feld === "lage") return einFeld(p, e, "werte.bodenabstand", b);

@@ -4,6 +4,9 @@
 //  falls es einen Zugang gibt. So kosten die üblichen Sätze nichts und gehen auch ohne Internet.
 //  Kleine Hör- und Tippfehler werden ausgeglichen („Laitung“, „Heitzung“, „Beschriftet“).
 // =====================================================================
+import { auskunftAus } from "./chat-auskunft.js";
+import { feldAus } from "./chat-felder.js";
+import { knopfAus } from "./chat-knoepfe.js";
 import { KATALOG } from "./katalog.js";
 import { rohrarten } from "./rohre.js";
 import { ERWEITERUNGEN } from "./erweiterungen.js";
@@ -68,7 +71,7 @@ export function raumAus(t, p) {
   return "";
 }
 // „das WC“ ist der Gegenstand, „im WC“ der Raum
-const ohneWcIrrtum = (t, raum) => (/^wc$/i.test(raum) && !/\b(?:im|ins|in|vom|aus dem|zum) (?:\S+ )?wc\b/.test(t) ? "" : raum);
+const ohneWcIrrtum = (t, raum) => (raum === "wc" && /\bvom (?:\S+ )?wc\b/.test(t) ? "" : /^wc$/i.test(raum) && !/\b(?:im|ins|in|vom|aus dem|zum) (?:\S+ )?wc\b/.test(t) ? "" : raum);
 /** Geschoss aus dem Satz → Id oder "" ; fehlt = genanntes Geschoss, das es nicht gibt */
 export function geschossAus(t, p) {
   const G = [...p.geschosse].sort((a, b) => a.z - b.z);
@@ -98,10 +101,11 @@ function rohrartAus(t) {
 const passendeGewerke = (art) => ["abwasser", "trinkwasser", "heizung"].filter((g) => rohrarten(g).some((r) => r.id === art));
 
 const WELCHER = { linke: "links", rechte: "rechts", obere: "oben", untere: "unten", alle: "alle", beide: "alle" };
-const BEWEGEN = /\b(?:ver)?schieb\S*|\brück(?:e|en|t)?\b|\bversetz\S*|\bverrück\S*|\bbeweg\S*|\bumstell\S*/, STELLEN = /\b(?:mach|setz|setze|soll|muss|zieh|ziehe|setzen|stellen|ziehen|bringen|stell|stelle|pack|packe|bring|bringe|häng|hänge|tu|nimm|platzier\S*|kommt|gehört)\b/, NOCHEINS = /\b(?:ein|eine|einen|noch)\b(?! (?:halbe[nr]?|m|cm|mm|\d\S*|stück\S*|bisschen|wenig|bissel|etwas))/, RAUMWOHIN = /\b(?:ins|in die|in den|in das|rüber in(?: die| den| das)?|nach nebenan in(?: die| den| das)?)(?= |$)/;
+const BEWEGEN = /\b(?:ver)?schieb\S*|\brück(?:e|en|t)?\b|\bversetz\S*|\bverrück\S*|\bbeweg\S*|\bumstell\S*/, STELLEN = /\b(?:mach|setz|setze|soll|muss|zieh|ziehe|setzen|stellen|ziehen|bringen|stell|stelle|pack|packe|bring|bringe|häng|hänge|hängen|tu|nimm|platzier\S*|kommt|gehört)\b/, NOCHEINS = /\b(?:ein|eine|einen|noch)\b(?! (?:halbe[nr]?|m|cm|mm|\d\S*|stück\S*|bisschen|wenig|bissel|etwas))/, RAUMWOHIN = /\b(?:ins|in die|in den|in das|rüber in(?: die| den| das)?|nach nebenan in(?: die| den| das)?)(?= |$)/;
 // Wohin soll es? „unter das Fenster“, „neben das WC“, „in die Ecke“, „an die linke Wand“, „in die Küche“ → { zu, rest: Satz ohne den Zielort }
 function zielort(t, p) {
   let m; const ohne = (x) => t.replace(x, " ").replace(/\s+/g, " ").trim(), seite = (x) => (x ? WELCHER[x] : "");
+  if ((m = t.match(/\b(?:unter|vor|an|ans|unters|vors)(?: (?:das|dem))? ander(?:e|en) fenster\b/))) return { zu: { fenster: "anderes" }, rest: ohne(m[0]) };
   if ((m = t.match(/\b(?:mittig |genau |direkt )?(?:unter|vor|an|ans|unters|vors|beim|zum)(?: (?:das|dem|ein|einem))? fenster\b/))) return { zu: { fenster: true }, rest: ohne(m[0]) };
   if ((m = t.match(/\bneben (?:die|der) tür\b/))) return { zu: { tuer: true }, rest: ohne(m[0]) };
   if ((m = t.match(/\b(?:in|an) (?:die|der|eine|einer) (?:(linke|rechte|obere|untere|andere|hintere|vordere)[rn]? )?ecke\b/))) return { zu: { ecke: seite(m[1]) || true }, rest: ohne(m[0]) };
@@ -123,7 +127,7 @@ function wahlAus(t, p) {
   if (dn && /von dn|mit dn|alle dn/.test(t)) w.dn = Number(dn[1]);
   return { w, fehltGeschoss: g.fehlt, welche: g.welche };
 }
-const FENSTER = [["routing", /leitungen verlegen|verlegen/], ["berechnen", /berechn\S*/], ["schema_tw", /schema trinkwasser|trinkwasserschema/], ["schema", /schema\S*|abwasserschema/], ["plaene", /pläne|plan drucken|blatt|\bpdf\b|\b(?:aus)?druck(?:e|en|t)?\b/], ["mengen", /mengen|leistungsverzeichnis|\blv\b|gaeb/], ["schnitt", /schnitt/], ["durchbrueche", /durchbr[uü]ch\S*/], ["wandansicht", /wandansicht\S*/], ["einlesen", /einlesen|grundriss laden|plan laden/]].filter(([id]) => ERWEITERUNGEN.some((e) => e.id === id));
+const FENSTER = [["routing", /leitungen verlegen|verlegen/], ["berechnen", /berechn\S*/], ["schema_tw", /schema trinkwasser|trinkwasserschema/], ["schema", /schema\S*|abwasserschema/], ["plaene", /pläne|plan drucken|blatt/], ["mengen", /mengen|leistungsverzeichnis|\blv\b|gaeb/], ["schnitt", /schnitt/], ["durchbrueche", /durchbr[uü]ch\S*/], ["wandansicht", /wandansicht\S*/], ["einlesen", /einlesen|grundriss laden|plan laden/]].filter(([id]) => ERWEITERUNGEN.some((e) => e.id === id));
 const LAYERWORT = [["wand", /wände?\b/], ["raum", /räume\b|raumnamen/], ["oeffnung", /fenster und türen|türen\b/], ["mass", /maße?\b|maßketten?|bemaßung/], ["text", /beschriftung(?:en)?|texte?\b/], ["plan", /hinterlegt\S*|hintergrund|pdf|vorlage/], ["sanitaer", /sanitär\S*|gegenstände/], ["hz_geraete", /heizkörper|heizflächen/], ["hz_fbh", /fußbodenheizung|rohrschlangen|heizkreise/], ["durchbruch", /durchbrüche/], ["bereich", /bereiche?|schächte/]];
 
 // --- Vorlieben („merk dir …“, „immer …“) -----------------------------------------------------------
@@ -155,6 +159,7 @@ export function vorliebeAus(text, p) {
 const MERKEN = /\b(?:merk|merke|merken|immer|künftig\S*|zukünftig|ab jetzt|ab sofort|in zukunft|grundsätzlich|standardmäßig|jedes mal|nächstes mal|nie|niemals|generell)\b/;
 const HOEFLICH = /\b(?:bitte|mal|doch|jetzt|gerne?|kannst du|könntest du|würdest du|ich möchte|ich will|ich hätte gern|dass|einfach|okay|ok|so|und zwar|hey|ja|jo|also|schnell|gleich|noch mal bitte)\b/g;
 // „Schieb die Heizung nach links“ meint den Heizkörper, „die Heizungsleitung“ die Rohre
+const WENIG = /\b(?:(?:kleines |kleinen )?stück\S*|bisschen|bissel|etwas|wenig|minimal|tick)\b/; // ohne Zahl: 10 cm, „noch ein Stück“ schiebt weiter
 const LAENGEN = ["10 cm", "20 cm", "50 cm", "ganz bis an die Wand"];
 const heizteil = (z, t) => { if (z.medien && !z.art && /\bheizung\b/.test(t) && !/leitung|rohr|vorlauf|rücklauf|strang/.test(t)) { const { medien, ...x } = z; return { ...x, art: "heizkoerper", was: "gegenstand" }; } return z; };
 const UNFERTIG = (frage, befehle, fehlt, optionen) => ({ frage, offen: { befehle, fehlt }, optionen: optionen || [] });
@@ -182,6 +187,7 @@ function einzeln(t, p, ctx) {
 
   if (/^(?:(?:nimm|zeig|zeige|gibt es|such|suche|mach|mir|es|noch|auf|den|das|ein|einen|einem) )*(?:anders|(?:ander|nächst)e[rnm]? (?:weg|lösung|variante|vorschlag))(?: verlegen)?$/.test(t) && ctx.letzter && ctx.letzter.tun === "verlegen") return { befehle: [{ ...ctx.letzter, weg: (ctx.letzter.weg || 0) + 1 }] };
 
+  const knopf = knopfAus(t, w); if (knopf) return { befehle: [knopf] };
   // Ansicht, Geschoss, Fenster, Layer
   const zeigen = /(?:^| )(?:zeig|zeige|zeigen|geh|gehe|wechsel|wechsle|wechseln|spring|öffne|öffnen|starte|ansicht|rüber)(?= |$)/.test(t) || (/(?:^| )auf(?= |$)/.test(t) && t.split(" ").length < 6);
   if (/(?:^| )(?:öffne|öffnen|starte|fenster)(?= |$)/.test(t) || (zeigen && /schema|mengen|wandansicht|schnitt/.test(t))) { const f = FENSTER.find(([, x]) => x.test(t)); if (f) return { befehle: [{ tun: "fenster", id: f[0] }] }; }
@@ -196,6 +202,7 @@ function einzeln(t, p, ctx) {
   if (/\b(?:be|ver)?maß(?:e|en|kette|ketten)\b|\bbemaß\S*|\bvermaß\S*/.test(t) && !/lösch|entfern/.test(t)) return B({ tun: "masse", ...(w.geschoss ? { geschoss: w.geschoss } : {}) });
 
   // Zählen und nachsehen
+  const frage = auskunftAus(t, w, auswahl); if (frage) return B({ tun: "auskunft", ...frage });
   if (/^(?:(?:und |sag |zeig )?(?:mir )?)?was (?:steht|ist|liegt|gibt es|hängt|haben wir|alles)\b|^(?:sag |zeig |nenn )?(?:mir )?(?:welche|alle) (?:gegenstände|teile|sachen|geräte|objekte)\b.*\b(?:im|in|sind|gibt|stehen)\b/.test(t)) { const { was, art, medien, ...x } = w; return B(medien ? { tun: "zaehlen", wahl: { ...x, medien, was: "leitung" } } : { tun: "auskunft", was: "inhalt", wahl: x }); }
   if (/^(?:und |sag mir |weißt du )?(?:wo|in welchem (?:raum|zimmer|geschoss))\b/.test(t) && (w.art || w.was === "strang" || auswahl && t.split(" ").length < 6)) return B({ tun: "auskunft", was: "wo", wahl: w.art || w.was === "strang" ? w : { auswahl: true } });
   if (/(?:^| )wie (?:groß|viel(?: (?:quadratmeter|m2|m²|heizlast|watt|fläche))?|warm|hoch)(?= |$)|\bfläche\b|\bheizlast\b|\bquadratmeter\b/.test(t) && /^(?:und |sag mir |zeig(?: mir)? )?(?:wie|was|welche|die|zeig)\b/.test(t) && w.raum && !w.art && !w.medien) return B({ tun: "auskunft", was: "raum", wahl: { raum: w.raum, ...(w.welcher ? { welcher: w.welcher } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}) } });
@@ -204,13 +211,18 @@ function einzeln(t, p, ctx) {
 
   // Eine Frage ändert nie etwas: Was hier nicht beantwortet ist, liest die KI
   if (/^(?:und |sag mir |weißt du )?(?:wo|warum|wieso|weshalb|welche[rsnm]?|was|wie|wer|wann|reicht|reichen|passt|passen|ist|sind|hat|haben|gibt es)\b/.test(t)) return null;
+  if (!w.art && !BEWEGEN.test(t) && /kalt/.test(t) && /warm|heizung/.test(t) && /\babstand\b|\bweit(?:er)? (?:weg|weit|auseinander)|\bweiter weg\b|\bauseinander\b/.test(t)) return B({ tun: "verlegen", neu: true, kaltabstand: l ?? 0.3, wahl: { was: "leitung", medien: ["twk", "tww", "twz"], ...(w.geschoss ? { geschoss: w.geschoss } : {}) } });
+  if (w.raum && !w.art && (w.medien || /leitung|rohr/.test(t)) && /\b(?:nicht|keine?n?|nichts)\b.*\b(?:durch|über)\b|\b(?:umgeh\S*|meid\S*|vermeid\S*|um\b.*\bherum)\b|\baußen herum\b/.test(t)) return B({ tun: "verlegen", neu: true, meiden: [w.raum], wahl: { was: "leitung", ...(w.medien ? { medien: w.medien } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}) } });
   // Fenster für das, was eine eigene Auswahl braucht
   if (/^(?:neu )?(?:berechne|rechne|berechnen)\b/.test(t) && !w.art) return { befehle: [{ tun: "fenster", id: "berechnen" }] };
-  if (/\bpdf\b|\b(?:aus)?druck(?:e|en|t)?\b/.test(t) && !/lösch|druckleitung|druckverlust/.test(t)) return { befehle: [{ tun: "fenster", id: "plaene" }] };
   if (/\bdurchbr[uü]ch\S*/.test(t) && !/lösch|entfern|\bweg\b/.test(t)) return { befehle: [{ tun: "fenster", id: "durchbrueche" }] };
   if (/\b(?:bau|baue|neues|leg|lege|erstell\S*|füg|füge|brauche?|noch ein)\b.*(?:geschoss|stockwerk|etage)\b/.test(t) && !w.medien && !w.art && !w.raum && !/leitung|rohr/.test(t)) return { antwort: "Ein neues Geschoss kann ich im Chat noch nicht anlegen. Das geht, wenn du den Grundriss dieses Geschosses lädst." };
 
   // Ändern
+  const sonst = feldAus(t, ctx.roh, { auswahl, w }); if (sonst && (!/\b(?:lösch|entfern)\S*/.test(t) || sonst.feld === "ohneScheiben")) {
+    const { wasStrang, ...f } = sonst, z = { ...ziel(), ...(/\b(?:alle|jede[nrs]?)\b/.test(t) && !w.raum && !w.geschoss && w.art ? { geschoss: "alle" } : {}) }, ort = { ...(w.raum ? { raum: w.raum } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}) }; if (wasStrang) { z.was = "strang"; delete z.art; if (auswahl && !w.raum && !w.medien) z.auswahl = true; }
+    const b = { tun: "eigenschaft", wahl: f.von ? (w.raum || w.geschoss || !auswahl ? ort : { auswahl: true }) : z, ...f }; return !f.von && unklar(z) ? UNFERTIG("Bei welchem Teil? Klick es an oder nenne es.", [b], "wahl") : B(b);
+  }
   if (/\bfesthalt\S*|\bhalt\S* .*\bfest\b|\bfixier\S*|\bloslassen\b|\blass\S* .*\blos\b/.test(t)) {
     const z = ziel(), b = { tun: "festhalten", wahl: { ...z, was: "leitung" }, an: !/loslassen|\blos\b|nicht (?:mehr )?fest/.test(t) };
     return unklar(z) ? UNFERTIG("Welche Leitung? Klick sie an oder nenne sie.", [b], "wahl") : B(b);
@@ -249,9 +261,10 @@ function einzeln(t, p, ctx) {
     if (l == null) return UNFERTIG(um ? "Um wie viel Zentimeter?" : "Auf welche Höhe über dem Fußboden?", [b], "laenge", um ? ["5 cm", "10 cm", "20 cm"] : ["-5 cm", "1,10 m", "2,60 m"]);
     return unklar(z) ? UNFERTIG("Welche Leitung? Klick sie an oder nenne sie.", [b], "wahl") : B(b);
   }
-  if (BEWEGEN.test(t) || (wohin && !w.auswahl && bestimmt && steht && STELLEN.test(t) && !NOCHEINS.test(t)) || (wohin && l != null && (STELLEN.test(t) || (steht && !NOCHEINS.test(t))))) {
+  if (BEWEGEN.test(t) || (wohin && steht && /\bweiter (?:nach )?(?:links|rechts|oben|unten)\b/.test(t) && !NOCHEINS.test(t)) || (wohin && !w.auswahl && bestimmt && steht && STELLEN.test(t) && !NOCHEINS.test(t)) || (wohin && l != null && (STELLEN.test(t) || (steht && !NOCHEINS.test(t))))) {
     const z = heizteil(ziel(), t), b = { tun: "verschieben", wahl: z, richtung: wohin, weg: l };
     if (unklar(z)) return UNFERTIG("Was soll ich verschieben? Klick es an oder nenne es.", [b], "wahl");
+    if (l == null && wohin && WENIG.test(t)) return B({ ...b, weg: 0.1, circa: true });
     if (!wohin) return UNFERTIG("In welche Richtung?", [b], "richtung", ["nach links", "nach rechts", "nach oben", "nach unten"]);
     if (l == null) return UNFERTIG("Um wie viel Zentimeter?", [b], "laenge", LAENGEN);
     return B(b);
@@ -263,7 +276,8 @@ function einzeln(t, p, ctx) {
     return !z.auswahl && /^(?:verbind\S*|schließ\S*) (?:das|die|den|es|sie|beide\S*|hier)(?: beiden)?(?: an)?$/.test(t) ? UNFERTIG("Was soll ich anschließen? Klick es an oder nenne es, zum Beispiel „das Waschbecken im Bad“.", [b], "wahl") : B(b);
   }
   if (/\b(?:richte|einrichten|ausstatten|statte|möblier\S*)\b/.test(t)) return B({ tun: "ausstatten", ...(w.raum ? { raum: w.raum } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}) });
-  if (/\b(?:setz|setze|setzen|platzier\S*|stell|stelle|füg|füge|brauche?|hinzu|rein|neue[rsn]?|noch (?:ein|eine|einen))\b/.test(t) && (w.art || w.raum)) {
+  if (/\b(?:setz|setze|setzen|platzier\S*|stell|stelle|häng|hänge|füg|füge|brauche?|hinzu|rein|neue[rsn]?|noch (?:ein|eine|einen))\b/.test(t) && (w.art || w.raum)) {
+    if (/\b(?:unter|vor|an) (?:jede[sm]?|alle|die|allen|den)(?: \S+)? fenstern?\b/.test(t) && !/\bfenster (?:und|oder)\b/.test(t) && w.art) return B({ tun: "setzen", art: w.art, fenster: true, ...(w.raum ? { raum: w.raum } : {}), ...(w.geschoss ? { geschoss: w.geschoss } : {}) });
     if (!w.raum && /\bjede[snm]?\b/.test(t)) return null; // „unter jedes Fenster“, „in jedes Zimmer“: Räume sucht die KI heraus
     const neben = t.match(/\b(?:neben|gegenüber|zwischen)\b(?: (?:de[rmn]|die|das|eine[rmn]?))? \S+/); // „neben der Wanne ein Waschbecken“: gesetzt wird nicht die Wanne
     if (neben && artAus(neben[0])) { if (ctx.ki) return null; w.art = artAus(t.replace(neben[0], " ")); }

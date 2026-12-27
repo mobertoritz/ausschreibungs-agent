@@ -4,7 +4,7 @@
 //  Angeschlossene Leitungen kommen mit (bearbeiten.js). Der Gegenstand bleibt im Raum und auf freiem Platz.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
-import { abstand, insWelt, lot, raumVon, rund } from "./modell.js";
+import { abstand, insWelt, lot, neuesElement, raumVon, rund } from "./modell.js";
 import { drehen, verschieben } from "./bearbeiten.js";
 import { deckt, drin, oeffnungenAn, querwaende, raumAusstatten } from "./platzieren.js";
 import { einbauFuer, setzeEinbau } from "./einbau.js";
@@ -76,9 +76,10 @@ export function zielstelle(p, e, zu) {
   const raum = raumVon(p, e); if (!raum) return { fehler: `${nameVon(e)} steht in keinem Raum. Schieb es bitte mit einer Richtung und einer Länge.` };
   const R = kanten(raum), eigen = eigeneKante(raum, e), ergebnis = (l, text, fehler) => { for (const [k, s, opt] of l) { const x = freiAn(p, e, raum, k, s, opt); if (x) return { ...x, text }; } return { fehler }; };
   if (zu.fenster || zu.tuer) {
-    const wort = zu.fenster ? "Fenster" : "Tür", l = oeffnungenAn(p, raum).filter((o) => (o.art === "tuer") === !!zu.tuer).sort((a, b) => abstand(a.m, e.p) - abstand(b.m, e.p)); if (!l.length) return { fehler: `In „${raum.name}“ gibt es ${zu.fenster ? "kein Fenster" : "keine Tür"}.` };
+    const wort = zu.fenster ? "Fenster" : "Tür", l = oeffnungenAn(p, raum).filter((o) => (o.art === "tuer") === !!zu.tuer).filter((o) => !zu.nur || o.id === zu.nur).sort((a, b) => abstand(a.m, e.p) - abstand(b.m, e.p)); if (!l.length) return { fehler: `In „${raum.name}“ gibt es ${zu.fenster ? "kein Fenster" : "keine Tür"}.` };
+    if (zu.fenster === "anderes" && l.shift() && !l.length) return { fehler: `In „${raum.name}“ gibt es nur ein Fenster.` }; // das nächste ist das, unter dem es jetzt hängt
     const an = l.map((o) => { const k = R.filter((x) => Math.abs(x.u[0] * o.u[0] + x.u[1] * o.u[1]) > 0.98).sort((a, b) => lot(a.a, a.b, o.m).d - lot(b.a, b.b, o.m).d)[0]; return k && [k, stelleAuf(k, o.m), zu.fenster ? { fenster: true, hoechstens: o.breite / 2 } : {}]; }).filter(Boolean);
-    return ergebnis(an, zu.fenster ? "unter das Fenster" : "neben die Tür", zu.fenster ? "Unter dem Fenster ist nicht genug Platz frei." : `Neben der ${wort} ist nicht genug Platz frei.`);
+    return ergebnis(an, zu.fenster ? `unter das ${zu.fenster === "anderes" ? "andere " : ""}Fenster` : "neben die Tür", zu.fenster ? "Unter dem Fenster ist nicht genug Platz frei." : `Neben der ${wort} ist nicht genug Platz frei.`);
   }
   if (zu.wand) {
     const l = zu.wand === "gegenueber" ? R.filter((k) => k.n[0] * eigen.n[0] + k.n[1] * eigen.n[1] < -0.9).sort((a, b) => b.l - a.l) : kanteBei(raum, zu.wand);
@@ -103,6 +104,18 @@ export function hinstellen(p, id, ziel) {
   const e = () => p.elemente.find((x) => x.id === id), d = ((ziel.drehung - (e().drehung || 0) + 540) % 360) - 180;
   if (Math.abs(d) > 0.05) drehen(p, [id], d, e().p);
   verschieben(p, [id], ziel.p[0] - e().p[0], ziel.p[1] - e().p[1]); e().p = [...ziel.p]; setzeEinbau(p, id, einbauFuer(p, e()));
+}
+/** Unter jedes Fenster dieser Räume eins setzen. → { neu: [Elemente], schon, eng: Fenster ohne Platz, fenster: Anzahl } */
+export function unterFenster(p, raeume, art) {
+  const r = { neu: [], schon: 0, eng: 0, fenster: 0 };
+  for (const raum of raeume) for (const o of oeffnungenAn(p, raum).filter((x) => x.art !== "tuer")) {
+    r.fenster++; const n = [-o.u[1], o.u[0]], s = [1, -1].find((x) => drinPunkt(raum.umriss, [o.m[0] + n[0] * x * (o.dicke / 2 + 0.05), o.m[1] + n[1] * x * (o.dicke / 2 + 0.05)])) || 1, innen = [o.m[0] + n[0] * s * (o.dicke / 2 + 0.05), o.m[1] + n[1] * s * (o.dicke / 2 + 0.05)];
+    const da = p.elemente.some((x) => x.typ === "gegenstand" && x.geschoss === raum.geschoss && (x.art === art || (/heizkoerper$/.test(art) && /heizkoerper$/.test(x.art))) && Math.abs((x.p[0] - o.m[0]) * o.u[0] + (x.p[1] - o.m[1]) * o.u[1]) < o.breite / 2 && Math.abs((x.p[0] - innen[0]) * n[0] + (x.p[1] - innen[1]) * n[1]) < 0.4); if (da) { r.schon++; continue; }
+    const e = neuesElement("gegenstand", { art, geschoss: raum.geschoss, p: innen }); p.elemente.push(e); let x = null;
+    for (const b of [breiteVon(e), 1.2, 1, 0.8, 0.6]) { if (b > breiteVon(e)) continue; if (/^heizkoerper$/.test(art)) e.breite = b; x = zielstelle(p, e, { fenster: true, nur: o.id }); if (!x.fehler || art !== "heizkoerper") break; } // notfalls ein kürzerer
+    if (x.fehler) { p.elemente.pop(); r.eng++; } else { hinstellen(p, e.id, x); r.neu.push(p.elemente.find((y) => y.id === e.id)); }
+  }
+  return r;
 }
 /** In einen anderen Raum bringen. Die Leitungen bleiben liegen, sie gehören neu verlegt. → true, wenn dort Platz war */
 export function inRaum(p, id, raum) {

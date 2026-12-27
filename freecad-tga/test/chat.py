@@ -180,6 +180,12 @@ def los():
             klick("Nicht merken"); pruefe("„Nicht merken“ löscht und lernt es nicht wieder", not gedaechtnis.liste() and gedaechtnis._lesen()["nie"], gedaechtnis._lesen())
 
         # Sprache
+        a = sag("Zeichne eine Kaltwasserleitung"); ruhe(200); pruefe("Zeichenwerkzeug per Chat, Medium stimmt", werkzeuge.aktiv is not None and werkzeuge.aktiv.name == "leitung" and werkzeuge.optionen["medium"] == "twk", a); werkzeuge.beenden()
+        gedrueckt = []
+        chat.Gui = type("G", (), {"__getattr__": lambda _, n: gedrueckt.append if n == "runCommand" else getattr(Gui, n)})(); a = sag("Erstelle ein PDF"); ruhe(200); chat.Gui = Gui
+        pruefe("Knopf per Chat", gedrueckt == ["TGA_PDF"], (gedrueckt, a))
+        a = sag("Zeig mir nur das Abwasser"); ruhe(200); lay = {l["id"]: l["sichtbar"] for l in s.projekt["layer"]}; teil = {e["id"]: e for e in s.projekt["elemente"]}
+        zu = [e for e in s.projekt["elemente"] if e["typ"] == "text" and e.get("bezug") in teil and not lay.get(teil[e["bezug"]].get("layer"), True)]; pruefe("Nur Abwasser: Beschriftung der anderen ist weg", zu and not any(s.nachId[e["id"]].ViewObject.Visibility for e in zu), (len(zu), a)); foto("nur-abwasser"); sag("Alles wieder einblenden")
         if not sprache.eingerichtet():
             c.sprechen(); pruefe("nicht eingerichtet: verständlich", "Windows" in texte(1)[0] or "Herunterladen" in knoepfe(), texte(1))
         else:

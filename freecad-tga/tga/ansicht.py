@@ -77,6 +77,8 @@ class ElementAnsicht:
             z, schritt = z0 * M + teile[0]["v"], min(0.02, teile[0]["vs"] / len(teile))
         oben = z0 * M + RANG["strang"] - 1  # Wandscheiben und runde Anschlüsse liegen auf dem Rohr, das dort endet
         for i, t in enumerate(teile):
+            if t.get("m") and not (layer.get(t["m"]) or {}).get("sichtbar", True):  # Anschluss einer ausgeblendeten Leitungsart
+                continue
             if t.get("anschluss") and not t.get("nurSchirm") and z < oben and not eigen:
                 z = oben
             l = layer.get(t["l"]) or {}
@@ -283,10 +285,11 @@ def _setze(v, feld, wert):
 
 def sichtbar(s):
     dreid, an = getattr(s, "dreid", False), {l["id"] for l in s.projekt["layer"] if l.get("sichtbar", True)}
+    aus = {e["id"] for e in s.projekt["elemente"] if e["typ"] in ("leitung", "strang", "gegenstand", "heizkreis") and e.get("layer") not in an}
     for e in s.projekt["elemente"]:
         v = s.nachId[e["id"]].ViewObject
         _setze(v, "DisplayMode", "Plan" if not dreid else "Flat Lines" if e["typ"] in ("leitung", "strang", "heizkreis") else "Shaded")
-        _setze(v, "Visibility", e.get("layer") in an and (dreid and e["typ"] not in NUR_PLAN or not dreid and e["geschoss"] == s.geschoss))
+        _setze(v, "Visibility", e.get("layer") in an and not (e["typ"] == "text" and e.get("bezug") in aus) and (dreid and e["typ"] not in NUR_PLAN or not dreid and e["geschoss"] == s.geschoss))
 
 
     for h in s.projekt.get("hintergrund", []):

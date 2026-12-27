@@ -190,13 +190,13 @@ function teile(p, e, x) {
     // Anschluss mit Abstand zum Gerät: kurzes Stück und runder Anschluss gehören zum Zeichen und werden mitgedruckt
     for (const a of an) if (a.stutzen) {
       const c = x.farbe[a.medium] || "#888";
-      T({ p: [...a.stutzen, [a.p[0], a.p[1]]], linie: "voll", farbe: c, anschluss: true });
-      T({ p: bogen(a.p[0], a.p[1], Math.min(punkt, 0.028), 0, 360).slice(0, -1), zu: true, linie: "voll", farbe: c, fuell: c, anschluss: true });
+      T({ p: [...a.stutzen, [a.p[0], a.p[1]]], linie: "voll", farbe: c, anschluss: true, m: a.medium });
+      T({ p: bogen(a.p[0], a.p[1], Math.min(punkt, 0.028), 0, 360).slice(0, -1), zu: true, linie: "voll", farbe: c, fuell: c, anschluss: true, m: a.medium });
     } else if (a.scheibe) { // Wandscheibe: Platte hinter dem Rohr (im Schlitz oder in der Vorwand), das Gewinde endet an der Wandfläche. Auf dem Plan mindestens 1,6 mm breit, nie breiter als der Platz bis zum Nachbarn
       const c = x.farbe[a.medium] || "#888", b = Math.min(Math.max(0.05, 1.6 * mm), ...an.filter((y) => y !== a && y.scheibe).map((y) => abstand(y.p, a.p) * 0.75), ...an.filter((y) => !y.scheibe && y.inWand).map((y) => 2 * abstand(y.p, a.p) - y.dn / 1000 - 0.02)) / 2, w = (e.drehung || 0) * RAD, q = ([u, v]) => [a.p[0] + u * b * Math.cos(w) - v * Math.sin(w), a.p[1] + u * b * Math.sin(w) + v * Math.cos(w)];
       const [ab, bis] = a.inWand ? [-0.02, 0.04] : e.einbau ? [-0.03, 0.02] : [0, 1.3 * b], dick = ab + Math.min(0.45 * b, (bis - ab) * 0.4);
-      T({ p: [[-1, ab], [1, ab], [1, dick], [0.42, dick], [0.42, bis], [-0.42, bis], [-0.42, dick], [-1, dick]].map(q), zu: true, linie: "voll", farbe: c, fuell: c, staerke: 0.13, anschluss: true, scheibe: { p: a.p, ab, bis: e.einbau ? bis : 0.034 } });
-    } else T({ p: bogen(a.p[0], a.p[1], punkt, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true });
+      T({ p: [[-1, ab], [1, ab], [1, dick], [0.42, dick], [0.42, bis], [-0.42, bis], [-0.42, dick], [-1, dick]].map(q), zu: true, linie: "voll", farbe: c, fuell: c, staerke: 0.13, anschluss: true, m: a.medium, scheibe: { p: a.p, ab, bis: e.einbau ? bis : 0.034 } });
+    } else T({ p: bogen(a.p[0], a.p[1], punkt, 0, 360).slice(0, -1), zu: true, fuell: (x.farbe[a.medium] || "#888") , ohneRand: true, nurSchirm: true, anschluss: true, m: a.medium });
   } else if (e.typ === "heizkreis") {
     const h = schlangenHaelften(e); for (const [q, m] of h) T({ p: q, farbe: x.farbe[m] || null });
     // Nummer und Länge in der Mitte der Schnecke, unter der Beschriftung des Raums, falls die dort steht
@@ -256,11 +256,12 @@ export function szene(p, gid, opt = {}) {
   // Rohre mit Breite verdecken sich: höhere liegen oben, Abzweige unter ihrer Hauptleitung
   x.zweig = abzweige(p, gid); const reihe = rohrReihe(p, gid, x.zweig), stelle = (e, i) => (e.typ === "leitung" ? reihe.get(e.id) : i);
   const an = new Set(p.layer.filter((l) => opt.alleLayer || (l.sichtbar && (!opt.druck || l.drucken))).map((l) => l.id));
-  const stufe = stufenVon(p), hier = p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer)), hinten = Math.min(...hier.map((e) => (e.typ === "leitung" ? stufe(e) : Infinity)));
+  const zu = (e) => e.typ === "text" && e.bezug && ["leitung", "strang", "gegenstand", "heizkreis"].includes((x.nachId.get(e.bezug) || {}).typ) && !an.has(x.nachId.get(e.bezug).layer); // Beschriftung verschwindet mit ihrem Teil
+  const stufe = stufenVon(p), hier = p.elemente.filter((e) => e.geschoss === gid && an.has(e.layer) && !zu(e)), hinten = Math.min(...hier.map((e) => (e.typ === "leitung" ? stufe(e) : Infinity)));
   x.deckend = (e) => stufe.fest.size > 0 && stufe(e) > hinten && rangVon(e) === REIHE.gegenstand;
   const folge = hier.map((e, i) => [stufe(e), rangVon(e), stelle(e, i), e]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
   const lage = stufe.fest.size ? lagen(folge, stufe.fest) : null;
-  const alle = folge.flatMap(([, , i, e]) => { const t = teile(p, e, x); if (e.typ === "leitung") for (const y of t) y.o = i; if (lage && lage.has(e.id)) for (const y of t) Object.assign(y, lage.get(e.id)); return t; }).filter((t) => an.has(t.l) && !(opt.druck && t.nurSchirm));
+  const alle = folge.flatMap(([, , i, e]) => { const t = teile(p, e, x); if (e.typ === "leitung") for (const y of t) y.o = i; if (lage && lage.has(e.id)) for (const y of t) Object.assign(y, lage.get(e.id)); return t; }).filter((t) => an.has(t.l) && (!t.m || an.has(t.m)) && !(opt.druck && t.nurSchirm));
   // Wandscheiben und runde Anschlüsse liegen auf den Leitungen, sonst verdeckt sie das Rohr, das dort endet
   const obenauf = (t) => t.anschluss && !t.nurSchirm && !stufe.fest.has(t.l); if (!alle.some(obenauf)) return alle;
   const i = alle.findIndex((t) => { const e = x.nachId.get(t.e); return e && stufe(e) >= REIHE.strang; }), rest = (l) => l.filter((t) => !obenauf(t)), cut = i < 0 ? alle.length : i;

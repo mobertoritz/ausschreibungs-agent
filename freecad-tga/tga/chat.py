@@ -330,6 +330,12 @@ class Chat(QDockWidget):
                     bruecke._ansicht(a["dreid"])
                 elif art == "fenster":
                     bruecke._fenster(a["id"])
+                elif art == "knopf":  # Knopf mit eigenem Fenster: erst wenn der Chat fertig ist
+                    QTimer.singleShot(0, lambda n=a["id"]: Gui.runCommand("TGA_" + n))
+                elif art == "zeichnen":
+                    if a.get("medium"):
+                        werkzeuge.optionen["medium"] = a["medium"]
+                    werkzeuge.starten(a["werkzeug"])
                 elif art == "gedaechtnis":
                     self.reiter.setCurrentIndex(1)
                 elif art in ("rueckgaengig", "wiederholen"):
@@ -351,7 +357,7 @@ class Chat(QDockWidget):
             bruecke._geschoss(b["geschoss"])
         teile = [{**t, "farbe": stil.farbe("rot")} if t.get("farbe") == "rot" else t for t in b["teile"]]
         self.vorschau = v = {"s": s, "nr": s.nr, "r": r, "auswahl": auswahl, "weiter": weiter}
-        werkzeuge.starten("vorschau", {"titel": "Vorschau", "liste": [{"name": "", "text": r["zeilen"][0]["text"].rstrip(".") if r["zeilen"] else "", "teile": teile}], "weg": b["weg"], "haus": len(b["geschosse"]) > 1, "auftrag": 0}, lambda e: self._vorschau_ende(v, e))
+        werkzeuge.starten("vorschau", {"titel": "Vorschau", "liste": [{"name": "", "text": r["zeilen"][0]["text"].rstrip(".:") if r["zeilen"] else "", "teile": teile}], "weg": b["weg"], "haus": len(b["geschosse"]) > 1, "auftrag": 0}, lambda e: self._vorschau_ende(v, e))
         anders = [("Anderer Weg", lambda: self._anders(r["anders"]), False)] if r.get("anders") else []
         self.knoepfe([("Übernehmen", self.uebernehmen, True), *anders, ("Verwerfen", self.verwerfen, False)])
 
