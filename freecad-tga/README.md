@@ -54,6 +54,13 @@ Diese Sätze gehen ohne Internet. Was so nicht verstanden wird, liest die KI, we
 
 **Gedächtnis** (zweiter Reiter im Chat): Sag „immer“ oder „nie“, zum Beispiel „Heizungsleitungen immer mit 5 cm Abstand zur Wand“, „Im Bad immer Dusche“, „Trinkwasser immer Edelstahl“. Verbesserst du automatisch verlegte Leitungen zweimal gleich, merkt sich das Programm die Regel von selbst und sagt es dir. Es wirkt beim nächsten automatischen Verlegen und Einrichten, auch im Fenster „Leitungen verlegen“. Was du dort für ein Projekt einstellst, geht vor. Jede Regel lässt sich ändern, löschen oder abschalten, auch alle zusammen. Gespeichert wird nur auf diesem PC, ohne Projektnamen.
 
+### Eigenschaften, Heizkörpertypen und eigene Bauteile
+- **Teil anklicken**: Links im Fenster „Eigenschaften“ stehen Größe, Werte und eigene Angaben, alles änderbar. Mehrere gewählte Teile ändern sich zusammen, angeschlossene Leitungen kommen mit.
+- **Heizkörper**: Platten Typ 10, 11, 20, 21, 22 und 33, Röhren- und Badheizkörper in lieferbaren Größen. Die Leistung kommt aus Herstellerunterlagen, die Herkunft steht dabei. Typ 20 ist nur ein ungeprüfter Richtwert. Ist der Heizkörper zu klein, gibt es einen Vorschlag.
+- **Eigener Typ**: „Als eigenen Typ speichern …“. Er steht dann vorn im Reiter „Gegenstände“. Den Typ bearbeiten ändert alle Teile, die ihn haben.
+- **Eigenes Bauteil anlegen …** (unter dem Katalog): Gerät mit eigenen Maßen und Anschlüssen, zum Beispiel eine Enthärtungsanlage.
+- Eigene Typen lassen sich in allen Projekten anbieten. Größen und Angaben stehen auch in Materialliste und IFC.
+
 ### Rohre
 Reiter **Rohre** in der Tafel:
 - **Einstrich, Mehrstrich oder 3D-Rohr**: ein Klick stellt den ganzen Plan um, auch PDF, DXF und Legende.

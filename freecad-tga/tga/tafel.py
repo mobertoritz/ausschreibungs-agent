@@ -80,6 +80,7 @@ class Tafel(QDockWidget):
         self.reiter.addTab(_rollbar(self._zeichnen()), "Zeichnen")
         self.reiter.addTab(self._katalog(), "Gegenstände")
         self.rohre = rohrtafel.Rohre(); self.reiter.addTab(self.rohre, "Rohre")
+        self.reiter.currentChanged.connect(lambda _: QTimer.singleShot(0, self._katalog_platz))
         self.reiter.addTab(_rollbar(self._layer()), "Layer")
         self.reiter.addTab(self._geschosse(), "Geschosse")
         self.start = QWidget(); r = QHBoxLayout(self.start); r.setContentsMargins(0, 0, 0, 0)
@@ -275,6 +276,12 @@ class Tafel(QDockWidget):
         b = QPushButton("Eigenes Bauteil anlegen …"); b.setObjectName("bauteil_neu"); b.setToolTip("Gerät mit eigenen Maßen und Anschlüssen, z. B. Enthärtungsanlage oder Frischwasserstation"); b.clicked.connect(self._bauteil_neu); l.addWidget(b)
         self._typstand = None; self._typen_zeigen()
         return w
+
+    def _katalog_platz(self):
+        """Steht der Chat darunter, bleibt vom Katalog sonst nur eine Reihe: beim Öffnen des Reiters Platz für zwei schaffen"""
+        fehlt = 230 - self.liste.height()
+        if self.liste.isVisible() and fehlt > 0 and not self.isFloating():
+            Gui.getMainWindow().resizeDocks([self], [self.height() + fehlt], Qt.Orientation.Vertical)
 
     def _bauteil_neu(self):
         try:
