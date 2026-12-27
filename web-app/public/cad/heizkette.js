@@ -11,10 +11,11 @@
 //  Grundlage: bosy-online.de (Pufferspeicher, Wärmepumpen): Eine Wärmepumpe braucht gleichmäßigen Durchfluss und Wärme zum Abtauen.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { HEIZKOERPER } from "./bauteile.js";
 import { anschluesse, netz } from "./modell.js";
 
 export const ANSCHLUSSARTEN = { trenn: "Trennspeicher, zwischen Wärmepumpe und Heizkreisen", ruecklauf: "Reihenspeicher, nur im Rücklauf" };
-const VERBRAUCHER = ["heizkoerper", "badheizkoerper", "fbh_verteiler"], ERZEUGERSEITE = ["speicher", "hz_mag"];
+const VERBRAUCHER = [...HEIZKOERPER, "fbh_verteiler"], ERZEUGERSEITE = ["speicher", "hz_mag"];
 const HEIZ = ["hvl", "hrl"], ding = (e, ...a) => e.typ === "gegenstand" && a.includes(e.art);
 export const istErzeuger = (e) => e.typ === "gegenstand" && (KATALOG[e.art] || {}).quelle === "hvl";
 export const imRuecklauf = (e) => ding(e, "pufferspeicher") && (e.werte || {}).anschlussart === "ruecklauf";
@@ -99,9 +100,9 @@ export function anlage(p) {
   const nach = new Map(p.elemente.map((e) => [e.id, e])), N = {}, liegt = (e, m) => (N[m].netz.kanten.some((k) => { const l = nach.get(k.el); return l && l.typ === "leitung" && l.geschoss === e.geschoss && l.punkte.some((b, i) => { if (!i) return false; const a = l.punkte[i - 1], dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((e.p[0] - a[0]) * dx + (e.p[1] - a[1]) * dy) / q)); return Math.hypot(a[0] + dx * t - e.p[0], a[1] + dy * t - e.p[1]) < 0.02; }); }));
   for (const m of HEIZ) { const n = netz(p, { medien: [m] }), kn = new Map(n.knoten.map((k) => [k.id, k])), nr = new Map(); n.netze.forEach((t, i) => t.knoten.forEach((k) => kn.get(k).an.forEach((a) => nr.set(a.el + "|" + a.anschluss, i)))); N[m] = { netz: n, nr }; }
   const x = (e, m, id) => N[m].nr.get(e.id + "|" + (id || m)), eins = (a, b) => a != null && a === b;
-  const E = erz[0] || null, P = pu[0] || null, ww = alle("speicher")[0] || null, hk = alle("heizkoerper", "badheizkoerper"), fb = alle("fbh_verteiler"), reihe = !!P && imRuecklauf(P);
+  const E = erz[0] || null, P = pu[0] || null, ww = alle("speicher")[0] || null, hk = alle(...HEIZKOERPER), fb = alle("fbh_verteiler"), reihe = !!P && imRuecklauf(P);
   const beide = (e, seite) => { const z = P && seite === "v" ? [reihe ? (E ? x(E, "hvl") : null) : x(P, "hvl", "hvl_v"), x(P, "hrl", "hrl_v")] : E ? [x(E, "hvl"), x(E, "hrl")] : [null, null]; return eins(z[0], x(e, "hvl")) && eins(z[1], x(e, "hrl")); };
-  return { erzeuger: E, wp: !!E && E.art === "waermepumpe", puffer: P, reihe, ww, wwVorne: !!ww && !!E && beide(ww, "e"), heizkoerper: hk.length, hkDa: hk.filter((e) => beide(e, "v")).length, verteiler: fb.length, fbDa: fb.filter((e) => beide(e, "v")).length,
+  return { erzeuger: E, wp: !!E && E.art === "waermepumpe", puffer: P, reihe, ww, wwVorne: !!ww && !!E && beide(ww, "e"), heizkoerper: hk.length, hkDa: hk.filter((e) => beide(e, "v")).length, verteiler: fb.length, fbDa: fb.filter((e) => beide(e, "v")).length, mischer: fb.filter((e) => (e.berechnet || {}).mischer).length, kreise: p.elemente.filter((e) => e.typ === "heizkreis").length, fbVorlauf: [...new Set(fb.map((e) => (e.berechnet || {}).vorlauf).filter(Boolean))].sort((a, b) => a - b),
     pufferDa: !!P && !!E && (reihe || eins(x(E, "hvl"), x(P, "hvl", "hvl_e"))) && eins(x(E, "hrl"), x(P, "hrl", "hrl_e")), gefaess: alle("hz_mag").some((e) => N.hrl.netz.kanten.length && x(e, "hrl") != null && [E && x(E, "hrl"), P && x(P, "hrl", "hrl_v")].includes(x(e, "hrl"))),
     umschalt: alle("hz_umschalt").some((e) => liegt(e, "hvl")), pumpe: alle("hz_pumpe").some((e) => liegt(e, "hvl") || liegt(e, "hrl")), mehr: erz.length > 1 || pu.length > 1, fehler: kettePruefen(p) };
 }

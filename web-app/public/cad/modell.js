@@ -13,6 +13,7 @@
 //   - Papiermaße (Schrift, Strichstärke, Symbole) in mm auf dem ausgedruckten Plan.
 // =====================================================================
 import { KATALOG } from "./katalog.js";
+import { eintrag } from "./bauteile.js";
 import { stilPruefen } from "./stile.js";
 
 export const FORMAT = "tga-cad";
@@ -74,6 +75,7 @@ export const STANDARD_LAYER = [
   L("twz", "TW_Zirkulation", "#c026d3", 6, 0.35, "strichpunkt", "trinkwasser"),
   L("hvl", "HZ_Vorlauf", "#be123c", 240, 0.35, "voll", "heizung"),
   L("hrl", "HZ_Ruecklauf", "#1d4ed8", 5, 0.35, "strich", "heizung"),
+  L("hz_fbh", "HZ_Fussbodenheizung", "#be123c", 240, 0.18, "voll", "heizung"),
   L("sanitaer", "SAN_Gegenstaende", "#111827", 7, 0.25, "voll", "abwasser"),
   L("tw_geraete", "TW_Armaturen", "#111827", 7, 0.25, "voll", "trinkwasser"),
   L("hz_geraete", "HZ_Heizflaechen_Geraete", "#111827", 7, 0.25, "voll", "heizung"),
@@ -89,7 +91,7 @@ export const STANDARD_LAYER = [
 export const TYPEN = {
   wand: "Wand", oeffnung: "Fenster/Tür", raum: "Raum", gegenstand: "Gegenstand", leitung: "Leitung", strang: "Steigstrang",
   text: "Beschriftung", mass: "Maßkette", linie: "Linie", bereich: "Leitungsbereich",
-  durchbruch: "Durchbruch", schnitt: "Schnittlinie",
+  durchbruch: "Durchbruch", schnitt: "Schnittlinie", heizkreis: "Heizkreis",
 };
 export const BEREICH_ARTEN = { trasse: "Leitungen hier führen", sperre: "Keine Leitungen", schacht: "Schacht" };
 
@@ -117,6 +119,7 @@ export function neuesElement(typ, felder = {}) {
     text: { layer: "text", hoehe: 2.5, drehung: 0, vorlage: "" }, mass: { layer: "mass", winkel: 0, hoehe: 2.5 },
     linie: { layer: "hilfe", geschlossen: false }, bereich: { layer: "bereich", art: "trasse", medien: [] },
     durchbruch: { layer: "durchbruch", art: "wand", form: "eckig", winkel: 0, status: "geplant", notiz: "", els: [], medien: [] }, schnitt: { layer: "schnitt", name: "A", seite: 1, tiefe: 3 },
+    heizkreis: { layer: "hz_fbh", raum: "", verteiler: "", nr: 1, abstand: 0.15, z: -0.04 }, // Rohrschlange der Fußbodenheizung: ein Rohr vom Verteiler durch den Raum und zurück (fbh-schlangen.js)
   }[typ];
   if (!std) throw new Error("Unbekannter Elementtyp: " + typ);
   const e = { id: neueId(), typ, geschoss: "", ...klon(std), ...felder };
@@ -149,7 +152,7 @@ export function insWelt(e, q) {
 // Rohrmitte der Wandanschlüsse vor (+) oder hinter (−) der Fläche, an der das Gerät hängt, in m: [Trinkwasser, Abwasser, dickes Abwasser]
 const ROHRMITTE = { wand: [-0.04, -0.05, -0.065], vorwand: [-0.04, -0.05, -0.065], putz: [0.03, 0.04, 0.06] };
 // Oberkante der Vorwand über dem Fußboden: über der höchsten Wandscheibe, mindestens 1,15 m
-export const vorwandHoehe = (e) => rund(Math.max(1.15, ...(((KATALOG[e.art] || {}).anschluesse) || []).map((a) => (a.p[2] || 0) + 0.15)) + (e.z || 0), 3);
+export const vorwandHoehe = (e) => rund(Math.max(1.15, ...(eintrag(e).anschluesse || []).map((a) => (a.p[2] || 0) + 0.15)) + (e.z || 0), 3);
 // Stelle längs der Wand bei einem gestreckten Gegenstand: Das Gerät wächst mit, was daneben sitzt, behält seinen Abstand
 export function laengs(e, k, x) {
   const f = e.breite && k && k.breite ? e.breite / k.breite : 1, h = k && k.breite ? k.breite / 2 : 0;
@@ -157,7 +160,7 @@ export function laengs(e, k, x) {
 }
 // Grundfläche eines Geräts, durch das keine Leitung laufen soll (Vieleck im Grundriss), sonst null. rand: ringsum dazu (Meter)
 export function hindernis(e, rand = 0) {
-  const k = e.typ === "gegenstand" && KATALOG[e.art], h = k && k.hindernis;
+  const k = e.typ === "gegenstand" && eintrag(e), h = k && k.hindernis;
   if (!h) return null;
   if (h === "rund") { const r = k.breite / 2; return Array.from({ length: 24 }, (_, i) => insWelt(e, [(r + rand) * Math.cos((i * Math.PI) / 12), r + (r + rand) * Math.sin((i * Math.PI) / 12)])); }
   const [x, y, b, t] = Array.isArray(h) ? h : [-k.breite / 2, 0, k.breite, k.tiefe], x0 = laengs(e, k, x) - rand, x1 = laengs(e, k, x + b) + rand;
@@ -182,7 +185,7 @@ export function durchGeraete(p, gid, leitungen = p.elemente) {
 export function anschluesse(e, massstab = 50) {
   if (e.typ === "strang") return [{ id: "strang", medium: e.medium, dn: e.dn, p: [e.p[0], e.p[1]], richtung: null }];
   if (e.typ !== "gegenstand") return [];
-  const k = KATALOG[e.art];
+  const k = eintrag(e);
   const f = k && k.papier ? massstab / 1000 : 1;
   const x = (v) => (f === 1 ? laengs(e, k, v) : v * f), tief = (a) => (a.wandseitig && ROHRMITTE[e.einbau] ? ROHRMITTE[e.einbau][MEDIEN[a.medium].gewerk !== "abwasser" ? 0 : a.dn < 80 ? 1 : 2] : a.p[1] * f);
   return ((e.anschluesse || (k && k.anschluesse)) || []).filter((a) => !(a.medium === "hvl" && e.art === "pufferspeicher" && e.werte && e.werte.anschlussart === "ruecklauf")).map((a) => ({ id: a.id, medium: a.medium, dn: a.dn, // Reihenspeicher: nur Rücklauf
@@ -200,7 +203,7 @@ export function anschluesseFrei(p, e) {
     const von = a.stutzen[0], nach = a.p;
     if (x.typ === "wand") { const l = abstand(x.a, x.b) || 1; for (let i = 0; i <= 8; i++) { const q = [von[0] + ((nach[0] - von[0]) * i) / 8, von[1] + ((nach[1] - von[1]) * i) / 8], f = lot(x.a, x.b, q); if (f.d < x.dicke / 2 + 0.02 && f.t >= 0 && f.t <= 1 && l > 0.01) return false; } return true; }
     if (x.typ !== "gegenstand") return true;
-    const k = KATALOG[x.art]; if (!k || k.papier || k.mittig) return true;
+    const k = eintrag(x); if (!k.breite || k.papier || k.mittig) return true;
     const b = (x.breite || k.breite) / 2, r = 0.02; return !imUmriss([[-b - r, 0], [b + r, 0], [b + r, k.tiefe + r], [-b - r, k.tiefe + r]].map((q) => insWelt(x, q)), nach);
   }));
 }
@@ -226,6 +229,19 @@ export function imUmriss(umriss, [x, y]) {
 export function raumBei(p, gid, pt) {
   const l = p.elemente.filter((e) => e.typ === "raum" && e.geschoss === gid);
   return l.find((e) => imUmriss(e.umriss, pt)) || l.find((e) => e.umriss.some((q, i) => lot(q, e.umriss[(i + 1) % e.umriss.length], pt).d <= 0.02)) || null;
+}
+// Raum, in dem ein Gegenstand oder Steigstrang steht, sonst null (draußen). Es zählt, wo das Gerät steht, nicht nur der Punkt an der Wand:
+// Von Hand gesetzte Teile stecken oft ein Stück in der Wand, eingelesene Räume enden manchmal etwas davor.
+export function raumVon(p, e) {
+  if (!e || !e.p) return null;
+  const R = p.elemente.filter((x) => x.typ === "raum" && x.geschoss === e.geschoss), in_ = (q) => R.find((r) => imUmriss(r.umriss, q)) || null, k = e.typ === "gegenstand" && KATALOG[e.art];
+  if (k && !k.papier && !k.mittig && !k.inLeitung) {
+    const vorn = (y) => in_(insWelt(e, [0, y])), m = vorn(k.tiefe / 2), h = in_(e.p), r = m && m === h ? m : vorn(k.tiefe) || m || vorn(0.1) || h; if (r) return r; // die Vorderkante entscheidet, der Rücken kann durch eine dünne Wand ragen
+    for (let y = k.tiefe / 2; y <= k.tiefe + 0.3; y += 0.05) { const x = vorn(y); if (x) return x; } // steckt in der Wand: der Raum, in den er zeigt
+  }
+  const nah = R.map((r) => [Math.min(...r.umriss.map((q, i) => lot(q, r.umriss[(i + 1) % r.umriss.length], e.p).d)), r]).sort((a, b) => a[0] - b[0])[0], drin = in_(e.p); if (drin || !nah) return drin;
+  const inMauer = !(k && !k.papier && !k.mittig) && p.elemente.some((w) => { if (w.typ !== "wand" || w.geschoss !== e.geschoss) return false; const f = lot(w.a, w.b, e.p); return f.d <= w.dicke / 2 + 0.01; });
+  return nah[0] <= (inMauer ? 0.3 : 0.02) ? nah[1] : null;
 }
 // Fußpunkt auf Strecke a–b: { p, t (0..1), d }
 export function lot(a, b, p) {
@@ -402,6 +418,7 @@ const PFLICHT = {
   text: (e) => istP(e.p), mass: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP) && istP(e.lage),
   linie: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP), bereich: (e) => Array.isArray(e.umriss) && e.umriss.length > 2 && e.umriss.every(istP),
   durchbruch: (e) => istP(e.p) && e.breite > 0 && e.hoehe > 0 && e.tiefe > 0 && ["wand", "decke", "boden", "senkrecht", "waagerecht"].includes(e.art) && (!inWand(e) || Number.isFinite(e.z)), schnitt: (e) => istP(e.a) && istP(e.b) && abstand(e.a, e.b) > 0.1 && e.tiefe > 0,
+  heizkreis: (e) => Array.isArray(e.punkte) && e.punkte.length > 1 && e.punkte.every(istP),
 };
 // Liefert { projekt, probleme:[Text] }. Wirft nur, wenn es gar kein CAD-Projekt ist.
 export function pruefen(roh) {

@@ -95,10 +95,18 @@ def rohrarten(gewerk):
 
 def katalog():
     if "katalog" not in _fest:  # die Qt-Maschine liefert große Listen ungeordnet
-        gruppen = ["sanitaer", "entwaesserung", "regen", "trinkwasser", "heizung"]
+        gruppen = ["sanitaer", "entwaesserung", "regen", "trinkwasser", "heizung", "eigene"]
         nach = lambda x: (gruppen.index(x["gruppe"]) if x["gruppe"] in gruppen else 9, x["name"].lower().replace("ä", "a").replace("ö", "o").replace("ü", "u"))
         _fest["katalog"] = dict(sorted(ruf("katalog", "KATALOG").items(), key=lambda x: nach(x[1])))
     return _fest["katalog"]
+
+
+def eintrag(e):
+    """Katalog-Eintrag mit den wirklichen Maßen dieses Gegenstands (bauteile.js). Gleiche Maße werden nur einmal gefragt."""
+    k = "eintrag_" + _t([e["art"], e.get("breite"), e.get("tiefe"), e.get("hoehe"), e.get("werte")])
+    if k not in _fest:
+        _fest[k] = ruf("bauteile", "eintrag", e)
+    return _fest[k]
 
 
 def medien():

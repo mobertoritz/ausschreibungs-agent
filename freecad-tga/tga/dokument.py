@@ -18,7 +18,7 @@ from . import form, koerper, kern
 
 M = 1000.0  # Projekt rechnet in Metern, FreeCAD in Millimetern
 GRUPPEN = {"bau": "Gebäude", "abwasser": "Entwässerung", "trinkwasser": "Trinkwasser", "heizung": "Heizung", "allgemein": "Beschriftung"}
-TYPNAMEN = {"wand": "Wand", "oeffnung": "Öffnung", "raum": "Raum", "leitung": "Leitung", "strang": "Steigstrang", "text": "Beschriftung", "mass": "Maßkette", "linie": "Linie", "bereich": "Bereich", "durchbruch": "Durchbruch", "schnitt": "Schnittlinie"}
+TYPNAMEN = {"wand": "Wand", "oeffnung": "Öffnung", "raum": "Raum", "leitung": "Leitung", "strang": "Steigstrang", "heizkreis": "Heizkreis", "text": "Beschriftung", "mass": "Maßkette", "linie": "Linie", "bereich": "Bereich", "durchbruch": "Durchbruch", "schnitt": "Schnittlinie"}
 
 VORGABE = "Vorgabe"  # erster Eintrag bei „Rohrart“: gilt, was in der Tafel „Rohre“ für das Gewerk eingestellt ist
 SELBST = "automatisch"  # erster Eintrag bei „Einbau“
@@ -463,6 +463,8 @@ class Sitzung:
             return f"{kern.medien()[e['medium']]['kurz']} DN {e.get('dn', '')}"
         if t == "strang":
             return f"Strang {e.get('strang') or kern.medien()[e['medium']]['kurz']}"
+        if t == "heizkreis":
+            return f"Heizkreis {e.get('nr', '')} Fußbodenheizung"
         if t == "gegenstand":
             return e.get("name") or kern.katalog().get(e["art"], {}).get("name", "Gegenstand")
         if t == "raum":

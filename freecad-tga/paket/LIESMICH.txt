@@ -8,7 +8,7 @@ EINRICHTEN (Windows, einmalig, etwa 10 Minuten)
    FreeCAD ist kostenlos. Danach FreeCAD wieder schließen.
 2. Diese ZIP-Datei entpacken (Rechtsklick, "Alle extrahieren").
 3. Im entpackten Ordner "TGA einrichten.cmd" doppelklicken.
-4. FreeCAD starten und oben in der Auswahl der Arbeitsbereiche "TGA" wählen.
+4. FreeCAD starten. Es öffnet gleich den Bereich "TGA", sonst oben in der Auswahl der Arbeitsbereiche "TGA" wählen.
 
 Geht Schritt 3 nicht: Den Ordner "TGA" von Hand nach
 %APPDATA%\FreeCAD\v26-3\Mod kopieren (so in die Adresszeile des Explorers eingeben).

@@ -315,6 +315,11 @@ export function rohrkoerper(p) {
   for (const g of p.geschosse) {
     const zweig = abzweige(p, g.id), hoch = (q) => n([q[0], q[1], q[2] + g.z]);
     for (const e of p.elemente) {
+      if (e.geschoss === g.id && e.typ === "heizkreis") { // Rohrschlange im Estrich, flach
+        const r = 0.008, k = (aus[e.id] = { farbe: "", r, zylinder: [], bogen: [], kugeln: [] }), R = runden(e.punkte.map((q) => [q[0], q[1], e.z ?? -0.04]), Math.min(0.08, (e.abstand || 0.15) / 2), 2 * r);
+        for (const [a, b] of R.gerade) k.zylinder.push([hoch(a), hoch(b), r]); for (const b of R.bogen) k.bogen.push([hoch(b.a), n(b.u), hoch(b.mitte), Math.round((b.w * 18000) / Math.PI) / 100, r]);
+        continue;
+      }
       if (e.geschoss !== g.id || (e.typ !== "leitung" && e.typ !== "strang")) continue;
       const art = rohrartVon(p, e), k = (aus[e.id] = { farbe: ansehen(art).farbe, r: rohrAussen(p, e) / 2, zylinder: [], bogen: [], kugeln: [] });
       if (e.typ === "strang") continue;

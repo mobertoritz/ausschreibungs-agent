@@ -3,11 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { beispielProjekt } from "../public/cad/beispiel.js";
 import { beispielProjekt as leerhaus } from "../public/cad/beispiel-routing.js";
-import { abstand, geschosseSortiert, netz, neuesElement, pruefen } from "../public/cad/modell.js";
+import { abstand, geschosseSortiert, netz, neuesElement, neuesProjekt, pruefen } from "../public/cad/modell.js";
 import { anwenden, regelnAus, verlegen, vorliebenSetzen } from "../public/cad/routing.js";
 import { streckeSchieben } from "../public/cad/bearbeiten.js";
 import { rohrVorgabe } from "../public/cad/rohre.js";
-import { kiAnfrage, kiAntwort, rechnen, verstehen } from "../public/cad/chat.js";
+import { brauchtGebaeude, kiAnfrage, kiAntwort, ladeWunsch, rechnen, verstehen } from "../public/cad/chat.js";
 import { BEFEHLE, BEISPIELE } from "../public/cad/chat-befehle.js";
 import { anzeige, lernen, merken, projektVorbelegen, satz, vorliebePruefen } from "../public/cad/gedaechtnis.js";
 import { vorliebeAus } from "../public/cad/chat-verstehen.js";
@@ -22,6 +22,15 @@ function sag(p, t, ctx = C()) {
   return { ...r, befehle: v.befehle, text: r.zeilen.map((z) => z.text).join(" ") };
 }
 const offene = (p) => ["sw", "twk", "tww", "hvl", "hrl"].map((m) => netz(p, { medien: [m] }).offen.length).join();
+
+test("Gebäude laden und ganzes Haus zeichnen, auch ohne Projekt", () => {
+  const L = { "Lade den Grundriss": "einlesen", "Kannst du bitte mal den Grundriss laden?": "einlesen", "Lies das PDF ein": "einlesen", "Öffne die DWG": "einlesen", "Lade die IFC-Datei vom Architekten": "ifc_einlesen", "Zeichne das ganze Haus": "ganzes_haus", "Mach bitte das komplette Haus fertig": "ganzes_haus",
+    "Mach im ganzen Haus die Leitungen an den Rand": "", "Zeig mir den Grundriss": "", "Zeig das ganze Haus in 3D": "", "Verleg im ganzen Haus alles neu": "", "Setz ein Waschbecken ins Bad": "" };
+  for (const [t, id] of Object.entries(L)) { assert.equal(ladeWunsch(t), id, t); if (id) assert.deepEqual(verstehen(t, beispielProjekt(), C()).befehle, [{ tun: "fenster", id }], t); }
+  const leer = neuesProjekt("Leer"), braucht = (t) => { const v = verstehen(t, leer, C({ geschoss: leer.geschosse[0].id })); return brauchtGebaeude(v.befehle || v.offen.befehle); };
+  for (const t of ["Setz ein Waschbecken ins Bad", "Zeichne das ganze Haus", "Mach im Flur die Leitungen an den Rand", "Wie viele Meter Trinkwasser gibt es?"]) assert.equal(braucht(t), true, t);
+  for (const t of ["Lade den Grundriss", "Nimm Edelstahl für Trinkwasser", "Heizung immer 5 cm von der Wand", "Hilfe"]) assert.equal(braucht(t), false, t);
+});
 
 test("Sätze werden zu den richtigen Befehlen", () => {
   const p = beispielProjekt(), b = (t, ctx) => (verstehen(t, p, C(ctx)) || {}).befehle, H = ["hvl", "hrl"];
@@ -175,4 +184,15 @@ test("Zwei Sätze aus dem ersten echten Test: nicht den falschen Gegenstand, nic
   assert.equal(verstehen(t, p, C()).befehle[0].art, "waschtisch"); assert.equal(verstehen(t, p, C({ ki: true })), null, "mit KI: die versteht die Lage besser");
   assert.equal(verstehen("Setz neben dem Waschbecken im Bad ein WC", p, C()).befehle[0].art, "wc");
   assert.deepEqual(verstehen("Die Heizung im Flur hätt ich künftig gern immer ganz dicht an der Mauer", p, C()).befehle[0].vorlieben.map((v) => [v.gewerk, v.regel, v.wert, v.raum]), [["heizung", "wandnah", 3, "flur"]]);
+});
+
+// FreeCAD rechnet mit einer eigenen, älteren Maschine. Suchmuster mit „(?<“ kennt sie nicht, dann startet dort gar nichts mehr
+test("Alles, was in FreeCAD läuft, kommt ohne Suchmuster aus, die es dort nicht gibt", async () => {
+  const { readFileSync, existsSync } = await import("node:fs"), gesehen = new Set(), offen = [new URL("../../freecad-tga/kern/eingang.js", import.meta.url).href];
+  while (offen.length) {
+    const u = offen.pop(); if (gesehen.has(u) || !existsSync(new URL(u))) continue; gesehen.add(u);
+    const s = readFileSync(new URL(u), "utf8"); assert.doesNotMatch(s, /\(\?<|\\p\{/, u);
+    for (const m of s.matchAll(/^(?:import|export)\b[^;]*?from "(\.[^"]+)"/gm)) offen.push(new URL(m[1], u).href);
+  }
+  assert.ok(gesehen.size > 30, String(gesehen.size));
 });

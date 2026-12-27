@@ -33,7 +33,10 @@ test("vom leeren Gebäude bis zu den Plänen: alles da, nichts stößt zusammen,
 });
 
 // Dasselbe Haus gleich mit den Augen eines Monteurs, die anderen Häuser: cad-verlegen-monteur*.test.mjs
-test("Beispielhaus: verlegt, wie ein Monteur es bauen würde", () => wieEinMonteur(fertig, { kreuzungen: 9, abwasser: 3, kaltEng: 0.5 }));
+// Grenzen 12-27 neu gemessen: Mit den echten Heizkörpergrößen liegen die Leitungen anders. Vorher 9 Kreuzungen, 3 mit Abwasser, 90 % nebeneinander, 0,5 m eng.
+// Oben liegt die Engstelle an der Wanne: Zwischen Wand und Abwasserrohr sind nur 20 cm Platz für kalt und warm. Mehr Abstand gäbe es nur mit einem
+// Treppenweg und einer weiteren Kreuzung mit dem Abwasser, das ist schlechter. Bessern würde es erst ein anderer Weg des Abwassers
+test("Beispielhaus: verlegt, wie ein Monteur es bauen würde", () => wieEinMonteur(fertig, { kreuzungen: { eg: 11, sonst: 9 }, abwasser: { eg: 4, sonst: 3 }, paar: { eg: 0.83, sonst: 0.9 }, kaltEng: { eg: 0.5, sonst: 2.2 } }));
 test("Beispielhaus: Speicher und Gefäß gerechnet, Wärmedehnung geprüft", () => speicherUndDehnung(fertig, 1));
 
 test("die Abwasserleitung läuft gerade zum Kanalanschluss", () => {
