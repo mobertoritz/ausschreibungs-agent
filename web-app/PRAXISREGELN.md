@@ -99,23 +99,23 @@ Liegende Abwasserleitungen fallen durchgehend, im Haus mindestens etwa 1 cm je M
 - Nachschlagen (ungeprüft): DIN EN 12056-2, DIN 1986-100
 - Quellen: [Baunetz Wissen, Verlegung von Abwasserleitungen](https://www.baunetzwissen.de/gebaeudetechnik/fachwissen/entwaesserung/abwasserleitungen-verlegung-2459057), [Jade Hochschule, Gebäudeentwässerung](https://www.jade-hs.de/fileadmin/fb_architektur/downloads/Organisation/Mitarbeiter/Mayer/Sanitaer/Kapitel_04-Gebaeudeentwaesserung-Auslegungen_von_Abwasseranlagen-ohne_VDI.pdf)
 
-### Keine scharfen Bögen
+### Zwei Bögen mit 45°
 
-In liegenden Leitungen zwei Bögen mit 45° statt einem mit 90°. Auf dem Weg vom Gegenstand zum Fallstrang höchstens drei scharfe Bögen.
+Abwasser geht nie mit einem Bogen von 90° um die Ecke, sondern mit zwei Bögen von 45°, auch von senkrecht nach waagerecht. Das CAD baut jede Ecke so und meldet, wo der Platz nicht reicht. Auf dem Weg vom Gegenstand zum Fallstrang höchstens drei Ecken.
 
-- Sicherheit: **fest**
+- Sicherheit: **fest**. Für liegende Leitungen ist das Vorschrift. Am Fuß kurzer Fallstränge wäre ein Bogen mit 88° erlaubt, zwei mit 45° werden empfohlen.
 - Im Programm: wird beim Verlegen beachtet, Verstöße werden gemeldet
 - Nachschlagen (ungeprüft): DIN 1986-100
-- Quellen: [Baunetz Wissen, Verlegung von Abwasserleitungen](https://www.baunetzwissen.de/gebaeudetechnik/fachwissen/entwaesserung/abwasserleitungen-verlegung-2459057), [SBZ Monteur, Abwasserleitungen verlegen](https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_233467.pdf), [SBZ Monteur, Anschlussleitungen mit und ohne Belüftung](https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_294274.pdf)
+- Quellen: [Geberit, Kompetenzbroschüre Abwasserhydraulik (05/2022)](https://www.heinze.de/m2/52/62052/pdf/36/15230736px595x842.pdf), [Baunetz Wissen, Verlegung von Abwasserleitungen](https://www.baunetzwissen.de/gebaeudetechnik/fachwissen/entwaesserung/abwasserleitungen-verlegung-2459057), [SBZ Monteur, Abwasserleitungen verlegen](https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_233467.pdf), [SBZ Monteur, Anschlussleitungen mit und ohne Belüftung](https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_294274.pdf)
 
 ### Abzweige mit 45°
 
-Leitungen münden mit 45° in Fließrichtung ein. Doppelabzweige, also zwei Leitungen von links und rechts an derselben Stelle, gibt es in liegenden Leitungen nicht.
+Leitungen münden mit 45° in Fließrichtung in liegende Leitungen ein, auch von oben. Am senkrechten Fallstrang sind es 87° bis 88,5°. Seitliche Anschlüsse kommen leicht von oben, 15° bis 45°. Doppelabzweige, also zwei Leitungen von links und rechts an derselben Stelle, gibt es in liegenden Leitungen nicht.
 
 - Sicherheit: **fest**
 - Im Programm: wird beim Verlegen beachtet, Verstöße werden gemeldet
 - Nachschlagen (ungeprüft): DIN 1986-100
-- Quellen: [Baunetz Wissen, Verlegung von Abwasserleitungen](https://www.baunetzwissen.de/gebaeudetechnik/fachwissen/entwaesserung/abwasserleitungen-verlegung-2459057), [SBZ Monteur, Abwasserleitungen verlegen](https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_233467.pdf)
+- Quellen: [Geberit, Kompetenzbroschüre Abwasserhydraulik (05/2022)](https://www.heinze.de/m2/52/62052/pdf/36/15230736px595x842.pdf), [Baunetz Wissen, Verlegung von Abwasserleitungen](https://www.baunetzwissen.de/gebaeudetechnik/fachwissen/entwaesserung/abwasserleitungen-verlegung-2459057), [SBZ Monteur, Abwasserleitungen verlegen](https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_233467.pdf)
 
 ### Kurze Wege zum Fallstrang
 
@@ -155,12 +155,12 @@ In liegenden Leitungen unter Decke oder Bodenplatte mindestens alle 20 m eine Re
 
 ### Fuß langer Fallstränge
 
-Fällt der Strang mehr als 10 m, kommen unten zwei Bögen mit 45° und ein gerades Stück von 25 cm dazwischen. In der Nähe des Fußes wird nichts angeschlossen.
+Fällt der Strang mehr als 10 m, kommt unten zwischen die zwei Bögen mit 45° ein gerades Stück von 25 cm. Im ersten Meter dahinter wird nichts angeschlossen. Ab 22 m Fallhöhe braucht es zusätzlich eine Umgehungsleitung, die zeichnet das CAD nicht.
 
 - Sicherheit: **üblich**
 - Im Programm: Verstöße werden gemeldet
 - Nachschlagen (ungeprüft): DIN 1986-100
-- Quellen: [Baunetz Wissen, Verlegung von Abwasserleitungen](https://www.baunetzwissen.de/gebaeudetechnik/fachwissen/entwaesserung/abwasserleitungen-verlegung-2459057), [SBZ Monteur, Fallleitungen](https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_162746.pdf)
+- Quellen: [Geberit, Kompetenzbroschüre Abwasserhydraulik (05/2022)](https://www.heinze.de/m2/52/62052/pdf/36/15230736px595x842.pdf), [Baunetz Wissen, Verlegung von Abwasserleitungen](https://www.baunetzwissen.de/gebaeudetechnik/fachwissen/entwaesserung/abwasserleitungen-verlegung-2459057), [SBZ Monteur, Fallleitungen](https://www.sbz-monteur.de/sites/default/files/sbzm_pdf/file_162746.pdf)
 
 ### Wenig unter die Bodenplatte
 

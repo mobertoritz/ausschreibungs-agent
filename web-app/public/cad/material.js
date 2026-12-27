@@ -1,8 +1,9 @@
 // Materialliste aus dem Plan: Rohrmeter je Medium und Nennweite, Formstücke, Gegenstände. Je Geschoss und als Summe.
+import { bauElemente } from "./abwasser-boegen.js";
 import { MEDIEN, anschluesse, leitungLaenge, netz, geschosseSortiert, punktZ, rund } from "./modell.js";
 import { KATALOG } from "./katalog.js";
 import { bauteilZusatz } from "./bauteile.js";
-import { rohrMass, rohrName, rohrartVon } from "./rohre.js";
+import { bogenMass, rohrMass, rohrName, rohrartVon } from "./rohre.js";
 import { schellenZahl } from "./schellen.js";
 
 const abst = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], (a[2] ?? 0) - (b[2] ?? 0));
@@ -25,7 +26,7 @@ export function materialliste(p) {
   const dazu = (m, felder, gid, wert) => { const k = JSON.stringify(felder); if (!m.has(k)) m.set(k, { ...felder, je: gs.map(() => 0), gesamt: 0 }); const z = m.get(k); z.je[nr.get(gid)] += wert; z.gesamt += wert; };
   // Rohrschellen: im Erdreich (außen oder unter dem untersten Fußboden) keine
   const schelle = (e, medium, dn, bez, l, gid, opt) => { const art = rohrartVon(p, { ...e, medium }), n = schellenZahl(l, art, rohrMass(art, dn, bez).da, medium, { ...opt, eigen }); if (n) dazu(schellen, { medium, dn, da: rohrMass(art, dn, bez).da, material: stoff({ ...e, medium }) }, gid, n); };
-  for (const e of p.elemente) {
+  for (const e of bauElemente(p)) {
     if (!nr.has(e.geschoss)) continue;
     if (e.typ === "leitung" && e.punkte.length > 1) {
       let s = 0; const material = stoff(e);
@@ -34,7 +35,7 @@ export function materialliste(p) {
         const [a, b] = [e.punkte[i - 1], e.punkte[i]], [za, zb] = [punktZ(e, a), punktZ(e, b)], senkrecht = Math.abs(zb - za) > 0.7 * l, erde = e.aussen || (gs[nr.get(e.geschoss)].z || 0) + Math.min(za, zb) < sohle - 0.05;
         for (let k = 1; k < grenzen.length; k++) { const m = (grenzen[k - 1] + grenzen[k]) / 2, dn = dnAn(e, m); dazu(rohre, { medium: e.medium, dn, rohr: mass(e, dn, abschnittAn(e, m)?.rohr), material }, e.geschoss, grenzen[k] - grenzen[k - 1]); if (!erde) schelle(e, e.medium, dn, abschnittAn(e, m)?.rohr, grenzen[k] - grenzen[k - 1], e.geschoss, { senkrecht }); }
         s += l;
-        if (i < e.punkte.length - 1) { const w = knick(e.punkte[i - 1], e.punkte[i], e.punkte[i + 1]); if (w > 5) dazu(form, { medium: e.medium, dn: dnAn(e, s), material, art: `Bogen ${[15, 30, 45, 67, 90].reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a))}°` }, e.geschoss, 1); }
+        if (i < e.punkte.length - 1) { const w = knick(e.punkte[i - 1], e.punkte[i], e.punkte[i + 1]); if (w > 5) dazu(form, { medium: e.medium, dn: dnAn(e, s), material, art: `Bogen ${bogenMass(w)}°` }, e.geschoss, 1); }
       }
     }
     if (e.typ === "heizkreis") { dazu(boden, { name: "Fußbodenheizungsrohr 16 × 2", einheit: "m" }, e.geschoss, leitungLaenge(e)); dazu(boden, { name: "Heizkreis am Verteiler anschließen", einheit: "St" }, e.geschoss, 1); }

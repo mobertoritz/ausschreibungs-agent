@@ -1,6 +1,7 @@
 // TGA-CAD: Datenmodell, Bearbeiten, Plan und Ausgabe am Beispielhaus mit zwei Geschossen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { bauElemente } from "../public/cad/abwasser-boegen.js";
 import { beispielProjekt } from "../public/cad/beispiel.js";
 import * as M from "../public/cad/modell.js";
 import * as B from "../public/cad/bearbeiten.js";
@@ -168,7 +169,7 @@ test("Pläne je Gewerk: Blätter, Plannummern und Inhalt", () => {
 
 test("Materialliste: Meter, Bögen und Stückzahlen stimmen mit dem Plan überein", () => {
   const p = beispielProjekt(), m = materialliste(p), summe = (l, f) => l.filter(f).reduce((s, x) => s + x.gesamt, 0);
-  const laenge = von(p, "leitung").filter((e) => e.medium === "sw").reduce((s, e) => s + e.punkte.slice(1).reduce((q, x, i) => q + Math.hypot(x[0] - e.punkte[i][0], x[1] - e.punkte[i][1], (x[2] ?? 0) - (e.punkte[i][2] ?? 0)), 0), 0);
+  const laenge = bauElemente(p).filter((e) => e.typ === "leitung" && e.medium === "sw").reduce((s, e) => s + e.punkte.slice(1).reduce((q, x, i) => q + Math.hypot(x[0] - e.punkte[i][0], x[1] - e.punkte[i][1], (x[2] ?? 0) - (e.punkte[i][2] ?? 0)), 0), 0);
   assert.ok(Math.abs(summe(m.rohre, (x) => x.medium === "sw") - laenge - 2.8 * new Set(von(p, "strang").filter((e) => e.medium === "sw").map((e) => e.strang)).size) < 0.1);
   assert.equal(summe(m.gegenstaende, (x) => x.name === "WC"), p.elemente.filter((e) => e.art === "wc").length);
   assert.ok(summe(m.formstuecke, (x) => /Bogen/.test(x.art)) > 5 && summe(m.formstuecke, (x) => /Abzweig/.test(x.art)) > 0);

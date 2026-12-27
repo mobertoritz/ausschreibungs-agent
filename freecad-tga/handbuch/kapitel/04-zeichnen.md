@@ -34,6 +34,8 @@
 
 **Abzweig:** Auf eine vorhandene Leitung klicken. Das Programm setzt ein T-Stück oder einen Abzweig, bei Abwasser schräg in Fließrichtung.
 
+**Abwasser immer mit 45°:** Zeichne die Leitung einfach mit ihren Ecken. Das Programm baut jede Ecke mit zwei Bögen zu 45°, auch von senkrecht nach waagerecht und unten am Fallstrang. Grundriss, 3D, Mengenliste und IFC zeigen die Bögen. Die blauen Punkte zum Ziehen bleiben auf den Ecken. Reicht der Platz an einer Stelle nicht, steht sie unter „Prüfung“ als gelber Hinweis „Baustelle“. Lass dort mehr Abstand.
+
 ::: fehler
 Die Leitung rastet am falschen Anschluss ein
 : Näher heranzoomen. Kalt, Warm und Abwasser liegen oft nur wenige Zentimeter auseinander.

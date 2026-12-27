@@ -170,8 +170,8 @@ def _form(e, g, teile, oeffnungen, wand, senkrecht=(), rohr=None):
         return Part.makeCompound(_rohr(rohr))
     if t == "strang":
         f = kern.pfeile()[e["pfeil"]]
-        z0, z1 = (0 if f["unten"] else 0.0), g["hoehe"] if f["oben"] else 0.3
-        return Part.makeCylinder(rohr["r"] * M, (z1 - z0) * M, V(e["p"][0] * M, e["p"][1] * M, (gz + z0) * M))
+        z0, z1 = rohr.get("unten", gz), gz + (g["hoehe"] if f["oben"] else 0.3)  # unten: Fallleitung endet über den Bögen am Fuß
+        return Part.makeCylinder(rohr["r"] * M, (z1 - z0) * M, V(e["p"][0] * M, e["p"][1] * M, z0 * M))
     if t == "gegenstand":
         k3, an = _gegenstand(e, g, teile), [*_scheiben(e, g, teile), *_vorwand(g, teile)]
         return Part.makeCompound([x for x in [k3, *an] if not x.isNull()]) if an else k3

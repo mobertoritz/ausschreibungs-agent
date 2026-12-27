@@ -72,15 +72,16 @@ const FAELLE = {
     schlecht(bau(["sw", "tww", "twk", "hvl"]), /zwischen warmen Leitungen/); gut(bau(["sw", "twk", "tww", "hvl"]));
   },
   "abwasser-bogen"() {
-    const bau = (schraeg) => { const r = raum("abwasser-bogen"); r.strang("sw", [5, 1]); r.dazu("gegenstand", { art: "waschtisch", p: [1, 0], drehung: 0 }); r.dazu("gegenstand", { art: "waschtisch", p: [2, 0], drehung: 0 });
-      const [a, b] = r.p.elemente.filter((e) => e.art === "waschtisch"), an = (e) => anschluss(r.p, e, "sw"), qa = an(a), qb = an(b);
-      r.rohr("sw", [[...qa, 0.5], [...qa, B], [qa[0], 2, B], [3, 2, B], ...(schraeg ? [[4.5, 2, B], [5, 1.5, B]] : [[5, 2, B]]), [5, 1, B]]); r.rohr("sw", [[...qb, 0.5], [...qb, B], [qb[0], 1.7, B], [qb[0] + 0.3, 2, B]]); return r; };
-    schlecht(bau(false), /scharfer Bogen mit 90°/); gut(bau(true));
+    // Hin und mit einem kurzen Stück gleich wieder zurück: Die beiden Ecken brauchen Rohr dazwischen
+    const bau = (kurz) => { const r = raum("abwasser-bogen"); r.strang("sw", [1, 1 + kurz]); r.rohr("sw", [[3, 0.5, 0.5], [3, 1, B], [4, 1, B - 0.01], [4, 1 + kurz, B - 0.02], [1, 1 + kurz, B - 0.05]], 90); return r; };
+    schlecht(bau(0.05), /kein Platz für zwei Bögen mit 45°/); gut(bau(0.4));
+    const um = raum("abwasser-bogen"); um.strang("sw", [5, 1]); um.rohr("sw", [[1, 1, B], [3, 1, B], [1.5, 1.6, B], [5, 1, B]]); schlecht(um, /Gegenrichtung/);
   },
   "abwasser-abzweig"() {
     const bau = (stiche) => { const r = raum("abwasser-abzweig"); r.strang("sw", [5.5, 2]); r.dazu("gegenstand", { art: "waschtisch", p: [1, 0], drehung: 0 }); const q = anschluss(r.p, r.p.elemente.at(-1), "sw"); r.rohr("sw", [[...q, 0.5], [...q, B], [q[0], 1.7, B], [q[0] + 0.3, 2, B], [5.5, 2, B]]);
       for (const [x, seite, schraeg] of stiche) { const g = r.dazu("gegenstand", { art: "waschtisch", p: [x, seite > 0 ? 4 : 0], drehung: seite > 0 ? 180 : 0 }), a = anschluss(r.p, g, "sw"); r.rohr("sw", [[...a, 0.5], [...a, B], ...(schraeg ? [[a[0], 2 + seite * 0.3, B], [a[0] + 0.3, 2, B]] : [[a[0], 2, B]])]); } return r; };
-    schlecht(bau([[3, 1, false]]), /mit 90°.*45° in Fließrichtung/); gut(bau([[3, 1, true]]));
+    gut(bau([[3, 1, true]])); gut(bau([[3, 1, false]])); // rechtwinklig gezeichnet: Bogen und Abzweig mit 45° passen hin
+    const e = bau([]); for (const x of [3, 3.03]) e.rohr("sw", [[x, 2 + (x > 3 ? -0.5 : 0.5), B + 0.01], [x, 2, B]]); e.rohr("sw", [[3.05, 2.5, B + 0.01], [3.05, 2, B]]); schlecht(e, /kein Platz für einen Abzweig mit 45°/);
     const d = bau([[3, 1, true]]), [ziel] = d.p.elemente.filter((e) => e.typ === "leitung").at(-1).punkte.slice(-1); const g = d.dazu("gegenstand", { art: "waschtisch", p: [ziel[0] - 0.3, 0], drehung: 0 }), a = anschluss(d.p, g, "sw"); d.rohr("sw", [[...a, 0.5], [...a, B], [a[0], 2 - (ziel[0] - a[0]), B], ziel]);
     assert.ok(d.pruef().some((m) => /von beiden Seiten/.test(m.text)), "Doppelabzweig");
   },
@@ -105,6 +106,8 @@ const FAELLE = {
   "fallstrang-fuss"() {
     const bau = (n) => { const r = raum("fallstrang-fuss"); r.p.geschosse = Array.from({ length: n }, (_, i) => ({ ...r.p.geschosse[0], id: i ? "g" + i : r.g, name: i ? i + ". Obergeschoss" : "Erdgeschoss", z: i * 2.8, hoehe: 2.8 })); r.p.geschosse.forEach((g, i) => r.dazu("strang", { geschoss: g.id, medium: "sw", layer: "sw", p: [3, 1], dn: 100, strang: "S1", pfeil: i === 0 ? "ende_von_oben" : i === n - 1 ? "start_ab" : "durch_ab" })); return r; };
     schlecht(bau(5), /fällt 11,2 m.*zwei Bögen mit 45°/); gut(bau(3));
+    const mit = (x) => { const r = bau(5); r.rohr("sw", [[3, 1, 0], [3, 1, -0.6], [6, 1, -0.63]], 100); r.rohr("sw", [[x, 2, -0.5], [x, 1, -0.6 - (x - 3) * 0.01]], 50); return r; };
+    gut(mit(5)); schlecht(mit(3.8), /ersten Meter/); // Bögen mit 25 cm Rohr dazwischen baut das CAD selbst
   },
 };
 
