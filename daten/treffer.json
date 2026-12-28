@@ -1,6 +1,161 @@
 {
- "stand": "2026-12-25T05:40:55.575Z",
+ "stand": "2026-12-28T05:48:03.552Z",
  "treffer": [
+  {
+   "id": "heizlast|oev:af49549d-9660-4a12-8e99-d152797ed8a3",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-28",
+   "titel": "TGA-Planungsleistungen Anlagegruppen 440, 450 LPH 3-8, § 55 HOAI zum Bau eines neurovaskulären Zentrums",
+   "auftraggeber": "Knappschaftskrankenhaus Bottrop GmbH",
+   "ort": "46242 Bottrop",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "Gnuse Ingenieurbüro",
+   "gewinnerStrasse": "Robert-Bosch-Straße 11",
+   "gewinnerOrt": "33334 Gütersloh",
+   "gewinnerTel": "05241 96080",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/af49549d-9660-4a12-8e99-d152797ed8a3",
+   "gruende": [
+    "tga-planung",
+    "technische gebäudeausrüstung",
+    "bauphysik",
+    "Großprojekt (krankenhaus)",
+    "minus: wartung",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71000000",
+    "71221000",
+    "71321000",
+    "71356400"
+   ],
+   "beschreibung": "Die Knappschaft Kliniken Bottrop GmbH, Osterfelder Str. 157, 46242 Bottrop beabsichtigt im Erdgeschoss des Hauptgebäudes in einer ehemaligen Bettenstation den Ausbau und die Modernisierung der neurologischen Frührehabilitation vorzunehmen. TGA-Planungsleistungen Anlagegruppen 440, 450 LPH 3-8, § 55 HOAI zum Bau eines neurovaskulären Zentrums Die Knappschaft Kliniken Bottrop GmbH, Osterfelder Str. 157, 46242 Bottrop beabsichtigt im Erdgeschoss des Hauptgebäudes in einer ehemaligen Bettenstation den Ausbau und die Modernisierung der neurologischen Frührehabilitation vorzunehmen. Die zur Durchführung dieser Baumaßnahmen erforderlichen TGA-Planungsleistungen, Anlagengruppen 440 und 450, Leistungsphasen 3-8, § 55 HOAI (Entwurfsplanung, Genehmigungsplanung, Ausführungsplanung, Vorbereitung der Vergabe, Mitwirkung bei der Vergabe, Objektüberwachung - Bauüberwachung und Dokumentation) sind Gegenstand dieses Vergabeverfahrens. Die Leistungsphasen 1 und 2, § 55 HOAI wurden bereits erarbeitet und sind nicht Gegenstand der Beauftragung. Sämtliche Planungsunterlagen der LP 1 und 2, § 55 HOAI sind den Vergabeunterlagen zur Kenntnis aller Bewerber beigefügt. Die Beauftragung der benötigten Planungsleistungen erfolgt gemäß HOAI.Die Knappschaft Kliniken Bottrop GmbH, Osterfelder Str. 157, 46242 Bottrop beabsichtigt im Erdgeschoss des Hauptgebäudes in einer ehemaligen Bettenstation den Ausbau und die Modernisierung der neurologischen Frührehabilitation vorzunehmen. Die Modernisierung der neuro",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: TGA-Planungsleistungen Anlagegruppen 440, 450 LPH 3-8, § 55 HOAI zum Bau eines neurovaskulären Zentrums",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „TGA-Planungsleistungen Anlagegruppen 440, 450 LPH 3-8, § 55 HOAI zum Bau eines neurovaskulären Zentrums“ (Knappschaftskrankenhaus Bottrop GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/af49549d-9660-4a12-8e99-d152797ed8a3\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:0b38a137-2ecf-46c7-bd56-658512bdaffe",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-28",
+   "titel": "HLS-Fachplanung für den Neubau der FOS/BOS Hans-Leipelt-Schule in Donauwörth",
+   "auftraggeber": "Landkreis Donau-Ries",
+   "ort": "86609 Donauwörth",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "Hubert + Freihart Ingenieure GmbH",
+   "gewinnerOrt": "85072 Eichstätt",
+   "gewinnerTel": "+49 842190852-0",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/0b38a137-2ecf-46c7-bd56-658512bdaffe",
+   "gruende": [
+    "hls",
+    "anlagengruppe 1",
+    "Großprojekt (neubau)"
+   ],
+   "cpv": [
+    "71310000"
+   ],
+   "beschreibung": "Der Landkreis Donau-Ries schreibt die HLS-Fachplanung (§ 55 HOAI) für den Neubau der FOS/BOS Hans-Leipelt-Schule in Donauwörth in einem zweistufigen VgV-Verhandlungsverfahren mit Teilnahmewettbewerb (§ 74 VgV) stufenweise ab der LPh 1 aus. HLS-Fachplanung für den Neubau der FOS/BOS Hans-Leipelt-Schule in Donauwörth Der Landkreis Donau-Ries schreibt die HLS-Fachplanung (§ 55 HOAI) für den Neubau der FOS/BOS Hans-Leipelt-Schule in Donauwörth in einem zweistufigen VgV-Verhandlungsverfahren mit Teilnahmewettbewerb (§ 74 VgV) stufenweise ab der LPh 1 aus. Geplant wird ein Neubau mit max. 3.950 m2 Hauptnutzfläche auf einem Baufeld neben der heutigen Bestandsschule, die bis zum Einzug in den Neubau genutzt werden kann. Ein Rückbau des Bestandsgebäudes soll ggf. im Anschluss an den Neubau erfolgen. Die HLS-Fachplanungsleistungen für die Anlagengruppe 1, 2, 3 und 8 sowie Anlagen der nicht-öffentlichen Erschließung und Technische Anlagen in Außenanlagen werden stufenweise vergeben. - Als Stufe 1 werden zunächst die Grundlagenermittlung (LPh 1) und Vorplanung (LPh 2) beauftragt. Der Auftraggeber behält sich vor, als weitere Stufen abzurufen: - als Stufe 2 die Entwurfsplanung (LPh 3) und Genehmigungsplanung (LPh 4 nur für AG 1) - als Stufe 3 die Ausführungsplanung (LPh 5), Vorbereitung der Vergabe (LPh 6) und Mitwirkung an der Vergabe (LPh 7), - als Stufe 4 die Objektüberwachung – Bauüberwachung und Dokumentation (LPh 8) und die Objektbetreuung (LPh 9). Auf die Beauftragung der weiteren ",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: HLS-Fachplanung für den Neubau der FOS/BOS Hans-Leipelt-Schule in Donauwörth",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „HLS-Fachplanung für den Neubau der FOS/BOS Hans-Leipelt-Schule in Donauwörth“ (Landkreis Donau-Ries).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/0b38a137-2ecf-46c7-bd56-658512bdaffe\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:903403-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-28",
+   "titel": "Sanierung Torhaus, MRZ Cottbus",
+   "auftraggeber": "Menschenrechtszentrum Cottbus (MRZ) e.V.",
+   "ort": "Cottbus",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "LANDHERR / Architekten und Ingenieure GmbH; IDS Ingenieurdienstleistungsservice GmbH",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/903403-2026",
+   "gruende": [
+    "geg",
+    "bauphysik",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71000000",
+    "71221000",
+    "71321000",
+    "71327000",
+    "71221000",
+    "71221000",
+    "71221000"
+   ],
+   "beschreibung": "Gegenstand des Vergabeverfahrens sind Planungsleistungen für die denkmalgerechte Sanierung und Modernisierung des Torhauses der Gedenkstätte Zuchthaus Cottbus. Das denkmalgeschützte Bestandsgebäude verfügt über eine Brutto-Grundfläche (BGF) von ca. 1.130 m² und soll zu einem Besucher- und Bildungszentrum mit Ausstellungs-, Seminar- und Verwaltungsbereichen weiterentwickelt werden. Das Vergabeverfahren umfasst die Lose Objektplanung Gebäude gemäß § 34 HOAI, Fachplanung Technische Ausrüstung gemäß § 55 HOAI sowie Fachplanung Tragwerksplanung gemäß § 51 HOAI einschließlich bauphysikalischer Leistungen (Wärmeschutz und Energiebilanzierung nach GEG). Die Leistungen sind unter Berücksichtigung der Anforderungen des Denkmalschutzes, der Barrierefreiheit, des Brandschutzes sowie des Fördermittelverfahrens nach der BbgRZBau zu erbringen.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Sanierung Torhaus, MRZ Cottbus",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Sanierung Torhaus, MRZ Cottbus“ (Menschenrechtszentrum Cottbus (MRZ) e.V.).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/903403-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:cafc00b7-2d6d-4412-babd-8f8190353e35",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-28",
+   "titel": "TGA-Planungsleistungen Anlagegruppen 410-430, 470, 480 LPH 3-8, § 55 HOAI zum Bau eines neurovaskulären Zentrums",
+   "auftraggeber": "Knappschaftskrankenhaus Bottrop GmbH",
+   "ort": "46242 Bottrop",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Potthoff GmbH",
+   "gewinnerStrasse": "Neuenhausplatz 76",
+   "gewinnerOrt": "40699 Erkrath",
+   "gewinnerTel": "0211900010",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de + TED",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/cafc00b7-2d6d-4412-babd-8f8190353e35",
+   "gruende": [
+    "tga-planung",
+    "technische gebäudeausrüstung",
+    "bauphysik",
+    "Großprojekt (krankenhaus)",
+    "minus: wartung"
+   ],
+   "cpv": [
+    "71000000",
+    "71356400"
+   ],
+   "beschreibung": "Die Knappschaft Kliniken Bottrop GmbH, Osterfelder Str. 157, 46242 Bottrop beabsichtigt im Erdgeschoss des Hauptgebäudes in einer ehemaligen Bettenstation den Ausbau und die Modernisierung der neurologischen Frührehabilitation vorzunehmen. TGA-Planungsleistungen Anlagegruppen 410-430, 470, 480 LPH 3-8, § 55 HOAI zum Bau eines neurovaskulären Zentrums Die Knappschaft Kliniken Bottrop GmbH, Osterfelder Str. 157, 46242 Bottrop beabsichtigt im Erdgeschoss des Hauptgebäudes in einer ehemaligen Bettenstation den Ausbau und die Modernisierung der neurologischen Frührehabilitation vorzunehmen. Die Modernisierung der neurologischen Frührehabilitation dient der Erweiterung und qualitativen Verbesserung des neurologischen Behandlungsspektrums der Knappschaft Kliniken Bottrop. Ziel der Maßnahme ist die Schaffung einer zeitgemäßen und funktional optimierten Station, die den besonderen Anforderungen der neurologischen Frührehabilitation gerecht wird. Die Planung berücksichtigt insbesondere kurze Wege für Pflege- und Therapieleistungen, eine klare Orientierung innerhalb der Station sowie die Schaffung eines therapeutisch unterstützenden Umfeldes für Patientinnen und Patienten. Durch die Neuordnung der Funktionsbereiche werden sowohl betriebliche Abläufe optimiert als auch die Aufenthaltsqualität verbessert. Die Maßnahme stellt einen wichtigen Baustein zur zukunftsorientierten Weiterentwicklung des Krankenhausstandortes dar. Eine Vergrößerung des Gebäudebestandes ist nicht Teil dieser Planun",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: TGA-Planungsleistungen Anlagegruppen 410-430, 470, 480 LPH 3-8, § 55 HOAI zum Bau eines neurovaskulären Zentrums",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „TGA-Planungsleistungen Anlagegruppen 410-430, 470, 480 LPH 3-8, § 55 HOAI zum Bau eines neurovaskulären Zentrums“ (Knappschaftskrankenhaus Bottrop GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/cafc00b7-2d6d-4412-babd-8f8190353e35\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
   {
    "id": "bim|job:12951-3c31ff1f-2d35-4a7a--S",
    "bereich": "bim",
