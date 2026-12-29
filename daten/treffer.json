@@ -1,6 +1,151 @@
 {
- "stand": "2026-12-28T05:48:03.552Z",
+ "stand": "2026-12-29T06:15:04.370Z",
  "treffer": [
+  {
+   "id": "heizlast|ted:905732-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-29",
+   "titel": "Bau einer Kinderklinik - TGA-Planungsleistungen",
+   "auftraggeber": "Knappschaft Kliniken Bottrop GmbH",
+   "ort": "Bottrop",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "COSANNE INGENIEURE GmbH",
+   "gewinnerOrt": "Dorsten-Lembeck",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/905732-2026",
+   "gruende": [
+    "tga-planung",
+    "anlagengruppen 1",
+    "CPV 71321000"
+   ],
+   "cpv": [
+    "71321000",
+    "71320000",
+    "71321200",
+    "71321300",
+    "71323100",
+    "71321000",
+    "71320000",
+    "71321200",
+    "71321300",
+    "71323100"
+   ],
+   "beschreibung": "TGA-Planungsleistungen, Anlagengruppen 1-8, Leistungsphasen 1-8, § 55 HOAI (Grundlagenermittlung, Vorplanung, Entwurfsplanung, Genehmigungsplanung, Ausführungsplanung, Vorbereitung der Vergabe, Mitwirkung bei der Vergabe, Objektüberwachung - Bauüberwachung und Dokumentation) für den Neubau und Umbau eines Zentrums für Kinder- und Jugendmedizin sind Gegenstand dieses Vergabeverfahrens. Die Beauftragung der benötigten Planungsleistungen erfolgt gemäß HOAI.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Bau einer Kinderklinik - TGA-Planungsleistungen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Bau einer Kinderklinik - TGA-Planungsleistungen“ (Knappschaft Kliniken Bottrop GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/905732-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:905877-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-29",
+   "titel": "6012-0650-26-02 Umbau und Sanierung Sporthalle GS Comeniusstraße - Fachplanung TGA Lph. 4-9 (ND_NB)",
+   "auftraggeber": "Stadt Braunschweig Fachbereich Bauordnung und Zentrale Vergabestelle",
+   "ort": "Braunschweig",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 8,
+   "top": false,
+   "frist": "",
+   "gewinner": "energydesign GmbH",
+   "gewinnerOrt": "Brauschweig",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/905877-2026",
+   "gruende": [
+    "technischen gebäudeausrüstung",
+    "Großprojekt (sporthalle)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71240000",
+    "71240000"
+   ],
+   "beschreibung": "Umbau und Sanierung Sporthalle Grundschule Comeniusstraße - Fachplanung der Technischen Gebäudeausrüstung",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: 6012-0650-26-02 Umbau und Sanierung Sporthalle GS Comeniusstraße - Fachplanung TGA Lph. 4-9 (ND_NB)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „6012-0650-26-02 Umbau und Sanierung Sporthalle GS Comeniusstraße - Fachplanung TGA Lph. 4-9 (ND_NB)“ (Stadt Braunschweig Fachbereich Bauordnung und Zentrale Vergabestelle).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/905877-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:906208-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-29",
+   "titel": "Grundschule Obernkirchen - Heizungs- und Sanitärarbeiten",
+   "auftraggeber": "Landkreis Schaumburg - Vergabestelle",
+   "ort": "Stadthagen",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Koch + Thüner GmbH; H.G. Erdmann GmbH",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/906208-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331000"
+   ],
+   "cpv": [
+    "45331000",
+    "45232460",
+    "45315000",
+    "45332400",
+    "45331000",
+    "45331000",
+    "45232460",
+    "45315000",
+    "45332400",
+    "45232460"
+   ],
+   "beschreibung": "Die Stadt Obernkirchen beabsichtigt die Sanierung und Erweiterung der Grundschule Obernkirchen. In diesem Zusammenhang werden Heizungs- und Sanitärarbeiten ausgeschrieben. Die Ausschreibung erfolgt in 2 LOSEN. Angeboten werden darf für jedes LOS. Es wird Empfohlen den Aufstellort vor Angebotserstellung zu besichtigen",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Grundschule Obernkirchen - Heizungs- und Sanitärarbeiten",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Grundschule Obernkirchen - Heizungs- und Sanitärarbeiten“ (Landkreis Schaumburg - Vergabestelle).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/906208-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|job:12811-2404229-S",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-29",
+   "titel": "Online Trainer / Dozent (m/w/d) für Energieeffizienz und Energieberatung...,Hamburg,Oldenburg,Han...",
+   "auftraggeber": "IBB Institut für Berufliche Bildung GmbH",
+   "ort": "50668 Köln",
+   "art": "Stellenanzeige",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "",
+   "quelle": "Jobbörse",
+   "link": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12811-2404229-S",
+   "gruende": [
+    "energieberatung",
+    "NRW (köln)",
+    "Stellensuche „Energieberater“"
+   ],
+   "cpv": [],
+   "beschreibung": "",
+   "entwurf": null
+  },
   {
    "id": "heizlast|oev:af49549d-9660-4a12-8e99-d152797ed8a3",
    "bereich": "heizlast",
