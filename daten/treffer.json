@@ -1,6 +1,392 @@
 {
- "stand": "2026-12-30T05:41:49.442Z",
+ "stand": "2026-12-31T05:41:15.296Z",
  "treffer": [
+  {
+   "id": "entwaesserung|oev:0dcf4afa-cbd9-4784-8a0e-24144d903eae",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-31",
+   "titel": "Planungsleistungen für den Neubau einer Schulmensa in Kerken-Nieukerk",
+   "auftraggeber": "Gemeinde Kerken",
+   "ort": "47647 Kerken",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 10,
+   "top": true,
+   "frist": "",
+   "gewinner": "Lindschulte Ingenieurgesellschaft mbH",
+   "gewinnerOrt": "48529 Nordhorn",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/0dcf4afa-cbd9-4784-8a0e-24144d903eae",
+   "gruende": [
+    "abwasser",
+    "kg 410",
+    "Großprojekt (neubau)",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71300000",
+    "71240000"
+   ],
+   "beschreibung": "Planungsleistungen in den Leistungsbildern Objektplanung und TGA für den Neubau eines Mensagebäudes auf dem Grundstück der Mariengrundschule in Kerken-Nieukerk. Objektplanung Gebäude und Innenräume (KG 310 - 390) Bei dem Bauvorhaben handelt es sich um ein neu zu errichtendes, eingeschossiges, Mensagebäude auf dem Grundstück der Mariengrundschule. Das Grundstück der Mariengrundschule befindet sich in der Schulstraße 8 in 47647 Kerken. Die Erschließung erfolgt über die Schulstraße, zu der auch der Pausenhof gerichtet ist Derzeitig besuchen ca. 220 Schüler:innen die Mariengrundschule in Kerken. Von diesen 220 Schüler:innen besuchen derzeitig rd. 92 den Offenen Ganztag und nutzen daher das momentane Essensangebot. Perspektivisch wird die Grundschule dreizügig mit schätzungsweise rd. 240 Schüler:innen. Geplant ist der erdgeschossige Mensaanbau entsprechend der Nutzungsprognose des Schulentwicklungsplaners für 50% von 240 Schüler:innen, somit für 120 Schüler:innen. Die Leistungen werden durch die Richtlinie über die Gewährung von Zuwendungen zum Ausbau ganztägiger Bildungs- und Betreuungsangebote für Kinder im Grundschulalter (Förderrichtlinie - Ganztagsausbau) gefördert. Zur Beantragung der Förderungen wurden die LPH 1 - 3 der Leistungsbilder Objektplanung und TGA bereits vergeben. Die Arbeitsergebnisse sind bei Fortführung der Planung zu berücksichtigen und zu übernehmen. Die Gemeinde Kerken sucht im Rahmen dieser Vergabe geeignete Objekt- und Fachplaner, die die weiteren Planung",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Planungsleistungen für den Neubau einer Schulmensa in Kerken-Nieukerk",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Planungsleistungen für den Neubau einer Schulmensa in Kerken-Nieukerk“ (Gemeinde Kerken).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/0dcf4afa-cbd9-4784-8a0e-24144d903eae\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:3f5784d3-00ec-4653-9b47-6b7b1cc65de8",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-31",
+   "titel": "Heizung Erweiterungsbau KGS Buisdorf",
+   "auftraggeber": "Stadt Sankt Augustin",
+   "ort": "53757 Sankt Augustin",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "Deukels GmbH",
+   "gewinnerStrasse": "Quellenweg 19",
+   "gewinnerOrt": "57462 Olpe",
+   "gewinnerTel": "000",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/3f5784d3-00ec-4653-9b47-6b7b1cc65de8",
+   "gruende": [
+    "heizung",
+    "Gewinner in NRW",
+    "Telefon bekannt"
+   ],
+   "cpv": [
+    "45000000",
+    "42512300"
+   ],
+   "beschreibung": "Die Wärmeversorgung des Neubaus erfolgt über die vorh. Luft/Wasser-WP der Turnhalle. Die erzeugte Heizenergie wird über erdverlegte, wärmegedämmte Heizungsleitungen zum Neubau übertragen und in der Technikzentrale im Untergeschoss an das gebäudeinterne Heizungsverteilnetz übergeben. Die Heizungsverteilung erfolgt über wärmegedämmte Cu-rohrleitungen. Die Wärmeabgabe erfolgt Fußbodenheizung, ergänzt durch 2 Heizkörper. Die Anbindung der Fußbodenheizung erfolgt über Heizkreisverteiler in Unterverteilungskästen, die Heizkörper werden über Thermostatventile raumweise geregelt. Das Niedertemperatur-Heizsystem ist auf den Betrieb mit Luft/Wasser-WP ausgelegt. TWWB wird Dezentral elektrisch erstellt. Die Wärmeversorgung der RLT-Geräte erfolgt bauseits über den Wärmeverbund einer Hybrid-Anlage. Die Regelkomponenten Heizung sind mit der bauseitigen MSR abzustimmen. Ca.285m Rohr DN 12 bis DN 50, 1232 qm Fußbodenheizung mit 8 Stück Heizkreisverteilern, 2 Röhrenradiatoren etc.. Heizung Erweiterungsbau KGS Buisdorf Die Wärmeversorgung des Neubaus erfolgt über die vorh. Luft/Wasser-WP der Turnhalle. Die erzeugte Heizenergie wird über erdverlegte, wärmegedämmte Heizungsleitungen zum Neubau übertragen und in der Technikzentrale im Untergeschoss an das gebäudeinterne Heizungsverteilnetz übergeben. Die Heizungsverteilung erfolgt über wärmegedämmte Cu-rohrleitungen. Die Wärmeabgabe erfolgt Fußbodenheizung, ergänzt durch 2 Heizkörper. Die Anbindung der Fußbodenheizung erfolgt über Heizkreisvertei",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Heizung Erweiterungsbau KGS Buisdorf",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Heizung Erweiterungsbau KGS Buisdorf“ (Stadt Sankt Augustin).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/3f5784d3-00ec-4653-9b47-6b7b1cc65de8\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:db68c7c2-ece6-45b4-86bd-3ef21e7337c5",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-31",
+   "titel": "Neubau eines Studierendenwohnhauses Sonnenhutweg in Ulm\nFachplanerleistungen Tragwerk (Los 1), HLS (Los 2), ELT (Los 3), Freianlagen (Los 4).\n",
+   "auftraggeber": "Studierendenwerk Ulm Anstalt des öffentlichen Rechts",
+   "ort": "89081 Ulm",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 9,
+   "top": true,
+   "frist": "",
+   "gewinner": "Röder Ingenieure",
+   "gewinnerStrasse": "Turmstraße 70",
+   "gewinnerOrt": "89231 Neu-Ulm",
+   "gewinnerTel": "0731954150",
+   "gewinnerWeb": "https://pw.roeder-ingenieure.de",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/db68c7c2-ece6-45b4-86bd-3ef21e7337c5",
+   "gruende": [
+    "hls",
+    "anlagengruppen 1",
+    "bauphysik",
+    "Großprojekt (neubau)",
+    "minus: wartung, elt, los \\d+",
+    "CPV 71240000"
+   ],
+   "cpv": [
+    "71327000",
+    "71240000",
+    "71000000"
+   ],
+   "beschreibung": "Der Auftraggeber beabsichtigt den Neubau eines Studierendenwohnhauses im Sonnenhutweg in Ulm. Das Wohnangebot für Studierende soll in Universitätsnähe ergänzt werden; eine externe Nutzung bestimmter Räume ist derzeit nicht vorgesehen. Für das Vorhaben wurde bereits ein Architektenwettbewerb durchgeführt. Der im Wettbewerbsverfahren ausgewählte Entwurf bildet die Grundlage für die weitere Planung. Das für diesen Entwurf verantwortliche Architekturbüro wurde zwischenzeitlich mit der weiteren Planung des Vorhabens beauftragt. Gegenstand dieses Vergabeverfahrens sind Fachplanerleistungen im Bereich Tragwerk (Los 1), HLS (Los 2), ELT (Los 3) und Freianlagen (Los 4). Neubau eines Studierendenwohnhauses Sonnenhutweg in Ulm - Tragwerksplanung Tragwerksplanung nach § 51 HOAI und Anlage 14 Nummer 14.1 einschließlich der beschriebenen Besonderen Leistungen; Los 1 Neubau für das Studierendenwerk Ulm am Sonnenhutweg 2 mit konzeptabhängig ca. 95 Wohneinheiten Standsicheres, gebrauchstaugliches, wirtschaftliches und ressourcenschonendes Tragwerk Abstimmung mit Objektplanung, HLS, ELT, Freianlagen und weiteren Fachplanungen Tragwerksentwurf, statische Berechnungen, Positions- und Ausführungspläne sowie Beiträge zur Vergabe. Neubau eines Studierendenwohnhauses Sonnenhutweg in Ulm - HLS-Planung Fachplanung Technische Ausrüstung HLS; Anlagengruppen 1–3 gemäß §§ 53 und 55 HOAI und Anlage 15 Nummer 15.1; Los 2 Neubau Sonnenhutweg 2 in Ulm mit mindestens 95 Wohnplätze laut vorläufigem Raumprogramm",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Neubau eines Studierendenwohnhauses Sonnenhutweg in Ulm\nFachplanerleistungen Tragwerk (Los 1), HLS (Los 2), ELT (Los 3), Freianlagen (Los 4).\n",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Neubau eines Studierendenwohnhauses Sonnenhutweg in Ulm\nFachplanerleistungen Tragwerk (Los 1), HLS (Los 2), ELT (Los 3), Freianlagen (Los 4).\n“ (Studierendenwerk Ulm Anstalt des öffentlichen Rechts).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/db68c7c2-ece6-45b4-86bd-3ef21e7337c5\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:fc8f9deb-f723-414f-b67f-c260daba8e8d",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-31",
+   "titel": "Wärmewende Vorderpfalz - Ingenieurleistungen HOAI-Ph. 3-8 Gebäude und Statik Großwärmepumpenanlage",
+   "auftraggeber": "Technische Werke Ludwigshafen am Rhein AG",
+   "ort": "67063 Ludwigshafen",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planungsbüro mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Bietergemeinschaft Brückner Dietz GmbH / AIB Weber",
+   "gewinnerOrt": "64283 Darmstadt",
+   "gewinnerTel": "+49 6151 50167 30",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/fc8f9deb-f723-414f-b67f-c260daba8e8d",
+   "gruende": [
+    "wärmepumpe",
+    "Telefon bekannt"
+   ],
+   "cpv": [
+    "71200000"
+   ],
+   "beschreibung": "Vergabestelle ist die Technische Werke Ludwigshafen am Rhein AG und Auftraggeber ist die WWVP GmbH. Die WWVP GmbH beabsichtigt zur Finanzierung der erforderlichen Investitionen Fördermittel und dabei insbesondere eine Förderung nach der Richtlinie für die Bundesförderung für effiziente Wärmenetze (BEW) vom 01. August 2022 in Anspruch zu nehmen. Aufgrund der Bedeutung der Fördermittel für die wirtschaftliche Realisierbarkeit des Projekts stehen alle genannten Termine (insbesondere die finale Vergabe der einzelnen Lose, sowie alle darauffolgenden Termine) unter der aufschiebenden Bedingung, dass eine Förderung nach Modul 2 der BEW von dem zuständigen Fördermittelgeber (Bundesamt für Wirtschaft und Ausfuhrkontrolle - BAFA) bewilligt wird. Wärmewende Vorderpfalz - Ingenieurleistungen HOAI-Ph. 3-8 Gebäude und Statik Großwärmepumpenanlage Ingenieurleistungen HOAI-LP 3-8 zur Planung von Gebäuden und Fundamenten zum Bau einer Großwärmepumpenanlage Angabe zur Beschränkung der Zahl der Bewerber, die zur Angebotsabgabe aufgefordert werden: Überschreitet die Zahl der geeigneten Bewerber die geplante Höchstzahl von 5 Bewerbern, erfolgt die Auswahl der Bewerber anhand der Referenzen. Die Gewichtungskriterien sind in den Vergabeunterlagen angegeben.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Wärmewende Vorderpfalz - Ingenieurleistungen HOAI-Ph. 3-8 Gebäude und Statik Großwärmepumpenanlage",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Wärmewende Vorderpfalz - Ingenieurleistungen HOAI-Ph. 3-8 Gebäude und Statik Großwärmepumpenanlage“ (Technische Werke Ludwigshafen am Rhein AG).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/fc8f9deb-f723-414f-b67f-c260daba8e8d\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|ted:911596-2026",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-31",
+   "titel": "Heizungsbau- und Sanitärbauarbeiten für den Neubau der Grundschulerweiterung und den Neubau der Mensa mit Kita",
+   "auftraggeber": "Gemeinde Berghaupten",
+   "ort": "Berghaupten",
+   "art": "Zuschlag",
+   "kategorie": "Heizungsbauer mit neuem Auftrag",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "Kammerer Luft- und Wärmetechnik GmbH",
+   "gewinnerOrt": "Haslach im Kinzigtal",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/911596-2026",
+   "gruende": [
+    "heizung",
+    "CPV 45331000"
+   ],
+   "cpv": [
+    "45214210",
+    "45332400",
+    "45331000",
+    "45214210",
+    "45212422",
+    "45214210",
+    "45212422",
+    "45332400",
+    "45332400",
+    "45331000"
+   ],
+   "beschreibung": "Im Rahmen des Neubaus der Grundschulerweiterung und des Neubaus einer Mensa und Kita, werden diverse Sanitär- und Heizungsbauarbeiten anfallen. Diese werden hier aufgeteilt in Lose nach Gewerk und Gebäude ausgeschrieben.",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Heizungsbau- und Sanitärbauarbeiten für den Neubau der Grundschulerweiterung und den Neubau der Mensa mit Kita",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Heizungsbau- und Sanitärbauarbeiten für den Neubau der Grundschulerweiterung und den Neubau der Mensa mit Kita“ (Gemeinde Berghaupten).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/911596-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "entwaesserung|ted:911953-2026",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2026-12-31",
+   "titel": "Messdienstleistungen für die Kanalnetz-Messkampagne 2027 und 2028 bzw. 2029 im Stadtgebiet Kassel",
+   "auftraggeber": "Magistrat der Stadt Kassel",
+   "ort": "Kassel",
+   "art": "Zuschlag",
+   "kategorie": "Entwässerungsgesuch / Grundstücksentwässerung",
+   "punkte": 7,
+   "top": false,
+   "frist": "",
+   "gewinner": "NIVUS GmbH",
+   "gewinnerOrt": "Eppingen",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/911953-2026",
+   "gruende": [
+    "entwässerungsplan",
+    "generalentwässerungsplan",
+    "kanalnetz",
+    "entwässerung",
+    "minus: CPV 38421000"
+   ],
+   "cpv": [
+    "71700000",
+    "38421000",
+    "90491000",
+    "51200000",
+    "50410000",
+    "72300000",
+    "71631440",
+    "71356000",
+    "71630000",
+    "71700000"
+   ],
+   "beschreibung": "Niederschlag-Abfluss-Messungen zur Kalibrierung des Kanalnetzmodells für den Generalentwässerungsplan KASSELWASSER",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: Messdienstleistungen für die Kanalnetz-Messkampagne 2027 und 2028 bzw. 2029 im Stadtgebiet Kassel",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Messdienstleistungen für die Kanalnetz-Messkampagne 2027 und 2028 bzw. 2029 im Stadtgebiet Kassel“ (Magistrat der Stadt Kassel).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/911953-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|oev:f836b0bb-ce8c-436e-bf61-6efb99762f9f",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-31",
+   "titel": "Fachplanerleistungen „Koordination der Nachhaltigkeit gemäß BNB“ für das Projekt Neubau Bundesministerium für wirtschaftliche Zusammen-arbeit und Entwicklung (BMZ) in Berlin (VOEK 560-24)",
+   "auftraggeber": "Bundesanstalt für Immobilienaufgaben",
+   "ort": "53119 Bonn",
+   "art": "Zuschlag",
+   "kategorie": "Generalunternehmer mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Drees & Sommer SE",
+   "gewinnerStrasse": "Bundesallee 39-40a",
+   "gewinnerOrt": "10717 Berlin",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/f836b0bb-ce8c-436e-bf61-6efb99762f9f",
+   "gruende": [
+    "generalunternehm"
+   ],
+   "cpv": [
+    "71000000",
+    "71240000",
+    "71313000",
+    "71500000"
+   ],
+   "beschreibung": "Das Bundesministerium für wirtschaftliche Zusammenarbeit und Entwicklung (BMZ) benötigt eine neue Unterbringung am Standort Berlin. Die Bundesanstalt für Immobilienaufgaben (BImA) beabsichtigt als Eigentümerin und Bauherrin die Umsetzung dieses Bedarfs in einem Neubau. Gegenstand des vorliegenden Vergabeverfahrens ist - anknüpfend an die bisherigen Planungsergebnisse - die Vergabe von Leistungen zum Leistungsbild „Koordination der Nachhaltigkeit gemäß BNB“ für das Projekt \"Neubau Bundesministerium für wirtschaftliche Zusammenarbeit und Entwicklung (BMZ)\" in Berlin. Fachplanerleistungen „Koordination der Nachhaltigkeit gemäß BNB“ für das Projekt Neubau Bundesministerium für wirtschaftliche Zusammenarbeit und Entwicklung (BMZ) in Berlin Die Bundesanstalt für Immobilienaufgaben (BImA) beabsichtigt, auf dem Nachbargrundstück des Europahauses in der Anhalter Straße (mit einer Grundstücksgröße von ca. 9.944 m2) einen Neubau mit ca. 38.840 m2 BGF für 762 Arbeitsplätze zu errichten. Der Neubau wird zur künftigen Nutzung durch das Bundesministerium für wirtschaftliche Zusammenarbeit und Entwicklung (BMZ) sowie für zusätzliche Flächen für eine weitere ministerielle Nutzung errichtet. Die Generalplanungsleistungen für das Projekt werden im Anschluss an einen europaweit bekanntgemachten RPW-Realisierungswettbewerb (EU-Auftragsbekanntmachung 395950-2024 bzw. 403193-2024 vom 01.07.2024) an einen anderen AN vergeben. Gegenstand des vorliegenden Vergabeverfahrens ist - anknüpfend an die bish",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Fachplanerleistungen „Koordination der Nachhaltigkeit gemäß BNB“ für das Projekt Neubau Bundesministerium für wirtschaftliche Zusammen-arbeit und Entwicklung (BMZ) in Berlin (VOEK 560-24)",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Fachplanerleistungen „Koordination der Nachhaltigkeit gemäß BNB“ für das Projekt Neubau Bundesministerium für wirtschaftliche Zusammen-arbeit und Entwicklung (BMZ) in Berlin (VOEK 560-24)“ (Bundesanstalt für Immobilienaufgaben).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/f836b0bb-ce8c-436e-bf61-6efb99762f9f\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "bim|ted:911708-2026",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2026-12-31",
+   "titel": "Schlüsselfertige Realisierung und Finanzierung von drei Batteriespeicheranlagen mit einer Gesamtleistung von ca. 22 MW",
+   "auftraggeber": "Stadtwerke Neumarkt i.d.OPf. Energie GmbH",
+   "ort": "Neumarkt",
+   "art": "Zuschlag",
+   "kategorie": "Generalunternehmer mit neuem Auftrag",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Siemens AG",
+   "gewinnerOrt": "Erlangen",
+   "gewinnerLand": "DEU",
+   "quelle": "TED",
+   "link": "https://ted.europa.eu/de/notice/-/detail/911708-2026",
+   "gruende": [
+    "schlüsselfertig"
+   ],
+   "cpv": [
+    "45315300",
+    "51110000",
+    "31400000",
+    "66113000",
+    "71314000",
+    "45315300",
+    "51110000",
+    "31400000",
+    "66113000",
+    "71314000"
+   ],
+   "beschreibung": "Schlüsselfertige Realisierung und Finanzierung von drei Batteriespeicheranlagen mit einer Gesamtleistung von ca. 22 MW",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: Schlüsselfertige Realisierung und Finanzierung von drei Batteriespeicheranlagen mit einer Gesamtleistung von ca. 22 MW",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Schlüsselfertige Realisierung und Finanzierung von drei Batteriespeicheranlagen mit einer Gesamtleistung von ca. 22 MW“ (Stadtwerke Neumarkt i.d.OPf. Energie GmbH).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://ted.europa.eu/de/notice/-/detail/911708-2026\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:bbe27e9f-9010-4421-82df-0564b9550a04",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-31",
+   "titel": "Objektplanungsleistungen LPH 3-8, § 34 HOAI zum Bau eines neurovaskulären Zentrums",
+   "auftraggeber": "Knappschaftskrankenhaus Bottrop GmbH",
+   "ort": "46242 Bottrop",
+   "art": "Zuschlag",
+   "kategorie": "TGA-Planung Heizung / Wärmepumpe",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "THIEKEN ARCHITEKTEN + INGENIEURE GmbH",
+   "gewinnerStrasse": "Auf`m Diek 30",
+   "gewinnerOrt": "46284 Dorsten",
+   "gewinnerTel": "02362794476",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/bbe27e9f-9010-4421-82df-0564b9550a04",
+   "gruende": [
+    "tga-planung",
+    "technische gebäudeausrüstung",
+    "bauphysik",
+    "Großprojekt (krankenhaus)",
+    "minus: wartung"
+   ],
+   "cpv": [
+    "71000000",
+    "71221000"
+   ],
+   "beschreibung": "Die Knappschaft Kliniken Bottrop GmbH, Osterfelder Str. 157, 46242 Bottrop beabsichtigt auf dem Gelände Osterfelder Str. 157 im Erdgeschoss des Hauptgebäudes in einer ehemaligen Bettenstation den Ausbau und die Modernisierung der neurologischen Frührehabilitation. Objektplanungsleistungen LPH 3-8, § 34 HOAI zum Bau eines neurovaskulären Zentrums Die Knappschaft Kliniken Bottrop GmbH, Osterfelder Str. 157, 46242 Bottrop beabsichtigt auf dem Gelände Osterfelder Str. 157 im Erdgeschoss des Hauptgebäudes in einer ehemaligen Bettenstation den Ausbau und die Modernisierung der neurologischen Frührehabilitation. Die zur Durchführung dieser Baumaßnahmen erforderlichen Objektplanungsleistungen, Anlagengruppen 3-8, Leistungsphasen 3-8, § 34 HOAI (Entwurfsplanung, Genehmigungsplanung, Ausführungsplanung, Vorbereitung der Vergabe, Mitwirkung bei der Vergabe, Objektüberwachung - Bauüberwachung und Dokumentation) sind Gegenstand dieses Vergabeverfahrens. Die Leistungsphasen 1 und 2, § 34 HOAI wurden bereits erarbeitet und sind nicht Gegenstand der Beauftragung. Sämtliche Planungsunterlagen der LP 1 und 2, § 34 HOAI sind den Vergabeunterlagen zur Kenntnis aller Bewerber beigefügt. Auf die den Vergabeunterlagen beigefügten Ausarbeitungen wird hingewiesen, insbesondere sind sämtliche Planungen im Lichte der beschriebenen Klimaanpassungsmaßnahmen vorzunehmen. Die Beauftragung der benötigten Planungsleistungen erfolgt gemäß HOAI. Die Modernisierung der neurologischen Frührehabilitation dient de",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Objektplanungsleistungen LPH 3-8, § 34 HOAI zum Bau eines neurovaskulären Zentrums",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Objektplanungsleistungen LPH 3-8, § 34 HOAI zum Bau eines neurovaskulären Zentrums“ (Knappschaftskrankenhaus Bottrop GmbH).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/bbe27e9f-9010-4421-82df-0564b9550a04\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
+  {
+   "id": "heizlast|oev:ccef1853-75fd-40f5-93bd-5d09d82f3bfd",
+   "bereich": "heizlast",
+   "fachgebiet": "heizlast",
+   "fachgebietName": "Heizlast",
+   "gefunden": "2026-12-31",
+   "titel": "Modernisierung der Oberschule Uchte - Fachplanungsleistungen Bau-/Raumakustik und Schallimmissionen",
+   "auftraggeber": "Landkreis Nienburg/Weser, vertreten durch die Samtgemeinde Uchte",
+   "ort": "31600 Uchte",
+   "art": "Zuschlag",
+   "kategorie": "Energie / Bauphysik",
+   "punkte": 5,
+   "top": false,
+   "frist": "",
+   "gewinner": "Graner Ingenieure GmbH",
+   "gewinnerOrt": "04105 Leipzig",
+   "gewinnerTel": "+49 34198970300",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/ccef1853-75fd-40f5-93bd-5d09d82f3bfd",
+   "gruende": [
+    "bauphysik",
+    "CPV 71320000"
+   ],
+   "cpv": [
+    "71320000"
+   ],
+   "beschreibung": "Der Landkreis Nienburg/Weser plant die umfassende Modernisierung der Oberschule Uchte. Der Schulcampus umfasst mehrere Gebäudetrakte aus den 1930er- und 1950er-Jahren. Im Rahmen der Gesamtmaßnahme sollen unterschiedliche Umsetzungsvarianten untersucht werden, darunter die Sanierung und Umstrukturierung des Bestandes sowie Teilrückbau mit Neubau. Die Nutzfläche soll von derzeit ca. 6.000 m² auf etwa 4.000 m² reduziert werden. Die Umsetzung erfolgt abschnittsweise im laufenden Schulbetrieb bis voraussichtlich 2031. Gegenstand der Vergabe sind Fachplanungsleistungen für Raumakustik, Bauakustik und Schallimmissionsschutz. Die Leistungen umfassen die Untersuchung und Bewertung der akustischen Anforderungen an Bestands- und Neubauflächen, die Erstellung erforderlicher Nachweise sowie die Entwicklung und Bewertung geeigneter Schallschutzmaßnahmen. Die Ergebnisse dienen als Grundlage für die Variantenuntersuchung und die weitere Planung von Rückbau-, Umbau- und Neubaumaßnahmen. Modernisierung der Oberschule Uchte - Fachplanungsleistungen Bau-/Raumakustik und Schallimmissionen Der Fachplaner für Bauakustik, Raumakustik und Schallimmissionsschutz erbringt Leistungen gemäß den Leistungsbildern der Bauphysik nach Anlage 1 HOAI 2021 sowie dem AHO-Heft Nr. 44 „Bauakustik – Raumakustik – Schallimmissionsschutz“ für die Modernisierung der Oberschule Uchte. Vergeben werden die Grundleistungen sowie Besondere Leistungen. Die detaillierten Anforderungen an Art und Umfang der zu erbringenden Lei",
+   "entwurf": {
+    "an": "",
+    "betreff": "Heizlastberechnung nach DIN EN 12831 für: Modernisierung der Oberschule Uchte - Fachplanungsleistungen Bau-/Raumakustik und Schallimmissionen",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „Modernisierung der Oberschule Uchte - Fachplanungsleistungen Bau-/Raumakustik und Schallimmissionen“ (Landkreis Nienburg/Weser, vertreten durch die Samtgemeinde Uchte).\n\nIch erstelle raumweise Heizlastberechnungen nach DIN EN 12831 auf Basis von Grundrissen, für Neubau und Bestand, inklusive der Daten für Wärmeerzeuger-Auslegung und hydraulischen Abgleich. Bei größeren Projekten mit vielen Räumen und Wohneinheiten übernehme ich diese Fleißarbeit gern als Subunternehmer, damit Ihr Team sich auf die eigentliche Planung konzentrieren kann.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/ccef1853-75fd-40f5-93bd-5d09d82f3bfd\n\nMit freundlichen Grüßen\nDEIN NAME\nHeizlast-Profi\nDEINE TELEFONNUMMER\nhttps://heizlast-profi.de"
+   }
+  },
   {
    "id": "heizlast|ted:908656-2026",
    "bereich": "heizlast",
