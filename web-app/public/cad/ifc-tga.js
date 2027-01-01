@@ -56,7 +56,7 @@ export function projektIfc(p, opt = {}) {
       }
     });
     for (const x of von(g, "strang")) {
-      const l = strangVerlauf(p, x.strang), i = l.findIndex((y) => y.id === x.id), darueber = l[i + 1], dn = x.dnFest ? x.dn : x.dnBerechnet || x.dn, r = rohrAussen(p, x) / 2, unten = gebaut(p).strang.get(x.id) ?? 0, hoch = darueber ? geschosse.find((y) => y.id === darueber.geschoss).z - g.z : p.elemente.length && ["ab_lueftung", "ende_lueftung", "durch_lueftung"].includes(x.pfeil) ? g.hoehe : 0.3;
+      const l = strangVerlauf(p, x.strang), i = l.findIndex((y) => y.id === x.id), darueber = l[i + 1], dn = x.dnFest ? x.dn : x.dnBerechnet || x.dn, r = rohrAussen(p, x) / 2, unten = gebaut(p).strang.get(x.id) ?? x.von ?? 0, hoch = Number.isFinite(x.bis) ? x.bis : darueber ? geschosse.find((y) => y.id === darueber.geschoss).z - g.z : p.elemente.length && ["ab_lueftung", "ende_lueftung", "durch_lueftung"].includes(x.pfeil) ? g.hoehe : 0.3;
       const t = rein(x.medium, bauteil("IFCPIPESEGMENT", x.id, `Strang ${x.strang} DN ${dn}`, "Steigstrang", rohr([x.p[0], x.p[1], unten], [x.p[0], x.p[1], hoch], r), "RIGIDSEGMENT")); zahl.rohre++;
       eigenschaften(x.id, "TGA_Leitung", werte(x, dn, r, { Strang: x.strang, Laenge: Math.round((hoch - unten) * 1000) / 1000 }), t);
     }

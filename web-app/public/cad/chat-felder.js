@@ -10,7 +10,7 @@ export const FELDER = {
   "werte.norm": L("normleistung"), "werte.exponent": L("(?:heizkörper)?exponent"), "werte.saeulen": L("säulen?|\\d ?säulig\\S*|säuler"), glieder: L("glieder[n]?"), "werte.dn": L("anschlussweite|anschlussgröße|anschluss dn"),
   "werte.bodenabstand": L("bodenabstand|abstand zum (?:fuß)?boden"), "werte.wandabstand": L("wandabstand"), "werte.form": L("form"), "werte.kurz": L("kurzzeichen"),
   "werte.du": L("anschlusswert\\S*|du-wert"), "werte.vr_k": L("kaltwasserbedarf|kaltwassermenge|durchfluss kalt"), "werte.vr_w": L("warmwasserbedarf|warmwassermenge|durchfluss warm"), "werte.kreise": L("(?:anzahl )?heizkreise"), "werte.flaeche": L("angeschlossene\\S* fläche|dachfläche|regenfläche"), "werte.schutzabstand": L("schutzabstand"),
-  einbauWahl: L("einbau|einbauen|eingebaut|vorwand|wandschlitz|schlitz"), ohneScheiben: L("wandscheiben?"), strang: L("strangname|\\S*strang (?:.* )?(?:heißt|heißen|umbenennen)|(?:be|um)?nenn\\S* .*strang"), pfeil: L("strang\\S* (?:beginnt|endet|durchgehend|geht)|strangverlauf|pfeil"),
+  einbauWahl: L("einbau|einbauen|eingebaut|vorwand|wandschlitz|schlitz"), ohneScheiben: L("wandscheiben?"), strang: L("strangname|\\S*strang (?:.* )?(?:heißt|heißen|umbenennen)|(?:be|um)?nenn\\S* .*strang"), pfeil: L("strang\\S* (?:beginnt|endet|durchgehend|geht)|strangverlauf|pfeil"), von: L("unterkante .*strang\\S*|\\S*strang\\S* .*unterkante"), bis: L("oberkante .*strang\\S*|\\S*strang\\S* .*oberkante"),
   nr: L("raumnummer|raum-nr|zimmernummer"), dicke: L("wandstärke|wanddicke|dick|dicke"), art: L("außenwand|außenwände|innenwand|innenwände|bauart|röhrenheizkörper|plattenheizkörper"), text: L("textinhalt|text|beschriftung (?:ändern|soll)"),
 };
 /** Diese Felder haben einen eigenen Befehl oder eigene Sätze */
@@ -32,7 +32,7 @@ export function feldAus(t, roh, { auswahl, w }) {
     if (k === "nr") { const m = text.match(/(?:nummer|raum-nr\.?)\s*(.*)$/i), wert = m && sauber(m[1].replace(/^.*?\s(?=\S*\d\S*$)/, "")); if (!wert || !(w.raum || auswahl)) continue; return { feld: k, wert, von: "raum" }; }
     if (k === "strang") { const m = text.match(/(?:heißt|heißen|in|name)\s+(?!den|dem|der|das|die)(.+?)$/i) || text.match(/strang\s+(.+?)$/i), wert = m && sauber(m[1]); if (!wert) continue; return { feld: k, wert, wasStrang: true }; }
     if (k === "text" || k === "werte.kurz") { const m = text.match(/(?:text|kurzzeichen|soll)\S*\s+(.+)$/i), wert = m && sauber(m[1]); if (!wert) continue; return { feld: k, wert }; }
-    if (k === "pfeil") return { feld: k, satz: t, wasStrang: true };
+    if (k === "pfeil" || ((k === "von" || k === "bis") && /\d/.test(t))) return { feld: k, satz: t, wasStrang: true };
     if (["werte.form", "ohneScheiben", "einbauWahl"].includes(k) || /\d/.test(t)) return { feld: k, satz: t };
   }
   return null;

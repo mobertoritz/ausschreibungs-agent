@@ -15,4 +15,9 @@ export default async function () {
   f = await fenster("ifc_einlesen"); await laden(f); pruefe("Neue Fassung: Haus liegt wie beim letzten Mal, Geschosse werden ersetzt", /beim letzten Laden/.test(await f.evaluate(() => document.body.innerText)) && await f.locator("[data-ziel]").first().inputValue() !== "");
   await f.locator("[data-rein]").click(); await bis(f, () => /im Plan/.test(document.body.innerText)); await warte(500); await f.close();
   pruefe("Leitung liegt noch, nichts doppelt", await fc(`r = len(elemente("leitung")) == 1 and len(elemente("raum")) == 12`));
+  // Rohre: Beispielhaus mit Leitungen ausgeben und in ein leeres Projekt laden
+  await projekt(); const r = await speichert(() => fc(`befehl("TGA_IFC")`)); copyFileSync("/tmp/tga-handbuch/ausgabe/" + r[0][0], DATEI); await projekt("leer");
+  f = await fenster("ifc_einlesen"); await laden(f); await f.evaluate(() => document.querySelector("[data-rohrteil]").scrollIntoView()); await seitenbild(f, "ifc-rohre", { marken: ["[data-rohre]", "[data-sys]"] });
+  await f.locator("[data-rein]").click(); await bis(f, () => /jetzt \d+ Leitungen/.test(document.body.innerText)); await f.close();
+  pruefe("Rohre sind Leitungen und Steigstränge", await fc(`r = len(elemente("leitung")) > 20 and len(elemente("strang")) > 3`));
 }

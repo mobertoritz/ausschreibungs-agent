@@ -66,10 +66,11 @@ export function amWaermegeraet(p, gid, spiel = 0) {
   return (q) => l.some((x) => abstand(x, q) <= NAH_AM_GERAET + spiel + 1e-6);
 }
 
-// Senkrechter Bereich eines Strangs in seinem Geschoss (über dem Fußboden)
+// Senkrechter Bereich eines Strangs in seinem Geschoss (über dem Fußboden). von/bis: nur wenn er nicht von Boden bis Decke geht, zum Beispiel aus einer IFC-Datei
+const zahlOder = (z, sonst) => (Number.isFinite(z) ? z : sonst);
 export function strangBereich(p, e) {
   const pf = PFEILE[e.pfeil], g = geschossVon(p, e.geschoss);
-  return [0, pf.oben ? g.hoehe : 0.3, !!pf.unten];
+  return [zahlOder(e.von, 0), zahlOder(e.bis, pf.oben ? g.hoehe : 0.3), !!pf.unten];
 }
 
 // Alles, dem eine Leitung ausweichen muss, als Strecken in Höhen über ±0: { a, b, r (mit Dämmung), eng (r an Kreuzungen), el, medium, geschoss, senkrecht }
@@ -78,7 +79,7 @@ export function koerper(p, regeln, bau = bauAus((p.einstellungen || {}).routing)
   for (const e of bauElemente(p)) {
     const g = geschossVon(p, e.geschoss);
     if (e.typ === "strang") {
-      const o = strangBereich(p, e)[1], u = gebaut(p).strang.get(e.id) ?? 0, dn = e.dnFest ? e.dn : e.dnBerechnet || e.dn, r = rohrAussen(p, e) / 2, d = daemmungVon(regeln, e.medium, dn, "schacht");
+      const [v, o] = strangBereich(p, e), u = gebaut(p).strang.get(e.id) ?? v, dn = e.dnFest ? e.dn : e.dnBerechnet || e.dn, r = rohrAussen(p, e) / 2, d = daemmungVon(regeln, e.medium, dn, "schacht");
       aus.push({ a: [e.p[0], e.p[1], g.z + u], b: [e.p[0], e.p[1], g.z + o], r: r + d, eng: r + daemmungEng(d), dn, el: e.id, medium: e.medium, geschoss: e.geschoss, senkrecht: true, strang: e.strang || e.id, kreis: kreisAn(p, e) });
     } else if (e.typ === "leitung") {
       let s = 0;

@@ -28,6 +28,7 @@ test("Übrige Eigenschaften setzen", () => {
   assert.equal(e(tu("Raumnummer vom Bad ist 1.04"), (x) => x.typ === "raum" && x.name === "Bad").nr, "1.04");
   assert.equal(e(tu("Anschlusswert vom WC auf 2,5"), bad("wc")).werte.du, 2.5); assert.equal(e(tu("Das WC im Bad in die Vorwand einbauen"), bad("wc")).einbauWahl, "vorwand");
   assert.equal(e(tu("Waschbecken im Bad ohne Wandscheiben"), bad("waschtisch")).ohneScheiben, true); assert.match(tu("Der Abwasserstrang im Bad heißt SW 7").text, /SW 7/);
+  assert.equal(e(tu("Oberkante vom Abwasserstrang im Bad auf 2,4 m"), (x) => x.typ === "strang" && x.bis != null).bis, 2.4);
   assert.match(tu("Normleistung vom Heizkörper im Bad 900 Watt").text, /900 W/);
   // Was schon eigene Befehle hat, bleibt
   assert.equal(tu("Mach die Warmwasserleitung im Bad auf DN 20").v.befehle[0].tun, "nennweite"); assert.equal(tu("Lösch das WC im Bad").v.befehle[0].tun, "loeschen");

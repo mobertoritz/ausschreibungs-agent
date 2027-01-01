@@ -32,7 +32,7 @@ const zuletzt = new Map(); // gleicher Stand = gleiches Ergebnis, das Verlegen f
 export function gebaut(p) {
   const l = p.elemente.filter((e) => (e.typ === "leitung" || e.typ === "strang") && FREI.has(e.medium)); if (!l.some((e) => e.typ === "leitung")) return LEER;
   const ziele = p.elemente.filter((e) => e.typ === "gegenstand" && anschluesse(e, p.massstab).some((a) => FREI.has(a.medium)));
-  const key = JSON.stringify([p.massstab, p.geschosse.map((g) => [g.id, g.z, g.hoehe]), (p.einstellungen || {}).berechnung, l.map((e) => [e.id, e.geschoss, e.medium, e.punkte, e.p, e.z, e.pfeil, e.strang, e.dn, e.dnFest, e.dnBerechnet, e.abschnitte, e.rohrart, e.material]), ziele.map((e) => [e.id, e.geschoss, e.art, e.p, e.drehung, e.spiegel, e.vorwand, e.einbau, e.z, e.breite, e.typId])]);
+  const key = JSON.stringify([p.massstab, p.geschosse.map((g) => [g.id, g.z, g.hoehe]), (p.einstellungen || {}).berechnung, l.map((e) => [e.id, e.geschoss, e.medium, e.punkte, e.p, e.z, e.pfeil, e.strang, e.von, e.bis, e.dn, e.dnFest, e.dnBerechnet, e.abschnitte, e.rohrart, e.material]), ziele.map((e) => [e.id, e.geschoss, e.art, e.p, e.drehung, e.spiegel, e.vorwand, e.einbau, e.z, e.breite, e.typId])]);
   let r = zuletzt.get(key); if (r) { zuletzt.delete(key); zuletzt.set(key, r); return r; }
   r = rechnen(p); zuletzt.set(key, r); if (zuletzt.size > 24) zuletzt.delete(zuletzt.keys().next().value);
   return r;

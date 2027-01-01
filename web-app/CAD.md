@@ -73,7 +73,7 @@ Ein Büro installiert FreeCAD und das Paket `dist/TGA-CAD-Buero.zip` (`node free
 | `gegenstand` | `art` (Schlüssel im Katalog), `p, drehung, spiegel, breite?`, `werte: { du, vr_k, vr_w, leistung, … }` (je Gegenstand änderbar), `anschluesse?` (überschreibt Katalog) |
 | `leitung` | `medium`, `punkte`, `z`, `dn`, `dnFest?` (von Hand festgelegt), `gefaelle?` (%), `rohrart?`, `stil?` (siehe „Rohre: Arten und Darstellung“), `material?` (Freitext aus alten Dateien), `abschnitte?` (Rechenergebnis) |
 | `heizkreis` | Rohrschlange der Fußbodenheizung: `raum`, `verteiler` (Ids), `nr`, `punkte` (vom Verteiler durch den Raum und zurück), `abstand` (m), `flaeche` (m²), `laenge` (m), `z`. Layer `hz_fbh` |
-| `strang` | `medium`, `p`, `strang` (gleicher Schlüssel in allen Geschossen, z. B. „SW 1“), `pfeil`, `dn`, `dnFest?`, `dnBerechnet?`, `berechnet?` |
+| `strang` | `medium`, `p`, `strang` (gleicher Schlüssel in allen Geschossen, z. B. „SW 1“), `pfeil`, `von?`/`bis?` (Meter über dem Fußboden, nur wenn er nicht von Boden bis Decke geht, siehe `strangBereich()` in `hoehen.js`), `dn`, `dnFest?`, `dnBerechnet?`, `berechnet?` |
 | `text` | `p`, `text` oder `vorlage` + `bezug` (Element-Id, Text aktualisiert sich), `hoehe` (mm), `drehung`, `ziel?` (Hinweislinie), `rahmen?` |
 | `mass` | `punkte`, `lage` (Punkt auf der Maßlinie), `winkel`, `hoehe` (mm) |
 | `linie` | `punkte`, `geschlossen` |
@@ -182,6 +182,13 @@ Aus dem Architekturmodell (IFC2x3 bis IFC4.3) entsteht dasselbe Gebäude wie bei
 - Hintergründe kommen im selben Rückgängig-Schritt mit: `cad.aendern(titel, fn, { anhang: (wert) => [{ h, inhalt }] })`.
 - Grenzen: Runde Wände werden Stücke. Treppen, Stützen und Sanitär liegen nur als Linien im Hintergrund, Dachflächen fehlen. `oben` kennen 3D, Schnitt und IFC-Ausgabe, Leitungen unter der Schräge werden nicht geprüft.
 - Revit (`*.rvt`): `cad.revit(datei, signal)` schickt die Datei an `freecad-tga/tga/revit.py`, dort macht der Umwandler (`freecad-tga/umwandler`, liest mit BIMCraft) daraus IFC. Danach läuft alles wie oben, nur bessert `einlesen/revit-haus.js` nach: Raumflächen aus den Wänden (der Umwandler misst bis zur Wandmitte), deutsche Meldungen zu allem, was fehlt. Ohne `cad.revit` sagt das Fenster, dass Revit nur im TGA-CAD auf dem PC geht. Prüfen: `test/cad-revit.test.mjs`, `freecad-tga/umwandler/pruefen.mjs`.
+- **Rohre** (`einlesen/ifc-rohre.js`): Gerade Rohre aus IFC- und Revit-Dateien werden beim Übernehmen zu `leitung` und `strang`, bearbeitbar wie selbst gezeichnete.
+  - `rohreLesen()` holt Zylinder (aus den Dreiecken), Formteile und Systeme. `mediumAus()` schließt vom Systemnamen auf das Medium, deutsch und englisch. Löschwasser, Gas, Kälte und Unbekanntes schlägt das Fenster nicht vor, sie liegen als graue Linien im Hintergrund. Der Nutzer kann jedes System umstellen.
+  - In der Datei steht nicht, was verbunden ist. `verbinden()` nimmt dafür die Formteile: Rohrenden im selben Formteil treffen sich im Schnitt ihrer Achsen. `rohreBauen()` macht daraus durchgehende Züge, Abzweige und Steigstränge. Getrennt wird nach der Höhe, nicht nach dem Geschoss in der Datei.
+  - Nennweite: `reiheErkennen()` sucht über alle Rohre eines Gewerks die Reihe, die passt (Außendurchmesser einer Rohrart, Nennweiten, Zoll). Die Rohrart ist nur daraus geschlossen.
+  - Merkmal am Element: `datei { dn, system, name, spur }`. `spur` hält den Zustand nach dem Laden fest. Beim nächsten Laden derselben Datei werden unveränderte Rohre ersetzt, bearbeitete bleiben, gelöschte kommen wieder.
+  - Dateien nur mit Rohren (`haus.nurRohre`) gehen auch: Das Gebäude im Plan bleibt, die Lage kommt aus `einstellungen.ifc`. Hintergrund dann mit `quelle: "ifc-rohre"`.
+  - Grenzen: Bögen und Abzweige zeichnet das CAD selbst, Armaturen, Geräte, biegsame Rohre und Lüftungskanäle fehlen. Prüfen: `test/cad-ifc-rohre.test.mjs`, `freecad-tga/test/freecad.sh rohreladen [datei]`.
 - Prüfen: `test/cad-ifc.test.mjs` und `freecad-tga/test/freecad.sh ifc`. Fremde Beispieldateien nicht ins Repo legen, ihre Lizenz ist oft unklar.
 
 ## Leitungen automatisch verlegen

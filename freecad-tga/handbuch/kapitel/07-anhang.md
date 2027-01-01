@@ -87,7 +87,7 @@ Diese Teile stehen in der Tafel im Reiter „Gegenstände“ bereit.
 
 ## Geht noch nicht
 
-- Dachflächen aus einer IFC- oder Revit-Datei übernehmen
+- Dachflächen, Geräte, Armaturen und Lüftungskanäle aus einer IFC- oder Revit-Datei übernehmen
 - Rohrschlangen der Fußbodenheizung von Hand ziehen, das geht nur über den Chat
 - Pumpe und Ventile der Zirkulation im Grundriss automatisch setzen
 - Halterungen, Positionsnummern und Sägelisten
@@ -97,6 +97,7 @@ Diese Teile stehen in der Tafel im Reiter „Gegenstände“ bereit.
 - GAEB-Dateien in einem Ausschreibungsprogramm
 - ausgegebene IFC-Dateien in Revit
 - Dateien aus Revit 2015 bis 2018 und 2021, IFC-Dateien aus mh-software
+- Rohre aus einer deutschen Revit-Datei. Geprüft ist es mit zwei englischen Beispielen von Autodesk
 - echte KI beim Verlegen in 3D, beim Verbinden, bei „Ganzes Haus“ und mit einem Wunschtext
 - echte KI an alten oder schlecht lesbaren Scans
 - echte KI über den Zugangscode für Büros
