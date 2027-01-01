@@ -1,6 +1,74 @@
 {
- "stand": "2026-12-31T05:41:15.296Z",
+ "stand": "2027-01-01T05:45:44.824Z",
  "treffer": [
+  {
+   "id": "bim|oev:d663fbed-20be-4759-b361-bfb5f015d855",
+   "bereich": "bim",
+   "fachgebiet": "bim",
+   "fachgebietName": "BIM/CAD",
+   "gefunden": "2027-01-01",
+   "titel": "SV-CMÜ-260629-009 - U-Bhf. Hauptbahnhof Oben, Planung Lüftung, Kälte, Sanitär & Gebäudeautomation",
+   "auftraggeber": "Stadtwerke München GmbH",
+   "ort": "80992 München",
+   "art": "Zuschlag",
+   "kategorie": "BIM allgemein",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Brundobler GmbH",
+   "gewinnerStrasse": "Riedenburger Straße 20",
+   "gewinnerOrt": "93309 Kelheim",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/d663fbed-20be-4759-b361-bfb5f015d855",
+   "gruende": [
+    "bim",
+    "building information model"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "U-Bhf. Hauptbahnhof Oben, Planung Lüftung, Kälte, Sanitär & Gebäudeautomation SV-CMÜ-260629-009 - U-Bhf. Hauptbahnhof Oben, Planung Lüftung, Kälte, Sanitär & Gebäudeautomation Für die Modernisierung des U-Bahnbauwerks U4/U5 werden Planungsleistungen der Lufttechnischen-, Sanitär- und Gebäudeautomationsanlagen gemäß HOAI Leistungsphasen 1–8 mit stufenweiser Beauftragung vergeben. Das Bauwerk umfasst öffentlich zugängliche sowie nicht öffentlich zugängliche Funktionsbereiche. Die Planung und Ausführung erfolgen mittels Building Information Modelling (BIM) sowie in Anlehnung an DIN ISO 9001. Sämtliche Maßnahmen werden im Bestand und unter laufendem U-Bahnbetrieb realisiert. Die Leistung beinhaltet alle notwendigen technischen Anlagen und Infrastrukturen, die im Rahmen der Baumaßnahme errichtet, rückgebaut oder ertüchtigt werden müssen. Die betrifft die Kostengruppen 410, 430, 434, 475 sowie 480 nach DIN 276. Die Schnittstellen zwischen diesen und anderen Gewerken sind im Laufe der Planung zu ermitteln und zu berücksichtigen. Die Planung hat alle unter- und oberirdischen Anlagenteile zu beinhalten. Alle Bestandteile sind nach sicherheits- und hygienischen Standards zu prüfen und zu modernisieren und an die neuen Gegebenheiten anzupassen. Die Kostengruppe 410 umfasst alle Abwasser- Wasser und Gasanlagen. Die Kostengruppe 430 umfasst alle Lüftungsanlagen die im Rahmen der Baumaßnahme neu implementiert werden müssen. Zu belüften sind Technikräume, Sozialräume als auch Kioske und den",
+   "entwurf": {
+    "an": "",
+    "betreff": "Unterstützung bei BIM-Datenarbeit: SV-CMÜ-260629-009 - U-Bhf. Hauptbahnhof Oben, Planung Lüftung, Kälte, Sanitär & Gebäudeautomation",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „SV-CMÜ-260629-009 - U-Bhf. Hauptbahnhof Oben, Planung Lüftung, Kälte, Sanitär & Gebäudeautomation“ (Stadtwerke München GmbH).\n\nBei Projekten dieser Art fällt oft viel strukturierte Datenarbeit an: Attribute in BIM-Modellen pflegen und auslesen, Positionsnummern vergeben, Ortskennzeichnung (OKS) und Anlagenkennzeichnung, Bestandsdaten aufbereiten. Genau darauf bin ich spezialisiert, zuletzt u. a. für den BLB NRW (Leuchten mit Positionsnummern und OKS).\n\nFalls Sie für diesen Auftrag Unterstützung als Subunternehmer suchen, freue ich mich über eine kurze Rückmeldung. Ein kurzes Telefonat genügt, um zu klären, ob es passt.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/d663fbed-20be-4759-b361-bfb5f015d855\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
+  {
+   "id": "entwaesserung|oev:d663fbed-20be-4759-b361-bfb5f015d855",
+   "bereich": "bim",
+   "fachgebiet": "entwaesserung",
+   "fachgebietName": "Entwässerung",
+   "gefunden": "2027-01-01",
+   "titel": "SV-CMÜ-260629-009 - U-Bhf. Hauptbahnhof Oben, Planung Lüftung, Kälte, Sanitär & Gebäudeautomation",
+   "auftraggeber": "Stadtwerke München GmbH",
+   "ort": "80992 München",
+   "art": "Zuschlag",
+   "kategorie": "Abwasser in der TGA-Planung",
+   "punkte": 6,
+   "top": false,
+   "frist": "",
+   "gewinner": "Ingenieurbüro Brundobler GmbH",
+   "gewinnerStrasse": "Riedenburger Straße 20",
+   "gewinnerOrt": "93309 Kelheim",
+   "gewinnerLand": "DEU",
+   "quelle": "oeffentlichevergabe.de",
+   "link": "https://oeffentlichevergabe.de/ui/de/notice/d663fbed-20be-4759-b361-bfb5f015d855",
+   "gruende": [
+    "abwasser",
+    "kostengruppe 410"
+   ],
+   "cpv": [
+    "71000000"
+   ],
+   "beschreibung": "U-Bhf. Hauptbahnhof Oben, Planung Lüftung, Kälte, Sanitär & Gebäudeautomation SV-CMÜ-260629-009 - U-Bhf. Hauptbahnhof Oben, Planung Lüftung, Kälte, Sanitär & Gebäudeautomation Für die Modernisierung des U-Bahnbauwerks U4/U5 werden Planungsleistungen der Lufttechnischen-, Sanitär- und Gebäudeautomationsanlagen gemäß HOAI Leistungsphasen 1–8 mit stufenweiser Beauftragung vergeben. Das Bauwerk umfasst öffentlich zugängliche sowie nicht öffentlich zugängliche Funktionsbereiche. Die Planung und Ausführung erfolgen mittels Building Information Modelling (BIM) sowie in Anlehnung an DIN ISO 9001. Sämtliche Maßnahmen werden im Bestand und unter laufendem U-Bahnbetrieb realisiert. Die Leistung beinhaltet alle notwendigen technischen Anlagen und Infrastrukturen, die im Rahmen der Baumaßnahme errichtet, rückgebaut oder ertüchtigt werden müssen. Die betrifft die Kostengruppen 410, 430, 434, 475 sowie 480 nach DIN 276. Die Schnittstellen zwischen diesen und anderen Gewerken sind im Laufe der Planung zu ermitteln und zu berücksichtigen. Die Planung hat alle unter- und oberirdischen Anlagenteile zu beinhalten. Alle Bestandteile sind nach sicherheits- und hygienischen Standards zu prüfen und zu modernisieren und an die neuen Gegebenheiten anzupassen. Die Kostengruppe 410 umfasst alle Abwasser- Wasser und Gasanlagen. Die Kostengruppe 430 umfasst alle Lüftungsanlagen die im Rahmen der Baumaßnahme neu implementiert werden müssen. Zu belüften sind Technikräume, Sozialräume als auch Kioske und den",
+   "entwurf": {
+    "an": "",
+    "betreff": "Entwässerungsgesuch / Grundstücksentwässerung für: SV-CMÜ-260629-009 - U-Bhf. Hauptbahnhof Oben, Planung Lüftung, Kälte, Sanitär & Gebäudeautomation",
+    "text": "Sehr geehrte Damen und Herren,\n\nherzlichen Glückwunsch zum Zuschlag für „SV-CMÜ-260629-009 - U-Bhf. Hauptbahnhof Oben, Planung Lüftung, Kälte, Sanitär & Gebäudeautomation“ (Stadtwerke München GmbH).\n\nIch erstelle Entwässerungsgesuche und Grundstücksentwässerungsplanungen: Entwässerungspläne, Berechnungen nach DIN 1986-100 inklusive Überflutungsnachweis sowie die Antragsunterlagen für die Stadtentwässerung. Für Projekte dieser Größe übernehme ich diesen Teil gern als Subunternehmer, termintreu und in Ihrem CAD-/BIM-Standard.\n\nFalls das für dieses Projekt interessant ist, freue ich mich über eine kurze Rückmeldung.\n\nBekanntmachung: https://oeffentlichevergabe.de/ui/de/notice/d663fbed-20be-4759-b361-bfb5f015d855\n\nMit freundlichen Grüßen\nDEIN NAME\nBIM und CAD\nDEINE TELEFONNUMMER\nhttps://bimundcad.de"
+   }
+  },
   {
    "id": "entwaesserung|oev:0dcf4afa-cbd9-4784-8a0e-24144d903eae",
    "bereich": "bim",
