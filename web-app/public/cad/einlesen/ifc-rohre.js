@@ -48,6 +48,13 @@ export function zylinder(tri) {
   }
   return null;
 }
+// Gebogenes oder biegsames Rohr: zwei gleich große runde Enden. Nachgebaut wird es über den Schnittpunkt der beiden Achsen (Bogen), sonst als gerade Strecke
+// zwischen den Enden. → [[Punkt, Punkt], …] mit Radius oder null
+export function krummesRohr(tri) {
+  const k = kreisflaechen(tri); if (k.length !== 2 || Math.abs(k[0].r - k[1].r) > 0.1 * k[0].r || weit(k[0].c, k[1].c) < 0.01) return null;
+  const q = treffpunkt(k.map(({ c, n }) => ({ p: c, u: n }))), l = weit(k[0].c, k[1].c), gut = q && k.every(({ c, n }) => neben(c, n, q) < KNAPP && weit(c, q) > 0.005 && weit(c, q) < 1.5 * l);
+  return { r: (k[0].r + k[1].r) / 2, strecken: gut ? [[k[0].c, q], [q, k[1].c]] : [[k[0].c, k[1].c]] };
+}
 const kastenVon = (t, hin = (q) => q) => { const k = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (let i = 0; i < t.length; i += 3) { const q = hin([t[i], t[i + 1], t[i + 2]]); for (let j = 0; j < 3; j++) { k[j] = Math.min(k[j], q[j]); k[j + 3] = Math.max(k[j + 3], q[j]); } } return k; };
 
 const ART = { DOMESTICCOLDWATER: "twk", DOMESTICHOTWATER: "tww", HEATING: "", SEWAGE: "sw", WASTEWATER: "sw", DRAINAGE: "sw", RAINWATER: "rw", STORMWATER: "rw", VENT: "lu", FIREPROTECTION: "-", CHILLEDWATER: "-", GAS: "-", COMPRESSEDAIR: "-", CONDENSERWATER: "-", FUEL: "-", OIL: "-" };
@@ -81,12 +88,14 @@ export function rohreLesen({ A, T, R, geo, alle, lf, typVon, gehoert, wert }) {
   const zuTyp = (id) => T(typVon.get(id)), flussArt = (id, art) => zuTyp(id) === art;
   const nennweite = (id) => { const s = text(wert(id, "Nennweite")), m = /DN\s*(\d+)/i.exec(s); if (m) return +m[1]; const n = Number(wert(id, "NominalDiameter")); return n > 0 ? rund(n * lf * 1000, 1) : null; };
   const aus = { teile: [], formteile: [], krumm: [], zahl: {} };
+  const krumm = (x, t, id) => { const k = t.length ? krummesRohr(t) : null; if (!k) { aus.krumm.push(x); return; } aus.zahl.gebogen = (aus.zahl.gebogen || 0) + 1; k.strecken.forEach(([a, b], i) => aus.teile.push({ ...x, guid: x.guid + (i ? "-k" + i : ""), a, b, da: rund(k.r * 2000, 2), dn: nennweite(id) })); };
   for (const id of alle("IFCPIPESEGMENT", "IFCFLOWSEGMENT").filter(gehoert)) {
     const t = geo.dreiecke(id) || [], sy = systemVon(id);
     if (T(id) === "IFCFLOWSEGMENT" && !flussArt(id, "IFCPIPESEGMENTTYPE") && (zuTyp(id) || !(sy.medium || /pipe|rohr/i.test(text(A(id)[2]))))) continue;
     const z = t.length ? zylinder(t) : null, x = { guid: A(id)[0], system: sy.name, medium: sy.medium };
-    if (z) aus.teile.push({ ...x, a: z.a, b: z.b, da: rund(z.r * 2000, 2), dn: nennweite(id) }); else aus.krumm.push(x);
+    if (z) aus.teile.push({ ...x, a: z.a, b: z.b, da: rund(z.r * 2000, 2), dn: nennweite(id) }); else krumm(x, t, id);
   }
+  for (const id of alle("IFCBUILDINGELEMENTPROXY").filter(gehoert)) if (/^(flex pipes|flexible rohre|flexrohre)/i.test(text(A(id)[2]))) { const sy = systemVon(id); krumm({ guid: A(id)[0], system: sy.name, medium: sy.medium }, geo.dreiecke(id) || [], id); }
   if (aus.teile.length) {
     const proxy = alle("IFCBUILDINGELEMENTPROXY").filter((id) => /^(pipe (fittings|accessories)|rohr(formteile|zubehör|leitungsformteile))/i.test(text(A(id)[2])));
     for (const id of [...alle("IFCPIPEFITTING", "IFCVALVE", "IFCFLOWMETER"), ...alle("IFCFLOWFITTING").filter((i) => !/DUCT|CABLE/.test(zuTyp(i))), ...alle("IFCFLOWCONTROLLER").filter((i) => zuTyp(i) === "IFCVALVETYPE"), ...proxy].filter(gehoert)) {
@@ -95,8 +104,6 @@ export function rohreLesen({ A, T, R, geo, alle, lf, typVon, gehoert, wert }) {
     }
   }
   const z = aus.zahl; z.kanaele = alle("IFCDUCTSEGMENT").filter(gehoert).length + alle("IFCFLOWSEGMENT").filter((i) => zuTyp(i) === "IFCDUCTSEGMENTTYPE").length;
-  for (const id of alle("IFCBUILDINGELEMENTPROXY").filter(gehoert)) { const n = text(A(id)[2]); if (/^(mechanical equipment|plumbing (equipment|fixtures)|hls-bauteile|sanitärinstallationen)/i.test(n)) z.geraete = (z.geraete || 0) + 1; else if (/^(flex pipes|flexible rohre|flexrohre)/i.test(n)) z.flex = (z.flex || 0) + 1; }
-  z.geraete = (z.geraete || 0) + alle("IFCSPACEHEATER", "IFCBOILER", "IFCPUMP", "IFCTANK", "IFCUNITARYEQUIPMENT", "IFCSANITARYTERMINAL", "IFCENERGYCONVERSIONDEVICE").filter(gehoert).length;
   return aus;
 }
 /** Weltlage → Plan. hin: Punkt [x, y, z] → [x, y, z] im Plan, dreht und verschiebt nur */
@@ -165,7 +172,7 @@ export function verbinden(rohre, formteile) {
   for (const e of enden) if (!e.k) { e.k = P.bei(e.p).find((k) => MEDIEN[k.medium].gruppe === MEDIEN[e.r.medium].gruppe && weit(k.p, e.p) <= EINS); if (!e.k) { e.k = neu(e.p, e.r.medium); P.rein(umPunkt(e.p, EINS), e.k); } }
   for (let i = 0; i < enden.length; i += 2) if (enden[i].k !== enden[i + 1].k) kante(enden[i].r, enden[i].k, enden[i + 1].k);
   // Formteile, die direkt aneinander sitzen (Bogen an Bogen, Reduzierung am T-Stück): kurzes Stück dazwischen
-  const K = gitter(0.05), paare = []; for (const f of formteile) for (const k of f.kreise) { for (const o of K.bei(k.c)) if (o.f !== f && weit(o.k.c, k.c) < 0.004 && punkt(o.k.n, k.n) < -0.99) paare.push([f, o.f, k.c]); K.rein(umPunkt(k.c, 0.004), { f, k }); }
+  const K = gitter(0.05), paare = []; for (const f of formteile) for (const k of f.kreise) { for (const o of K.bei(k.c)) if (o.f !== f && weit(o.k.c, k.c) < 0.004 && Math.abs(punkt(o.k.n, k.n)) > 0.99) paare.push([f, o.f, k.c]); K.rein(umPunkt(k.c, 0.004), { f, k }); for (const o of G.bei(k.c)) if (o !== f && o.kreise.length < 2 && drin(groesser(o.kasten, 0.003), k.c)) paare.push([f, o, k.c]); } // schräge Reduzierungen haben keine lesbare Kreisfläche, da zählt die Berührung
   for (let lauf = 0, mehr = true; mehr && lauf < 20; lauf++) { mehr = false; // Formteile ohne eigenes Rohr bekommen das Medium vom Nachbarn
     for (const [a, b] of paare) for (const [x, y] of [[a, b], [b, a]]) if (mitte.has(x) && !mitte.has(y)) { const m = new Map(); for (const [g, k] of mitte.get(x)) { const n = neu(y.p, k.medium); n.dn = k.dn || Math.min(...k.an.map((e) => e.dn)); m.set(g, n); } mitte.set(y, m); mehr = true; } }
   const wurzel = (k) => { while (k.eltern) k = k.eltern; return k; };
@@ -269,7 +276,7 @@ export const stockVon = (haus, z, aufbau = 0.16) => haus.geschosse.reduce((b, g,
 export function rohreUebernehmen(p, haus, ziele, { zuordnung, aufbau = 0.16 } = {}) {
   const id = new Map(ziele.map((x) => [x.i, x.id])), G = haus.geschosse.map((g, i) => ({ id: id.get(i) || null, z: id.has(i) ? p.geschosse.find((x) => x.id === id.get(i)).z : g.z }));
   const alle = rohreZuordnen(haus, zuordnung, p), rohre = alle.filter((t) => t.medium), name = haus.datei || "", guids = new Set(alle.map((t) => kennung(t.guid)));
-  const alt = new Map(); for (const e of p.elemente) if (ausDatei(e)) { const n = e.datei.name || ""; if (!alt.has(n)) alt.set(n, []); alt.get(n).push(e); }
+  const alt = new Map(); for (const e of p.elemente) if (e.typ !== "gegenstand" && ausDatei(e)) { const n = e.datei.name || ""; if (!alt.has(n)) alt.set(n, []); alt.get(n).push(e); }
   const weg = new Set(), fest = new Set(); let behalten = 0;
   for (const [n, l] of alt) { // dieselbe Datei oder eine neue Fassung davon (gleiche Kennungen)
     if (n !== name && !l.some((e) => guids.has(e.id.replace(/_g.*$/, "")))) continue;

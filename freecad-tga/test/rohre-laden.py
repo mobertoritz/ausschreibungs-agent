@@ -1,6 +1,6 @@
-"""Läuft in FreeCAD mit Oberfläche: Datei mit Rohren über das Fenster „IFC-Gebäude laden“ holen und die Rohre bearbeiten wie selbst gezeichnete.
+"""Läuft in FreeCAD mit Oberfläche: Datei mit Rohren und Geräten über das Fenster „IFC-Gebäude laden“ holen und sie bearbeiten wie selbst gezeichnete.
 Ohne Angabe: das Beispielhaus, vorher als IFC ausgegeben. TGA_DATEI: eigene *.ifc oder *.rvt (dafür muss der Umwandler da sein, siehe umwandler/README.md)."""
-import json, os, sys, tempfile, time, traceback
+import json, math, os, sys, tempfile, time, traceback
 sys.path[:0] = [os.environ["TGA_ORDNER"], os.path.join(os.environ["TGA_ORDNER"], "test")]
 import FreeCAD as App, FreeCADGui as Gui
 from PySide6 import QtCore
@@ -84,9 +84,31 @@ def los():
         w = eigenschaften._fenster.form.felder["dn"][1]; k = next((j for j in range(w.count()) if w.itemText(j) == f"DN {weite}"), -1); w.setCurrentIndex(k); w.activated.emit(k); ruhe(500); pruefe("Nennweite ändern", el(i)["dn"] == weite, (el(i)["dn"], weite, k))
         ansicht.ansicht_wechseln(s, True); ruhe(1000); foto("6-3d"); ansicht.ansicht_wechseln(s, False); ruhe(400)
 
+        # 2b. Gerät anklicken, ziehen, Breite ändern: Die Rohre kommen mit
+        def geraete():
+            return [x for x in s.projekt["elemente"] if x["typ"] == "gegenstand" and x.get("datei")]
+        pruefe("Geräte aus der Datei sind da und haben einen Körper", geraete() and all(s.nachId[x["id"]].Shape.BoundBox.DiagonalLength > 1 for x in geraete()), [x["art"] for x in geraete()]); print(f"        {len(geraete())} Gegenstände, {len([x for x in geraete() if x.get('anschluesse')])} angeschlossen", file=LOG)
+        def kern_mitte(x):
+            w, k = math.radians(x.get("drehung") or 0), kern.eintrag(x); y = (k.get("tiefe") or 0.3) / 2; return [x["p"][0] - math.sin(w) * y, x["p"][1] + math.cos(w) * y]
+        def platz(x):  # Abstand der Mitte zur nächsten Leitung und zum nächsten Gegenstand, damit Klick und Zug eindeutig sind
+            m = kern_mitte(x); l = [9]
+            for _, e, a, b in strecken():
+                if e["geschoss"] == x["geschoss"]:
+                    d = [b[0] - a[0], b[1] - a[1]]; t = max(0, min(1, ((m[0] - a[0]) * d[0] + (m[1] - a[1]) * d[1]) / ((d[0] ** 2 + d[1] ** 2) or 1))); l.append(math.hypot(a[0] + d[0] * t - m[0], a[1] + d[1] * t - m[1]))
+            return min(l + [math.dist(m, kern_mitte(y)) for y in geraete() if y is not x and y["geschoss"] == x["geschoss"]])
+        g = max((x for x in geraete() if x.get("anschluesse")), key=platz); gi = g["id"]; bruecke._geschoss(g["geschoss"]); ruhe(800); mitte = kern_mitte(g)
+        haengt = lambda: sum(1 for a in kern.anschluesse(s.projekt, g["geschoss"]) if a.get("el") == gi and any(x["typ"] == "leitung" and x["geschoss"] == g["geschoss"] and any(math.dist(q[:2], a["p"][:2]) < 0.003 for q in (x["punkte"][0], x["punkte"][-1])) for x in rohre())); vorher = haengt()
+        m = Maus(s); c = Gui.ActiveDocument.ActiveView.getCameraNode(); q = c.position.getValue().getValue(); c.position.setValue(mitte[0] * 1000, mitte[1] * 1000, q[2]); c.height.setValue(6000); ruhe(500); m.klick(*mitte); ruhe(500); pruefe("Klick wählt das Gerät", wahl() == [gi], (wahl(), gi, g["art"])); foto("6a-geraet")
+        m.hin(*mitte); m._e(QtCore.QEvent.Type.MouseButtonPress, m.ort(*mitte), L, L); ruhe()
+        for k in (0.1, 0.4, 0.8, 1):
+            m._e(QtCore.QEvent.Type.MouseMove, m.ort(mitte[0] + 0.5 * k, mitte[1] + 0.4 * k), Qt.MouseButton.NoButton, L); ruhe(40)
+        m._e(QtCore.QEvent.Type.MouseButtonRelease, m.ort(mitte[0] + 0.5, mitte[1] + 0.4), L, Qt.MouseButton.NoButton); ruhe(500)
+        pruefe("Ziehen verschiebt das Gerät", math.dist(el(gi)["p"], g["p"]) > 0.2, el(gi)["p"]); pruefe(f"Rohre hängen weiter daran ({vorher})", vorher and haengt() >= vorher, (vorher, haengt())); foto("6b-geraet-gezogen")
+        kern_neu = kern.ruf("eigenschaften", "eigenschaften", s.projekt, [gi]); pruefe("Eigenschaften des Geräts", any(x["key"] in ("breite", "art") for gr in kern_neu["gruppen"] for x in gr["felder"]), kern_neu)
+
         # 3. Speichern, öffnen, dieselbe Datei noch einmal laden
         vor = json.dumps(s.projekt, sort_keys=True); datei = os.path.join(tempfile.mkdtemp(), "Rohre.FCStd"); s.doc.saveAs(datei); App.closeDocument(s.doc.Name); ruhe(400); App.openDocument(datei); ruhe(1500); s = start.aktuell(); pruefe("gespeichert und geöffnet: genau gleich", json.dumps(s.projekt, sort_keys=True) == vor)
-        n = len(rohre()); e = el(i); pruefe("noch einmal laden", laden() and rein(), f and f.text()); foto("7-noch-einmal"); pruefe("nichts doppelt, das geänderte Rohr bleibt geändert", len(rohre()) == n and el(i) == e, (len(rohre()), n, el(i) == e)); zu()
+        n = len(rohre()) + len(geraete()); e = el(i); g = el(gi); pruefe("noch einmal laden", laden() and rein(), f and f.text()); foto("7-noch-einmal"); pruefe("nichts doppelt, Geändertes bleibt geändert", len(rohre()) + len(geraete()) == n and el(i) == e and el(gi) == g, (len(rohre()) + len(geraete()), n, el(i) == e, el(gi) == g)); zu()
     except Exception:
         fehler += 1; traceback.print_exc(file=LOG)
         if f:

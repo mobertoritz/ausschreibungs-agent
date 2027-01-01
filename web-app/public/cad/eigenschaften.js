@@ -254,6 +254,7 @@ function mitTyp(e, t) {
   for (const k of ["breite", "tiefe", "hoehe"]) if (t[k] > 0) n[k] = t[k]; else delete n[k];
   for (const k of ["norm", "exponent"]) delete n.werte[k]; Object.assign(n.werte, klon(t.werte)); if (t.art === "eigenes") { n.name = t.name; const m = (t.werte.anschluesse || [])[0]; n.layer = m ? LAYER[MEDIEN[m.medium].gewerk] : n.layer || "hz_geraete"; }
   const neu = new Set(t.merkmale.map((m) => m.name)), l = [...(e.merkmale || []).filter((m) => !neu.has(m.name)), ...klon(t.merkmale)]; if (l.length) n.merkmale = l; else delete n.merkmale;
+  if (t.art !== e.art || (t.werte.anschluesse || []).length) delete n.anschluesse; // Anschlüsse aus einer eingelesenen Datei gelten nur für das alte Bauteil
   if (e.haus) n.haus = { ...e.haus, spur: "hand" }; return n;
 }
 /** Neuen Typ anlegen, aus einem Gegenstand der Zeichnung (von) oder aus Angaben (daten). → Id des Typs */

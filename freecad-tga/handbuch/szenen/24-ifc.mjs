@@ -18,6 +18,8 @@ export default async function () {
   // Rohre: Beispielhaus mit Leitungen ausgeben und in ein leeres Projekt laden
   await projekt(); const r = await speichert(() => fc(`befehl("TGA_IFC")`)); copyFileSync("/tmp/tga-handbuch/ausgabe/" + r[0][0], DATEI); await projekt("leer");
   f = await fenster("ifc_einlesen"); await laden(f); await f.evaluate(() => document.querySelector("[data-rohrteil]").scrollIntoView()); await seitenbild(f, "ifc-rohre", { marken: ["[data-rohre]", "[data-sys]"] });
+  await f.evaluate(() => document.querySelector("[data-geraeteteil]").scrollIntoView()); await seitenbild(f, "ifc-geraete", { marken: ["[data-geraete]", "[data-ger]"] });
   await f.locator("[data-rein]").click(); await bis(f, () => /jetzt \d+ Leitungen/.test(document.body.innerText)); await f.close();
   pruefe("Rohre sind Leitungen und Steigstränge", await fc(`r = len(elemente("leitung")) > 20 and len(elemente("strang")) > 3`));
+  pruefe("Gegenstände sind da", await fc(`r = len(elemente("gegenstand")) >= 14`));
 }

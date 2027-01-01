@@ -16,6 +16,7 @@ import { abstand, flaeche, grenzen, median, punktInPoly, runden, schnitt, verein
 import { ausrichtung, beheiztAusName, innenpunkt, nutzungAusName, raeumeErgaenzen, wandRichtung, wandUmriss } from "./erkennen.js";
 import { rangAusText } from "./geschoss.js";
 import { rohreLegen, rohreLesen, rohreUebernehmen } from "./ifc-rohre.js";
+import { geraeteLegen, geraeteLesen, geraeteUebernehmen } from "./ifc-geraete.js";
 import { geschossUebernehmen, neuesProjekt, rund } from "../modell.js";
 
 const PREFIX = { KILO: 1e3, HECTO: 1e2, DECA: 10, DECI: 0.1, CENTI: 0.01, MILLI: 0.001, MICRO: 1e-6 };
@@ -279,7 +280,9 @@ export function gebaeudeAusIfc(text, opt = {}) {
 
   // --- Hintergrund: Treppen, Stützen, Deckenränder, Sanitär und Möbel aus der Datei ---
   melde(0.9, "Hintergrund");
+  const geraete = geraeteLesen({ A, T, alle, geo, typVon, gehoert, wert, koerper, kanten }), alsGeraet = new Set(geraete.map((g) => g.id)); // die zeichnet hintergrundMitGeraeten(), falls sie nicht übernommen werden
   for (const [layer, arten] of Object.entries(DAZU)) for (const id of alle(...arten).filter(gehoert)) {
+    if (alsGeraet.has(id)) continue;
     if (layer === "Sanitaer" && /light|leuchte|lamp|steckdose|outlet|air|luft|diffus/i.test(`${A(id)[2] || ""} ${A(id)[4] || ""}`)) continue;
     if (arten.includes(T(eltern.get(id)))) continue; // Treppenlauf steckt schon in der Treppe
     const t = koerper(id); if (!t.length) continue;
@@ -296,7 +299,7 @@ export function gebaeudeAusIfc(text, opt = {}) {
   if (schraeg) sagen(`${wieviele(schraeg, "Wand ist", "Wände sind")} oben schräg (Dach). Die Schräge ist in 3D und im Schnitt zu sehen.`);
   if (Math.hypot(lage.x, lage.y) > 1000) sagen("Das Haus liegt in der Datei weit vom Nullpunkt (Landeskoordinaten). Hier liegt es auf 0/0, die IFC-Ausgabe legt es wieder an die alte Stelle.");
   melde(1, "fertig");
-  return { schema: schema || "IFC", programm, projekt: String(A(alle("IFCPROJECT")[0])[2] || A(alle("IFCPROJECT")[0])[5] || "").trim(), einheit: { 0.001: "mm", 0.01: "cm", 1: "m" }[lf] || (Math.abs(lf - 0.3048) < 1e-4 ? "Fuß" : Math.abs(lf - 0.0254) < 1e-4 ? "Zoll" : `${lf} m`), gebaeude: haeuser.filter((h) => h.menge), gewaehlt: haus && haus.id, geschosse, decke, lage, nord, hinweise, nurRohre,
+  return { schema: schema || "IFC", programm, projekt: String(A(alle("IFCPROJECT")[0])[2] || A(alle("IFCPROJECT")[0])[5] || "").trim(), einheit: { 0.001: "mm", 0.01: "cm", 1: "m" }[lf] || (Math.abs(lf - 0.3048) < 1e-4 ? "Fuß" : Math.abs(lf - 0.0254) < 1e-4 ? "Zoll" : `${lf} m`), gebaeude: haeuser.filter((h) => h.menge), gewaehlt: haus && haus.id, geschosse, decke, lage, nord, hinweise, nurRohre, geraete: geraeteLegen(geraete, hin, lage.z),
     rohre: rohre.teile.length || rohre.krumm.length ? rohreLegen(rohre, (q) => [...hin(q), q[2] - lage.z]) : null };
 }
 
@@ -543,8 +546,9 @@ export function versatzZumProjekt(p, haus) {
 export function lageVersetzt(lage, { dx, dy }) { const r = (lage.drehung * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r); return { ...lage, x: lage.x - dx * c + dy * s, y: lage.y - dx * s - dy * c }; }
 const RAUM_BLEIBT = ["temperatur", "heizlast", "heizflaeche", "heizlastQuelle", "heizlastAngenommen"];
 // auswahl.geschosse: [{ i, ziel (Id oder null = neu), name, kurz }], aufbau/decke in m. rohre: false oder { System: Medium, "" = nicht übernehmen }.
-// Ändert p, liefert [{ i, id }], daran .rohre mit den Zahlen aus rohreUebernehmen()
-export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) => ({ i })), aufbau = 0.16, decke = 0.2, rohre = {} } = {}) {
+// Ändert p, liefert [{ i, id }], daran .rohre und .geraete mit den Zahlen aus rohreUebernehmen() und geraeteUebernehmen().
+// geraete: false oder { Typ: Art im Katalog, "" = nicht übernehmen }, Schlüssel aus geraeteGruppen()
+export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) => ({ i })), aufbau = 0.16, decke = 0.2, rohre = {}, geraete = {} } = {}) {
   const leer = istLeer(p), alt = leer ? p.geschosse.map((g) => g.id) : [], aus = [];
   if (leer) p.geschosse = [];
   for (const w of geschosse) {
@@ -562,6 +566,7 @@ export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) 
   if (!haus.nurRohre || !e.ifc) e.ifc = { lage: haus.lage, datei: haus.datei || "", nord: haus.nord };
   if (leer) { p.hintergrund = (p.hintergrund || []).filter((h) => !alt.includes(h.geschoss)); if (p.layouts) p.layouts = p.layouts.filter((l) => !alt.includes(l.geschoss)); }
   if (haus.rohre && rohre) aus.rohre = rohreUebernehmen(p, haus, aus, { zuordnung: rohre, aufbau });
+  if (haus.geraete.length && geraete) aus.geraete = geraeteUebernehmen(p, haus, aus, { zuordnung: geraete });
   return aus;
 }
 // Aufbau und Rohdecke für das Projekt: aus der Datei, sonst übliche Werte. Zusammen passen sie zum Abstand zwischen Raum und Fußboden darüber

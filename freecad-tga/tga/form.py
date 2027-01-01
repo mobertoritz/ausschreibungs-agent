@@ -108,7 +108,7 @@ def _gegenstand(e, g, teile):
         if e["art"] == "fbh_verteiler" and (e.get("berechnet") or {}).get("mischer"):
             k3 = Part.makeCompound([k3, *_mischer(e, k, z)])
     # Kurzes Stück vom Gerät bis zum runden Anschluss, auf der Höhe des Anschlusses
-    an = [a for a in k.get("anschluesse") or [] if a.get("stutzen")]
+    an = [a for a in e.get("anschluesse") or k.get("anschluesse") or [] if a.get("stutzen")]
     for a, x in zip(an, [x for x in teile if x.get("anschluss") and not x.get("zu")]):
         p = [V(q[0] * M, q[1] * M, (gz + (e.get("z") or 0) + (a["p"][2] or 0)) * M) for q in x["p"]]
         k3 = Part.makeCompound([k3, *_stutzen(p, (a.get("dn") or 15) / 2), Part.makeSphere((a.get("dn") or 15) * 0.8, p[-1])])
