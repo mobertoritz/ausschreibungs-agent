@@ -84,10 +84,12 @@ Reiter **Rohre** in der Tafel:
 ### Gebäude aus einer IFC- oder Revit-Datei
 - **IFC-Gebäude laden**: Datei des Architekten wählen oder ins Fenster ziehen (*.ifc, *.ifczip, zum Beispiel aus Revit, ArchiCAD oder Allplan). Vor dem Übernehmen siehst du jedes Geschoss mit Wänden, Fenstern, Türen und Räumen.
 - **Revit-Dateien** (*.rvt, Revit 2015 bis 2027) gehen im selben Fenster, Revit muss nicht installiert sein. Glasfassaden werden eine dünne Außenwand mit großem Fenster. Was fehlt oder unsicher ist, steht vor dem Übernehmen gelb im Fenster. Dafür braucht das Paket den Umwandler, siehe [umwandler/README.md](umwandler/README.md).
+- **Rohre** aus der Datei werden zu Leitungen und Steigsträngen, die du wie selbst gezeichnete bearbeiten kannst. Vorher siehst du je System Anzahl, Länge, Nennweite und das vorgeschlagene Gewerk.
+- **Geräte, Sanitärgegenstände und Ventile** aus der Datei werden zu Gegenständen mit ihren echten Maßen und hängen an den Rohren. Je Typ schlägt das Fenster vor, was es ist, du kannst es umstellen. Unbekanntes kommt als eigenes Bauteil mit seinem Namen. Lüftungskanäle kommen noch nicht mit.
 - Geschosse, die du nicht brauchst, abwählen. Raumhöhe, Rohdecke und Fußbodenaufbau liest das Programm aus dem Modell. Die beiden Deckenmaße kannst du ändern.
 - Liegt das Haus schräg oder in Landeskoordinaten, wird es gerade auf den Plan gelegt. **IFC für Revit und Co.** gibt es wieder genau an der Stelle des Architekten aus.
 - Kommt eine neue Fassung, die Datei einfach noch einmal laden: Die Geschosse werden ersetzt, Leitungen, Gegenstände und Durchbrüche bleiben liegen. Danach „Durchbrüche“ neu abgleichen.
-- Fehlen Räume in der Datei, erkennt das Programm sie aus den Wänden. Runde Wände werden in gerade Stücke geteilt. Treppen, Stützen und Sanitärgegenstände des Architekten liegen als Linien im Hintergrund, Dachflächen kommen nicht mit. Gebraucht wird das Architekturmodell, eine IFC-Datei nur mit Haustechnik reicht nicht.
+- Fehlen Räume in der Datei, erkennt das Programm sie aus den Wänden. Runde Wände werden in gerade Stücke geteilt. Treppen und Stützen liegen als Linien im Hintergrund, Dachflächen kommen nicht mit. Eine Datei nur mit Haustechnik geht auch: erst das Gebäude laden, dann die Haustechnik.
 
 ### Handskizze vom Papier übernehmen
 

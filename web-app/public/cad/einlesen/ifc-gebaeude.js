@@ -15,6 +15,8 @@ import { argumente as argumenteLesen, zerlegen, geometrieLeser, IfcFehler } from
 import { abstand, flaeche, grenzen, median, punktInPoly, runden, schnitt, vereinfachen } from "./geometrie.js";
 import { ausrichtung, beheiztAusName, innenpunkt, nutzungAusName, raeumeErgaenzen, wandRichtung, wandUmriss } from "./erkennen.js";
 import { rangAusText } from "./geschoss.js";
+import { rohreLegen, rohreLesen, rohreUebernehmen } from "./ifc-rohre.js";
+import { geraeteLegen, geraeteLesen, geraeteUebernehmen } from "./ifc-geraete.js";
 import { geschossUebernehmen, neuesProjekt, rund } from "../modell.js";
 
 const PREFIX = { KILO: 1e3, HECTO: 1e2, DECA: 10, DECI: 0.1, CENTI: 0.01, MILLI: 0.001, MICRO: 1e-6 };
@@ -74,7 +76,8 @@ export function gebaeudeAusIfc(text, opt = {}) {
   const gehoert = (id) => !viele || obenVon(id, "IFCBUILDING") === haus.id;
   let ebenen = alle("IFCBUILDINGSTOREY").filter(gehoert).map((id) => { const a = A(id); return { id, name: String(a[2] || a[7] || "Geschoss").trim(), lang: String(a[7] || "").trim(), z: geo.platz(id)[11], angabe: Number.isFinite(a[9]) ? a[9] * lf : null, raeume: 0, waende: 0, sonst: 0 }; });
   const waende = alle(...WAND).filter(gehoert), fassaden = alle("IFCCURTAINWALL").filter(gehoert), fenster = alle(...FENSTER).filter(gehoert), tueren = alle(...TUER).filter(gehoert), raumIds = alle("IFCSPACE").filter(gehoert);
-  if (!waende.length && !fassaden.length && !raumIds.length) throw new IfcFehler("ohne-waende", alle("IFCPIPESEGMENT", "IFCFLOWSEGMENT", "IFCDUCTSEGMENT").length ? "In dieser Datei stecken nur Leitungen, aber keine Wände und Räume. Bitte das Architekturmodell laden." : "In dieser Datei stecken keine Wände und keine Räume. Bitte das Architekturmodell laden, nicht nur Tragwerk oder Gelände.");
+  const rohre = rohreLesen({ A, T, R, geo, alle, lf, typVon, gehoert, wert }), nurRohre = !waende.length && !fassaden.length && !raumIds.length && rohre.teile.length > 0; // Haustechnikmodell ohne Gebäude
+  if (!nurRohre && !waende.length && !fassaden.length && !raumIds.length) throw new IfcFehler("ohne-waende", alle("IFCPIPESEGMENT", "IFCFLOWSEGMENT", "IFCDUCTSEGMENT").length ? "In dieser Datei stecken keine Wände, keine Räume und keine lesbaren Rohre. Bitte ein Architekturmodell laden oder ein Haustechnikmodell mit Rohren. Lüftungskanäle kann das CAD noch nicht übernehmen." : "In dieser Datei stecken keine Wände und keine Räume. Bitte das Architekturmodell laden, nicht nur Tragwerk oder Gelände.");
   if (!ebenen.length) { ebenen = [{ id: null, name: "Erdgeschoss", lang: "", z: null, angabe: 0, raeume: 0, waende: 0, sonst: 0 }]; sagen("In der Datei fehlen die Geschosse. Alles liegt jetzt in einem Geschoss.", "warnung"); }
   melde(0.42, "Wände");
 
@@ -96,9 +99,9 @@ export function gebaeudeAusIfc(text, opt = {}) {
   const raeume = []; let raumOhne = 0;
   for (const id of raumIds) {
     const a = A(id), t = koerper(id), g = t.length ? grundflaeche(t) : null, nr = String(a[2] || "").trim(), name = String(a[7] || "").trim();
-    if (!g) { raumOhne++; continue; }
+    if (!g) { raumOhne++; continue; } // Die eigene IFC-Ausgabe schreibt statt der Nummer die innere Kennung (neueId), die soll niemand sehen
     const draussen = (a[9] && a[9].e === "EXTERNAL") || wert(id, "IsExternal") === true;
-    raeume.push({ id, guid: a[0], nr: name ? nr : "", name: name || nr, ...g, ebene: ebeneVon(id), draussen });
+    raeume.push({ id, guid: a[0], nr: name && nr !== name && !/^[a-z]{1,3}m[a-z0-9]{10,}$/.test(nr) ? nr : "", name: name || nr, ...g, ebene: ebeneVon(id), draussen });
   }
   if (raumOhne) sagen(`${wieviele(raumOhne, "Raum hat", "Räume haben")} in der Datei keine lesbare Grundfläche.`, "warnung");
   // Flächen, die nur andere Räume zusammenfassen (Wohnung, Bruttofläche), sind keine eigenen Räume
@@ -113,11 +116,12 @@ export function gebaeudeAusIfc(text, opt = {}) {
 
   // --- Welche Ebenen sind echte Geschosse? ---
   const nachId = new Map(ebenen.map((e) => [e.id, e]));
-  if (ebenen[0].id == null) ebenen[0].z = Math.min(...stuecke.map((w) => w.z0), ...raumListe.map((r) => r.z0));
+  if (ebenen[0].id == null) ebenen[0].z = Math.min(...stuecke.map((w) => w.z0), ...raumListe.map((r) => r.z0), ...(nurRohre ? rohre.teile.flatMap((t) => [t.a[2], t.b[2]]) : []));
   for (const r of raumListe) { const e = nachId.get(r.ebene); if (e) e.raeume++; }
   for (const w of stuecke) { const e = nachId.get(w.ebene); if (e && w.z1 - w.z0 > 1.8) e.waende++; }
   for (const id of tueren) { const e = nachId.get(ebeneVon(id)); if (e) e.sonst++; }
   ebenen.sort((a, b) => a.z - b.z);
+  if (nurRohre) for (const e of ebenen) { const o = ebenen[ebenen.indexOf(e) + 1]; if (rohre.teile.some((t) => { const z = (t.a[2] + t.b[2]) / 2; return z >= e.z - 0.2 && (!o || z < o.z - 0.2); })) e.sonst++; }
   // Hohe Wände und Fassaden laufen in manchen Dateien durch: Ebene zählt, wenn dort eine Decke liegt und mehrere Wände weitergehen
   for (const e of ebenen) if (e.id != null && !e.raeume && !e.sonst && e.waende <= 2 && (!tragend.length || tragend.some((p) => p.flaeche > 20 && Math.abs(p.z1 - e.z) < 0.3))) e.durch = stuecke.filter((w) => w.z0 < e.z - 1.5 && w.z1 > e.z + 1.8).length;
   let echt = ebenen.filter((e) => e.id == null || e.raeume || e.sonst || e.waende > 2 || e.durch > 2); if (!echt.length) echt = ebenen.filter((e) => e.waende); if (!echt.length) echt = ebenen.slice(0, 1);
@@ -135,8 +139,8 @@ export function gebaeudeAusIfc(text, opt = {}) {
   const nullZ = null0.angabe != null && Math.abs(null0.angabe) <= 3 && Math.abs(null0.angabe) > 0.0005 ? null0.boden - null0.angabe : null0.boden;
   let lage = opt.lage || null;
   if (!lage) {
-    const grad = opt.drehen === false ? 0 : hauptrichtung(stuecke.length ? stuecke.map((w) => [w.a, w.b]) : raumListe.flatMap((r) => r.umriss.map((p, i) => [p, r.umriss[(i + 1) % r.umriss.length]])));
-    const c = Math.cos(grad), s = Math.sin(grad), pts = [...stuecke.flatMap((w) => wandUmriss(w)), ...raumListe.flatMap((r) => r.umriss)].map((p) => [p[0] * c + p[1] * s, -p[0] * s + p[1] * c]);
+    const grad = opt.drehen === false ? 0 : hauptrichtung(nurRohre ? rohre.teile.map((t) => [t.a, t.b]) : stuecke.length ? stuecke.map((w) => [w.a, w.b]) : raumListe.flatMap((r) => r.umriss.map((p, i) => [p, r.umriss[(i + 1) % r.umriss.length]])));
+    const c = Math.cos(grad), s = Math.sin(grad), pts = [...stuecke.flatMap((w) => wandUmriss(w)), ...raumListe.flatMap((r) => r.umriss), ...(nurRohre ? rohre.teile.flatMap((t) => [t.a, t.b]) : [])].map((p) => [p[0] * c + p[1] * s, -p[0] * s + p[1] * c]);
     const u = grenzen(pts), ux = runden(u.x1), uy = runden(u.y1); lage = { x: ux * c - uy * s, y: ux * s + uy * c, z: nullZ, drehung: (grad * 180) / Math.PI };
   }
   const dr = (lage.drehung * Math.PI) / 180, dc = Math.cos(dr), ds = Math.sin(dr), hin = (p) => { const x = p[0] - lage.x, y = p[1] - lage.y; return [x * dc + y * ds, -x * ds + y * dc]; };
@@ -269,14 +273,16 @@ export function gebaeudeAusIfc(text, opt = {}) {
       if (!rl.length && g.raeume.length) { gefunden = true; ohneRaeume++; for (const r of g.raeume) rl.push({ id: `ir${i}_${r.id}`, nr: "", name: r.name, nutzung: "sonstiges", umriss: r.polygon, hoehe: runden(e.raumhoehe), beheizt: true, unsicher: "Aus den Wänden erkannt, Raumname fehlt", flaeche: r.flaeche }); }
     }
     return { name: e.name, kurz: kurzname(e, i, echt.indexOf(null0)), z: runden(e.boden), raumhoehe: runden(e.raumhoehe), hoehe: e.gesamt ? runden(e.gesamt) : null, waende: wl, oeffnungen: ol.map(({ art, ...o }) => ({ ...o, art: art === "fenster" ? "fenster" : "tuer", ...(art === "durchgang" ? { durchgang: true } : {}) })), raeume: rl, erkannt: gefunden, vorschlag: !(/roof|dach(?!g)|dak$/i.test(e.name) && !ol.length), _e: e };
-  }).filter((g) => g.waende.length || g.raeume.length);
+  }).filter((g) => g.waende.length || g.raeume.length || nurRohre);
   if (!geschosse.length) throw new IfcFehler("ohne-form", "Die Wände in dieser Datei haben keine lesbare Form. Bitte die Datei noch einmal ausgeben lassen, am besten als „IFC4 Reference View“ oder „IFC2x3 Coordination View“.");
   if (ohneRaeume) sagen(`${ohneRaeume === geschosse.length ? "In der Datei fehlen die Räume" : `In ${wieviele(ohneRaeume, "Geschoss", "Geschossen")} fehlen die Räume`}. Sie sind aus den Wänden erkannt und heißen „Raum 1“, „Raum 2“. Namen kannst du nach dem Übernehmen in FreeCAD ändern. Oder den Architekten bitten, die Räume mit auszugeben.`, "warnung");
-  const leer = geschosse.filter((g) => !g.raeume.length); if (leer.length) sagen(`Ohne Räume: ${leer.map((g) => `„${g.name}“`).join(", ")}. Die Wände bilden dort keine geschlossenen Flächen.`, "warnung");
+  const leer = geschosse.filter((g) => !g.raeume.length); if (leer.length && !nurRohre) sagen(`Ohne Räume: ${leer.map((g) => `„${g.name}“`).join(", ")}. Die Wände bilden dort keine geschlossenen Flächen.`, "warnung");
 
   // --- Hintergrund: Treppen, Stützen, Deckenränder, Sanitär und Möbel aus der Datei ---
   melde(0.9, "Hintergrund");
+  const geraete = geraeteLesen({ A, T, alle, geo, typVon, gehoert, wert, koerper, kanten }), alsGeraet = new Set(geraete.map((g) => g.id)); // die zeichnet hintergrundMitGeraeten(), falls sie nicht übernommen werden
   for (const [layer, arten] of Object.entries(DAZU)) for (const id of alle(...arten).filter(gehoert)) {
+    if (alsGeraet.has(id)) continue;
     if (layer === "Sanitaer" && /light|leuchte|lamp|steckdose|outlet|air|luft|diffus/i.test(`${A(id)[2] || ""} ${A(id)[4] || ""}`)) continue;
     if (arten.includes(T(eltern.get(id)))) continue; // Treppenlauf steckt schon in der Treppe
     const t = koerper(id); if (!t.length) continue;
@@ -293,7 +299,8 @@ export function gebaeudeAusIfc(text, opt = {}) {
   if (schraeg) sagen(`${wieviele(schraeg, "Wand ist", "Wände sind")} oben schräg (Dach). Die Schräge ist in 3D und im Schnitt zu sehen.`);
   if (Math.hypot(lage.x, lage.y) > 1000) sagen("Das Haus liegt in der Datei weit vom Nullpunkt (Landeskoordinaten). Hier liegt es auf 0/0, die IFC-Ausgabe legt es wieder an die alte Stelle.");
   melde(1, "fertig");
-  return { schema: schema || "IFC", programm, projekt: String(A(alle("IFCPROJECT")[0])[2] || A(alle("IFCPROJECT")[0])[5] || "").trim(), einheit: { 0.001: "mm", 0.01: "cm", 1: "m" }[lf] || (Math.abs(lf - 0.3048) < 1e-4 ? "Fuß" : Math.abs(lf - 0.0254) < 1e-4 ? "Zoll" : `${lf} m`), gebaeude: haeuser.filter((h) => h.menge), gewaehlt: haus && haus.id, geschosse, decke, lage, nord, hinweise };
+  return { schema: schema || "IFC", programm, projekt: String(A(alle("IFCPROJECT")[0])[2] || A(alle("IFCPROJECT")[0])[5] || "").trim(), einheit: { 0.001: "mm", 0.01: "cm", 1: "m" }[lf] || (Math.abs(lf - 0.3048) < 1e-4 ? "Fuß" : Math.abs(lf - 0.0254) < 1e-4 ? "Zoll" : `${lf} m`), gebaeude: haeuser.filter((h) => h.menge), gewaehlt: haus && haus.id, geschosse, decke, lage, nord, hinweise, nurRohre, geraete: geraeteLegen(geraete, hin, lage.z),
+    rohre: rohre.teile.length || rohre.krumm.length ? rohreLegen(rohre, (q) => [...hin(q), q[2] - lage.z]) : null };
 }
 
 function kurzname(e, i, null0) {
@@ -510,7 +517,13 @@ export function zieleVorschlagen(p, haus) {
 // Liegt das neu gelesene Haus dort, wo im Projekt schon Wände stehen? Sonst gehört die gemerkte Lage zu einer anderen Datei
 const waendeVon = (p, id) => p.elemente.filter((e) => e.typ === "wand" && (!id || e.geschoss === id));
 export function passtZumProjekt(p, haus) {
-  const alt = waendeVon(p), neu = haus.geschosse.flatMap((g) => g.waende); if (!alt.length || !neu.length) return false;
+  const alt = waendeVon(p), neu = haus.geschosse.flatMap((g) => g.waende), fremd = p.elemente.filter((e) => e.datei && e.datei.spur).flatMap((e) => e.punkte || [e.p]);
+  // Nur Rohre auf einer der beiden Seiten: Sie müssen im Haus liegen
+  if (haus.nurRohre || (!alt.length && neu.length && fremd.length)) {
+    const innen = haus.nurRohre ? haus.rohre.teile.flatMap((t) => [t.a, t.b]) : fremd, um = haus.nurRohre ? [...alt.flatMap(wandUmriss), ...fremd] : neu.flatMap(wandUmriss); if (!um.length) return false;
+    const u = grenzen(um); return innen.filter((q) => q[0] > u.x1 - 2 && q[0] < u.x2 + 2 && q[1] > u.y1 - 2 && q[1] < u.y2 + 2).length > 0.7 * innen.length && haus.geschosse.some((g) => p.geschosse.some((h) => Math.abs(h.z - g.z) < 0.6));
+  }
+  if (!alt.length || !neu.length) return false;
   const a = grenzen(alt.flatMap(wandUmriss)), n = grenzen(neu.flatMap(wandUmriss)), x = ueberlappung(a.x1, a.x2, n.x1, n.x2), y = ueberlappung(a.y1, a.y2, n.y1, n.y2);
   // mindestens ein Viertel der Wände muss auf einer vorhandenen Wand liegen, sonst ist es ein anderes Haus am selben Nullpunkt
   let lang = 0, gleich = 0;
@@ -532,12 +545,15 @@ export function versatzZumProjekt(p, haus) {
 }
 export function lageVersetzt(lage, { dx, dy }) { const r = (lage.drehung * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r); return { ...lage, x: lage.x - dx * c + dy * s, y: lage.y - dx * s - dy * c }; }
 const RAUM_BLEIBT = ["temperatur", "heizlast", "heizflaeche", "heizlastQuelle", "heizlastAngenommen"];
-// auswahl.geschosse: [{ i, ziel (Id oder null = neu), name, kurz }], aufbau/decke in m. Ändert p, liefert [{ i, id }].
-export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) => ({ i })), aufbau = 0.16, decke = 0.2 } = {}) {
+// auswahl.geschosse: [{ i, ziel (Id oder null = neu), name, kurz }], aufbau/decke in m. rohre: false oder { System: Medium, "" = nicht übernehmen }.
+// Ändert p, liefert [{ i, id }], daran .rohre und .geraete mit den Zahlen aus rohreUebernehmen() und geraeteUebernehmen().
+// geraete: false oder { Typ: Art im Katalog, "" = nicht übernehmen }, Schlüssel aus geraeteGruppen()
+export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) => ({ i })), aufbau = 0.16, decke = 0.2, rohre = {}, geraete = {} } = {}) {
   const leer = istLeer(p), alt = leer ? p.geschosse.map((g) => g.id) : [], aus = [];
   if (leer) p.geschosse = [];
   for (const w of geschosse) {
     const g = haus.geschosse[w.i], ziel = w.ziel && p.geschosse.find((x) => x.id === w.ziel), raeume = ziel ? p.elemente.filter((e) => e.typ === "raum" && e.geschoss === ziel.id) : [];
+    if (haus.nurRohre && ziel) { aus.push({ i: w.i, id: ziel.id }); continue; } // das Gebäude im Plan bleibt, wie es ist
     // Geänderte Fassung: Angaben am Raum (Temperatur, Heizlast, Heizfläche) bleiben. Erst gleiche Kennung, dann gleiche Stelle
     const neu = g.raeume.map((r) => { const m = innenpunkt(r.umriss), v = raeume.find((x) => x.id === r.id) || raeume.find((x) => punktInPoly(...m, x.umriss)); return { ...r, ...(v ? Object.fromEntries(RAUM_BLEIBT.filter((k) => v[k] != null).map((k) => [k, v[k]])) : {}), ...(v && !r.name.match(/^(?!Raum \d+$)./) && v.name ? { name: v.name, unsicher: v.unsicher || null } : {}) }; });
     const id = geschossUebernehmen(p, { ...g, raeume: neu, name: w.name || g.name, kurz: w.kurz || g.kurz, hoehe: rund(g.hoehe || g.raumhoehe + aufbau + decke, 3) }, ziel ? { geschoss: ziel.id } : {});
@@ -545,10 +561,12 @@ export function ifcUebernehmen(p, haus, { geschosse = haus.geschosse.map((_, i) 
   }
   if (!p.geschosse.length) p.geschosse = neuesProjekt().geschosse;
   p.geschosse.sort((a, b) => a.z - b.z);
-  const ersetzt = new Set(aus.map((x) => x.id)); p.hintergrund = (p.hintergrund || []).filter((h) => !(h.quelle === "ifc" && ersetzt.has(h.geschoss)));
-  const e = (p.einstellungen = p.einstellungen || {}); e.routing = { ...(e.routing || {}), bau: { ...((e.routing || {}).bau || {}), aufbau: rund(aufbau, 3), decke: rund(decke, 3) } };
-  e.ifc = { lage: haus.lage, datei: haus.datei || "", nord: haus.nord };
+  const ersetzt = new Set(aus.map((x) => x.id)); p.hintergrund = (p.hintergrund || []).filter((h) => !((h.quelle === "ifc-rohre" || (h.quelle === "ifc" && !haus.nurRohre)) && ersetzt.has(h.geschoss)));
+  const e = (p.einstellungen = p.einstellungen || {}); if (!haus.nurRohre || leer) e.routing = { ...(e.routing || {}), bau: { ...((e.routing || {}).bau || {}), aufbau: rund(aufbau, 3), decke: rund(decke, 3) } };
+  if (!haus.nurRohre || !e.ifc) e.ifc = { lage: haus.lage, datei: haus.datei || "", nord: haus.nord };
   if (leer) { p.hintergrund = (p.hintergrund || []).filter((h) => !alt.includes(h.geschoss)); if (p.layouts) p.layouts = p.layouts.filter((l) => !alt.includes(l.geschoss)); }
+  if (haus.rohre && rohre) aus.rohre = rohreUebernehmen(p, haus, aus, { zuordnung: rohre, aufbau });
+  if (haus.geraete.length && geraete) aus.geraete = geraeteUebernehmen(p, haus, aus, { zuordnung: geraete });
   return aus;
 }
 // Aufbau und Rohdecke für das Projekt: aus der Datei, sonst übliche Werte. Zusammen passen sie zum Abstand zwischen Raum und Fußboden darüber

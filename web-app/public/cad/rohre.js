@@ -331,7 +331,7 @@ export function rohrkoerper(p) {
       }
       if (e.geschoss !== g.id || (e.typ !== "leitung" && e.typ !== "strang")) continue;
       const art = rohrartVon(p, e), da = aus[e.id], k = da || (aus[e.id] = { farbe: ansehen(art).farbe, r: rohrAussen(p, e) / 2, zylinder: [], bogen: [], kugeln: [] });
-      if (e.typ === "strang") { const u = gebaut(p).strang.get(e.id); if (u != null) k.unten = n([u + g.z])[0]; continue; } // Fallleitung endet über den Bögen am Fuß
+      if (e.typ === "strang") { const u = gebaut(p).strang.get(e.id) ?? e.von; if (Number.isFinite(u)) k.unten = n([u + g.z])[0]; if (Number.isFinite(e.bis)) k.oben = n([e.bis + g.z])[0]; continue; } // Fallleitung endet über den Bögen am Fuß; von/bis siehe strangBereich()
       const formstuecke = stilVon(p, e).formstuecke;
       laeufe(p, e).forEach((x, nr) => {
         const R = runden(x.p, x.da * (ROHRARTEN[art] || { bogen: 1 }).bogen, x.da), r = x.da / 2;

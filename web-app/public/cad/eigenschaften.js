@@ -15,6 +15,7 @@ import { DN_REIHE, GEWERKE, MEDIEN, PFEILE, TYPEN, abstand, anschluesse, flaeche
 import { EINBAU, einbauWaehlen, ersetzen } from "./einbau.js";
 import { rohrName, rohrVorgabe, rohrarten, rohrartSetzen, rohrartVon, rohrMass } from "./rohre.js";
 import { hoeheAendern } from "./bearbeiten.js";
+import { strangBereich } from "./hoehen.js";
 import { raumTemperatur, einstellung } from "./rechnen/netz-cad.js";
 import { WERTE_STANDARD } from "./rechnen/werte.js";
 
@@ -109,7 +110,8 @@ function rohrGruppen(p, e) {
     feld("dn", "Nennweite", "wahl", e.dnFest ? e.dn : 0, { optionen: [[0, auto.length ? `berechnet (DN ${auto.join(" / ")})` : `automatisch (jetzt DN ${e.dn})`], ...weiten.map((d) => [d, "DN " + d])], hinweis: "Von Hand gewählt bleibt sie beim Berechnen stehen." })];
   if (mass.bez) rohr.push(info("mass", "Rohrmaß", mass.bez.replace("x", " × ") + " mm"));
   const verlauf = L ? [feld("z", "Höhe über dem Boden", "zahl", rund(rohrHoehe(e), 4), { ...M, min: -20, max: 30 }), ...(m.gefaelle ? [feld("gefaelle", "Gefälle", "zahl", zahl(e.gefaelle) ?? m.gefaelle, { einheit: "%", min: 0, max: 50, schritt: 0.5, stellen: 1 })] : []), info("laenge", "Länge", kz(leitungLaenge(e), 2) + " m"), feld("fest", "Automatik", "wahl", !!e.fest, { optionen: [[false, "darf neu verlegt werden"], [true, "festhalten, nie neu verlegen"]] })]
-    : [feld("strang", "Strangname", "text", e.strang || "", { hinweis: "Gleicher Name in allen Geschossen ist ein Strang." }), feld("pfeil", "Verlauf", "wahl", e.pfeil, { optionen: Object.entries(PFEILE).map(([k, x]) => [k, x.name]) })];
+    : [feld("strang", "Strangname", "text", e.strang || "", { hinweis: "Gleicher Name in allen Geschossen ist ein Strang." }), feld("pfeil", "Verlauf", "wahl", e.pfeil, { optionen: Object.entries(PFEILE).map(([k, x]) => [k, x.name]) }), feld("von", "Unterkante über dem Boden", "zahl", zahl(e.von), { ...M, min: -5, max: 30, leerbar: true, hinweis: "Leer = ab dem Fußboden." }), feld("bis", "Oberkante über dem Boden", "zahl", zahl(e.bis), { ...M, min: -5, max: 30, leerbar: true, hinweis: PFEILE[e.pfeil].oben ? "Leer = bis zum nächsten Geschoss." : "Leer = 0,30 m." })];
+  if (e.datei && e.datei.spur) verlauf.push(info("datei", "Aus Datei", [e.datei.system, `DN ${e.datei.dn}`, e.datei.name].filter(Boolean).join(", "), { breit: true }));
   const hz = m.gewerk === "heizung", werte = [["durchfluss", "Durchfluss", spanne(ab.map((a) => a.durchfluss), hz ? 0 : 2, hz ? "l/h" : "l/s")], ["geschwindigkeit", "Geschwindigkeit", spanne(ab.map((a) => a.geschwindigkeit), 2, "m/s")], ["druck", "Druckverlust", m.gewerk === "abwasser" || !ab.some((a) => Number.isFinite(a.druck)) ? null : kz(ab.reduce((s, a) => s + (a.druck || 0), 0), 1) + " mbar"]].filter((x) => x[2]).map(([k, n, v]) => info("erg_" + k, n, v));
   const g = [{ name: "Rohr", felder: rohr }, { name: "Verlauf", felder: verlauf }];
   g.push({ name: "Berechnet", felder: werte.length ? werte : [info("erg", "", e.dnFest && L && (e.abschnitte || []).length ? "Nennweite ist von Hand festgelegt. Nach dem nächsten „Berechnen“ stehen hier wieder Werte." : "Noch nicht berechnet. Oben auf „Berechnen“ klicken.", { breit: true })] });
@@ -208,6 +210,7 @@ export function setzen(p, ids, key, wert) {
     if (e.typ === "leitung" && key === "z") { const dz = rund(v - rohrHoehe(e)); if (e.punkte.some((q) => q[2] != null)) { e.z = rund((e.z || 0) + dz); hoeheAendern(p, id, dz); } else e.z = v; continue; }
     if (key === "dn") { if (v) { e.dn = v; e.dnFest = true; } else delete e.dnFest; continue; }
     if (key === "fest") { if (v) e.fest = true; else delete e.fest; continue; }
+    if (key === "von" || key === "bis") { const n = { ...e, [key]: v }, b = strangBereich(p, n); if (b[1] - b[0] < 0.05) throw new Error("Die Oberkante muss über der Unterkante liegen."); if (v == null) delete e[key]; else e[key] = v; continue; }
     if (key === "strang") { if (!v) throw new Error("Bitte einen Namen für den Strang eintragen."); }
     if (["temperatur", "heizlast"].includes(key)) { e[key] = v; continue; }
     if (key === "name" && !v && e.typ === "gegenstand") { delete e.name; continue; }
@@ -251,6 +254,7 @@ function mitTyp(e, t) {
   for (const k of ["breite", "tiefe", "hoehe"]) if (t[k] > 0) n[k] = t[k]; else delete n[k];
   for (const k of ["norm", "exponent"]) delete n.werte[k]; Object.assign(n.werte, klon(t.werte)); if (t.art === "eigenes") { n.name = t.name; const m = (t.werte.anschluesse || [])[0]; n.layer = m ? LAYER[MEDIEN[m.medium].gewerk] : n.layer || "hz_geraete"; }
   const neu = new Set(t.merkmale.map((m) => m.name)), l = [...(e.merkmale || []).filter((m) => !neu.has(m.name)), ...klon(t.merkmale)]; if (l.length) n.merkmale = l; else delete n.merkmale;
+  if (t.art !== e.art || (t.werte.anschluesse || []).length) delete n.anschluesse; // Anschlüsse aus einer eingelesenen Datei gelten nur für das alte Bauteil
   if (e.haus) n.haus = { ...e.haus, spur: "hand" }; return n;
 }
 /** Neuen Typ anlegen, aus einem Gegenstand der Zeichnung (von) oder aus Angaben (daten). → Id des Typs */

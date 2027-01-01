@@ -116,6 +116,39 @@ Schau vor dem Übernehmen auf die gelben Hinweise rechts:
 - **Räume ohne Namen** sind im Plan gelb. Meist fehlt dort in Revit eine Wand. Den Namen gibst du nach dem Übernehmen ein.
 - **Raumflächen** rechnet das Programm zwischen den Wänden.
 
+## Rohre aus der Datei
+
+Stecken in der IFC- oder Revit-Datei Rohre, baut das Programm sie nach. Danach kannst du sie anklicken, ziehen, ändern und löschen wie selbst gezeichnete.
+
+{{bild: ifc-rohre | Jedes System der Datei bekommt ein Gewerk | breit}}
+
+1. Nur das Gebäude gewünscht? Dann hier den Haken wegnehmen.
+2. Zu jedem System das Gewerk prüfen. Das Programm schlägt es nach dem Namen vor, zum Beispiel „Hydronic Supply“ als Heizung Vorlauf.
+{: .nr}
+
+- **Was nicht passt**, steht auf „nicht übernehmen“, zum Beispiel Löschwasser oder Gas. Diese Rohre liegen als graue Linien im Hintergrund.
+- **Nennweite:** Das Programm schließt sie aus dem Durchmesser. Sie bleibt beim Berechnen stehen. Soll das Programm sie neu rechnen, in den Eigenschaften „automatisch“ wählen.
+- **Rohrart:** Sie steht meist nicht in der Datei. Bitte prüfen und in den Eigenschaften ändern.
+- **Bögen und Abzweige** zeichnet das CAD selbst. Gebogene und biegsame Rohre baut es aus geraden Stücken nach.
+- **Lüftungskanäle** kommen noch nicht mit. Wie viele fehlen, steht im Fenster.
+- **Gebäude und Haustechnik in zwei Dateien:** zuerst das Gebäude laden, danach die Haustechnik. Das Gebäude bleibt dabei, wie es ist.
+- **Neue Fassung:** Rohre und Geräte aus der Datei werden erneuert. Was du geändert hast, bleibt. Was du gelöscht hast, kommt wieder.
+
+## Geräte und Sanitärgegenstände aus der Datei
+
+Auch WC, Waschtische, Heizkörper, Geräte und Ventile aus der Datei werden zu Gegenständen, die du anklicken, ziehen und ändern kannst. Sie stehen an ihrer Stelle und haben ihre echten Maße.
+
+{{bild: ifc-geraete | Je Typ ein Vorschlag, was es ist | breit}}
+
+1. Nur die Rohre gewünscht? Dann hier den Haken wegnehmen.
+2. Zu jedem Typ prüfen, was es ist. Steht „geraten“ dabei, sagt die Datei es nicht, und das Programm hat nach Größe und Lage entschieden.
+{: .nr}
+
+- **Eigenes Bauteil:** So kommt ein Gerät, das das Programm nicht kennt, mit seinem Namen und seinen Maßen.
+- **Anschlüsse:** Welches Rohr wohin gehört, steht nicht in der Datei. Das Programm schließt an, was mit einem Rohrende am Gerät liegt. Ziehst du das Gerät, kommen die Rohre mit.
+- **Leistungen** stehen nicht in der Datei. Trage sie in den Eigenschaften ein, bevor du rechnest.
+- **Was du nicht übernimmst**, liegt als Umriss im Hintergrund.
+
 ## Dateien aus mh-software
 
 Eine Projektdatei aus mh-software öffnet das CAD nicht. Gib das Gebäude dort als **IFC** aus und lade die IFC-Datei hier wie jede andere. Mit einer Datei aus mh-software wurde das noch nicht ausprobiert.
@@ -135,7 +168,7 @@ Die neue Datei einfach noch einmal laden. Die Geschosse werden ersetzt, **Leitun
 : Das TGA-CAD neu einrichten. Sperrt der Virenschutz das Programm, dort die genannte Datei freigeben.
 
 Es kommen kaum Wände an
-: Gebraucht wird das Architekturmodell. Eine IFC-Datei nur mit Haustechnik reicht nicht.
+: In der Datei steckt vielleicht nur die Haustechnik. Für Wände und Räume brauchst du das Architekturmodell.
 
 Etwas fehlt oder sieht vereinfacht aus
 : Dachflächen kommen nicht mit. Runde Wände werden in gerade Stücke geteilt. Treppen, Stützen und Sanitärgegenstände des Architekten liegen nur als Linien im Hintergrund.

@@ -78,10 +78,13 @@ export function transformieren(p, ids, fn, opt = {}) {
     } else if (e.typ === "gegenstand" && (KATALOG[e.art] || {}).inLeitung && rohre.some((r) => r.geschoss === e.geschoss && r.punkte.some((_, i) => i && lot(r.punkte[i - 1], r.punkte[i], e.p).d <= TOLERANZ))) anwenden(e, fn, opt.dreh, false);
     else if (e.typ === "text" && set.has(e.bezug)) { anwenden(e, fn, 0, false); mitAuto(e, fn); }
   }
+  // Ein Gerät aus einer eingelesenen Datei kann ohne Leitung direkt auf einem Steigstrang sitzen. Rückt es weg, verbindet eine neue Leitung die beiden
+  const amStrang = opt.loesen ? [] : bewegt.filter((e) => e.typ === "gegenstand" && e.anschluesse).flatMap((e) => anschluesse(e, M).flatMap((a, i) => { const s = p.elemente.find((x) => x.typ === "strang" && !set.has(x.id) && x.geschoss === e.geschoss && passt(x.medium, a.medium) && nahe(x.p, a.p)); return s && !vorher.some((x) => x.e.geschoss === e.geschoss && passt(x.e.medium, a.medium) && [x.alt[0], x.alt[x.alt.length - 1]].some((q) => nahe(q, a.p))) ? [{ e, i, s }] : []; }));
   nachziehen(p, vorher, set);
   for (const e of bewegt) { anwenden(e, fn, opt.dreh, opt.spiegel); if (e.typ === "text" && set.has(e.bezug)) mitAuto(e, fn); delete e.abschnitte; }
   if (opt.halten && !opt.loesen) for (const alt of rohre) endenHalten(p, p.elemente.find((e) => e.id === alt.id), alt.punkte, set, steht, senkrecht);
   aufstellen(senkrecht); if (!opt.loesen) { begradigen(p, vorher, set); ohneKehre(p, vorher, set); } mitgezogen(gezogen, set);
+  for (const { e, i, s } of amStrang) { const a = anschluesse(e, M)[i]; if (!nahe(a.p, s.p)) p.elemente.push(neuesElement("leitung", { geschoss: e.geschoss, medium: a.medium, dn: a.dn, dnFest: true, z: a.p[2], punkte: knick(s.p, a.p, 2).map((q) => P([q[0], q[1], a.p[2]])) })); }
   return p;
 }
 export const istSchraeg = (a, b) => { const l = abstand(a, b); if (l < 0.02) return false; const w = Math.abs(((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI) % 45); return Math.min(w, 45 - w) > 0.5; };
